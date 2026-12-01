@@ -837,12 +837,13 @@ def main(argv: Sequence[str] | None = None) -> None:
     if args.require_tool_slots and (error := _missing_tool_slot_error(report)):
         parser.error(error)
     rendered = json.dumps(report, indent=2, sort_keys=True) + "\n"
+    rendered_bytes = rendered.encode("utf-8")
     if args.artifact_dir:
         args.artifact_dir.mkdir(parents=True, exist_ok=True)
         manifest = {
             "schema_version": 1,
             "measurement": "protection-adversarial-artifacts",
-            "report_sha256": hashlib.sha256(rendered.encode("utf-8")).hexdigest(),
+            "report_sha256": hashlib.sha256(rendered_bytes).hexdigest(),
             "artifacts": report.get("artifacts", []),
         }
         (args.artifact_dir / "manifest.json").write_text(
@@ -850,7 +851,7 @@ def main(argv: Sequence[str] | None = None) -> None:
             encoding="utf-8",
         )
     if args.output:
-        args.output.write_text(rendered, encoding="utf-8")
+        args.output.write_bytes(rendered_bytes)
     else:
         print(rendered, end="")
 

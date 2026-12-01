@@ -55,8 +55,7 @@ def test_ci_runs_unit_suite_on_non_linux_and_non_312_targets() -> None:
 
     expect(
         "if: runner.os != 'Linux' || matrix.python-version != '3.12'" in cross_platform_step
-        and 'python -W error -m pytest -v tests/unit -m "not slow" --no-cov --tb=short'
-        in cross_platform_step
+        and 'python -W error -m pytest -v tests/unit -m "not slow" --no-cov --tb=short' in cross_platform_step
         and '--junitxml="${{ runner.temp }}/cross-platform-unit-${{ matrix.python-version }}.xml"'
         in cross_platform_step
     )
@@ -69,8 +68,7 @@ def test_windows_cross_platform_unit_tests_publish_junit_report() -> None:
 
     expect(
         report_step["if"] == "always() && runner.os == 'Windows'"
-        and report_step["with"]["path"]
-        == "${{ runner.temp }}/cross-platform-unit-${{ matrix.python-version }}.xml"
+        and report_step["with"]["path"] == "${{ runner.temp }}/cross-platform-unit-${{ matrix.python-version }}.xml"
         and report_step["with"]["retention-days"] == _WINDOWS_TEST_REPORT_RETENTION_DAYS
     )
 

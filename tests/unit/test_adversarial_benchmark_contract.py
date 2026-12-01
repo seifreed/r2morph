@@ -238,9 +238,11 @@ def test_cli_writes_artifact_manifest_bound_to_report(
     )
 
     manifest = json.loads((artifact_directory / "manifest.json").read_text(encoding="utf-8"))
+    report_bytes = report_path.read_bytes()
     expect(
         manifest["artifacts"] == report["artifacts"]
-        and manifest["report_sha256"] == hashlib.sha256(report_path.read_bytes()).hexdigest()
+        and report_bytes == (json.dumps(report, indent=2, sort_keys=True) + "\n").encode("utf-8")
+        and manifest["report_sha256"] == hashlib.sha256(report_bytes).hexdigest()
     )
 
 

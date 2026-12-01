@@ -589,6 +589,9 @@ The cross-platform Python unit-test job writes a JUnit report for each Windows
 runtime and uploads it as a five-day artifact, including when tests fail. This
 keeps runner-specific failures inspectable without relying on the Actions log
 stream.
+Adversarial benchmark report files are written as the exact UTF-8 bytes used by
+their manifest hash, so newline conversion on Windows cannot invalidate the
+artifact binding.
 
 Published review evidence is kept immutable when its workflow manifest records
 the report hash. The earlier `docs/independent-review.json` remains that
