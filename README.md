@@ -1189,6 +1189,9 @@ unsupported rows. Its separate 15-fixture, ten-seed VM smoke still requires
 human adversarial review. See the [hash-bound summary](docs/protection-current-production-adversarial-2026-11-18-44223496306-summary.json)
 and [shard/VM archive](docs/protection-current-production-adversarial-2026-11-18-44223496306.tar.gz).
 Analyzer completeness and general resistance remain open.
+When Unicorn cannot emulate a fixture, its unavailable report now retains the
+failing instruction address and a four-byte opcode prefix when readable. This
+diagnostic does not promote unsupported executions to completed measurements.
 The current automated report records `human_signoff: not-attested` and
 `release_decision: block-vm-milestone`, because the production tree changed
 after the reviewed commit `a111f923df43a66826b71ab70db8a484532fbf3b`. Human

@@ -311,8 +311,10 @@ def _unicorn_metric(path: Path) -> dict[str, object]:
         exit_code = emulate_exit_code(path)
     except Exception as error:
         if type(error).__name__ == "UcError":
+            context = "; ".join(getattr(error, "__notes__", ()))
             raise _ToolCapabilityUnavailableError(
                 "the installed x86 emulator does not support an instruction in this fixture"
+                + (f": {context}" if context else "")
             ) from error
         raise
     return {"status": "completed", "exit_code": exit_code, "duration_seconds": time.perf_counter() - started}

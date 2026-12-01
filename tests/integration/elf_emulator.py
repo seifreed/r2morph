@@ -545,7 +545,16 @@ def emulate_exit_code(path: Path, *, load_bias: int = 0) -> int | None:
     mu.hook_add(_unicorn.UC_HOOK_INSN, _syscall_hook(state, mapped), None, 1, 0, _x86_const.UC_X86_INS_SYSCALL)
     current = entry
     while "code" not in state.captured and state.instruction_count < _INSTRUCTION_CAP:
-        mu.emu_start(current, 0, count=_INSTRUCTION_CAP - state.instruction_count)
+        try:
+            mu.emu_start(current, 0, count=_INSTRUCTION_CAP - state.instruction_count)
+        except _unicorn.UcError as error:
+            address = int(mu.reg_read(_x86_const.UC_X86_REG_RIP))
+            try:
+                opcode = bytes(mu.mem_read(address, 4)).hex()
+            except _unicorn.UcError:
+                opcode = "unavailable"
+            error.add_note(f"unsupported instruction at 0x{address:x}; opcode_prefix={opcode}")
+            raise
         next_address = int(mu.reg_read(_x86_const.UC_X86_REG_RIP))
         if next_address == current:
             break

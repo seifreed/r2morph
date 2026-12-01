@@ -428,6 +428,22 @@ def test_adversarial_benchmark_separates_capability_gaps_from_adapter_errors() -
     )
 
 
+def test_unicorn_capability_report_preserves_instruction_context(monkeypatch: pytest.MonkeyPatch) -> None:
+    class UcError(Exception):
+        pass
+
+    error = UcError("Invalid instruction")
+    error.add_note("unsupported instruction at 0x401000; opcode_prefix=0f0b")
+
+    def unsupported_instruction(_path: Path) -> int:
+        raise error
+
+    monkeypatch.setattr(adversarial_tools, "emulate_exit_code", unsupported_instruction)
+
+    with pytest.raises(_ToolCapabilityUnavailableError, match=r"0x401000.*0f0b"):
+        adversarial_tools._unicorn_metric(_FIXTURE)
+
+
 def test_adversarial_benchmark_bounds_an_in_process_analyzer() -> None:
     result = _measure_tool_bounded("angr", _FIXTURE, _FIXTURE, timeout=0.001)
 
