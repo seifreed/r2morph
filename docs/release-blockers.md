@@ -11,6 +11,11 @@ release signoff; its unavailable status does not block the analyzer criterion;
 other required analyzer gaps still do. This project does not require or request
 a Binary Ninja license.
 
+Exact-current-main CI workflow [`46799399050`](https://github.com/seifreed/r2morph/actions/runs/46799399050)
+passed all 19 jobs on commit `baf550a9c8b869c08dfe602f47a1285a236221d0`.
+This validates the published differential-evidence commit; it does not close
+the three release criteria below.
+
 The hash-bound historical [`independent-review.json`](independent-review.json)
 is preserved for its workflow manifest. The release contract checks the
 separate [`independent-review-current.json`](independent-review-current.json)

@@ -563,6 +563,11 @@ parity or generalized resistance; the maturity report retains 22 decompiler
 blockers. The required-analyzer, parity, and published-resistance gates remain
 open. Binary Ninja remains optional.
 
+The exact current-main commit `baf550a9c8b869c08dfe602f47a1285a236221d0`
+also passed all 19 CI jobs in [run 46799399050](https://github.com/seifreed/r2morph/actions/runs/46799399050).
+This verifies the published differential-evidence commit, without closing the
+analyzer, cross-platform parity, or resistance gates.
+
 ### Instruction Equivalence Rules
 
 - **x86/x86_64**: 100+ rules in `x86_rules.yaml` - bidirectional groups covering zero registers, self-moves, flag-preserving patterns, XOR/SUB equivalence

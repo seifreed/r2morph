@@ -10,6 +10,11 @@ el `main` actual también pasó. Los árboles de `r2morph/` y `scripts/` del
 diferencial coinciden con el `main` validado; el commit de campaña difiere en
 documentación, pruebas y evidencia.
 
+El commit exacto de `main` `baf550a9c8b869c08dfe602f47a1285a236221d0` pasó
+los 19 jobs de CI en la ejecución [`46799399050`](https://github.com/seifreed/r2morph/actions/runs/46799399050).
+Este resultado valida el commit de evidencia diferencial; los tres criterios
+release abiertos siguen requiriendo campañas específicas.
+
 La campaña deja evidencia reproducible en `docs/differential-run-2026-12-02-46784779797.json`
 y en los reportes comprimidos que enlaza. Sus previews no prueban paridad
 completa: siguen abiertos los criterios de cobertura de todos los analizadores
