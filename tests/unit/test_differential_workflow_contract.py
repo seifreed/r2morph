@@ -94,6 +94,16 @@ def test_macos_x86_64_differential_smoke_requires_all_declared_pass_evidence() -
     expect(all(case in smoke and f'"{case}"' in validator for case in required_cases))
 
 
+def test_windows_pe_differential_smoke_requires_stack_strings_preview() -> None:
+    workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
+    smoke = _workflow_step(workflow, "Run Windows PE format differential smoke")
+    validator = _workflow_step(workflow, "Validate Windows PE format differential evidence")
+    case_name = "test_stack_strings_pe_x86_64_preserves_native_result"
+
+    expect(case_name in smoke and case_name.removeprefix("test_") in smoke.split("-k ", maxsplit=1)[1])
+    expect(f'"{case_name}"' in validator and "-ne 23" in validator)
+
+
 def test_elf_arm_evidence_validators_require_declared_string_obfuscation() -> None:
     workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
     arm64 = _workflow_step(workflow, "Validate native ELF ARM64 evidence")

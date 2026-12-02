@@ -22,6 +22,16 @@ Apple Silicon host. The Intel macOS workflow now runs and requires this case;
 its runner result is pending. The support-matrix cell is preview evidence for
 this single fixture and does not establish general Mach-O parity.
 
+## StackStrings PE x86-64 preview — 2026-12-02
+
+A local Wine fixture builds a unique string on the stack with XOR encoding and
+checks the decoded argument through a local function, preserving the process
+result and removing the cleartext literal. The Windows format-differential
+workflow now includes this test and requires it in its JUnit report. Native
+Windows runner evidence is pending; this is one bounded preview fixture and
+does not establish general PE parity. The non-official matrix now has 56/242
+evidenced cells; 186 remain without evidence.
+
 ## Current-main PatternSubstitution Mach-O x86-64 preview — 2026-12-02
 
 The installed-wheel smoke in exact-main CI run

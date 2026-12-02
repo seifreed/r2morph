@@ -16,6 +16,7 @@ from r2morph.mutations.instruction_substitution import InstructionSubstitutionPa
 from r2morph.mutations.nop_insertion import NopInsertionPass
 from r2morph.mutations.pattern_substitution import PatternSubstitutionPass
 from r2morph.mutations.register_substitution import RegisterSubstitutionPass
+from r2morph.mutations.stack_strings import StackStringsPass
 from r2morph.mutations.string_obfuscation import StringObfuscationPass
 from r2morph.platform.pe_handler import PEHandler
 from tests.utils.assertions import expect
@@ -136,6 +137,57 @@ def test_nop_insertion_pe_x86_preserves_native_execution(tmp_path: Path) -> None
     expect(handler.fix_checksum() and handler.validate_integrity()[0])
     mutated_execution = _run_pe(binary_path, runtime)
     expect(mutated_execution.returncode == original_execution.returncode == 0)
+
+
+def test_stack_strings_pe_x86_64_preserves_native_result(tmp_path: Path) -> None:
+    compiler, runtime = _pe_toolchain()
+    literal = b"stack-pe-native-evidence"
+    checks = " || ".join(f"value[{index}] != {byte}" for index, byte in enumerate(literal))
+    source = tmp_path / "stack_strings.c"
+    source.write_text(
+        "__attribute__((noinline)) int check_stack_string(const char *value) {\n"
+        f"  return {checks} || value[{len(literal)}] != 0;\n"
+        "}\n"
+        '__asm__(".text\\n"\n'
+        '        ".globl build_stack_string\\n"\n'
+        '        "build_stack_string:\\n"\n'
+        '        "sub $40, %rsp\\n"\n'
+        '        "lea stack_string_native(%rip), %rcx\\n"\n'
+        '        "call check_stack_string\\n"\n'
+        '        "add $40, %rsp\\n"\n'
+        '        "ret\\n"\n'
+        '        ".section .rdata,\\\"dr\\\"\\n"\n'
+        '        "stack_string_native:\\n"\n'
+        '        ".asciz \\\"stack-pe-native-evidence\\\"\\n"\n'
+        '        ".section .text\\n"\n'
+        '        ".globl stack_string_cave\\n"\n'
+        '        "stack_string_cave:\\n"\n'
+        '        ".rept 512\\n\\tnop\\n\\t.endr\\n\\tret\\n");\n'
+        "int build_stack_string(void);\n"
+        "int main(void) { return build_stack_string(); }\n",
+        encoding="ascii",
+    )
+    binary_path = tmp_path / "stack_strings.exe"
+    run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
+    original = _run_pe(binary_path, runtime)
+    expect(original.returncode == 0)
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        result = StackStringsPass(
+            {"probability": 1.0, "max_strings": 1, "encoding": "xor_single", "interleave_junk": False}
+        ).apply(binary)
+        binary.save()
+
+    handler = PEHandler(binary_path)
+    expect(handler.fix_checksum() and handler.validate_integrity()[0])
+    mutated = _run_pe(binary_path, runtime)
+    expect(
+        result["mutations_applied"] == 1
+        and literal not in binary_path.read_bytes()
+        and mutated.returncode == original.returncode == 0,
+        f"PE x86-64 stack-string rewrite failed: result={result}, original={original}, mutated={mutated}",
+    )
 
 
 @pytest.mark.parametrize("architecture", ("x86-64", "x86"), ids=("x86-64", "x86"))

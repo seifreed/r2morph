@@ -191,6 +191,8 @@ def test_platform_pass_evidence_maps_remaining_declared_cells() -> None:
         == "test_pe_x86_64_block_reordering_preserves_native_observables"
         and _PASS_CASES["windows-pe"]["StringObfuscation (x86)"]
         == "test_string_obfuscation_pe_x86_preserves_native_execution"
+        and _PASS_CASES["windows-pe"]["StackStrings"]
+        == "test_stack_strings_pe_x86_64_preserves_native_result"
         and _PASS_CASES["windows-pe"]["DeadCodeInjection"]
         == "test_dead_code_injection_pe_preserves_native_execution[x86-64]"
         and _PASS_CASES["windows-pe"]["DeadCodeInjection (x86)"]

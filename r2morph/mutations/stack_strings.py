@@ -106,6 +106,7 @@ class _StringReference:
     continuation: int
     span: int
     transfer_kind: str
+    stack_buffer_offset: int = 0
 
 
 @dataclass(frozen=True)
@@ -244,6 +245,7 @@ def _find_string_reference(binary: Any, string_address: int) -> _StringReference
                 call_address + call_size,
                 call_address + call_size - reference_address,
                 transfer_kind,
+                32 if str(binary.get_arch_info().get("format", "")).lower().startswith("pe") else 0,
             )
     return None
 
@@ -309,12 +311,12 @@ class StackStringsPass(MutationPass):
         self.interleave_junk = self.config.get("interleave_junk", True)
         self.junk_probability = self.config.get("junk_probability", 0.2)
         self.set_support(
-            formats=("ELF", "Mach-O"),
+            formats=("ELF", "Mach-O", "PE"),
             architectures=("x86_64",),
             validators=("structural",),
             stability="experimental",
             notes=(
-                "rewrites unique RIP-relative call arguments on ELF and Mach-O x86-64",
+                "rewrites unique RIP-relative call arguments on ELF, Mach-O, and PE x86-64",
                 "supports plain and bytewise encoded stack construction",
                 "rejects unsupported references without changing bytes",
             ),
@@ -327,7 +329,10 @@ class StackStringsPass(MutationPass):
         size = section.get("size", 0)
 
         section_name = str(section.get("name", ""))
-        if size == 0 or not (section_name.startswith(".") or section_name.endswith(".__cstring")):
+        is_string_section = section_name.startswith((".rodata", ".rdata", ".data.rel.ro")) or section_name.endswith(
+            ".__cstring"
+        )
+        if size == 0 or not is_string_section:
             return strings
 
         try:
@@ -390,7 +395,7 @@ class StackStringsPass(MutationPass):
         architecture = str(arch_info.get("arch", "")).lower()
         bits = arch_info.get("bits")
         x86_64 = architecture in _X86_64_ARCHITECTURES or (architecture == "x86" and bits == _X86_64_BITS)
-        return (binary_format.startswith("elf") or binary_format == "mach064") and x86_64
+        return (binary_format.startswith(("elf", "pe")) or binary_format == "mach064") and x86_64
 
     @staticmethod
     def _has_safe_stack_layout(binary: Any, reference: _StringReference) -> bool:
@@ -412,27 +417,36 @@ class StackStringsPass(MutationPass):
     ) -> list[str]:
         string_data = build.original_data
         encoded_data = build.encoded_data
-        allocation = _stack_allocation_size(len(string_data))
+        allocation = _stack_allocation_size(len(string_data) + reference.stack_buffer_offset)
         instructions = [f"sub rsp, {allocation}"]
         for index, byte in enumerate(encoded_data):
-            instructions.append(f"mov byte [rsp+{index}], 0x{byte:02x}")
+            stack_offset = reference.stack_buffer_offset + index
+            instructions.append(f"mov byte [rsp+{stack_offset}], 0x{byte:02x}")
             if index in build.junk_offsets:
                 instructions.append("nop")
         if self.encoding == EncodingScheme.XOR_SINGLE:
-            instructions.extend(f"xor byte [rsp+{index}], 0x{build.key:02x}" for index in range(len(encoded_data)))
+            instructions.extend(
+                f"xor byte [rsp+{reference.stack_buffer_offset + index}], 0x{build.key:02x}"
+                for index in range(len(encoded_data))
+            )
         elif self.encoding == EncodingScheme.XOR_ROLLING:
             rolling_key = build.key
             for index in range(len(encoded_data)):
-                instructions.append(f"xor byte [rsp+{index}], 0x{rolling_key:02x}")
+                instructions.append(f"xor byte [rsp+{reference.stack_buffer_offset + index}], 0x{rolling_key:02x}")
                 if index + 1 < len(encoded_data):
                     rolling_key = (rolling_key * _ROLLING_KEY_MULTIPLIER + _ROLLING_KEY_INCREMENT) & _BYTE_MASK
         elif self.encoding == EncodingScheme.ADD_SHIFT:
-            instructions.extend(f"sub byte [rsp+{index}], {build.shift}" for index in range(len(encoded_data)))
+            instructions.extend(
+                f"sub byte [rsp+{reference.stack_buffer_offset + index}], {build.shift}"
+                for index in range(len(encoded_data))
+            )
         instructions.extend(
             (
-                f"lea {reference.register}, [rsp]",
+                f"lea {reference.register}, [rsp+{reference.stack_buffer_offset}]"
+                if reference.stack_buffer_offset
+                else f"lea {reference.register}, [rsp]",
                 f"call 0x{reference.call_target:x}",
-                f"add rsp, {_stack_allocation_size(len(build.original_data))}",
+                f"add rsp, {_stack_allocation_size(len(build.original_data) + reference.stack_buffer_offset)}",
                 "ret" if reference.transfer_kind == "jmp" else f"jmp 0x{reference.continuation:x}",
             )
         )
@@ -581,7 +595,7 @@ class StackStringsPass(MutationPass):
                 "encoding_used": self.encoding,
                 "junk_interleaved": self.interleave_junk,
                 "transformation_status": "unsupported-target",
-                "transformation_reason": "runtime rewriting is supported only for ELF and Mach-O x86-64",
+                "transformation_reason": "runtime rewriting is supported only for ELF, Mach-O, and PE x86-64",
             }
 
         self._ensure_analyzed(binary)
@@ -598,7 +612,9 @@ class StackStringsPass(MutationPass):
 
         for section in sections:
             section_name = str(section.get("name", ""))
-            if not (section_name.startswith(".") or section_name.endswith(".__cstring")):
+            if not (
+                section_name.startswith((".rodata", ".rdata", ".data.rel.ro")) or section_name.endswith(".__cstring")
+            ):
                 continue
 
             strings = self._find_strings_in_section(binary, section)

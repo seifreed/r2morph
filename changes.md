@@ -3,8 +3,8 @@
 El ledger de readiness marca completado el criterio de cobertura de analizadores;
 siguen abiertos únicamente la paridad multiplataforma y los resultados
 publicables de resistencia. Binary Ninja es opcional y no constituye un bloqueo.
-La matriz contiene 22 celdas oficiales con evidencia y 55/242 celdas no
-oficiales con evidencia; las otras 187 celdas no oficiales siguen sin evidencia.
+La matriz contiene 22 celdas oficiales con evidencia y 56/242 celdas no
+oficiales con evidencia; las otras 186 celdas no oficiales siguen sin evidencia.
 La celda ELF x86-32 de DeadCodeInjection tiene prueba nativa y pasó en el job de
 integración del CI exact-main [`46872663444`](https://github.com/seifreed/r2morph/actions/runs/46872663444);
 su alcance se limita a sustituir padding NOP y preservar el resultado observable.
@@ -15,6 +15,13 @@ stderr y código de salida. Pasó localmente bajo Rosetta en Apple Silicon; el
 smoke instalado de CI Intel pasó en el workflow exact-main
 [`46900827109`, job macOS Intel Python 3.13](https://github.com/seifreed/r2morph/actions/runs/46900827109/job/143529778247).
 Es una sola prueba y no demuestra paridad general en Mach-O.
+
+StackStrings añade una celda preview para PE x86-64. La fixture construye el
+texto en la pila con XOR y valida el argumento mediante una función local, sin
+depender de imports o thunks externos. La prueba pasó localmente bajo Wine y
+verifica el resultado nativo y que el literal está oculto. El smoke diferencial
+de Windows ya la exige; su ejecución en runner Windows queda pendiente. No
+demuestra paridad general en PE.
 
 Las pruebas nativas parametrizadas de DeadCodeInjection para PE x86 y x86-64
 pasaron en el job Windows del workflow exact-main

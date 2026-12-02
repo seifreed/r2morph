@@ -57,10 +57,16 @@ def test_stack_strings_accepts_radare2_x86_64_macho_metadata() -> None:
     expect(StackStringsPass._supports_apply_target(binary))
 
 
-def test_stack_strings_rejects_non_elf_target_metadata() -> None:
-    binary = _ArchitectureBinary("PE", "x86-64", _BITS_64)
+def test_stack_strings_rejects_non_x86_64_target_metadata() -> None:
+    binary = _ArchitectureBinary("Mach-O", "x86", 32)
 
     expect(not StackStringsPass._supports_apply_target(binary))
+
+
+def test_stack_strings_accepts_pe_x86_64_target_metadata() -> None:
+    binary = _ArchitectureBinary("PE32+", "x86", _BITS_64)
+
+    expect(StackStringsPass._supports_apply_target(binary))
 
 
 def test_stack_strings_discovers_r2_vaddr_section() -> None:
@@ -79,6 +85,16 @@ def test_stack_strings_discovers_macho_cstring_section() -> None:
     )
 
     expect(bool(strings) and strings[0]["address"] == _SECTION_ADDRESS + 1 and strings[0]["data"] == _STRING_DATA)
+
+
+def test_stack_strings_skips_debug_sections() -> None:
+    expect(
+        StackStringsPass(config={"min_length": 4})._find_strings_in_section(
+            _SectionBinary(),
+            {"name": ".debug_info", "vaddr": _SECTION_ADDRESS, "size": len(_SECTION_BYTES)},
+        )
+        == []
+    )
 
 
 def test_stack_strings_parses_compiler_static_argument() -> None:

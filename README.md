@@ -210,8 +210,8 @@ mnemonics even when lowering replaces them with internal VM opcodes (for example
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 55/242 evidenced cells for non-official
-targets (22.73% evidence). It currently classifies 5 passes as Tier 1 and
+ELF x86-64 target (100.0% evidence) and 56/242 evidenced cells for non-official
+targets (23.14% evidence). It currently classifies 5 passes as Tier 1 and
 17 passes as experimental. ELF ARM32 and AArch64 add QEMU differential cases
 for string obfuscation of unreferenced `.rodata` values; they do not establish
 general ARM parity. PE x86 now has a preview execution fixture for string
@@ -241,6 +241,12 @@ The fixture passed locally under Rosetta on Apple Silicon and in the installed-
 wheel Intel macOS smoke in exact-main run
 [`46900827109`](https://github.com/seifreed/r2morph/actions/runs/46900827109/job/143529778247).
 This does not establish general Mach-O parity.
+StackStrings also has one bounded PE x86-64 preview: it builds a unique string
+on the stack with XOR encoding, then a local fixture function verifies the
+decoded argument. The result-preservation and literal-absence checks passed
+locally under Wine. The Windows differential workflow now requires this case;
+native Windows CI evidence is pending. This does not establish general PE
+parity.
 The platform-evidence aggregator maps every currently declared non-official
 support cell to a required pass-specific JUnit case; a unit contract compares
 those mappings with this matrix so new claims cannot silently lack evidence.
