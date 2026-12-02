@@ -69,20 +69,27 @@ def _assert_r2pipe_pe_open_modes_complete(binary_path: Path) -> None:
         return
 
     probe = (
-        "import json, sys; "
+        "import faulthandler, json, sys; "
+        "trace = open(sys.argv[2], 'w'); "
+        "trace.write('stage=r2pipe.open\\n'); trace.flush(); "
+        "faulthandler.dump_traceback_later(5, file=trace); "
         "from r2morph.adapters.r2pipe_adapter import open_r2pipe; "
-        "r2 = open_r2pipe(sys.argv[1], flags=sys.argv[2:]); "
-        "print(json.dumps(r2.cmdj('ij')), flush=True); r2.quit()"
+        "r2 = open_r2pipe(sys.argv[1], flags=sys.argv[3:]); "
+        "trace.write('stage=cmdj\\n'); trace.flush(); "
+        "print(json.dumps(r2.cmdj('ij')), flush=True); "
+        "faulthandler.cancel_dump_traceback_later(); r2.quit(); trace.close()"
     )
     outcomes = []
     for flags in (["-2"], ["-2", "-w"]):
+        trace_path = binary_path.with_name(f"{binary_path.stem}-r2pipe.trace")
         try:
             result = run_command(
-                [sys.executable, "-c", probe, str(binary_path), *flags],
+                [sys.executable, "-c", probe, str(binary_path), str(trace_path), *flags],
                 timeout=15,
             )
         except ProcessTimeoutError:
-            outcomes.append(f"{flags}: timeout")
+            trace = trace_path.read_text(encoding="utf-8") if trace_path.exists() else "no Python trace"
+            outcomes.append(f"{flags}: timeout; {trace}")
         else:
             has_pe_info = b'"bintype":"pe"' in result.stdout
             outcomes.append(f"{flags}: returncode={result.returncode}, " f"PE info={has_pe_info}")

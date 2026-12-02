@@ -762,13 +762,14 @@ Native Windows PE mutation smokes also run separately with a five-minute limit;
 their current diagnostic configuration emits Python stack dumps every 60 seconds.
 The December 2, 2026 run timed out in all three PE cases without JUnit reports.
 Standalone radare2 returned the expected PE JSON, while stack dumps placed the
-hang in `r2pipe.cmdj("ij")` during `Binary.open()`. Windows r2pipe output now
-was adapted first with `BufferedReader.read1()` and then `PeekNamedPipe`; both
-attempts timed out. The latter stack showed radare2 produced no bytes in the
-interactive session, so the next run probes PE opens with and without `-w` in
-bounded subprocesses. Later PE smokes are skipped if that initial probe fails,
-while the aggregate gate still fails. These smokes do not count as native
-evidence until they pass.
+hang in `r2pipe.cmdj("ij")` during `Binary.open()`. Windows r2pipe output is read
+only when bytes are available, using `PeekNamedPipe`; neither that change nor
+the earlier `BufferedReader.read1()` change resolved the native PE timeout. Run
+`46989421689` confirmed that both read-only and writable PE open probes time
+out, so its native smoke is rejected and later cases are skipped. The next
+probe saves a bounded Python stack dump to the JUnit failure report to identify
+whether the hang is in r2pipe startup or the first command. These smokes do not
+count as native evidence until they pass.
 Adversarial benchmark report files are written as the exact UTF-8 bytes used by
 their manifest hash, so newline conversion on Windows cannot invalidate the
 artifact binding.

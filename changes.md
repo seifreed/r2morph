@@ -28,6 +28,12 @@ ahora contrasta aperturas PE con y sin `-w`, cada una en un subproceso con
 límite de 15 segundos para aislar el modo que impide obtener la respuesta. Si
 falla la prueba base, los otros smokes se omiten, pero el agregador mantiene el
 job fallido; así se evita repetir 10 minutos de timeouts para la misma causa.
+El run exact-main `46989421689` pasó la suite de unidades Windows, pero ambas
+aperturas PE acotadas (solo lectura y escritura) agotaron 15 segundos; el
+agregador rechazó el job y omitió los smokes siguientes. La prueba ahora
+persistirá el stack de Python con un volcado a los cinco segundos para
+identificar si el bloqueo está en el handshake de `r2pipe` o en el primer
+comando. No hay evidencia nativa PE de este run.
 ShortJumpPatching ahora expande `loop*` y `jcxz`/`jecxz`/`jrcxz` con guardas
 locales que conservan los flags originales; las pruebas ELF x86-64 ejecutadas
 con Unicorn verifican `loope` y `jrcxz`. La cobertura sigue siendo experimental
