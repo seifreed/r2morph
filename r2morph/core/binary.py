@@ -15,8 +15,7 @@ import threading
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-import r2pipe
-
+from r2morph.adapters.r2pipe_adapter import open_r2pipe
 from r2morph.core.assembly import AssemblyService, get_assembly_service
 from r2morph.core.binary_lifecycle import analyze_binary, close_binary, open_binary, reload_binary, track_mutation_count
 from r2morph.core.constants import ARCH_BITS_64, BATCH_MUTATION_CHECKPOINT
@@ -142,7 +141,7 @@ class Binary:
 
     def _spawn_r2(self) -> Any:
         """Spawn the radare2 subprocess (seam: overridable for testing)."""
-        return r2pipe.open(str(self.path), flags=self.flags)
+        return open_r2pipe(self.path, flags=self.flags)
 
     def open(self) -> Binary:
         return open_binary(self)

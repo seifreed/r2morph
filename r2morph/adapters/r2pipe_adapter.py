@@ -4,7 +4,9 @@ This module provides the concrete implementation of DisassemblerInterface
 using r2pipe for actual radare2 interaction.
 """
 
+import io
 import logging
+import os
 from pathlib import Path
 from typing import Any
 
@@ -13,6 +15,28 @@ import r2pipe
 from r2morph.protocols import DisassemblerInterface
 
 logger = logging.getLogger(__name__)
+
+
+class _AvailablePipeOutput:
+    """Keep Windows pipe reads from waiting to fill r2pipe's 4 KiB request."""
+
+    def __init__(self, stream: Any) -> None:
+        self._stream = io.BufferedReader(stream)
+
+    def read(self, size: int = -1) -> bytes:
+        return self._stream.read() if size < 0 else self._stream.read1(size)
+
+    def close(self) -> None:
+        self._stream.close()
+
+
+def open_r2pipe(path: str | Path, flags: list[str] | None = None) -> r2pipe.open:
+    """Open r2pipe and make its Windows subprocess output return available bytes."""
+    r2 = r2pipe.open(str(path), flags=flags or [])
+    process = getattr(r2, "process", None)
+    if os.name == "nt" and process is not None and process.stdout is not None:
+        process.stdout = _AvailablePipeOutput(process.stdout)
+    return r2
 
 
 class R2PipeAdapter:
@@ -58,7 +82,7 @@ class R2PipeAdapter:
 
         flags = flags or []
         try:
-            self._r2 = r2pipe.open(str(path), flags=flags)
+            self._r2 = open_r2pipe(path, flags=flags)
         except Exception as e:
             raise RuntimeError(f"Failed to open binary with r2pipe: {e}") from e
 
