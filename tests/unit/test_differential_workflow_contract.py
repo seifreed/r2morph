@@ -91,6 +91,7 @@ def test_elf_arm_evidence_validators_require_declared_string_obfuscation() -> No
 
     expect(
         "test_elf_arm64_string_obfuscation_preserves_emulated_exit_code" in arm64
+        and "test_elf_arm64_dead_code_injection_preserves_native_exit_code" in arm64
         and "test_elf_arm32_string_obfuscation_preserves_emulated_exit_code" in arm32
     )
 

@@ -6,6 +6,7 @@ import pytest
 
 from r2morph.core.binary import Binary
 from r2morph.mutations.constant_unfolding import ConstantUnfoldingPass
+from r2morph.mutations.dead_code_injection import DeadCodeInjectionPass
 from r2morph.mutations.instruction_expansion import InstructionExpansionPass
 from r2morph.mutations.instruction_substitution import InstructionSubstitutionPass
 from r2morph.mutations.nop_insertion import NopInsertionPass
@@ -500,4 +501,56 @@ def test_elf_arm64_instruction_expansion_preserves_native_exit_code(tmp_path: Pa
         == (mutated.returncode, mutated.stdout, mutated.stderr)
         == (42, "", ""),
         "ELF ARM64 instruction expansion changed native execution",
+    )
+
+
+def test_elf_arm64_dead_code_injection_preserves_native_exit_code(tmp_path: Path) -> None:
+    _require_arm64_execution()
+
+    compiler = shutil.which("aarch64-linux-gnu-gcc") if platform.system() == "Linux" else shutil.which("cc")
+    if compiler is None:
+        raise RuntimeError("an AArch64 compiler is required for the ELF dead-code fixture")
+    source = tmp_path / "arm64_dead_code.S"
+    source.write_text(
+        ".text\n"
+        ".global _start\n"
+        ".type _start,%function\n"
+        "_start:\n"
+        "    bl compute\n"
+        "    mov w8, #93\n"
+        "    svc #0\n"
+        ".type compute,%function\n"
+        "compute:\n"
+        "    mov w1, #41\n" + "    nop\n" * 12 + "    add w0, w1, #1\n"
+        "    ret\n"
+        ".size compute, .-compute\n",
+        encoding="ascii",
+    )
+    binary_path = tmp_path / "arm64_dead_code"
+    run_command(
+        [compiler, "-nostdlib", "-static", "-Wl,-e,_start", "-x", "assembler", "-o", binary_path, source],
+        check=True,
+        text=True,
+    )
+    original = _run_arm64(binary_path)
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = DeadCodeInjectionPass(
+            {
+                "max_injections_per_function": 1,
+                "probability": 1.0,
+                "min_padding_size": 16,
+                "code_complexity": "medium",
+                "seed": 1338,
+            }
+        ).apply(binary)
+
+    mutated = _run_arm64(binary_path)
+    expect(
+        result["mutations_applied"] > 0
+        and (original.returncode, original.stdout, original.stderr)
+        == (mutated.returncode, mutated.stdout, mutated.stderr)
+        == (42, "", ""),
+        f"ELF ARM64 dead-code injection changed execution: {result=}, {original=}, {mutated=}",
     )

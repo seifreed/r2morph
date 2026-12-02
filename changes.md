@@ -1,3 +1,16 @@
+## Estado actual — 2026-12-02
+
+El ledger de readiness marca completado el criterio de cobertura de analizadores;
+siguen abiertos únicamente la paridad multiplataforma y los resultados
+publicables de resistencia. Binary Ninja es opcional y no constituye un bloqueo.
+La matriz contiene 22 celdas oficiales con evidencia y 48/242 celdas no
+oficiales con evidencia; las otras 194 celdas no oficiales siguen sin evidencia.
+
+Se está incorporando una prueba diferencial nativa de DeadCodeInjection para
+ELF AArch64: sustituye padding NOP por MOV-self y comprueba que el resultado
+sigue devolviendo 42. Hasta que la prueba pase en ARM64/QEMU y el CI posterior
+al cambio termine, esta celda es trabajo en curso y no evidencia publicada.
+
 ## Seguimiento de implementación — 2026-12-02
 
 La campaña diferencial `46784779797` completó 86/86 jobs: 10.860 ejecuciones
@@ -12,8 +25,8 @@ documentación, pruebas y evidencia.
 
 El commit exacto de `main` `baf550a9c8b869c08dfe602f47a1285a236221d0` pasó
 los 19 jobs de CI en la ejecución [`46799399050`](https://github.com/seifreed/r2morph/actions/runs/46799399050).
-Este resultado valida el commit de evidencia diferencial; los tres criterios
-release abiertos siguen requiriendo campañas específicas.
+En ese punto del seguimiento, los tres criterios release abiertos todavía
+requerían campañas específicas; el estado vigente figura al inicio de este archivo.
 
 La campaña deja evidencia reproducible en `docs/differential-run-2026-12-02-46784779797.json`
 y en los reportes comprimidos que enlaza. Sus previews no prueban paridad

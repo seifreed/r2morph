@@ -70,6 +70,7 @@ _REQUIRED_CASES = {
         "test_elf_arm64_constant_unfolding_zero_preserves_native_exit_code",
         "test_elf_arm64_instruction_expansion_preserves_native_exit_code",
         "test_elf_arm64_string_obfuscation_preserves_emulated_exit_code",
+        "test_elf_arm64_dead_code_injection_preserves_native_exit_code",
     ),
     "elf-x86-32": (
         "test_elf_x86_32_instruction_substitution_preserves_native_exit_code",
@@ -137,6 +138,7 @@ _PASS_CASES = {
         "ConstantUnfolding": "test_elf_arm64_constant_unfolding_zero_preserves_native_exit_code",
         "InstructionExpansion": "test_elf_arm64_instruction_expansion_preserves_native_exit_code",
         "StringObfuscation": "test_elf_arm64_string_obfuscation_preserves_emulated_exit_code",
+        "DeadCodeInjection": "test_elf_arm64_dead_code_injection_preserves_native_exit_code",
         "Composition": "test_elf_arm64_complex_pass_sequence_preserves_native_exit_code",
     },
     "elf-x86-32": {
