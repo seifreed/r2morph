@@ -78,6 +78,13 @@ checks ahora reflejan Ubuntu 24.04 y los límites por instalación. El CI
 exact-main `46822001885` pasó 19/19 jobs sobre `499a563d`, incluyendo matrices
 multiplataforma, integración, fuzz/property, lint, typecheck y smoke del wheel.
 
+El replay IDA quedó publicado en 30/32 shards y 7.480/7.480 filas: los shards
+16, 28, 29, 30 y 31 aportaron 1.210 filas sin errores ni delta del
+decompilador. Una fila `ControlFlowFlattening` del fixture
+`generated_threads_gcc-static-o2` superó el timeout inicial de 60 s; el mismo
+par/hash completó al reintentar con 300 s. Ambos intentos y las duraciones
+finales están en el reporte. Solo faltan los shards 20 y 24 para IDA.
+
 # Veredicto
 
 **r2morph está en una *alpha avanzada* como framework general y en una *beta controlada/de laboratorio* para su ruta más madura: virtualización de código en ELF x86-64.**

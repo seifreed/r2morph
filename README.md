@@ -1075,7 +1075,7 @@ is bounded fuzz evidence for the named targets and does not cover every parser
 or binary format.
 
 The corrected 32-shard campaign `46804665651` has published local IDA Pro 9.5
-replays for 25/32 shards: 6,270/6,270 rows completed across the published
+replays for 30/32 shards: 7,480/7,480 rows completed across the published
 shards on macOS ARM64, with no IDA errors or decompiler error-count deltas.
 Several passes produced no transformation in individual shards; this evidence
 does not establish resistance, and the analyzer, parity, and resistance gates
@@ -1084,6 +1084,9 @@ integrity tests are listed in `docs/release-blockers.md` and the readiness
 ledger.
 The integrity tests stream each replay bundle once while checking its source
 reports, manifests, and binary hashes.
+One complex `ControlFlowFlattening` row exceeded the original 60-second IDA
+timeout; it completed on retry with a 300-second limit, and both attempts are
+recorded in the hash-pinned replay report.
 
 The latest completed adversarial analyzer and VM campaign,
 [`45548803519`](https://github.com/seifreed/r2morph/actions/runs/45548803519),

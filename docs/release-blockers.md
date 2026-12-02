@@ -113,6 +113,20 @@ resistance. See the [hash-bound summary](protection-adversarial-current-main-ida
 [source inputs](protection-adversarial-current-main-ida-shards-04-12-21-22-23-25-26-27-2026-12-02-8c8cd25-inputs.tar.gz),
 and [integrity test](../tests/unit/test_published_current_main_adversarial_ida_shards_04_12_21_22_23_25_26_27.py).
 
+## Corrected adversarial workflow shards 16, 28, 29, 30, and 31 with local IDA replay — 2026-12-02
+
+Five more shards add 1,210/1,210 IDA Pro 9.5 rows on macOS ARM64 and bring the
+published replay coverage to 30/32 shards (7,480/7,480 rows). There were no
+final IDA errors, unavailable rows, or decompiler error-count deltas. One
+`ControlFlowFlattening` result for `generated_threads_gcc-static-o2` exceeded
+the initial 60-second analyzer timeout. A retry with a 300-second timeout
+completed both binary measurements in 56.47 and 58.13 seconds with zero
+decompiler errors; both attempts are pinned with exact input hashes. Two
+shards, 20 and 24, remain to replay. See the [hash-bound summary](protection-adversarial-current-main-ida-shards-16-28-29-30-31-2026-12-02-8c8cd25-summary.json),
+[replay report](protection-adversarial-current-main-ida-shards-16-28-29-30-31-2026-12-02-8c8cd25.json.gz),
+[source inputs](protection-adversarial-current-main-ida-shards-16-28-29-30-31-2026-12-02-8c8cd25-inputs.tar.gz),
+and [integrity test](../tests/unit/test_published_current_main_adversarial_ida_shards_16_28_29_30_31.py).
+
 The hash-bound historical [`independent-review.json`](independent-review.json)
 is preserved for its workflow manifest. The release contract checks the
 separate [`independent-review-current.json`](independent-review-current.json)

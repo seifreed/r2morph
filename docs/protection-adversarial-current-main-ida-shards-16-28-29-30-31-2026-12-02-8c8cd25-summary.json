@@ -1,0 +1,158 @@
+{
+  "artifacts": {
+    "protection-adversarial-current-main-ida-shards-16-28-29-30-31-2026-12-02-8c8cd25-inputs.tar.gz": "619d3f9db0a7dbc5c8b7ea48dc63eb3d60e21494803b53cebf123a2d285899f9",
+    "protection-adversarial-current-main-ida-shards-16-28-29-30-31-2026-12-02-8c8cd25.json.gz": "8186d64bb6a7e93d639415ef53ead96d674ba3eae117cbe29f427b3d8dc6eb2d"
+  },
+  "ida": {
+    "applied_pass_rows": 364,
+    "completed_rows": 1210,
+    "decompiler_error_count": 0,
+    "error_rows": 0,
+    "pass_rows": 1210,
+    "platform": "Darwin arm64",
+    "python": "3.14.10",
+    "replay_retries": [
+      {
+        "attempts": [
+          {
+            "status": "timeout",
+            "timeout_seconds": 60
+          },
+          {
+            "status": "completed",
+            "timeout_seconds": 300
+          }
+        ],
+        "final_error_count": 0,
+        "final_original_duration_seconds": 56.47298091597622,
+        "final_protected_duration_seconds": 58.12586516700685,
+        "fixture": "generated_threads_gcc-static-o2",
+        "original_sha256": "687f2610c7ec1d589d267a2dfb0c382351e01ff3010c2a1db7ee2c3d8a554811",
+        "pass_name": "ControlFlowFlattening",
+        "protected_sha256": "0b2a2f19b1141a7a60ecdcc450143a0bc6ed1f829b642c806bc08cd745506b3b",
+        "shard": 28
+      }
+    ],
+    "retried_rows": 1,
+    "rows_with_transformation": 364,
+    "unavailable_rows": 0,
+    "version": "IDA Pro 9.5"
+  },
+  "measurement": "current-main-adversarial-ida-replay",
+  "pass_rows": 1210,
+  "shards": [
+    16,
+    28,
+    29,
+    30,
+    31
+  ],
+  "source_commit": "8c8cd256038559e9f3abdb4e15bece806f11f600",
+  "source_reports": [
+    {
+      "applied_pass_runs": 77,
+      "ci_report_sha256": "6b42639c9fb142e8bd697b38747cc85bba333e3781b04a21544a49616adf8d29",
+      "fixture_count": 11,
+      "ida_completed_rows": 242,
+      "ida_error_rows": 0,
+      "ida_unavailable_rows": 0,
+      "input_manifest_sha256": "61468ac9d0ad0df8f6756e394e8ed224ae474dba1f4cc3e913c6ba08a8a98835",
+      "pass_rows": 242,
+      "passes_without_applied_runs": [
+        "APIHashing",
+        "RegisterSubstitution",
+        "StackStrings"
+      ],
+      "shard": 16,
+      "source_commit": "8c8cd256038559e9f3abdb4e15bece806f11f600"
+    },
+    {
+      "applied_pass_runs": 82,
+      "ci_report_sha256": "6a4538f9dd984f575325a3253e4c2bdd92e9ca8a4535fda0df45d88797bcaef5",
+      "fixture_count": 11,
+      "ida_completed_rows": 242,
+      "ida_error_rows": 0,
+      "ida_unavailable_rows": 0,
+      "input_manifest_sha256": "8759f288b78d60cb5b8338687ee931691a3b6fe2c3cb9c634845ce95c68cf078",
+      "pass_rows": 242,
+      "passes_without_applied_runs": [
+        "APIHashing",
+        "RegisterSubstitution",
+        "ShortJumpPatching"
+      ],
+      "shard": 28,
+      "source_commit": "8c8cd256038559e9f3abdb4e15bece806f11f600"
+    },
+    {
+      "applied_pass_runs": 67,
+      "ci_report_sha256": "4b51e3f2f9762b1db12514c84aae292e361cfd1dbac8e357e79dbf0f583028a1",
+      "fixture_count": 11,
+      "ida_completed_rows": 242,
+      "ida_error_rows": 0,
+      "ida_unavailable_rows": 0,
+      "input_manifest_sha256": "61011a690ebda7dc75bd94d440f31124e4603abe4a7ae0a1c964d70f02b68d82",
+      "pass_rows": 242,
+      "passes_without_applied_runs": [
+        "BlockReordering",
+        "DataFlowMutation",
+        "InstructionExpansion",
+        "NopInsertion",
+        "RegisterSubstitution",
+        "SelfModifyingCode",
+        "ShortJumpPatching",
+        "StringObfuscation"
+      ],
+      "shard": 29,
+      "source_commit": "8c8cd256038559e9f3abdb4e15bece806f11f600"
+    },
+    {
+      "applied_pass_runs": 69,
+      "ci_report_sha256": "8830d69d95686136fb79f85237939aca720d6900e6219afaf7d1e06f36d2c14f",
+      "fixture_count": 11,
+      "ida_completed_rows": 242,
+      "ida_error_rows": 0,
+      "ida_unavailable_rows": 0,
+      "input_manifest_sha256": "812bd64194f1e7b0eda9f561cb2f7686796db126b5e370a5d206f2f76ab00067",
+      "pass_rows": 242,
+      "passes_without_applied_runs": [
+        "APIHashing",
+        "BlockReordering",
+        "ControlFlowFlattening",
+        "DataFlowMutation",
+        "DeadCodeInjection",
+        "InstructionExpansion",
+        "NopInsertion",
+        "RegisterSubstitution",
+        "ShortJumpPatching",
+        "StackStrings"
+      ],
+      "shard": 30,
+      "source_commit": "8c8cd256038559e9f3abdb4e15bece806f11f600"
+    },
+    {
+      "applied_pass_runs": 69,
+      "ci_report_sha256": "8e11a515866e22bee2c7205ce90f26c6aa7ab0b26cf52c97c679f4ee7191c9db",
+      "fixture_count": 11,
+      "ida_completed_rows": 242,
+      "ida_error_rows": 0,
+      "ida_unavailable_rows": 0,
+      "input_manifest_sha256": "ffec0217191acc776b2edb28280155ba35fcb04fb55aff050fc352e95f34b2b3",
+      "pass_rows": 242,
+      "passes_without_applied_runs": [
+        "APIHashing",
+        "AntiDisassembly",
+        "BlockReordering",
+        "ControlFlowFlattening",
+        "DataFlowMutation",
+        "InstructionExpansion",
+        "NopInsertion",
+        "RegisterSubstitution",
+        "SelfModifyingCode",
+        "ShortJumpPatching"
+      ],
+      "shard": 31,
+      "source_commit": "8c8cd256038559e9f3abdb4e15bece806f11f600"
+    }
+  ],
+  "workflow_run": 46804665651
+}
