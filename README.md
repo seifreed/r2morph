@@ -758,6 +758,11 @@ The cross-platform Python unit-test job writes a JUnit report for each Windows
 runtime and uploads it as a five-day artifact, including when tests fail. This
 keeps runner-specific failures inspectable without relying on the Actions log
 stream.
+Native Windows PE mutation smokes also run separately with a five-minute limit;
+their current diagnostic configuration emits Python stack dumps every 60 seconds.
+The December 2, 2026 run timed out in all three PE cases without JUnit reports,
+so it is not counted as native evidence while the runner-specific hang is
+investigated.
 Adversarial benchmark report files are written as the exact UTF-8 bytes used by
 their manifest hash, so newline conversion on Windows cannot invalidate the
 artifact binding.

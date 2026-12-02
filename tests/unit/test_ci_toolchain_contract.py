@@ -114,6 +114,7 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
             and smoke_steps[step_id]["timeout-minutes"] == _NATIVE_PE_SMOKE_STEP_TIMEOUT_MINUTES
             and smoke_steps[step_id]["continue-on-error"] is True
             and "pytest -vv" in smoke_steps[step_id]["run"]
+            and "-o faulthandler_timeout=60" in smoke_steps[step_id]["run"]
             and case in smoke_steps[step_id]["run"]
             for step_id, case in cases.items()
         )
