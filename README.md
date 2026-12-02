@@ -482,6 +482,16 @@ the general resistance gate. See the [hash-bound summary](docs/protection-advers
 [source inputs](docs/protection-adversarial-current-main-ida-shards-01-02-05-06-07-2026-12-02-8c8cd25-inputs.tar.gz),
 and [integrity test](tests/unit/test_published_current_main_adversarial_ida_shards_01_02_05_06_07.py).
 
+A further five shards (0, 9, 10, 11, and 13) add 1,254/1,254 IDA rows across
+56 fixtures and 22 passes. IDA reported no errors or decompiler error-count
+delta. Shards 10, 11, and 13 contain 11 fixtures each (242 rows); shards 0 and
+9 contain 12 fixtures each (264 rows). Five to eight passes per shard had no
+applied transformation, so this evidence does not close the resistance gate.
+See the [hash-bound summary](docs/protection-adversarial-current-main-ida-shards-00-09-10-11-13-2026-12-02-8c8cd25-summary.json),
+[replay report](docs/protection-adversarial-current-main-ida-shards-00-09-10-11-13-2026-12-02-8c8cd25.json.gz),
+[source inputs](docs/protection-adversarial-current-main-ida-shards-00-09-10-11-13-2026-12-02-8c8cd25-inputs.tar.gz),
+and [integrity test](tests/unit/test_published_current_main_adversarial_ida_shards_00_09_10_11_13.py).
+
 A third repository-only shard (2 of 32) on source `68dd840a` covers five more
 fixtures across the same 22 passes. IDA Pro 9.5 and Ghidra 12.2 each completed
 110/110 rows without errors. In total, 770/990 analyzer rows completed; all

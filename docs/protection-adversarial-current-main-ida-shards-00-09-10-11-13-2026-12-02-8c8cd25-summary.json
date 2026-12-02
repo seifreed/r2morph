@@ -1,0 +1,133 @@
+{
+  "artifacts": {
+    "protection-adversarial-current-main-ida-shards-00-09-10-11-13-2026-12-02-8c8cd25-inputs.tar.gz": "54e0876dc5651392e68b34863f0506605347ba69a2a3d7d9761fde3a0eeb2385",
+    "protection-adversarial-current-main-ida-shards-00-09-10-11-13-2026-12-02-8c8cd25.json.gz": "cb9445dee0d2ed123fc08a3575dc2c02c270e59e2429c39461a08a7181af08f7"
+  },
+  "ida": {
+    "applied_pass_rows": 358,
+    "completed_rows": 1254,
+    "decompiler_error_count": 0,
+    "error_rows": 0,
+    "pass_rows": 1254,
+    "platform": "Darwin arm64",
+    "python": "3.14.10",
+    "rows_with_transformation": 354,
+    "unavailable_rows": 0,
+    "version": "IDA Pro 9.5"
+  },
+  "measurement": "current-main-adversarial-ida-replay",
+  "pass_rows": 1254,
+  "shards": [
+    0,
+    9,
+    10,
+    11,
+    13
+  ],
+  "source_commit": "8c8cd256038559e9f3abdb4e15bece806f11f600",
+  "source_reports": [
+    {
+      "applied_pass_runs": 72,
+      "ci_report_sha256": "9bb0b80e54c85311054b2554deb7a17a5b63a52a1bc04c5fc0c17f4b7bc0af6c",
+      "fixture_count": 12,
+      "ida_completed_rows": 264,
+      "ida_error_rows": 0,
+      "ida_unavailable_rows": 0,
+      "input_manifest_sha256": "4a5ec3e093d6c08171eb0abda28c5ed73e93c51317fb5846b82e13dddbd21e9d",
+      "pass_rows": 264,
+      "passes_without_applied_runs": [
+        "APIHashing",
+        "AntiDisassembly",
+        "RegisterSubstitution",
+        "SelfModifyingCode",
+        "ShortJumpPatching"
+      ],
+      "shard": 0,
+      "source_commit": "8c8cd256038559e9f3abdb4e15bece806f11f600"
+    },
+    {
+      "applied_pass_runs": 80,
+      "ci_report_sha256": "3137cd308869b5e7278398c22e4d2d90c10844dc742b0b5ba26142698072f9c5",
+      "fixture_count": 12,
+      "ida_completed_rows": 264,
+      "ida_error_rows": 0,
+      "ida_unavailable_rows": 0,
+      "input_manifest_sha256": "b86658c56e7ccc33e79bd1729ff7b0cbca9fb2567018e1219d5b9ac046147f95",
+      "pass_rows": 264,
+      "passes_without_applied_runs": [
+        "BlockReordering",
+        "ControlFlowFlattening",
+        "InstructionExpansion",
+        "NopInsertion",
+        "ShortJumpPatching",
+        "StackStrings"
+      ],
+      "shard": 9,
+      "source_commit": "8c8cd256038559e9f3abdb4e15bece806f11f600"
+    },
+    {
+      "applied_pass_runs": 69,
+      "ci_report_sha256": "e0de75b6a6d527268b45cc5f94d934d87ef84e3099d818a82cc51e2c1d31c78a",
+      "fixture_count": 11,
+      "ida_completed_rows": 242,
+      "ida_error_rows": 0,
+      "ida_unavailable_rows": 0,
+      "input_manifest_sha256": "64ef1f859bf06b109276e98333738f479f9342627b9e967ed79dc798fd1b246a",
+      "pass_rows": 242,
+      "passes_without_applied_runs": [
+        "BlockReordering",
+        "ControlFlowFlattening",
+        "DeadCodeInjection",
+        "InstructionExpansion",
+        "NopInsertion",
+        "RegisterSubstitution",
+        "ShortJumpPatching",
+        "StackStrings"
+      ],
+      "shard": 10,
+      "source_commit": "8c8cd256038559e9f3abdb4e15bece806f11f600"
+    },
+    {
+      "applied_pass_runs": 63,
+      "ci_report_sha256": "7c78b3a354c83b197e555abef0aa70de3de63fdd967d66438447c3b9482b100f",
+      "fixture_count": 11,
+      "ida_completed_rows": 242,
+      "ida_error_rows": 0,
+      "ida_unavailable_rows": 0,
+      "input_manifest_sha256": "828c67dd443ee579c206724e8f0f972aa1e1d411e6f8a4d04f9e94dbfe832d06",
+      "pass_rows": 242,
+      "passes_without_applied_runs": [
+        "BlockReordering",
+        "InstructionExpansion",
+        "NopInsertion",
+        "RegisterSubstitution",
+        "SelfModifyingCode",
+        "ShortJumpPatching",
+        "StackStrings"
+      ],
+      "shard": 11,
+      "source_commit": "8c8cd256038559e9f3abdb4e15bece806f11f600"
+    },
+    {
+      "applied_pass_runs": 74,
+      "ci_report_sha256": "bacba712bf697f1ece4fcdd75c7ce52d1787b4074152c063da1c95debce17150",
+      "fixture_count": 11,
+      "ida_completed_rows": 242,
+      "ida_error_rows": 0,
+      "ida_unavailable_rows": 0,
+      "input_manifest_sha256": "4c0c38517a44451f37ffc7ac37cc41e5ee2f7bf81727cd2359206ec2073f9976",
+      "pass_rows": 242,
+      "passes_without_applied_runs": [
+        "BlockReordering",
+        "InstructionExpansion",
+        "NopInsertion",
+        "RegisterSubstitution",
+        "ShortJumpPatching",
+        "StackStrings"
+      ],
+      "shard": 13,
+      "source_commit": "8c8cd256038559e9f3abdb4e15bece806f11f600"
+    }
+  ],
+  "workflow_run": 46804665651
+}

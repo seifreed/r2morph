@@ -45,6 +45,14 @@ y cubiertos por una prueba de integridad. De seis a ocho pases por shard no
 aplicaron transformaciones. Los shards restantes, la cobertura completa de
 analizadores y las pruebas generales de paridad y resistencia siguen pendientes.
 
+El replay local añadió otros cinco shards (0, 9, 10, 11 y 13): 1.254/1.254
+pares completados, sin errores ni delta de errores del decompilador. Los shards
+10, 11 y 13 contienen 11 fixtures (242 filas); los shards 0 y 9 contienen 12
+(264 filas). Los informes, manifiestos, binarios y prueba están fijados en
+`docs/protection-adversarial-current-main-ida-shards-00-09-10-11-13-2026-12-02-8c8cd25-*`.
+De cinco a ocho pases por shard no aplicaron transformaciones; esos resultados
+no cierran el criterio general de resistencia.
+
 # Veredicto
 
 **r2morph está en una *alpha avanzada* como framework general y en una *beta controlada/de laboratorio* para su ruta más madura: virtualización de código en ELF x86-64.**

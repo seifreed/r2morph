@@ -58,6 +58,19 @@ See the [hash-bound summary](protection-adversarial-current-main-ida-shards-01-0
 [source inputs](protection-adversarial-current-main-ida-shards-01-02-05-06-07-2026-12-02-8c8cd25-inputs.tar.gz),
 and [integrity test](../tests/unit/test_published_current_main_adversarial_ida_shards_01_02_05_06_07.py).
 
+## Corrected adversarial workflow shards 0, 9, 10, 11, and 13 with local IDA replay — 2026-12-02
+
+Five more shards from run `46804665651` add 1,254/1,254 completed IDA Pro 9.5
+rows on macOS ARM64/Python 3.14.10. Shards 0 and 9 each have 12 fixtures and
+264 pass rows; shards 10, 11, and 13 each have 11 fixtures and 242 rows. No IDA
+errors, unavailable rows, or decompiler error-count deltas were observed. Five
+to eight passes per shard had no applied transformation, so this evidence does
+not establish resistance for every pass. The remaining shards and all general
+release criteria remain open. See the [summary](protection-adversarial-current-main-ida-shards-00-09-10-11-13-2026-12-02-8c8cd25-summary.json),
+[replay report](protection-adversarial-current-main-ida-shards-00-09-10-11-13-2026-12-02-8c8cd25.json.gz),
+[source inputs](protection-adversarial-current-main-ida-shards-00-09-10-11-13-2026-12-02-8c8cd25-inputs.tar.gz),
+and [integrity test](../tests/unit/test_published_current_main_adversarial_ida_shards_00_09_10_11_13.py).
+
 The hash-bound historical [`independent-review.json`](independent-review.json)
 is preserved for its workflow manifest. The release contract checks the
 separate [`independent-review-current.json`](independent-review-current.json)
