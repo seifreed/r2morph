@@ -5,6 +5,8 @@ from __future__ import annotations
 import pytest
 
 from tests.integration.elf_emulator import (
+    _VEX128_OPCODE_EXTRACT,
+    _VEX256_OPCODE_EXTRACTI128,
     _VEX256_VMOVDQA_RIP_RELATIVE_LENGTH,
     _VEX_EXTRACT_REGISTER_LENGTH,
     _emulate_unsupported_avx_instruction,
@@ -120,18 +122,20 @@ def test_vpunpckldq_ymm_register_emulation_preserves_lane_order() -> None:
     )
 
 
-def test_vextracti128_register_emulation_selects_upper_lane() -> None:
+@pytest.mark.parametrize("opcode", (_VEX128_OPCODE_EXTRACT, _VEX256_OPCODE_EXTRACTI128))
+def test_vextract_register_emulation_selects_upper_lane_and_zeros_high(opcode: int) -> None:
     emulator = _unicorn.Uc(_unicorn.UC_ARCH_X86, _unicorn.UC_MODE_64)
     emulator.mem_map(_CODE_ADDRESS, 0x1000)
     emulator.reg_write(_x86_const.UC_X86_REG_RIP, _CODE_ADDRESS)
     source = bytes(range(_YMM_SIZE_BYTES))
     emulator.reg_write(_x86_const.UC_X86_REG_YMM0, int.from_bytes(source, "little"))
-    emulator.mem_write(_CODE_ADDRESS, b"\xc4\xe3\x7d\x39\xc3\x01")
+    emulator.reg_write(_x86_const.UC_X86_REG_YMM3, (1 << (_YMM_SIZE_BYTES * 8)) - 1)
+    emulator.mem_write(_CODE_ADDRESS, bytes((0xC4, 0xE3, 0x7D, opcode, 0xC3, 0x01)))
 
     instruction_length = _emulate_unsupported_avx_instruction(emulator, _CODE_ADDRESS)
-    result = emulator.reg_read(_x86_const.UC_X86_REG_XMM3).to_bytes(16, "little")
+    result = emulator.reg_read(_x86_const.UC_X86_REG_YMM3).to_bytes(_YMM_SIZE_BYTES, "little")
 
     expect(
-        instruction_length == _VEX_EXTRACT_REGISTER_LENGTH and result == source[16:],
-        f"VEXTRACTI128 mismatch: {instruction_length=}",
+        instruction_length == _VEX_EXTRACT_REGISTER_LENGTH and result == source[16:] + bytes(16),
+        f"VEXTRACT mismatch for opcode {opcode:#x}: {instruction_length=}, {result.hex()=}",
     )

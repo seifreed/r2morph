@@ -378,7 +378,7 @@ def _emulate_vex128_extract(mu: Any, instruction: bytes) -> int | None:
     source = ((modrm >> 3) & 0x07) | (((~instruction[1] >> 7) & 1) << 3)
     lane = instruction[5] & 1
     value = _read_vector_register(mu, "YMM", source) >> (lane * _VEX_XMM_LANE_BITS)
-    _write_vector_register(mu, "XMM", destination, value & _VEX_XMM_LANE_MASK)
+    _write_vector_register(mu, "YMM", destination, value & _VEX_XMM_LANE_MASK)
     return _VEX_EXTRACT_REGISTER_LENGTH
 
 

@@ -1195,8 +1195,8 @@ diagnostic does not promote unsupported executions to completed measurements.
 The test emulator now handles the aligned RIP-relative 256-bit `VMOVDQA` loads,
 256-bit low/high unpack operations, and register `VEXTRACTI128` used by the VEX
 unpack fixture. Its local emulation returns the fixture's expected exit code
-42; a new analyzer campaign is still needed before revising the historical
-unavailable-row count.
+42 and clears the upper YMM half for VEX extract operations; a new analyzer
+campaign is still needed before revising the historical unavailable-row count.
 The current automated report records `human_signoff: not-attested` and
 `release_decision: block-vm-milestone`, because the production tree changed
 after the reviewed commit `a111f923df43a66826b71ab70db8a484532fbf3b`. Human
