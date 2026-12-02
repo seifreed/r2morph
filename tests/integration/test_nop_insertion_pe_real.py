@@ -2,12 +2,14 @@ import logging
 import platform
 import shutil
 import subprocess
+import sys
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from r2morph.adapters.process import ProcessTimeoutError
 from r2morph.core.binary import Binary
 from r2morph.mutations.anti_disassembly import AntiDisassemblyPass
 from r2morph.mutations.constant_unfolding import ConstantUnfoldingPass
@@ -59,6 +61,34 @@ def _assert_pe_info_command_completes(binary_path: Path) -> None:
     expect(
         result.returncode == 0 and b'"bintype":"pe"' in result.stdout,
         f"standalone radare2 PE info query failed: {result.returncode}, {result.stdout[:256]!r}",
+    )
+
+
+def _assert_r2pipe_pe_open_modes_complete(binary_path: Path) -> None:
+    if platform.system() != "Windows":
+        return
+
+    probe = (
+        "import json, sys; "
+        "from r2morph.adapters.r2pipe_adapter import open_r2pipe; "
+        "r2 = open_r2pipe(sys.argv[1], flags=sys.argv[2:]); "
+        "print(json.dumps(r2.cmdj('ij')), flush=True); r2.quit()"
+    )
+    outcomes = []
+    for flags in (["-2"], ["-2", "-w"]):
+        try:
+            result = run_command(
+                [sys.executable, "-c", probe, str(binary_path), *flags],
+                timeout=15,
+            )
+        except ProcessTimeoutError:
+            outcomes.append(f"{flags}: timeout")
+        else:
+            has_pe_info = b'"bintype":"pe"' in result.stdout
+            outcomes.append(f"{flags}: returncode={result.returncode}, " f"PE info={has_pe_info}")
+    expect(
+        all("returncode=0, PE info=True" in outcome for outcome in outcomes),
+        f"bounded r2pipe PE open-mode probes failed: {outcomes}",
     )
 
 
@@ -315,6 +345,7 @@ def test_stack_strings_pe_x86_preserves_native_result(tmp_path: Path) -> None:
     binary_path = tmp_path / "stack_strings_x86.exe"
     run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
     _assert_pe_info_command_completes(binary_path)
+    _assert_r2pipe_pe_open_modes_complete(binary_path)
     original = _run_pe(binary_path, runtime)
     expect(original.returncode == 0)
 

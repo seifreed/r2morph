@@ -100,6 +100,17 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         "ANTI_DISASSEMBLY_X86_OUTCOME": "${{ steps.pe-anti-disassembly-x86.outcome }}",
         "ANTI_DISASSEMBLY_X86_64_OUTCOME": "${{ steps.pe-anti-disassembly-x86-64.outcome }}",
     }
+    smoke_conditions = {
+        "pe-stackstrings-x86": compiler_setup["if"],
+        "pe-anti-disassembly-x86": (
+            "always() && runner.os == 'Windows' && matrix.python-version == '3.12' "
+            "&& steps.pe-stackstrings-x86.outcome == 'success'"
+        ),
+        "pe-anti-disassembly-x86-64": (
+            "always() && runner.os == 'Windows' && matrix.python-version == '3.12' "
+            "&& steps.pe-stackstrings-x86.outcome == 'success'"
+        ),
+    }
 
     expect(
         compiler_setup["if"] == "runner.os == 'Windows' && matrix.python-version == '3.12'"
@@ -110,7 +121,7 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         and "x86_64-w64-mingw32-gcc.exe" in expose_compilers["run"]
         and set(smoke_steps) == set(cases)
         and all(
-            smoke_steps[step_id]["if"] == compiler_setup["if"]
+            smoke_steps[step_id]["if"] == smoke_conditions[step_id]
             and smoke_steps[step_id]["timeout-minutes"] == _NATIVE_PE_SMOKE_STEP_TIMEOUT_MINUTES
             and smoke_steps[step_id]["continue-on-error"] is True
             and "pytest -s -vv" in smoke_steps[step_id]["run"]

@@ -22,6 +22,12 @@ El transporte ahora consulta `PeekNamedPipe` y lee solo los bytes disponibles,
 con una prueba dirigida sobre una tubería real. La suite unitaria de Windows
 pasó, pero los smokes nativos aún no: falta otro CI exact-main para validar el
 uso de la API de Windows.
+El stack de `46984229955` mostró que la espera consulta disponibilidad sin
+recibir bytes; los dos métodos de lectura no son la causa. El smoke Windows
+ahora contrasta aperturas PE con y sin `-w`, cada una en un subproceso con
+límite de 15 segundos para aislar el modo que impide obtener la respuesta. Si
+falla la prueba base, los otros smokes se omiten, pero el agregador mantiene el
+job fallido; así se evita repetir 10 minutos de timeouts para la misma causa.
 ShortJumpPatching ahora expande `loop*` y `jcxz`/`jecxz`/`jrcxz` con guardas
 locales que conservan los flags originales; las pruebas ELF x86-64 ejecutadas
 con Unicorn verifican `loope` y `jrcxz`. La cobertura sigue siendo experimental

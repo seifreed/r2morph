@@ -373,7 +373,7 @@ jobs:
 
       - name: Run native PE x86 AntiDisassembly smoke
         id: pe-anti-disassembly-x86
-        if: runner.os == 'Windows' && matrix.python-version == '3.12'
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12' && steps.pe-stackstrings-x86.outcome == 'success'
         timeout-minutes: 5
         continue-on-error: true
         shell: bash
@@ -384,7 +384,7 @@ jobs:
 
       - name: Run native PE x86-64 AntiDisassembly smoke
         id: pe-anti-disassembly-x86-64
-        if: runner.os == 'Windows' && matrix.python-version == '3.12'
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12' && steps.pe-stackstrings-x86.outcome == 'success'
         timeout-minutes: 5
         continue-on-error: true
         shell: bash
