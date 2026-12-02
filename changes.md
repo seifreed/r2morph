@@ -34,10 +34,12 @@ agregador rechazó el job y omitió los smokes siguientes. En `46992040343`, el
 stack persistido confirmó que el handshake de `r2pipe.open()` sí completa y
 `_cmd_process` se bloquea después de enviar `ij`, esperando bytes que no llegan.
 En `46993726372`, el stack se detuvo al enviar `?V`, el primer comando posterior
-al arranque en Windows; no es un fallo exclusivo de `ij`. El nuevo probe compara
-la secuencia `?V`, `ij`, `q` por una tubería directa de radare2 con el adaptador
-r2pipe para aislar el transporte. No hubo evidencia nativa PE y el gate sigue
-abierto.
+al arranque en Windows; no es un fallo exclusivo de `ij`. El subproceso directo
+de `46996082645` devolvió únicamente bytes de control de terminal, no metadatos
+PE; como la prueba envió los comandos en lote, no aísla el protocolo interactivo
+y no se toma como diagnóstico concluyente. El nuevo probe compara las flags
+predeterminadas con dimensiones de consola explícitas (`scr.cols`/`scr.rows`).
+No hubo evidencia nativa PE y el gate sigue abierto.
 ShortJumpPatching ahora expande `loop*` y `jcxz`/`jecxz`/`jrcxz` con guardas
 locales que conservan los flags originales; las pruebas ELF x86-64 ejecutadas
 con Unicorn verifican `loope` y `jrcxz`. La cobertura sigue siendo experimental

@@ -768,10 +768,12 @@ the earlier `BufferedReader.read1()` change resolved the native PE timeout. Run
 `46992040343` passed Windows unit tests and its bounded stack dump confirmed
 that `r2pipe.open()` completes, then `_cmd_process` waits for bytes after `ij`.
 Run `46993726372` showed the first post-start `?V` command also waits without a
-response. Both native smokes were rejected, so later PE cases were skipped. The
-next probe compares the same `?V`, `ij`, `q` sequence over a raw subprocess pipe
-with the r2pipe adapter to isolate the transport layer. These smokes do not
-count as native evidence until they pass.
+response. A raw subprocess probe in `46996082645` returned only terminal-control
+bytes, not PE metadata; because that probe fed commands in one batch, it is
+inconclusive about the interactive transport. Both native smokes were rejected.
+The next probe compares default r2pipe flags with fixed `scr.cols`/`scr.rows` to
+test whether Windows terminal-size detection is blocking commands. These smokes
+do not count as native evidence until they pass.
 Adversarial benchmark report files are written as the exact UTF-8 bytes used by
 their manifest hash, so newline conversion on Windows cannot invalidate the
 artifact binding.

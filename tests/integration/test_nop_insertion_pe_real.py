@@ -69,24 +69,7 @@ def _assert_r2pipe_pe_commands_complete(binary_path: Path) -> None:
     if platform.system() != "Windows":
         return
 
-    radare2 = shutil.which("radare2")
-    if radare2 is None:
-        raise AssertionError("radare2 executable is required for PE smoke")
-    raw_probe = (
-        "import subprocess, sys\n"
-        "try:\n"
-        "    result = subprocess.run([sys.argv[1], '-q0', '-2', sys.argv[2]], "
-        "input=b'?V\\nij\\nq\\n', capture_output=True, timeout=10)\n"
-        "    returncode, output = result.returncode, result.stdout\n"
-        "except subprocess.TimeoutExpired as error:\n"
-        "    returncode, output = None, error.stdout or b''\n"
-        "print(f'returncode={returncode}; stdout={output!r}', flush=True)\n"
-    )
-    direct = run_command(
-        [sys.executable, "-c", raw_probe, radare2, str(binary_path)],
-        timeout=15,
-    )
-    outcomes = [f"direct interactive: {direct.stdout.decode(errors='replace')}"]
+    outcomes = []
     probe = (
         "import faulthandler, json, sys; "
         "trace = open(sys.argv[2], 'w'); "
@@ -99,21 +82,25 @@ def _assert_r2pipe_pe_commands_complete(binary_path: Path) -> None:
         "print(json.dumps(r2.cmdj('ij')), flush=True); "
         "faulthandler.cancel_dump_traceback_later(); r2.quit(); trace.close()"
     )
-    trace_path = binary_path.with_name(f"{binary_path.stem}-r2pipe.trace")
-    try:
-        result = run_command(
-            [sys.executable, "-c", probe, str(binary_path), str(trace_path), "-2"],
-            timeout=15,
-        )
-    except ProcessTimeoutError:
-        trace = trace_path.read_text(encoding="utf-8") if trace_path.exists() else "no Python trace"
-        outcomes.append(f"r2pipe: timeout; {trace}")
-    else:
-        has_pe_info = b'"bintype":"pe"' in result.stdout
-        outcomes.append(f"r2pipe: returncode={result.returncode}, PE info={has_pe_info}")
+    for label, flags in (
+        ("default", ["-2"]),
+        ("fixed-console", ["-2", "-e", "scr.cols=120", "-e", "scr.rows=40"]),
+    ):
+        trace_path = binary_path.with_name(f"{binary_path.stem}-{label}-r2pipe.trace")
+        try:
+            result = run_command(
+                [sys.executable, "-c", probe, str(binary_path), str(trace_path), *flags],
+                timeout=15,
+            )
+        except ProcessTimeoutError:
+            trace = trace_path.read_text(encoding="utf-8") if trace_path.exists() else "no Python trace"
+            outcomes.append(f"{label}: timeout; {trace}")
+        else:
+            has_pe_info = b'"bintype":"pe"' in result.stdout
+            outcomes.append(f"{label}: returncode={result.returncode}, PE info={has_pe_info}")
     expect(
-        direct.returncode == 0 and b'"bintype":"pe"' in direct.stdout and "PE info=True" in outcomes[-1],
-        f"bounded interactive PE command probes failed: {outcomes}",
+        "fixed-console: returncode=0, PE info=True" in outcomes[-1],
+        f"bounded Windows r2pipe console configuration probes failed: {outcomes}",
     )
 
 
