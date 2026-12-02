@@ -272,8 +272,10 @@ AntiDisassembly has bounded PE x86 and x86-64 previews for replacing executable
 NOP padding with an overlapping decoy while preserving the native result under
 Wine. The Windows CI workflow is configured to run these two cases and the PE
 x86 StackStrings fixture natively. Its first exact-main run failed while
-exposing the MinGW paths, before those cases ran; the path handling is fixed
-and needs a new exact-main CI result.
+exposing the MinGW paths, before those cases ran. A follow-up fixed that step
+and passed Windows unit tests, but the native fixture step then timed out after
+10 minutes. The smoke now prints per-test progress; native Windows evidence is
+still pending.
 The platform-evidence aggregator maps every currently declared non-official
 support cell to a required pass-specific JUnit case; a unit contract compares
 those mappings with this matrix so new claims cannot silently lack evidence.

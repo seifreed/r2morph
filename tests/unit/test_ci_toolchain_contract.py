@@ -98,6 +98,7 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         and "i686-w64-mingw32-gcc.exe" in expose_compilers["run"]
         and "x86_64-w64-mingw32-gcc.exe" in expose_compilers["run"]
         and smoke["if"] == compiler_setup["if"]
+        and "pytest -vv" in smoke["run"]
         and all(case in smoke["run"] for case in cases)
         and report["if"] == "always() && runner.os == 'Windows' && matrix.python-version == '3.12'"
         and report["with"]["retention-days"] == _WINDOWS_TEST_REPORT_RETENTION_DAYS

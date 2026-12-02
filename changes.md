@@ -63,8 +63,11 @@ el workflow diferencial de Windows exige ambos casos y está pendiente de CI
 exact-main. El CI principal añade un smoke nativo de Windows para ambos casos y
 StackStrings PE x86. El primer run exact-main (`46942896753`) completó las
 pruebas unitarias de Windows, pero falló al exponer MinGW antes de ejecutar el
-smoke. Ajusté la exposición y verificación de las rutas; el nuevo CI exact-main
-debe confirmar el cambio.
+smoke. En el siguiente run (`46946142642`) el setup de MinGW y las pruebas
+unitarias pasaron, pero el smoke nativo agotó su timeout de 10 minutos. Activé
+la salida detallada de pytest para identificar el caso bloqueado en la próxima
+ejecución; las celdas PE siguen siendo previews con validación local bajo Wine,
+sin evidencia nativa exact-main.
 Las dos celdas cubren solo la sustitución segura de padding NOP.
 
 Las pruebas nativas parametrizadas de DeadCodeInjection para PE x86 y x86-64
