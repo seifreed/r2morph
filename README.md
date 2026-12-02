@@ -453,6 +453,16 @@ and [regression test](tests/unit/test_published_current_main_adversarial_reposit
 pin the fixture hashes and analyzer results. The analyzer, parity, and
 resistance gates remain open.
 
+Those preserved shard 1 and 2 binary pairs were subsequently replayed with
+Triton `1.0.0rc4` in an x86-64 Linux container using the same analyzer metric
+as the benchmark. All 242 original/protected pairs completed (132 from shard 1,
+110 from shard 2), with no analyzer errors; pair hashes match the published
+replay manifests. This closes Triton availability only for these two bounded
+shards. The full analyzer corpus, cross-platform parity, and resistance gates
+remain open. See the [hash-bound replay report](docs/protection-adversarial-triton-current-main-shards-01-02-2026-12-02.json),
+[release blocker entry](docs/release-blockers.md#current-main-triton-replay-for-repository-shards-1-and-2--2026-12-02),
+and [integrity test](tests/unit/test_published_current_main_triton_shards_01_02.py).
+
 A third repository-only shard (2 of 32) on source `68dd840a` covers five more
 fixtures across the same 22 passes. IDA Pro 9.5 and Ghidra 12.2 each completed
 110/110 rows without errors. In total, 770/990 analyzer rows completed; all

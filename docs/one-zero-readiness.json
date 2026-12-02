@@ -244,7 +244,9 @@
         "docs/protection-adversarial-local-current-main-repository-shard-02-2026-12-02-c4b3581-summary.json",
         "docs/protection-adversarial-local-current-main-repository-shard-02-2026-12-02-c4b3581.json.gz",
         "docs/protection-adversarial-local-current-main-repository-shard-02-2026-12-02-c4b3581-artifacts.tar.gz",
-        "tests/unit/test_published_current_main_adversarial_repository_shard_02_c4b3581.py"
+        "tests/unit/test_published_current_main_adversarial_repository_shard_02_c4b3581.py",
+        "docs/protection-adversarial-triton-current-main-shards-01-02-2026-12-02.json",
+        "tests/unit/test_published_current_main_triton_shards_01_02.py"
       ]
     },
     "complete_compatibility_contract": {

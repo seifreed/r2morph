@@ -52,6 +52,19 @@ and [regression test](../tests/unit/test_published_current_main_adversarial_repo
 pin the input hashes, outputs, and limits. The analyzer and 1.0 readiness gates
 remain open.
 
+## Current-main Triton replay for repository shards 1 and 2 — 2026-12-02
+
+The original/protected pairs from the current-main shards above were replayed
+with the CI-pinned `triton-library==1.0.0rc4` wheel on CPython 3.12.16,
+Linux x86-64. The benchmark's `_triton_metric` measured both binaries for all
+242 fixture/pass pairs: 132 from shard 1 and 110 from shard 2. All rows
+completed with zero errors, and the report's pair hashes match the preserved
+artifact manifests. The [hash-bound replay report](protection-adversarial-triton-current-main-shards-01-02-2026-12-02.json)
+and [integrity test](../tests/unit/test_published_current_main_triton_shards_01_02.py)
+pin the measurements. This closes Triton coverage for these two shards only;
+the all-named-analyzer gate remains open for the rest of the corpus, and does
+not establish cross-platform parity or generalized resistance.
+
 ## Current-main local all-pass analyzer sample — 2026-11-26
 
 On source `d15c33bdf4932c25ba89e212ab808e2ad7c42814`, the CLI benchmark
