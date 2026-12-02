@@ -53,6 +53,12 @@ pares completados, sin errores ni delta de errores del decompilador. Los shards
 De cinco a ocho pases por shard no aplicaron transformaciones; esos resultados
 no cierran el criterio general de resistencia.
 
+El CI de `82756148` falló antes de ejecutar pruebas: la matriz `ubuntu-latest`
+resolvió a Ubuntu 26.04 y la instalación de toolchains cruzados agotó el timeout
+de 15 minutos. El workflow queda fijado en Ubuntu 24.04 para esa matriz y amplía
+a 30 minutos el límite de instalación; una prueba de contrato verifica la
+configuración. Falta validar el nuevo commit en CI.
+
 # Veredicto
 
 **r2morph está en una *alpha avanzada* como framework general y en una *beta controlada/de laboratorio* para su ruta más madura: virtualización de código en ELF x86-64.**

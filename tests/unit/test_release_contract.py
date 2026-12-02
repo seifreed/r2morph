@@ -2110,6 +2110,17 @@ def test_ci_broad_linux_suite_has_runtime_headroom() -> None:
     expect("    timeout-minutes: 120" in cross_platform_job and "        timeout-minutes: 90" in cross_platform_job)
 
 
+def test_ci_pins_cross_platform_linux_matrix_to_stable_ubuntu() -> None:
+    workflow = (_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    cross_platform_job = workflow.split("  cross-platform-tests:\n", 1)[1].split("  package-smoke:", 1)[0]
+
+    expect(
+        "os: [ubuntu-24.04, macos-latest, macos-15-intel, windows-latest]" in cross_platform_job
+        and "timeout 30m sudo apt-get" in cross_platform_job
+        and "matrix.os == 'ubuntu-24.04'" in cross_platform_job
+    )
+
+
 def test_ci_broad_linux_coverage_isolates_test_directories() -> None:
     workflow = (_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     cross_platform_job = workflow.split("  cross-platform-tests:\n", 1)[1].split("  package-smoke:", 1)[0]

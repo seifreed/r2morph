@@ -16,6 +16,14 @@ passed all 19 jobs on commit `baf550a9c8b869c08dfe602f47a1285a236221d0`.
 This validates the published differential-evidence commit; it does not close
 the three release criteria below.
 
+The newer CI run [`46812532971`](https://github.com/seifreed/r2morph/actions/runs/46812532971)
+failed before tests started: its Linux matrix resolved `ubuntu-latest` to
+Ubuntu 26.04, and the 15-minute apt-install timeout expired while downloading
+cross-compilers and `qemu-user`. The matrix is pinned to Ubuntu 24.04 and its
+dependency-install timeout is now 30 minutes. The next exact-main CI run must
+verify the correction; the failure remains an open CI validation item until
+that run passes.
+
 The first 32-shard adversarial attempt [`46796367469`](https://github.com/seifreed/r2morph/actions/runs/46796367469)
 ran on `f79ad63a` and exposed a validator bug: duplicated workflow logic counted
 unavailable optional Binary Ninja as a blocker. Nine shard artifacts were

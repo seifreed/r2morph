@@ -32,6 +32,7 @@ def _check_ci_contract() -> None:
         "--no-cov --tb=short",
         "python -W error -m pytest",
         "windows-latest",
+        "ubuntu-24.04",
         "runner.os == 'Windows'",
         "Install radare2 (Windows)",
         '"https://github.com/radareorg/radare2/releases/download/$version/$archiveName"',

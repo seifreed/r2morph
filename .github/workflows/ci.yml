@@ -229,7 +229,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, macos-15-intel, windows-latest]
+        os: [ubuntu-24.04, macos-latest, macos-15-intel, windows-latest]
         python-version: ["3.12", "3.13", "3.14"]
 
     steps:
@@ -248,7 +248,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           timeout 10m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 update
-          timeout 15m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 install -y \
+          timeout 30m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 install -y \
             git build-essential clang gcc-aarch64-linux-gnu gcc-arm-linux-gnueabihf qemu-user pkg-config wget cmake
 
       - name: Install system dependencies (macOS)
@@ -463,7 +463,7 @@ jobs:
           PY
 
       - name: Upload cross-platform coverage artifact
-        if: matrix.python-version == '3.12' && matrix.os == 'ubuntu-latest'
+        if: matrix.python-version == '3.12' && matrix.os == 'ubuntu-24.04'
         uses: actions/upload-artifact@v7
         with:
           name: coverage-cross-platform
