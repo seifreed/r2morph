@@ -115,7 +115,7 @@ def test_local_ida_sample_keeps_open_release_gates_and_limits_explicit() -> None
 
     expect(
         all(path in evidence for path in paths)
-        and criteria["all_named_adversarial_analyzers"]["status"] == "open"
+        and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "open"
         and len(limitations) == len(_EXPECTED_LIMITATION_PREFIXES)
         and all(

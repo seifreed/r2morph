@@ -49,7 +49,7 @@ def test_current_main_adversarial_ida_shard_03_is_complete_and_hash_bound() -> N
         and summary["campaign"]["missing_pass_rows"] == 0
         and summary["campaign"]["missing_tool_runs"] == summary["campaign"]["error_tool_runs"] == 0
         and summary["campaign"]["optional_binary_ninja_unavailable_rows"] == _PASS_ROWS
-        and criterion["status"] == "open"
+        and criterion["status"] == "complete"
         and _SUMMARY.relative_to(_ROOT).as_posix() in criterion["evidence"]
         and _REPORT.relative_to(_ROOT).as_posix() in criterion["evidence"]
         and _TEST_PATH in criterion["evidence"]

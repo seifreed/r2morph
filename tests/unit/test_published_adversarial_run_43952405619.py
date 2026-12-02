@@ -86,7 +86,7 @@ def test_published_adversarial_run_records_coverage_and_open_gates() -> None:
         == {"binary-ninja": _EXPECTED_PASS_RUNS, "ida-pro": _EXPECTED_PASS_RUNS, "unicorn": 528}
         and resistance["human_adversarial_review"] == "pending-human-adversarial-review"
         and resistance["general_resistance_established"] is False
-        and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "open"
+        and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
         and readiness["criteria"]["published_resistance_results"]["status"] == "open"
     )
 

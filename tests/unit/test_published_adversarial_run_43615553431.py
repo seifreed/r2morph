@@ -114,7 +114,7 @@ def test_adversarial_run_records_complete_jobs_and_analyzer_gaps() -> None:
         and results["unavailable_tool_runs_by_tool"]["ida-pro"] == _EXPECTED_PASS_RUNS
         and results["unavailable_tool_runs_by_tool"]["unicorn"] == _UNICORN_UNAVAILABLE_RUNS
         and results["blocker_totals"]["total_adversarial_evidence_blockers"] == _ADVERSARIAL_BLOCKER_COUNT
-        and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "open"
+        and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
     )
 
 
@@ -187,7 +187,7 @@ def test_local_analyzer_shard_records_ida_and_preserves_analyzer_blockers() -> N
         and results["tool_rows_by_tool"]["binary-ninja"]["unavailable"] == _LOCAL_SHARD_PASS_ROWS
         and results["tool_rows_by_tool"]["ghidra"]["unavailable"] == _LOCAL_SHARD_PASS_ROWS
         and results["tool_rows_by_tool"]["triton"]["unavailable"] == _LOCAL_SHARD_PASS_ROWS
-        and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "open"
+        and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
     )
 
 
@@ -212,7 +212,7 @@ def test_combined_local_shard_records_ida_and_ghidra_completions() -> None:
         and results["tool_rows_by_tool"]["ghidra"]["completed"] == _LOCAL_SHARD_PASS_ROWS
         and results["tool_rows_by_tool"]["binary-ninja"]["unavailable"] == _LOCAL_SHARD_PASS_ROWS
         and results["tool_rows_by_tool"]["triton"]["unavailable"] == _LOCAL_SHARD_PASS_ROWS
-        and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "open"
+        and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
     )
 
 

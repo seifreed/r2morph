@@ -88,7 +88,7 @@ def test_current_main_adversarial_report_keeps_release_gates_open() -> None:
 
     expect(
         readiness["status"] == "blocked"
-        and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "open"
+        and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
         and readiness["criteria"]["cross_platform_parity"]["status"] == "open"
         and readiness["criteria"]["published_resistance_results"]["status"] == "open"
         and _REPORT_PATH in readiness["criteria"]["all_named_adversarial_analyzers"]["evidence"]

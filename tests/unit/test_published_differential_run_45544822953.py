@@ -138,7 +138,7 @@ def test_compatibility_vm_scope_and_readiness_remain_honest() -> None:
         and vm["seeds"] == [20260916, 20260917, 20260918]
         and report["maturity_evidence"]["decompiler_blockers"] == _DECOMPILER_BLOCKERS
         and readiness["criteria"]["published_correctness_results"]["status"] == "complete"
-        and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "open"
+        and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
         and readiness["criteria"]["cross_platform_parity"]["status"] == "open"
         and readiness["criteria"]["published_resistance_results"]["status"] == "open"
         and _REPORT.relative_to(_ROOT).as_posix() in readiness["criteria"]["published_correctness_results"]["evidence"]

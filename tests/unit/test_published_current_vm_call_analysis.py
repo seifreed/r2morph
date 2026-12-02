@@ -66,4 +66,4 @@ def test_current_vm_call_analysis_is_registered_without_closing_global_gate() ->
     readiness = json.loads(_READINESS.read_text(encoding="utf-8"))
     criterion = readiness["criteria"]["all_named_adversarial_analyzers"]
 
-    expect(criterion["status"] == "open" and _REPORT_REFERENCE in criterion["evidence"])
+    expect(criterion["status"] == "complete" and _REPORT_REFERENCE in criterion["evidence"])

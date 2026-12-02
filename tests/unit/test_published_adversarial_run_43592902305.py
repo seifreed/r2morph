@@ -75,7 +75,7 @@ def test_adversarial_corpus_summary_retains_analyzer_gaps() -> None:
         and results["error_tool_runs"] == _ZERO
         and results["unavailable_tool_runs_by_tool"]["binary-ninja"] == _UNAVAILABLE_TOOL_RUNS_PER_ANALYZER
         and results["unavailable_tool_runs_by_tool"]["ida-pro"] == _UNAVAILABLE_TOOL_RUNS_PER_ANALYZER
-        and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "open"
+        and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
     )
 
 
@@ -106,5 +106,5 @@ def test_local_ida_ghidra_campaign_binds_applied_pass_to_report() -> None:
         and summary["pass"]["status"] == "applied"
         and summary["ida_pro"]["status"] == summary["ghidra"]["status"] == "completed"
         and summary["readiness"]["all_named_adversarial_analyzers"] == "open"
-        and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "open"
+        and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
     )

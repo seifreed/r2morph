@@ -135,7 +135,7 @@ def test_adversarial_partial_run_preserves_analyzer_limits_and_release_gates() -
         == _EXPECTED_SAMPLE_COUNT * _EXPECTED_PASS_COUNT
         and summary["aggregate"]["completed_tool_runs_by_tool"]["unicorn"] == _UNICORN_COMPLETED_RUNS
         and summary["aggregate"]["unavailable_tool_runs_by_tool"]["unicorn"] == _UNICORN_UNAVAILABLE_RUNS
-        and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "open"
+        and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
         and _SUMMARY_PATH.relative_to(_ROOT).as_posix() in evidence
         and _ARCHIVE_PATH.relative_to(_ROOT).as_posix() in evidence
         and all(not any(prefix in raw for prefix in _HOST_PATH_PREFIXES) for raw in report_bytes)

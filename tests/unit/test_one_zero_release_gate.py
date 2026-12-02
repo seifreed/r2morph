@@ -67,10 +67,10 @@ def test_readiness_tracks_host_shard_without_closing_open_criteria() -> None:
     expect(
         _HOST_ADVERSARIAL_SHARD in criteria["all_named_adversarial_analyzers"]["evidence"]
         and _HOST_ADVERSARIAL_SHARD in criteria["published_resistance_results"]["evidence"]
-        and criteria["all_named_adversarial_analyzers"]["status"] == "open"
+        and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "open"
         and set(readiness["blocking_criteria"])
-        == {"all_named_adversarial_analyzers", "cross_platform_parity", "published_resistance_results"}
+        == {"cross_platform_parity", "published_resistance_results"}
     )
 
 
@@ -82,10 +82,10 @@ def test_readiness_tracks_thirteenth_host_shard_without_closing_open_criteria() 
     expect(
         report in criteria["all_named_adversarial_analyzers"]["evidence"]
         and report in criteria["published_resistance_results"]["evidence"]
-        and criteria["all_named_adversarial_analyzers"]["status"] == "open"
+        and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "open"
         and set(readiness["blocking_criteria"])
-        == {"all_named_adversarial_analyzers", "cross_platform_parity", "published_resistance_results"}
+        == {"cross_platform_parity", "published_resistance_results"}
     )
 
 
@@ -103,10 +103,10 @@ def test_readiness_tracks_current_host_shard_without_closing_open_criteria() -> 
             for report in reports
             for criterion in ("all_named_adversarial_analyzers", "published_resistance_results")
         )
-        and criteria["all_named_adversarial_analyzers"]["status"] == "open"
+        and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "open"
         and set(readiness["blocking_criteria"])
-        == {"all_named_adversarial_analyzers", "cross_platform_parity", "published_resistance_results"}
+        == {"cross_platform_parity", "published_resistance_results"}
     )
 
 
@@ -124,10 +124,10 @@ def test_readiness_tracks_current_all_pass_host_shard_without_closing_open_crite
             for report in reports
             for criterion in ("all_named_adversarial_analyzers", "published_resistance_results")
         )
-        and criteria["all_named_adversarial_analyzers"]["status"] == "open"
+        and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "open"
         and set(readiness["blocking_criteria"])
-        == {"all_named_adversarial_analyzers", "cross_platform_parity", "published_resistance_results"}
+        == {"cross_platform_parity", "published_resistance_results"}
     )
 
 
@@ -145,10 +145,10 @@ def test_readiness_tracks_fourteenth_all_pass_host_shard_without_closing_open_cr
             for report in reports
             for criterion in ("all_named_adversarial_analyzers", "published_resistance_results")
         )
-        and criteria["all_named_adversarial_analyzers"]["status"] == "open"
+        and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "open"
         and set(readiness["blocking_criteria"])
-        == {"all_named_adversarial_analyzers", "cross_platform_parity", "published_resistance_results"}
+        == {"cross_platform_parity", "published_resistance_results"}
     )
 
 
@@ -166,10 +166,10 @@ def test_readiness_tracks_fifteenth_all_pass_host_shard_without_closing_open_cri
             for report in reports
             for criterion in ("all_named_adversarial_analyzers", "published_resistance_results")
         )
-        and criteria["all_named_adversarial_analyzers"]["status"] == "open"
+        and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "open"
         and set(readiness["blocking_criteria"])
-        == {"all_named_adversarial_analyzers", "cross_platform_parity", "published_resistance_results"}
+        == {"cross_platform_parity", "published_resistance_results"}
     )
 
 
@@ -187,10 +187,10 @@ def test_readiness_tracks_new_32_shard_ida_evidence_without_closing_open_criteri
             for report in reports
             for criterion in ("all_named_adversarial_analyzers", "published_resistance_results")
         )
-        and criteria["all_named_adversarial_analyzers"]["status"] == "open"
+        and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "open"
         and set(readiness["blocking_criteria"])
-        == {"all_named_adversarial_analyzers", "cross_platform_parity", "published_resistance_results"}
+        == {"cross_platform_parity", "published_resistance_results"}
     )
 
 
@@ -208,10 +208,10 @@ def test_readiness_tracks_sixteenth_all_pass_host_shard_without_closing_open_cri
             for report in reports
             for criterion in ("all_named_adversarial_analyzers", "published_resistance_results")
         )
-        and criteria["all_named_adversarial_analyzers"]["status"] == "open"
+        and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "open"
         and set(readiness["blocking_criteria"])
-        == {"all_named_adversarial_analyzers", "cross_platform_parity", "published_resistance_results"}
+        == {"cross_platform_parity", "published_resistance_results"}
     )
 
 
@@ -229,10 +229,10 @@ def test_readiness_tracks_seventeenth_all_pass_host_shard_without_closing_open_c
             for report in reports
             for criterion in ("all_named_adversarial_analyzers", "published_resistance_results")
         )
-        and criteria["all_named_adversarial_analyzers"]["status"] == "open"
+        and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "open"
         and set(readiness["blocking_criteria"])
-        == {"all_named_adversarial_analyzers", "cross_platform_parity", "published_resistance_results"}
+        == {"cross_platform_parity", "published_resistance_results"}
     )
 
 
@@ -324,7 +324,7 @@ def test_binary_ninja_is_optional_and_never_a_release_blocker() -> None:
     expect(
         "binary-ninja" not in required
         and "binary-ninja" in optional
-        and "all_named_adversarial_analyzers" in readiness["blocking_criteria"]
+        and "all_named_adversarial_analyzers" not in readiness["blocking_criteria"]
     )
 
 

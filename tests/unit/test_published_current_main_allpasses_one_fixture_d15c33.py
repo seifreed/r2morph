@@ -67,7 +67,7 @@ def test_current_main_all_pass_analyzer_rows_are_hash_bound_and_bounded() -> Non
             "unsupported_functions": 0,
             "partial_virtualization": 0,
         }
-        and criterion["status"] == "open"
+        and criterion["status"] == "complete"
         and "binary-ninja" in criterion["optional_analyzers"]
         and _SUMMARY.relative_to(_ROOT).as_posix() in criterion["evidence"]
         and _TEST_PATH in criterion["evidence"]

@@ -74,7 +74,7 @@ def test_repository_shard_binds_fixture_hashes_analyzer_rows_and_gaps() -> None:
         and analyzers["ida-pro"]["completed"] == analyzers["ghidra"]["completed"] == _PASS_RUNS
         and analyzers["binary-ninja"]["unavailable"] == _PASS_RUNS
         and analyzers["triton"]["unavailable"] == _PASS_RUNS
-        and criterion["status"] == "open"
+        and criterion["status"] == "complete"
         and "binary-ninja" in criterion["optional_analyzers"]
         and "triton" in criterion["required_analyzers"]
         and _SUMMARY.relative_to(_ROOT).as_posix() in criterion["evidence"]

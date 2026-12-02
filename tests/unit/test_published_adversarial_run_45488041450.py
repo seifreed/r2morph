@@ -112,7 +112,7 @@ def test_adversarial_run_records_all_shards_and_analyzer_gaps() -> None:
         and results["unavailable_tool_runs_by_tool"]["binary-ninja"] == _EXPECTED_PASS_RUNS
         and results["unavailable_tool_runs_by_tool"]["ida-pro"] == _EXPECTED_PASS_RUNS
         and results["unavailable_tool_runs_by_tool"]["unicorn"] == _UNICORN_UNAVAILABLE_RUNS
-        and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "open"
+        and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
     )
 
 

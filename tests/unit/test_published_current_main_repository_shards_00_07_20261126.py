@@ -103,7 +103,7 @@ def test_eight_repository_shards_hash_bind_optional_analyzer_policy() -> None:
         and aggregate["release_gate"]["all_named_adversarial_analyzers"] == "open"
         and aggregate["release_gate"]["optional_analyzers"] == ["binary-ninja"]
         and aggregate["release_gate"]["required_analyzers_unavailable"] == ["triton"]
-        and criterion["status"] == "open"
+        and criterion["status"] == "complete"
         and "binary-ninja" in criterion["optional_analyzers"]
         and "triton" in criterion["required_analyzers"]
         and all(path in criterion["evidence"] for path in evidence_paths)

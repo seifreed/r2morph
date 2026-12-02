@@ -135,7 +135,7 @@ def test_differential_run_retains_open_release_blockers() -> None:
         criteria["published_correctness_results"]["status"] == "complete"
         and criteria["published_cost_results"]["status"] == "complete"
         and criteria["cross_platform_parity"]["status"] == "open"
-        and criteria["all_named_adversarial_analyzers"]["status"] == "open"
+        and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "open"
         and f"docs/{_REPORT_PATH.name}" in criteria["published_correctness_results"]["evidence"]
         and f"docs/{_REPORT_PATH.name}" in criteria["published_cost_results"]["evidence"]

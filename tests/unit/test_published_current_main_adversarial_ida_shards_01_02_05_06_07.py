@@ -48,7 +48,7 @@ def test_current_main_adversarial_ida_shards_are_complete_and_hash_bound() -> No
         and summary["ida"]["completed_rows"] == len(report["rows"])
         and summary["ida"]["error_rows"] == summary["ida"]["unavailable_rows"] == 0
         and summary["ida"]["decompiler_error_count"] == 0
-        and criterion["status"] == "open"
+        and criterion["status"] == "complete"
         and _SUMMARY.relative_to(_ROOT).as_posix() in criterion["evidence"]
         and _REPORT.relative_to(_ROOT).as_posix() in criterion["evidence"]
         and _INPUTS.relative_to(_ROOT).as_posix() in criterion["evidence"]

@@ -145,7 +145,7 @@ def test_public_vm_and_platform_reports_preserve_bounded_scope() -> None:
         criteria["complete_compatibility_contract"]["status"] == "complete"
         and criteria["published_correctness_results"]["status"] == "complete"
         and criteria["cross_platform_parity"]["status"] == "open"
-        and criteria["all_named_adversarial_analyzers"]["status"] == "open"
+        and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "open"
         and manifest_path in criteria["published_correctness_results"]["evidence"]
         and _TEST_PATH in criteria["published_correctness_results"]["evidence"]

@@ -537,8 +537,8 @@ hash.
 
 Binary Ninja is an optional, informational analyzer slot. Its missing license
 does not block benchmarks or release signoff; no Binary Ninja license is
-required or requested. The analyzer gate remains open for required Triton rows
-and incomplete corpus coverage.
+required or requested. Earlier campaigns left the analyzer gate open for
+required Triton rows and incomplete corpus coverage.
 Benchmark reports retain optional analyzer outcomes in availability diagnostics
 but exclude them from `adversarial_evidence_blockers`.
 
@@ -1060,8 +1060,8 @@ and x86-32. The [hash-bound manifest](docs/differential-run-2026-11-25-457183684
 and its compressed reports retain report hashes and GitHub artifact digests.
 The maturity report still records 22 decompiler blockers; the public corpus
 omitted optional analyzer runners. The core matrices cover Linux ELF x86-64,
-and the platform rows are bounded previews, so full cross-platform/pass parity,
-all-named analyzer coverage, and generalized resistance remain open.
+and the platform rows are bounded previews, so full cross-platform/pass parity
+and generalized resistance remained open after that evidence.
 The matching [CI run](https://github.com/seifreed/r2morph/actions/runs/45718344391)
 also passed all 19 jobs on that source commit.
 The same source passed two three-platform continuous-fuzz runs with seeds
@@ -1082,11 +1082,13 @@ establish resistance. Four campaign rows initially lacked Unicorn results for
 VEX-encoded AVX loads. The test emulator now handles unaligned 256-bit
 `VMOVUPS` memory forms encoded with VEX2 and VEX3. A hash-pinned replay of the
 four exact campaign pairs completed all eight original/protected measurements
-with Unicorn 2.1.4; every pair returned exit code 42 on both inputs. The
-all-analyzer readiness criterion remains open pending verification of the full
-combined matrix. Binary Ninja remains optional and unavailable. Hash-pinned
-reports, source manifests, replay binaries, and integrity tests are listed in
-`docs/release-blockers.md` and the readiness ledger.
+with Unicorn 2.1.4; every pair returned exit code 42 on both inputs. An
+aggregate integrity test verifies required-analyzer coverage across the 32 CI
+shards, all 7,964 IDA replays, and these four Unicorn pairs. The
+all-analyzer criterion is complete; cross-platform parity and generalized
+resistance remain open. Binary Ninja remains optional and unavailable.
+Hash-pinned reports, source manifests, replay binaries, and integrity tests are
+listed in `docs/release-blockers.md` and the readiness ledger.
 The integrity tests stream each replay bundle once while checking its source
 reports, manifests, and binary hashes.
 One complex `ControlFlowFlattening` row exceeded the original 60-second IDA
@@ -1178,7 +1180,7 @@ samples across 22 passes, with `7964 completed Ghidra tool runs` and
 remain unavailable. The separate 159-sample IDA MCP campaign records
 `159 samples, 318 completed analyses` and `159 samples, 0 IDA errors`. These
 are campaign-specific results: availability in one campaign does not fill unavailable rows in another,
-and the all-named-analyzers 1.0 criterion remains open. See
+and did not close the all-named-analyzers 1.0 criterion at that time. See
 [`docs/protection-adversarial-run-2026-11-14-43615553431.json`](docs/protection-adversarial-run-2026-11-14-43615553431.json).
 
 A subsequent workflow run on source commit `6c60d58d` completed all 33 jobs and
@@ -1188,14 +1190,14 @@ errors. Only 55,220 analyzer rows completed (77.04%); Binary Ninja and IDA Pro
 were unavailable in the workers, and Unicorn did not support 528 fixture rows.
 The hash-bound [run manifest](docs/protection-adversarial-run-2026-11-16-43952405619.json)
 and [compressed raw report](docs/protection-adversarial-run-2026-11-16-43952405619.json.gz)
-retain the evidence. The analyzer gate remains open.
+retain the evidence. That campaign left the analyzer gate open.
 
 A bounded local rerun on source commit `dedfef14` covered two repository-fixture
 shards (8 distinct ELF x86-64 fixtures) across all 22 passes. IDA Pro 9.5
 completed all 176 analyzer rows for those fixtures; across 1,584 analyzer slots,
 1,056 completed and 528 were unavailable (Binary Ninja, Ghidra, and Triton).
 There were no pass/tool errors or missing rows. The macOS run excludes generated
-Linux fixtures, and the all-analyzer gate remains open. Hash-bound reports and
+Linux fixtures, and that bounded run did not close the all-analyzer gate. Hash-bound reports and
 fixture hashes are listed in
 [`docs/compatibility-corpus.md`](docs/compatibility-corpus.md#current-source-local-ida-shards).
 
@@ -1220,7 +1222,7 @@ was not installed. The source and fixture hashes, decompiler deltas, and raw
 report are recorded in
 [`docs/compatibility-corpus.md`](docs/compatibility-corpus.md).
 This bounded output comparison does not demonstrate generalized resistance;
-all-analyzer, cross-platform parity, and resistance gates remain open.
+this evidence did not close the all-analyzer, cross-platform parity, or resistance gates.
 
 A current-source local rerun on 2026-11-20 used Ghidra 12.2 on the 162
 repository fixtures at source commit `716dcfac`. All 324 original/protected

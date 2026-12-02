@@ -107,7 +107,7 @@ def test_partial_adversarial_evidence_keeps_release_criteria_open() -> None:
     readiness = json.loads((_ROOT / "docs/one-zero-readiness.json").read_text(encoding="utf-8"))
 
     expect(
-        readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "open"
+        readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
         and readiness["criteria"]["published_resistance_results"]["status"] == "open"
         and _summary()["remaining_shard_indices"] == sorted(set(range(32)) - _SHARD_INDICES)
         and any(f"incomplete {_COMPLETED_SHARDS}-of-{_EXPECTED_SHARDS}" in value for value in _summary()["limitations"])

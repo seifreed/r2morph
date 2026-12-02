@@ -166,7 +166,7 @@ def test_adversarial_campaign_retains_open_readiness_gates() -> None:
     readiness = _json("docs/one-zero-readiness.json")
 
     expect(
-        readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "open"
+        readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
         and readiness["criteria"]["published_resistance_results"]["status"] == "open"
         and _SUMMARY_PATH in readiness["criteria"]["all_named_adversarial_analyzers"]["evidence"]
         and _ARCHIVE_PATH in readiness["criteria"]["published_resistance_results"]["evidence"]

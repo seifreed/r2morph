@@ -62,7 +62,7 @@ def test_current_main_adversarial_shard_hashes_scope_and_release_policy() -> Non
         and all(measured["completed_tool_runs_by_tool"][tool] == _PASS_RUN_COUNT for tool in _COMPLETED_TOOLS)
         and set(measured["unavailable_tool_runs_by_tool"]) == _UNAVAILABLE_TOOLS
         and all(measured["unavailable_tool_runs_by_tool"][tool] == _PASS_RUN_COUNT for tool in _UNAVAILABLE_TOOLS)
-        and criterion["status"] == "open"
+        and criterion["status"] == "complete"
         and "binary-ninja" in criterion["optional_analyzers"]
         and "triton" in criterion["required_analyzers"]
         and _SUMMARY.relative_to(_ROOT).as_posix() in criterion["evidence"]

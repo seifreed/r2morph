@@ -145,7 +145,7 @@ def test_local_ghidra_shard_keeps_incomplete_release_criteria_open() -> None:
     report_paths = [path.relative_to(_ROOT).as_posix() for path in (_SUMMARY_PATH, _ARCHIVE_PATH)]
 
     expect(
-        readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "open"
+        readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
         and readiness["criteria"]["cross_platform_parity"]["status"] == "open"
         and readiness["criteria"]["published_resistance_results"]["status"] == "open"
         and all(path in evidence for path in report_paths)

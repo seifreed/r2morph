@@ -2,13 +2,12 @@
   "schema_version": 1,
   "status": "blocked",
   "blocking_criteria": [
-    "all_named_adversarial_analyzers",
     "cross_platform_parity",
     "published_resistance_results"
   ],
   "criteria": {
     "all_named_adversarial_analyzers": {
-      "status": "open",
+      "status": "complete",
       "required_analyzers": [
         "angr",
         "custom",
@@ -283,7 +282,8 @@
         "docs/protection-adversarial-current-main-unicorn-avx-replay-2026-12-02-223135c-inputs.tar.gz",
         "tests/unit/test_published_current_main_adversarial_unicorn_avx_replay.py",
         "tests/integration/elf_emulator.py",
-        "tests/integration/test_elf_emulator_vpackusdw_real.py"
+        "tests/integration/test_elf_emulator_vpackusdw_real.py",
+        "tests/unit/test_published_current_main_adversarial_analyzer_matrix.py"
       ]
     },
     "complete_compatibility_contract": {

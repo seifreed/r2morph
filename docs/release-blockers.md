@@ -154,11 +154,25 @@ and stores. On replay source commit `223135ca1733cddb239109a1ad26eae4d2dfd604`,
 all four exact input pairs completed (eight measurements) with Unicorn 2.1.4;
 original and protected binaries each returned exit code 42. The evidence pins
 the campaign CI reports, manifests, and binary hashes. It fills only those four
-rows; the all-analyzer criterion remains open until aggregate coverage across
-all 7,964 campaign rows is checked. See the [hash-bound summary](protection-adversarial-current-main-unicorn-avx-replay-2026-12-02-223135c-summary.json),
+rows; the all-analyzer criterion remained open at the time pending an aggregate
+coverage check. See the [hash-bound summary](protection-adversarial-current-main-unicorn-avx-replay-2026-12-02-223135c-summary.json),
 [replay report](protection-adversarial-current-main-unicorn-avx-replay-2026-12-02-223135c.json.gz),
 [source inputs](protection-adversarial-current-main-unicorn-avx-replay-2026-12-02-223135c-inputs.tar.gz),
 and [integrity test](../tests/unit/test_published_current_main_adversarial_unicorn_avx_replay.py).
+
+## Required analyzer matrix complete for the corrected 32-shard campaign — 2026-12-02
+
+The aggregate test
+[`test_published_current_main_adversarial_analyzer_matrix.py`](../tests/unit/test_published_current_main_adversarial_analyzer_matrix.py)
+checks every source CI report from campaign
+[`46804665651`](https://github.com/seifreed/r2morph/actions/runs/46804665651):
+all six baseline required analyzers completed 7,964/7,964 rows, IDA Pro 9.5
+completed 7,964/7,964 hash-verified local replays, and Unicorn's 7,960 CI rows
+plus the four exact AVX replays cover all 7,964 rows. There were no required
+analyzer errors or missing rows. Binary Ninja remains optional; its 7,964 CI
+slots are unavailable and do not block this criterion. The ledger now marks
+`all_named_adversarial_analyzers` complete. Cross-platform parity and published
+resistance remain open.
 
 The hash-bound historical [`independent-review.json`](independent-review.json)
 is preserved for its workflow manifest. The release contract checks the

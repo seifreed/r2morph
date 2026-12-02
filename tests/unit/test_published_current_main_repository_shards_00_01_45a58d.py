@@ -102,7 +102,7 @@ def test_two_repository_shards_bind_all_fixtures_analyzer_rows_and_gaps() -> Non
         and scope["unavailable_tool_runs_by_tool"]["binary-ninja"] == _EXPECTED_PASS_RUNS
         and scope["unavailable_tool_runs_by_tool"]["triton"] == _EXPECTED_PASS_RUNS
         and set(scope["pass_names"]) == set(reports[0]["pass_names"]) == set(reports[1]["pass_names"])
-        and criterion["status"] == "open"
+        and criterion["status"] == "complete"
         and "binary-ninja" in criterion["optional_analyzers"]
         and "triton" in criterion["required_analyzers"]
         and _SUMMARY.relative_to(_ROOT).as_posix() in criterion["evidence"]

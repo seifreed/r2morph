@@ -92,7 +92,7 @@ def test_compatibility_vm_and_bounded_platform_results_keep_limits_explicit() ->
         )
         and readiness["criteria"]["published_correctness_results"]["status"] == "complete"
         and readiness["criteria"]["cross_platform_parity"]["status"] == "open"
-        and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "open"
+        and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
         and readiness["criteria"]["published_resistance_results"]["status"] == "open"
         and _MANIFEST.relative_to(_ROOT).as_posix()
         in readiness["criteria"]["published_correctness_results"]["evidence"]

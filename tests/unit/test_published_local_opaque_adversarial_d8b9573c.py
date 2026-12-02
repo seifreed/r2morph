@@ -76,7 +76,7 @@ def test_local_opaque_adversarial_report_keeps_release_gate_open() -> None:
     report = (_ROOT / _REPORT_PATH).read_text(encoding="utf-8")
 
     expect(
-        readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "open"
+        readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
         and _REPORT_PATH in evidence
         and _SUMMARY_PATH in evidence
         and "/Users/" not in report

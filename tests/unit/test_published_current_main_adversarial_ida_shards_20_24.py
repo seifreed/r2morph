@@ -21,6 +21,7 @@ _READINESS = _ROOT / "docs/one-zero-readiness.json"
 _TEST_PATH = "tests/unit/test_published_current_main_adversarial_ida_shards_20_24.py"
 _SHARD_ROWS = {20: 242, 24: 242}
 _WORKFLOW_RUN = 46804665651
+_EXPECTED_TOTAL_ROWS = 7_964
 _SUMMARY_SHA256 = "8fb8eae539a0dfe5878d1f33c55e6e76209881194eeb3fa2bf60aca34c8f6031"
 _REPORT_SHA256 = "142f42432a095a220e5b2129ec8d6d50b0ecd0a4ed2e27e83b6612e15458be5a"
 _INPUTS_SHA256 = "d212b987097a9c3c919d031bf719a434318ddaedebf5092050b5619982ad7134"
@@ -44,7 +45,7 @@ def test_current_main_adversarial_ida_shards_are_complete_and_hash_bound() -> No
         and summary["ida"]["completed_rows"] == expected_rows
         and summary["ida"]["error_rows"] == summary["ida"]["unavailable_rows"] == 0
         and summary["ida"]["decompiler_error_count"] == 0
-        and criterion["status"] == "open"
+        and criterion["status"] == "complete"
         and _SUMMARY.relative_to(_ROOT).as_posix() in criterion["evidence"]
         and _REPORT.relative_to(_ROOT).as_posix() in criterion["evidence"]
         and _INPUTS.relative_to(_ROOT).as_posix() in criterion["evidence"]
@@ -84,7 +85,7 @@ def test_current_main_adversarial_ida_shards_are_complete_and_hash_bound() -> No
         and len(published_shards) == len(set(published_shards))
         and sum(batch["pass_rows"] for batch in batch_summaries)
         + shard_03["ida_replay"]["completed_rows"]
-        == 7_964
+        == _EXPECTED_TOTAL_ROWS
     )
 
     measured_pairs = [

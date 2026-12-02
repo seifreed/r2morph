@@ -67,7 +67,7 @@ def test_spot_check_binds_source_binaries_transformation_and_ida_results() -> No
             for row in raw["tools"]
         )
         and summary["limits"]
-        and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "open"
+        and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
         and _SUMMARY.relative_to(_ROOT).as_posix()
         in readiness["criteria"]["all_named_adversarial_analyzers"]["evidence"]
         and _TEST_PATH in readiness["criteria"]["all_named_adversarial_analyzers"]["evidence"]

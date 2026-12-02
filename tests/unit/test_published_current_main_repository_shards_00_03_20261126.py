@@ -82,7 +82,7 @@ def test_four_repository_shards_have_complete_hash_bound_aggregate_evidence() ->
         and summary["release_gate"]["all_named_adversarial_analyzers"] == "open"
         and "binary-ninja" in summary["release_gate"]["optional_analyzers"]
         and "triton" in summary["release_gate"]["required_analyzers_unavailable"]
-        and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "open"
+        and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
         and _SUMMARY.relative_to(_ROOT).as_posix()
         in readiness["criteria"]["all_named_adversarial_analyzers"]["evidence"]
         and _TEST_PATH in readiness["criteria"]["all_named_adversarial_analyzers"]["evidence"]

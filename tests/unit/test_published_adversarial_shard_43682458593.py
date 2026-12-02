@@ -106,7 +106,7 @@ def test_adversarial_shard_keeps_release_gate_open_and_avoids_host_paths() -> No
     report_bytes = _REPORT_PATH.read_bytes()
     evidence = readiness["criteria"]["all_named_adversarial_analyzers"]["evidence"]
     expect(
-        readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "open"
+        readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
         and _SUMMARY_PATH.relative_to(_ROOT).as_posix() in evidence
         and _REPORT_PATH.relative_to(_ROOT).as_posix() in evidence
         and summary["runtime_source_unchanged_since_source_commit"] is True

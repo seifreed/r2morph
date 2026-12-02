@@ -109,7 +109,7 @@ def test_local_codevirtualization_evidence_does_not_close_general_readiness() ->
 
     expect(
         readiness["status"] == "blocked"
-        and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "open"
+        and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
         and readiness["criteria"]["published_resistance_results"]["status"] == "open"
         and all(path in readiness["criteria"]["all_named_adversarial_analyzers"]["evidence"] for path in paths)
     )

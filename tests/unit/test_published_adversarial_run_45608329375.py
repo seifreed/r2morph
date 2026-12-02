@@ -64,7 +64,7 @@ def test_adversarial_campaign_binds_complete_classification_and_tool_limits() ->
         and tools["ida-pro"]["completed"] == tools["binary-ninja"]["completed"] == 0
         and tools["ida-pro"]["unavailable"] == tools["binary-ninja"]["unavailable"] == _PASS_RUNS
         and maturity["summary"]["blocker_totals"]["decompiler"] == 0
-        and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "open"
+        and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
         and _SUMMARY.relative_to(_ROOT).as_posix()
         in readiness["criteria"]["all_named_adversarial_analyzers"]["evidence"]
         and _TEST_PATH in readiness["criteria"]["all_named_adversarial_analyzers"]["evidence"]

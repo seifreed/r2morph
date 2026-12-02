@@ -76,7 +76,7 @@ def test_current_main_adversarial_evidence_keeps_open_gates_explicit() -> None:
         and summary["analyzer_summary"]["unavailable_tool_runs"] == _EXPECTED_UNAVAILABLE_TOOL_RUNS
         and summary["analyzer_summary"]["error_tool_runs"] == _ZERO
         and tool_rows["binary-ninja"]["status"] == "unavailable"
-        and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "open"
+        and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
         and readiness["criteria"]["published_resistance_results"]["status"] == "open"
         and _REPORT_PATH in readiness["criteria"]["all_named_adversarial_analyzers"]["evidence"]
         and _SUMMARY_PATH in readiness["criteria"]["published_resistance_results"]["evidence"]

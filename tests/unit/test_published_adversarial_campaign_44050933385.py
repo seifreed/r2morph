@@ -215,7 +215,7 @@ def test_adversarial_campaign_keeps_incomplete_release_gates_open() -> None:
     criteria = readiness["criteria"]
 
     expect(
-        criteria["all_named_adversarial_analyzers"]["status"] == "open"
+        criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "open"
         and criteria["cross_platform_parity"]["status"] == "open"
         and evidence_paths <= set(criteria["all_named_adversarial_analyzers"]["evidence"])

@@ -80,7 +80,7 @@ def test_current_main_repository_shard_02_is_hash_bound_and_reports_analyzer_gap
         and scope["unavailable_tool_runs_by_tool"]["binary-ninja"] == _EXPECTED_ROWS_PER_TOOL
         and tool_summary["ida-pro"]["errors"] == tool_summary["ghidra"]["errors"] == 0
         and tool_summary["ida-pro"]["completed"] == tool_summary["ghidra"]["completed"] == _EXPECTED_ROWS_PER_TOOL
-        and criterion["status"] == "open"
+        and criterion["status"] == "complete"
         and "binary-ninja" in criterion["optional_analyzers"]
         and "triton" in criterion["required_analyzers"]
         and _SUMMARY.relative_to(_ROOT).as_posix() in criterion["evidence"]

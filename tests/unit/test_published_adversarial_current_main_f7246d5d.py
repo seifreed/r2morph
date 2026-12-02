@@ -82,7 +82,7 @@ def test_current_main_adversarial_evidence_keeps_release_gates_open() -> None:
     blockers = " ".join(_BLOCKERS.read_text(encoding="utf-8").split())
 
     expect(
-        readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "open"
+        readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
         and readiness["criteria"]["published_resistance_results"]["status"] == "open"
         and _REPORT_PATH in readiness["criteria"]["all_named_adversarial_analyzers"]["evidence"]
         and _SUMMARY_PATH in readiness["criteria"]["published_resistance_results"]["evidence"]

@@ -139,7 +139,7 @@ def test_local_ida_shards_keep_analyzer_and_resistance_gates_open() -> None:
     paths = [path.relative_to(_ROOT).as_posix() for index in _SHARD_INDICES for path in _paths(index)]
 
     expect(
-        readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "open"
+        readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
         and readiness["criteria"]["published_resistance_results"]["status"] == "open"
         and all(path in evidence for path in paths)
         and all(

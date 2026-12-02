@@ -150,7 +150,7 @@ def test_vm_public_corpus_and_platform_reports_preserve_scope() -> None:
     manifest_path = _MANIFEST_PATH.relative_to(_ROOT).as_posix()
     expect(
         criteria["cross_platform_parity"]["status"] == "open"
-        and criteria["all_named_adversarial_analyzers"]["status"] == "open"
+        and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "open"
         and all(
             manifest_path in criteria[key]["evidence"] and _TEST_PATH in criteria[key]["evidence"]

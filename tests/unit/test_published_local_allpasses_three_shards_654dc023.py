@@ -107,7 +107,7 @@ def test_three_shard_manifest_keeps_release_criteria_open() -> None:
     expect(
         summary["release_criteria"]["all_named_adversarial_analyzers"] == "open"
         and summary["release_criteria"]["published_resistance_results"] == "open"
-        and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "open"
+        and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
         and readiness["criteria"]["published_resistance_results"]["status"] == "open"
     )
 

@@ -116,7 +116,7 @@ def test_completed_adversarial_run_archives_full_evidence_without_closing_open_g
         == _LATEST_EVIDENCE_BLOCKER_COUNT
         and vm_hashes == {name: evidence["sha256"] for name, evidence in vm_reports.items()}
         and report["vm_resistance_smoke"]["human_adversarial_review"]["status"] == "pending-human-adversarial-review"
-        and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "open"
+        and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
         and readiness["criteria"]["published_resistance_results"]["status"] == "open"
     )
 

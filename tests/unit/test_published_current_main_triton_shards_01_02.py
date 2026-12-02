@@ -46,7 +46,7 @@ def test_current_main_triton_replay_is_complete_and_matches_published_pairs() ->
             and row["original"]["analyzer_version"] == row["protected"]["analyzer_version"] == "1.0.0rc4"
             for row in report["rows"]
         )
-        and criterion["status"] == "open"
+        and criterion["status"] == "complete"
         and _REPORT.relative_to(_ROOT).as_posix() in criterion["evidence"]
         and _TEST_PATH in criterion["evidence"]
     )

@@ -109,7 +109,7 @@ def test_eighteenth_host_shard_is_referenced_without_closing_readiness() -> None
     readiness = json.loads((_ROOT / "docs/one-zero-readiness.json").read_text(encoding="utf-8"))
 
     expect(
-        readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "open"
+        readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
         and readiness["criteria"]["published_resistance_results"]["status"] == "open"
         and f"docs/{_REPORT.name}" in readiness["criteria"]["all_named_adversarial_analyzers"]["evidence"]
         and f"docs/{_SUMMARY.name}" in readiness["criteria"]["published_resistance_results"]["evidence"]
