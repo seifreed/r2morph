@@ -213,7 +213,7 @@ def _check_corpus_workflows() -> None:
         "incomplete_tool_coverage",
         "completed_tool_runs_by_tool",
         "unavailable_tool_runs_by_tool",
-        "_adversarial_evidence_blockers(summary, tuple(report[\"pass_names\"]))",
+        '_adversarial_evidence_blockers(summary, tuple(report["pass_names"]))',
         "incomplete tool coverage mismatch",
         "passes without applications",
         "Run VM resistance seed-diversity smoke",

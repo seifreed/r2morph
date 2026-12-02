@@ -1663,8 +1663,8 @@ def test_corpus_workflows_run_the_full_pass_selection() -> None:
         and "--generated-corpus" in adversarial
         and "--require-tool-slots" in adversarial
         and "Validate adversarial campaign summary" in adversarial
-        and "_adversarial_evidence_blockers(summary, tuple(report[\"pass_names\"]))" in adversarial
-        and "_blocker_totals(expected_blockers, \"total_adversarial_evidence_blockers\")" in adversarial
+        and '_adversarial_evidence_blockers(summary, tuple(report["pass_names"]))' in adversarial
+        and '_blocker_totals(expected_blockers, "total_adversarial_evidence_blockers")' in adversarial
         and "expected_tools" in adversarial
         and "observed_tools" in adversarial
         and "binary-ninja" in adversarial
