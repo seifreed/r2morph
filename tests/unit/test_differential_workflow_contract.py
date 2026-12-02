@@ -66,6 +66,24 @@ def test_macos_x86_64_differential_smoke_requires_block_reordering_evidence() ->
     )
 
 
+def test_macos_x86_64_differential_smoke_requires_all_declared_pass_evidence() -> None:
+    workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
+    smoke = _workflow_step(workflow, "Run native x86-64 Mach-O differential smoke")
+    validator = _workflow_step(workflow, "Validate native x86-64 Mach-O evidence")
+    required_cases = (
+        "test_macho_x86_64_instruction_substitution_preserves_native_observables",
+        "test_macho_x86_64_register_substitution_preserves_native_observables",
+        "test_macho_x86_64_string_obfuscation_preserves_native_observables",
+        "test_macho_x86_64_constant_unfolding_preserves_native_observables",
+        "test_macho_x86_64_dead_code_injection_preserves_native_observables",
+        "test_x86_mutation_sequence_preserves_native_exit_code",
+        "test_x86_instruction_expansion_and_register_substitution_real",
+        "test_x86_block_reordering_preserves_native_exit_code",
+    )
+
+    expect(all(case in smoke and f'"{case}"' in validator for case in required_cases))
+
+
 def test_full_differential_corpus_runs_on_schedule_or_manual_dispatch() -> None:
     workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
     triggers = workflow.split("jobs:", 1)[0]

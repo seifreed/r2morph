@@ -118,11 +118,16 @@ localmente (48 tests dirigidos en total); Ruff, Black y `git diff --check`
 también pasan. El workflow exact-main sigue en curso para este commit de origen,
 por lo que no se registra como CI completo hasta que termine.
 
-La evidencia diferencial publicada de Mach-O x86-64 ahora incluye también la
-prueba nativa de block reordering: el job la ejecuta junto con las otras pruebas,
-el validador XML la exige y el agregador asigna esa prueba a la celda del pase.
-Los contratos unitarios comprueban tanto la ejecución como la asociación de
-evidencia; esto fortalece una celda experimental y no cierra paridad global.
+La evidencia diferencial publicada de Mach-O x86-64 ahora exige pruebas nativas
+para los ocho pases declarados: sustitución de instrucciones y registros,
+ofuscación de strings, constant unfolding, dead-code injection, NOP insertion,
+instruction expansion y block reordering. El workflow ejecuta esos casos, el
+validador XML exige cada resultado y el agregador asocia cada caso con su pase.
+Los contratos unitarios fijan esa correspondencia; fortalece las celdas
+experimentales declaradas, pero no cierra paridad global. En el host local
+Darwin ARM64 pasaron tres de los ocho casos; cinco se omitieron porque exigen
+macOS Intel. El resultado local no sustituye al artefacto requerido del runner
+`macos-15-intel`.
 
 # Veredicto
 

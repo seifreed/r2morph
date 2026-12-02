@@ -123,6 +123,7 @@ def test_platform_evidence_rejects_report_missing_required_case(tmp_path: Path) 
         tmp_path / "macos-arm64" / "report.xml",
         _REQUIRED_CASES["macos-arm64"][:-1],
     )
+
     _write_report(tmp_path / "windows-pe" / "report.xml", _REQUIRED_CASES["windows-pe"])
     _write_report(tmp_path / "elf-arm64" / "report.xml", _REQUIRED_CASES["elf-arm64"])
 
@@ -131,6 +132,23 @@ def test_platform_evidence_rejects_report_missing_required_case(tmp_path: Path) 
     expect(
         report["platforms"]["macos-arm64"]["status"] == "incomplete"
         and report["platforms"]["macos-arm64"]["missing_required_cases"] == [_REQUIRED_CASES["macos-arm64"][-1]]
+    )
+
+
+def test_macos_x86_64_pass_evidence_covers_every_declared_experimental_pass() -> None:
+    expect(
+        set(_PASS_CASES["macos-x86-64"])
+        == {
+            "InstructionSubstitution",
+            "RegisterSubstitution",
+            "StringObfuscation",
+            "ConstantUnfolding",
+            "DeadCodeInjection",
+            "NopInsertion",
+            "InstructionExpansion",
+            "BlockReordering",
+        }
+        and set(_PASS_CASES["macos-x86-64"].values()) <= set(_REQUIRED_CASES["macos-x86-64"])
     )
 
 
