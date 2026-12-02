@@ -84,6 +84,17 @@ def test_macos_x86_64_differential_smoke_requires_all_declared_pass_evidence() -
     expect(all(case in smoke and f'"{case}"' in validator for case in required_cases))
 
 
+def test_elf_arm_evidence_validators_require_declared_string_obfuscation() -> None:
+    workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
+    arm64 = _workflow_step(workflow, "Validate native ELF ARM64 evidence")
+    arm32 = _workflow_step(workflow, "Validate native ELF ARM32 evidence")
+
+    expect(
+        "test_elf_arm64_string_obfuscation_preserves_emulated_exit_code" in arm64
+        and "test_elf_arm32_string_obfuscation_preserves_emulated_exit_code" in arm32
+    )
+
+
 def test_full_differential_corpus_runs_on_schedule_or_manual_dispatch() -> None:
     workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
     triggers = workflow.split("jobs:", 1)[0]

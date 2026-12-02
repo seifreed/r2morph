@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from scripts.platform_evidence import _PASS_CASES, _REQUIRED_CASES, summarize_platform_reports
@@ -91,8 +92,11 @@ def test_platform_evidence_uses_native_composition_contracts() -> None:
     )
 
 
-def test_macos_arm64_evidence_excludes_x86_string_obfuscation() -> None:
-    expect("StringObfuscation" not in _PASS_CASES["macos-arm64"])
+def test_macos_arm64_evidence_maps_arm64_string_obfuscation() -> None:
+    expect(
+        _PASS_CASES["macos-arm64"]["StringObfuscation"]
+        == "test_macho_arm64_string_obfuscation_preserves_native_observables"
+    )
 
 
 def test_macos_x86_64_evidence_requires_native_macho_substitution() -> None:
@@ -150,6 +154,74 @@ def test_macos_x86_64_pass_evidence_covers_every_declared_experimental_pass() ->
         }
         and set(_PASS_CASES["macos-x86-64"].values()) <= set(_REQUIRED_CASES["macos-x86-64"])
     )
+
+
+def test_platform_pass_evidence_maps_remaining_declared_cells() -> None:
+    expect(
+        _PASS_CASES["macos-arm64"]["StringObfuscation"]
+        == "test_macho_arm64_string_obfuscation_preserves_native_observables"
+        and _PASS_CASES["elf-arm64"]["StringObfuscation"]
+        == "test_elf_arm64_string_obfuscation_preserves_emulated_exit_code"
+        and _PASS_CASES["elf-arm-32"]["StringObfuscation"]
+        == "test_elf_arm32_string_obfuscation_preserves_emulated_exit_code"
+        and _PASS_CASES["elf-x86-32"]["BlockReordering"]
+        == "test_elf_x86_32_block_reordering_preserves_emulated_exit_code"
+        and _PASS_CASES["windows-pe"]["BlockReordering"]
+        == "test_pe_x86_64_block_reordering_preserves_native_observables"
+        and _PASS_CASES["windows-pe"]["StringObfuscation (x86)"]
+        == "test_string_obfuscation_pe_x86_preserves_native_execution"
+    )
+
+
+def test_every_declared_nonofficial_cell_has_required_pass_evidence() -> None:
+    root = Path(__file__).resolve().parents[2]
+    matrix = json.loads((root / "docs/support-matrix.json").read_text(encoding="utf-8"))
+    targets = {
+        "macos-arm64": ("Mach-O", "AArch64"),
+        "macos-x86-64": ("Mach-O", "x86-64"),
+        "windows-pe": ("PE", None),
+        "elf-arm64": ("ELF", "AArch64"),
+        "elf-x86-32": ("ELF", "x86"),
+        "elf-arm-32": ("ELF", "ARM"),
+    }
+    pass_names = {
+        "NopInsertion": "nop",
+        "InstructionSubstitution": "substitute",
+        "RegisterSubstitution": "register",
+        "InstructionExpansion": "instruction-expansion",
+        "BlockReordering": "block-reordering",
+        "DeadCodeInjection": "dead-code-injection",
+        "ConstantUnfolding": "constant-unfolding",
+        "StringObfuscation": "string-obfuscation",
+    }
+    cells = matrix["matrix"]["cells"]
+    mapped: set[tuple[str, str, str]] = set()
+    unrequired: list[str] = []
+
+    for platform, (file_format, architecture) in targets.items():
+        for label, case_name in _PASS_CASES[platform].items():
+            if label == "Composition":
+                continue
+            x86_cell = label.endswith(" (x86)")
+            pass_label = label.removesuffix(" (x86)")
+            pass_name = pass_names.get(pass_label)
+            pass_architecture = "x86" if x86_cell else (architecture or "x86-64")
+            if pass_name is None or case_name not in _REQUIRED_CASES[platform]:
+                unrequired.append(f"{platform}:{label}")
+                continue
+            mapped.add((file_format, pass_architecture, pass_name))
+
+    expected: set[tuple[str, str, str]] = set()
+    for cell in cells:
+        target = (cell["format"], cell["architecture"])
+        if cell["declared_support"] and (
+            target in {target for target in targets.values() if target[1] is not None}
+            or (cell["format"] == "PE" and cell["architecture"] in {"x86", "x86-64"})
+        ):
+            expected.add((*target, cell["pass"]))
+    missing = expected - mapped
+
+    expect(not missing and not unrequired, f"unmapped={sorted(missing)}, cases_not_required={unrequired}")
 
 
 def test_platform_aggregate_checks_out_repository_before_summary() -> None:

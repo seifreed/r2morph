@@ -129,6 +129,14 @@ Darwin ARM64 pasaron tres de los ocho casos; cinco se omitieron porque exigen
 macOS Intel. El resultado local no sustituye al artefacto requerido del runner
 `macos-15-intel`.
 
+La misma auditoría comparó el agregador con todas las celdas no oficiales
+declaradas y encontró seis pases sin asociación de evidencia aunque sus casos
+ya existían: string obfuscation en Mach-O ARM64, ELF ARM64/ARM32 y PE x86, y
+block reordering en ELF x86-32 y PE x86-64. Se añadieron al reporte requerido y
+a los validadores de workflow cuando faltaba esa exigencia. Una prueba unitaria
+ahora contrasta automáticamente cada celda declarada con su caso JUnit requerido;
+esto verifica trazabilidad de claims sin cerrar las 196 celdas aún no reclamadas.
+
 # Veredicto
 
 **r2morph está en una *alpha avanzada* como framework general y en una *beta controlada/de laboratorio* para su ruta más madura: virtualización de código en ELF x86-64.**

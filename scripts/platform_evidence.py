@@ -15,6 +15,7 @@ _DEFUSED_ELEMENT_TREE = cast(Any, importlib.import_module("defusedxml.ElementTre
 _REQUIRED_CASES = {
     "macos-arm64": (
         "test_macho_handler_repair_and_codesign",
+        "test_macho_arm64_string_obfuscation_preserves_native_observables",
         "test_nop_insertion_arm64_preserves_native_output",
         "test_instruction_substitution_arm64_preserves_native_output",
         "test_instruction_expansion_arm64_preserves_native_output",
@@ -56,6 +57,8 @@ _REQUIRED_CASES = {
         "test_constant_unfolding_pe_x86_64_preserves_native_execution",
         "test_tier1_pass_composition_pe_x86_64_preserves_native_execution",
         "test_string_obfuscation_pe_x86_64_preserves_native_execution",
+        "test_string_obfuscation_pe_x86_preserves_native_execution",
+        "test_pe_x86_64_block_reordering_preserves_native_observables",
         "test_multiple_mutation_passes_on_x86_binary",
     ),
     "elf-arm64": (
@@ -65,6 +68,7 @@ _REQUIRED_CASES = {
         "test_elf_arm64_complex_pass_sequence_preserves_native_exit_code",
         "test_elf_arm64_constant_unfolding_zero_preserves_native_exit_code",
         "test_elf_arm64_instruction_expansion_preserves_native_exit_code",
+        "test_elf_arm64_string_obfuscation_preserves_emulated_exit_code",
     ),
     "elf-x86-32": (
         "test_elf_x86_32_instruction_substitution_preserves_native_exit_code",
@@ -74,6 +78,7 @@ _REQUIRED_CASES = {
         "test_elf_x86_32_constant_unfolding_zero_preserves_native_exit_code",
         "test_elf_x86_32_instruction_expansion_preserves_native_exit_code",
         "test_elf_x86_32_string_obfuscation_preserves_native_exit_code",
+        "test_elf_x86_32_block_reordering_preserves_emulated_exit_code",
     ),
     "elf-arm-32": (
         "test_elf_arm32_instruction_substitution_preserves_emulated_exit_code",
@@ -82,6 +87,7 @@ _REQUIRED_CASES = {
         "test_elf_arm32_complex_pass_sequence_preserves_emulated_exit_code",
         "test_elf_arm32_constant_unfolding_zero_preserves_emulated_exit_code",
         "test_elf_arm32_instruction_expansion_preserves_emulated_exit_code",
+        "test_elf_arm32_string_obfuscation_preserves_emulated_exit_code",
     ),
 }
 _PASS_CASES = {
@@ -92,6 +98,7 @@ _PASS_CASES = {
         "Composition": "test_nop_then_instruction_substitution_arm64_preserves_native_output",
         "RegisterSubstitution": "test_register_substitution_arm64_preserves_generated_native_execution",
         "ConstantUnfolding": "test_constant_unfolding_arm64_preserves_native_output",
+        "StringObfuscation": "test_macho_arm64_string_obfuscation_preserves_native_observables",
     },
     "macos-x86-64": {
         "InstructionSubstitution": "test_macho_x86_64_instruction_substitution_preserves_native_observables",
@@ -118,6 +125,8 @@ _PASS_CASES = {
         "ConstantUnfolding": "test_constant_unfolding_pe_x86_64_preserves_native_execution",
         "Composition": "test_tier1_pass_composition_pe_x86_64_preserves_native_execution",
         "StringObfuscation": "test_string_obfuscation_pe_x86_64_preserves_native_execution",
+        "StringObfuscation (x86)": "test_string_obfuscation_pe_x86_preserves_native_execution",
+        "BlockReordering": "test_pe_x86_64_block_reordering_preserves_native_observables",
     },
     "elf-arm64": {
         "NopInsertion": "test_elf_arm64_nop_insertion_preserves_native_exit_code",
@@ -125,6 +134,7 @@ _PASS_CASES = {
         "RegisterSubstitution": "test_elf_arm64_register_substitution_preserves_native_exit_code",
         "ConstantUnfolding": "test_elf_arm64_constant_unfolding_zero_preserves_native_exit_code",
         "InstructionExpansion": "test_elf_arm64_instruction_expansion_preserves_native_exit_code",
+        "StringObfuscation": "test_elf_arm64_string_obfuscation_preserves_emulated_exit_code",
         "Composition": "test_elf_arm64_complex_pass_sequence_preserves_native_exit_code",
     },
     "elf-x86-32": {
@@ -135,6 +145,7 @@ _PASS_CASES = {
         "InstructionExpansion": "test_elf_x86_32_instruction_expansion_preserves_native_exit_code",
         "Composition": "test_elf_x86_32_complex_pass_sequence_preserves_native_exit_code",
         "StringObfuscation": "test_elf_x86_32_string_obfuscation_preserves_native_exit_code",
+        "BlockReordering": "test_elf_x86_32_block_reordering_preserves_emulated_exit_code",
     },
     "elf-arm-32": {
         "NopInsertion": "test_elf_arm32_nop_insertion_preserves_emulated_exit_code",
@@ -142,6 +153,7 @@ _PASS_CASES = {
         "RegisterSubstitution": "test_elf_arm32_register_substitution_preserves_emulated_exit_code",
         "ConstantUnfolding": "test_elf_arm32_constant_unfolding_zero_preserves_emulated_exit_code",
         "InstructionExpansion": "test_elf_arm32_instruction_expansion_preserves_emulated_exit_code",
+        "StringObfuscation": "test_elf_arm32_string_obfuscation_preserves_emulated_exit_code",
         "Composition": "test_elf_arm32_complex_pass_sequence_preserves_emulated_exit_code",
     },
 }

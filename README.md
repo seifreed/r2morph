@@ -217,6 +217,9 @@ for string obfuscation of unreferenced `.rodata` values; they do not establish
 general ARM parity. PE x86 now has a preview execution fixture for string
 obfuscation in the Windows PE differential smoke; its reference checks
 normalize section RVAs with the PE ImageBase and preserve already absolute VAs.
+The platform-evidence aggregator maps every currently declared non-official
+support cell to a required pass-specific JUnit case; a unit contract compares
+those mappings with this matrix so new claims cannot silently lack evidence.
 The installed-wheel smoke executes x86-64 Mach-O natively on Intel
 `macos-15-intel` and checks instruction and register substitution against
 native output. The main-push CI smoke now also requires native block reordering
