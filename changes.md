@@ -3,8 +3,8 @@
 El ledger de readiness marca completado el criterio de cobertura de analizadores;
 siguen abiertos únicamente la paridad multiplataforma y los resultados
 publicables de resistencia. Binary Ninja es opcional y no constituye un bloqueo.
-La matriz contiene 22 celdas oficiales con evidencia y 62/242 celdas no
-oficiales con evidencia; las otras 180 celdas no oficiales siguen sin declarar.
+La matriz contiene 22 celdas oficiales con evidencia y 63/242 celdas no
+oficiales con evidencia; las otras 179 celdas no oficiales siguen sin declarar.
 ShortJumpPatching ahora expande `loop*` y `jcxz`/`jecxz`/`jrcxz` con guardas
 locales que conservan los flags originales; las pruebas ELF x86-64 ejecutadas
 con Unicorn verifican `loope` y `jrcxz`. La cobertura sigue siendo experimental
@@ -47,6 +47,11 @@ en [run 46915318697](https://github.com/seifreed/r2morph/actions/runs/4691531869
 El JUnit y su SHA-256 están fijados en
 `docs/protection-platform-windows-pe-2026-12-02-46915318697.*`. Este caso
 acotado no demuestra paridad general en PE.
+StackStrings añade una celda preview para PE x86 con referencia directa cdecl
+`push`/`call` y limpieza de pila por el caller. La fixture nativa bajo Wine
+requiere la mutación, verifica que el literal queda oculto, repara y valida el
+checksum PE, y conserva el código de salida. El job Windows exige el caso; queda
+pendiente validar ese workflow exact-main. La celda no demuestra paridad general.
 
 Las pruebas nativas parametrizadas de DeadCodeInjection para PE x86 y x86-64
 pasaron en el job Windows del workflow exact-main

@@ -71,6 +71,7 @@ def test_platform_evidence_publishes_pass_level_status(tmp_path: Path) -> None:
         and set(report["platforms"]["elf-arm64"]["pass_evidence"]) == set(_PASS_CASES["elf-arm64"])
         and report["platforms"]["macos-arm64"]["pass_evidence"]["Composition"]["status"] == "complete"
         and report["platforms"]["windows-pe"]["pass_evidence"]["NopInsertion (x86)"]["status"] == "complete"
+        and report["platforms"]["windows-pe"]["pass_evidence"]["StackStrings (x86)"]["status"] == "complete"
         and report["platforms"]["windows-pe"]["pass_evidence"]["BlockReordering (x86)"]["status"] == "complete"
         and all(
             report["platforms"]["windows-pe"]["pass_evidence"][f"{name} (x86)"]["status"] == "complete"
@@ -197,6 +198,7 @@ def test_platform_pass_evidence_maps_remaining_declared_cells() -> None:
         and _PASS_CASES["windows-pe"]["StringObfuscation (x86)"]
         == "test_string_obfuscation_pe_x86_preserves_native_execution"
         and _PASS_CASES["windows-pe"]["StackStrings"] == "test_stack_strings_pe_x86_64_preserves_native_result"
+        and _PASS_CASES["windows-pe"]["StackStrings (x86)"] == "test_stack_strings_pe_x86_preserves_native_result"
         and _PASS_CASES["windows-pe"]["DeadCodeInjection"]
         == "test_dead_code_injection_pe_preserves_native_execution[x86-64]"
         and _PASS_CASES["windows-pe"]["DeadCodeInjection (x86)"]

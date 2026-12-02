@@ -210,8 +210,8 @@ mnemonics even when lowering replaces them with internal VM opcodes (for example
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 62/242 evidenced cells for non-official
-targets (25.62% evidence). It currently classifies 5 passes as Tier 1 and
+ELF x86-64 target (100.0% evidence) and 63/242 evidenced cells for non-official
+targets (26.03% evidence). It currently classifies 5 passes as Tier 1 and
 17 passes as experimental. ELF ARM32 and AArch64 add QEMU differential cases
 for string obfuscation of unreferenced `.rodata` values; they do not establish
 general ARM parity. PE x86 now has a preview execution fixture for string
@@ -264,6 +264,10 @@ Its hash-pinned [JUnit report](docs/protection-platform-windows-pe-2026-12-02-46
 and [manifest](docs/protection-platform-windows-pe-2026-12-02-46915318697.json)
 record zero failures, errors, or skips. This bounded fixture does not establish
 general PE parity.
+PE x86 now has a separate bounded preview for a direct cdecl `push`/`call` with
+caller cleanup. The Wine fixture checks that the mutation occurred, the literal
+is hidden, PE integrity is restored, and native execution preserves its result.
+The preview does not establish general PE x86 parity.
 The platform-evidence aggregator maps every currently declared non-official
 support cell to a required pass-specific JUnit case; a unit contract compares
 those mappings with this matrix so new claims cannot silently lack evidence.

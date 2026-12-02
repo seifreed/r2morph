@@ -1173,7 +1173,8 @@
         "PE"
       ],
       "architectures": [
-        "x86-64"
+        "x86-64",
+        "x86"
       ],
       "evidence_cells": [
         {
@@ -1192,6 +1193,13 @@
           "architecture": "x86-64",
           "evidence": [
             "tests/integration/test_nop_insertion_pe_real.py::test_stack_strings_pe_x86_64_preserves_native_result"
+          ]
+        },
+        {
+          "format": "PE",
+          "architecture": "x86",
+          "evidence": [
+            "tests/integration/test_nop_insertion_pe_real.py::test_stack_strings_pe_x86_preserves_native_result"
           ]
         }
       ],
@@ -1215,6 +1223,11 @@
         {
           "format": "PE",
           "architecture": "x86-64",
+          "support_status": "preview"
+        },
+        {
+          "format": "PE",
+          "architecture": "x86",
           "support_status": "preview"
         }
       ]
@@ -1905,21 +1918,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 84,
-      "unclaimed_cells": 180,
+      "declared_support_cells": 85,
+      "unclaimed_cells": 179,
       "target_support_status_counts": {
         "experimental": 55,
-        "preview": 24,
+        "preview": 25,
         "supported": 5
       },
-      "evidenced_cells": 84,
-      "not_supported_cells": 180,
+      "evidenced_cells": 85,
+      "not_supported_cells": 179,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 62,
-      "non_official_not_supported_cells": 180,
-      "non_official_evidence_percent": 25.62,
+      "non_official_evidenced_cells": 63,
+      "non_official_not_supported_cells": 179,
+      "non_official_evidence_percent": 26.03,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -1987,9 +2000,9 @@
         {
           "format": "PE",
           "architecture": "x86",
-          "evidenced_cells": 10,
-          "not_supported_cells": 12,
-          "evidence_percent": 45.45
+          "evidenced_cells": 11,
+          "not_supported_cells": 11,
+          "evidence_percent": 50.0
         },
         {
           "format": "PE",
@@ -2050,9 +2063,9 @@
           {
             "format": "PE",
             "architecture": "x86",
-            "evidenced_cells": 10,
-            "not_supported_cells": 12,
-            "evidence_percent": 45.45
+            "evidenced_cells": 11,
+            "not_supported_cells": 11,
+            "evidence_percent": 50.0
           },
           {
             "format": "PE",
@@ -2161,9 +2174,9 @@
           {
             "format": "PE",
             "architecture": "x86",
-            "evidenced_cells": 10,
-            "not_supported_cells": 12,
-            "evidence_percent": 45.45
+            "evidenced_cells": 11,
+            "not_supported_cells": 11,
+            "evidence_percent": 50.0
           },
           {
             "format": "PE",
@@ -2186,7 +2199,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 180,
+        "non_official_missing_evidence_cells": 179,
         "non_official_gap_targets": 11,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
@@ -4835,10 +4848,12 @@
         "pass": "stack-strings",
         "format": "PE",
         "architecture": "x86",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "preview",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_nop_insertion_pe_real.py::test_stack_strings_pe_x86_preserves_native_result"
+        ]
       },
       {
         "pass": "stack-strings",

@@ -66,6 +66,7 @@ logger = logging.getLogger(__name__)
 _RELATIVE_JUMP_SIZE = 5
 _MAX_STRINGS_PER_BINARY = 32
 _X86_64_BITS = 64
+_X86_32_BITS = 32
 _SIGNED_32_MIN = -(1 << 31)
 _SIGNED_32_MAX = (1 << 31) - 1
 _ASCII_SPACE = 0x20
@@ -107,6 +108,7 @@ class _StringReference:
     span: int
     transfer_kind: str
     stack_buffer_offset: int = 0
+    caller_cleanup_bytes: int = 0
 
 
 @dataclass(frozen=True)
@@ -193,6 +195,71 @@ def _direct_transfer_kind(instruction: dict[str, Any]) -> str | None:
     return transfer_kind
 
 
+def _is_x86_stack_string_push(instruction: dict[str, Any], string_address: int) -> bool:
+    return _instruction_text(instruction).startswith("push ") and instruction.get("val") == string_address
+
+
+def _is_x86_cdecl_cleanup(instruction: dict[str, Any]) -> bool:
+    return bool(re.fullmatch(r"add\s+esp\s*,\s*(?:0x0*4|4)", _instruction_text(instruction)))
+
+
+def _pe_image_base(binary: Any) -> int | None:
+    header = binary.r2.cmdj("iHj")
+    header_text = header.get("header", "") if isinstance(header, dict) else ""
+    match = re.search(r"ImageBase\s*:\s*0x([0-9a-fA-F]+)", header_text)
+    return int(match.group(1), 16) if match else None
+
+
+def _find_pe_x86_string_reference(binary: Any, string_address: int) -> _StringReference | None:
+    image_base = _pe_image_base(binary)
+    if image_base is None:
+        return None
+    candidates: list[_StringReference] = []
+    for function in binary.get_functions():
+        function_address = function.get("addr")
+        if not isinstance(function_address, int):
+            continue
+        instructions = _find_function_instructions(binary, function_address)
+        for index, instruction in enumerate(instructions[:-2]):
+            if not _is_x86_stack_string_push(instruction, string_address + image_base):
+                continue
+            call = instructions[index + 1]
+            cleanup = instructions[index + 2]
+            call_target = _direct_call_target(call)
+            call_address = _instruction_address(call)
+            call_size = call.get("size")
+            cleanup_address = _instruction_address(cleanup)
+            cleanup_size = cleanup.get("size")
+            if (
+                _direct_transfer_kind(call) != "call"
+                or call_target is None
+                or not isinstance(call_address, int)
+                or not isinstance(call_size, int)
+                or not _is_x86_cdecl_cleanup(cleanup)
+                or not isinstance(cleanup_address, int)
+                or not isinstance(cleanup_size, int)
+            ):
+                continue
+            reference_address = _instruction_address(instruction)
+            if reference_address is None:
+                continue
+            continuation = cleanup_address + cleanup_size
+            candidates.append(
+                _StringReference(
+                    function_address,
+                    reference_address,
+                    _instruction_text(instruction),
+                    "eax",
+                    call_target,
+                    continuation,
+                    continuation - reference_address,
+                    "call",
+                    caller_cleanup_bytes=4,
+                )
+            )
+    return candidates[0] if len(candidates) == 1 else None
+
+
 def _find_function_instructions(binary: Any, function_address: int) -> list[dict[str, Any]]:
     return [
         instruction
@@ -202,10 +269,16 @@ def _find_function_instructions(binary: Any, function_address: int) -> list[dict
 
 
 def _find_string_reference(binary: Any, string_address: int) -> _StringReference | None:
+    arch_info = binary.get_arch_info()
+    if (
+        str(arch_info.get("format", "")).lower() == "pe32"
+        and str(arch_info.get("arch", "")).lower() == "x86"
+        and arch_info.get("bits") == _X86_32_BITS
+    ):
+        return _find_pe_x86_string_reference(binary, string_address)
+
     references = binary.get_xrefs_to(string_address)
-    if len(references) != 1:
-        return None
-    reference = references[0]
+    reference = references[0] if len(references) == 1 else {}
     reference_address = reference.get("from")
     function_address = reference.get("fcn_addr")
     if not isinstance(reference_address, int):
@@ -312,11 +385,12 @@ class StackStringsPass(MutationPass):
         self.junk_probability = self.config.get("junk_probability", 0.2)
         self.set_support(
             formats=("ELF", "Mach-O", "PE"),
-            architectures=("x86_64",),
+            architectures=("x86_64", "x86"),
             validators=("structural",),
             stability="experimental",
             notes=(
                 "rewrites unique RIP-relative call arguments on ELF, Mach-O, and PE x86-64",
+                "supports PE x86 direct cdecl push/call references with caller stack cleanup",
                 "supports plain and bytewise encoded stack construction",
                 "rejects unsupported references without changing bytes",
             ),
@@ -350,7 +424,7 @@ class StackStringsPass(MutationPass):
                 )
                 if first_printable is None:
                     continue
-                string_data = raw_string_data[first_printable:].rstrip(b"\x00")
+                string_data = raw_string_data[first_printable:].split(b"\x00", 1)[0]
                 if len(string_data) > self.max_length:
                     continue
                 if len(string_data) < self.min_length:
@@ -395,11 +469,14 @@ class StackStringsPass(MutationPass):
         architecture = str(arch_info.get("arch", "")).lower()
         bits = arch_info.get("bits")
         x86_64 = architecture in _X86_64_ARCHITECTURES or (architecture == "x86" and bits == _X86_64_BITS)
-        return (binary_format.startswith(("elf", "pe")) or binary_format == "mach064") and x86_64
+        pe_x86 = binary_format == "pe32" and architecture == "x86" and bits == _X86_32_BITS
+        return ((binary_format.startswith(("elf", "pe")) or binary_format == "mach064") and x86_64) or pe_x86
 
     @staticmethod
     def _has_safe_stack_layout(binary: Any, reference: _StringReference) -> bool:
         """Reject callers whose stack layout cannot be preserved around the call."""
+        if reference.caller_cleanup_bytes:
+            return True
         for instruction in _find_function_instructions(binary, reference.function_address):
             address = _instruction_address(instruction)
             if address is None or address >= reference.reference_address:
@@ -410,6 +487,37 @@ class StackStringsPass(MutationPass):
                 return False
         return True
 
+    def _pe_x86_stack_stub_instructions(
+        self,
+        build: _StackBuild,
+        reference: _StringReference,
+    ) -> list[str]:
+        string_data = build.original_data
+        encoded_data = build.encoded_data
+        allocation = _stack_allocation_size(len(string_data))
+        instructions = [f"sub esp, {allocation}"]
+        instructions.extend(f"mov byte [esp+{index}], 0x{byte:02x}" for index, byte in enumerate(encoded_data))
+        if self.encoding == EncodingScheme.XOR_SINGLE:
+            instructions.extend(f"xor byte [esp+{index}], 0x{build.key:02x}" for index in range(len(encoded_data)))
+        elif self.encoding == EncodingScheme.XOR_ROLLING:
+            rolling_key = build.key
+            for index in range(len(encoded_data)):
+                instructions.append(f"xor byte [esp+{index}], 0x{rolling_key:02x}")
+                if index + 1 < len(encoded_data):
+                    rolling_key = (rolling_key * _ROLLING_KEY_MULTIPLIER + _ROLLING_KEY_INCREMENT) & _BYTE_MASK
+        elif self.encoding == EncodingScheme.ADD_SHIFT:
+            instructions.extend(f"sub byte [esp+{index}], {build.shift}" for index in range(len(encoded_data)))
+        instructions.extend(
+            (
+                "lea eax, [esp]",
+                "push eax",
+                f"call 0x{reference.call_target:x}",
+                f"add esp, {allocation + reference.caller_cleanup_bytes}",
+                f"jmp 0x{reference.continuation:x}",
+            )
+        )
+        return instructions
+
     def _stack_stub_instructions(
         self,
         build: _StackBuild,
@@ -417,6 +525,8 @@ class StackStringsPass(MutationPass):
     ) -> list[str]:
         string_data = build.original_data
         encoded_data = build.encoded_data
+        if reference.caller_cleanup_bytes:
+            return self._pe_x86_stack_stub_instructions(build, reference)
         allocation = _stack_allocation_size(len(string_data) + reference.stack_buffer_offset)
         instructions = [f"sub rsp, {allocation}"]
         for index, byte in enumerate(encoded_data):
@@ -597,7 +707,10 @@ class StackStringsPass(MutationPass):
                 "encoding_used": self.encoding,
                 "junk_interleaved": self.interleave_junk,
                 "transformation_status": "unsupported-target",
-                "transformation_reason": "runtime rewriting is supported only for ELF, Mach-O, and PE x86-64",
+                "transformation_reason": (
+                    "runtime rewriting supports ELF, Mach-O, and PE x86-64 plus direct caller-cleanup "
+                    "cdecl calls on PE x86"
+                ),
             }
 
         self._ensure_analyzed(binary)
