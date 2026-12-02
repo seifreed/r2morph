@@ -436,6 +436,7 @@ jobs:
                   "tests/integration/test_macho_x86_64_native.py",
                   "tests/integration/test_macho_x86_64_dead_code.py",
                   "tests/integration/test_macho_x86_64_constant_unfolding.py",
+                  "tests/integration/test_mutations_x86_compiled_binary.py::test_x86_block_reordering_preserves_native_exit_code",
               ]
           pytest_command = [
               sys.executable,

@@ -97,6 +97,13 @@ ocho analizadores requeridos cubren las 7.964 filas. Esto cierra únicamente el
 criterio de analizadores; paridad multiplataforma y resistencia publicable
 siguen pendientes.
 
+El smoke de macOS Intel en CI ahora ejecuta también la prueba nativa de
+reordenamiento de bloques de Mach-O x86-64 sobre nueve argumentos y exige que
+exit code, stdout y stderr coincidan con el original. Un contrato unitario
+comprueba que el job conserva esa prueba; pasaron 30 pruebas locales de contrato
+de workflow y matriz de soporte, además de Ruff y Black. Esto hace obligatoria
+una celda experimental ya declarada, sin afirmar paridad completa.
+
 # Veredicto
 
 **r2morph está en una *alpha avanzada* como framework general y en una *beta controlada/de laboratorio* para su ruta más madura: virtualización de código en ELF x86-64.**

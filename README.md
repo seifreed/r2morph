@@ -219,8 +219,10 @@ obfuscation in the Windows PE differential smoke; its reference checks
 normalize section RVAs with the PE ImageBase and preserve already absolute VAs.
 The installed-wheel smoke executes x86-64 Mach-O natively on Intel
 `macos-15-intel` and checks instruction and register substitution against
-native output. Current-source CI also passed native constant-unfolding and
-dead-code-injection smokes in [run 45732733952](https://github.com/seifreed/r2morph/actions/runs/45732733952).
+native output. The main-push CI smoke now also requires native block reordering
+to preserve exit code, stdout, and stderr across nine command-line inputs.
+Current-source CI also passed native constant-unfolding and dead-code-injection
+smokes in [run 45732733952](https://github.com/seifreed/r2morph/actions/runs/45732733952).
 The support matrix records those two pass/target cells as experimental. These
 are bounded experimental pass results; they do not
 establish full Mach-O or cross-platform parity. It runs in a fresh pytest

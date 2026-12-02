@@ -15,6 +15,9 @@ def test_macos_native_macho_smoke_runs_in_a_fresh_bounded_pytest_process() -> No
     constant_test = (_ROOT / "tests" / "integration" / "test_macho_x86_64_constant_unfolding.py").read_text(
         encoding="utf-8"
     )
+    block_reordering_test = (_ROOT / "tests" / "integration" / "test_mutations_x86_compiled_binary.py").read_text(
+        encoding="utf-8"
+    )
 
     expect(
         "macos-latest" in cross_platform_job
@@ -23,6 +26,10 @@ def test_macos_native_macho_smoke_runs_in_a_fresh_bounded_pytest_process() -> No
         and '"tests/integration/test_macho_x86_64_native.py"' in cross_platform_job
         and '"tests/integration/test_macho_x86_64_dead_code.py"' in cross_platform_job
         and '"tests/integration/test_macho_x86_64_constant_unfolding.py"' in cross_platform_job
+        and (
+            '"tests/integration/test_mutations_x86_compiled_binary.py::'
+            'test_x86_block_reordering_preserves_native_exit_code"' in cross_platform_job
+        )
         and "Install Rosetta" not in cross_platform_job
         and 'test_targets.append("tests/integration/test_macho_x86_64_native.py")' not in cross_platform_job
         and '[*pytest_command, *test_targets, "--no-cov", "--tb=short"]' in cross_platform_job
@@ -32,4 +39,5 @@ def test_macos_native_macho_smoke_runs_in_a_fresh_bounded_pytest_process() -> No
         and "test_macho_x86_64_dead_code_injection_preserves_native_observables" in dead_code_test
         and 'platform.machine().lower() not in {"x86_64", "amd64"}' in constant_test
         and "ConstantUnfoldingPass" in constant_test
+        and "def test_x86_block_reordering_preserves_native_exit_code" in block_reordering_test
     )
