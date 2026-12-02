@@ -1078,12 +1078,13 @@ The corrected 32-shard campaign `46804665651` passed all 33 jobs. Local IDA
 Pro 9.5 replays now cover all 32 shards: 7,964/7,964 rows completed on macOS
 ARM64, with no IDA errors or decompiler error-count deltas. Several passes
 produced no transformation in individual shards; this evidence does not
-establish resistance. Four Unicorn rows remain unavailable because the
-emulator does not support the AVX instructions in those inputs, so the
-analyzer, parity, and resistance gates remain open. Binary Ninja remains
-optional and unavailable. Hash-pinned reports, source manifests, replay
-binaries, and integrity tests are listed in `docs/release-blockers.md` and the
-readiness ledger.
+establish resistance. Four campaign rows initially lacked Unicorn results for
+VEX-encoded AVX loads. The local test emulator now handles unaligned 256-bit
+`VMOVUPS` memory forms encoded with VEX2 and VEX3, with focused memory/register
+tests; exact campaign-binary replays are being checked before any analyzer-gate
+status change. Binary Ninja remains optional and unavailable. Hash-pinned
+reports, source manifests, replay binaries, and integrity tests are listed in
+`docs/release-blockers.md` and the readiness ledger.
 The integrity tests stream each replay bundle once while checking its source
 reports, manifests, and binary hashes.
 One complex `ControlFlowFlattening` row exceeded the original 60-second IDA

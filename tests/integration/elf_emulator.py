@@ -68,6 +68,8 @@ _VEX128_INSERT_LENGTH = 6
 _VEX_OPCODE_XOR = 0xEF
 _VEX_OPCODE_MOVDQA = 0x6F
 _VEX_OPCODE_MOVDQA_STORE = 0x7F
+_VEX_OPCODE_MOVUPS = 0x10
+_VEX_OPCODE_MOVUPS_STORE = 0x11
 _VEX_OPCODE_MOVAPS = 0x28
 _VEX_OPCODE_PBROADCASTB = 0x78
 _VEX_OPCODE_PSHUFLW = 0x70
@@ -686,6 +688,37 @@ def _emulate_vex256_vector_move(mu: Any, instruction: bytes) -> int | None:
     return None
 
 
+def _emulate_vmovups_ymm_memory(mu: Any, instruction: bytes) -> int | None:
+    if instruction[0] == _VEX_2_BYTE_PREFIX:
+        prefix_flags = instruction[1] & 0x07
+        opcode_offset, modrm_offset = 2, 3
+        prefix = instruction[:2]
+    elif instruction[0] == _VEX_3_BYTE_PREFIX and instruction[1] & 0x1F == 0x01:
+        prefix_flags = instruction[2] & 0x07
+        opcode_offset, modrm_offset = 3, 4
+        prefix = instruction[:2]
+    else:
+        return None
+    opcode = instruction[opcode_offset]
+    if prefix_flags != _VEX256_MOVAPS_PREFIX_FLAGS or opcode not in (_VEX_OPCODE_MOVUPS, _VEX_OPCODE_MOVUPS_STORE):
+        return None
+    modrm = instruction[modrm_offset]
+    if modrm & 0xC0 == _VEX_MODRM_REGISTER:
+        return None
+    operand = _memory_operand(mu, prefix, modrm, instruction)
+    if operand is None:
+        return None
+    address, length = operand
+    register = ((modrm >> 3) & 0x07) | (((~prefix[1] >> 7) & 1) << 3)
+    if opcode == _VEX_OPCODE_MOVUPS:
+        value = int.from_bytes(mu.mem_read(address, _YMM_SIZE_BYTES), "little")
+        _write_vector_register(mu, "YMM", register, value)
+    else:
+        value = _read_vector_register(mu, "YMM", register)
+        mu.mem_write(address, value.to_bytes(_YMM_SIZE_BYTES, "little"))
+    return length
+
+
 def _emulate_unsupported_avx_instruction(mu: Any, address: int) -> int | None:  # noqa: PLR0911
     """Emulate the YMM state bridges absent from the installed Unicorn build."""
     instruction = bytes(mu.mem_read(address, 15))
@@ -708,6 +741,9 @@ def _emulate_unsupported_avx_instruction(mu: Any, address: int) -> int | None:  
     if length is not None:
         return length
     length = _emulate_vex256_vector_move(mu, instruction)
+    if length is not None:
+        return length
+    length = _emulate_vmovups_ymm_memory(mu, instruction)
     if length is not None:
         return length
     length = _emulate_vpshuf_words_ymm_register(mu, instruction, _VEX_OPCODE_PSHUFLW, _VEX256_PSHUFLW_PREFIX_FLAGS, 0)

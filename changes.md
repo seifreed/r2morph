@@ -86,6 +86,12 @@ instrucciones AVX no soportadas; Binary Ninja sigue siendo opcional y no está
 disponible. Las pruebas verifican hashes de reportes, manifests y binarios.
 La evidencia y sus límites están en `docs/release-blockers.md`.
 
+El emulador de pruebas añade fallback para cargas y stores `VMOVUPS` de 256
+bits con prefijos VEX2/VEX3, que eran los opcodes concretos de cuatro filas sin
+resultado Unicorn. Pasan 197 pruebas dirigidas del emulador y sus límites; el
+replay de los binarios exactos sigue pendiente de publicarse y no cambia aún el
+estado del gate.
+
 # Veredicto
 
 **r2morph está en una *alpha avanzada* como framework general y en una *beta controlada/de laboratorio* para su ruta más madura: virtualización de código en ELF x86-64.**

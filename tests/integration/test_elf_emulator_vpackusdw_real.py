@@ -47,6 +47,47 @@ _VEX256_TEST_MEMORY_STORE_LENGTH = 6
 _VEX128_TEST_INSERT_LENGTH = 6
 
 
+@pytest.mark.parametrize(
+    ("instruction", "vector_register", "base_register", "is_store", "expected_length"),
+    (
+        (b"\xc5\xfc\x10\x00", _x86_const.UC_X86_REG_YMM0, _x86_const.UC_X86_REG_RAX, False, 4),
+        (b"\xc5\xfc\x11\x00", _x86_const.UC_X86_REG_YMM0, _x86_const.UC_X86_REG_RAX, True, 4),
+        (b"\xc4\xc1\x7c\x10\x00", _x86_const.UC_X86_REG_YMM0, _x86_const.UC_X86_REG_R8, False, 5),
+        (b"\xc4\xc1\x7c\x11\x00", _x86_const.UC_X86_REG_YMM0, _x86_const.UC_X86_REG_R8, True, 5),
+    ),
+)
+def test_vmovups_ymm_memory_forms_preserve_all_bytes(
+    instruction: bytes,
+    vector_register: int,
+    base_register: int,
+    is_store: bool,
+    expected_length: int,
+) -> None:
+    emulator = _unicorn.Uc(_unicorn.UC_ARCH_X86, _unicorn.UC_MODE_64)
+    emulator.mem_map(_CODE_ADDRESS, 0x1000)
+    emulator.mem_map(_DATA_ADDRESS, 0x1000)
+    emulator.reg_write(_x86_const.UC_X86_REG_RIP, _CODE_ADDRESS)
+    emulator.reg_write(base_register, _DATA_ADDRESS + 0x100)
+    expected = bytes(range(_YMM_SIZE_BYTES))
+    if is_store:
+        emulator.reg_write(vector_register, int.from_bytes(expected, "little"))
+    else:
+        emulator.mem_write(_DATA_ADDRESS + 0x100, expected)
+    emulator.mem_write(_CODE_ADDRESS, instruction)
+
+    instruction_length = _emulate_unsupported_avx_instruction(emulator, _CODE_ADDRESS)
+    result = (
+        bytes(emulator.mem_read(_DATA_ADDRESS + 0x100, _YMM_SIZE_BYTES))
+        if is_store
+        else emulator.reg_read(vector_register).to_bytes(_YMM_SIZE_BYTES, "little")
+    )
+
+    expect(
+        instruction_length == expected_length and result == expected,
+        f"VMOVUPS emulation mismatch: {instruction_length=}, {is_store=}",
+    )
+
+
 def test_vpackusdw_memory_operand_emulation_preserves_saturation_and_lanes() -> None:
     emulator = _unicorn.Uc(_unicorn.UC_ARCH_X86, _unicorn.UC_MODE_64)
     emulator.mem_map(_CODE_ADDRESS, 0x1000)
