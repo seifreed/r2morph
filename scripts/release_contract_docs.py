@@ -262,7 +262,7 @@ def _check_readme_adversarial_summary() -> None:
         evidence_details["ida_corpus_evidence"],
         evidence_details["ida_current_summary_evidence"],
         "availability in one campaign does not fill unavailable rows in another",
-        "the all-named-analyzers 1.0 criterion remains open",
+        "all-analyzer criterion is complete",
     ):
         if fragment not in readme:
             raise ValueError(f"README adversarial summary is missing: {fragment}")

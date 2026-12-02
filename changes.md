@@ -104,6 +104,12 @@ comprueba que el job conserva esa prueba; pasaron 30 pruebas locales de contrato
 de workflow y matriz de soporte, además de Ruff y Black. Esto hace obligatoria
 una celda experimental ya declarada, sin afirmar paridad completa.
 
+El validador del resumen adversarial de README aún exigía el texto histórico de
+que el gate de analizadores seguía abierto. Ahora exige el estado vigente
+(`all-analyzer criterion is complete`), manteniendo las campañas anteriores
+como evidencia histórica. La prueba que valida los claims de soporte y release
+pasó junto con Ruff, Black y `git diff --check`.
+
 # Veredicto
 
 **r2morph está en una *alpha avanzada* como framework general y en una *beta controlada/de laboratorio* para su ruta más madura: virtualización de código en ELF x86-64.**
