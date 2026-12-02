@@ -14,6 +14,7 @@ from r2morph.core.engine import MorphEngine
 from r2morph.mutations.instruction_substitution import InstructionSubstitutionPass
 from r2morph.mutations.pattern_substitution import PatternSubstitutionPass
 from r2morph.mutations.register_substitution import RegisterSubstitutionPass
+from r2morph.mutations.short_jump_patching import ShortJumpPatchingPass
 from r2morph.mutations.stack_strings import StackStringsPass
 from r2morph.mutations.string_obfuscation import StringObfuscationPass
 from r2morph.platform.codesign import CodeSigner
@@ -77,6 +78,40 @@ def _build_x86_64_macho_with_stack_cave(tmp_path: Path) -> Path:
     binary = tmp_path / "macho_x86_64_stack_strings"
     run_command(
         [clang, "-arch", "x86_64", "-O2", "-o", binary, source],
+        check=True,
+        text=True,
+        timeout=30,
+    )
+    return binary
+
+
+def _build_x86_64_macho_with_short_jump(tmp_path: Path) -> Path:
+    clang = shutil.which("clang")
+    if clang is None:
+        raise FileNotFoundError("clang is required for the native Mach-O integration test")
+    source = tmp_path / "macho_x86_64_short_jump.c"
+    source.write_text(
+        "__attribute__((noinline)) int check_flags(void) {\n"
+        "  unsigned int result;\n"
+        "  __asm__ volatile(\n"
+        '      "xor %%ecx, %%ecx\\n\\t"\n'
+        '      "mov $0, %%eax\\n\\t"\n'
+        '      "cmp $1, %%eax\\n\\t"\n'
+        '      "jrcxz 1f\\n\\t"\n'
+        '      ".rept 8\\n\\tnop\\n\\t.endr\\n\\t"\n'
+        '      "1:\\n\\t"\n'
+        '      "setnz %%al\\n\\t"\n'
+        '      "movzbl %%al, %%eax\\n\\t"\n'
+        '      : "=a"(result) : : "rcx", "cc");\n'
+        "  return (int)result;\n"
+        "}\n"
+        "#include <stdio.h>\n"
+        'int main(void) { puts("hello"); return check_flags() != 1; }\n',
+        encoding="utf-8",
+    )
+    binary = tmp_path / "macho_x86_64_short_jump"
+    run_command(
+        [clang, "-arch", "x86_64", "-O0", "-fno-inline", "-o", binary, source],
         check=True,
         text=True,
         timeout=30,
@@ -215,4 +250,32 @@ def test_macho_x86_64_stack_strings_preserves_native_observables(tmp_path: Path)
         and result["mutations_applied"] == 1
         and b"stack-macho-native-evidence" not in protected.read_bytes()
         and original_result == protected_result == (0, "stack-macho-native-evidence\n", "")
+    )
+
+
+@pytest.mark.integration
+def test_macho_x86_64_short_jump_patching_preserves_flags(tmp_path: Path) -> None:
+    if platform.system() != "Darwin":
+        pytest.skip("x86-64 Mach-O execution requires macOS")
+    if platform.machine().lower() not in {"x86_64", "amd64"}:
+        arch = shutil.which("arch")
+        if arch is None or run_command([arch, "-x86_64", "/usr/bin/true"], check=False).returncode:
+            pytest.skip("x86-64 Mach-O execution requires Intel macOS or Rosetta")
+
+    original = _build_x86_64_macho_with_short_jump(tmp_path)
+    protected = tmp_path / "macho_x86_64_short_jump_protected"
+    shutil.copy2(original, protected)
+    with Binary(protected, writable=True) as binary:
+        binary.analyze("aa")
+        result = ShortJumpPatchingPass(config={"probability": 1.0, "seed": 1337}).apply(binary)
+        binary.save()
+
+    signed = CodeSigner().sign(protected, adhoc=True)
+    original_result = _execute_x86_64_macho(original)
+    protected_result = _execute_x86_64_macho(protected)
+    expect(
+        signed
+        and CodeSigner().verify(protected)
+        and result["total_patched"] == 1
+        and original_result == protected_result == (0, "hello\n", "")
     )

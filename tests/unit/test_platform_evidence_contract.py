@@ -168,6 +168,7 @@ def test_macos_x86_64_pass_evidence_covers_every_declared_experimental_pass() ->
             "BlockReordering",
             "PatternSubstitution",
             "StackStrings",
+            "ShortJumpPatching",
         }
         and set(_PASS_CASES["macos-x86-64"].values()) <= set(_REQUIRED_CASES["macos-x86-64"])
     )
@@ -229,6 +230,7 @@ def test_every_declared_nonofficial_cell_has_required_pass_evidence() -> None:
         "PatternSubstitution": "pattern-substitution",
         "StackStrings": "stack-strings",
         "StringObfuscation": "string-obfuscation",
+        "ShortJumpPatching": "short-jump-patching",
     }
     cells = matrix["matrix"]["cells"]
     mapped: set[tuple[str, str, str]] = set()

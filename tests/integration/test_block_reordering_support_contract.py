@@ -9,12 +9,13 @@ def test_block_reordering_keeps_non_elf_targets_as_previews() -> None:
 
     expect(
         support.formats == ("ELF", "Mach-O", "PE")
-        and support.architectures == ("x86_64",)
+        and support.architectures == ("x86_64", "x86")
         and support.stability == "stable"
         and support.notes
         == (
             "ELF x86-32 remains preview pending broader native corpus evidence.",
             "Mach-O x86_64 remains preview pending broader native corpus evidence.",
             "PE x86_64 remains preview pending broader native corpus evidence.",
+            "PE x86-32 remains preview pending broader native corpus evidence.",
         )
     )

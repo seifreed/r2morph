@@ -362,7 +362,8 @@ def _check_matrix(matrix: dict[str, object], package_version: str) -> None:
         for evidence in pass_entry["evidence"]:
             if evidence.startswith("http"):
                 continue
-            if not (ROOT / evidence).exists():
+            evidence_path = evidence.split("::", 1)[0]
+            if not (ROOT / evidence_path).exists():
                 raise ValueError(f"missing evidence path: {evidence}")
     generated_matrix = build_matrix(matrix)
     if matrix["matrix"] != generated_matrix:

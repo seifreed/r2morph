@@ -107,7 +107,10 @@ def test_support_matrix_keeps_preview_targets_out_of_official_support() -> None:
 def test_support_matrix_evidence_paths_exist() -> None:
     matrix = json.loads((_ROOT / "docs" / "support-matrix.json").read_text(encoding="utf-8"))
     paths = [
-        evidence for entry in matrix["passes"] for evidence in entry["evidence"] if not evidence.startswith("http")
+        evidence.split("::", 1)[0]
+        for entry in matrix["passes"]
+        for evidence in entry["evidence"]
+        if not evidence.startswith("http")
     ]
 
     expect(all((_ROOT / evidence).exists() for evidence in paths), f"missing evidence: {paths}")
@@ -2160,7 +2163,7 @@ def test_differential_workflow_keeps_windows_pe_evidence() -> None:
         and "string_obfuscation_pe_x86_preserves_native_execution" in windows_job
         and "or string_obfuscation_pe_x86_preserves_native_execution" in windows_job
         and "tier1_pass_composition_pe_x86_64_preserves_native_execution" in windows_job
-        and "expected 25" in windows_job
+        and "expected 27" in windows_job
         and "stack_strings_pe_x86_64_preserves_native_result" in windows_job
         and "test_pe_handler_checksum_and_imports" in windows_job
         and "test_instruction_substitution_pe_fixture_preserves_windows_exit_code" in windows_job
