@@ -16,6 +16,7 @@ _REQUIRED_CASES = {
     "macos-arm64": (
         "test_macho_handler_repair_and_codesign",
         "test_macho_arm64_string_obfuscation_preserves_native_observables",
+        "test_macho_arm64_dead_code_injection_preserves_native_observables",
         "test_nop_insertion_arm64_preserves_native_output",
         "test_instruction_substitution_arm64_preserves_native_output",
         "test_instruction_expansion_arm64_preserves_native_output",
@@ -99,6 +100,7 @@ _PASS_CASES = {
         "RegisterSubstitution": "test_register_substitution_arm64_preserves_generated_native_execution",
         "ConstantUnfolding": "test_constant_unfolding_arm64_preserves_native_output",
         "StringObfuscation": "test_macho_arm64_string_obfuscation_preserves_native_observables",
+        "DeadCodeInjection": "test_macho_arm64_dead_code_injection_preserves_native_observables",
     },
     "macos-x86-64": {
         "InstructionSubstitution": "test_macho_x86_64_instruction_substitution_preserves_native_observables",

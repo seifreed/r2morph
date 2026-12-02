@@ -96,6 +96,8 @@ def test_macos_arm64_evidence_maps_arm64_string_obfuscation() -> None:
     expect(
         _PASS_CASES["macos-arm64"]["StringObfuscation"]
         == "test_macho_arm64_string_obfuscation_preserves_native_observables"
+        and _PASS_CASES["macos-arm64"]["DeadCodeInjection"]
+        == "test_macho_arm64_dead_code_injection_preserves_native_observables"
     )
 
 

@@ -426,6 +426,7 @@ jobs:
               "tests/unit/test_code_virtualization_avx256.py",
           ]
           native_macho_target = []
+          native_macho_arm64_target = []
           if platform.machine().lower() in {"amd64", "x86_64"}:
               test_targets.extend(x64_assembler_targets)
           if (
@@ -440,6 +441,8 @@ jobs:
                   "tests/integration/test_mutations_x86_compiled_binary.py::test_x86_instruction_expansion_and_register_substitution_real",
                   "tests/integration/test_mutations_x86_compiled_binary.py::test_x86_block_reordering_preserves_native_exit_code",
               ]
+          if platform.system() == "Darwin" and platform.machine().lower() in {"arm64", "aarch64"}:
+              native_macho_arm64_target = ["tests/integration/test_macho_arm64_dead_code.py"]
           pytest_command = [
               sys.executable,
               "-W",
@@ -459,6 +462,13 @@ jobs:
           if native_macho_target:
               subprocess.run(
                   [*pytest_command, *native_macho_target, "--no-cov", "--tb=short"],
+                  cwd=wheel_root,
+                  timeout=120,
+                  check=True,
+              )
+          if native_macho_arm64_target:
+              subprocess.run(
+                  [*pytest_command, *native_macho_arm64_target, "--no-cov", "--tb=short"],
                   cwd=wheel_root,
                   timeout=120,
                   check=True,

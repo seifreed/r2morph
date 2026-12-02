@@ -142,8 +142,8 @@ class DeadCodeInjectionPass(MutationPass):
             inject_addr = point["addr"]
             available_size = point["size"]
 
-            # Keep the existing conservative exclusion for flag-live regions.
-            if flags_live_at(instructions, inject_addr, arch_family):
+            # ARM replacements are flag-neutral self-MOVs; retain the x86 guard.
+            if "x86" in arch_family.lower() and flags_live_at(instructions, inject_addr, arch_family):
                 continue
 
             dead_code = self._generate_dead_code_for_size(binary, available_size, func_addr)

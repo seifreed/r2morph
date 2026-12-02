@@ -51,3 +51,17 @@ def test_macos_native_macho_smoke_runs_in_a_fresh_bounded_pytest_process() -> No
         and "def test_x86_mutation_sequence_preserves_native_exit_code" in block_reordering_test
         and "def test_x86_instruction_expansion_and_register_substitution_real" in block_reordering_test
     )
+
+
+def test_macos_arm64_dead_code_smoke_runs_from_the_installed_wheel() -> None:
+    workflow = (_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    cross_platform_job = workflow.split("  cross-platform-tests:", 1)[1].split("  package-smoke:", 1)[0]
+    test_source = (_ROOT / "tests" / "integration" / "test_macho_arm64_dead_code.py").read_text(encoding="utf-8")
+
+    expect(
+        'platform.system() == "Darwin"' in cross_platform_job
+        and '{"arm64", "aarch64"}' in cross_platform_job
+        and 'native_macho_arm64_target = ["tests/integration/test_macho_arm64_dead_code.py"]' in cross_platform_job
+        and '[*pytest_command, *native_macho_arm64_target, "--no-cov", "--tb=short"]' in cross_platform_job
+        and "test_macho_arm64_dead_code_injection_preserves_native_observables" in test_source
+    )

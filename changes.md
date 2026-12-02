@@ -137,6 +137,15 @@ a los validadores de workflow cuando faltaba esa exigencia. Una prueba unitaria
 ahora contrasta automáticamente cada celda declarada con su caso JUnit requerido;
 esto verifica trazabilidad de claims sin cerrar las 196 celdas aún no reclamadas.
 
+El pase DeadCodeInjection ahora también reemplaza padding NOP en Mach-O ARM64:
+el generador existente emite MOV-self sin cambiar flags, por lo que la exclusión
+de liveness se mantiene para x86 pero no bloquea esta secuencia ARM-neutral. La
+prueba nativa local pasó y compara ejecución, cambios del binario y firma ad-hoc.
+El support matrix generado sube de 68 a 69 celdas declaradas/evidenciadas y de
+46 a 47 celdas no oficiales con evidencia (19.42%); el gate de paridad sigue
+abierto para las demás combinaciones. CI Apple Silicon y el artefacto diferencial
+ahora deben ejecutar y exigir esta prueba.
+
 El smoke de wheel instalado de CI Intel ya ejecutaba cinco de esos ocho pases
 Mach-O x86-64. Añadí los casos de NOP insertion y instruction expansion para que
 el CI de cada push cubra los ocho en `macos-15-intel`, además de exigirlos en la

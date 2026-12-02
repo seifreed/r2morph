@@ -95,6 +95,17 @@ def test_elf_arm_evidence_validators_require_declared_string_obfuscation() -> No
     )
 
 
+def test_macos_arm64_differential_requires_dead_code_injection_evidence() -> None:
+    workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
+    smoke = _workflow_step(workflow, "Run native cross-platform differential smoke")
+    validator = _workflow_step(workflow, "Validate native cross-platform differential evidence")
+
+    expect(
+        "tests/integration/test_macho_arm64_dead_code.py" in smoke
+        and '"test_macho_arm64_dead_code_injection_preserves_native_observables"' in validator
+    )
+
+
 def test_full_differential_corpus_runs_on_schedule_or_manual_dispatch() -> None:
     workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
     triggers = workflow.split("jobs:", 1)[0]
