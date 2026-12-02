@@ -237,9 +237,10 @@ Mach-O parity.
 StackStrings now has one bounded Mach-O x86-64 preview: it rewrites a unique
 RIP-relative call argument when an executable cave is available, hides the
 string with XOR encoding, and preserves output and exit status in the fixture.
-The fixture passed locally under Rosetta on Apple Silicon; the Intel CI run is
-required before claiming native Intel runner evidence. This does not establish
-general Mach-O parity.
+The fixture passed locally under Rosetta on Apple Silicon and in the installed-
+wheel Intel macOS smoke in exact-main run
+[`46900827109`](https://github.com/seifreed/r2morph/actions/runs/46900827109/job/143529778247).
+This does not establish general Mach-O parity.
 The platform-evidence aggregator maps every currently declared non-official
 support cell to a required pass-specific JUnit case; a unit contract compares
 those mappings with this matrix so new claims cannot silently lack evidence.

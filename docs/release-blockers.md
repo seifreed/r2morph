@@ -2258,6 +2258,16 @@ required to verify the fixture correction and determine whether the VM failure
 persists. Related analyzer, VM resistance, human signoff, and stable-release
 gates remain open.
 
+## Current-main Mach-O StackStrings smoke — 2026-12-02
+
+Exact-main CI run [`46900827109`](https://github.com/seifreed/r2morph/actions/runs/46900827109)
+passed on source `289b5c36e63e26099ddf1a703077fee797a44aa4`, including the
+installed-wheel smoke on the Intel macOS Python 3.13 job
+([job `143529778247`](https://github.com/seifreed/r2morph/actions/runs/46900827109/job/143529778247)).
+That smoke runs `test_macho_x86_64_stack_strings_preserves_native_observables`
+from `tests/integration/test_macho_x86_64_native.py`. This verifies the bounded
+preview case on the runner; it does not close general Mach-O parity.
+
 ## Current-main repository-only analyzer shards 0–4 — 2026-11-26
 
 The five deterministic reports cover 27 repository ELF x86-64 fixtures across

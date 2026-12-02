@@ -12,8 +12,9 @@ StackStrings incorpora una celda preview acotada para Mach-O x86-64. La prueba
 reescribe una referencia RIP-relative única mediante una cueva ejecutable de
 512 bytes, oculta el literal con XOR, verifica la firma ad-hoc y conserva stdout,
 stderr y código de salida. Pasó localmente bajo Rosetta en Apple Silicon; el
-smoke de CI Intel ahora exige este caso. Es una sola prueba y no demuestra
-paridad general en Mach-O.
+smoke instalado de CI Intel pasó en el workflow exact-main
+[`46900827109`, job macOS Intel Python 3.13](https://github.com/seifreed/r2morph/actions/runs/46900827109/job/143529778247).
+Es una sola prueba y no demuestra paridad general en Mach-O.
 
 Las pruebas nativas parametrizadas de DeadCodeInjection para PE x86 y x86-64
 pasaron en el job Windows del workflow exact-main
