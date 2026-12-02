@@ -78,12 +78,13 @@ checks ahora reflejan Ubuntu 24.04 y los límites por instalación. El CI
 exact-main `46822001885` pasó 19/19 jobs sobre `499a563d`, incluyendo matrices
 multiplataforma, integración, fuzz/property, lint, typecheck y smoke del wheel.
 
-El replay IDA quedó publicado en 30/32 shards y 7.480/7.480 filas: los shards
-16, 28, 29, 30 y 31 aportaron 1.210 filas sin errores ni delta del
-decompilador. Una fila `ControlFlowFlattening` del fixture
-`generated_threads_gcc-static-o2` superó el timeout inicial de 60 s; el mismo
-par/hash completó al reintentar con 300 s. Ambos intentos y las duraciones
-finales están en el reporte. Solo faltan los shards 20 y 24 para IDA.
+El replay IDA cubre ahora los 32/32 shards: los shards 20 y 24 aportaron las
+484 filas finales y el total es 7.964/7.964, sin errores ni delta del
+decompilador. La campaña corregida `46804665651` pasó sus 33 jobs. El gate de
+analizadores sigue abierto por cuatro filas Unicorn que no pueden ejecutar
+instrucciones AVX no soportadas; Binary Ninja sigue siendo opcional y no está
+disponible. Las pruebas verifican hashes de reportes, manifests y binarios.
+La evidencia y sus límites están en `docs/release-blockers.md`.
 
 # Veredicto
 

@@ -121,11 +121,29 @@ final IDA errors, unavailable rows, or decompiler error-count deltas. One
 `ControlFlowFlattening` result for `generated_threads_gcc-static-o2` exceeded
 the initial 60-second analyzer timeout. A retry with a 300-second timeout
 completed both binary measurements in 56.47 and 58.13 seconds with zero
-decompiler errors; both attempts are pinned with exact input hashes. Two
-shards, 20 and 24, remain to replay. See the [hash-bound summary](protection-adversarial-current-main-ida-shards-16-28-29-30-31-2026-12-02-8c8cd25-summary.json),
+decompiler errors; both attempts are pinned with exact input hashes. Shards 20
+and 24 remained at the time this batch was published. See the [hash-bound
+summary](protection-adversarial-current-main-ida-shards-16-28-29-30-31-2026-12-02-8c8cd25-summary.json),
 [replay report](protection-adversarial-current-main-ida-shards-16-28-29-30-31-2026-12-02-8c8cd25.json.gz),
 [source inputs](protection-adversarial-current-main-ida-shards-16-28-29-30-31-2026-12-02-8c8cd25-inputs.tar.gz),
 and [integrity test](../tests/unit/test_published_current_main_adversarial_ida_shards_16_28_29_30_31.py).
+
+## Corrected adversarial workflow shards 20 and 24 with local IDA replay — 2026-12-02
+
+The final two shards from corrected workflow
+[`46804665651`](https://github.com/seifreed/r2morph/actions/runs/46804665651)
+add 484/484 completed IDA Pro 9.5 rows on macOS ARM64/Python 3.14.10. Neither
+shard had IDA errors, unavailable rows, decompiler errors, or retries. The
+published local replay now covers all 32 shards and 7,964/7,964 rows. The
+original campaign completed all 33 jobs. Four Unicorn measurements remain
+unavailable because Unicorn cannot emulate the AVX instructions in those
+inputs; Binary Ninja remains optional and unavailable. Several mutation passes
+were no-ops in these shards. This completes IDA replay coverage only and does
+not close the analyzer, cross-platform parity, or published resistance gates.
+See the [hash-bound summary](protection-adversarial-current-main-ida-shards-20-24-2026-12-02-8c8cd25-summary.json),
+[replay report](protection-adversarial-current-main-ida-shards-20-24-2026-12-02-8c8cd25.json.gz),
+[source inputs](protection-adversarial-current-main-ida-shards-20-24-2026-12-02-8c8cd25-inputs.tar.gz),
+and [integrity test](../tests/unit/test_published_current_main_adversarial_ida_shards_20_24.py).
 
 The hash-bound historical [`independent-review.json`](independent-review.json)
 is preserved for its workflow manifest. The release contract checks the

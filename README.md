@@ -1074,14 +1074,16 @@ of Windows reports so their published SHA-256 values remain verifiable. This
 is bounded fuzz evidence for the named targets and does not cover every parser
 or binary format.
 
-The corrected 32-shard campaign `46804665651` has published local IDA Pro 9.5
-replays for 30/32 shards: 7,480/7,480 rows completed across the published
-shards on macOS ARM64, with no IDA errors or decompiler error-count deltas.
-Several passes produced no transformation in individual shards; this evidence
-does not establish resistance, and the analyzer, parity, and resistance gates
-remain open. The hash-pinned reports, source manifests, replay binaries, and
-integrity tests are listed in `docs/release-blockers.md` and the readiness
-ledger.
+The corrected 32-shard campaign `46804665651` passed all 33 jobs. Local IDA
+Pro 9.5 replays now cover all 32 shards: 7,964/7,964 rows completed on macOS
+ARM64, with no IDA errors or decompiler error-count deltas. Several passes
+produced no transformation in individual shards; this evidence does not
+establish resistance. Four Unicorn rows remain unavailable because the
+emulator does not support the AVX instructions in those inputs, so the
+analyzer, parity, and resistance gates remain open. Binary Ninja remains
+optional and unavailable. Hash-pinned reports, source manifests, replay
+binaries, and integrity tests are listed in `docs/release-blockers.md` and the
+readiness ledger.
 The integrity tests stream each replay bundle once while checking its source
 reports, manifests, and binary hashes.
 One complex `ControlFlowFlattening` row exceeded the original 60-second IDA

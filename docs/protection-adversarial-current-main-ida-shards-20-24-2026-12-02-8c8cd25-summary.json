@@ -1,0 +1,62 @@
+{
+  "artifacts": {
+    "protection-adversarial-current-main-ida-shards-20-24-2026-12-02-8c8cd25-inputs.tar.gz": "d212b987097a9c3c919d031bf719a434318ddaedebf5092050b5619982ad7134",
+    "protection-adversarial-current-main-ida-shards-20-24-2026-12-02-8c8cd25.json.gz": "142f42432a095a220e5b2129ec8d6d50b0ecd0a4ed2e27e83b6612e15458be5a"
+  },
+  "ida": {
+    "applied_pass_rows": 160,
+    "completed_rows": 484,
+    "decompiler_error_count": 0,
+    "error_rows": 0,
+    "pass_rows": 484,
+    "platform": "Darwin arm64",
+    "python": "3.14.10",
+    "replay_retries": [],
+    "retried_rows": 0,
+    "rows_with_transformation": 159,
+    "unavailable_rows": 0,
+    "version": "IDA Pro 9.5"
+  },
+  "measurement": "current-main-adversarial-ida-replay",
+  "pass_rows": 484,
+  "shards": [
+    20,
+    24
+  ],
+  "source_commit": "8c8cd256038559e9f3abdb4e15bece806f11f600",
+  "source_reports": [
+    {
+      "applied_pass_runs": 73,
+      "ci_report_sha256": "7e977631e135c4b1eee7a0238fef5a5d1bcb29800b47158d2dd3acf275cb9907",
+      "fixture_count": 11,
+      "ida_completed_rows": 242,
+      "ida_error_rows": 0,
+      "ida_unavailable_rows": 0,
+      "input_manifest_sha256": "cec65b3a206c4443c77fbd31e2f5e4783e90f94053aaec5e6e3b2d3e5f3bbe6b",
+      "pass_rows": 242,
+      "passes_without_applied_runs": [
+        "RegisterSubstitution",
+        "StackStrings"
+      ],
+      "shard": 20,
+      "source_commit": "8c8cd256038559e9f3abdb4e15bece806f11f600"
+    },
+    {
+      "applied_pass_runs": 87,
+      "ci_report_sha256": "cbbb411da430669abb0b2410610d75eb0a0386e96aa7c11dad923329a30ca343",
+      "fixture_count": 11,
+      "ida_completed_rows": 242,
+      "ida_error_rows": 0,
+      "ida_unavailable_rows": 0,
+      "input_manifest_sha256": "a83d02ca811b6af3c6ce0d226a28e088fc5fb155f3df339ff5c1927424883428",
+      "pass_rows": 242,
+      "passes_without_applied_runs": [
+        "RegisterSubstitution",
+        "StackStrings"
+      ],
+      "shard": 24,
+      "source_commit": "8c8cd256038559e9f3abdb4e15bece806f11f600"
+    }
+  ],
+  "workflow_run": 46804665651
+}
