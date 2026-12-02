@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import struct
+from pathlib import Path
+
 import pytest
 
 from tests.integration.elf_emulator import (
@@ -12,6 +15,7 @@ from tests.integration.elf_emulator import (
     _emulate_unsupported_avx_instruction,
     _unicorn,
     _x86_const,
+    emulate_exit_code,
 )
 from tests.utils.assertions import expect
 
@@ -25,6 +29,13 @@ _MEMORY_VALUES = (5, 6, 7, 8, 9, 10, 11, 12)
 _EXPECTED_VALUES = (1, 2, 3, 4, 5, 6, 7, 8, 0, 65535, 65535, 65535, 9, 10, 11, 12)
 _YMM_SIZE_BYTES = 32
 _VPUNPCKLDQ_INSTRUCTION_LENGTH = 4
+_ELF_ENTRY_OFFSET = 0x18
+_ELF_PROGRAM_HEADER_OFFSET = 0x20
+_ELF_PROGRAM_HEADER_ENTRY_SIZE_OFFSET = 0x36
+_ELF_PROGRAM_HEADER_COUNT_OFFSET = 0x38
+_ELF_PT_LOAD = 1
+_INVALID_INSTRUCTION = b"\x0f\x0b"
+_VEX256_UNPACK_FIXTURE = Path(__file__).resolve().parents[2] / "fixtures/dataset/elf_vm_vex256_unpack_x86_64"
 
 
 def test_vpackusdw_memory_operand_emulation_preserves_saturation_and_lanes() -> None:
@@ -138,4 +149,38 @@ def test_vextract_register_emulation_selects_upper_lane_and_zeros_high(opcode: i
     expect(
         instruction_length == _VEX_EXTRACT_REGISTER_LENGTH and result == source[16:] + bytes(16),
         f"VEXTRACT mismatch for opcode {opcode:#x}: {instruction_length=}, {result.hex()=}",
+    )
+
+
+def test_invalid_instruction_error_records_address_and_opcode(tmp_path: Path) -> None:
+    raw = bytearray(_VEX256_UNPACK_FIXTURE.read_bytes())
+    entry = struct.unpack_from("<Q", raw, _ELF_ENTRY_OFFSET)[0]
+    program_header_offset = struct.unpack_from("<Q", raw, _ELF_PROGRAM_HEADER_OFFSET)[0]
+    program_header_size = struct.unpack_from("<H", raw, _ELF_PROGRAM_HEADER_ENTRY_SIZE_OFFSET)[0]
+    program_header_count = struct.unpack_from("<H", raw, _ELF_PROGRAM_HEADER_COUNT_OFFSET)[0]
+    instruction_offset = None
+    for index in range(program_header_count):
+        header = program_header_offset + index * program_header_size
+        if struct.unpack_from("<I", raw, header)[0] != _ELF_PT_LOAD:
+            continue
+        file_offset, virtual_address, _, file_size = struct.unpack_from("<QQQQ", raw, header + 8)
+        if virtual_address <= entry < virtual_address + file_size:
+            instruction_offset = file_offset + entry - virtual_address
+            break
+    if instruction_offset is None:
+        raise AssertionError("ELF entrypoint is not backed by a load segment")
+    raw[instruction_offset : instruction_offset + len(_INVALID_INSTRUCTION)] = _INVALID_INSTRUCTION
+    invalid_fixture = tmp_path / "invalid-instruction.elf"
+    invalid_fixture.write_bytes(raw)
+
+    with pytest.raises(_unicorn.UcError) as captured:
+        emulate_exit_code(invalid_fixture)
+
+    expect(
+        captured.value.errno == _unicorn.UC_ERR_INSN_INVALID
+        and any(
+            f"unsupported instruction at 0x{entry:x}" in note and "opcode_prefix=0f0b" in note
+            for note in captured.value.__notes__
+        ),
+        f"invalid instruction diagnostic missing: {captured.value.__notes__}",
     )

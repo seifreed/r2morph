@@ -615,7 +615,8 @@ def emulate_exit_code(path: Path, *, load_bias: int = 0) -> int | None:
                 opcode = bytes(mu.mem_read(address, 4)).hex()
             except _unicorn.UcError:
                 opcode = "unavailable"
-            error.add_note(f"unsupported instruction at 0x{address:x}; opcode_prefix={opcode}")
+            failure = "unsupported instruction" if error.errno == _unicorn.UC_ERR_INSN_INVALID else "emulation failure"
+            error.add_note(f"{failure} at 0x{address:x}; opcode_prefix={opcode}")
             raise
         next_address = int(mu.reg_read(_x86_const.UC_X86_REG_RIP))
         if next_address == current:

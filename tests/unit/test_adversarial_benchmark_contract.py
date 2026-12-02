@@ -430,9 +430,10 @@ def test_adversarial_benchmark_separates_capability_gaps_from_adapter_errors() -
 
 def test_unicorn_capability_report_preserves_instruction_context(monkeypatch: pytest.MonkeyPatch) -> None:
     class UcError(Exception):
-        pass
+        def __init__(self, errno: int) -> None:
+            self.errno = errno
 
-    error = UcError("Invalid instruction")
+    error = UcError(adversarial_tools._unicorn.UC_ERR_INSN_INVALID)
     error.add_note("unsupported instruction at 0x401000; opcode_prefix=0f0b")
 
     def unsupported_instruction(_path: Path) -> int:
@@ -441,6 +442,22 @@ def test_unicorn_capability_report_preserves_instruction_context(monkeypatch: py
     monkeypatch.setattr(adversarial_tools, "emulate_exit_code", unsupported_instruction)
 
     with pytest.raises(_ToolCapabilityUnavailableError, match=r"0x401000.*0f0b"):
+        adversarial_tools._unicorn_metric(_FIXTURE)
+
+
+def test_unicorn_execution_fault_is_not_marked_as_capability_gap(monkeypatch: pytest.MonkeyPatch) -> None:
+    class UcError(Exception):
+        def __init__(self) -> None:
+            self.errno = adversarial_tools._unicorn.UC_ERR_READ_UNMAPPED
+
+    error = UcError()
+
+    def failed_memory_access(_path: Path) -> int:
+        raise error
+
+    monkeypatch.setattr(adversarial_tools, "emulate_exit_code", failed_memory_access)
+
+    with pytest.raises(UcError):
         adversarial_tools._unicorn_metric(_FIXTURE)
 
 

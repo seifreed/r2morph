@@ -48,7 +48,7 @@ from scripts.adversarial_benchmark_constants import (
 )
 from scripts.adversarial_benchmark_passes import _pass_result
 from scripts.protection_maturity_baseline import _build_mutation_pass, _parse_pass_names
-from tests.integration.elf_emulator import emulate_exit_code
+from tests.integration.elf_emulator import _unicorn, emulate_exit_code
 
 
 class _ToolCapabilityUnavailableError(RuntimeError):
@@ -310,7 +310,7 @@ def _unicorn_metric(path: Path) -> dict[str, object]:
     try:
         exit_code = emulate_exit_code(path)
     except Exception as error:
-        if type(error).__name__ == "UcError":
+        if type(error).__name__ == "UcError" and getattr(error, "errno", None) == _unicorn.UC_ERR_INSN_INVALID:
             context = "; ".join(getattr(error, "__notes__", ()))
             raise _ToolCapabilityUnavailableError(
                 "the installed x86 emulator does not support an instruction in this fixture"
