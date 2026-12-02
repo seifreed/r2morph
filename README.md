@@ -442,6 +442,17 @@ summary](docs/protection-adversarial-local-current-main-repository-shard-01-2026
 [replay bundle](docs/protection-adversarial-local-current-main-repository-shard-01-2026-12-02-7096f07-artifacts.tar.gz),
 and [regression test](tests/unit/test_published_current_main_adversarial_repository_shard_01_7096f07.py).
 
+Shard 2/32 on `c4b35817` covers five additional fixtures across the same 22
+passes. It classified 110 pass rows with 11 applied transformations and zero
+errors; 770/990 analyzer rows completed without errors. IDA and Ghidra each
+completed 110 rows. Triton (required) and Binary Ninja (optional) were
+unavailable. The [hash-bound summary](docs/protection-adversarial-local-current-main-repository-shard-02-2026-12-02-c4b3581-summary.json),
+[compressed report](docs/protection-adversarial-local-current-main-repository-shard-02-2026-12-02-c4b3581.json.gz),
+[replay bundle](docs/protection-adversarial-local-current-main-repository-shard-02-2026-12-02-c4b3581-artifacts.tar.gz),
+and [regression test](tests/unit/test_published_current_main_adversarial_repository_shard_02_c4b3581.py)
+pin the fixture hashes and analyzer results. The analyzer, parity, and
+resistance gates remain open.
+
 A third repository-only shard (2 of 32) on source `68dd840a` covers five more
 fixtures across the same 22 passes. IDA Pro 9.5 and Ghidra 12.2 each completed
 110/110 rows without errors. In total, 770/990 analyzer rows completed; all
