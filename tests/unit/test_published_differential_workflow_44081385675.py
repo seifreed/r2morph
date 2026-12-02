@@ -122,16 +122,10 @@ def test_published_differential_workflow_keeps_known_gates_open() -> None:
 
     expect(
         readiness["status"] == "blocked"
-        and all(
-            readiness["criteria"][criterion]["status"] == "open"
-            for criterion in (
-                "all_named_adversarial_analyzers",
-                "cross_platform_parity",
-                "published_resistance_results",
-            )
-        )
-        and readiness["blocking_criteria"]
-        == ["all_named_adversarial_analyzers", "cross_platform_parity", "published_resistance_results"]
+        and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
+        and readiness["criteria"]["cross_platform_parity"]["status"] == "open"
+        and readiness["criteria"]["published_resistance_results"]["status"] == "open"
+        and readiness["blocking_criteria"] == ["cross_platform_parity", "published_resistance_results"]
     )
 
 

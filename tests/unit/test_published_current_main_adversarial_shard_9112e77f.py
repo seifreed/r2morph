@@ -88,9 +88,10 @@ def test_current_main_adversarial_shard_keeps_release_gates_open() -> None:
 
     expect(
         all(status == "open" for status in summary["release_criteria"].values())
+        and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
+        and readiness["criteria"]["published_resistance_results"]["status"] == "open"
         and all(
-            readiness["criteria"][criterion]["status"] == "open"
-            and evidence_paths <= set(readiness["criteria"][criterion]["evidence"])
+            evidence_paths <= set(readiness["criteria"][criterion]["evidence"])
             for criterion in ("all_named_adversarial_analyzers", "published_resistance_results")
         )
     )

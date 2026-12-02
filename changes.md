@@ -110,6 +110,14 @@ que el gate de analizadores seguía abierto. Ahora exige el estado vigente
 como evidencia histórica. La prueba que valida los claims de soporte y release
 pasó junto con Ruff, Black y `git diff --check`.
 
+El CI exact-main `46852172309` encontró diez pruebas de informes históricos que
+seguían esperando que el gate de analizadores estuviera abierto. Se actualizaron
+para distinguir el estado actual (analizadores completos; paridad y resistencia
+abiertas) del snapshot histórico del 24 de noviembre. Las diez pruebas pasan
+localmente (48 tests dirigidos en total); Ruff, Black y `git diff --check`
+también pasan. El workflow exact-main sigue en curso para este commit de origen,
+por lo que no se registra como CI completo hasta que termine.
+
 # Veredicto
 
 **r2morph está en una *alpha avanzada* como framework general y en una *beta controlada/de laboratorio* para su ruta más madura: virtualización de código en ELF x86-64.**

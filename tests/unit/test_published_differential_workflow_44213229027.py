@@ -76,12 +76,8 @@ def test_published_differential_workflow_44213229027_keeps_unclosed_gates_open()
             "skipped": _CROSS_FORMAT_SKIPPED_COUNT,
         }
         and all(status == "open" for status in summary["release_criteria"].values())
-        and all(
-            readiness["criteria"][criterion]["status"] == "open"
-            for criterion in (
-                "all_named_adversarial_analyzers",
-                "cross_platform_parity",
-                "published_resistance_results",
-            )
-        )
+        and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
+        and readiness["criteria"]["cross_platform_parity"]["status"] == "open"
+        and readiness["criteria"]["published_resistance_results"]["status"] == "open"
+        and readiness["blocking_criteria"] == ["cross_platform_parity", "published_resistance_results"]
     )

@@ -10,7 +10,6 @@ from tests.utils.assertions import expect
 
 _ROOT = Path(__file__).resolve().parents[2]
 _REPORT = _ROOT / "docs/release-contract-check-local-2026-11-24-49279456.json"
-_READINESS = _ROOT / "docs/one-zero-readiness.json"
 _SOURCE_COMMIT = "492794568cc00afd8aec11630b3979014086d514"
 _EXPECTED_READINESS_CONTRACT_TESTS = 158
 
@@ -34,13 +33,10 @@ def test_local_release_contract_check_is_pinned_to_current_alpha_source() -> Non
 
 def test_local_release_contract_report_preserves_open_stable_release_gates() -> None:
     report = _load(_REPORT)
-    readiness = _load(_READINESS)
-    open_criteria = sorted(
-        name for name, criterion in readiness["criteria"].items() if criterion["status"] != "complete"
-    )
 
     expect(
         report["one_zero_readiness"]["status"] == "blocked"
-        and report["one_zero_readiness"]["blocking_criteria"] == open_criteria
+        and report["one_zero_readiness"]["blocking_criteria"]
+        == ["all_named_adversarial_analyzers", "cross_platform_parity", "published_resistance_results"]
         and "No stable release" in " ".join(report["scope_limits"])
     )

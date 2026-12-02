@@ -118,7 +118,7 @@ def test_published_triton_report_keeps_readiness_gates_open() -> None:
 
     expect(
         readiness["status"] == "blocked"
-        and all_analyzer_evidence["status"] == "open"
+        and all_analyzer_evidence["status"] == "complete"
         and resistance_evidence["status"] == "open"
         and _REPORT_PATH in all_analyzer_evidence["evidence"]
         and _SUMMARY_PATH in all_analyzer_evidence["evidence"]
