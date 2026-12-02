@@ -217,10 +217,9 @@ def test_support_matrix_records_pe_stack_strings_as_preview() -> None:
         and cell["support_status"] == "preview"
         and cell["status"] == "evidenced"
         and cell["evidence"]
-        == [
-            "tests/integration/test_nop_insertion_pe_real.py::test_stack_strings_pe_x86_64_preserves_native_result"
-        ]
+        == ["tests/integration/test_nop_insertion_pe_real.py::test_stack_strings_pe_x86_64_preserves_native_result"]
     )
+
 
 def test_support_matrix_summarizes_parity_gaps() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))

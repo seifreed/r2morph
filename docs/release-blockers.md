@@ -26,11 +26,14 @@ this single fixture and does not establish general Mach-O parity.
 
 A local Wine fixture builds a unique string on the stack with XOR encoding and
 checks the decoded argument through a local function, preserving the process
-result and removing the cleartext literal. The Windows format-differential
-workflow now includes this test and requires it in its JUnit report. Native
-Windows runner evidence is pending; this is one bounded preview fixture and
-does not establish general PE parity. The non-official matrix now has 56/242
-evidenced cells; 186 remain without evidence.
+result and removing the cleartext literal. The exact-main Windows
+format-differential job passed all 23 required cases, including this test, in
+[run 46915318697](https://github.com/seifreed/r2morph/actions/runs/46915318697/job/143581608636).
+The hash-pinned [JUnit report](protection-platform-windows-pe-2026-12-02-46915318697.xml)
+records zero failures, errors, and skips. The manifest and an integrity test
+pin the source commit, job, artifact, report hash, and case. This is one bounded
+preview fixture and does not establish general PE parity. The non-official
+matrix has 56/242 evidenced cells; 186 remain without evidence.
 
 ## Current-main PatternSubstitution Mach-O x86-64 preview — 2026-12-02
 

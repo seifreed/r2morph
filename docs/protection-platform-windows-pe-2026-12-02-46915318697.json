@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "measurement": "bounded-windows-pe-platform-smoke",
+  "source_commit": "44c53d30def54664ac662c993887bab24b452fbd",
+  "workflow": {
+    "run_id": 46915318697,
+    "run_attempt": 1,
+    "url": "https://github.com/seifreed/r2morph/actions/runs/46915318697"
+  },
+  "summary": {
+    "platform_slices": 1,
+    "case_count": 23,
+    "passed_case_count": 23,
+    "failed_case_count": 0,
+    "error_case_count": 0,
+    "skipped_case_count": 0
+  },
+  "report": {
+    "target": "windows-pe",
+    "job_id": 143581608636,
+    "artifact_id": 15626096393,
+    "artifact_name": "cross-platform-differential-windows-pe-46915318697-1",
+    "junit_path": "docs/protection-platform-windows-pe-2026-12-02-46915318697.xml",
+    "junit_sha256": "11bdeb60a0a6c5601a09d76b73acd0071f1ea3dd096aa1e4ed70922295e55958",
+    "case_count": 23,
+    "stack_strings_case": "test_stack_strings_pe_x86_64_preserves_native_result"
+  },
+  "limitations": [
+    "This is one bounded Windows PE smoke slice, not complete pass-by-platform parity.",
+    "The StackStrings preview covers the fixture and preconditions in this case; it does not establish general PE parity."
+  ]
+}

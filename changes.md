@@ -19,9 +19,12 @@ Es una sola prueba y no demuestra paridad general en Mach-O.
 StackStrings añade una celda preview para PE x86-64. La fixture construye el
 texto en la pila con XOR y valida el argumento mediante una función local, sin
 depender de imports o thunks externos. La prueba pasó localmente bajo Wine y
-verifica el resultado nativo y que el literal está oculto. El smoke diferencial
-de Windows ya la exige; su ejecución en runner Windows queda pendiente. No
-demuestra paridad general en PE.
+verifica el resultado nativo y que el literal está oculto. El job Windows
+exact-main del workflow diferencial pasó los 23 casos, incluida esta prueba,
+en [run 46915318697](https://github.com/seifreed/r2morph/actions/runs/46915318697/job/143581608636).
+El JUnit y su SHA-256 están fijados en
+`docs/protection-platform-windows-pe-2026-12-02-46915318697.*`. Este caso
+acotado no demuestra paridad general en PE.
 
 Las pruebas nativas parametrizadas de DeadCodeInjection para PE x86 y x86-64
 pasaron en el job Windows del workflow exact-main

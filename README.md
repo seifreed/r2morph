@@ -244,9 +244,13 @@ This does not establish general Mach-O parity.
 StackStrings also has one bounded PE x86-64 preview: it builds a unique string
 on the stack with XOR encoding, then a local fixture function verifies the
 decoded argument. The result-preservation and literal-absence checks passed
-locally under Wine. The Windows differential workflow now requires this case;
-native Windows CI evidence is pending. This does not establish general PE
-parity.
+locally under Wine. The exact-main Windows format-differential job also passed
+all 23 required cases, including this test, in
+[run 46915318697](https://github.com/seifreed/r2morph/actions/runs/46915318697/job/143581608636).
+Its hash-pinned [JUnit report](docs/protection-platform-windows-pe-2026-12-02-46915318697.xml)
+and [manifest](docs/protection-platform-windows-pe-2026-12-02-46915318697.json)
+record zero failures, errors, or skips. This bounded fixture does not establish
+general PE parity.
 The platform-evidence aggregator maps every currently declared non-official
 support cell to a required pass-specific JUnit case; a unit contract compares
 those mappings with this matrix so new claims cannot silently lack evidence.

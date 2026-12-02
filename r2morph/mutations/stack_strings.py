@@ -442,9 +442,11 @@ class StackStringsPass(MutationPass):
             )
         instructions.extend(
             (
-                f"lea {reference.register}, [rsp+{reference.stack_buffer_offset}]"
-                if reference.stack_buffer_offset
-                else f"lea {reference.register}, [rsp]",
+                (
+                    f"lea {reference.register}, [rsp+{reference.stack_buffer_offset}]"
+                    if reference.stack_buffer_offset
+                    else f"lea {reference.register}, [rsp]"
+                ),
                 f"call 0x{reference.call_target:x}",
                 f"add rsp, {_stack_allocation_size(len(build.original_data) + reference.stack_buffer_offset)}",
                 "ret" if reference.transfer_kind == "jmp" else f"jmp 0x{reference.continuation:x}",
