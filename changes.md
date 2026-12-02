@@ -3,8 +3,8 @@
 El ledger de readiness marca completado el criterio de cobertura de analizadores;
 siguen abiertos únicamente la paridad multiplataforma y los resultados
 publicables de resistencia. Binary Ninja es opcional y no constituye un bloqueo.
-La matriz contiene 22 celdas oficiales con evidencia y 48/242 celdas no
-oficiales con evidencia; las otras 194 celdas no oficiales siguen sin evidencia.
+La matriz contiene 22 celdas oficiales con evidencia y 49/242 celdas no
+oficiales con evidencia; las otras 193 celdas no oficiales siguen sin evidencia.
 
 El CI exact-main [`46860955280`](https://github.com/seifreed/r2morph/actions/runs/46860955280)
 pasó sus 19 jobs en `fe8d93f4`. Su job de integración ejecutó el test diferencial
@@ -12,10 +12,12 @@ de DeadCodeInjection para ELF AArch64 con Linux/QEMU: sustituye padding NOP por
 MOV-self y comprueba que el resultado sigue devolviendo 42. La matriz marca esta
 única combinación como experimental; no demuestra paridad general.
 
-También se añadió un caso de DeadCodeInjection para ELF ARM32, que requiere
-compilador cruzado y `qemu-arm`. El host local lo omite por ser macOS; CI debe
-ejecutarlo antes de declarar la celda. La matriz sigue en 48/242 hasta validar
-ese resultado.
+El CI exact-main [`46866020075`](https://github.com/seifreed/r2morph/actions/runs/46866020075)
+pasó sus 19 jobs sobre `dffbfa05`. La suite de integración incluye
+`test_elf_arm32_dead_code_injection_preserves_emulated_exit_code` y ejecuta el
+ELF ARM32 con `arm-linux-gnueabihf-gcc` y `qemu-arm`. La matriz registra esa
+combinación como experimental. Solo se cubre el reemplazo de un tramo NOP en
+una función mínima; no demuestra paridad general de ELF ARM32.
 
 ## Seguimiento de implementación — 2026-12-02
 

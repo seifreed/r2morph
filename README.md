@@ -210,18 +210,17 @@ mnemonics even when lowering replaces them with internal VM opcodes (for example
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 48/242 evidenced cells for non-official
-targets (19.83% evidence). It currently classifies 5 passes as Tier 1 and
+ELF x86-64 target (100.0% evidence) and 49/242 evidenced cells for non-official
+targets (20.25% evidence). It currently classifies 5 passes as Tier 1 and
 17 passes as experimental. ELF ARM32 and AArch64 add QEMU differential cases
 for string obfuscation of unreferenced `.rodata` values; they do not establish
 general ARM parity. PE x86 now has a preview execution fixture for string
 obfuscation in the Windows PE differential smoke; its reference checks
 normalize section RVAs with the PE ImageBase and preserve already absolute VAs.
 Dead-code injection also has bounded native cells for Mach-O ARM64 and ELF
-AArch64: it replaces executable NOP padding with same-register moves, preserving
-native output and, for Mach-O, ad-hoc code signing. These do not claim general
-cross-platform parity. An ELF ARM32/QEMU regression is being added; this target
-remains unclaimed until its CI execution passes.
+AArch64, plus an ELF ARM32/QEMU cell: it replaces executable NOP padding with
+same-register moves, preserving exit behavior and, for Mach-O, ad-hoc code
+signing. These do not claim general cross-platform parity.
 The platform-evidence aggregator maps every currently declared non-official
 support cell to a required pass-specific JUnit case; a unit contract compares
 those mappings with this matrix so new claims cannot silently lack evidence.
