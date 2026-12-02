@@ -56,8 +56,11 @@ no cierran el criterio general de resistencia.
 El CI de `82756148` falló antes de ejecutar pruebas: la matriz `ubuntu-latest`
 resolvió a Ubuntu 26.04 y la instalación de toolchains cruzados agotó el timeout
 de 15 minutos. El workflow queda fijado en Ubuntu 24.04 para esa matriz y amplía
-a 30 minutos el límite de instalación; una prueba de contrato verifica la
-configuración. Falta validar el nuevo commit en CI.
+a 30 minutos el límite de instalación. El primer CI posterior llegó a pruebas
+en todos los jobs, con 6.017 tests aprobados y dos checks de regresión fallidos
+porque aún exigían `ubuntu-latest` y un timeout uniforme de 15 minutos. Los
+checks ahora reflejan Ubuntu 24.04 y los límites por instalación; queda validar
+el commit actualizado en CI.
 
 # Veredicto
 

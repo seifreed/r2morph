@@ -21,8 +21,12 @@ failed before tests started: its Linux matrix resolved `ubuntu-latest` to
 Ubuntu 26.04, and the 15-minute apt-install timeout expired while downloading
 cross-compilers and `qemu-user`. The matrix is pinned to Ubuntu 24.04 and its
 dependency-install timeout is now 30 minutes. The next exact-main CI run must
-verify the correction; the failure remains an open CI validation item until
-that run passes.
+verify the correction. That run reached tests in every job and reported 6,017
+passed with two stale workflow-contract assertions failing: one expected the
+previous `ubuntu-latest` label, and one expected every apt installation to use
+15 minutes. Both assertions now reflect the pinned runner and bounded
+15/30-minute installs. The CI validation item remains open until the updated
+commit passes.
 
 The first 32-shard adversarial attempt [`46796367469`](https://github.com/seifreed/r2morph/actions/runs/46796367469)
 ran on `f79ad63a` and exposed a validator bug: duplicated workflow logic counted

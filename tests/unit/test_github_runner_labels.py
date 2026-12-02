@@ -13,7 +13,7 @@ def test_ci_matrix_uses_supported_macos_runner_images() -> None:
     workflow = (_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
 
     expect(
-        "os: [ubuntu-latest, macos-latest, macos-15-intel, windows-latest]" in workflow and "macos-14" not in workflow
+        "os: [ubuntu-24.04, macos-latest, macos-15-intel, windows-latest]" in workflow and "macos-14" not in workflow
     )
 
 

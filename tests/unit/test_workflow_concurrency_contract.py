@@ -40,8 +40,10 @@ def test_ubuntu_dependency_installations_are_time_bounded() -> None:
         expect(
             installs
             and all(
-                line.startswith(
-                    "timeout 15m sudo apt-get -o Acquire::Retries=3 "
+                line.startswith("timeout ")
+                and line.split()[1] in {"15m", "30m"}
+                and line.startswith(
+                    "timeout " + line.split()[1] + " sudo apt-get -o Acquire::Retries=3 "
                     "-o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 install -y"
                 )
                 for line in installs

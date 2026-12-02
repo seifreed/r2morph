@@ -123,6 +123,10 @@ Cross-platform CI runs the complete unit suite on macOS and Windows for Python
 Ubuntu 24.04/Python 3.12 job also covers integration, property, and real-binary
 tests. The Linux runner is pinned so package installation and ABI test
 dependencies do not drift with the `ubuntu-latest` image migration.
+The first pinned-runner CI reached tests in every matrix job but found two
+workflow assertions that still expected the old Ubuntu label and a uniform
+15-minute apt-install bound. Those checks now match Ubuntu 24.04 and the
+configured 15/30-minute bounds; updated CI is pending.
 Passing these jobs expands platform evidence but does not by itself establish
 full mutation parity, which remains an open release gate.
 On macOS, subprocess tests pin `PYTHONHOME` to the base interpreter and
