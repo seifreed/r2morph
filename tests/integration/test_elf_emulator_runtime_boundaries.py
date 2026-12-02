@@ -13,6 +13,12 @@ from tests.integration.elf_emulator import _syscall_hook, _TraceState, _unicorn,
 from tests.utils.assertions import expect
 
 _FIXTURE = Path(__file__).resolve().parents[1].parent / "fixtures" / "dataset" / "elf_vm_tls_x86_64"
+_DATASET = _FIXTURE.parent
+_EXECUTABLE_ELF_FIXTURES = tuple(
+    path
+    for path in sorted(_DATASET.glob("elf_*_x86_64"))
+    if path.is_file() and path.read_bytes().startswith(b"\x7fELF")
+)
 _GS_FIXTURE = Path(__file__).resolve().parents[1].parent / "fixtures" / "dataset" / "elf_vm_gs_tls_x86_64"
 _GS_INDEXED_FIXTURE = Path(__file__).resolve().parents[1].parent / "fixtures" / "dataset" / "elf_vm_gs_tlsidxnb_x86_64"
 _SYSCALL_FIXTURE = Path(__file__).resolve().parents[1].parent / "fixtures" / "dataset" / "elf_vm_syscall_x86_64"
@@ -26,6 +32,11 @@ pytestmark = pytest.mark.integration
 
 def test_elf_emulator_models_tls_initialization_and_exit() -> None:
     expect(emulate_exit_code(_FIXTURE) == _EXPECTED_EXIT_CODE)
+
+
+@pytest.mark.parametrize("fixture", _EXECUTABLE_ELF_FIXTURES, ids=lambda path: path.name)
+def test_elf_emulator_reaches_exit_for_repository_fixture(fixture: Path) -> None:
+    expect(emulate_exit_code(fixture) is not None, f"emulator did not reach exit for {fixture.name}")
 
 
 def test_elf_emulator_preserves_tls_after_virtualization(tmp_path: Path) -> None:

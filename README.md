@@ -1202,9 +1202,11 @@ state it expects; the syscall boundary captures both `exit` and `exit_group`.
 Its VEX2 memory decoder also ignores extension bits that do
 not exist in that prefix format. Focused tests cover these instruction
 semantics, oversized shifts, memory addressing, initial stack data, and lane
-boundaries. This expands only the local test emulator; an analyzer campaign
-is still needed before revising historical unavailable-row counts or claiming
-broad corpus coverage.
+boundaries. Integration tests also replay every executable ELF x86-64 fixture
+in `fixtures/dataset` through the local emulator and require an exit status.
+This expands only the local test emulator; an analyzer campaign is still needed
+before revising historical unavailable-row counts or claiming broad corpus
+coverage.
 The [local replay report](docs/protection-adversarial-local-vex256-2026-12-02.json)
 on source `3750a8dd` measured one ELF x86-64 VEX.256 fixture through all 22
 passes: IDA Pro and Unicorn each completed all 22 pair rows with zero errors or
