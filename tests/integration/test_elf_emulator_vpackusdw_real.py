@@ -134,6 +134,21 @@ def test_vpbroadcastb_ymm_register_repeats_low_byte() -> None:
     )
 
 
+def test_vpbroadcastb_xmm_register_zeros_upper_ymm() -> None:
+    emulator = _unicorn.Uc(_unicorn.UC_ARCH_X86, _unicorn.UC_MODE_64)
+    emulator.mem_map(_CODE_ADDRESS, 0x1000)
+    emulator.reg_write(_x86_const.UC_X86_REG_RIP, _CODE_ADDRESS)
+    emulator.reg_write(_x86_const.UC_X86_REG_YMM0, (1 << 256) - 1)
+    emulator.reg_write(_x86_const.UC_X86_REG_XMM1, 0x1234_5678_90AB_CDEF)
+    emulator.mem_write(_CODE_ADDRESS, b"\xc4\xe2\x79\x78\xc1")
+
+    instruction_length = _emulate_unsupported_avx_instruction(emulator, _CODE_ADDRESS)
+    result = emulator.reg_read(_x86_const.UC_X86_REG_YMM0).to_bytes(_YMM_SIZE_BYTES, "little")
+    expected = bytes((0xEF,)) * 16 + bytes(16)
+
+    expect(instruction_length == _VEX256_TEST_INSTRUCTION_LENGTH and result == expected, "VPBROADCASTB XMM mismatch")
+
+
 def test_vmovdqu_ymm_stack_store_writes_all_bytes() -> None:
     emulator = _unicorn.Uc(_unicorn.UC_ARCH_X86, _unicorn.UC_MODE_64)
     emulator.mem_map(_CODE_ADDRESS, 0x1000)
@@ -150,6 +165,25 @@ def test_vmovdqu_ymm_stack_store_writes_all_bytes() -> None:
         instruction_length == _VEX256_TEST_MEMORY_STORE_LENGTH
         and bytes(emulator.mem_read(_DATA_ADDRESS + 0xE0, 32)) == expected,
         f"VMOVDQU store mismatch: {instruction_length=}",
+    )
+
+
+def test_vmovdqu_ymm_memory_load_reads_all_bytes() -> None:
+    emulator = _unicorn.Uc(_unicorn.UC_ARCH_X86, _unicorn.UC_MODE_64)
+    emulator.mem_map(_CODE_ADDRESS, 0x1000)
+    emulator.mem_map(_DATA_ADDRESS, 0x1000)
+    emulator.reg_write(_x86_const.UC_X86_REG_RIP, _CODE_ADDRESS)
+    emulator.reg_write(_x86_const.UC_X86_REG_RSI, _DATA_ADDRESS)
+    expected = bytes(reversed(range(_YMM_SIZE_BYTES)))
+    emulator.mem_write(_DATA_ADDRESS, expected)
+    emulator.mem_write(_CODE_ADDRESS, b"\xc5\xfe\x6f\x06")
+
+    instruction_length = _emulate_unsupported_avx_instruction(emulator, _CODE_ADDRESS)
+    result = emulator.reg_read(_x86_const.UC_X86_REG_YMM0).to_bytes(_YMM_SIZE_BYTES, "little")
+
+    expect(
+        instruction_length == _VPUNPCKLDQ_INSTRUCTION_LENGTH and result == expected,
+        f"VMOVDQU load mismatch: {instruction_length=}",
     )
 
 
@@ -172,6 +206,26 @@ def test_vpshuflw_ymm_shuffles_low_words_in_each_lane() -> None:
     expect(
         instruction_length == _VEX256_TEST_INSTRUCTION_LENGTH and actual == expected,
         f"VPSHUFLW mismatch: {actual=}, {expected=}",
+    )
+
+
+def test_vpshufhw_ymm_shuffles_high_words_in_each_lane() -> None:
+    emulator = _unicorn.Uc(_unicorn.UC_ARCH_X86, _unicorn.UC_MODE_64)
+    emulator.mem_map(_CODE_ADDRESS, 0x1000)
+    emulator.reg_write(_x86_const.UC_X86_REG_RIP, _CODE_ADDRESS)
+    source = tuple(range(16))
+    source_bytes = b"".join(value.to_bytes(2, "little") for value in source)
+    emulator.reg_write(_x86_const.UC_X86_REG_YMM1, int.from_bytes(source_bytes, "little"))
+    emulator.mem_write(_CODE_ADDRESS, b"\xc5\xfe\x70\xc1\x1b")
+
+    instruction_length = _emulate_unsupported_avx_instruction(emulator, _CODE_ADDRESS)
+    result = emulator.reg_read(_x86_const.UC_X86_REG_YMM0).to_bytes(_YMM_SIZE_BYTES, "little")
+    actual = tuple(int.from_bytes(result[i : i + 2], "little") for i in range(0, _YMM_SIZE_BYTES, 2))
+    expected = (0, 1, 2, 3, 7, 6, 5, 4, 8, 9, 10, 11, 15, 14, 13, 12)
+
+    expect(
+        instruction_length == _VEX256_TEST_INSTRUCTION_LENGTH and actual == expected,
+        f"VPSHUFHW mismatch: {actual=}, {expected=}",
     )
 
 

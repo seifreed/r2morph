@@ -1193,8 +1193,8 @@ When Unicorn reports an invalid instruction, its unavailable report retains the
 failing address and a four-byte opcode prefix when readable. Other emulation
 faults remain errors instead of being mislabeled as unsupported capabilities.
 The test emulator now handles aligned RIP-relative 256-bit `VMOVDQA` and
-`VMOVAPS` loads, register `VPBROADCASTB`, memory-form `VMOVDQU` stores,
-lane-local `VPSHUFLW`, `VPSLLVD`, 256-bit low/high unpack operations, and
+`VMOVAPS` loads, register `VPBROADCASTB`, memory-form `VMOVDQU` loads and
+stores, lane-local `VPSHUFLW` and `VPSHUFHW`, `VPSLLVD`, 256-bit low/high unpack operations, and
 register `VEXTRACTI128` used by the observed fixtures. Its VEX2 memory decoder
 also ignores extension bits that do not exist in that prefix format. Focused
 unit tests cover those instruction semantics, including oversized shifts,

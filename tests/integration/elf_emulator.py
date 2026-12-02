@@ -61,9 +61,11 @@ _VEX128_OPCODE_INSERT = 0x18
 _VEX_OPCODE_XOR = 0xEF
 _VEX_OPCODE_MOVDQA = 0x6F
 _VEX_OPCODE_MOVAPS = 0x28
+_VEX_OPCODE_MOVDQU_LOAD = 0x6F
 _VEX_OPCODE_MOVDQU_STORE = 0x7F
 _VEX_OPCODE_PBROADCASTB = 0x78
 _VEX_OPCODE_PSHUFLW = 0x70
+_VEX_OPCODE_PSHUFHW = 0x70
 _VEX_OPCODE_PSLLVD = 0x47
 _VEX256_OPCODE_PACKUSDW = 0x2B
 _VEX256_RIP_RELATIVE_LOAD_LENGTH = 8
@@ -74,9 +76,11 @@ _VEX256_PACKUSDW_PREFIX_FLAGS = 0x05
 _VEX256_MOVAPS_PREFIX_FLAGS = 0x04
 _VEX256_MOVDQU_PREFIX_FLAGS = 0x06
 _VEX256_PBROADCASTB_PREFIX_FLAGS = 0x05
+_VEX128_PBROADCASTB_PREFIX_FLAGS = 0x01
 _VEX256_PSHUFLW_PREFIX_FLAGS = 0x07
+_VEX256_PSHUFHW_PREFIX_FLAGS = 0x06
 _VEX128_PSLLVD_PREFIX_FLAGS = 0x01
-_VEX256_PSHUFLW_LENGTH = 5
+_VEX256_PSHUF_LENGTH = 5
 _VEX128_PSLLVD_LENGTH = 5
 _VEX256_PBROADCASTB_LENGTH = 5
 _VEX_MAP_0F38 = 2
@@ -491,7 +495,7 @@ def _emulate_vpbroadcastb_ymm_register(mu: Any, instruction: bytes) -> int | Non
     if (
         instruction[0] != _VEX_3_BYTE_PREFIX
         or instruction[1] & 0x1F != _VEX_MAP_0F38
-        or instruction[2] & 0x07 != _VEX256_PBROADCASTB_PREFIX_FLAGS
+        or instruction[2] & 0x07 not in {_VEX128_PBROADCASTB_PREFIX_FLAGS, _VEX256_PBROADCASTB_PREFIX_FLAGS}
         or instruction[3] != _VEX_OPCODE_PBROADCASTB
         or instruction[4] & 0xC0 != _VEX_MODRM_REGISTER
     ):
@@ -500,15 +504,16 @@ def _emulate_vpbroadcastb_ymm_register(mu: Any, instruction: bytes) -> int | Non
     destination = ((modrm >> 3) & 0x07) | (((~instruction[1] >> 7) & 1) << 3)
     source = (modrm & 0x07) | (((~instruction[1] >> 5) & 1) << 3)
     byte = _read_vector_register(mu, "XMM", source) & 0xFF
-    _write_vector_register(mu, "YMM", destination, int.from_bytes(bytes((byte,)) * _YMM_SIZE_BYTES, "little"))
+    vector_size = _YMM_SIZE_BYTES if instruction[2] & 0x04 else _YMM_SIZE_BYTES // 2
+    _write_vector_register(mu, "YMM", destination, int.from_bytes(bytes((byte,)) * vector_size, "little"))
     return _VEX256_PBROADCASTB_LENGTH
 
 
-def _emulate_vmovdqu_ymm_memory_store(mu: Any, instruction: bytes) -> int | None:
+def _emulate_vmovdqu_ymm_memory(mu: Any, instruction: bytes, opcode: int) -> int | None:
     if (
         instruction[0] != _VEX_2_BYTE_PREFIX
         or instruction[1] & 0x07 != _VEX256_MOVDQU_PREFIX_FLAGS
-        or instruction[2] != _VEX_OPCODE_MOVDQU_STORE
+        or instruction[2] != opcode
     ):
         return None
     modrm = instruction[3]
@@ -518,17 +523,23 @@ def _emulate_vmovdqu_ymm_memory_store(mu: Any, instruction: bytes) -> int | None
     if operand is None:
         return None
     address, length = operand
-    source = ((modrm >> 3) & 0x07) | (((~instruction[1] >> 7) & 1) << 3)
-    value = _read_vector_register(mu, "YMM", source)
-    mu.mem_write(address, value.to_bytes(_YMM_SIZE_BYTES, "little"))
+    register = ((modrm >> 3) & 0x07) | (((~instruction[1] >> 7) & 1) << 3)
+    if opcode == _VEX_OPCODE_MOVDQU_LOAD:
+        value = int.from_bytes(mu.mem_read(address, _YMM_SIZE_BYTES), "little")
+        _write_vector_register(mu, "YMM", register, value)
+    else:
+        value = _read_vector_register(mu, "YMM", register)
+        mu.mem_write(address, value.to_bytes(_YMM_SIZE_BYTES, "little"))
     return length
 
 
-def _emulate_vpshuflw_ymm_register(mu: Any, instruction: bytes) -> int | None:
+def _emulate_vpshuf_words_ymm_register(
+    mu: Any, instruction: bytes, opcode: int, prefix_flags: int, word_offset: int
+) -> int | None:
     if (
         instruction[0] != _VEX_2_BYTE_PREFIX
-        or instruction[1] & 0x07 != _VEX256_PSHUFLW_PREFIX_FLAGS
-        or instruction[2] != _VEX_OPCODE_PSHUFLW
+        or instruction[1] & 0x07 != prefix_flags
+        or instruction[2] != opcode
         or instruction[3] & 0xC0 != _VEX_MODRM_REGISTER
     ):
         return None
@@ -542,14 +553,14 @@ def _emulate_vpshuflw_ymm_register(mu: Any, instruction: bytes) -> int | None:
         lane_word_offset = lane * (_VEX_XMM_LANE_BITS // 16)
         for index in range(_VEX_XMM_LANE_BITS // 16):
             source_index = (
-                lane_word_offset + ((control >> (index * 2)) & 0x03)
-                if index < _VEX_SHUFFLE_LOW_WORD_COUNT
+                lane_word_offset + word_offset + ((control >> ((index - word_offset) * 2)) & 0x03)
+                if word_offset <= index < word_offset + _VEX_SHUFFLE_LOW_WORD_COUNT
                 else lane_word_offset + index
             )
             word = (source_value >> (source_index * 16)) & 0xFFFF
             result |= word << ((lane_word_offset + index) * 16)
     _write_vector_register(mu, "YMM", destination, result)
-    return _VEX256_PSHUFLW_LENGTH
+    return _VEX256_PSHUF_LENGTH
 
 
 def _emulate_vpsllvd_xmm_register(mu: Any, instruction: bytes) -> int | None:
@@ -660,10 +671,18 @@ def _emulate_unsupported_avx_instruction(mu: Any, address: int) -> int | None:  
     length = _emulate_vpbroadcastb_ymm_register(mu, instruction)
     if length is not None:
         return length
-    length = _emulate_vmovdqu_ymm_memory_store(mu, instruction)
+    length = _emulate_vmovdqu_ymm_memory(mu, instruction, _VEX_OPCODE_MOVDQU_LOAD)
     if length is not None:
         return length
-    length = _emulate_vpshuflw_ymm_register(mu, instruction)
+    length = _emulate_vmovdqu_ymm_memory(mu, instruction, _VEX_OPCODE_MOVDQU_STORE)
+    if length is not None:
+        return length
+    length = _emulate_vpshuf_words_ymm_register(mu, instruction, _VEX_OPCODE_PSHUFLW, _VEX256_PSHUFLW_PREFIX_FLAGS, 0)
+    if length is not None:
+        return length
+    length = _emulate_vpshuf_words_ymm_register(
+        mu, instruction, _VEX_OPCODE_PSHUFHW, _VEX256_PSHUFHW_PREFIX_FLAGS, _VEX_SHUFFLE_LOW_WORD_COUNT
+    )
     if length is not None:
         return length
     length = _emulate_vpsllvd_xmm_register(mu, instruction)
