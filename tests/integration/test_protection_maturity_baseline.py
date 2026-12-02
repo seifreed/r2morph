@@ -74,7 +74,7 @@ _EXPECTED_PIE_EXIT_CODE = 73
 _EXPECTED_PACKED_INDEXED_EXIT_CODE = 6
 _EXPECTED_VARARGS_EXIT_CODE = 69
 _EXPECTED_DATA_FLOW_EXIT_CODE = 14
-_EXPECTED_SHORT_JUMP_EXIT_CODE = 7
+_EXPECTED_SHORT_JUMP_EXIT_CODE = 1
 _FLAG_LIVE_FIXTURE = _DATASET / "elf_flag_live_x86_64"
 _EXPECTED_TOTAL_SIZE_DELTA_BYTES = 20
 _EXPECTED_MAX_SIZE_DELTA_BYTES = 25
@@ -134,12 +134,37 @@ _SHORT_JUMP_SOURCE = """
 .text
 _start:
     xor rcx, rcx
+    mov eax, 0
+    cmp eax, 1
     jrcxz done
     .rept 8
     nop
     .endr
 done:
-    mov edi, 7
+    setnz dil
+    movzx edi, dil
+    mov eax, 60
+    syscall
+"""
+
+_LOOPE_SHORT_JUMP_SOURCE = """
+.intel_syntax noprefix
+.global _start
+.text
+_start:
+    mov rcx, 2
+    xor eax, eax
+    cmp eax, eax
+    loope done
+    .rept 8
+    nop
+    .endr
+    mov edi, 2
+    jmp exit
+done:
+    setnz dil
+    movzx edi, dil
+exit:
     mov eax, 60
     syscall
 """
@@ -418,7 +443,18 @@ def test_short_jump_patching_uses_trailing_nop_slack_in_real_elf(tmp_path: Path)
         binary.analyze("aa")
         stats = ShortJumpPatchingPass(config={"probability": 1.0, "seed": 20260820}).apply(binary)
 
-    expect(stats["total_patched"] == 1)
+    expect(stats["total_patched"] == 1 and emulate_exit_code(executable) == _EXPECTED_SHORT_JUMP_EXIT_CODE)
+
+
+def test_short_jump_loop_patch_preserves_flags_and_branch_condition(tmp_path: Path) -> None:
+    executable = _compile_elf_x86_64_binary(tmp_path, "shortjump_loop", _LOOPE_SHORT_JUMP_SOURCE)
+    expect(emulate_exit_code(executable) == 0)
+
+    with Binary(executable, writable=True) as binary:
+        binary.analyze("aa")
+        stats = ShortJumpPatchingPass(config={"probability": 1.0, "seed": 20260821}).apply(binary)
+
+    expect(stats["total_patched"] == 1 and emulate_exit_code(executable) == 0)
 
 
 def test_measure_fixture_records_short_jump_patching_on_real_fixture(tmp_path: Path) -> None:

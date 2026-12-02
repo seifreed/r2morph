@@ -221,35 +221,35 @@ class TestPatchShortJumpExclusive:
 
     def test_loop_returns_replacement(self):
         result = patch_short_jump_exclusive("loop")
-        expect(result == "dec rcx\njnz")
+        expect(result == "jrcxz\njmp")
 
     def test_loopne_returns_replacement(self):
         result = patch_short_jump_exclusive("loopne")
-        expect(result == "dec rcx\njnz")
+        expect(result == "jrcxz\njnz")
 
     def test_loopnz_returns_replacement(self):
         result = patch_short_jump_exclusive("loopnz")
-        expect(result == "dec rcx\njnz")
+        expect(result == "jrcxz\njnz")
 
     def test_loope_returns_replacement(self):
         result = patch_short_jump_exclusive("loope")
-        expect(result == "dec rcx\njz")
+        expect(result == "jrcxz\njz")
 
     def test_loopz_returns_replacement(self):
         result = patch_short_jump_exclusive("loopz")
-        expect(result == "dec rcx\njz")
+        expect(result == "jrcxz\njz")
 
     def test_jcxz_returns_replacement(self):
         result = patch_short_jump_exclusive("jcxz")
-        expect(result == "test cx, cx\njz")
+        expect(result == "jcxz\njmp")
 
     def test_jecxz_returns_replacement(self):
         result = patch_short_jump_exclusive("jecxz")
-        expect(result == "test ecx, ecx\njz")
+        expect(result == "jecxz\njmp")
 
     def test_jrcxz_returns_replacement(self):
         result = patch_short_jump_exclusive("jrcxz")
-        expect(result == "test rcx, rcx\njz")
+        expect(result == "jrcxz\njmp")
 
     def test_jmp_returns_none(self):
         result = patch_short_jump_exclusive("jmp")
@@ -261,10 +261,10 @@ class TestPatchShortJumpExclusive:
 
     def test_case_insensitive(self):
         result = patch_short_jump_exclusive("LOOP")
-        expect(result == "dec rcx\njnz")
+        expect(result == "jrcxz\njmp")
 
         result = patch_short_jump_exclusive("jRCXz")
-        expect(result == "test rcx, rcx\njz")
+        expect(result == "jrcxz\njmp")
 
     def test_empty_returns_none(self):
         result = patch_short_jump_exclusive("")

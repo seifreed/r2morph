@@ -64,35 +64,35 @@ class TestPatchShortJumpExclusive:
 
     def test_patch_loop(self):
         result = patch_short_jump_exclusive("loop")
-        expect(result == "dec rcx\njnz")
+        expect(result == "jrcxz\njmp")
 
     def test_patch_loopne(self):
         result = patch_short_jump_exclusive("loopne")
-        expect(result == "dec rcx\njnz")
+        expect(result == "jrcxz\njnz")
 
     def test_patch_loopnz(self):
         result = patch_short_jump_exclusive("loopnz")
-        expect(result == "dec rcx\njnz")
+        expect(result == "jrcxz\njnz")
 
     def test_patch_loope(self):
         result = patch_short_jump_exclusive("loope")
-        expect(result == "dec rcx\njz")
+        expect(result == "jrcxz\njz")
 
     def test_patch_loopz(self):
         result = patch_short_jump_exclusive("loopz")
-        expect(result == "dec rcx\njz")
+        expect(result == "jrcxz\njz")
 
     def test_patch_jcxz(self):
         result = patch_short_jump_exclusive("jcxz")
-        expect(result == "test cx, cx\njz")
+        expect(result == "jcxz\njmp")
 
     def test_patch_jecxz(self):
         result = patch_short_jump_exclusive("jecxz")
-        expect(result == "test ecx, ecx\njz")
+        expect(result == "jecxz\njmp")
 
     def test_patch_jrcxz(self):
         result = patch_short_jump_exclusive("jrcxz")
-        expect(result == "test rcx, rcx\njz")
+        expect(result == "jrcxz\njmp")
 
     def test_patch_jmp_returns_none(self):
         result = patch_short_jump_exclusive("jmp")
@@ -104,11 +104,11 @@ class TestPatchShortJumpExclusive:
 
     def test_patch_case_insensitive(self):
         result = patch_short_jump_exclusive("LOOP")
-        expect(result == "dec rcx\njnz")
+        expect(result == "jrcxz\njmp")
 
     def test_patch_mixed_case(self):
         result = patch_short_jump_exclusive("Jrcxz")
-        expect(result == "test rcx, rcx\njz")
+        expect(result == "jrcxz\njmp")
 
 
 class TestDetectRipRelativeDisplacement:
@@ -196,12 +196,12 @@ class TestShortJumpPatchingPass:
     def test_get_replacement_loop(self):
         patcher = ShortJumpPatchingPass()
         result = patcher._get_replacement("loop")
-        expect(result == ("dec rcx", "jnz"))
+        expect(result == ("jrcxz", "jmp"))
 
     def test_get_replacement_jrcxz(self):
         patcher = ShortJumpPatchingPass()
         result = patcher._get_replacement("jrcxz")
-        expect(result == ("test rcx, rcx", "jz"))
+        expect(result == ("jrcxz", "jmp"))
 
     def test_get_replacement_invalid(self):
         patcher = ShortJumpPatchingPass()

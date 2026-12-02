@@ -5,12 +5,8 @@ Patches control flow instructions that exclusively support
 short jumps to support wider jump ranges. This is necessary when injecting
 generated code that may push targets beyond the ±128 byte limit.
 
-Transformations:
-- loop/loopne/loopnz -> dec rcx; jnz (for loop/loopne/loopnz)
-- loope/loopz -> dec rcx; jz
-- jcxz -> test cx, cx; jz
-- jecxz -> test ecx, ecx; jz
-- jrcxz -> test rcx, rcx; jz
+Transformations preserve flags by decrementing with LEA and using the original
+count-branch instruction to skip a near jump when the count reaches zero.
 """
 
 from __future__ import annotations
@@ -24,16 +20,17 @@ from r2morph.mutations.base import MutationPass
 logger = logging.getLogger(__name__)
 
 _RIP_RELATIVE_PREVIEW_COUNT = 5
+_SHORT_BRANCH_SIZE = 2
 
 SHORT_JUMP_EXCLUSIVE = {
-    "loop": ("dec rcx", "jnz"),
-    "loopne": ("dec rcx", "jnz"),
-    "loopnz": ("dec rcx", "jnz"),
-    "loope": ("dec rcx", "jz"),
-    "loopz": ("dec rcx", "jz"),
-    "jcxz": ("test cx, cx", "jz"),
-    "jecxz": ("test ecx, ecx", "jz"),
-    "jrcxz": ("test rcx, rcx", "jz"),
+    "loop": ("jrcxz", "jmp"),
+    "loopne": ("jrcxz", "jnz"),
+    "loopnz": ("jrcxz", "jnz"),
+    "loope": ("jrcxz", "jz"),
+    "loopz": ("jrcxz", "jz"),
+    "jcxz": ("jcxz", "jmp"),
+    "jecxz": ("jecxz", "jmp"),
+    "jrcxz": ("jrcxz", "jmp"),
 }
 
 
@@ -107,12 +104,31 @@ class ShortJumpPatchingPass(MutationPass):
         if replacement is None or operand is None:
             return None
         target = f"0x{operand:x}" if isinstance(operand, int) else operand
-        prefix, jump = replacement
-        assembled = binary.assemble(f"{prefix}\n{jump} {target}", function_addr=instruction_address)
+        guard, jump = replacement
+        prefix = "lea rcx, [rcx - 1]" if mnemonic.startswith("loop") else None
+        prefix_bytes = binary.assemble(prefix, function_addr=instruction_address) if prefix else b""
+        if prefix and not prefix_bytes:
+            return None
+
+        guard_address = instruction_address + len(prefix_bytes)
+        jump_address = guard_address + _SHORT_BRANCH_SIZE
+        jump_bytes = binary.assemble(f"{jump} {target}", function_addr=jump_address)
+        if not jump_bytes:
+            logger.debug("Failed to assemble replacement jump at 0x%x", instruction_address)
+            return None
+
+        skip_address = jump_address + len(jump_bytes)
+        guard_bytes = binary.assemble(f"{guard} 0x{skip_address:x}", function_addr=guard_address)
+        if len(guard_bytes) != _SHORT_BRANCH_SIZE:
+            logger.debug("Failed to assemble local short-jump guard at 0x%x", guard_address)
+            return None
+
+        assembled = prefix_bytes + guard_bytes + jump_bytes
         if not assembled:
             logger.debug(f"Failed to assemble replacement at 0x{instruction.get('addr', 0):x}")
             return None
-        return assembled, prefix, jump, target
+        description = "; ".join(part for part in (prefix, f"{guard} 0x{skip_address:x}") if part)
+        return assembled, description, f"{jump} {target}", target
 
     @staticmethod
     def _patch_span_size(
