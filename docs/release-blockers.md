@@ -17,6 +17,24 @@ separate [`independent-review-current.json`](independent-review-current.json)
 snapshot generated from current source; it does not count that automated report
 as a human signoff.
 
+## Current-main updated-script repository shard 1 — 2026-12-02
+
+On source `7096f07cbf32e7c491d36360fcfa13162e1ffd5c`, one deterministic
+repository-fixture shard (1/32) covered six ELF x86-64 fixtures and all 22
+adversarial passes. The campaign classified 132 pass rows, with 13 applied
+transformations, zero errors, and no missing pass rows. It classified all 1,188
+analyzer rows: 924 completed, 264 unavailable, zero errors, and no missing
+rows. IDA Pro 9.5 and Ghidra 12.2 completed all 132 rows each. Triton (required)
+and Binary Ninja (optional) were unavailable on the macOS ARM64 host. The
+benchmark script tree differs from the November shards, so this result is not
+aggregated with them. It does not establish semantic equivalence,
+cross-platform parity, or generalized resistance. The [hash-bound summary](protection-adversarial-local-current-main-repository-shard-01-2026-12-02-7096f07-summary.json),
+[compressed report](protection-adversarial-local-current-main-repository-shard-01-2026-12-02-7096f07.json.gz),
+[replay bundle](protection-adversarial-local-current-main-repository-shard-01-2026-12-02-7096f07-artifacts.tar.gz),
+and [regression test](../tests/unit/test_published_current_main_adversarial_repository_shard_01_7096f07.py)
+pin the fixture hashes, outputs, analyzer rows, and limits. The analyzer and
+1.0 readiness gates remain open.
+
 ## Current-main local all-pass analyzer sample — 2026-11-26
 
 On source `d15c33bdf4932c25ba89e212ab808e2ad7c42814`, the CLI benchmark

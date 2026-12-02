@@ -1,0 +1,148 @@
+{
+  "artifacts": {
+    "artifact_bundle_path": "docs/protection-adversarial-local-current-main-repository-shard-01-2026-12-02-7096f07-artifacts.tar.gz",
+    "artifact_bundle_sha256": "da9bfee0637de9c6dc572013e88990dd281454b46b426e6c0bf8affc4af2fec9",
+    "artifact_count": 132,
+    "artifact_manifest_sha256": "cf8147bdc4527b236c95f52e374cb64a8d49903f4c14f32bafee9d7f23ac7f7f",
+    "report_path": "docs/protection-adversarial-local-current-main-repository-shard-01-2026-12-02-7096f07.json.gz",
+    "report_sha256": "c03cd0ce54e1d4e56c03a92b980d887d7c0d168e8d8023a01537be61ee53acc5",
+    "report_uncompressed_sha256": "031d91bb0659c9dcfe2080a2d5bd51fcf8fa2e679ec8c8ea64df2a863a9bd7ef"
+  },
+  "environment": {
+    "binary_ninja": "unavailable; optional, license unavailable",
+    "ghidra": "12.2",
+    "host": "macOS ARM64",
+    "ida_pro": "9.5",
+    "python": "3.14.10",
+    "radare2": "radare2 6.2.6 +0 abi:174 @ darwin-arm_64",
+    "required_triton": "unavailable; triton-library is Linux x86-64 only in the project workflow"
+  },
+  "limits": [
+    "One of 32 deterministic repository-fixture shards; this does not cover the generated ELF/C++ corpus.",
+    "This macOS ARM64 shard cannot provide the required Triton rows because the workflow installs Triton on Linux x86-64.",
+    "Binary Ninja is optional; the unavailable rows are recorded without a license request or release blocker.",
+    "The report classifies transform and analyzer outcomes; it does not establish semantic equivalence or generalized resistance.",
+    "All-analyzer, cross-platform parity, and published resistance readiness criteria remain open."
+  ],
+  "release_gate": {
+    "all_named_adversarial_analyzers": "open",
+    "optional_analyzers": [
+      "binary-ninja"
+    ],
+    "required_analyzers_unavailable": [
+      "triton"
+    ]
+  },
+  "run_date": "2026-12-02",
+  "schema_version": 1,
+  "scope": {
+    "applied_pass_runs": 13,
+    "applied_pass_runs_by_pass": {
+      "BlockReordering": 1,
+      "CodeVirtualization": 6,
+      "ConstantUnfolding": 1,
+      "ControlFlowFlattening": 1,
+      "DeadCodeInjection": 1,
+      "InstructionExpansion": 1,
+      "InstructionSubstitution": 2
+    },
+    "completed_tool_rows": 924,
+    "completed_tool_runs_by_tool": {
+      "angr": 132,
+      "custom": 132,
+      "ghidra": 132,
+      "ida-pro": 132,
+      "objdump": 132,
+      "radare2": 132,
+      "unicorn": 132
+    },
+    "corpus_family": "repository-fixtures",
+    "error_pass_runs": 0,
+    "errored_tool_rows": 0,
+    "errored_tool_runs_by_tool": {},
+    "expected_pass_runs": 132,
+    "expected_tool_rows": 1188,
+    "fixture_count": 6,
+    "fixture_shard": {
+      "count": 32,
+      "index": 1
+    },
+    "fixtures": [
+      {
+        "name": "elf_cff_flagdead_x86_64",
+        "path": "fixtures/dataset/elf_cff_flagdead_x86_64",
+        "sha256": "25c25a65e9ae2581c3ebc9091c969cf7e1d4232ce325c0d3b343303e22fb13e0"
+      },
+      {
+        "name": "elf_vm_flagsynth_x86_64",
+        "path": "fixtures/dataset/elf_vm_flagsynth_x86_64",
+        "sha256": "2acc5497c7262a204bf2209b273859c7a1be22b5ae2bc3e4f609e1152617000f"
+      },
+      {
+        "name": "elf_vm_fppackedmem_x86_64",
+        "path": "fixtures/dataset/elf_vm_fppackedmem_x86_64",
+        "sha256": "6abe22f72dae4fe7fc64786a9877cca36ae6e6475a8629b0094fe7662dca1bdc"
+      },
+      {
+        "name": "elf_vm_movq_x86_64",
+        "path": "fixtures/dataset/elf_vm_movq_x86_64",
+        "sha256": "0afab0583612312c1b669fae39b8ac0bf5c08e3e729d8e83c5442e67e551ab88"
+      },
+      {
+        "name": "elf_vm_shiftmicroop_x86_64",
+        "path": "fixtures/dataset/elf_vm_shiftmicroop_x86_64",
+        "sha256": "1a7b31b591a2fd82a6c53b792e409a1ebf7af959ca2e5bd62218c6e6a8cfe0a8"
+      },
+      {
+        "name": "elf_x86_64",
+        "path": "fixtures/dataset/elf_x86_64",
+        "sha256": "7b2dd51db978d08f362c2b7a0b6062521340207faf1955407361ae3a3268f50a"
+      }
+    ],
+    "missing_pass_runs": 0,
+    "missing_tool_rows": 0,
+    "pass_count": 22,
+    "pass_names": [
+      "BlockReordering",
+      "CodeVirtualization",
+      "ConstantUnfolding",
+      "ControlFlowFlattening",
+      "DeadCodeInjection",
+      "InstructionExpansion",
+      "InstructionSubstitution",
+      "NopInsertion",
+      "PatternSubstitution",
+      "RegisterSubstitution",
+      "AntiDisassembly",
+      "APIHashing",
+      "CodeMobility",
+      "DataFlowMutation",
+      "FunctionOutlining",
+      "ImportObfuscation",
+      "OpaquePredicates",
+      "PolymorphicEngine",
+      "SelfModifyingCode",
+      "ShortJumpPatching",
+      "StackStrings",
+      "StringObfuscation"
+    ],
+    "unavailable_reasons_by_tool": {
+      "binary-ninja": {
+        "analyzer license is unavailable": 132
+      },
+      "triton": {
+        "module 'triton' is unavailable": 132
+      }
+    },
+    "unavailable_tool_rows": 264,
+    "unavailable_tool_runs_by_tool": {
+      "binary-ninja": 132,
+      "triton": 132
+    }
+  },
+  "source_commit": "7096f07cbf32e7c491d36360fcfa13162e1ffd5c",
+  "source_tree_oids": {
+    "r2morph": "54b5c7eb2cdcf56a684757f0147a539dec05ab87",
+    "scripts": "fe2cc00ebdb2682aa3b50583f63e3e50c5acc372"
+  }
+}

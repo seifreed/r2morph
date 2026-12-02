@@ -428,6 +428,20 @@ gates remain open. See the [combined summary](docs/protection-adversarial-local-
 [shard 1 report](docs/protection-adversarial-local-current-main-repository-shard-01-2026-11-26-45a58d.json.gz),
 and [regression test](tests/unit/test_published_current_main_repository_shards_00_01_45a58d.py).
 
+A current-main rerun of repository shard 1/32 on `7096f07c` used the updated
+benchmark scripts. It covered six ELF x86-64 fixtures and 22 passes: 132 pass
+rows, 13 applied transformations, zero pass errors, and no missing rows. Of
+1,188 analyzer rows, 924 completed without errors. IDA Pro 9.5 and Ghidra 12.2
+each completed all 132 rows. Triton was unavailable on this macOS ARM64 host
+(required for the full analyzer gate); Binary Ninja was unavailable and remains
+optional. The benchmark script tree differs from the November shards, so this
+result is not aggregated with them. It does not establish semantic equivalence,
+cross-platform parity, or generalized resistance. See the [hash-bound
+summary](docs/protection-adversarial-local-current-main-repository-shard-01-2026-12-02-7096f07-summary.json),
+[compressed report](docs/protection-adversarial-local-current-main-repository-shard-01-2026-12-02-7096f07.json.gz),
+[replay bundle](docs/protection-adversarial-local-current-main-repository-shard-01-2026-12-02-7096f07-artifacts.tar.gz),
+and [regression test](tests/unit/test_published_current_main_adversarial_repository_shard_01_7096f07.py).
+
 A third repository-only shard (2 of 32) on source `68dd840a` covers five more
 fixtures across the same 22 passes. IDA Pro 9.5 and Ghidra 12.2 each completed
 110/110 rows without errors. In total, 770/990 analyzer rows completed; all

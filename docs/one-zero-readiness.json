@@ -236,7 +236,11 @@
         "docs/protection-adversarial-local-current-main-repository-shard-09-2026-11-26-390787dc-summary.json",
         "docs/protection-adversarial-local-current-main-repository-shard-09-2026-11-26-390787dc.json.gz",
         "docs/protection-adversarial-local-current-main-repository-shards-00-09-2026-11-26-summary.json",
-        "tests/unit/test_published_current_main_repository_shards_00_09_20261126.py"
+        "tests/unit/test_published_current_main_repository_shards_00_09_20261126.py",
+        "docs/protection-adversarial-local-current-main-repository-shard-01-2026-12-02-7096f07-summary.json",
+        "docs/protection-adversarial-local-current-main-repository-shard-01-2026-12-02-7096f07.json.gz",
+        "docs/protection-adversarial-local-current-main-repository-shard-01-2026-12-02-7096f07-artifacts.tar.gz",
+        "tests/unit/test_published_current_main_adversarial_repository_shard_01_7096f07.py"
       ]
     },
     "complete_compatibility_contract": {
