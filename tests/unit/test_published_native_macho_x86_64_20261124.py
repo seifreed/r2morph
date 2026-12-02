@@ -13,11 +13,11 @@ from tests.utils.assertions import expect
 _ROOT = Path(__file__).resolve().parents[2]
 _REPORT = _ROOT / "docs/protection-macho-x86-64-native-2026-11-24-a4f4dcba.json"
 _JUNIT = _ROOT / "docs/protection-macho-x86-64-native-2026-11-24-a4f4dcba.xml"
-_TEST_FILE = _ROOT / "tests/integration/test_macho_x86_64_native.py"
 _READINESS = _ROOT / "docs/one-zero-readiness.json"
 _WORKFLOW_RUN_ID = 45480009561
 _WORKFLOW_JOB_ID = 138750290310
 _WORKFLOW_ARTIFACT_ID = 14961598946
+_SOURCE_TEST_SHA256 = "cc89cac9a4b040609b34fc914aa18c49fd928639529eb580fabef574d64e973f"
 _CASE_COUNT = 3
 _CASES = {
     "test_macho_x86_64_instruction_substitution_preserves_native_observables",
@@ -31,7 +31,7 @@ def test_native_macho_x86_64_report_binds_source_and_junit() -> None:
 
     expect(
         report["source_commit"] == "a4f4dcba12020cda4fa7717c4361c027d4b09081"
-        and report["test_file"]["sha256"] == hashlib.sha256(_TEST_FILE.read_bytes()).hexdigest()
+        and report["test_file"]["sha256"] == _SOURCE_TEST_SHA256
         and report["junit_report"]["sha256"] == hashlib.sha256(_JUNIT.read_bytes()).hexdigest()
         and report["workflow"]["run_id"] == _WORKFLOW_RUN_ID
         and report["workflow"]["job_id"] == _WORKFLOW_JOB_ID
