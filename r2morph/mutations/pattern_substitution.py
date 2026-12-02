@@ -23,7 +23,7 @@ import logging
 from typing import Any
 
 import r2morph.core.randomness as random
-from r2morph.core.constants import ARCH_BITS_64, MAX_FUNCTION_ANALYSIS_COUNT
+from r2morph.core.constants import ARCH_BITS_32, ARCH_BITS_64, MAX_FUNCTION_ANALYSIS_COUNT
 from r2morph.mutations.base import MutationPass
 from r2morph.mutations.instruction_substitution_helpers import (
     equivalent_flags_written,
@@ -52,11 +52,11 @@ class PatternSubstitutionPass(MutationPass):
         self._integration = PatternMatchIntegration()
         self.set_support(
             formats=("ELF", "PE", "Mach-O"),
-            architectures=("x86_64",),
+            architectures=("x86_64", "x86"),
             validators=("structural", "runtime"),
             stability="experimental",
             notes=(
-                "pattern-pool equivalence substitution",
+                "pattern-pool equivalence substitution on x86; native 32-bit PE coverage is preview-only",
                 "size-preserving substitutions only",
             ),
         )
@@ -67,8 +67,8 @@ class PatternSubstitutionPass(MutationPass):
         self._ensure_analyzed(binary)
 
         arch_family, bits = binary.get_arch_family()
-        if arch_family != "x86" or bits != ARCH_BITS_64:
-            logger.warning(f"Pattern substitution supports x86_64 only, got: {arch_family}/{bits}")
+        if arch_family != "x86" or bits not in {ARCH_BITS_32, ARCH_BITS_64}:
+            logger.warning(f"Pattern substitution supports x86 only, got: {arch_family}/{bits}")
             return {"mutations_applied": 0, "skipped": True, "reason": "unsupported architecture"}
 
         functions = binary.get_functions()
@@ -163,7 +163,7 @@ class PatternSubstitutionPass(MutationPass):
         if not assembled or len(assembled) > orig_size:
             return False
 
-        # Preserve layout by padding the freed tail with single-byte NOPs (x86_64).
+        # Preserve layout by padding the freed tail with single-byte x86 NOPs.
         new_bytes = assembled + b"\x90" * (orig_size - len(assembled))
 
         original_bytes = binary.read_bytes(addr, orig_size)

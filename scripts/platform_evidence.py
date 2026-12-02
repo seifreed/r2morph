@@ -65,6 +65,7 @@ _REQUIRED_CASES = {
         "test_dead_code_injection_pe_preserves_native_execution[x86-64]",
         "test_dead_code_injection_pe_preserves_native_execution[x86]",
         "test_pattern_substitution_pe_x86_64_preserves_native_observables",
+        "test_pattern_substitution_pe_x86_preserves_native_observables",
         "test_pe_x86_64_block_reordering_preserves_native_observables",
         "test_multiple_mutation_passes_on_x86_binary",
     ),
@@ -143,6 +144,7 @@ _PASS_CASES = {
         "DeadCodeInjection": "test_dead_code_injection_pe_preserves_native_execution[x86-64]",
         "DeadCodeInjection (x86)": "test_dead_code_injection_pe_preserves_native_execution[x86]",
         "PatternSubstitution": "test_pattern_substitution_pe_x86_64_preserves_native_observables",
+        "PatternSubstitution (x86)": "test_pattern_substitution_pe_x86_preserves_native_observables",
         "BlockReordering": "test_pe_x86_64_block_reordering_preserves_native_observables",
     },
     "elf-arm64": {

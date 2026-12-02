@@ -101,7 +101,7 @@ def test_windows_pe_differential_smoke_requires_stack_strings_preview() -> None:
     case_name = "test_stack_strings_pe_x86_64_preserves_native_result"
 
     expect(case_name in smoke and case_name.removeprefix("test_") in smoke.split("-k ", maxsplit=1)[1])
-    expect(f'"{case_name}"' in validator and "-ne 23" in validator)
+    expect(f'"{case_name}"' in validator and "-ne 24" in validator)
 
 
 def test_elf_arm_evidence_validators_require_declared_string_obfuscation() -> None:

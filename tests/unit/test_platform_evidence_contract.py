@@ -198,6 +198,8 @@ def test_platform_pass_evidence_maps_remaining_declared_cells() -> None:
         == "test_dead_code_injection_pe_preserves_native_execution[x86]"
         and _PASS_CASES["windows-pe"]["PatternSubstitution"]
         == "test_pattern_substitution_pe_x86_64_preserves_native_observables"
+        and _PASS_CASES["windows-pe"]["PatternSubstitution (x86)"]
+        == "test_pattern_substitution_pe_x86_preserves_native_observables"
     )
 
 

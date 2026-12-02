@@ -32,8 +32,9 @@ format-differential job passed all 23 required cases, including this test, in
 The hash-pinned [JUnit report](protection-platform-windows-pe-2026-12-02-46915318697.xml)
 records zero failures, errors, and skips. The manifest and an integrity test
 pin the source commit, job, artifact, report hash, and case. This is one bounded
-preview fixture and does not establish general PE parity. The non-official
-matrix has 56/242 evidenced cells; 186 remain without evidence.
+preview fixture and does not establish general PE parity. At that run, the
+non-official matrix had 56/242 evidenced cells; later current-main evidence is
+recorded below.
 
 ## Current-main PatternSubstitution Mach-O x86-64 preview — 2026-12-02
 
@@ -2499,3 +2500,11 @@ and Triton runners were omitted. The maturity report retains 22 decompiler
 blockers. These results do not establish full pass-by-platform parity,
 availability of every named analyzer, or generalized resistance; those release
 gates remain open.
+
+## PE x86 PatternSubstitution preview — 2026-12-02
+
+`PatternSubstitution` now accepts 32-bit x86 and has one PE x86 preview cell.
+The fixture mutates an `and reg, 0` idiom, validates the PE checksum, and
+preserves native execution under Wine. It passed locally on Python 3.14; the
+Windows differential job now requires the case and expects 24 total results.
+This bounded case does not close general PE or cross-platform parity.

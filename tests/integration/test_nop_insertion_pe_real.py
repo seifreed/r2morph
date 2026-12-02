@@ -268,6 +268,39 @@ def test_pattern_substitution_pe_x86_64_preserves_native_observables(tmp_path: P
     )
 
 
+def test_pattern_substitution_pe_x86_preserves_native_observables(tmp_path: Path) -> None:
+    compiler, runtime = _pe_x86_toolchain()
+    source = tmp_path / "pattern_substitution_x86.c"
+    source.write_text(
+        "__attribute__((noinline)) int transform(int value) {\n"
+        '  __asm__ volatile("andl $0, %0" : "+r"(value) : : "cc");\n'
+        "  return value + 42;\n"
+        "}\n"
+        "int main(void) { return transform(41) != 42; }\n",
+        encoding="ascii",
+    )
+    binary_path = tmp_path / "pattern_substitution_x86.exe"
+    run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
+    original = _run_pe(binary_path, runtime)
+    expect(original.returncode == 0, "generated PE x86 fixture did not execute successfully")
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = PatternSubstitutionPass({"probability": 1.0, "max_substitutions_per_function": 20, "seed": 0}).apply(
+            binary
+        )
+        binary.save()
+
+    handler = PEHandler(binary_path)
+    expect(result["mutations_applied"] > 0, f"PE x86 pattern substitution did not apply: {result}")
+    expect(handler.fix_checksum() and handler.validate_integrity()[0])
+    mutated = _run_pe(binary_path, runtime)
+    expect(
+        mutated.returncode == original.returncode,
+        "PE x86 pattern substitution changed native execution result",
+    )
+
+
 @pytest.mark.parametrize(
     ("pass_type", "settings", "body", "return_expression"),
     [
