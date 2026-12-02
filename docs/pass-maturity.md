@@ -44,7 +44,7 @@ contract until they have equivalent real-fixture coverage.
 | Control-flow flattening | Experimental | ELF x86-64 | Selected by the compatibility corpus and current composition smoke; cross-tool decompiler evidence remains incomplete | `tests/integration/test_control_flow_flattening_flag_safe_real.py`, `tests/integration/test_protection_maturity_baseline.py`, `docs/compatibility-corpus.md` |
 | Opaque predicates | Experimental | ELF x86-64 | Analyzes at most 64 evenly sampled functions per binary to bound statically linked inputs; predicate families are not exhaustive | `README.md`, `tests/unit/test_mutation_opaque_predicates_helpers.py` |
 | Code virtualization | Experimental | ELF x86-64 | Selected by the compatibility corpus and current composition smoke; unsupported functions are rejected or conservatively unchanged with diagnostics; indexed memory-indirect calls have a native regression | `docs/protection-maturity.md`, `docs/compatibility-corpus.md`, `tests/integration/test_code_virtualization_generic_isa_real.py`, `tests/integration/test_code_virtualization_internal_icall_real.py` |
-| Anti-disassembly | Experimental | ELF x86-64 | No independent review evidence | `README.md` |
+| Anti-disassembly | Experimental | ELF x86-64; PE x86 preview | Independent review evidence is absent; the PE fixture replaces executable NOP padding with a four-byte overlapping decoy that preserves fall-through behavior; broader techniques remain unverified on PE | `README.md`, `tests/integration/test_nop_insertion_pe_real.py` |
 | Data-flow mutation | Experimental | ELF x86-64 | Narrow instruction family | `README.md` |
 | Short-jump patching | Experimental | ELF x86-64; PE x86/x86-64 and Mach-O x86-64 preview | Needs more relocation coverage; preview evidence is one flag-preservation fixture per target | `README.md` |
 | Constant unfolding | Experimental | ELF x86-64; ELF ARM32, x86-32, AArch64, PE x86/x86-64, and Mach-O AArch64 preview | Selected by the compatibility corpus; x86 add/sub rules and analyzer-effectiveness evidence remain incomplete; non-official evidence covers focused real fixtures only | `tests/integration/test_protection_maturity_baseline.py`, `tests/integration/test_nop_insertion_pe_real.py`, `tests/integration/test_mutation_nop_insertion_arm64.py`, `tests/integration/test_elf_arm32_native.py`, `tests/integration/test_elf_arm64_native.py`, `tests/integration/test_elf_x86_32_native.py`, `fixtures/dataset/elf_constant_unfold_x86_64.S`, `docs/compatibility-corpus.md` |
@@ -66,8 +66,8 @@ including official and non-official targets, so the Linux ELF x86-64 baseline
 and PE, Mach-O, ARM, and AArch64 parity gaps are visible without expanding every
 cell. It also records evidence percentages for official and non-official targets
 so preview coverage cannot look equivalent to the supported baseline. The
-current matrix records 100.0% official evidence, 26.03% non-official evidence,
-63 non-official evidenced cells, and 179 non-official not-supported cells. It
+current matrix records 100.0% official evidence, 26.45% non-official evidence,
+64 non-official evidenced cells, and 178 non-official not-supported cells. It
 also lists 11 non-official format/architecture targets in
 `non_official_gap_targets`; Mach-O AArch64, Mach-O x86-64, PE x86/x86-64, and
 ELF ARM/AArch64/x86 currently have preview evidence. ELF x86 has nine evidenced

@@ -109,10 +109,17 @@ def test_windows_pe_differential_smoke_requires_stack_strings_preview() -> None:
     validator = _workflow_step(workflow, "Validate Windows PE format differential evidence")
     case_name = "test_stack_strings_pe_x86_64_preserves_native_result"
     x86_case_name = "test_stack_strings_pe_x86_preserves_native_result"
+    anti_disassembly_case_name = "test_anti_disassembly_pe_x86_preserves_native_result"
     x86_block_reordering = "test_pe_x86_block_reordering_preserves_native_observables"
 
     expect(case_name in smoke and case_name.removeprefix("test_") in smoke.split("-k ", maxsplit=1)[1])
-    expect(f'"{case_name}"' in validator and f'"{x86_case_name}"' in validator and "-ne 28" in validator)
+    expect(
+        f'"{case_name}"' in validator
+        and f'"{x86_case_name}"' in validator
+        and f'"{anti_disassembly_case_name}"' in validator
+        and "-ne 29" in validator
+        and anti_disassembly_case_name in smoke
+    )
     expect(x86_block_reordering in smoke and f'"{x86_block_reordering}"' in validator)
 
 

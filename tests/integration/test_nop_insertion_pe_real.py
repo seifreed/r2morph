@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 
 from r2morph.core.binary import Binary
+from r2morph.mutations.anti_disassembly import AntiDisassemblyPass
 from r2morph.mutations.constant_unfolding import ConstantUnfoldingPass
 from r2morph.mutations.dead_code_injection import DeadCodeInjectionPass
 from r2morph.mutations.instruction_expansion import InstructionExpansionPass
@@ -300,6 +301,7 @@ def test_stack_strings_pe_x86_preserves_native_result(tmp_path: Path) -> None:
         "int main(void) { return build_stack_string(); }\n",
         encoding="ascii",
     )
+
     binary_path = tmp_path / "stack_strings_x86.exe"
     run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
     original = _run_pe(binary_path, runtime)
@@ -320,6 +322,43 @@ def test_stack_strings_pe_x86_preserves_native_result(tmp_path: Path) -> None:
         and literal not in binary_path.read_bytes()
         and mutated.returncode == original.returncode == 0,
         f"PE x86 stack-string rewrite failed: result={result}, original={original}, mutated={mutated}",
+    )
+
+
+def test_anti_disassembly_pe_x86_preserves_native_result(tmp_path: Path) -> None:
+    compiler, runtime = _pe_x86_toolchain()
+    functions = "\n".join(
+        f"__attribute__((noinline)) int candidate_{index}(int value) {{ return value + {index + 1}; }}"
+        for index in range(12)
+    )
+    source = tmp_path / "anti_disassembly_x86.c"
+    source.write_text(
+        f"{functions}\n"
+        '__asm__(".text\\n"'
+        '        "_anti_disassembly_x86_cave:\\n"'
+        '        " .rept 512\\n\\tnop\\n\\t.endr\\n\\tret\\n");\n'
+        "int main(void) {\n"
+        "  int total = 0;\n"
+        + "\n".join(f"  total += candidate_{index}({index});" for index in range(12))
+        + "\n  return total == 0;\n}\n",
+        encoding="ascii",
+    )
+    binary_path = tmp_path / "anti_disassembly_x86.exe"
+    run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
+    original = _run_pe(binary_path, runtime)
+    expect(original.returncode == 0)
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        result = AntiDisassemblyPass({"probability": 1.0, "max_injections": 1, "seed": 1337}).apply(binary)
+        binary.save()
+
+    handler = PEHandler(binary_path)
+    expect(handler.fix_checksum() and handler.validate_integrity()[0])
+    mutated = _run_pe(binary_path, runtime)
+    expect(
+        result["total_injections"] > 0 and mutated.returncode == original.returncode == 0,
+        f"PE x86 anti-disassembly rewrite failed: result={result}, original={original}, mutated={mutated}",
     )
 
 

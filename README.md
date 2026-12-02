@@ -210,8 +210,8 @@ mnemonics even when lowering replaces them with internal VM opcodes (for example
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 63/242 evidenced cells for non-official
-targets (26.03% evidence). It currently classifies 5 passes as Tier 1 and
+ELF x86-64 target (100.0% evidence) and 64/242 evidenced cells for non-official
+targets (26.45% evidence). It currently classifies 5 passes as Tier 1 and
 17 passes as experimental. ELF ARM32 and AArch64 add QEMU differential cases
 for string obfuscation of unreferenced `.rodata` values; they do not establish
 general ARM parity. PE x86 now has a preview execution fixture for string
@@ -703,7 +703,7 @@ ineligible because it zero-extends into RAX.
 | **Control Flow Flattening** | engine-only | Inserts opaque predicates and jump obfuscation |
 | **Opaque Predicates** | engine-only | Writes opaque predicate instructions into basic blocks; reuses function-boundary disassembly during cave searches within a pass |
 | **Code Virtualization** | engine-only | Translates instructions to VM bytecode with dispatcher |
-| **Anti-Disassembly** | engine-only | Injects anti-disassembly snippets |
+| **Anti-Disassembly** | engine-only; PE x86 preview | Replaces executable NOP padding with a four-byte overlapping decoy that preserves fall-through behavior |
 | **Data Flow Mutation** | engine-only | Data flow analysis-driven safe substitutions |
 | **Short Jump Patching** | engine-only | Expands short-only branches with flag-preserving local guards; experimental on ELF x86-64 and preview on PE x86/x86-64 and Mach-O x86-64 |
 | **Constant Unfolding** | engine-only | Unfolds constant expressions into multi-instruction equivalents |

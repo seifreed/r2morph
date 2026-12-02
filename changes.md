@@ -3,8 +3,8 @@
 El ledger de readiness marca completado el criterio de cobertura de analizadores;
 siguen abiertos únicamente la paridad multiplataforma y los resultados
 publicables de resistencia. Binary Ninja es opcional y no constituye un bloqueo.
-La matriz contiene 22 celdas oficiales con evidencia y 63/242 celdas no
-oficiales con evidencia; las otras 179 celdas no oficiales siguen sin declarar.
+La matriz contiene 22 celdas oficiales con evidencia y 64/242 celdas no
+oficiales con evidencia; las otras 178 celdas no oficiales siguen sin declarar.
 ShortJumpPatching ahora expande `loop*` y `jcxz`/`jecxz`/`jrcxz` con guardas
 locales que conservan los flags originales; las pruebas ELF x86-64 ejecutadas
 con Unicorn verifican `loope` y `jrcxz`. La cobertura sigue siendo experimental
@@ -52,6 +52,11 @@ StackStrings añade una celda preview para PE x86 con referencia directa cdecl
 requiere la mutación, verifica que el literal queda oculto, repara y valida el
 checksum PE, y conserva el código de salida. El job Windows exige el caso; queda
 pendiente validar ese workflow exact-main. La celda no demuestra paridad general.
+AntiDisassembly añade una celda preview para PE x86: una fixture compilada con
+MinGW verifica que el pase reemplaza padding NOP por un decoy de flujo
+equivalente, repara el checksum PE y conserva el código de salida bajo Wine. El
+workflow diferencial de Windows exige la prueba; su ejecución exact-main queda
+pendiente. No valida las demás técnicas anti-desensamblado en PE.
 
 Las pruebas nativas parametrizadas de DeadCodeInjection para PE x86 y x86-64
 pasaron en el job Windows del workflow exact-main
