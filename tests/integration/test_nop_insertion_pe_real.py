@@ -325,13 +325,17 @@ def test_stack_strings_pe_x86_preserves_native_result(tmp_path: Path) -> None:
     )
 
 
-def test_anti_disassembly_pe_x86_preserves_native_result(tmp_path: Path) -> None:
-    compiler, runtime = _pe_x86_toolchain()
+def _run_anti_disassembly_pe_native_result(
+    tmp_path: Path,
+    compiler: str,
+    runtime: str | None,
+    architecture: str,
+) -> None:
     functions = "\n".join(
         f"__attribute__((noinline)) int candidate_{index}(int value) {{ return value + {index + 1}; }}"
         for index in range(12)
     )
-    source = tmp_path / "anti_disassembly_x86.c"
+    source = tmp_path / f"anti_disassembly_{architecture}.c"
     source.write_text(
         f"{functions}\n"
         '__asm__(".text\\n"'
@@ -343,7 +347,7 @@ def test_anti_disassembly_pe_x86_preserves_native_result(tmp_path: Path) -> None
         + "\n  return total == 0;\n}\n",
         encoding="ascii",
     )
-    binary_path = tmp_path / "anti_disassembly_x86.exe"
+    binary_path = tmp_path / f"anti_disassembly_{architecture}.exe"
     run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
     original = _run_pe(binary_path, runtime)
     expect(original.returncode == 0)
@@ -358,8 +362,18 @@ def test_anti_disassembly_pe_x86_preserves_native_result(tmp_path: Path) -> None
     mutated = _run_pe(binary_path, runtime)
     expect(
         result["total_injections"] > 0 and mutated.returncode == original.returncode == 0,
-        f"PE x86 anti-disassembly rewrite failed: result={result}, original={original}, mutated={mutated}",
+        f"PE {architecture} anti-disassembly rewrite failed: result={result}, original={original}, mutated={mutated}",
     )
+
+
+def test_anti_disassembly_pe_x86_preserves_native_result(tmp_path: Path) -> None:
+    compiler, runtime = _pe_x86_toolchain()
+    _run_anti_disassembly_pe_native_result(tmp_path, compiler, runtime, "x86")
+
+
+def test_anti_disassembly_pe_x86_64_preserves_native_result(tmp_path: Path) -> None:
+    compiler, runtime = _pe_toolchain()
+    _run_anti_disassembly_pe_native_result(tmp_path, compiler, runtime, "x86_64")
 
 
 @pytest.mark.parametrize("architecture", ("x86-64", "x86"), ids=("x86-64", "x86"))

@@ -200,6 +200,7 @@ def test_platform_pass_evidence_maps_remaining_declared_cells() -> None:
         and _PASS_CASES["windows-pe"]["StackStrings"] == "test_stack_strings_pe_x86_64_preserves_native_result"
         and _PASS_CASES["windows-pe"]["StackStrings (x86)"] == "test_stack_strings_pe_x86_preserves_native_result"
         and _PASS_CASES["windows-pe"]["AntiDisassembly (x86)"] == "test_anti_disassembly_pe_x86_preserves_native_result"
+        and _PASS_CASES["windows-pe"]["AntiDisassembly"] == "test_anti_disassembly_pe_x86_64_preserves_native_result"
         and _PASS_CASES["windows-pe"]["DeadCodeInjection"]
         == "test_dead_code_injection_pe_preserves_native_execution[x86-64]"
         and _PASS_CASES["windows-pe"]["DeadCodeInjection (x86)"]

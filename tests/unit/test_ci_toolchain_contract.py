@@ -73,6 +73,31 @@ def test_windows_cross_platform_unit_tests_publish_junit_report() -> None:
     )
 
 
+def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["cross-platform-tests"]["steps"]
+    compiler_setup = next(
+        step for step in steps if step["name"] == "Install MinGW compilers for native PE mutation smoke"
+    )
+    smoke = next(step for step in steps if step["name"] == "Run native PE x86 StackStrings and AntiDisassembly smoke")
+    report = next(step for step in steps if step["name"] == "Upload native PE mutation smoke report")
+    cases = (
+        "test_stack_strings_pe_x86_preserves_native_result",
+        "test_anti_disassembly_pe_x86_preserves_native_result",
+        "test_anti_disassembly_pe_x86_64_preserves_native_result",
+    )
+
+    expect(
+        compiler_setup["if"] == "runner.os == 'Windows' && matrix.python-version == '3.12'"
+        and compiler_setup["with"]["msystem"] == "MINGW32"
+        and set(compiler_setup["with"]["install"].split()) == {"mingw-w64-i686-gcc", "mingw-w64-x86_64-gcc"}
+        and smoke["if"] == compiler_setup["if"]
+        and all(case in smoke["run"] for case in cases)
+        and report["if"] == "always() && runner.os == 'Windows' && matrix.python-version == '3.12'"
+        and report["with"]["retention-days"] == _WINDOWS_TEST_REPORT_RETENTION_DAYS
+    )
+
+
 def test_python_314_is_declared_and_runs_cross_platform_ci() -> None:
     project = tomllib.loads((_ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))

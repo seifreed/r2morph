@@ -336,6 +336,46 @@ jobs:
           if-no-files-found: ignore
           retention-days: 5
 
+      - name: Install MinGW compilers for native PE mutation smoke
+        if: runner.os == 'Windows' && matrix.python-version == '3.12'
+        uses: msys2/setup-msys2@v2
+        id: msys2-pe-smoke
+        with:
+          msystem: MINGW32
+          update: true
+          install: mingw-w64-i686-gcc mingw-w64-x86_64-gcc
+
+      - name: Expose MinGW compilers for native PE mutation smoke
+        if: runner.os == 'Windows' && matrix.python-version == '3.12'
+        shell: pwsh
+        run: |
+          $msys2 = '${{ steps.msys2-pe-smoke.outputs.msys2-location }}'
+          @((Join-Path $msys2 'mingw32\bin'), (Join-Path $msys2 'mingw64\bin')) | ForEach-Object {
+            $_ | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          }
+          i686-w64-mingw32-gcc --version
+          x86_64-w64-mingw32-gcc --version
+
+      - name: Run native PE x86 StackStrings and AntiDisassembly smoke
+        if: runner.os == 'Windows' && matrix.python-version == '3.12'
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="$RUNNER_TEMP/windows-pe-preview-smoke.xml" \
+            tests/integration/test_nop_insertion_pe_real.py::test_stack_strings_pe_x86_preserves_native_result \
+            tests/integration/test_nop_insertion_pe_real.py::test_anti_disassembly_pe_x86_preserves_native_result \
+            tests/integration/test_nop_insertion_pe_real.py::test_anti_disassembly_pe_x86_64_preserves_native_result
+
+      - name: Upload native PE mutation smoke report
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-pe-preview-smoke-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/windows-pe-preview-smoke.xml
+          if-no-files-found: ignore
+          retention-days: 5
+
       - name: Run native ARM64 Mach-O string smoke
         if: runner.os == 'macOS' && runner.arch == 'ARM64' && matrix.python-version == '3.12'
         timeout-minutes: 5
