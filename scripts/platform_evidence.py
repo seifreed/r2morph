@@ -32,6 +32,7 @@ _REQUIRED_CASES = {
     "macos-x86-64": (
         "test_macho_x86_64_instruction_substitution_preserves_native_observables",
         "test_macho_x86_64_register_substitution_preserves_native_observables",
+        "test_x86_block_reordering_preserves_native_exit_code",
     ),
     "windows-pe": (
         "test_pe_handler_checksum",
@@ -90,6 +91,7 @@ _PASS_CASES = {
     "macos-x86-64": {
         "InstructionSubstitution": "test_macho_x86_64_instruction_substitution_preserves_native_observables",
         "RegisterSubstitution": "test_macho_x86_64_register_substitution_preserves_native_observables",
+        "BlockReordering": "test_x86_block_reordering_preserves_native_exit_code",
     },
     "windows-pe": {
         "NopInsertion": "test_nop_insertion_pe_x86_64_preserves_repaired_integrity",

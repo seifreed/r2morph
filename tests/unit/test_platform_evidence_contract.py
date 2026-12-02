@@ -111,6 +111,11 @@ def test_macos_x86_64_evidence_requires_native_macho_register_substitution() -> 
     )
 
 
+def test_macos_x86_64_evidence_requires_native_block_reordering() -> None:
+    case_name = "test_x86_block_reordering_preserves_native_exit_code"
+    expect(case_name in _REQUIRED_CASES["macos-x86-64"] and _PASS_CASES["macos-x86-64"]["BlockReordering"] == case_name)
+
+
 def test_platform_evidence_rejects_report_missing_required_case(tmp_path: Path) -> None:
     for platform_name in _REQUIRED_CASES:
         (tmp_path / platform_name).mkdir()

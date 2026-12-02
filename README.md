@@ -221,6 +221,9 @@ The installed-wheel smoke executes x86-64 Mach-O natively on Intel
 `macos-15-intel` and checks instruction and register substitution against
 native output. The main-push CI smoke now also requires native block reordering
 to preserve exit code, stdout, and stderr across nine command-line inputs.
+The scheduled/manual platform differential artifact and pass-level evidence
+aggregator now require that same Mach-O x86-64 case before marking the
+experimental cell complete.
 Current-source CI also passed native constant-unfolding and dead-code-injection
 smokes in [run 45732733952](https://github.com/seifreed/r2morph/actions/runs/45732733952).
 The support matrix records those two pass/target cells as experimental. These

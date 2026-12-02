@@ -118,6 +118,12 @@ localmente (48 tests dirigidos en total); Ruff, Black y `git diff --check`
 también pasan. El workflow exact-main sigue en curso para este commit de origen,
 por lo que no se registra como CI completo hasta que termine.
 
+La evidencia diferencial publicada de Mach-O x86-64 ahora incluye también la
+prueba nativa de block reordering: el job la ejecuta junto con las otras pruebas,
+el validador XML la exige y el agregador asigna esa prueba a la celda del pase.
+Los contratos unitarios comprueban tanto la ejecución como la asociación de
+evidencia; esto fortalece una celda experimental y no cierra paridad global.
+
 # Veredicto
 
 **r2morph está en una *alpha avanzada* como framework general y en una *beta controlada/de laboratorio* para su ruta más madura: virtualización de código en ELF x86-64.**

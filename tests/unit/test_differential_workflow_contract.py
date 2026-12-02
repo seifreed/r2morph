@@ -55,6 +55,17 @@ def test_differential_linux_runner_installs_gdb_for_crash_diagnostics() -> None:
     expect("binutils gdb qemu-user" in system_dependencies)
 
 
+def test_macos_x86_64_differential_smoke_requires_block_reordering_evidence() -> None:
+    workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
+    smoke = _workflow_step(workflow, "Run native x86-64 Mach-O differential smoke")
+    validator = _workflow_step(workflow, "Validate native x86-64 Mach-O evidence")
+
+    expect(
+        "test_x86_block_reordering_preserves_native_exit_code" in smoke
+        and '"test_x86_block_reordering_preserves_native_exit_code"' in validator
+    )
+
+
 def test_full_differential_corpus_runs_on_schedule_or_manual_dispatch() -> None:
     workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
     triggers = workflow.split("jobs:", 1)[0]
