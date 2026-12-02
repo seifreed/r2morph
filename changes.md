@@ -1,3 +1,22 @@
+## Seguimiento de implementación — 2026-12-02
+
+La campaña diferencial `46784779797` completó 86/86 jobs: 10.860 ejecuciones
+clasificadas en la matriz core, 13.032 en la extendida, 370 muestras públicas,
+2.220 medidas de recuperación estática con radare2, 1.005 pares de VM/QEMU, 46
+casos de composición y 81 casos de preview multiplataforma. Las matrices core y
+extendida registraron evidencia completa, cero errores y cero divergencias
+semánticas en sus respectivos alcances Linux ELF x86-64. El CI de 19 jobs sobre
+el `main` actual también pasó. Los árboles de `r2morph/` y `scripts/` del
+diferencial coinciden con el `main` validado; el commit de campaña difiere en
+documentación, pruebas y evidencia.
+
+La campaña deja evidencia reproducible en `docs/differential-run-2026-12-02-46784779797.json`
+y en los reportes comprimidos que enlaza. Sus previews no prueban paridad
+completa: siguen abiertos los criterios de cobertura de todos los analizadores
+requeridos, paridad multiplataforma y resistencia publicable. La matriz
+adversarial de 32 shards para el `main` actual continúa en curso. Binary Ninja
+es opcional y no bloquea estos criterios.
+
 # Veredicto
 
 **r2morph está en una *alpha avanzada* como framework general y en una *beta controlada/de laboratorio* para su ruta más madura: virtualización de código en ELF x86-64.**

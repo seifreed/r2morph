@@ -546,6 +546,23 @@ the [shard summary](docs/protection-adversarial-local-current-main-repository-sh
 [compressed report](docs/protection-adversarial-local-current-main-repository-shard-09-2026-11-26-390787dc.json.gz),
 and [regression test](tests/unit/test_published_current_main_repository_shards_00_09_20261126.py).
 
+The completed [differential campaign 46784779797](https://github.com/seifreed/r2morph/actions/runs/46784779797)
+passed 86/86 jobs. It classified 10,860 core and 13,032 extended Linux ELF
+x86-64 pass-seed runs with complete evidence, zero transformation errors, and
+zero semantic mismatches; omitted transformations remain counted as omissions.
+The campaign also passed 370 public compatibility samples across six passes,
+2,220 radare2 static-recovery measurements, 1,005 VM/QEMU fixture-seed pairs,
+46 composition cases, and 81 bounded cases across six platform previews. The
+[hash-bound manifest](docs/differential-run-2026-12-02-46784779797.json) and
+[regression test](tests/unit/test_published_differential_run_46784779797.py)
+pin reports, archive digests, and limits. The campaign's `r2morph` and `scripts`
+trees match current main; the exact-current-main CI run
+[46788924548](https://github.com/seifreed/r2morph/actions/runs/46788924548)
+also passed 19/19 jobs. These results do not establish full pass-by-platform
+parity or generalized resistance; the maturity report retains 22 decompiler
+blockers. The required-analyzer, parity, and published-resistance gates remain
+open. Binary Ninja remains optional.
+
 ### Instruction Equivalence Rules
 
 - **x86/x86_64**: 100+ rules in `x86_rules.yaml` - bidirectional groups covering zero registers, self-moves, flag-preserving patterns, XOR/SUB equivalence

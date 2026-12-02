@@ -17,6 +17,29 @@ separate [`independent-review-current.json`](independent-review-current.json)
 snapshot generated from current source; it does not count that automated report
 as a human signoff.
 
+## Completed differential campaign on current product trees — 2026-12-02
+
+Differential workflow
+[`46784779797`](https://github.com/seifreed/r2morph/actions/runs/46784779797)
+passed all 86 jobs. It ran on commit `7096f07cbf32e7c491d36360fcfa13162e1ffd5c`;
+its `r2morph` and `scripts` tree hashes match current-main commit
+`f79ad63a03d32b915ee26ff30ec44b82cd7f689d`, whose exact-source CI workflow
+[`46788924548`](https://github.com/seifreed/r2morph/actions/runs/46788924548)
+passed 19/19 jobs. Core and extended Linux ELF x86-64 matrices classified
+10,860 and 13,032 pass-seed rows, respectively, with complete evidence and zero
+errors or semantic mismatches. The public corpus passed 370 samples across six
+passes and 2,220 radare2 static-recovery rows; three-seed VM/QEMU comparison
+passed 1,005/1,005 fixture pairs; 46 composition cases passed. Six bounded
+platform previews passed 81/81 cases across ELF ARM32/ARM64/x86-32, macOS
+ARM64/x86-64, and Windows PE. The maturity report still has 22 decompiler
+blockers. Public compatibility analyzer slots for angr, Ghidra, IDA Pro, and
+Triton were omitted; Binary Ninja is optional. These bounded correctness and
+preview results do not close full cross-platform parity, all-required-analyzer
+coverage, or generalized resistance. The [manifest](differential-run-2026-12-02-46784779797.json),
+[reports](differential-corpus-merged-46784779797.json.gz), and
+[integrity test](../tests/unit/test_published_differential_run_46784779797.py)
+pin scope, hashes, and archive digests.
+
 ## Current-main updated-script repository shard 1 — 2026-12-02
 
 On source `7096f07cbf32e7c491d36360fcfa13162e1ffd5c`, one deterministic
