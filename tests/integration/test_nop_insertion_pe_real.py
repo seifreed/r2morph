@@ -14,6 +14,7 @@ from r2morph.mutations.dead_code_injection import DeadCodeInjectionPass
 from r2morph.mutations.instruction_expansion import InstructionExpansionPass
 from r2morph.mutations.instruction_substitution import InstructionSubstitutionPass
 from r2morph.mutations.nop_insertion import NopInsertionPass
+from r2morph.mutations.pattern_substitution import PatternSubstitutionPass
 from r2morph.mutations.register_substitution import RegisterSubstitutionPass
 from r2morph.mutations.string_obfuscation import StringObfuscationPass
 from r2morph.platform.pe_handler import PEHandler
@@ -177,6 +178,41 @@ def test_dead_code_injection_pe_preserves_native_execution(tmp_path: Path, archi
     expect(
         (mutated.returncode, mutated.stdout) == (original.returncode, original.stdout),
         f"PE {architecture} dead-code injection changed execution observables",
+    )
+
+
+def test_pattern_substitution_pe_x86_64_preserves_native_observables(tmp_path: Path) -> None:
+    compiler, runtime = _pe_toolchain()
+    source = tmp_path / "pattern_substitution.c"
+    source.write_text(
+        "#include <stdio.h>\n"
+        "__attribute__((noinline)) int transform(int value) {\n"
+        "  volatile int result = value + 1;\n"
+        '  __asm__ volatile("mov %%r8, %%r9\\n" ::: "r9");\n'
+        "  return result;\n"
+        "}\n"
+        'int main(void) { printf("%d\\n", transform(41)); return 0; }\n',
+        encoding="ascii",
+    )
+    binary_path = tmp_path / "pattern_substitution.exe"
+    run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
+    original = _run_pe(binary_path, runtime)
+    expect(original.returncode == 0 and original.stdout.rstrip(b"\r\n") == b"42")
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = PatternSubstitutionPass(
+            {"probability": 1.0, "max_substitutions_per_function": 20, "seed": 1337}
+        ).apply(binary)
+        binary.save()
+
+    handler = PEHandler(binary_path)
+    expect(result["mutations_applied"] > 0, f"PE pattern substitution did not apply: {result}")
+    expect(handler.fix_checksum() and handler.validate_integrity()[0])
+    mutated = _run_pe(binary_path, runtime)
+    expect(
+        (mutated.returncode, mutated.stdout) == (original.returncode, original.stdout),
+        "PE pattern substitution changed native execution observables",
     )
 
 

@@ -225,6 +225,8 @@ PE x86 and x86-64 dead-code injection fixtures passed the Windows evidence job
 in exact-main run [`46878837425`](https://github.com/seifreed/r2morph/actions/runs/46878837425).
 The cells remain preview evidence for bounded NOP-padding replacement and do
 not establish general PE parity.
+The Windows PE evidence job now also runs a native x86-64 PatternSubstitution
+fixture; the matrix lists it as preview without evidence until that job passes.
 The platform-evidence aggregator maps every currently declared non-official
 support cell to a required pass-specific JUnit case; a unit contract compares
 those mappings with this matrix so new claims cannot silently lack evidence.

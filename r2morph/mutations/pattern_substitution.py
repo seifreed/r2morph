@@ -51,7 +51,7 @@ class PatternSubstitutionPass(MutationPass):
         self.max_substitutions = self.config.get("max_substitutions_per_function", 10)
         self._integration = PatternMatchIntegration()
         self.set_support(
-            formats=("ELF",),
+            formats=("ELF", "PE"),
             architectures=("x86_64",),
             validators=("structural", "runtime"),
             stability="experimental",

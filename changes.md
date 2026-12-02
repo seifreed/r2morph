@@ -14,6 +14,9 @@ pasaron en el job Windows del workflow exact-main
 La matriz registra ambas celdas como evidencia preview, limitada al reemplazo
 de padding NOP y a preservar el resultado observable; la paridad general sigue
 abierta.
+El job de evidencia Windows ahora exige además una prueba nativa de
+PatternSubstitution PE x86-64; su celda no se contará como evidencia hasta que
+el job de CI la valide.
 
 El CI exact-main [`46860955280`](https://github.com/seifreed/r2morph/actions/runs/46860955280)
 pasó sus 19 jobs en `fe8d93f4`. Su job de integración ejecutó el test diferencial

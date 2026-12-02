@@ -13,9 +13,9 @@ _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _EXPECTED_EVIDENCED_CELLS = 74
 _EXPECTED_NOT_SUPPORTED_CELLS = 190
-_EXPECTED_DECLARED_SUPPORT_CELLS = 74
-_EXPECTED_UNCLAIMED_CELLS = 190
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 54, "preview": 15, "supported": 5}
+_EXPECTED_DECLARED_SUPPORT_CELLS = 75
+_EXPECTED_UNCLAIMED_CELLS = 189
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 54, "preview": 16, "supported": 5}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 52
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 190
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 190
@@ -145,6 +145,18 @@ def test_support_matrix_records_pe_dead_code_injection_evidence() -> None:
             "test_dead_code_injection_pe_preserves_native_execution[x86-64]"
         ]
     )
+
+
+def test_support_matrix_declares_pe_pattern_substitution_pending_ci_evidence() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("pattern-substitution", "PE", "x86-64")
+    )
+
+    expect(cell["declared_support"] and cell["support_status"] == "preview")
+    expect(cell["status"] == "not-supported" and cell["evidence"] == [])
 
 
 def test_support_matrix_summarizes_parity_gaps() -> None:

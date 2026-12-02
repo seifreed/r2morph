@@ -1260,7 +1260,8 @@
       "name": "pattern-substitution",
       "stability": "experimental",
       "formats": [
-        "ELF"
+        "ELF",
+        "PE"
       ],
       "architectures": [
         "x86-64"
@@ -1280,6 +1281,11 @@
           "format": "ELF",
           "architecture": "x86-64",
           "support_status": "experimental"
+        },
+        {
+          "format": "PE",
+          "architecture": "x86-64",
+          "support_status": "preview"
         }
       ]
     },
@@ -1768,11 +1774,11 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 74,
-      "unclaimed_cells": 190,
+      "declared_support_cells": 75,
+      "unclaimed_cells": 189,
       "target_support_status_counts": {
         "experimental": 54,
-        "preview": 15,
+        "preview": 16,
         "supported": 5
       },
       "evidenced_cells": 74,
@@ -4913,8 +4919,8 @@
         "pass": "pattern-substitution",
         "format": "PE",
         "architecture": "x86-64",
-        "declared_support": false,
-        "support_status": null,
+        "declared_support": true,
+        "support_status": "preview",
         "status": "not-supported",
         "evidence": []
       },
