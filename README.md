@@ -1197,6 +1197,12 @@ The test emulator now handles the aligned RIP-relative 256-bit `VMOVDQA` loads,
 unpack fixture. Its local emulation returns the fixture's expected exit code
 42 and clears the upper YMM half for VEX extract operations; a new analyzer
 campaign is still needed before revising the historical unavailable-row count.
+The [local replay report](docs/protection-adversarial-local-vex256-2026-12-02.json)
+on source `3750a8dd` measured one ELF x86-64 VEX.256 fixture through all 22
+passes: IDA Pro and Unicorn each completed all 22 pair rows with zero errors or
+unavailable results, and Unicorn returned exit code 42 for every original and
+protected binary. Twenty passes were no-ops, one was omitted, and one applied;
+this single-fixture result does not close the corpus-wide analyzer gate.
 The current automated report records `human_signoff: not-attested` and
 `release_decision: block-vm-milestone`, because the production tree changed
 after the reviewed commit `a111f923df43a66826b71ab70db8a484532fbf3b`. Human

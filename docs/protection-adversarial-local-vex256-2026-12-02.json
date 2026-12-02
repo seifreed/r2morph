@@ -1,0 +1,1193 @@
+{
+  "evidence_scope": "one ELF x86-64 VEX.256 fixture across all 22 named passes; not a full analyzer-corpus result",
+  "measurement": "protection-adversarial-pair",
+  "measurement_environment": {
+    "machine": "arm64",
+    "python_hash_seed": null,
+    "python_implementation": "CPython",
+    "python_version": "3.14.10",
+    "radare2_version": "radare2 6.2.6 +0 abi:174 @ darwin-arm_64",
+    "system": "Darwin"
+  },
+  "original": "elf_vm_vex256_unpack_x86_64",
+  "original_sha256": "6f57550090c95edc0a5a12109fe21ef045f981dc047d7359fcd0237a6c988e53",
+  "pass_names": [
+    "BlockReordering",
+    "CodeVirtualization",
+    "ConstantUnfolding",
+    "ControlFlowFlattening",
+    "DeadCodeInjection",
+    "InstructionExpansion",
+    "InstructionSubstitution",
+    "NopInsertion",
+    "PatternSubstitution",
+    "RegisterSubstitution",
+    "AntiDisassembly",
+    "APIHashing",
+    "CodeMobility",
+    "DataFlowMutation",
+    "FunctionOutlining",
+    "ImportObfuscation",
+    "OpaquePredicates",
+    "PolymorphicEngine",
+    "SelfModifyingCode",
+    "ShortJumpPatching",
+    "StackStrings",
+    "StringObfuscation"
+  ],
+  "passes": [
+    {
+      "mutations_applied": 0,
+      "pass_name": "BlockReordering",
+      "protected_sha256": "6f57550090c95edc0a5a12109fe21ef045f981dc047d7359fcd0237a6c988e53",
+      "status": "no-op"
+    },
+    {
+      "functions_virtualized": 0,
+      "partial_virtualization": 0,
+      "pass_name": "CodeVirtualization",
+      "protected_sha256": "6f57550090c95edc0a5a12109fe21ef045f981dc047d7359fcd0237a6c988e53",
+      "reason": "ssa_liveness: whole-function virtualization was not proven; partial virtualization is disabled: CFG, SSA, and liveness coverage were not proven",
+      "status": "omitted",
+      "unsupported_capabilities": {
+        "ssa_liveness": 1
+      },
+      "unsupported_functions": 1,
+      "unsupported_severities": {
+        "error": 1
+      }
+    },
+    {
+      "mutations_applied": 1,
+      "pass_name": "ConstantUnfolding",
+      "protected_sha256": "b4f6204899322dcbf6bda4abd6de2fbfcce176846f9caa03157550e7a4f7b90e",
+      "status": "applied"
+    },
+    {
+      "mutations_applied": 0,
+      "pass_name": "ControlFlowFlattening",
+      "protected_sha256": "6f57550090c95edc0a5a12109fe21ef045f981dc047d7359fcd0237a6c988e53",
+      "status": "no-op"
+    },
+    {
+      "mutations_applied": 0,
+      "pass_name": "DeadCodeInjection",
+      "protected_sha256": "6f57550090c95edc0a5a12109fe21ef045f981dc047d7359fcd0237a6c988e53",
+      "status": "no-op"
+    },
+    {
+      "mutations_applied": 0,
+      "pass_name": "InstructionExpansion",
+      "protected_sha256": "6f57550090c95edc0a5a12109fe21ef045f981dc047d7359fcd0237a6c988e53",
+      "status": "no-op"
+    },
+    {
+      "mutations_applied": 0,
+      "pass_name": "InstructionSubstitution",
+      "protected_sha256": "6f57550090c95edc0a5a12109fe21ef045f981dc047d7359fcd0237a6c988e53",
+      "status": "no-op"
+    },
+    {
+      "mutations_applied": 0,
+      "pass_name": "NopInsertion",
+      "protected_sha256": "6f57550090c95edc0a5a12109fe21ef045f981dc047d7359fcd0237a6c988e53",
+      "status": "no-op"
+    },
+    {
+      "mutations_applied": 0,
+      "pass_name": "PatternSubstitution",
+      "protected_sha256": "6f57550090c95edc0a5a12109fe21ef045f981dc047d7359fcd0237a6c988e53",
+      "status": "no-op"
+    },
+    {
+      "mutations_applied": 0,
+      "pass_name": "RegisterSubstitution",
+      "protected_sha256": "6f57550090c95edc0a5a12109fe21ef045f981dc047d7359fcd0237a6c988e53",
+      "status": "no-op"
+    },
+    {
+      "mutations_applied": 0,
+      "pass_name": "AntiDisassembly",
+      "protected_sha256": "6f57550090c95edc0a5a12109fe21ef045f981dc047d7359fcd0237a6c988e53",
+      "status": "no-op"
+    },
+    {
+      "mutations_applied": 0,
+      "pass_name": "APIHashing",
+      "protected_sha256": "6f57550090c95edc0a5a12109fe21ef045f981dc047d7359fcd0237a6c988e53",
+      "status": "no-op"
+    },
+    {
+      "mutations_applied": 0,
+      "pass_name": "CodeMobility",
+      "protected_sha256": "6f57550090c95edc0a5a12109fe21ef045f981dc047d7359fcd0237a6c988e53",
+      "status": "no-op"
+    },
+    {
+      "mutations_applied": 0,
+      "pass_name": "DataFlowMutation",
+      "protected_sha256": "6f57550090c95edc0a5a12109fe21ef045f981dc047d7359fcd0237a6c988e53",
+      "status": "no-op"
+    },
+    {
+      "mutations_applied": 0,
+      "pass_name": "FunctionOutlining",
+      "protected_sha256": "6f57550090c95edc0a5a12109fe21ef045f981dc047d7359fcd0237a6c988e53",
+      "status": "no-op"
+    },
+    {
+      "mutations_applied": 0,
+      "pass_name": "ImportObfuscation",
+      "protected_sha256": "6f57550090c95edc0a5a12109fe21ef045f981dc047d7359fcd0237a6c988e53",
+      "status": "no-op"
+    },
+    {
+      "mutations_applied": 0,
+      "pass_name": "OpaquePredicates",
+      "protected_sha256": "6f57550090c95edc0a5a12109fe21ef045f981dc047d7359fcd0237a6c988e53",
+      "status": "no-op"
+    },
+    {
+      "mutations_applied": 0,
+      "pass_name": "PolymorphicEngine",
+      "protected_sha256": "6f57550090c95edc0a5a12109fe21ef045f981dc047d7359fcd0237a6c988e53",
+      "status": "no-op"
+    },
+    {
+      "mutations_applied": 0,
+      "pass_name": "SelfModifyingCode",
+      "protected_sha256": "6f57550090c95edc0a5a12109fe21ef045f981dc047d7359fcd0237a6c988e53",
+      "status": "no-op"
+    },
+    {
+      "mutations_applied": 0,
+      "pass_name": "ShortJumpPatching",
+      "protected_sha256": "6f57550090c95edc0a5a12109fe21ef045f981dc047d7359fcd0237a6c988e53",
+      "status": "no-op"
+    },
+    {
+      "mutations_applied": 0,
+      "pass_name": "StackStrings",
+      "protected_sha256": "6f57550090c95edc0a5a12109fe21ef045f981dc047d7359fcd0237a6c988e53",
+      "status": "no-op"
+    },
+    {
+      "mutations_applied": 0,
+      "pass_name": "StringObfuscation",
+      "protected_sha256": "6f57550090c95edc0a5a12109fe21ef045f981dc047d7359fcd0237a6c988e53",
+      "status": "no-op"
+    }
+  ],
+  "protected": "protected",
+  "release_signoff_blocker_totals": {
+    "blocker_categories": 0,
+    "total_release_signoff_blockers": 0
+  },
+  "release_signoff_blockers": {},
+  "schema_version": 3,
+  "source_commit": "3750a8dd486743a8a92ca233612c9b777d703642",
+  "tool_selection": [
+    "ida-pro",
+    "unicorn"
+  ],
+  "tool_summary": {
+    "ida-pro": {
+      "changed": 22,
+      "completed": 22,
+      "duration_pairs": 22,
+      "errors": 0,
+      "metric_decompiler_bytes_pairs": 22,
+      "metric_decompiler_entrypoints_pairs": 22,
+      "metric_decompiler_error_count_pairs": 22,
+      "metric_decompiler_lines_pairs": 22,
+      "metric_functions_pairs": 22,
+      "runs": 22,
+      "total_decompiler_bytes_delta": 0,
+      "total_decompiler_entrypoints_delta": 0,
+      "total_decompiler_error_count_delta": 0,
+      "total_decompiler_lines_delta": 0,
+      "total_duration_seconds": 193.68490695080254,
+      "total_functions_delta": 0,
+      "unavailable": 0
+    },
+    "unicorn": {
+      "changed": 22,
+      "completed": 22,
+      "duration_pairs": 22,
+      "errors": 0,
+      "runs": 22,
+      "total_duration_seconds": 0.09530234121484682,
+      "unavailable": 0
+    }
+  },
+  "tools": [
+    {
+      "changed": true,
+      "original": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 5.514886999997543,
+        "functions": 1,
+        "status": "completed"
+      },
+      "pass_name": "BlockReordering",
+      "pass_status": "no-op",
+      "protected": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 3.2831252079922706,
+        "functions": 1,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "ida-pro"
+    },
+    {
+      "changed": true,
+      "original": {
+        "duration_seconds": 0.0034365419996902347,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "pass_name": "BlockReordering",
+      "pass_status": "no-op",
+      "protected": {
+        "duration_seconds": 0.0008805000106804073,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "unicorn"
+    },
+    {
+      "changed": true,
+      "original": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 5.514886999997543,
+        "functions": 1,
+        "status": "completed"
+      },
+      "pass_name": "CodeVirtualization",
+      "pass_status": "omitted",
+      "protected": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 3.2831252079922706,
+        "functions": 1,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "ida-pro"
+    },
+    {
+      "changed": true,
+      "original": {
+        "duration_seconds": 0.0034365419996902347,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "pass_name": "CodeVirtualization",
+      "pass_status": "omitted",
+      "protected": {
+        "duration_seconds": 0.0008805000106804073,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "unicorn"
+    },
+    {
+      "changed": true,
+      "original": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 5.514886999997543,
+        "functions": 1,
+        "status": "completed"
+      },
+      "pass_name": "ConstantUnfolding",
+      "pass_status": "applied",
+      "protected": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 3.41176358301891,
+        "functions": 1,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "ida-pro"
+    },
+    {
+      "changed": true,
+      "original": {
+        "duration_seconds": 0.0034365419996902347,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "pass_name": "ConstantUnfolding",
+      "pass_status": "applied",
+      "protected": {
+        "duration_seconds": 0.001207916997373104,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "unicorn"
+    },
+    {
+      "changed": true,
+      "original": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 5.514886999997543,
+        "functions": 1,
+        "status": "completed"
+      },
+      "pass_name": "ControlFlowFlattening",
+      "pass_status": "no-op",
+      "protected": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 3.2831252079922706,
+        "functions": 1,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "ida-pro"
+    },
+    {
+      "changed": true,
+      "original": {
+        "duration_seconds": 0.0034365419996902347,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "pass_name": "ControlFlowFlattening",
+      "pass_status": "no-op",
+      "protected": {
+        "duration_seconds": 0.0008805000106804073,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "unicorn"
+    },
+    {
+      "changed": true,
+      "original": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 5.514886999997543,
+        "functions": 1,
+        "status": "completed"
+      },
+      "pass_name": "DeadCodeInjection",
+      "pass_status": "no-op",
+      "protected": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 3.2831252079922706,
+        "functions": 1,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "ida-pro"
+    },
+    {
+      "changed": true,
+      "original": {
+        "duration_seconds": 0.0034365419996902347,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "pass_name": "DeadCodeInjection",
+      "pass_status": "no-op",
+      "protected": {
+        "duration_seconds": 0.0008805000106804073,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "unicorn"
+    },
+    {
+      "changed": true,
+      "original": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 5.514886999997543,
+        "functions": 1,
+        "status": "completed"
+      },
+      "pass_name": "InstructionExpansion",
+      "pass_status": "no-op",
+      "protected": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 3.2831252079922706,
+        "functions": 1,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "ida-pro"
+    },
+    {
+      "changed": true,
+      "original": {
+        "duration_seconds": 0.0034365419996902347,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "pass_name": "InstructionExpansion",
+      "pass_status": "no-op",
+      "protected": {
+        "duration_seconds": 0.0008805000106804073,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "unicorn"
+    },
+    {
+      "changed": true,
+      "original": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 5.514886999997543,
+        "functions": 1,
+        "status": "completed"
+      },
+      "pass_name": "InstructionSubstitution",
+      "pass_status": "no-op",
+      "protected": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 3.2831252079922706,
+        "functions": 1,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "ida-pro"
+    },
+    {
+      "changed": true,
+      "original": {
+        "duration_seconds": 0.0034365419996902347,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "pass_name": "InstructionSubstitution",
+      "pass_status": "no-op",
+      "protected": {
+        "duration_seconds": 0.0008805000106804073,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "unicorn"
+    },
+    {
+      "changed": true,
+      "original": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 5.514886999997543,
+        "functions": 1,
+        "status": "completed"
+      },
+      "pass_name": "NopInsertion",
+      "pass_status": "no-op",
+      "protected": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 3.2831252079922706,
+        "functions": 1,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "ida-pro"
+    },
+    {
+      "changed": true,
+      "original": {
+        "duration_seconds": 0.0034365419996902347,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "pass_name": "NopInsertion",
+      "pass_status": "no-op",
+      "protected": {
+        "duration_seconds": 0.0008805000106804073,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "unicorn"
+    },
+    {
+      "changed": true,
+      "original": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 5.514886999997543,
+        "functions": 1,
+        "status": "completed"
+      },
+      "pass_name": "PatternSubstitution",
+      "pass_status": "no-op",
+      "protected": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 3.2831252079922706,
+        "functions": 1,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "ida-pro"
+    },
+    {
+      "changed": true,
+      "original": {
+        "duration_seconds": 0.0034365419996902347,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "pass_name": "PatternSubstitution",
+      "pass_status": "no-op",
+      "protected": {
+        "duration_seconds": 0.0008805000106804073,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "unicorn"
+    },
+    {
+      "changed": true,
+      "original": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 5.514886999997543,
+        "functions": 1,
+        "status": "completed"
+      },
+      "pass_name": "RegisterSubstitution",
+      "pass_status": "no-op",
+      "protected": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 3.2831252079922706,
+        "functions": 1,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "ida-pro"
+    },
+    {
+      "changed": true,
+      "original": {
+        "duration_seconds": 0.0034365419996902347,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "pass_name": "RegisterSubstitution",
+      "pass_status": "no-op",
+      "protected": {
+        "duration_seconds": 0.0008805000106804073,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "unicorn"
+    },
+    {
+      "changed": true,
+      "original": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 5.514886999997543,
+        "functions": 1,
+        "status": "completed"
+      },
+      "pass_name": "AntiDisassembly",
+      "pass_status": "no-op",
+      "protected": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 3.2831252079922706,
+        "functions": 1,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "ida-pro"
+    },
+    {
+      "changed": true,
+      "original": {
+        "duration_seconds": 0.0034365419996902347,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "pass_name": "AntiDisassembly",
+      "pass_status": "no-op",
+      "protected": {
+        "duration_seconds": 0.0008805000106804073,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "unicorn"
+    },
+    {
+      "changed": true,
+      "original": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 5.514886999997543,
+        "functions": 1,
+        "status": "completed"
+      },
+      "pass_name": "APIHashing",
+      "pass_status": "no-op",
+      "protected": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 3.2831252079922706,
+        "functions": 1,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "ida-pro"
+    },
+    {
+      "changed": true,
+      "original": {
+        "duration_seconds": 0.0034365419996902347,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "pass_name": "APIHashing",
+      "pass_status": "no-op",
+      "protected": {
+        "duration_seconds": 0.0008805000106804073,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "unicorn"
+    },
+    {
+      "changed": true,
+      "original": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 5.514886999997543,
+        "functions": 1,
+        "status": "completed"
+      },
+      "pass_name": "CodeMobility",
+      "pass_status": "no-op",
+      "protected": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 3.2831252079922706,
+        "functions": 1,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "ida-pro"
+    },
+    {
+      "changed": true,
+      "original": {
+        "duration_seconds": 0.0034365419996902347,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "pass_name": "CodeMobility",
+      "pass_status": "no-op",
+      "protected": {
+        "duration_seconds": 0.0008805000106804073,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "unicorn"
+    },
+    {
+      "changed": true,
+      "original": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 5.514886999997543,
+        "functions": 1,
+        "status": "completed"
+      },
+      "pass_name": "DataFlowMutation",
+      "pass_status": "no-op",
+      "protected": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 3.2831252079922706,
+        "functions": 1,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "ida-pro"
+    },
+    {
+      "changed": true,
+      "original": {
+        "duration_seconds": 0.0034365419996902347,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "pass_name": "DataFlowMutation",
+      "pass_status": "no-op",
+      "protected": {
+        "duration_seconds": 0.0008805000106804073,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "unicorn"
+    },
+    {
+      "changed": true,
+      "original": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 5.514886999997543,
+        "functions": 1,
+        "status": "completed"
+      },
+      "pass_name": "FunctionOutlining",
+      "pass_status": "no-op",
+      "protected": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 3.2831252079922706,
+        "functions": 1,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "ida-pro"
+    },
+    {
+      "changed": true,
+      "original": {
+        "duration_seconds": 0.0034365419996902347,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "pass_name": "FunctionOutlining",
+      "pass_status": "no-op",
+      "protected": {
+        "duration_seconds": 0.0008805000106804073,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "unicorn"
+    },
+    {
+      "changed": true,
+      "original": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 5.514886999997543,
+        "functions": 1,
+        "status": "completed"
+      },
+      "pass_name": "ImportObfuscation",
+      "pass_status": "no-op",
+      "protected": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 3.2831252079922706,
+        "functions": 1,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "ida-pro"
+    },
+    {
+      "changed": true,
+      "original": {
+        "duration_seconds": 0.0034365419996902347,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "pass_name": "ImportObfuscation",
+      "pass_status": "no-op",
+      "protected": {
+        "duration_seconds": 0.0008805000106804073,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "unicorn"
+    },
+    {
+      "changed": true,
+      "original": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 5.514886999997543,
+        "functions": 1,
+        "status": "completed"
+      },
+      "pass_name": "OpaquePredicates",
+      "pass_status": "no-op",
+      "protected": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 3.2831252079922706,
+        "functions": 1,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "ida-pro"
+    },
+    {
+      "changed": true,
+      "original": {
+        "duration_seconds": 0.0034365419996902347,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "pass_name": "OpaquePredicates",
+      "pass_status": "no-op",
+      "protected": {
+        "duration_seconds": 0.0008805000106804073,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "unicorn"
+    },
+    {
+      "changed": true,
+      "original": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 5.514886999997543,
+        "functions": 1,
+        "status": "completed"
+      },
+      "pass_name": "PolymorphicEngine",
+      "pass_status": "no-op",
+      "protected": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 3.2831252079922706,
+        "functions": 1,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "ida-pro"
+    },
+    {
+      "changed": true,
+      "original": {
+        "duration_seconds": 0.0034365419996902347,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "pass_name": "PolymorphicEngine",
+      "pass_status": "no-op",
+      "protected": {
+        "duration_seconds": 0.0008805000106804073,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "unicorn"
+    },
+    {
+      "changed": true,
+      "original": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 5.514886999997543,
+        "functions": 1,
+        "status": "completed"
+      },
+      "pass_name": "SelfModifyingCode",
+      "pass_status": "no-op",
+      "protected": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 3.2831252079922706,
+        "functions": 1,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "ida-pro"
+    },
+    {
+      "changed": true,
+      "original": {
+        "duration_seconds": 0.0034365419996902347,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "pass_name": "SelfModifyingCode",
+      "pass_status": "no-op",
+      "protected": {
+        "duration_seconds": 0.0008805000106804073,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "unicorn"
+    },
+    {
+      "changed": true,
+      "original": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 5.514886999997543,
+        "functions": 1,
+        "status": "completed"
+      },
+      "pass_name": "ShortJumpPatching",
+      "pass_status": "no-op",
+      "protected": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 3.2831252079922706,
+        "functions": 1,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "ida-pro"
+    },
+    {
+      "changed": true,
+      "original": {
+        "duration_seconds": 0.0034365419996902347,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "pass_name": "ShortJumpPatching",
+      "pass_status": "no-op",
+      "protected": {
+        "duration_seconds": 0.0008805000106804073,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "unicorn"
+    },
+    {
+      "changed": true,
+      "original": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 5.514886999997543,
+        "functions": 1,
+        "status": "completed"
+      },
+      "pass_name": "StackStrings",
+      "pass_status": "no-op",
+      "protected": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 3.2831252079922706,
+        "functions": 1,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "ida-pro"
+    },
+    {
+      "changed": true,
+      "original": {
+        "duration_seconds": 0.0034365419996902347,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "pass_name": "StackStrings",
+      "pass_status": "no-op",
+      "protected": {
+        "duration_seconds": 0.0008805000106804073,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "unicorn"
+    },
+    {
+      "changed": true,
+      "original": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 5.514886999997543,
+        "functions": 1,
+        "status": "completed"
+      },
+      "pass_name": "StringObfuscation",
+      "pass_status": "no-op",
+      "protected": {
+        "decompiler_bytes": 1586,
+        "decompiler_entrypoints": 1,
+        "decompiler_error_count": 0,
+        "decompiler_lines": 40,
+        "decompiler_status": "completed",
+        "duration_seconds": 3.2831252079922706,
+        "functions": 1,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "ida-pro"
+    },
+    {
+      "changed": true,
+      "original": {
+        "duration_seconds": 0.0034365419996902347,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "pass_name": "StringObfuscation",
+      "pass_status": "no-op",
+      "protected": {
+        "duration_seconds": 0.0008805000106804073,
+        "exit_code": 42,
+        "status": "completed"
+      },
+      "status": "completed",
+      "tool": "unicorn"
+    }
+  ]
+}
