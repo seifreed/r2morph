@@ -97,6 +97,13 @@ def test_elf_arm_evidence_validators_require_declared_string_obfuscation() -> No
     )
 
 
+def test_elf_x86_32_validator_requires_dead_code_injection_evidence() -> None:
+    workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
+    validator = _workflow_step(workflow, "Validate native ELF x86 32-bit evidence")
+
+    expect('"test_elf_x86_32_dead_code_injection_preserves_native_exit_code"' in validator)
+
+
 def test_macos_arm64_differential_requires_dead_code_injection_evidence() -> None:
     workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
     smoke = _workflow_step(workflow, "Run native cross-platform differential smoke")

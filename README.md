@@ -221,6 +221,8 @@ Dead-code injection also has bounded native cells for Mach-O ARM64 and ELF
 AArch64, plus an ELF ARM32/QEMU cell: it replaces executable NOP padding with
 same-register moves, preserving exit behavior and, for Mach-O, ad-hoc code
 signing. These do not claim general cross-platform parity.
+An ELF x86-32 native fixture is being added for the same bounded transformation;
+it is not counted in the matrix until its CI evidence passes.
 The platform-evidence aggregator maps every currently declared non-official
 support cell to a required pass-specific JUnit case; a unit contract compares
 those mappings with this matrix so new claims cannot silently lack evidence.
