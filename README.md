@@ -765,11 +765,12 @@ Standalone radare2 returned the expected PE JSON, while stack dumps placed the
 hang in `r2pipe.cmdj("ij")` during `Binary.open()`. Windows r2pipe output is read
 only when bytes are available, using `PeekNamedPipe`; neither that change nor
 the earlier `BufferedReader.read1()` change resolved the native PE timeout. Run
-`46989421689` confirmed that both read-only and writable PE open probes time
-out, so its native smoke is rejected and later cases are skipped. The next
-probe saves a bounded Python stack dump to the JUnit failure report to identify
-whether the hang is in r2pipe startup or the first command. These smokes do not
-count as native evidence until they pass.
+`46992040343` passed Windows unit tests and its bounded stack dump confirmed
+that `r2pipe.open()` completes, then `_cmd_process` waits for bytes after `ij`
+in both read-only and writable modes. Its native smoke was rejected and later
+cases skipped. The next probe compares a version query with `ij` to isolate
+whether the no-response behavior affects every command or PE metadata queries.
+These smokes do not count as native evidence until they pass.
 Adversarial benchmark report files are written as the exact UTF-8 bytes used by
 their manifest hash, so newline conversion on Windows cannot invalidate the
 artifact binding.

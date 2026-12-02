@@ -75,7 +75,8 @@ def _assert_r2pipe_pe_open_modes_complete(binary_path: Path) -> None:
         "faulthandler.dump_traceback_later(5, file=trace); "
         "from r2morph.adapters.r2pipe_adapter import open_r2pipe; "
         "r2 = open_r2pipe(sys.argv[1], flags=sys.argv[3:]); "
-        "trace.write('stage=cmdj\\n'); trace.flush(); "
+        "trace.write('stage=version-command\\n'); trace.flush(); r2.cmd('?V'); "
+        "trace.write('stage=ij-command\\n'); trace.flush(); "
         "print(json.dumps(r2.cmdj('ij')), flush=True); "
         "faulthandler.cancel_dump_traceback_later(); r2.quit(); trace.close()"
     )
