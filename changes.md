@@ -23,19 +23,21 @@ con una prueba dirigida sobre una tubería real. La suite unitaria de Windows
 pasó, pero los smokes nativos aún no: falta otro CI exact-main para validar el
 uso de la API de Windows.
 El stack de `46984229955` mostró que la espera consulta disponibilidad sin
-recibir bytes; los dos métodos de lectura no son la causa. El smoke Windows
-ahora contrasta aperturas PE con y sin `-w`, cada una en un subproceso con
-límite de 15 segundos para aislar el modo que impide obtener la respuesta. Si
-falla la prueba base, los otros smokes se omiten, pero el agregador mantiene el
-job fallido; así se evita repetir 10 minutos de timeouts para la misma causa.
+recibir bytes; los dos métodos de lectura no son la causa. El smoke de ese
+commit contrastaba aperturas PE con y sin `-w`, cada una en un subproceso con
+límite de 15 segundos. Si fallaba la prueba base, los otros smokes se omitían,
+pero el agregador mantenía el job fallido para evitar repetir 10 minutos de
+timeouts por la misma causa.
 El run exact-main `46989421689` pasó la suite de unidades Windows, pero ambas
 aperturas PE acotadas (solo lectura y escritura) agotaron 15 segundos; el
 agregador rechazó el job y omitió los smokes siguientes. En `46992040343`, el
 stack persistido confirmó que el handshake de `r2pipe.open()` sí completa y
 `_cmd_process` se bloquea después de enviar `ij`, esperando bytes que no llegan.
-El siguiente probe compara `?V` con `ij` para separar un fallo de cualquier
-comando posterior al handshake de un problema específico de metadatos PE. Sin
-resultados nativos exitosos, el agregador mantiene el gate abierto.
+En `46993726372`, el stack se detuvo al enviar `?V`, el primer comando posterior
+al arranque en Windows; no es un fallo exclusivo de `ij`. El nuevo probe compara
+la secuencia `?V`, `ij`, `q` por una tubería directa de radare2 con el adaptador
+r2pipe para aislar el transporte. No hubo evidencia nativa PE y el gate sigue
+abierto.
 ShortJumpPatching ahora expande `loop*` y `jcxz`/`jecxz`/`jrcxz` con guardas
 locales que conservan los flags originales; las pruebas ELF x86-64 ejecutadas
 con Unicorn verifican `loope` y `jrcxz`. La cobertura sigue siendo experimental

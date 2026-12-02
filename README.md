@@ -766,11 +766,12 @@ hang in `r2pipe.cmdj("ij")` during `Binary.open()`. Windows r2pipe output is rea
 only when bytes are available, using `PeekNamedPipe`; neither that change nor
 the earlier `BufferedReader.read1()` change resolved the native PE timeout. Run
 `46992040343` passed Windows unit tests and its bounded stack dump confirmed
-that `r2pipe.open()` completes, then `_cmd_process` waits for bytes after `ij`
-in both read-only and writable modes. Its native smoke was rejected and later
-cases skipped. The next probe compares a version query with `ij` to isolate
-whether the no-response behavior affects every command or PE metadata queries.
-These smokes do not count as native evidence until they pass.
+that `r2pipe.open()` completes, then `_cmd_process` waits for bytes after `ij`.
+Run `46993726372` showed the first post-start `?V` command also waits without a
+response. Both native smokes were rejected, so later PE cases were skipped. The
+next probe compares the same `?V`, `ij`, `q` sequence over a raw subprocess pipe
+with the r2pipe adapter to isolate the transport layer. These smokes do not
+count as native evidence until they pass.
 Adversarial benchmark report files are written as the exact UTF-8 bytes used by
 their manifest hash, so newline conversion on Windows cannot invalidate the
 artifact binding.

@@ -56,7 +56,8 @@ def _run_pe(binary_path: Path, runtime: str | None) -> subprocess.CompletedProce
 
 def _assert_pe_info_command_completes(binary_path: Path) -> None:
     radare2 = shutil.which("radare2")
-    expect(radare2 is not None, "radare2 executable is required for PE smoke")
+    if radare2 is None:
+        raise AssertionError("radare2 executable is required for PE smoke")
     result = run_command([radare2, "-q0", "-2", "-w", "-c", "ij", str(binary_path)], timeout=30)
     expect(
         result.returncode == 0 and b'"bintype":"pe"' in result.stdout,
@@ -64,10 +65,28 @@ def _assert_pe_info_command_completes(binary_path: Path) -> None:
     )
 
 
-def _assert_r2pipe_pe_open_modes_complete(binary_path: Path) -> None:
+def _assert_r2pipe_pe_commands_complete(binary_path: Path) -> None:
     if platform.system() != "Windows":
         return
 
+    radare2 = shutil.which("radare2")
+    if radare2 is None:
+        raise AssertionError("radare2 executable is required for PE smoke")
+    raw_probe = (
+        "import subprocess, sys\n"
+        "try:\n"
+        "    result = subprocess.run([sys.argv[1], '-q0', '-2', sys.argv[2]], "
+        "input=b'?V\\nij\\nq\\n', capture_output=True, timeout=10)\n"
+        "    returncode, output = result.returncode, result.stdout\n"
+        "except subprocess.TimeoutExpired as error:\n"
+        "    returncode, output = None, error.stdout or b''\n"
+        "print(f'returncode={returncode}; stdout={output!r}', flush=True)\n"
+    )
+    direct = run_command(
+        [sys.executable, "-c", raw_probe, radare2, str(binary_path)],
+        timeout=15,
+    )
+    outcomes = [f"direct interactive: {direct.stdout.decode(errors='replace')}"]
     probe = (
         "import faulthandler, json, sys; "
         "trace = open(sys.argv[2], 'w'); "
@@ -80,23 +99,21 @@ def _assert_r2pipe_pe_open_modes_complete(binary_path: Path) -> None:
         "print(json.dumps(r2.cmdj('ij')), flush=True); "
         "faulthandler.cancel_dump_traceback_later(); r2.quit(); trace.close()"
     )
-    outcomes = []
-    for flags in (["-2"], ["-2", "-w"]):
-        trace_path = binary_path.with_name(f"{binary_path.stem}-r2pipe.trace")
-        try:
-            result = run_command(
-                [sys.executable, "-c", probe, str(binary_path), str(trace_path), *flags],
-                timeout=15,
-            )
-        except ProcessTimeoutError:
-            trace = trace_path.read_text(encoding="utf-8") if trace_path.exists() else "no Python trace"
-            outcomes.append(f"{flags}: timeout; {trace}")
-        else:
-            has_pe_info = b'"bintype":"pe"' in result.stdout
-            outcomes.append(f"{flags}: returncode={result.returncode}, " f"PE info={has_pe_info}")
+    trace_path = binary_path.with_name(f"{binary_path.stem}-r2pipe.trace")
+    try:
+        result = run_command(
+            [sys.executable, "-c", probe, str(binary_path), str(trace_path), "-2"],
+            timeout=15,
+        )
+    except ProcessTimeoutError:
+        trace = trace_path.read_text(encoding="utf-8") if trace_path.exists() else "no Python trace"
+        outcomes.append(f"r2pipe: timeout; {trace}")
+    else:
+        has_pe_info = b'"bintype":"pe"' in result.stdout
+        outcomes.append(f"r2pipe: returncode={result.returncode}, PE info={has_pe_info}")
     expect(
-        all("returncode=0, PE info=True" in outcome for outcome in outcomes),
-        f"bounded r2pipe PE open-mode probes failed: {outcomes}",
+        direct.returncode == 0 and b'"bintype":"pe"' in direct.stdout and "PE info=True" in outcomes[-1],
+        f"bounded interactive PE command probes failed: {outcomes}",
     )
 
 
@@ -353,7 +370,7 @@ def test_stack_strings_pe_x86_preserves_native_result(tmp_path: Path) -> None:
     binary_path = tmp_path / "stack_strings_x86.exe"
     run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
     _assert_pe_info_command_completes(binary_path)
-    _assert_r2pipe_pe_open_modes_complete(binary_path)
+    _assert_r2pipe_pe_commands_complete(binary_path)
     original = _run_pe(binary_path, runtime)
     expect(original.returncode == 0)
 
