@@ -79,6 +79,7 @@ def test_platform_evidence_publishes_pass_level_status(tmp_path: Path) -> None:
         and report["platforms"]["elf-arm64"]["pass_evidence"]["Composition"]["status"] == "complete"
         and report["platforms"]["elf-arm-32"]["pass_evidence"]["Composition"]["status"] == "complete"
         and report["platforms"]["elf-x86-32"]["pass_evidence"]["Composition"]["status"] == "complete"
+        and report["platforms"]["elf-x86-32"]["pass_evidence"]["PatternSubstitution"]["status"] == "complete"
     )
 
 
@@ -186,6 +187,8 @@ def test_platform_pass_evidence_maps_remaining_declared_cells() -> None:
         == "test_elf_arm32_dead_code_injection_preserves_emulated_exit_code"
         and _PASS_CASES["elf-x86-32"]["BlockReordering"]
         == "test_elf_x86_32_block_reordering_preserves_emulated_exit_code"
+        and _PASS_CASES["elf-x86-32"]["PatternSubstitution"]
+        == "test_elf_x86_32_pattern_substitution_preserves_execution"
         and _PASS_CASES["elf-x86-32"]["DeadCodeInjection"]
         == "test_elf_x86_32_dead_code_injection_preserves_native_exit_code"
         and _PASS_CASES["windows-pe"]["BlockReordering"]

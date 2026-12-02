@@ -2367,6 +2367,7 @@ jobs:
               "test_elf_x86_32_string_obfuscation_preserves_native_exit_code",
               "test_elf_x86_32_dead_code_injection_preserves_native_exit_code",
               "test_elf_x86_32_block_reordering_preserves_emulated_exit_code",
+              "test_elf_x86_32_pattern_substitution_preserves_execution",
           }
           names = {case.attrib.get("name", "") for case in cases}
           missing = [name for name in required if not any(value.startswith(name) for value in names)]

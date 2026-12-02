@@ -1333,6 +1333,13 @@
           "evidence": [
             "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_pattern_substitution_preserves_native_observables"
           ]
+        },
+        {
+          "format": "ELF",
+          "architecture": "x86",
+          "evidence": [
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_pattern_substitution_preserves_execution"
+          ]
         }
       ],
       "evidence": [
@@ -1359,7 +1366,16 @@
           "format": "Mach-O",
           "architecture": "x86-64",
           "support_status": "preview"
+        },
+        {
+          "format": "ELF",
+          "architecture": "x86",
+          "support_status": "experimental"
         }
+      ],
+      "notes": [
+        "pattern-pool equivalence substitution on x86; 32-bit ELF and PE cells use focused fixtures",
+        "size-preserving substitutions only"
       ]
     },
     {
@@ -1847,21 +1863,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 80,
-      "unclaimed_cells": 184,
+      "declared_support_cells": 81,
+      "unclaimed_cells": 183,
       "target_support_status_counts": {
-        "experimental": 54,
+        "experimental": 55,
         "preview": 21,
         "supported": 5
       },
-      "evidenced_cells": 80,
-      "not_supported_cells": 184,
+      "evidenced_cells": 81,
+      "not_supported_cells": 183,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 58,
-      "non_official_not_supported_cells": 184,
-      "non_official_evidence_percent": 23.97,
+      "non_official_evidenced_cells": 59,
+      "non_official_not_supported_cells": 183,
+      "non_official_evidence_percent": 24.38,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -1880,9 +1896,9 @@
         {
           "format": "ELF",
           "architecture": "x86",
-          "evidenced_cells": 8,
-          "not_supported_cells": 14,
-          "evidence_percent": 36.36
+          "evidenced_cells": 9,
+          "not_supported_cells": 13,
+          "evidence_percent": 40.91
         },
         {
           "format": "Mach-O",
@@ -1971,9 +1987,9 @@
           {
             "format": "ELF",
             "architecture": "x86",
-            "evidenced_cells": 8,
-            "not_supported_cells": 14,
-            "evidence_percent": 36.36
+            "evidenced_cells": 9,
+            "not_supported_cells": 13,
+            "evidence_percent": 40.91
           },
           {
             "format": "Mach-O",
@@ -2054,9 +2070,9 @@
           {
             "format": "ELF",
             "architecture": "x86",
-            "evidenced_cells": 8,
-            "not_supported_cells": 14,
-            "evidence_percent": 36.36
+            "evidenced_cells": 9,
+            "not_supported_cells": 13,
+            "evidence_percent": 40.91
           },
           {
             "format": "Mach-O",
@@ -2128,7 +2144,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 184,
+        "non_official_missing_evidence_cells": 183,
         "non_official_gap_targets": 11,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
@@ -4973,10 +4989,12 @@
         "pass": "pattern-substitution",
         "format": "ELF",
         "architecture": "x86",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_pattern_substitution_preserves_execution"
+        ]
       },
       {
         "pass": "pattern-substitution",

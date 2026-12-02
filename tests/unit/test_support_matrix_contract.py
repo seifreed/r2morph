@@ -11,14 +11,14 @@ _README = Path(__file__).resolve().parents[2] / "README.md"
 _PASS_MATURITY = Path(__file__).resolve().parents[2] / "docs" / "pass-maturity.md"
 _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
-_EXPECTED_EVIDENCED_CELLS = 80
-_EXPECTED_NOT_SUPPORTED_CELLS = 184
-_EXPECTED_DECLARED_SUPPORT_CELLS = 80
-_EXPECTED_UNCLAIMED_CELLS = 184
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 54, "preview": 21, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 58
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 184
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 184
+_EXPECTED_EVIDENCED_CELLS = 81
+_EXPECTED_NOT_SUPPORTED_CELLS = 183
+_EXPECTED_DECLARED_SUPPORT_CELLS = 81
+_EXPECTED_UNCLAIMED_CELLS = 183
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 55, "preview": 21, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 59
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 183
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 183
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -257,6 +257,23 @@ def test_support_matrix_records_pe_x86_block_reordering_as_preview() -> None:
             "tests/integration/test_block_reordering_pe_real.py::"
             "test_pe_x86_block_reordering_preserves_native_observables"
         ]
+    )
+
+
+def test_support_matrix_records_elf_x86_pattern_substitution_as_experimental() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("pattern-substitution", "ELF", "x86")
+    )
+
+    expect(
+        cell["declared_support"]
+        and cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == ["tests/integration/test_elf_x86_32_native.py::" "test_elf_x86_32_pattern_substitution_preserves_execution"]
     )
 
 

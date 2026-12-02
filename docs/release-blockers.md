@@ -11,6 +11,14 @@ release signoff; its unavailable status does not block the analyzer criterion;
 other required analyzer gaps still do. This project does not require or request
 a Binary Ninja license.
 
+## ELF x86-32 PatternSubstitution preview — 2026-12-02
+
+The PatternSubstitution pass now has an experimental ELF x86-32 target cell.
+Its fixture rewrites `and eax, 0`, requires a real mutation, and verifies exit
+code 42. It passed locally under Unicorn; the Linux x86-64 exact-main workflow
+runs the same ELF32 fixture natively and requires it. This bounded case does not
+establish general ELF x86-32 parity.
+
 ## PE x86 BlockReordering preview — 2026-12-02
 
 BlockReordering now accepts PE x86 in addition to PE x86-64. The native fixture

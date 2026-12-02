@@ -56,7 +56,7 @@ class PatternSubstitutionPass(MutationPass):
             validators=("structural", "runtime"),
             stability="experimental",
             notes=(
-                "pattern-pool equivalence substitution on x86; native 32-bit PE coverage is preview-only",
+                "pattern-pool equivalence substitution on x86; 32-bit ELF and PE cells use focused fixtures",
                 "size-preserving substitutions only",
             ),
         )

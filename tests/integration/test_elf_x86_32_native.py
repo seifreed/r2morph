@@ -18,6 +18,7 @@ from r2morph.mutations.dead_code_injection import DeadCodeInjectionPass
 from r2morph.mutations.instruction_expansion import InstructionExpansionPass
 from r2morph.mutations.instruction_substitution import InstructionSubstitutionPass
 from r2morph.mutations.nop_insertion import NopInsertionPass
+from r2morph.mutations.pattern_substitution import PatternSubstitutionPass
 from r2morph.mutations.register_substitution import RegisterSubstitutionPass
 from r2morph.mutations.string_obfuscation import StringObfuscationPass
 from tests.utils.assertions import expect
@@ -36,7 +37,7 @@ _ELF32_EXIT_SYSCALL = 1
 _ELF32_INSTRUCTION_LIMIT = 10_000
 
 
-def _build_x86_32_elf(tmp_path: Path, complex_fixture: bool = False) -> Path:
+def _build_x86_32_elf(tmp_path: Path, complex_fixture: bool = False, pattern_fixture: bool = False) -> Path:
     compiler = shutil.which("clang") or shutil.which("gcc")
     if compiler is None:
         raise RuntimeError("clang or gcc is required for the ELF x86 32-bit differential fixture")
@@ -93,7 +94,29 @@ def _build_x86_32_elf(tmp_path: Path, complex_fixture: bool = False) -> Path:
         "    ret\n"
         ".size _start, .-_start\n"
     )
-    source.write_text(complex_source if complex_fixture else basic_source, encoding="ascii")
+    pattern_source = (
+        ".text\n"
+        ".globl _start\n"
+        ".type _start,@function\n"
+        "_start:\n"
+        "    call compute\n"
+        "    movl %eax, %ebx\n"
+        "    movl $1, %eax\n"
+        "    int $0x80\n"
+        ".type compute,@function\n"
+        "compute:\n"
+        "    movl $40, %eax\n"
+        "    andl $0, %eax\n"
+        "    addl $42, %eax\n"
+        "    nop\n"
+        "    nop\n"
+        "    nop\n"
+        "    nop\n"
+        "    ret\n"
+        ".size _start, .-_start\n"
+    )
+    fixture_source = pattern_source if pattern_fixture else complex_source if complex_fixture else basic_source
+    source.write_text(fixture_source, encoding="ascii")
     binary_path = tmp_path / "x86_32_exit"
     linker_flags = ["-fuse-ld=lld"] if platform.system() == "Darwin" else []
     run_command(
@@ -114,6 +137,29 @@ def _build_x86_32_elf(tmp_path: Path, complex_fixture: bool = False) -> Path:
         text=True,
     )
     return binary_path
+
+
+def test_elf_x86_32_pattern_substitution_preserves_execution(tmp_path: Path) -> None:
+    binary_path = _build_x86_32_elf(tmp_path, pattern_fixture=True)
+
+    def execute() -> tuple[int, bytes, bytes]:
+        if platform.system() == "Linux" and platform.machine().lower() in {"x86_64", "amd64"}:
+            result = run_command([binary_path], timeout=30)
+            return result.returncode, result.stdout, result.stderr
+        return _emulate_elf32_exit_code(binary_path), b"", b""
+
+    original = execute()
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = PatternSubstitutionPass({"probability": 1.0, "max_substitutions_per_function": 20, "seed": 0}).apply(
+            binary
+        )
+
+    mutated = execute()
+    expect(
+        result["mutations_applied"] > 0 and original == mutated == (42, b"", b""),
+        f"ELF x86-32 pattern substitution changed execution: {result=}, {original=}, {mutated=}",
+    )
 
 
 def _emulate_elf32_exit_code(binary_path: Path) -> int:

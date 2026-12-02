@@ -90,6 +90,7 @@ _REQUIRED_CASES = {
         "test_elf_x86_32_string_obfuscation_preserves_native_exit_code",
         "test_elf_x86_32_block_reordering_preserves_emulated_exit_code",
         "test_elf_x86_32_dead_code_injection_preserves_native_exit_code",
+        "test_elf_x86_32_pattern_substitution_preserves_execution",
     ),
     "elf-arm-32": (
         "test_elf_arm32_instruction_substitution_preserves_emulated_exit_code",
@@ -169,6 +170,7 @@ _PASS_CASES = {
         "StringObfuscation": "test_elf_x86_32_string_obfuscation_preserves_native_exit_code",
         "BlockReordering": "test_elf_x86_32_block_reordering_preserves_emulated_exit_code",
         "DeadCodeInjection": "test_elf_x86_32_dead_code_injection_preserves_native_exit_code",
+        "PatternSubstitution": "test_elf_x86_32_pattern_substitution_preserves_execution",
     },
     "elf-arm-32": {
         "NopInsertion": "test_elf_arm32_nop_insertion_preserves_emulated_exit_code",
