@@ -11,14 +11,14 @@ _README = Path(__file__).resolve().parents[2] / "README.md"
 _PASS_MATURITY = Path(__file__).resolve().parents[2] / "docs" / "pass-maturity.md"
 _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
-_EXPECTED_EVIDENCED_CELLS = 72
-_EXPECTED_NOT_SUPPORTED_CELLS = 192
-_EXPECTED_DECLARED_SUPPORT_CELLS = 72
-_EXPECTED_UNCLAIMED_CELLS = 192
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 54, "preview": 13, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 50
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 192
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 192
+_EXPECTED_EVIDENCED_CELLS = 74
+_EXPECTED_NOT_SUPPORTED_CELLS = 190
+_EXPECTED_DECLARED_SUPPORT_CELLS = 74
+_EXPECTED_UNCLAIMED_CELLS = 190
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 54, "preview": 15, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 52
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 190
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 190
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -120,6 +120,30 @@ def test_support_matrix_records_pe_x86_tier1_mutation_evidence() -> None:
             cells[pass_name]["status"] == "evidenced" and cells[pass_name]["support_status"] == "preview"
             for pass_name in expected_passes
         )
+    )
+
+
+def test_support_matrix_records_pe_dead_code_injection_evidence() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cells = {
+        cell["architecture"]: cell
+        for cell in build_matrix(document)["cells"]
+        if cell.get("pass") == "dead-code-injection" and cell["format"] == "PE"
+    }
+
+    expect(
+        cells["x86"]["status"] == cells["x86-64"]["status"] == "evidenced"
+        and cells["x86"]["support_status"] == cells["x86-64"]["support_status"] == "preview"
+        and cells["x86"]["evidence"]
+        == [
+            "tests/integration/test_nop_insertion_pe_real.py::"
+            "test_dead_code_injection_pe_preserves_native_execution[x86]"
+        ]
+        and cells["x86-64"]["evidence"]
+        == [
+            "tests/integration/test_nop_insertion_pe_real.py::"
+            "test_dead_code_injection_pe_preserves_native_execution[x86-64]"
+        ]
     )
 
 
