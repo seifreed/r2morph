@@ -16,6 +16,7 @@ from r2morph.mutations.instruction_substitution import InstructionSubstitutionPa
 from r2morph.mutations.nop_insertion import NopInsertionPass
 from r2morph.mutations.pattern_substitution import PatternSubstitutionPass
 from r2morph.mutations.register_substitution import RegisterSubstitutionPass
+from r2morph.mutations.short_jump_patching import ShortJumpPatchingPass
 from r2morph.mutations.stack_strings import StackStringsPass
 from r2morph.mutations.string_obfuscation import StringObfuscationPass
 from r2morph.platform.pe_handler import PEHandler
@@ -105,6 +106,48 @@ def test_nop_insertion_pe_x86_64_preserves_repaired_integrity(tmp_path: Path) ->
         mutated_execution.returncode == original_execution.returncode == 0,
         "PE NOP insertion changed the native execution result",
     )
+
+
+def test_short_jump_patching_pe_x86_64_preserves_flags(tmp_path: Path) -> None:
+    compiler, runtime = _pe_toolchain()
+    source = tmp_path / "short_jump_sample.c"
+    source.write_text(
+        "__attribute__((noinline)) int check_flags(void) {\n"
+        "  unsigned int result;\n"
+        "  __asm__ volatile(\n"
+        '      "xor %%ecx, %%ecx\\n\\t"\n'
+        '      "mov $0, %%eax\\n\\t"\n'
+        '      "cmp $1, %%eax\\n\\t"\n'
+        '      "jrcxz 1f\\n\\t"\n'
+        '      ".rept 8\\n\\tnop\\n\\t.endr\\n\\t"\n'
+        '      "1:\\n\\t"\n'
+        '      "setnz %%al\\n\\t"\n'
+        '      "movzbl %%al, %%eax\\n\\t"\n'
+        '      : "=a"(result) : : "rcx", "cc");\n'
+        "  return (int)result;\n"
+        "}\n"
+        "int main(void) { return check_flags() != 1; }\n",
+        encoding="utf-8",
+    )
+
+    binary_path = tmp_path / "short_jump_sample.exe"
+    run_command(
+        [compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)],
+        check=True,
+    )
+    original_execution = _run_pe(binary_path, runtime)
+    expect(original_execution.returncode == 0)
+
+    handler = PEHandler(binary_path)
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = ShortJumpPatchingPass(config={"probability": 1.0, "seed": 1337}).apply(binary)
+
+    expect(result["total_patched"] == 1)
+    expect(handler.fix_checksum())
+    expect(handler.validate_integrity()[0])
+    mutated_execution = _run_pe(binary_path, runtime)
+    expect(mutated_execution.returncode == original_execution.returncode == 0)
 
 
 def test_nop_insertion_pe_x86_preserves_native_execution(tmp_path: Path) -> None:

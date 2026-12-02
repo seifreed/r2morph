@@ -3,12 +3,16 @@
 El ledger de readiness marca completado el criterio de cobertura de analizadores;
 siguen abiertos únicamente la paridad multiplataforma y los resultados
 publicables de resistencia. Binary Ninja es opcional y no constituye un bloqueo.
-La matriz contiene 22 celdas oficiales con evidencia y 59/242 celdas no
-oficiales con evidencia; las otras 183 celdas no oficiales siguen sin evidencia.
+La matriz contiene 22 celdas oficiales con evidencia y 60/242 celdas no
+oficiales con evidencia; las otras 182 celdas no oficiales siguen sin declarar.
 ShortJumpPatching ahora expande `loop*` y `jcxz`/`jecxz`/`jrcxz` con guardas
 locales que conservan los flags originales; las pruebas ELF x86-64 ejecutadas
 con Unicorn verifican `loope` y `jrcxz`. La cobertura sigue siendo experimental
 y no amplía la compatibilidad declarada.
+ShortJumpPatching añade una celda preview para PE x86-64: una fixture compilada
+con MinGW pasa bajo Wine, exige la mutación, verifica el checksum y conserva el
+código de salida al comprobar los flags. El job Windows de la matriz diferencial
+exige esta prueba; queda pendiente la ejecución exact-main de ese job.
 PatternSubstitution añade una celda preview para PE x86: reescribe un idiom
 `and reg, 0` por una secuencia equivalente que conserva las flags. La fixture
 nativa pasó localmente bajo Wine y valida la integridad PE; el job Windows del
