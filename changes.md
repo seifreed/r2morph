@@ -9,6 +9,10 @@ En CI, las tres pruebas PE nativas de `46957552125` agotaron sus límites de cin
 minutos sin generar JUnit; el agregador rechazó correctamente el job. Los pasos
 volcarán el stack cada 60 segundos y desactivan la captura de pytest para que el
 diagnóstico llegue al log antes del timeout. Este intento no cuenta como evidencia.
+En `46967178276`, faulthandler localizó los tres bloqueos en `r2pipe.cmdj("ij")`
+durante `Binary.open()`, antes del análisis. La fixture ahora ejecuta también una
+consulta directa de radare2 con límite de 30 segundos, para distinguir si el
+problema está en el proceso radare2 o en el transporte de r2pipe.
 ShortJumpPatching ahora expande `loop*` y `jcxz`/`jecxz`/`jrcxz` con guardas
 locales que conservan los flags originales; las pruebas ELF x86-64 ejecutadas
 con Unicorn verifican `loope` y `jrcxz`. La cobertura sigue siendo experimental

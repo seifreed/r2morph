@@ -761,8 +761,10 @@ stream.
 Native Windows PE mutation smokes also run separately with a five-minute limit;
 their current diagnostic configuration emits Python stack dumps every 60 seconds.
 The December 2, 2026 run timed out in all three PE cases without JUnit reports,
-so it is not counted as native evidence while the runner-specific hang is
-investigated.
+with stacks showing a wait for the initial `ij` response in `r2pipe` during
+`Binary.open()`. The smoke now checks standalone radare2 JSON output with a
+30-second limit before opening through r2pipe; the runner-specific hang remains
+under investigation and is not counted as native evidence.
 Adversarial benchmark report files are written as the exact UTF-8 bytes used by
 their manifest hash, so newline conversion on Windows cannot invalidate the
 artifact binding.

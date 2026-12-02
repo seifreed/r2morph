@@ -52,6 +52,16 @@ def _run_pe(binary_path: Path, runtime: str | None) -> subprocess.CompletedProce
     return run_command(command, timeout=30)
 
 
+def _assert_pe_info_command_completes(binary_path: Path) -> None:
+    radare2 = shutil.which("radare2")
+    expect(radare2 is not None, "radare2 executable is required for PE smoke")
+    result = run_command([radare2, "-q0", "-2", "-w", "-c", "ij", str(binary_path)], timeout=30)
+    expect(
+        result.returncode == 0 and b'"bintype":"pe"' in result.stdout,
+        f"standalone radare2 PE info query failed: {result.returncode}, {result.stdout[:256]!r}",
+    )
+
+
 def test_nop_insertion_pe_x86_64_preserves_repaired_integrity(tmp_path: Path) -> None:
     compiler, runtime = _pe_toolchain()
 
@@ -304,6 +314,7 @@ def test_stack_strings_pe_x86_preserves_native_result(tmp_path: Path) -> None:
 
     binary_path = tmp_path / "stack_strings_x86.exe"
     run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
+    _assert_pe_info_command_completes(binary_path)
     original = _run_pe(binary_path, runtime)
     expect(original.returncode == 0)
 
@@ -349,6 +360,7 @@ def _run_anti_disassembly_pe_native_result(
     )
     binary_path = tmp_path / f"anti_disassembly_{architecture}.exe"
     run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
+    _assert_pe_info_command_completes(binary_path)
     original = _run_pe(binary_path, runtime)
     expect(original.returncode == 0)
 
