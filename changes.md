@@ -6,10 +6,11 @@ publicables de resistencia. Binary Ninja es opcional y no constituye un bloqueo.
 La matriz contiene 22 celdas oficiales con evidencia y 48/242 celdas no
 oficiales con evidencia; las otras 194 celdas no oficiales siguen sin evidencia.
 
-Se está incorporando una prueba diferencial nativa de DeadCodeInjection para
-ELF AArch64: sustituye padding NOP por MOV-self y comprueba que el resultado
-sigue devolviendo 42. Hasta que la prueba pase en ARM64/QEMU y el CI posterior
-al cambio termine, esta celda es trabajo en curso y no evidencia publicada.
+El job de integración del CI `46858979170` pasó el test diferencial de
+DeadCodeInjection para ELF AArch64 en Linux/QEMU: sustituye padding NOP por
+MOV-self y comprueba que el resultado sigue devolviendo 42. La matriz marca esta
+única combinación como experimental; no demuestra paridad general. El CI
+completo del commit seguía ejecutándose al registrar este avance.
 
 ## Seguimiento de implementación — 2026-12-02
 
