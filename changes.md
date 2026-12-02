@@ -53,6 +53,14 @@ pares completados, sin errores ni delta de errores del decompilador. Los shards
 De cinco a ocho pases por shard no aplicaron transformaciones; esos resultados
 no cierran el criterio general de resistencia.
 
+El replay local añadió los shards 8, 14, 15, 17, 18 y 19: 1.474/1.474 filas
+completadas, sin errores ni delta de errores del decompilador. En total hay
+4.312/4.312 filas IDA publicadas para 17/32 shards de la campaña corregida.
+Los datos fuente, entradas, hashes e integridad están fijados en
+`docs/protection-adversarial-current-main-ida-shards-08-14-15-17-18-19-2026-12-02-8c8cd25-*`.
+La campaña aún tiene shards pendientes; varios pases no produjeron mutaciones,
+así que esta evidencia no cierra los gates de cobertura o resistencia.
+
 El CI de `82756148` falló antes de ejecutar pruebas: la matriz `ubuntu-latest`
 resolvió a Ubuntu 26.04 y la instalación de toolchains cruzados agotó el timeout
 de 15 minutos. El workflow queda fijado en Ubuntu 24.04 para esa matriz y amplía

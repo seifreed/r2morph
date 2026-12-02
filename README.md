@@ -1073,6 +1073,15 @@ of Windows reports so their published SHA-256 values remain verifiable. This
 is bounded fuzz evidence for the named targets and does not cover every parser
 or binary format.
 
+The corrected 32-shard campaign `46804665651` has published local IDA Pro 9.5
+replays for 17/32 shards: 4,312/4,312 rows completed across the published
+shards on macOS ARM64, with no IDA errors or decompiler error-count deltas.
+Several passes produced no transformation in individual shards; this evidence
+does not establish resistance, and the analyzer, parity, and resistance gates
+remain open. The hash-pinned reports, source manifests, replay binaries, and
+integrity tests are listed in `docs/release-blockers.md` and the readiness
+ledger.
+
 The latest completed adversarial analyzer and VM campaign,
 [`45548803519`](https://github.com/seifreed/r2morph/actions/runs/45548803519),
 passed all 33 jobs on pinned source `1dabf440`. It measured 362 Linux ELF

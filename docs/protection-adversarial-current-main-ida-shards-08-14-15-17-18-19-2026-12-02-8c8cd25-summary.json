@@ -1,0 +1,147 @@
+{
+  "artifacts": {
+    "protection-adversarial-current-main-ida-shards-08-14-15-17-18-19-2026-12-02-8c8cd25-inputs.tar.gz": "de6f95ea8184365e6d03986f48dd7321b4eb2dace4ceb7d04ea30e9c81811957",
+    "protection-adversarial-current-main-ida-shards-08-14-15-17-18-19-2026-12-02-8c8cd25.json.gz": "2b150e531b5da4d91a05d73fff27a6be104cee38e7e1ae2508d0a352c925c0f9"
+  },
+  "ida": {
+    "applied_pass_rows": 443,
+    "completed_rows": 1474,
+    "decompiler_error_count": 0,
+    "error_rows": 0,
+    "pass_rows": 1474,
+    "platform": "Darwin arm64",
+    "python": "3.14.10",
+    "rows_with_transformation": 443,
+    "unavailable_rows": 0,
+    "version": "IDA Pro 9.5"
+  },
+  "measurement": "current-main-adversarial-ida-replay",
+  "pass_rows": 1474,
+  "shards": [
+    8,
+    14,
+    15,
+    17,
+    18,
+    19
+  ],
+  "source_commit": "8c8cd256038559e9f3abdb4e15bece806f11f600",
+  "source_reports": [
+    {
+      "applied_pass_runs": 91,
+      "ci_report_sha256": "4ea0f4aefd69ec43a5fdc77acc6de9c0ddd2785734e427cdb37f8571d879b553",
+      "fixture_count": 12,
+      "ida_completed_rows": 264,
+      "ida_error_rows": 0,
+      "ida_unavailable_rows": 0,
+      "input_manifest_sha256": "003dd1119b60442d732d41fbc39aad20409296a189455eeaa912c8954449d342",
+      "pass_rows": 264,
+      "passes_without_applied_runs": [
+        "BlockReordering",
+        "ShortJumpPatching",
+        "StackStrings"
+      ],
+      "shard": 8,
+      "source_commit": "8c8cd256038559e9f3abdb4e15bece806f11f600"
+    },
+    {
+      "applied_pass_runs": 75,
+      "ci_report_sha256": "acb8df08b5253c326ab3d05a948b0163e60083198f60d3476f9db5878cba3fa9",
+      "fixture_count": 11,
+      "ida_completed_rows": 242,
+      "ida_error_rows": 0,
+      "ida_unavailable_rows": 0,
+      "input_manifest_sha256": "1118914af6754ce8d82c7df3a024f8d1e226c8936e215d3acce34b97f4631fa1",
+      "pass_rows": 242,
+      "passes_without_applied_runs": [
+        "InstructionExpansion",
+        "NopInsertion",
+        "RegisterSubstitution",
+        "StackStrings"
+      ],
+      "shard": 14,
+      "source_commit": "8c8cd256038559e9f3abdb4e15bece806f11f600"
+    },
+    {
+      "applied_pass_runs": 70,
+      "ci_report_sha256": "da60f9b820e9a08598aacde7386c885ee87527b39f3cce23b0542bbe8f3d3740",
+      "fixture_count": 11,
+      "ida_completed_rows": 242,
+      "ida_error_rows": 0,
+      "ida_unavailable_rows": 0,
+      "input_manifest_sha256": "dcf046059005ee4161b4e91a4e62770a381c932ae606bbe82131c9372580dc57",
+      "pass_rows": 242,
+      "passes_without_applied_runs": [
+        "BlockReordering",
+        "InstructionExpansion",
+        "NopInsertion",
+        "RegisterSubstitution",
+        "StackStrings"
+      ],
+      "shard": 15,
+      "source_commit": "8c8cd256038559e9f3abdb4e15bece806f11f600"
+    },
+    {
+      "applied_pass_runs": 63,
+      "ci_report_sha256": "c3afa19d240c83de25c8c59303eb9c2b21ed1efe5c85a651e54b22a79b83de67",
+      "fixture_count": 11,
+      "ida_completed_rows": 242,
+      "ida_error_rows": 0,
+      "ida_unavailable_rows": 0,
+      "input_manifest_sha256": "cd6441801b8be254947dc8be4b3ea3c63329b81ca12fd977685b37666b080dce",
+      "pass_rows": 242,
+      "passes_without_applied_runs": [
+        "BlockReordering",
+        "DataFlowMutation",
+        "InstructionExpansion",
+        "NopInsertion",
+        "RegisterSubstitution",
+        "StackStrings"
+      ],
+      "shard": 17,
+      "source_commit": "8c8cd256038559e9f3abdb4e15bece806f11f600"
+    },
+    {
+      "applied_pass_runs": 77,
+      "ci_report_sha256": "61579082c95f66e6bcb1e72337b9ad1bc07d3e13b8590967a3c856ffbc13d981",
+      "fixture_count": 11,
+      "ida_completed_rows": 242,
+      "ida_error_rows": 0,
+      "ida_unavailable_rows": 0,
+      "input_manifest_sha256": "abecbdffafd8fdc6df4d4c0901df799834d887d63e3fa4d542c4417527807ff3",
+      "pass_rows": 242,
+      "passes_without_applied_runs": [
+        "BlockReordering",
+        "DataFlowMutation",
+        "InstructionExpansion",
+        "NopInsertion",
+        "RegisterSubstitution",
+        "StackStrings",
+        "StringObfuscation"
+      ],
+      "shard": 18,
+      "source_commit": "8c8cd256038559e9f3abdb4e15bece806f11f600"
+    },
+    {
+      "applied_pass_runs": 67,
+      "ci_report_sha256": "7184c7e77518317136c0720499e2fe1bd01bec2178f20b91bb8d1c3207f8f04e",
+      "fixture_count": 11,
+      "ida_completed_rows": 242,
+      "ida_error_rows": 0,
+      "ida_unavailable_rows": 0,
+      "input_manifest_sha256": "789b294ca600e865e8b678048f44adf88949a7e0d9a28f198c772760506cd2f7",
+      "pass_rows": 242,
+      "passes_without_applied_runs": [
+        "BlockReordering",
+        "DataFlowMutation",
+        "InstructionExpansion",
+        "NopInsertion",
+        "StackStrings",
+        "StringObfuscation"
+      ],
+      "shard": 19,
+      "source_commit": "8c8cd256038559e9f3abdb4e15bece806f11f600"
+    }
+  ],
+  "workflow_run": 46804665651
+}
