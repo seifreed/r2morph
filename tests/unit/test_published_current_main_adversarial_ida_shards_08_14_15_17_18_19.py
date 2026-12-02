@@ -71,13 +71,17 @@ def test_current_main_adversarial_ida_shards_are_complete_and_hash_bound() -> No
         for row in report["rows"]
     ]
     with tarfile.open(fileobj=io.BytesIO(_INPUTS.read_bytes()), mode="r:gz") as bundle:
+        bundle_members = {}
+        for member in bundle:
+            stream = bundle.extractfile(member)
+            expect(stream is not None)
+            bundle_members[member.name] = stream.read()
         expected_pairs = []
         for shard, row_count in _SHARD_ROWS.items():
             prefix = f"shard-{shard:02d}"
-            report_stream = bundle.extractfile(f"{prefix}/ci-report.json")
-            manifest_stream = bundle.extractfile(f"{prefix}/manifest.json")
-            expect(report_stream is not None and manifest_stream is not None)
-            ci_report_bytes, manifest_bytes = report_stream.read(), manifest_stream.read()
+            ci_report_bytes = bundle_members.get(f"{prefix}/ci-report.json")
+            manifest_bytes = bundle_members.get(f"{prefix}/manifest.json")
+            expect(ci_report_bytes is not None and manifest_bytes is not None)
             ci_report, manifest = json.loads(ci_report_bytes), json.loads(manifest_bytes)
             source = next(item for item in summary["source_reports"] if item["shard"] == shard)
             expect(
@@ -103,8 +107,8 @@ def test_current_main_adversarial_ida_shards_are_complete_and_hash_bound() -> No
                 )
                 for path_key, hash_key in (("original", "original_sha256"), ("protected", "protected_sha256")):
                     member_path = str(PurePosixPath(prefix) / "inputs" / artifact[path_key])
-                    binary = bundle.extractfile(member_path)
+                    binary = bundle_members.get(member_path)
                     expect(binary is not None, f"replay input is missing: {member_path}")
-                    expect(hashlib.sha256(binary.read()).hexdigest() == artifact[hash_key], member_path)
+                    expect(hashlib.sha256(binary).hexdigest() == artifact[hash_key], member_path)
 
     expect(Counter(measured_pairs) == Counter(expected_pairs))

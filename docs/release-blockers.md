@@ -25,8 +25,9 @@ verify the correction. That run reached tests in every job and reported 6,017
 passed with two stale workflow-contract assertions failing: one expected the
 previous `ubuntu-latest` label, and one expected every apt installation to use
 15 minutes. Both assertions now reflect the pinned runner and bounded
-15/30-minute installs. The CI validation item remains open until the updated
-commit passes.
+15/30-minute installs. Exact-main CI run
+[`46822001885`](https://github.com/seifreed/r2morph/actions/runs/46822001885)
+passed all 19 jobs on commit `499a563dcfda95f0a3b80fc988a7df005a13fa08`.
 
 The first 32-shard adversarial attempt [`46796367469`](https://github.com/seifreed/r2morph/actions/runs/46796367469)
 ran on `f79ad63a` and exposed a validator bug: duplicated workflow logic counted
@@ -97,6 +98,20 @@ remain open. See the [hash-bound summary](protection-adversarial-current-main-id
 [replay report](protection-adversarial-current-main-ida-shards-08-14-15-17-18-19-2026-12-02-8c8cd25.json.gz),
 [source inputs](protection-adversarial-current-main-ida-shards-08-14-15-17-18-19-2026-12-02-8c8cd25-inputs.tar.gz),
 and [integrity test](../tests/unit/test_published_current_main_adversarial_ida_shards_08_14_15_17_18_19.py).
+
+## Corrected adversarial workflow shards 4, 12, 21, 22, 23, 25, 26, and 27 with local IDA replay — 2026-12-02
+
+Eight more shards from run `46804665651` add 1,958/1,958 completed IDA Pro
+9.5 rows on macOS ARM64/Python 3.14.10. Shard 4 has 12 fixtures (264 rows);
+the other seven have 11 fixtures each (242 rows). There were no IDA errors,
+unavailable rows, or decompiler error-count deltas. The bundle preserves each
+CI report, manifest, and hash-verified input binary. The published replay
+coverage is now 25/32 shards and 6,270/6,270 rows. Several passes still have no
+applied transformation in individual shards, so this evidence does not close
+resistance. See the [hash-bound summary](protection-adversarial-current-main-ida-shards-04-12-21-22-23-25-26-27-2026-12-02-8c8cd25-summary.json),
+[replay report](protection-adversarial-current-main-ida-shards-04-12-21-22-23-25-26-27-2026-12-02-8c8cd25.json.gz),
+[source inputs](protection-adversarial-current-main-ida-shards-04-12-21-22-23-25-26-27-2026-12-02-8c8cd25-inputs.tar.gz),
+and [integrity test](../tests/unit/test_published_current_main_adversarial_ida_shards_04_12_21_22_23_25_26_27.py).
 
 The hash-bound historical [`independent-review.json`](independent-review.json)
 is preserved for its workflow manifest. The release contract checks the

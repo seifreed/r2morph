@@ -265,7 +265,11 @@
         "docs/protection-adversarial-current-main-ida-shards-08-14-15-17-18-19-2026-12-02-8c8cd25-summary.json",
         "docs/protection-adversarial-current-main-ida-shards-08-14-15-17-18-19-2026-12-02-8c8cd25.json.gz",
         "docs/protection-adversarial-current-main-ida-shards-08-14-15-17-18-19-2026-12-02-8c8cd25-inputs.tar.gz",
-        "tests/unit/test_published_current_main_adversarial_ida_shards_08_14_15_17_18_19.py"
+        "tests/unit/test_published_current_main_adversarial_ida_shards_08_14_15_17_18_19.py",
+        "docs/protection-adversarial-current-main-ida-shards-04-12-21-22-23-25-26-27-2026-12-02-8c8cd25-summary.json",
+        "docs/protection-adversarial-current-main-ida-shards-04-12-21-22-23-25-26-27-2026-12-02-8c8cd25.json.gz",
+        "docs/protection-adversarial-current-main-ida-shards-04-12-21-22-23-25-26-27-2026-12-02-8c8cd25-inputs.tar.gz",
+        "tests/unit/test_published_current_main_adversarial_ida_shards_04_12_21_22_23_25_26_27.py"
       ]
     },
     "complete_compatibility_contract": {

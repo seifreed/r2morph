@@ -126,7 +126,8 @@ dependencies do not drift with the `ubuntu-latest` image migration.
 The first pinned-runner CI reached tests in every matrix job but found two
 workflow assertions that still expected the old Ubuntu label and a uniform
 15-minute apt-install bound. Those checks now match Ubuntu 24.04 and the
-configured 15/30-minute bounds; updated CI is pending.
+configured 15/30-minute bounds. Exact-main CI run `46822001885` passed all
+19 jobs on commit `499a563d`.
 Passing these jobs expands platform evidence but does not by itself establish
 full mutation parity, which remains an open release gate.
 On macOS, subprocess tests pin `PYTHONHOME` to the base interpreter and
@@ -1074,13 +1075,15 @@ is bounded fuzz evidence for the named targets and does not cover every parser
 or binary format.
 
 The corrected 32-shard campaign `46804665651` has published local IDA Pro 9.5
-replays for 17/32 shards: 4,312/4,312 rows completed across the published
+replays for 25/32 shards: 6,270/6,270 rows completed across the published
 shards on macOS ARM64, with no IDA errors or decompiler error-count deltas.
 Several passes produced no transformation in individual shards; this evidence
 does not establish resistance, and the analyzer, parity, and resistance gates
 remain open. The hash-pinned reports, source manifests, replay binaries, and
 integrity tests are listed in `docs/release-blockers.md` and the readiness
 ledger.
+The integrity tests stream each replay bundle once while checking its source
+reports, manifests, and binary hashes.
 
 The latest completed adversarial analyzer and VM campaign,
 [`45548803519`](https://github.com/seifreed/r2morph/actions/runs/45548803519),

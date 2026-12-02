@@ -61,14 +61,22 @@ Los datos fuente, entradas, hashes e integridad están fijados en
 La campaña aún tiene shards pendientes; varios pases no produjeron mutaciones,
 así que esta evidencia no cierra los gates de cobertura o resistencia.
 
+El siguiente lote de replay terminó para los shards 4, 12, 21, 22, 23, 25,
+26 y 27: 1.958/1.958 filas IDA sin errores ni delta del decompilador. La
+evidencia publicada suma ahora 6.270/6.270 filas en 25/32 shards. Permanecen
+pendientes los replays de los otros siete shards y los criterios globales.
+Las pruebas de integridad recorren cada bundle una sola vez y verifican todos
+los hashes sin repetir la descompresión por binario.
+
 El CI de `82756148` falló antes de ejecutar pruebas: la matriz `ubuntu-latest`
 resolvió a Ubuntu 26.04 y la instalación de toolchains cruzados agotó el timeout
 de 15 minutos. El workflow queda fijado en Ubuntu 24.04 para esa matriz y amplía
 a 30 minutos el límite de instalación. El primer CI posterior llegó a pruebas
 en todos los jobs, con 6.017 tests aprobados y dos checks de regresión fallidos
 porque aún exigían `ubuntu-latest` y un timeout uniforme de 15 minutos. Los
-checks ahora reflejan Ubuntu 24.04 y los límites por instalación; queda validar
-el commit actualizado en CI.
+checks ahora reflejan Ubuntu 24.04 y los límites por instalación. El CI
+exact-main `46822001885` pasó 19/19 jobs sobre `499a563d`, incluyendo matrices
+multiplataforma, integración, fuzz/property, lint, typecheck y smoke del wheel.
 
 # Veredicto
 
