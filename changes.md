@@ -81,16 +81,18 @@ multiplataforma, integración, fuzz/property, lint, typecheck y smoke del wheel.
 El replay IDA cubre ahora los 32/32 shards: los shards 20 y 24 aportaron las
 484 filas finales y el total es 7.964/7.964, sin errores ni delta del
 decompilador. La campaña corregida `46804665651` pasó sus 33 jobs. El gate de
-analizadores sigue abierto por cuatro filas Unicorn que no pueden ejecutar
-instrucciones AVX no soportadas; Binary Ninja sigue siendo opcional y no está
-disponible. Las pruebas verifican hashes de reportes, manifests y binarios.
-La evidencia y sus límites están en `docs/release-blockers.md`.
+analizadores sigue abierto hasta validar la cobertura agregada; el replay
+suplementario completó las cuatro filas Unicorn con instrucciones AVX. Binary
+Ninja sigue siendo opcional y no está disponible. Las pruebas verifican hashes
+de reportes, manifests y binarios. La evidencia y sus límites están en
+`docs/release-blockers.md`.
 
 El emulador de pruebas añade fallback para cargas y stores `VMOVUPS` de 256
 bits con prefijos VEX2/VEX3, que eran los opcodes concretos de cuatro filas sin
-resultado Unicorn. Pasan 197 pruebas dirigidas del emulador y sus límites; el
-replay de los binarios exactos sigue pendiente de publicarse y no cambia aún el
-estado del gate.
+resultado Unicorn. Pasan 197 pruebas dirigidas y el replay hash-pinneado de los
+cuatro pares exactos completó las ocho mediciones con exit code 42 en ambos
+binarios de cada par. El gate espera todavía una verificación agregada de la
+matriz completa de analizadores requeridos.
 
 # Veredicto
 

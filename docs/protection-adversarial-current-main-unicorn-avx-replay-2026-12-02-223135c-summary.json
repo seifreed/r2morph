@@ -1,0 +1,52 @@
+{
+  "artifacts": {
+    "protection-adversarial-current-main-unicorn-avx-replay-2026-12-02-223135c-inputs.tar.gz": "3803eb1ccbed4459303237d32978db732b45eb01dbf9c6f8b520551691af2b5f",
+    "protection-adversarial-current-main-unicorn-avx-replay-2026-12-02-223135c.json.gz": "bc27a2418b40dd25001628ea632a7fe73ca07d4852e6229730d5b6a0fc82d133"
+  },
+  "campaign_source_commit": "8c8cd256038559e9f3abdb4e15bece806f11f600",
+  "completed_rows": 8,
+  "error_rows": 0,
+  "measurement": "current-main-adversarial-unicorn-avx-replay",
+  "measurement_environment": {
+    "machine": "arm64",
+    "python": "3.14.10",
+    "system": "Darwin"
+  },
+  "outcome_mismatches": 0,
+  "pairs": 4,
+  "replay_source_commit": "223135ca1733cddb239109a1ad26eae4d2dfd604",
+  "source_reports": [
+    {
+      "ci_report_sha256": "2d61d75cbeb0745c256c0d8653748de0c7967afaa0d0b9273aa06a66c9a39759",
+      "fixture": "elf_vm_vex256_packusdw_mem_x86_64",
+      "input_manifest_sha256": "1399e794d3702cdcdd6689a203177a4ea8354af3b65789d26fe3272c5f5cc6fb",
+      "pass_name": "CodeVirtualization",
+      "shard": 26
+    },
+    {
+      "ci_report_sha256": "ecde700d016eb3ab631fc49c0f19ebed439e7b6f32468e578f2526b01056b647",
+      "fixture": "elf_vm_vex256_packusdw_x86_64",
+      "input_manifest_sha256": "041d9ab55d19e85505c0b65829c0e66ec67064b49df9e49e10c3ea72a8ec36d5",
+      "pass_name": "CodeVirtualization",
+      "shard": 27
+    },
+    {
+      "ci_report_sha256": "6a4538f9dd984f575325a3253e4c2bdd92e9ca8a4535fda0df45d88797bcaef5",
+      "fixture": "elf_vm_vex256_unpack_x86_64",
+      "input_manifest_sha256": "8759f288b78d60cb5b8338687ee931691a3b6fe2c3cb9c634845ce95c68cf078",
+      "pass_name": "CodeVirtualization",
+      "shard": 28
+    },
+    {
+      "ci_report_sha256": "4b51e3f2f9762b1db12514c84aae292e361cfd1dbac8e357e79dbf0f583028a1",
+      "fixture": "elf_vm_vex_word_shuffle_x86_64",
+      "input_manifest_sha256": "61011a690ebda7dc75bd94d440f31124e4603abe4a7ae0a1c964d70f02b68d82",
+      "pass_name": "CodeVirtualization",
+      "shard": 29
+    }
+  ],
+  "tool": "Unicorn",
+  "tool_version": "2.1.4",
+  "unavailable_rows": 0,
+  "workflow_run": 46804665651
+}

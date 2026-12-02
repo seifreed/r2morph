@@ -135,15 +135,30 @@ The final two shards from corrected workflow
 add 484/484 completed IDA Pro 9.5 rows on macOS ARM64/Python 3.14.10. Neither
 shard had IDA errors, unavailable rows, decompiler errors, or retries. The
 published local replay now covers all 32 shards and 7,964/7,964 rows. The
-original campaign completed all 33 jobs. Four Unicorn measurements remain
-unavailable because Unicorn cannot emulate the AVX instructions in those
-inputs; Binary Ninja remains optional and unavailable. Several mutation passes
-were no-ops in these shards. This completes IDA replay coverage only and does
+original campaign completed all 33 jobs. Its four AVX-related Unicorn rows are
+covered by the supplemental replay below; Binary Ninja remains optional and
+unavailable. Several mutation passes were no-ops in these shards. This
+completes IDA replay coverage only and does
 not close the analyzer, cross-platform parity, or published resistance gates.
 See the [hash-bound summary](protection-adversarial-current-main-ida-shards-20-24-2026-12-02-8c8cd25-summary.json),
 [replay report](protection-adversarial-current-main-ida-shards-20-24-2026-12-02-8c8cd25.json.gz),
 [source inputs](protection-adversarial-current-main-ida-shards-20-24-2026-12-02-8c8cd25-inputs.tar.gz),
 and [integrity test](../tests/unit/test_published_current_main_adversarial_ida_shards_20_24.py).
+
+## Supplemental Unicorn replay for the four unsupported AVX rows — 2026-12-02
+
+The original campaign marked four `CodeVirtualization` Unicorn measurements
+unavailable because Unicorn 2.1.4 did not execute VEX2/VEX3 256-bit `VMOVUPS`
+memory forms. The test emulator now implements those unaligned memory loads
+and stores. On replay source commit `223135ca1733cddb239109a1ad26eae4d2dfd604`,
+all four exact input pairs completed (eight measurements) with Unicorn 2.1.4;
+original and protected binaries each returned exit code 42. The evidence pins
+the campaign CI reports, manifests, and binary hashes. It fills only those four
+rows; the all-analyzer criterion remains open until aggregate coverage across
+all 7,964 campaign rows is checked. See the [hash-bound summary](protection-adversarial-current-main-unicorn-avx-replay-2026-12-02-223135c-summary.json),
+[replay report](protection-adversarial-current-main-unicorn-avx-replay-2026-12-02-223135c.json.gz),
+[source inputs](protection-adversarial-current-main-unicorn-avx-replay-2026-12-02-223135c-inputs.tar.gz),
+and [integrity test](../tests/unit/test_published_current_main_adversarial_unicorn_avx_replay.py).
 
 The hash-bound historical [`independent-review.json`](independent-review.json)
 is preserved for its workflow manifest. The release contract checks the

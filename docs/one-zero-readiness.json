@@ -277,7 +277,13 @@
         "docs/protection-adversarial-current-main-ida-shards-20-24-2026-12-02-8c8cd25-summary.json",
         "docs/protection-adversarial-current-main-ida-shards-20-24-2026-12-02-8c8cd25.json.gz",
         "docs/protection-adversarial-current-main-ida-shards-20-24-2026-12-02-8c8cd25-inputs.tar.gz",
-        "tests/unit/test_published_current_main_adversarial_ida_shards_20_24.py"
+        "tests/unit/test_published_current_main_adversarial_ida_shards_20_24.py",
+        "docs/protection-adversarial-current-main-unicorn-avx-replay-2026-12-02-223135c-summary.json",
+        "docs/protection-adversarial-current-main-unicorn-avx-replay-2026-12-02-223135c.json.gz",
+        "docs/protection-adversarial-current-main-unicorn-avx-replay-2026-12-02-223135c-inputs.tar.gz",
+        "tests/unit/test_published_current_main_adversarial_unicorn_avx_replay.py",
+        "tests/integration/elf_emulator.py",
+        "tests/integration/test_elf_emulator_vpackusdw_real.py"
       ]
     },
     "complete_compatibility_contract": {

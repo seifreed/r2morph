@@ -1079,10 +1079,12 @@ Pro 9.5 replays now cover all 32 shards: 7,964/7,964 rows completed on macOS
 ARM64, with no IDA errors or decompiler error-count deltas. Several passes
 produced no transformation in individual shards; this evidence does not
 establish resistance. Four campaign rows initially lacked Unicorn results for
-VEX-encoded AVX loads. The local test emulator now handles unaligned 256-bit
-`VMOVUPS` memory forms encoded with VEX2 and VEX3, with focused memory/register
-tests; exact campaign-binary replays are being checked before any analyzer-gate
-status change. Binary Ninja remains optional and unavailable. Hash-pinned
+VEX-encoded AVX loads. The test emulator now handles unaligned 256-bit
+`VMOVUPS` memory forms encoded with VEX2 and VEX3. A hash-pinned replay of the
+four exact campaign pairs completed all eight original/protected measurements
+with Unicorn 2.1.4; every pair returned exit code 42 on both inputs. The
+all-analyzer readiness criterion remains open pending verification of the full
+combined matrix. Binary Ninja remains optional and unavailable. Hash-pinned
 reports, source manifests, replay binaries, and integrity tests are listed in
 `docs/release-blockers.md` and the readiness ledger.
 The integrity tests stream each replay bundle once while checking its source
