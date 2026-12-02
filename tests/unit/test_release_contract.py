@@ -1663,6 +1663,8 @@ def test_corpus_workflows_run_the_full_pass_selection() -> None:
         and "--generated-corpus" in adversarial
         and "--require-tool-slots" in adversarial
         and "Validate adversarial campaign summary" in adversarial
+        and "_adversarial_evidence_blockers(summary, tuple(report[\"pass_names\"]))" in adversarial
+        and "_blocker_totals(expected_blockers, \"total_adversarial_evidence_blockers\")" in adversarial
         and "expected_tools" in adversarial
         and "observed_tools" in adversarial
         and "binary-ninja" in adversarial
@@ -1674,10 +1676,8 @@ def test_corpus_workflows_run_the_full_pass_selection() -> None:
         and "adversarial_evidence_blockers" in adversarial
         and "total_adversarial_evidence_blockers" in adversarial
         and "incomplete_tool_coverage" in adversarial
-        and "tools_without_full_completion" in adversarial
         and "completed_tool_runs_by_tool" in adversarial
         and "unavailable_tool_runs_by_tool" in adversarial
-        and "unavailable_reasons_by_tool" in adversarial
         and "generated_fixture_count" in adversarial
         and "generated_fixture_names" in adversarial
         and "adversarial fixture manifest drift" in adversarial

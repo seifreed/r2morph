@@ -19,8 +19,14 @@ La campaña deja evidencia reproducible en `docs/differential-run-2026-12-02-467
 y en los reportes comprimidos que enlaza. Sus previews no prueban paridad
 completa: siguen abiertos los criterios de cobertura de todos los analizadores
 requeridos, paridad multiplataforma y resistencia publicable. La matriz
-adversarial de 32 shards para el `main` actual continúa en curso. Binary Ninja
-es opcional y no bloquea estos criterios.
+adversarial `46796367469`, iniciada sobre `f79ad63a`, tuvo nueve shards rechazados
+por una discrepancia del validador del workflow: reconstruía bloqueos sin excluir
+el slot opcional de Binary Ninja, aunque el resumen de campaña sí lo excluía.
+Los informes de esos shards muestran 264/264 pasadas de angr por shard; esta
+ejecución no se considera evidencia completa. El validador ahora reutiliza las
+funciones compartidas de cálculo y totales de bloqueos. Hace falta ejecutar la
+matriz sobre este arreglo y revisar todos sus artefactos antes de actualizar los
+criterios. Binary Ninja es opcional y no bloquea esos criterios.
 
 # Veredicto
 

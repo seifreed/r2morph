@@ -568,6 +568,12 @@ also passed all 19 CI jobs in [run 46799399050](https://github.com/seifreed/r2mo
 This verifies the published differential-evidence commit, without closing the
 analyzer, cross-platform parity, or resistance gates.
 
+The first 32-shard adversarial attempt on source `f79ad63a` exposed a workflow
+validator inconsistency: its duplicated blocker calculation treated unavailable
+optional Binary Ninja as a failure. The validator now uses the benchmark's
+shared blocker calculation, which excludes optional analyzer availability.
+That earlier run is not completion evidence; a run on the fix is still needed.
+
 ### Instruction Equivalence Rules
 
 - **x86/x86_64**: 100+ rules in `x86_rules.yaml` - bidirectional groups covering zero registers, self-moves, flag-preserving patterns, XOR/SUB equivalence

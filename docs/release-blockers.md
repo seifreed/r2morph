@@ -16,6 +16,14 @@ passed all 19 jobs on commit `baf550a9c8b869c08dfe602f47a1285a236221d0`.
 This validates the published differential-evidence commit; it does not close
 the three release criteria below.
 
+The first 32-shard adversarial attempt [`46796367469`](https://github.com/seifreed/r2morph/actions/runs/46796367469)
+ran on `f79ad63a` and exposed a validator bug: duplicated workflow logic counted
+unavailable optional Binary Ninja as a blocker. Nine shard artifacts were
+produced, each recording all expected angr runs; the shards failed validation,
+so this is not complete campaign evidence. The workflow validator now calls the
+shared blocker and total calculations, which exclude optional analyzer gaps.
+A full run on the corrected workflow is still required.
+
 The hash-bound historical [`independent-review.json`](independent-review.json)
 is preserved for its workflow manifest. The release contract checks the
 separate [`independent-review-current.json`](independent-review-current.json)
