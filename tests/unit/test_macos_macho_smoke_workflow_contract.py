@@ -28,6 +28,14 @@ def test_macos_native_macho_smoke_runs_in_a_fresh_bounded_pytest_process() -> No
         and '"tests/integration/test_macho_x86_64_constant_unfolding.py"' in cross_platform_job
         and (
             '"tests/integration/test_mutations_x86_compiled_binary.py::'
+            'test_x86_mutation_sequence_preserves_native_exit_code"' in cross_platform_job
+        )
+        and (
+            '"tests/integration/test_mutations_x86_compiled_binary.py::'
+            'test_x86_instruction_expansion_and_register_substitution_real"' in cross_platform_job
+        )
+        and (
+            '"tests/integration/test_mutations_x86_compiled_binary.py::'
             'test_x86_block_reordering_preserves_native_exit_code"' in cross_platform_job
         )
         and "Install Rosetta" not in cross_platform_job
@@ -40,4 +48,6 @@ def test_macos_native_macho_smoke_runs_in_a_fresh_bounded_pytest_process() -> No
         and 'platform.machine().lower() not in {"x86_64", "amd64"}' in constant_test
         and "ConstantUnfoldingPass" in constant_test
         and "def test_x86_block_reordering_preserves_native_exit_code" in block_reordering_test
+        and "def test_x86_mutation_sequence_preserves_native_exit_code" in block_reordering_test
+        and "def test_x86_instruction_expansion_and_register_substitution_real" in block_reordering_test
     )

@@ -224,6 +224,8 @@ The installed-wheel smoke executes x86-64 Mach-O natively on Intel
 `macos-15-intel` and checks instruction and register substitution against
 native output. The main-push CI smoke now also requires native block reordering
 to preserve exit code, stdout, and stderr across nine command-line inputs.
+The Intel installed-wheel smoke also runs all eight declared experimental
+Mach-O x86-64 pass cases on each Python version in its matrix.
 The scheduled/manual platform differential artifact and pass-level evidence
 aggregator now require runtime evidence for all eight declared Mach-O x86-64
 experimental passes before marking those cells complete.

@@ -137,6 +137,13 @@ a los validadores de workflow cuando faltaba esa exigencia. Una prueba unitaria
 ahora contrasta automáticamente cada celda declarada con su caso JUnit requerido;
 esto verifica trazabilidad de claims sin cerrar las 196 celdas aún no reclamadas.
 
+El smoke de wheel instalado de CI Intel ya ejecutaba cinco de esos ocho pases
+Mach-O x86-64. Añadí los casos de NOP insertion y instruction expansion para que
+el CI de cada push cubra los ocho en `macos-15-intel`, además de exigirlos en la
+campaña diferencial programada/manual. La validación local solo pudo ejecutar
+tres casos en Apple Silicon; el CI Intel del nuevo commit debe confirmar los
+ocho antes de atribuirles evidencia de esa ruta.
+
 # Veredicto
 
 **r2morph está en una *alpha avanzada* como framework general y en una *beta controlada/de laboratorio* para su ruta más madura: virtualización de código en ELF x86-64.**
