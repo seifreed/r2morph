@@ -3,10 +3,11 @@
 El ledger de readiness marca completado el criterio de cobertura de analizadores;
 siguen abiertos únicamente la paridad multiplataforma y los resultados
 publicables de resistencia. Binary Ninja es opcional y no constituye un bloqueo.
-La matriz contiene 22 celdas oficiales con evidencia y 49/242 celdas no
-oficiales con evidencia; las otras 193 celdas no oficiales siguen sin evidencia.
-Está en validación una prueba nativa de DeadCodeInjection para ELF x86-32; aún
-no se cuenta en la matriz hasta que el job de CI correspondiente pase.
+La matriz contiene 22 celdas oficiales con evidencia y 50/242 celdas no
+oficiales con evidencia; las otras 192 celdas no oficiales siguen sin evidencia.
+La celda ELF x86-32 de DeadCodeInjection tiene prueba nativa y pasó en el job de
+integración del CI exact-main [`46872663444`](https://github.com/seifreed/r2morph/actions/runs/46872663444);
+su alcance se limita a sustituir padding NOP y preservar el resultado observable.
 
 El CI exact-main [`46860955280`](https://github.com/seifreed/r2morph/actions/runs/46860955280)
 pasó sus 19 jobs en `fe8d93f4`. Su job de integración ejecutó el test diferencial
