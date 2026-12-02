@@ -1192,15 +1192,19 @@ Analyzer completeness and general resistance remain open.
 When Unicorn reports an invalid instruction, its unavailable report retains the
 failing address and a four-byte opcode prefix when readable. Other emulation
 faults remain errors instead of being mislabeled as unsupported capabilities.
-The test emulator now handles aligned RIP-relative 256-bit `VMOVDQA` and
-`VMOVAPS` loads, register `VPBROADCASTB`, memory-form `VMOVDQU` loads and
-stores, lane-local `VPSHUFLW` and `VPSHUFHW`, `VPSLLVD`, 256-bit low/high unpack operations, and
-register `VEXTRACTI128` used by the observed fixtures. Its VEX2 memory decoder
-also ignores extension bits that do not exist in that prefix format. Focused
-unit tests cover those instruction semantics, including oversized shifts,
-stack addressing, and lane boundaries. This expands only the local test
-emulator; an analyzer campaign is still needed before revising historical
-unavailable-row counts or claiming broad corpus coverage.
+The test emulator now handles aligned 256-bit `VMOVDQA` memory forms and
+RIP-relative `VMOVAPS` loads, register `VPBROADCASTB`, memory-form `VMOVDQU` loads and
+stores, lane-local `VPSHUFLW` and `VPSHUFHW`, `VPSLLVD`, 256-bit low/high unpack
+operations, and register `VEXTRACTI128` and `VINSERTI128` used by the observed
+fixtures. ELF execution now starts with a Linux-style `argc`/`argv`/`envp` and
+minimal auxv, including `AT_RANDOM`, so static libc startup sees the process
+state it expects; the syscall boundary captures both `exit` and `exit_group`.
+Its VEX2 memory decoder also ignores extension bits that do
+not exist in that prefix format. Focused tests cover these instruction
+semantics, oversized shifts, memory addressing, initial stack data, and lane
+boundaries. This expands only the local test emulator; an analyzer campaign
+is still needed before revising historical unavailable-row counts or claiming
+broad corpus coverage.
 The [local replay report](docs/protection-adversarial-local-vex256-2026-12-02.json)
 on source `3750a8dd` measured one ELF x86-64 VEX.256 fixture through all 22
 passes: IDA Pro and Unicorn each completed all 22 pair rows with zero errors or

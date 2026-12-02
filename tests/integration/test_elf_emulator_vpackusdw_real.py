@@ -8,12 +8,16 @@ from pathlib import Path
 import pytest
 
 from tests.integration.elf_emulator import (
+    _STACK_BASE,
+    _STACK_SIZE,
+    _STACK_TOP,
     _VEX128_OPCODE_EXTRACT,
     _VEX256_OPCODE_EXTRACTI128,
     _VEX256_RIP_RELATIVE_LOAD_LENGTH,
     _VEX_EXTRACT_REGISTER_LENGTH,
     _emulate_unsupported_avx_instruction,
     _emulate_vex128_unpack,
+    _initialize_process_stack,
     _unicorn,
     _x86_const,
     emulate_exit_code,
@@ -40,6 +44,7 @@ _VEX256_UNPACK_FIXTURE = Path(__file__).resolve().parents[2] / "fixtures/dataset
 _VEX256_TEST_RIP_LOAD_LENGTH = 8
 _VEX256_TEST_INSTRUCTION_LENGTH = 5
 _VEX256_TEST_MEMORY_STORE_LENGTH = 6
+_VEX128_TEST_INSERT_LENGTH = 6
 
 
 def test_vpackusdw_memory_operand_emulation_preserves_saturation_and_lanes() -> None:
@@ -187,6 +192,47 @@ def test_vmovdqu_ymm_memory_load_reads_all_bytes() -> None:
     )
 
 
+@pytest.mark.parametrize("opcode,is_store", ((0x6F, False), (0x7F, True)))
+def test_vmovdqa_ymm_aligned_stack_memory_forms(opcode: int, is_store: bool) -> None:
+    emulator = _unicorn.Uc(_unicorn.UC_ARCH_X86, _unicorn.UC_MODE_64)
+    emulator.mem_map(_CODE_ADDRESS, 0x1000)
+    emulator.mem_map(_DATA_ADDRESS, 0x1000)
+    emulator.reg_write(_x86_const.UC_X86_REG_RIP, _CODE_ADDRESS)
+    emulator.reg_write(_x86_const.UC_X86_REG_RSP, _DATA_ADDRESS + 0x100)
+    expected = bytes(range(_YMM_SIZE_BYTES))
+    if is_store:
+        emulator.reg_write(_x86_const.UC_X86_REG_YMM7, int.from_bytes(expected, "little"))
+    else:
+        emulator.mem_write(_DATA_ADDRESS + 0x120, expected)
+    emulator.mem_write(_CODE_ADDRESS, bytes((0xC5, 0xFD, opcode, 0x7C, 0x24, 0x20)))
+
+    instruction_length = _emulate_unsupported_avx_instruction(emulator, _CODE_ADDRESS)
+    result = (
+        bytes(emulator.mem_read(_DATA_ADDRESS + 0x120, _YMM_SIZE_BYTES))
+        if is_store
+        else emulator.reg_read(_x86_const.UC_X86_REG_YMM7).to_bytes(_YMM_SIZE_BYTES, "little")
+    )
+
+    expect(
+        instruction_length == _VEX256_TEST_MEMORY_STORE_LENGTH and result == expected,
+        f"VMOVDQA aligned memory operation mismatch: {instruction_length=}, {is_store=}",
+    )
+
+
+def test_vmovdqa_ymm_rejects_misaligned_stack_memory_form() -> None:
+    emulator = _unicorn.Uc(_unicorn.UC_ARCH_X86, _unicorn.UC_MODE_64)
+    emulator.mem_map(_CODE_ADDRESS, 0x1000)
+    emulator.mem_map(_DATA_ADDRESS, 0x1000)
+    emulator.reg_write(_x86_const.UC_X86_REG_RIP, _CODE_ADDRESS)
+    emulator.reg_write(_x86_const.UC_X86_REG_RSP, _DATA_ADDRESS + 0x101)
+    emulator.reg_write(_x86_const.UC_X86_REG_YMM7, (1 << (_YMM_SIZE_BYTES * 8)) - 1)
+    emulator.mem_write(_CODE_ADDRESS, b"\xc5\xfd\x7f\x7c\x24\x20")
+
+    instruction_length = _emulate_unsupported_avx_instruction(emulator, _CODE_ADDRESS)
+
+    expect(instruction_length is None, "VMOVDQA emulator accepted an unaligned memory operand")
+
+
 def test_vpshuflw_ymm_shuffles_low_words_in_each_lane() -> None:
     emulator = _unicorn.Uc(_unicorn.UC_ARCH_X86, _unicorn.UC_MODE_64)
     emulator.mem_map(_CODE_ADDRESS, 0x1000)
@@ -275,6 +321,46 @@ def test_vex2_memory_operand_does_not_read_nonexistent_base_extension() -> None:
     expect(
         instruction_length == _VPUNPCKLDQ_INSTRUCTION_LENGTH and actual == (10, 20, 11, 21),
         f"VEX2 memory source mismatch: {actual=}",
+    )
+
+
+@pytest.mark.parametrize("lane", (0, 1))
+def test_vinserti128_register_emulation_replaces_selected_lane(lane: int) -> None:
+    emulator = _unicorn.Uc(_unicorn.UC_ARCH_X86, _unicorn.UC_MODE_64)
+    emulator.mem_map(_CODE_ADDRESS, 0x1000)
+    emulator.reg_write(_x86_const.UC_X86_REG_RIP, _CODE_ADDRESS)
+    original = bytes((0x11,)) * 16 + bytes((0x22,)) * 16
+    inserted = bytes((0x33,)) * 16
+    emulator.reg_write(_x86_const.UC_X86_REG_YMM0, int.from_bytes(original, "little"))
+    emulator.reg_write(_x86_const.UC_X86_REG_XMM1, int.from_bytes(inserted, "little"))
+    emulator.mem_write(_CODE_ADDRESS, bytes((0xC4, 0xE3, 0x7D, 0x38, 0xC1, lane)))
+
+    instruction_length = _emulate_unsupported_avx_instruction(emulator, _CODE_ADDRESS)
+    result = emulator.reg_read(_x86_const.UC_X86_REG_YMM0).to_bytes(_YMM_SIZE_BYTES, "little")
+    expected = inserted + original[16:] if lane == 0 else original[:16] + inserted
+
+    expect(
+        instruction_length == _VEX128_TEST_INSERT_LENGTH and result == expected,
+        f"VINSERTI128 lane {lane} mismatch: {result.hex()=}",
+    )
+
+
+def test_linux_initial_stack_contains_arg_env_and_auxv() -> None:
+    emulator = _unicorn.Uc(_unicorn.UC_ARCH_X86, _unicorn.UC_MODE_64)
+    emulator.mem_map(_STACK_BASE, _STACK_SIZE)
+
+    _initialize_process_stack(emulator)
+
+    initial_stack = bytes(emulator.mem_read(_STACK_TOP, 12 * 8))
+    values = struct.unpack("<12Q", initial_stack)
+    argument = _STACK_TOP + 0x100
+    random_bytes = _STACK_TOP + 0x110
+    expect(
+        values == (1, argument, 0, 0, 6, 0x1000, 25, random_bytes, 31, argument, 0, 0)
+        and bytes(emulator.mem_read(argument, len(b"r2morph-test\0"))) == b"r2morph-test\0"
+        and bytes(emulator.mem_read(random_bytes, 16)) == bytes(range(16))
+        and emulator.reg_read(_x86_const.UC_X86_REG_RSP) == _STACK_TOP,
+        "Linux process initial stack is incomplete",
     )
 
 

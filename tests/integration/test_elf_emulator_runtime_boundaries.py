@@ -9,7 +9,7 @@ import pytest
 
 from r2morph.core.binary import Binary
 from r2morph.mutations.code_virtualization import CodeVirtualizationPass
-from tests.integration.elf_emulator import emulate_exit_code
+from tests.integration.elf_emulator import _syscall_hook, _TraceState, _unicorn, _x86_const, emulate_exit_code
 from tests.utils.assertions import expect
 
 _FIXTURE = Path(__file__).resolve().parents[1].parent / "fixtures" / "dataset" / "elf_vm_tls_x86_64"
@@ -19,6 +19,7 @@ _SYSCALL_FIXTURE = Path(__file__).resolve().parents[1].parent / "fixtures" / "da
 _EXPECTED_EXIT_CODE = 45
 _EXPECTED_GS_EXIT_CODE = 46
 _EXPECTED_SYSCALL_EXIT_CODE = 47
+_EXPECTED_EXIT_GROUP_CODE = 0x47
 
 pytestmark = pytest.mark.integration
 
@@ -73,6 +74,30 @@ def test_elf_emulator_preserves_gs_no_base_indexed_access_after_virtualization(t
 
 def test_elf_emulator_models_returning_syscall_and_exit() -> None:
     expect(emulate_exit_code(_SYSCALL_FIXTURE) == _EXPECTED_SYSCALL_EXIT_CODE)
+
+
+def test_elf_emulator_models_exit_group_syscall() -> None:
+    emulator = _unicorn.Uc(_unicorn.UC_ARCH_X86, _unicorn.UC_MODE_64)
+    emulator.mem_map(0x1000, 0x1000)
+    emulator.mem_write(0x1000, b"\x0f\x05")
+    state = _TraceState()
+    emulator.reg_write(_x86_const.UC_X86_REG_RAX, 231)
+    emulator.reg_write(_x86_const.UC_X86_REG_RDI, 0x147)
+    emulator.hook_add(
+        _unicorn.UC_HOOK_INSN,
+        _syscall_hook(state, set()),
+        None,
+        1,
+        0,
+        _x86_const.UC_X86_INS_SYSCALL,
+    )
+
+    emulator.emu_start(0x1000, 0x1002)
+
+    expect(
+        state.captured["code"] == _EXPECTED_EXIT_GROUP_CODE,
+        "exit_group did not capture the low-byte exit status",
+    )
 
 
 def test_elf_emulator_preserves_returning_syscall_after_virtualization(tmp_path: Path) -> None:

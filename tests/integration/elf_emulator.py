@@ -33,10 +33,15 @@ _x86_const = pytest.importorskip("unicorn.x86_const")
 
 _PT_LOAD = 1
 _EXIT_SYSCALL = 0x3C
+_EXIT_GROUP_SYSCALL = 0xE7
 _MMAP_SYSCALL = 9
 _ARCH_PRCTL_SYSCALL = 158
 _ARCH_SET_GS = 0x1001
 _ARCH_SET_FS = 0x1002
+_AT_NULL = 0
+_AT_PAGESZ = 6
+_AT_RANDOM = 25
+_AT_EXECFN = 31
 _SYSCALL_MAP_BASE = 0x6000_0000_0000
 _PAGE_SIZE = 0x1000
 # Keep the stack in a high canonical user-space range, clear of both ordinary
@@ -58,11 +63,12 @@ _VEX128_OPCODE_EXTRACT = 0x19
 _VEX256_OPCODE_EXTRACTI128 = 0x39
 _VEX_EXTRACT_REGISTER_LENGTH = 6
 _VEX128_OPCODE_INSERT = 0x18
+_VEX128_OPCODE_INSERT_INTEGER = 0x38
+_VEX128_INSERT_LENGTH = 6
 _VEX_OPCODE_XOR = 0xEF
 _VEX_OPCODE_MOVDQA = 0x6F
+_VEX_OPCODE_MOVDQA_STORE = 0x7F
 _VEX_OPCODE_MOVAPS = 0x28
-_VEX_OPCODE_MOVDQU_LOAD = 0x6F
-_VEX_OPCODE_MOVDQU_STORE = 0x7F
 _VEX_OPCODE_PBROADCASTB = 0x78
 _VEX_OPCODE_PSHUFLW = 0x70
 _VEX_OPCODE_PSHUFHW = 0x70
@@ -135,6 +141,29 @@ def _map_pages(mu: Any, mapped: set[int], start: int, length: int) -> None:
         if page not in mapped:
             mu.mem_map(page, _PAGE_SIZE)
             mapped.add(page)
+
+
+def _initialize_process_stack(mu: Any) -> None:
+    argument = _STACK_TOP + 0x100
+    random_bytes = _STACK_TOP + 0x110
+    initial_stack = (
+        1,
+        argument,
+        0,
+        0,
+        _AT_PAGESZ,
+        _PAGE_SIZE,
+        _AT_RANDOM,
+        random_bytes,
+        _AT_EXECFN,
+        argument,
+        _AT_NULL,
+        0,
+    )
+    mu.mem_write(_STACK_TOP, b"".join(struct.pack("<Q", value) for value in initial_stack))
+    mu.mem_write(argument, b"r2morph-test\0")
+    mu.mem_write(random_bytes, bytes(range(16)))
+    mu.reg_write(_x86_const.UC_X86_REG_RSP, _STACK_TOP)
 
 
 def _load_segments(mu: Any, raw: bytes, load_bias: int) -> set[int]:
@@ -412,7 +441,7 @@ def _emulate_vex128_insert(mu: Any, instruction: bytes) -> int | None:
     if (
         instruction[0] == _VEX_3_BYTE_PREFIX
         and instruction[1] & 0x1F == _VEX_MAP_0F3A
-        and instruction[3] == _VEX128_OPCODE_INSERT
+        and instruction[3] in {_VEX128_OPCODE_INSERT, _VEX128_OPCODE_INSERT_INTEGER}
         and instruction[4] & 0xC0 == _VEX_MODRM_REGISTER
     ):
         destination, source, vex_source = _decode_three_byte_vex_registers(instruction[:4], instruction[4])
@@ -425,11 +454,11 @@ def _emulate_vex128_insert(mu: Any, instruction: bytes) -> int | None:
             else inserted | (original & ~_VEX_XMM_LANE_MASK)
         )
         _write_vector_register(mu, "YMM", destination, value)
-        return 6
+        return _VEX128_INSERT_LENGTH
     if (
         instruction[0] == _VEX_3_BYTE_PREFIX
         and instruction[1] & 0x1F == _VEX_MAP_0F3A
-        and instruction[3] == _VEX128_OPCODE_INSERT
+        and instruction[3] in {_VEX128_OPCODE_INSERT, _VEX128_OPCODE_INSERT_INTEGER}
     ):
         destination, _, vex_source = _decode_three_byte_vex_registers(instruction[:4], instruction[4])
         modrm = instruction[4]
@@ -509,12 +538,8 @@ def _emulate_vpbroadcastb_ymm_register(mu: Any, instruction: bytes) -> int | Non
     return _VEX256_PBROADCASTB_LENGTH
 
 
-def _emulate_vmovdqu_ymm_memory(mu: Any, instruction: bytes, opcode: int) -> int | None:
-    if (
-        instruction[0] != _VEX_2_BYTE_PREFIX
-        or instruction[1] & 0x07 != _VEX256_MOVDQU_PREFIX_FLAGS
-        or instruction[2] != opcode
-    ):
+def _emulate_vex256_vector_move_memory(mu: Any, instruction: bytes, opcode: int, prefix_flags: int) -> int | None:
+    if instruction[0] != _VEX_2_BYTE_PREFIX or instruction[1] & 0x07 != prefix_flags or instruction[2] != opcode:
         return None
     modrm = instruction[3]
     if modrm & 0xC0 == _VEX_MODRM_REGISTER:
@@ -523,8 +548,10 @@ def _emulate_vmovdqu_ymm_memory(mu: Any, instruction: bytes, opcode: int) -> int
     if operand is None:
         return None
     address, length = operand
+    if prefix_flags == _VEX256_MOVDQA_PREFIX_FLAGS and address % _YMM_SIZE_BYTES:
+        return None
     register = ((modrm >> 3) & 0x07) | (((~instruction[1] >> 7) & 1) << 3)
-    if opcode == _VEX_OPCODE_MOVDQU_LOAD:
+    if opcode == _VEX_OPCODE_MOVDQA:
         value = int.from_bytes(mu.mem_read(address, _YMM_SIZE_BYTES), "little")
         _write_vector_register(mu, "YMM", register, value)
     else:
@@ -650,6 +677,15 @@ def _emulate_vpackusdw(mu: Any, instruction: bytes) -> int | None:
     return length
 
 
+def _emulate_vex256_vector_move(mu: Any, instruction: bytes) -> int | None:
+    for prefix_flags in (_VEX256_MOVDQA_PREFIX_FLAGS, _VEX256_MOVDQU_PREFIX_FLAGS):
+        for opcode in (_VEX_OPCODE_MOVDQA, _VEX_OPCODE_MOVDQA_STORE):
+            length = _emulate_vex256_vector_move_memory(mu, instruction, opcode, prefix_flags)
+            if length is not None:
+                return length
+    return None
+
+
 def _emulate_unsupported_avx_instruction(mu: Any, address: int) -> int | None:  # noqa: PLR0911
     """Emulate the YMM state bridges absent from the installed Unicorn build."""
     instruction = bytes(mu.mem_read(address, 15))
@@ -671,10 +707,7 @@ def _emulate_unsupported_avx_instruction(mu: Any, address: int) -> int | None:  
     length = _emulate_vpbroadcastb_ymm_register(mu, instruction)
     if length is not None:
         return length
-    length = _emulate_vmovdqu_ymm_memory(mu, instruction, _VEX_OPCODE_MOVDQU_LOAD)
-    if length is not None:
-        return length
-    length = _emulate_vmovdqu_ymm_memory(mu, instruction, _VEX_OPCODE_MOVDQU_STORE)
+    length = _emulate_vex256_vector_move(mu, instruction)
     if length is not None:
         return length
     length = _emulate_vpshuf_words_ymm_register(mu, instruction, _VEX_OPCODE_PSHUFLW, _VEX256_PSHUFLW_PREFIX_FLAGS, 0)
@@ -746,7 +779,7 @@ def emulate_exit_code(path: Path, *, load_bias: int = 0) -> int | None:
     mu = _unicorn.Uc(_unicorn.UC_ARCH_X86, _unicorn.UC_MODE_64)
     mapped = _load_segments(mu, raw, load_bias)
     _map_pages(mu, mapped, _STACK_BASE, _STACK_SIZE)
-    mu.reg_write(_x86_const.UC_X86_REG_RSP, _STACK_TOP)
+    _initialize_process_stack(mu)
     state = _TraceState()
     mu.hook_add(_unicorn.UC_HOOK_INSN_INVALID, _unsupported_avx_hook)
     mu.hook_add(_unicorn.UC_HOOK_CODE, _manual_vex128_unpack_hook, state)
@@ -889,7 +922,7 @@ def _syscall_hook(state: _TraceState, mapped: set[int]) -> Any:
     def on_syscall(uc: Any, _user_data: object) -> None:
         nonlocal next_mapping
         syscall = uc.reg_read(_x86_const.UC_X86_REG_RAX)
-        if syscall == _EXIT_SYSCALL:
+        if syscall in {_EXIT_SYSCALL, _EXIT_GROUP_SYSCALL}:
             state.captured["code"] = uc.reg_read(_x86_const.UC_X86_REG_RDI) & 0xFF
             uc.emu_stop()
         elif syscall == _MMAP_SYSCALL:
@@ -920,7 +953,7 @@ def trace_execution(path: Path, *, load_bias: int = 0) -> dict[str, object]:
     mu = _unicorn.Uc(_unicorn.UC_ARCH_X86, _unicorn.UC_MODE_64)
     mapped = _load_segments(mu, raw, load_bias)
     _map_pages(mu, mapped, _STACK_BASE, _STACK_SIZE)
-    mu.reg_write(_x86_const.UC_X86_REG_RSP, _STACK_TOP)
+    _initialize_process_stack(mu)
     mu.hook_add(_unicorn.UC_HOOK_INSN_INVALID, _unsupported_avx_hook)
     mu.hook_add(_unicorn.UC_HOOK_CODE, _code_hook(state, _register_ids()))
     mu.hook_add(_unicorn.UC_HOOK_MEM_FETCH_UNMAPPED, _fetch_fault_hook(state))
