@@ -150,6 +150,48 @@ def test_short_jump_patching_pe_x86_64_preserves_flags(tmp_path: Path) -> None:
     expect(mutated_execution.returncode == original_execution.returncode == 0)
 
 
+def test_short_jump_patching_pe_x86_preserves_flags(tmp_path: Path) -> None:
+    compiler, runtime = _pe_x86_toolchain()
+    source = tmp_path / "short_jump_x86_sample.c"
+    source.write_text(
+        "__attribute__((noinline)) int check_flags(void) {\n"
+        "  unsigned int result;\n"
+        "  __asm__ volatile(\n"
+        '      "xorl %%ecx, %%ecx\\n\\t"\n'
+        '      "movl $0, %%eax\\n\\t"\n'
+        '      "cmpl $1, %%eax\\n\\t"\n'
+        '      "jecxz 1f\\n\\t"\n'
+        '      ".rept 8\\n\\tnop\\n\\t.endr\\n\\t"\n'
+        '      "1:\\n\\t"\n'
+        '      "setnz %%al\\n\\t"\n'
+        '      "movzbl %%al, %%eax\\n\\t"\n'
+        '      : "=a"(result) : : "ecx", "cc");\n'
+        "  return (int)result;\n"
+        "}\n"
+        "int main(void) { return check_flags() != 1; }\n",
+        encoding="utf-8",
+    )
+
+    binary_path = tmp_path / "short_jump_x86_sample.exe"
+    run_command(
+        [compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)],
+        check=True,
+    )
+    original_execution = _run_pe(binary_path, runtime)
+    expect(original_execution.returncode == 0)
+
+    handler = PEHandler(binary_path)
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = ShortJumpPatchingPass(config={"probability": 1.0, "seed": 1337}).apply(binary)
+
+    expect(result["total_patched"] == 1)
+    expect(handler.fix_checksum())
+    expect(handler.validate_integrity()[0])
+    mutated_execution = _run_pe(binary_path, runtime)
+    expect(mutated_execution.returncode == original_execution.returncode == 0)
+
+
 def test_nop_insertion_pe_x86_preserves_native_execution(tmp_path: Path) -> None:
     compiler, runtime = _pe_x86_toolchain()
     source = tmp_path / "pe_x86_sample.c"
