@@ -11,14 +11,14 @@ _README = Path(__file__).resolve().parents[2] / "README.md"
 _PASS_MATURITY = Path(__file__).resolve().parents[2] / "docs" / "pass-maturity.md"
 _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
-_EXPECTED_EVIDENCED_CELLS = 74
-_EXPECTED_NOT_SUPPORTED_CELLS = 190
+_EXPECTED_EVIDENCED_CELLS = 75
+_EXPECTED_NOT_SUPPORTED_CELLS = 189
 _EXPECTED_DECLARED_SUPPORT_CELLS = 75
 _EXPECTED_UNCLAIMED_CELLS = 189
 _EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 54, "preview": 16, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 52
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 190
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 190
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 53
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 189
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 189
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -147,7 +147,7 @@ def test_support_matrix_records_pe_dead_code_injection_evidence() -> None:
     )
 
 
-def test_support_matrix_declares_pe_pattern_substitution_pending_ci_evidence() -> None:
+def test_support_matrix_records_pe_pattern_substitution_evidence() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -156,7 +156,14 @@ def test_support_matrix_declares_pe_pattern_substitution_pending_ci_evidence() -
     )
 
     expect(cell["declared_support"] and cell["support_status"] == "preview")
-    expect(cell["status"] == "not-supported" and cell["evidence"] == [])
+    expect(
+        cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_nop_insertion_pe_real.py::"
+            "test_pattern_substitution_pe_x86_64_preserves_native_observables"
+        ]
+    )
 
 
 def test_support_matrix_summarizes_parity_gaps() -> None:

@@ -3,8 +3,8 @@
 El ledger de readiness marca completado el criterio de cobertura de analizadores;
 siguen abiertos únicamente la paridad multiplataforma y los resultados
 publicables de resistencia. Binary Ninja es opcional y no constituye un bloqueo.
-La matriz contiene 22 celdas oficiales con evidencia y 52/242 celdas no
-oficiales con evidencia; las otras 190 celdas no oficiales siguen sin evidencia.
+La matriz contiene 22 celdas oficiales con evidencia y 53/242 celdas no
+oficiales con evidencia; las otras 189 celdas no oficiales siguen sin evidencia.
 La celda ELF x86-32 de DeadCodeInjection tiene prueba nativa y pasó en el job de
 integración del CI exact-main [`46872663444`](https://github.com/seifreed/r2morph/actions/runs/46872663444);
 su alcance se limita a sustituir padding NOP y preservar el resultado observable.
@@ -14,9 +14,9 @@ pasaron en el job Windows del workflow exact-main
 La matriz registra ambas celdas como evidencia preview, limitada al reemplazo
 de padding NOP y a preservar el resultado observable; la paridad general sigue
 abierta.
-El job de evidencia Windows ahora exige además una prueba nativa de
-PatternSubstitution PE x86-64; su celda no se contará como evidencia hasta que
-el job de CI la valide.
+La prueba nativa de PatternSubstitution PE x86-64 pasó en el job Windows del
+workflow exact-main [`46882549069`](https://github.com/seifreed/r2morph/actions/runs/46882549069).
+La matriz cuenta esa celda como preview; la cobertura PE general sigue abierta.
 
 El CI exact-main [`46860955280`](https://github.com/seifreed/r2morph/actions/runs/46860955280)
 pasó sus 19 jobs en `fe8d93f4`. Su job de integración ejecutó el test diferencial

@@ -210,8 +210,8 @@ mnemonics even when lowering replaces them with internal VM opcodes (for example
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 52/242 evidenced cells for non-official
-targets (21.49% evidence). It currently classifies 5 passes as Tier 1 and
+ELF x86-64 target (100.0% evidence) and 53/242 evidenced cells for non-official
+targets (21.9% evidence). It currently classifies 5 passes as Tier 1 and
 17 passes as experimental. ELF ARM32 and AArch64 add QEMU differential cases
 for string obfuscation of unreferenced `.rodata` values; they do not establish
 general ARM parity. PE x86 now has a preview execution fixture for string
@@ -225,8 +225,10 @@ PE x86 and x86-64 dead-code injection fixtures passed the Windows evidence job
 in exact-main run [`46878837425`](https://github.com/seifreed/r2morph/actions/runs/46878837425).
 The cells remain preview evidence for bounded NOP-padding replacement and do
 not establish general PE parity.
-The Windows PE evidence job now also runs a native x86-64 PatternSubstitution
-fixture; the matrix lists it as preview without evidence until that job passes.
+The Windows PE evidence job also validates native x86-64 PatternSubstitution;
+its bounded preview case passed in exact-main run
+[`46882549069`](https://github.com/seifreed/r2morph/actions/runs/46882549069).
+This does not establish general PE parity.
 The platform-evidence aggregator maps every currently declared non-official
 support cell to a required pass-specific JUnit case; a unit contract compares
 those mappings with this matrix so new claims cannot silently lack evidence.
