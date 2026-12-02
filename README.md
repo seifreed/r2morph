@@ -274,8 +274,9 @@ Wine. The Windows CI workflow is configured to run these two cases and the PE
 x86 StackStrings fixture natively. Its first exact-main run failed while
 exposing the MinGW paths, before those cases ran. A follow-up fixed that step
 and passed Windows unit tests, but the native fixture step then timed out after
-10 minutes. The smoke now prints per-test progress; native Windows evidence is
-still pending.
+10 minutes. A verbose retry also timed out after 10 minutes, so CI now runs
+each native fixture in its own bounded step and requires all three outcomes;
+native Windows evidence is still pending.
 The platform-evidence aggregator maps every currently declared non-official
 support cell to a required pass-specific JUnit case; a unit contract compares
 those mappings with this matrix so new claims cannot silently lack evidence.

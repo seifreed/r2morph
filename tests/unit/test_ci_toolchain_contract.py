@@ -12,6 +12,7 @@ _ROOT = Path(__file__).resolve().parents[2]
 _INTEGRATION_REPRO_RETENTION_DAYS = 5
 _EXPECTED_ANGR_OPTIONAL_EXTRA_COUNT = 3
 _WINDOWS_TEST_REPORT_RETENTION_DAYS = 5
+_NATIVE_PE_SMOKE_STEP_TIMEOUT_MINUTES = 5
 
 
 def test_ubuntu_ci_installs_clang_for_compiler_generated_corpus() -> None:
@@ -82,13 +83,23 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
     expose_compilers = next(
         step for step in steps if step["name"] == "Expose MinGW compilers for native PE mutation smoke"
     )
-    smoke = next(step for step in steps if step["name"] == "Run native PE x86 StackStrings and AntiDisassembly smoke")
+    smoke_steps = {
+        step["id"]: step
+        for step in steps
+        if step.get("id") in {"pe-stackstrings-x86", "pe-anti-disassembly-x86", "pe-anti-disassembly-x86-64"}
+    }
+    require_all = next(step for step in steps if step["name"] == "Require all native PE preview cases")
     report = next(step for step in steps if step["name"] == "Upload native PE mutation smoke report")
-    cases = (
-        "test_stack_strings_pe_x86_preserves_native_result",
-        "test_anti_disassembly_pe_x86_preserves_native_result",
-        "test_anti_disassembly_pe_x86_64_preserves_native_result",
-    )
+    cases = {
+        "pe-stackstrings-x86": "test_stack_strings_pe_x86_preserves_native_result",
+        "pe-anti-disassembly-x86": "test_anti_disassembly_pe_x86_preserves_native_result",
+        "pe-anti-disassembly-x86-64": "test_anti_disassembly_pe_x86_64_preserves_native_result",
+    }
+    outcomes = {
+        "STACKSTRINGS_OUTCOME": "${{ steps.pe-stackstrings-x86.outcome }}",
+        "ANTI_DISASSEMBLY_X86_OUTCOME": "${{ steps.pe-anti-disassembly-x86.outcome }}",
+        "ANTI_DISASSEMBLY_X86_64_OUTCOME": "${{ steps.pe-anti-disassembly-x86-64.outcome }}",
+    }
 
     expect(
         compiler_setup["if"] == "runner.os == 'Windows' && matrix.python-version == '3.12'"
@@ -97,10 +108,20 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         and "Add-Content -Path $env:GITHUB_PATH -Value $compilerPath" in expose_compilers["run"]
         and "i686-w64-mingw32-gcc.exe" in expose_compilers["run"]
         and "x86_64-w64-mingw32-gcc.exe" in expose_compilers["run"]
-        and smoke["if"] == compiler_setup["if"]
-        and "pytest -vv" in smoke["run"]
-        and all(case in smoke["run"] for case in cases)
+        and set(smoke_steps) == set(cases)
+        and all(
+            smoke_steps[step_id]["if"] == compiler_setup["if"]
+            and smoke_steps[step_id]["timeout-minutes"] == _NATIVE_PE_SMOKE_STEP_TIMEOUT_MINUTES
+            and smoke_steps[step_id]["continue-on-error"] is True
+            and "pytest -vv" in smoke_steps[step_id]["run"]
+            and case in smoke_steps[step_id]["run"]
+            for step_id, case in cases.items()
+        )
+        and require_all["if"] == "always() && runner.os == 'Windows' && matrix.python-version == '3.12'"
+        and require_all["env"] == outcomes
+        and "$failures = @($outcomes | Where-Object { $_ -ne 'success' })" in require_all["run"]
         and report["if"] == "always() && runner.os == 'Windows' && matrix.python-version == '3.12'"
+        and report["with"]["path"] == "${{ runner.temp }}/windows-pe-*.xml"
         and report["with"]["retention-days"] == _WINDOWS_TEST_REPORT_RETENTION_DAYS
     )
 

@@ -360,23 +360,57 @@ jobs:
           & (Join-Path $mingw32 'i686-w64-mingw32-gcc.exe') --version
           & (Join-Path $mingw64 'x86_64-w64-mingw32-gcc.exe') --version
 
-      - name: Run native PE x86 StackStrings and AntiDisassembly smoke
+      - name: Run native PE x86 StackStrings smoke
+        id: pe-stackstrings-x86
         if: runner.os == 'Windows' && matrix.python-version == '3.12'
-        timeout-minutes: 10
+        timeout-minutes: 5
+        continue-on-error: true
         shell: bash
         run: |
           python -W error -m pytest -vv --no-cov --tb=short \
-            --junitxml="$RUNNER_TEMP/windows-pe-preview-smoke.xml" \
-            tests/integration/test_nop_insertion_pe_real.py::test_stack_strings_pe_x86_preserves_native_result \
-            tests/integration/test_nop_insertion_pe_real.py::test_anti_disassembly_pe_x86_preserves_native_result \
+            --junitxml="$RUNNER_TEMP/windows-pe-stackstrings-x86.xml" \
+            tests/integration/test_nop_insertion_pe_real.py::test_stack_strings_pe_x86_preserves_native_result
+
+      - name: Run native PE x86 AntiDisassembly smoke
+        id: pe-anti-disassembly-x86
+        if: runner.os == 'Windows' && matrix.python-version == '3.12'
+        timeout-minutes: 5
+        continue-on-error: true
+        shell: bash
+        run: |
+          python -W error -m pytest -vv --no-cov --tb=short \
+            --junitxml="$RUNNER_TEMP/windows-pe-anti-disassembly-x86.xml" \
+            tests/integration/test_nop_insertion_pe_real.py::test_anti_disassembly_pe_x86_preserves_native_result
+
+      - name: Run native PE x86-64 AntiDisassembly smoke
+        id: pe-anti-disassembly-x86-64
+        if: runner.os == 'Windows' && matrix.python-version == '3.12'
+        timeout-minutes: 5
+        continue-on-error: true
+        shell: bash
+        run: |
+          python -W error -m pytest -vv --no-cov --tb=short \
+            --junitxml="$RUNNER_TEMP/windows-pe-anti-disassembly-x86-64.xml" \
             tests/integration/test_nop_insertion_pe_real.py::test_anti_disassembly_pe_x86_64_preserves_native_result
+
+      - name: Require all native PE preview cases
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
+        shell: pwsh
+        env:
+          STACKSTRINGS_OUTCOME: ${{ steps.pe-stackstrings-x86.outcome }}
+          ANTI_DISASSEMBLY_X86_OUTCOME: ${{ steps.pe-anti-disassembly-x86.outcome }}
+          ANTI_DISASSEMBLY_X86_64_OUTCOME: ${{ steps.pe-anti-disassembly-x86-64.outcome }}
+        run: |
+          $outcomes = @($env:STACKSTRINGS_OUTCOME, $env:ANTI_DISASSEMBLY_X86_OUTCOME, $env:ANTI_DISASSEMBLY_X86_64_OUTCOME)
+          $failures = @($outcomes | Where-Object { $_ -ne 'success' })
+          if ($failures.Count -gt 0) { throw "Native PE preview smoke outcomes: $($outcomes -join ', ')" }
 
       - name: Upload native PE mutation smoke report
         if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
         uses: actions/upload-artifact@v7
         with:
           name: windows-pe-preview-smoke-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/windows-pe-preview-smoke.xml
+          path: ${{ runner.temp }}/windows-pe-*.xml
           if-no-files-found: ignore
           retention-days: 5
 

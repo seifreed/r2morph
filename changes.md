@@ -65,9 +65,11 @@ StackStrings PE x86. El primer run exact-main (`46942896753`) completó las
 pruebas unitarias de Windows, pero falló al exponer MinGW antes de ejecutar el
 smoke. En el siguiente run (`46946142642`) el setup de MinGW y las pruebas
 unitarias pasaron, pero el smoke nativo agotó su timeout de 10 minutos. Activé
-la salida detallada de pytest para identificar el caso bloqueado en la próxima
-ejecución; las celdas PE siguen siendo previews con validación local bajo Wine,
-sin evidencia nativa exact-main.
+la salida detallada, pero el siguiente run (`46953005744`) también agotó los
+10 minutos sin completar. Ahora cada fixture corre en su propio paso limitado a
+5 minutos y un validador exige los tres resultados; falta la validación CI
+exact-main. Las celdas siguen siendo previews con evidencia local bajo Wine,
+sin evidencia nativa Windows.
 Las dos celdas cubren solo la sustitución segura de padding NOP.
 
 Las pruebas nativas parametrizadas de DeadCodeInjection para PE x86 y x86-64
