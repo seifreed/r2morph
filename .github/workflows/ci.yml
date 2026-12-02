@@ -350,11 +350,15 @@ jobs:
         shell: pwsh
         run: |
           $msys2 = '${{ steps.msys2-pe-smoke.outputs.msys2-location }}'
-          @((Join-Path $msys2 'mingw32\bin'), (Join-Path $msys2 'mingw64\bin')) | ForEach-Object {
-            $_ | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          if ([string]::IsNullOrWhiteSpace($msys2)) { throw 'MSYS2 location output is empty' }
+          $mingw32 = Join-Path $msys2 'mingw32\bin'
+          $mingw64 = Join-Path $msys2 'mingw64\bin'
+          foreach ($compilerPath in @($mingw32, $mingw64)) {
+            if (-not (Test-Path $compilerPath -PathType Container)) { throw "MinGW compiler path not found: $compilerPath" }
+            Add-Content -Path $env:GITHUB_PATH -Value $compilerPath
           }
-          i686-w64-mingw32-gcc --version
-          x86_64-w64-mingw32-gcc --version
+          & (Join-Path $mingw32 'i686-w64-mingw32-gcc.exe') --version
+          & (Join-Path $mingw64 'x86_64-w64-mingw32-gcc.exe') --version
 
       - name: Run native PE x86 StackStrings and AntiDisassembly smoke
         if: runner.os == 'Windows' && matrix.python-version == '3.12'

@@ -79,6 +79,9 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
     compiler_setup = next(
         step for step in steps if step["name"] == "Install MinGW compilers for native PE mutation smoke"
     )
+    expose_compilers = next(
+        step for step in steps if step["name"] == "Expose MinGW compilers for native PE mutation smoke"
+    )
     smoke = next(step for step in steps if step["name"] == "Run native PE x86 StackStrings and AntiDisassembly smoke")
     report = next(step for step in steps if step["name"] == "Upload native PE mutation smoke report")
     cases = (
@@ -91,6 +94,9 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         compiler_setup["if"] == "runner.os == 'Windows' && matrix.python-version == '3.12'"
         and compiler_setup["with"]["msystem"] == "MINGW32"
         and set(compiler_setup["with"]["install"].split()) == {"mingw-w64-i686-gcc", "mingw-w64-x86_64-gcc"}
+        and "Add-Content -Path $env:GITHUB_PATH -Value $compilerPath" in expose_compilers["run"]
+        and "i686-w64-mingw32-gcc.exe" in expose_compilers["run"]
+        and "x86_64-w64-mingw32-gcc.exe" in expose_compilers["run"]
         and smoke["if"] == compiler_setup["if"]
         and all(case in smoke["run"] for case in cases)
         and report["if"] == "always() && runner.os == 'Windows' && matrix.python-version == '3.12'"

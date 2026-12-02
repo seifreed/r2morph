@@ -61,7 +61,10 @@ AntiDisassembly añade también una celda preview para PE x86-64. La prueba bajo
 Wine requiere una inyección, repara el checksum y conserva el código de salida;
 el workflow diferencial de Windows exige ambos casos y está pendiente de CI
 exact-main. El CI principal añade un smoke nativo de Windows para ambos casos y
-StackStrings PE x86; la evidencia exact-main de este nuevo job sigue pendiente.
+StackStrings PE x86. El primer run exact-main (`46942896753`) completó las
+pruebas unitarias de Windows, pero falló al exponer MinGW antes de ejecutar el
+smoke. Ajusté la exposición y verificación de las rutas; el nuevo CI exact-main
+debe confirmar el cambio.
 Las dos celdas cubren solo la sustitución segura de padding NOP.
 
 Las pruebas nativas parametrizadas de DeadCodeInjection para PE x86 y x86-64

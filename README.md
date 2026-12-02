@@ -270,8 +270,10 @@ is hidden, PE integrity is restored, and native execution preserves its result.
 The preview does not establish general PE x86 parity.
 AntiDisassembly has bounded PE x86 and x86-64 previews for replacing executable
 NOP padding with an overlapping decoy while preserving the native result under
-Wine. The Windows CI workflow now runs these two cases and the PE x86
-StackStrings fixture natively; exact-main CI evidence is pending.
+Wine. The Windows CI workflow is configured to run these two cases and the PE
+x86 StackStrings fixture natively. Its first exact-main run failed while
+exposing the MinGW paths, before those cases ran; the path handling is fixed
+and needs a new exact-main CI result.
 The platform-evidence aggregator maps every currently declared non-official
 support cell to a required pass-specific JUnit case; a unit contract compares
 those mappings with this matrix so new claims cannot silently lack evidence.
