@@ -11,14 +11,14 @@ _README = Path(__file__).resolve().parents[2] / "README.md"
 _PASS_MATURITY = Path(__file__).resolve().parents[2] / "docs" / "pass-maturity.md"
 _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
-_EXPECTED_EVIDENCED_CELLS = 76
-_EXPECTED_NOT_SUPPORTED_CELLS = 188
-_EXPECTED_DECLARED_SUPPORT_CELLS = 76
-_EXPECTED_UNCLAIMED_CELLS = 188
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 54, "preview": 17, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 54
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 188
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 188
+_EXPECTED_EVIDENCED_CELLS = 77
+_EXPECTED_NOT_SUPPORTED_CELLS = 187
+_EXPECTED_DECLARED_SUPPORT_CELLS = 77
+_EXPECTED_UNCLAIMED_CELLS = 187
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 54, "preview": 18, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 55
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 187
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 187
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -181,6 +181,26 @@ def test_support_matrix_records_macho_pattern_substitution_evidence() -> None:
         == [
             "tests/integration/test_macho_x86_64_native.py::"
             "test_macho_x86_64_pattern_substitution_preserves_native_observables"
+        ]
+    )
+
+
+def test_support_matrix_records_macho_stack_strings_as_preview() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("stack-strings", "Mach-O", "x86-64")
+    )
+
+    expect(
+        cell["declared_support"]
+        and cell["support_status"] == "preview"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_macho_x86_64_native.py::"
+            "test_macho_x86_64_stack_strings_preserves_native_observables"
         ]
     )
 

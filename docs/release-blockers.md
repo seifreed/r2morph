@@ -11,6 +11,17 @@ release signoff; its unavailable status does not block the analyzer criterion;
 other required analyzer gaps still do. This project does not require or request
 a Binary Ninja license.
 
+## StackStrings Mach-O x86-64 preview — 2026-12-02
+
+The StackStrings pass now recognizes radare2 Mach-O `MACH064` x86-64 metadata
+and `__cstring` sections. A native fixture provides a 512-byte executable NOP
+cave, transforms a unique RIP-relative call argument using XOR stack construction,
+checks that the literal is absent, verifies ad-hoc signing, and compares exit
+status, stdout, and stderr. The exact case passed locally under Rosetta on an
+Apple Silicon host. The Intel macOS workflow now runs and requires this case;
+its runner result is pending. The support-matrix cell is preview evidence for
+this single fixture and does not establish general Mach-O parity.
+
 ## Current-main PatternSubstitution Mach-O x86-64 preview — 2026-12-02
 
 The installed-wheel smoke in exact-main CI run
@@ -20,8 +31,8 @@ nine package smoke cases passed, including
 `test_macho_x86_64_pattern_substitution_preserves_native_observables`. The
 fixture preserves exit code, stdout, and stderr for one compiled program. The
 matrix records the Mach-O x86-64 cell as preview evidence; this does not prove
-full Mach-O or cross-platform parity. The non-official matrix now has 54/242
-evidenced cells; 188 remain without evidence.
+full Mach-O or cross-platform parity. At that point in the ledger, the
+non-official matrix had 54/242 evidenced cells; 188 remained without evidence.
 
 Exact-current-main CI workflow [`46799399050`](https://github.com/seifreed/r2morph/actions/runs/46799399050)
 passed all 19 jobs on commit `baf550a9c8b869c08dfe602f47a1285a236221d0`.

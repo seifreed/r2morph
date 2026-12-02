@@ -309,12 +309,12 @@ class StackStringsPass(MutationPass):
         self.interleave_junk = self.config.get("interleave_junk", True)
         self.junk_probability = self.config.get("junk_probability", 0.2)
         self.set_support(
-            formats=("ELF",),
+            formats=("ELF", "Mach-O"),
             architectures=("x86_64",),
             validators=("structural",),
             stability="experimental",
             notes=(
-                "rewrites unique RIP-relative call arguments on ELF x86-64",
+                "rewrites unique RIP-relative call arguments on ELF and Mach-O x86-64",
                 "supports plain and bytewise encoded stack construction",
                 "rejects unsupported references without changing bytes",
             ),
@@ -326,7 +326,8 @@ class StackStringsPass(MutationPass):
         addr = section.get("vaddr", section.get("addr", 0))
         size = section.get("size", 0)
 
-        if size == 0 or not section.get("name", "").startswith("."):
+        section_name = str(section.get("name", ""))
+        if size == 0 or not (section_name.startswith(".") or section_name.endswith(".__cstring")):
             return strings
 
         try:
@@ -389,7 +390,7 @@ class StackStringsPass(MutationPass):
         architecture = str(arch_info.get("arch", "")).lower()
         bits = arch_info.get("bits")
         x86_64 = architecture in _X86_64_ARCHITECTURES or (architecture == "x86" and bits == _X86_64_BITS)
-        return binary_format.startswith("elf") and x86_64
+        return (binary_format.startswith("elf") or binary_format == "mach064") and x86_64
 
     @staticmethod
     def _has_safe_stack_layout(binary: Any, reference: _StringReference) -> bool:
@@ -580,7 +581,7 @@ class StackStringsPass(MutationPass):
                 "encoding_used": self.encoding,
                 "junk_interleaved": self.interleave_junk,
                 "transformation_status": "unsupported-target",
-                "transformation_reason": "runtime rewriting is supported only for ELF x86-64",
+                "transformation_reason": "runtime rewriting is supported only for ELF and Mach-O x86-64",
             }
 
         self._ensure_analyzed(binary)
@@ -596,7 +597,8 @@ class StackStringsPass(MutationPass):
             sections = []
 
         for section in sections:
-            if not section.get("name", "").startswith("."):
+            section_name = str(section.get("name", ""))
+            if not (section_name.startswith(".") or section_name.endswith(".__cstring")):
                 continue
 
             strings = self._find_strings_in_section(binary, section)

@@ -51,6 +51,12 @@ def test_stack_strings_accepts_radare2_x86_64_elf_metadata() -> None:
     expect(StackStringsPass._supports_apply_target(binary))
 
 
+def test_stack_strings_accepts_radare2_x86_64_macho_metadata() -> None:
+    binary = _ArchitectureBinary("MACH064", "x86", _BITS_64)
+
+    expect(StackStringsPass._supports_apply_target(binary))
+
+
 def test_stack_strings_rejects_non_elf_target_metadata() -> None:
     binary = _ArchitectureBinary("PE", "x86-64", _BITS_64)
 
@@ -61,6 +67,15 @@ def test_stack_strings_discovers_r2_vaddr_section() -> None:
     strings = StackStringsPass(config={"min_length": 4})._find_strings_in_section(
         _SectionBinary(),
         {"name": ".rodata", "vaddr": _SECTION_ADDRESS, "size": len(_SECTION_BYTES)},
+    )
+
+    expect(bool(strings) and strings[0]["address"] == _SECTION_ADDRESS + 1 and strings[0]["data"] == _STRING_DATA)
+
+
+def test_stack_strings_discovers_macho_cstring_section() -> None:
+    strings = StackStringsPass(config={"min_length": 4})._find_strings_in_section(
+        _SectionBinary(),
+        {"name": "2.__TEXT.__cstring", "vaddr": _SECTION_ADDRESS, "size": len(_SECTION_BYTES)},
     )
 
     expect(bool(strings) and strings[0]["address"] == _SECTION_ADDRESS + 1 and strings[0]["data"] == _STRING_DATA)

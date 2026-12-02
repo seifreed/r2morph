@@ -66,6 +66,15 @@ def test_macos_x86_64_differential_smoke_requires_block_reordering_evidence() ->
     )
 
 
+def test_macos_x86_64_differential_smoke_requires_stack_strings_evidence() -> None:
+    workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
+    smoke = _workflow_step(workflow, "Run native x86-64 Mach-O differential smoke")
+    validator = _workflow_step(workflow, "Validate native x86-64 Mach-O evidence")
+    case_name = "test_macho_x86_64_stack_strings_preserves_native_observables"
+
+    expect(f"tests/integration/test_macho_x86_64_native.py::{case_name}" in smoke and f'"{case_name}"' in validator)
+
+
 def test_macos_x86_64_differential_smoke_requires_all_declared_pass_evidence() -> None:
     workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
     smoke = _workflow_step(workflow, "Run native x86-64 Mach-O differential smoke")

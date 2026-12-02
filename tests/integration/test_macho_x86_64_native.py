@@ -14,6 +14,7 @@ from r2morph.core.engine import MorphEngine
 from r2morph.mutations.instruction_substitution import InstructionSubstitutionPass
 from r2morph.mutations.pattern_substitution import PatternSubstitutionPass
 from r2morph.mutations.register_substitution import RegisterSubstitutionPass
+from r2morph.mutations.stack_strings import StackStringsPass
 from r2morph.mutations.string_obfuscation import StringObfuscationPass
 from r2morph.platform.codesign import CodeSigner
 from tests.utils.assertions import expect
@@ -39,6 +40,43 @@ def _build_x86_64_macho(tmp_path: Path) -> Path:
     binary = tmp_path / "macho_x86_64"
     run_command(
         [clang, "-arch", "x86_64", "-O0", "-fno-inline", "-o", binary, source],
+        check=True,
+        text=True,
+        timeout=30,
+    )
+    return binary
+
+
+def _build_x86_64_macho_with_stack_cave(tmp_path: Path) -> Path:
+    clang = shutil.which("clang")
+    if clang is None:
+        raise FileNotFoundError("clang is required for the native Mach-O integration test")
+    source = tmp_path / "macho_x86_64_stack_strings.c"
+    source.write_text(
+        '__asm__(".section __TEXT,__text,regular,pure_instructions\\n"\n'
+        '        ".globl _main\\n"\n'
+        '        "_main:\\n"\n'
+        '        "sub $8, %rsp\\n"\n'
+        '        "lea L_stack_evidence(%rip), %rdi\\n"\n'
+        '        "call _puts\\n"\n'
+        '        "add $8, %rsp\\n"\n'
+        '        "xor %eax, %eax\\n"\n'
+        '        "ret\\n"\n'
+        '        ".section __TEXT,__cstring,cstring_literals\\n"\n'
+        '        "L_stack_evidence:\\n"\n'
+        '        ".asciz \\"stack-macho-native-evidence\\"\\n"\n'
+        '        ".section __TEXT,__text,regular,pure_instructions\\n"\n'
+        '        ".globl _stack_string_cave\\n"\n'
+        '        "_stack_string_cave:\\n"\n'
+        '        ".rept 512\\n"\n'
+        '        "nop\\n"\n'
+        '        ".endr\\n"\n'
+        '        "ret\\n");\n',
+        encoding="utf-8",
+    )
+    binary = tmp_path / "macho_x86_64_stack_strings"
+    run_command(
+        [clang, "-arch", "x86_64", "-O2", "-o", binary, source],
         check=True,
         text=True,
         timeout=30,
@@ -147,4 +185,34 @@ def test_macho_x86_64_string_obfuscation_preserves_native_observables(tmp_path: 
         and b"hello" in protected.read_bytes()
         and CodeSigner().verify(protected)
         and original_result == obfuscated_result == (0, "hello\n", "")
+    )
+
+
+@pytest.mark.integration
+def test_macho_x86_64_stack_strings_preserves_native_observables(tmp_path: Path) -> None:
+    if platform.system() != "Darwin":
+        pytest.skip("x86-64 Mach-O execution requires macOS")
+    if platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native x86-64 Mach-O execution requires an Intel macOS host")
+
+    original = _build_x86_64_macho_with_stack_cave(tmp_path)
+    protected = tmp_path / "macho_x86_64_stack_strings_protected"
+    shutil.copy2(original, protected)
+    randomness.seed(1337)
+    with Binary(protected, writable=True) as binary:
+        binary.analyze("aa")
+        result = StackStringsPass(
+            {"probability": 1.0, "max_strings": 1, "encoding": "xor_single", "interleave_junk": False}
+        ).apply(binary)
+        binary.save()
+
+    signed = CodeSigner().sign(protected, adhoc=True)
+    original_result = _execute_x86_64_macho(original)
+    protected_result = _execute_x86_64_macho(protected)
+    expect(
+        signed
+        and CodeSigner().verify(protected)
+        and result["mutations_applied"] == 1
+        and b"stack-macho-native-evidence" not in protected.read_bytes()
+        and original_result == protected_result == (0, "stack-macho-native-evidence\n", "")
     )
