@@ -104,6 +104,16 @@ def test_elf_x86_32_validator_requires_dead_code_injection_evidence() -> None:
     expect('"test_elf_x86_32_dead_code_injection_preserves_native_exit_code"' in validator)
 
 
+def test_windows_pe_validator_requires_dead_code_injection_evidence() -> None:
+    workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
+    validator = _workflow_step(workflow, "Validate Windows PE format differential evidence")
+
+    expect(
+        '"test_dead_code_injection_pe_preserves_native_execution[x86-64]"' in validator
+        and '"test_dead_code_injection_pe_preserves_native_execution[x86]"' in validator
+    )
+
+
 def test_macos_arm64_differential_requires_dead_code_injection_evidence() -> None:
     workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
     smoke = _workflow_step(workflow, "Run native cross-platform differential smoke")

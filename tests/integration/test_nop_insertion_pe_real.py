@@ -10,6 +10,7 @@ import pytest
 
 from r2morph.core.binary import Binary
 from r2morph.mutations.constant_unfolding import ConstantUnfoldingPass
+from r2morph.mutations.dead_code_injection import DeadCodeInjectionPass
 from r2morph.mutations.instruction_expansion import InstructionExpansionPass
 from r2morph.mutations.instruction_substitution import InstructionSubstitutionPass
 from r2morph.mutations.nop_insertion import NopInsertionPass
@@ -134,6 +135,49 @@ def test_nop_insertion_pe_x86_preserves_native_execution(tmp_path: Path) -> None
     expect(handler.fix_checksum() and handler.validate_integrity()[0])
     mutated_execution = _run_pe(binary_path, runtime)
     expect(mutated_execution.returncode == original_execution.returncode == 0)
+
+
+@pytest.mark.parametrize("architecture", ("x86-64", "x86"), ids=("x86-64", "x86"))
+def test_dead_code_injection_pe_preserves_native_execution(tmp_path: Path, architecture: str) -> None:
+    compiler, runtime = _pe_toolchain() if architecture == "x86-64" else _pe_x86_toolchain()
+    source = tmp_path / f"dead_code_{architecture}.c"
+    source.write_text(
+        "#include <stdio.h>\n"
+        "__attribute__((noinline)) int transform(int value) {\n"
+        '  __asm__ volatile(".rept 20\\n\\tnop\\n\\t.endr\\n\\t");\n'
+        "  return value + 1;\n"
+        "}\n"
+        'int main(void) { printf("%d\\n", transform(41)); return 0; }\n',
+        encoding="ascii",
+    )
+    binary_path = tmp_path / f"dead_code_{architecture}.exe"
+    run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
+    original = _run_pe(binary_path, runtime)
+    expect(
+        original.returncode == 0 and original.stdout.rstrip(b"\r\n") == b"42",
+        f"PE {architecture} original execution differed: {(original.returncode, original.stdout)!r}",
+    )
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = DeadCodeInjectionPass(
+            {
+                "max_injections_per_function": 1,
+                "probability": 1.0,
+                "min_padding_size": 16,
+                "code_complexity": "medium",
+                "seed": 1338,
+            }
+        ).apply(binary)
+
+    handler = PEHandler(binary_path)
+    expect(result["mutations_applied"] > 0, f"PE {architecture} dead-code injection did not apply: {result}")
+    expect(handler.fix_checksum() and handler.validate_integrity()[0])
+    mutated = _run_pe(binary_path, runtime)
+    expect(
+        (mutated.returncode, mutated.stdout) == (original.returncode, original.stdout),
+        f"PE {architecture} dead-code injection changed execution observables",
+    )
 
 
 @pytest.mark.parametrize(
