@@ -28,6 +28,15 @@ funciones compartidas de cálculo y totales de bloqueos. Hace falta ejecutar la
 matriz sobre este arreglo y revisar todos sus artefactos antes de actualizar los
 criterios. Binary Ninja es opcional y no bloquea esos criterios.
 
+La ejecución corregida `46804665651` ya produjo el shard 3/32 con 264/264 filas
+de pases y replay local de IDA Pro 9.5 completado para los 264 pares originales/
+protegidos, sin errores ni delta de errores del decompilador. El artefacto base,
+los binarios y el reporte fusionado están fijados por SHA-256 en
+`docs/protection-adversarial-current-main-shard-03-2026-12-02-8c8cd25-summary.json`
+y cubiertos por una prueba de integridad. Ocho pases no se aplicaron en ese
+shard; los 31 restantes y los gates generales siguen abiertos. La evidencia no
+demuestra todavía resistencia para todos los pases.
+
 # Veredicto
 
 **r2morph está en una *alpha avanzada* como framework general y en una *beta controlada/de laboratorio* para su ruta más madura: virtualización de código en ELF x86-64.**

@@ -24,6 +24,25 @@ so this is not complete campaign evidence. The workflow validator now calls the
 shared blocker and total calculations, which exclude optional analyzer gaps.
 A full run on the corrected workflow is still required.
 
+## Corrected adversarial workflow shard 3 with local IDA replay — 2026-12-02
+
+Shard 3/32 from corrected workflow
+[`46804665651`](https://github.com/seifreed/r2morph/actions/runs/46804665651)
+ran on source `8c8cd256038559e9f3abdb4e15bece806f11f600`. Its 12 ELF x86-64
+fixtures covered all 22 passes (264 rows), with no missing pass or analyzer
+rows and no analyzer errors. The hash-verified input pairs were replayed with
+IDA Pro 9.5 on macOS ARM64/Python 3.14.10: 264/264 IDA rows completed, with no
+decompiler error-count delta. Binary Ninja was unavailable in all 264 rows and
+remains optional. Eight passes had no applied transformation in this shard, so
+the result does not demonstrate resistance for those passes. The full 32-shard
+workflow and the analyzer, cross-platform parity, and published resistance
+criteria remain open. The [summary](protection-adversarial-current-main-shard-03-2026-12-02-8c8cd25-summary.json),
+[merged report](protection-adversarial-current-main-shard-03-2026-12-02-8c8cd25.json.gz),
+[CI base report](protection-adversarial-current-main-shard-03-2026-12-02-8c8cd25-ci-base.json.gz),
+[replay inputs](protection-adversarial-current-main-shard-03-2026-12-02-8c8cd25-replay-inputs.tar.gz),
+and [integrity test](../tests/unit/test_published_current_main_adversarial_ida_shard_03.py)
+pin the run, measurements, and binary hashes.
+
 The hash-bound historical [`independent-review.json`](independent-review.json)
 is preserved for its workflow manifest. The release contract checks the
 separate [`independent-review-current.json`](independent-review-current.json)

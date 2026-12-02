@@ -463,6 +463,16 @@ remain open. See the [hash-bound replay report](docs/protection-adversarial-trit
 [release blocker entry](docs/release-blockers.md#current-main-triton-replay-for-repository-shards-1-and-2--2026-12-02),
 and [integrity test](tests/unit/test_published_current_main_triton_shards_01_02.py).
 
+Corrected adversarial workflow `46804665651` has also produced a validated
+shard 3/32. The 12 fixtures × 22 passes yielded 264 rows; IDA Pro 9.5 replayed
+all 264 original/protected pairs with zero errors and zero decompiler error
+delta. Eight passes had no applied transformation in this shard, so it does not
+demonstrate resistance for them. The 32-shard campaign and analyzer, parity, and
+resistance gates remain open. See the [hash-bound summary](docs/protection-adversarial-current-main-shard-03-2026-12-02-8c8cd25-summary.json),
+[merged report](docs/protection-adversarial-current-main-shard-03-2026-12-02-8c8cd25.json.gz),
+[replay inputs](docs/protection-adversarial-current-main-shard-03-2026-12-02-8c8cd25-replay-inputs.tar.gz),
+and [integrity test](tests/unit/test_published_current_main_adversarial_ida_shard_03.py).
+
 A third repository-only shard (2 of 32) on source `68dd840a` covers five more
 fixtures across the same 22 passes. IDA Pro 9.5 and Ghidra 12.2 each completed
 110/110 rows without errors. In total, 770/990 analyzer rows completed; all

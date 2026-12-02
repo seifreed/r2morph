@@ -1,0 +1,57 @@
+{
+  "artifacts": {
+    "protection-adversarial-current-main-shard-03-2026-12-02-8c8cd25-ci-base.json.gz": "82e865440418cdf952fcc30401622b28df9f23074bef6db75c4d02190dc80168",
+    "protection-adversarial-current-main-shard-03-2026-12-02-8c8cd25-replay-inputs.tar.gz": "79d20e3d3703fe8d4945999d273ed9565f8ff267b500504a4e613a9844443741",
+    "protection-adversarial-current-main-shard-03-2026-12-02-8c8cd25.json.gz": "4fa46e22c4ecc76c4ce4572c3c576292fe86979453bf9908ff09ce709667e837"
+  },
+  "benchmark": {
+    "manifest_sha256": "290f5c962b20430bb28190b144ca5ac365ca36fbbb88384e75b987654d381185",
+    "platform": {
+      "machine": "x86_64",
+      "python_hash_seed": null,
+      "python_implementation": "CPython",
+      "python_version": "3.12.16",
+      "radare2_version": "radare2 6.2.2 +1 abi:142 @ linux-x86_64",
+      "system": "Linux"
+    },
+    "report_sha256": "36f36ff4b5709ed79900b58158dcbc2753b2d7cce706d62d4e0f86e755dc97cf"
+  },
+  "campaign": {
+    "error_tool_runs": 0,
+    "missing_pass_rows": 0,
+    "missing_tool_runs": 0,
+    "optional_binary_ninja_unavailable_rows": 264,
+    "pass_coverage_percent": 100.0,
+    "passes_without_applied_runs": [
+      "APIHashing",
+      "BlockReordering",
+      "ControlFlowFlattening",
+      "DataFlowMutation",
+      "InstructionExpansion",
+      "NopInsertion",
+      "RegisterSubstitution",
+      "ShortJumpPatching"
+    ]
+  },
+  "ida_replay": {
+    "completed_rows": 264,
+    "decompiler_error_count_delta": 0,
+    "errors": 0,
+    "platform": "Darwin arm64",
+    "python": "3.14.10",
+    "unavailable": 0,
+    "version": "IDA Pro 9.5"
+  },
+  "measurement": "current-main-adversarial-ida-replay",
+  "scope": {
+    "fixtures": 12,
+    "pass_rows": 264,
+    "passes": 22
+  },
+  "shard": {
+    "count": 32,
+    "index": 3
+  },
+  "source_commit": "8c8cd256038559e9f3abdb4e15bece806f11f600",
+  "workflow_run": 46804665651
+}
