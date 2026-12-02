@@ -12,6 +12,11 @@ de DeadCodeInjection para ELF AArch64 con Linux/QEMU: sustituye padding NOP por
 MOV-self y comprueba que el resultado sigue devolviendo 42. La matriz marca esta
 única combinación como experimental; no demuestra paridad general.
 
+También se añadió un caso de DeadCodeInjection para ELF ARM32, que requiere
+compilador cruzado y `qemu-arm`. El host local lo omite por ser macOS; CI debe
+ejecutarlo antes de declarar la celda. La matriz sigue en 48/242 hasta validar
+ese resultado.
+
 ## Seguimiento de implementación — 2026-12-02
 
 La campaña diferencial `46784779797` completó 86/86 jobs: 10.860 ejecuciones

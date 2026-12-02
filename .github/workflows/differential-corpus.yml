@@ -2425,6 +2425,7 @@ jobs:
               "test_elf_arm32_constant_unfolding_zero_preserves_emulated_exit_code",
               "test_elf_arm32_instruction_expansion_preserves_emulated_exit_code",
               "test_elf_arm32_string_obfuscation_preserves_emulated_exit_code",
+              "test_elf_arm32_dead_code_injection_preserves_emulated_exit_code",
           }
           names = {case.attrib.get("name", "") for case in cases}
           missing = [name for name in required if not any(value.startswith(name) for value in names)]

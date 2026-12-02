@@ -168,6 +168,8 @@ def test_platform_pass_evidence_maps_remaining_declared_cells() -> None:
         == "test_elf_arm64_dead_code_injection_preserves_native_exit_code"
         and _PASS_CASES["elf-arm-32"]["StringObfuscation"]
         == "test_elf_arm32_string_obfuscation_preserves_emulated_exit_code"
+        and _PASS_CASES["elf-arm-32"]["DeadCodeInjection"]
+        == "test_elf_arm32_dead_code_injection_preserves_emulated_exit_code"
         and _PASS_CASES["elf-x86-32"]["BlockReordering"]
         == "test_elf_x86_32_block_reordering_preserves_emulated_exit_code"
         and _PASS_CASES["windows-pe"]["BlockReordering"]

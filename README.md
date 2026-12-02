@@ -220,7 +220,8 @@ normalize section RVAs with the PE ImageBase and preserve already absolute VAs.
 Dead-code injection also has bounded native cells for Mach-O ARM64 and ELF
 AArch64: it replaces executable NOP padding with same-register moves, preserving
 native output and, for Mach-O, ad-hoc code signing. These do not claim general
-cross-platform parity.
+cross-platform parity. An ELF ARM32/QEMU regression is being added; this target
+remains unclaimed until its CI execution passes.
 The platform-evidence aggregator maps every currently declared non-official
 support cell to a required pass-specific JUnit case; a unit contract compares
 those mappings with this matrix so new claims cannot silently lack evidence.
