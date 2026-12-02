@@ -55,7 +55,7 @@ def test_ci_runs_unit_suite_on_non_linux_and_non_312_targets() -> None:
     )[0]
 
     expect(
-        "if: runner.os != 'Linux' || matrix.python-version != '3.12'" in cross_platform_step
+        "if: always() && (runner.os != 'Linux' || matrix.python-version != '3.12')" in cross_platform_step
         and 'python -W error -m pytest -v tests/unit -m "not slow" --no-cov --tb=short' in cross_platform_step
         and '--junitxml="${{ runner.temp }}/cross-platform-unit-${{ matrix.python-version }}.xml"'
         in cross_platform_step
@@ -90,6 +90,8 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
     }
     require_all = next(step for step in steps if step["name"] == "Require all native PE preview cases")
     report = next(step for step in steps if step["name"] == "Upload native PE mutation smoke report")
+    unit_suite = next(step for step in steps if step["name"] == "Run cross-platform unit tests")
+    unit_report = next(step for step in steps if step["name"] == "Upload cross-platform unit test report")
     cases = {
         "pe-stackstrings-x86": "test_stack_strings_pe_x86_preserves_native_result",
         "pe-anti-disassembly-x86": "test_anti_disassembly_pe_x86_preserves_native_result",
@@ -114,6 +116,10 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
 
     expect(
         compiler_setup["if"] == "runner.os == 'Windows' && matrix.python-version == '3.12'"
+        and steps.index(compiler_setup) < steps.index(smoke_steps["pe-stackstrings-x86"])
+        and steps.index(report) < steps.index(unit_suite) < steps.index(require_all)
+        and unit_suite["if"] == "always() && (runner.os != 'Linux' || matrix.python-version != '3.12')"
+        and unit_report["if"] == "always() && runner.os == 'Windows'"
         and compiler_setup["with"]["msystem"] == "MINGW32"
         and set(compiler_setup["with"]["install"].split()) == {"mingw-w64-i686-gcc", "mingw-w64-x86_64-gcc"}
         and "Add-Content -Path $env:GITHUB_PATH -Value $compilerPath" in expose_compilers["run"]

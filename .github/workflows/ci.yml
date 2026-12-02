@@ -319,23 +319,6 @@ jobs:
           path: ${{ runner.temp }}/pytest-integration/**/test_virtualized_elf_preserves*/floating_point_varargs*
           if-no-files-found: ignore
 
-      - name: Run cross-platform unit tests
-        if: runner.os != 'Linux' || matrix.python-version != '3.12'
-        timeout-minutes: 30
-        run: >-
-          python -W error -m pytest -v tests/unit -m "not slow" --no-cov --tb=short
-          -o faulthandler_timeout=60
-          --junitxml="${{ runner.temp }}/cross-platform-unit-${{ matrix.python-version }}.xml"
-
-      - name: Upload cross-platform unit test report
-        if: always() && runner.os == 'Windows'
-        uses: actions/upload-artifact@v7
-        with:
-          name: windows-unit-tests-${{ matrix.python-version }}
-          path: ${{ runner.temp }}/cross-platform-unit-${{ matrix.python-version }}.xml
-          if-no-files-found: ignore
-          retention-days: 5
-
       - name: Install MinGW compilers for native PE mutation smoke
         if: runner.os == 'Windows' && matrix.python-version == '3.12'
         uses: msys2/setup-msys2@v2
@@ -393,6 +376,32 @@ jobs:
             --junitxml="$RUNNER_TEMP/windows-pe-anti-disassembly-x86-64.xml" \
             tests/integration/test_nop_insertion_pe_real.py::test_anti_disassembly_pe_x86_64_preserves_native_result
 
+      - name: Upload native PE mutation smoke report
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-pe-preview-smoke-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/windows-pe-*.xml
+          if-no-files-found: ignore
+          retention-days: 5
+
+      - name: Run cross-platform unit tests
+        if: always() && (runner.os != 'Linux' || matrix.python-version != '3.12')
+        timeout-minutes: 30
+        run: >-
+          python -W error -m pytest -v tests/unit -m "not slow" --no-cov --tb=short
+          -o faulthandler_timeout=60
+          --junitxml="${{ runner.temp }}/cross-platform-unit-${{ matrix.python-version }}.xml"
+
+      - name: Upload cross-platform unit test report
+        if: always() && runner.os == 'Windows'
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-unit-tests-${{ matrix.python-version }}
+          path: ${{ runner.temp }}/cross-platform-unit-${{ matrix.python-version }}.xml
+          if-no-files-found: ignore
+          retention-days: 5
+
       - name: Require all native PE preview cases
         if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
         shell: pwsh
@@ -404,15 +413,6 @@ jobs:
           $outcomes = @($env:STACKSTRINGS_OUTCOME, $env:ANTI_DISASSEMBLY_X86_OUTCOME, $env:ANTI_DISASSEMBLY_X86_64_OUTCOME)
           $failures = @($outcomes | Where-Object { $_ -ne 'success' })
           if ($failures.Count -gt 0) { throw "Native PE preview smoke outcomes: $($outcomes -join ', ')" }
-
-      - name: Upload native PE mutation smoke report
-        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
-        uses: actions/upload-artifact@v7
-        with:
-          name: windows-pe-preview-smoke-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/windows-pe-*.xml
-          if-no-files-found: ignore
-          retention-days: 5
 
       - name: Run native ARM64 Mach-O string smoke
         if: runner.os == 'macOS' && runner.arch == 'ARM64' && matrix.python-version == '3.12'

@@ -40,6 +40,10 @@ PE; como la prueba envió los comandos en lote, no aísla el protocolo interacti
 y no se toma como diagnóstico concluyente. El nuevo probe compara las flags
 predeterminadas con dimensiones de consola explícitas (`scr.cols`/`scr.rows`).
 No hubo evidencia nativa PE y el gate sigue abierto.
+Para reducir el tiempo de diagnóstico, el smoke nativo Windows y su reporte JUnit
+se ejecutan ahora antes de la suite unitaria de nueve minutos. La suite sigue
+ejecutándose aunque fallen la instalación de MinGW o los smokes; un gate al final
+del job conserva el rechazo de los casos nativos fallidos.
 ShortJumpPatching ahora expande `loop*` y `jcxz`/`jecxz`/`jrcxz` con guardas
 locales que conservan los flags originales; las pruebas ELF x86-64 ejecutadas
 con Unicorn verifican `loope` y `jrcxz`. La cobertura sigue siendo experimental
