@@ -11,6 +11,15 @@ release signoff; its unavailable status does not block the analyzer criterion;
 other required analyzer gaps still do. This project does not require or request
 a Binary Ninja license.
 
+## PE x86 BlockReordering preview — 2026-12-02
+
+BlockReordering now accepts PE x86 in addition to PE x86-64. The native fixture
+reorders a branching function, requires a real mutation, repairs and checks PE
+integrity, and compares return code and stdout across nine inputs. It passed
+locally under Wine. The Windows exact-main differential job now requires the
+case; CI evidence for the commit containing this change is pending. This is a
+bounded preview and does not establish general PE x86 parity.
+
 ## StackStrings Mach-O x86-64 preview — 2026-12-02
 
 The StackStrings pass now recognizes radare2 Mach-O `MACH064` x86-64 metadata

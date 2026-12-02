@@ -99,9 +99,11 @@ def test_windows_pe_differential_smoke_requires_stack_strings_preview() -> None:
     smoke = _workflow_step(workflow, "Run Windows PE format differential smoke")
     validator = _workflow_step(workflow, "Validate Windows PE format differential evidence")
     case_name = "test_stack_strings_pe_x86_64_preserves_native_result"
+    x86_block_reordering = "test_pe_x86_block_reordering_preserves_native_observables"
 
     expect(case_name in smoke and case_name.removeprefix("test_") in smoke.split("-k ", maxsplit=1)[1])
-    expect(f'"{case_name}"' in validator and "-ne 24" in validator)
+    expect(f'"{case_name}"' in validator and "-ne 25" in validator)
+    expect(x86_block_reordering in smoke and f'"{x86_block_reordering}"' in validator)
 
 
 def test_elf_arm_evidence_validators_require_declared_string_obfuscation() -> None:

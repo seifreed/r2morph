@@ -19,8 +19,9 @@ _INPUTS = (-9, -2, -1, 0, 2, 5, 10, 18, 21)
 _PE_EXECUTION_TIMEOUT_SECONDS = 60
 
 
-def _pe_toolchain() -> tuple[str, str | None]:
-    compiler = shutil.which("x86_64-w64-mingw32-gcc")
+def _pe_toolchain(architecture: str = "x86_64") -> tuple[str, str | None]:
+    toolchain = "x86_64" if architecture == "x86_64" else "i686"
+    compiler = shutil.which(f"{toolchain}-w64-mingw32-gcc")
     is_windows = platform.system() == "Windows"
     runtime = None if is_windows else shutil.which("wine")
     if compiler is None or (not is_windows and runtime is None):
@@ -93,4 +94,32 @@ def test_pe_x86_64_block_reordering_preserves_native_observables(
     expect(
         (mutated.returncode, mutated.stdout) == (original.returncode, original.stdout),
         "PE x86-64 block reordering changed return codes or stdout across the input set",
+    )
+
+
+def test_pe_x86_block_reordering_preserves_native_observables(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.DEBUG, logger="r2morph.mutations.block_reordering_relocation")
+    compiler, runtime = _pe_toolchain("x86")
+    binary_path = _build_pe_binary(tmp_path, compiler)
+    wine_prefix = tmp_path / "wine-prefix"
+    original = _run_pe(binary_path, runtime, wine_prefix)
+    expect(len(set(original.stdout.splitlines())) > 1, "PE x86 fixture inputs did not exercise distinct outcomes")
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        result = BlockReorderingPass({"probability": 1.0, "max_functions": 100, "seed": 2}).apply(binary)
+
+    handler = PEHandler(binary_path)
+    reorder_diagnostics = [record.getMessage() for record in caplog.records if "branchy" in record.getMessage()]
+    expect(
+        result["mutations_applied"] > 0,
+        f"PE x86 block reordering made no change: {result!r}; reorder_diagnostics={reorder_diagnostics!r}",
+    )
+    expect(handler.fix_checksum(), "failed to repair the PE x86 checksum after block reordering")
+    expect(handler.validate_integrity()[0], "PE x86 integrity validation failed after block reordering")
+    mutated = _run_pe(binary_path, runtime, wine_prefix)
+
+    expect(
+        (mutated.returncode, mutated.stdout) == (original.returncode, original.stdout),
+        "PE x86 block reordering changed return codes or stdout across the input set",
     )

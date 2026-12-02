@@ -210,8 +210,8 @@ mnemonics even when lowering replaces them with internal VM opcodes (for example
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 57/242 evidenced cells for non-official
-targets (23.55% evidence). It currently classifies 5 passes as Tier 1 and
+ELF x86-64 target (100.0% evidence) and 58/242 evidenced cells for non-official
+targets (23.97% evidence). It currently classifies 5 passes as Tier 1 and
 17 passes as experimental. ELF ARM32 and AArch64 add QEMU differential cases
 for string obfuscation of unreferenced `.rodata` values; they do not establish
 general ARM parity. PE x86 now has a preview execution fixture for string
@@ -221,6 +221,11 @@ PE x86 PatternSubstitution now has a preview fixture that rewrites an `and`
 zeroing idiom while preserving status flags; its native result and PE checksum
 passed locally under Wine. Windows CI is configured to run and require this
 case. The single fixture does not establish general PE x86 parity.
+PE x86 BlockReordering now has a preview fixture that reorders a branching
+function and preserves its outputs across nine inputs under Wine. The test
+validates PE integrity and requires an actual mutation; the Windows CI
+differential job is configured to run and require this case. This bounded
+fixture does not establish general PE x86 parity.
 Dead-code injection also has bounded native cells for Mach-O ARM64 and ELF
 AArch64, plus ELF ARM32/QEMU and ELF x86-32 native cells: it replaces executable
 NOP padding with same-register moves, preserving exit behavior and, for Mach-O,

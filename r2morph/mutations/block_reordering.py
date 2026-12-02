@@ -73,13 +73,14 @@ class BlockReorderingPass(MutationPass):
         self.preserve_fallthrough = self.config.get("preserve_fallthrough", True)
         self.set_support(
             formats=("ELF", "Mach-O", "PE"),
-            architectures=("x86_64",),
+            architectures=("x86_64", "x86"),
             validators=("structural", "runtime"),
             stability="stable",
             notes=(
                 "ELF x86-32 remains preview pending broader native corpus evidence.",
                 "Mach-O x86_64 remains preview pending broader native corpus evidence.",
                 "PE x86_64 remains preview pending broader native corpus evidence.",
+                "PE x86-32 remains preview pending broader native corpus evidence.",
             ),
         )
 
@@ -146,7 +147,7 @@ class BlockReorderingPass(MutationPass):
         supported_format = (
             binary_format.startswith("ELF")
             or binary_format.startswith("MACH")
-            or (binary_format.startswith("PE") and bits == _X86_64_BITS)
+            or (binary_format.startswith("PE") and bits in {_X86_BITS, _X86_64_BITS})
         )
         if not (supported_format and architecture == "x86" and bits in {_X86_BITS, _X86_64_BITS}):
             logger.warning(

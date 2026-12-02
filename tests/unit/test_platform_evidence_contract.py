@@ -71,6 +71,7 @@ def test_platform_evidence_publishes_pass_level_status(tmp_path: Path) -> None:
         and set(report["platforms"]["elf-arm64"]["pass_evidence"]) == set(_PASS_CASES["elf-arm64"])
         and report["platforms"]["macos-arm64"]["pass_evidence"]["Composition"]["status"] == "complete"
         and report["platforms"]["windows-pe"]["pass_evidence"]["NopInsertion (x86)"]["status"] == "complete"
+        and report["platforms"]["windows-pe"]["pass_evidence"]["BlockReordering (x86)"]["status"] == "complete"
         and all(
             report["platforms"]["windows-pe"]["pass_evidence"][f"{name} (x86)"]["status"] == "complete"
             for name in ("InstructionSubstitution", "RegisterSubstitution", "InstructionExpansion", "ConstantUnfolding")

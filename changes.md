@@ -3,12 +3,16 @@
 El ledger de readiness marca completado el criterio de cobertura de analizadores;
 siguen abiertos únicamente la paridad multiplataforma y los resultados
 publicables de resistencia. Binary Ninja es opcional y no constituye un bloqueo.
-La matriz contiene 22 celdas oficiales con evidencia y 57/242 celdas no
-oficiales con evidencia; las otras 185 celdas no oficiales siguen sin evidencia.
+La matriz contiene 22 celdas oficiales con evidencia y 58/242 celdas no
+oficiales con evidencia; las otras 184 celdas no oficiales siguen sin evidencia.
 PatternSubstitution añade una celda preview para PE x86: reescribe un idiom
 `and reg, 0` por una secuencia equivalente que conserva las flags. La fixture
 nativa pasó localmente bajo Wine y valida la integridad PE; el job Windows del
 CI ahora la exige, pendiente de ejecutar en el commit que contiene el cambio.
+BlockReordering añade una celda preview para PE x86: reordena bloques de una
+función con ramas y conserva stdout/código de salida en nueve argumentos. La
+prueba nativa bajo Wine pasó y valida integridad PE y que la mutación ocurrió;
+el job Windows ahora exige ese caso, pendiente de CI exact-main.
 La celda ELF x86-32 de DeadCodeInjection tiene prueba nativa y pasó en el job de
 integración del CI exact-main [`46872663444`](https://github.com/seifreed/r2morph/actions/runs/46872663444);
 su alcance se limita a sustituir padding NOP y preservar el resultado observable.

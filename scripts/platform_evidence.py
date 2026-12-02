@@ -67,6 +67,7 @@ _REQUIRED_CASES = {
         "test_pattern_substitution_pe_x86_64_preserves_native_observables",
         "test_pattern_substitution_pe_x86_preserves_native_observables",
         "test_pe_x86_64_block_reordering_preserves_native_observables",
+        "test_pe_x86_block_reordering_preserves_native_observables",
         "test_multiple_mutation_passes_on_x86_binary",
     ),
     "elf-arm64": (
@@ -146,6 +147,7 @@ _PASS_CASES = {
         "PatternSubstitution": "test_pattern_substitution_pe_x86_64_preserves_native_observables",
         "PatternSubstitution (x86)": "test_pattern_substitution_pe_x86_preserves_native_observables",
         "BlockReordering": "test_pe_x86_64_block_reordering_preserves_native_observables",
+        "BlockReordering (x86)": "test_pe_x86_block_reordering_preserves_native_observables",
     },
     "elf-arm64": {
         "NopInsertion": "test_elf_arm64_nop_insertion_preserves_native_exit_code",
