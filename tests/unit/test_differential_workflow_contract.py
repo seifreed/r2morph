@@ -76,6 +76,7 @@ def test_macos_x86_64_differential_smoke_requires_all_declared_pass_evidence() -
         "test_macho_x86_64_string_obfuscation_preserves_native_observables",
         "test_macho_x86_64_constant_unfolding_preserves_native_observables",
         "test_macho_x86_64_dead_code_injection_preserves_native_observables",
+        "test_macho_x86_64_pattern_substitution_preserves_native_observables",
         "test_x86_mutation_sequence_preserves_native_exit_code",
         "test_x86_instruction_expansion_and_register_substitution_real",
         "test_x86_block_reordering_preserves_native_exit_code",

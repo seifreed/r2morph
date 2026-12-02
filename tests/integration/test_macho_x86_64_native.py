@@ -12,6 +12,7 @@ from r2morph.core import randomness
 from r2morph.core.binary import Binary
 from r2morph.core.engine import MorphEngine
 from r2morph.mutations.instruction_substitution import InstructionSubstitutionPass
+from r2morph.mutations.pattern_substitution import PatternSubstitutionPass
 from r2morph.mutations.register_substitution import RegisterSubstitutionPass
 from r2morph.mutations.string_obfuscation import StringObfuscationPass
 from r2morph.platform.codesign import CodeSigner
@@ -96,6 +97,28 @@ def test_macho_x86_64_register_substitution_preserves_native_observables(tmp_pat
     original_result = _execute_x86_64_macho(original)
     substituted_result = _execute_x86_64_macho(protected)
     expect(signed and result["mutations_applied"] > 0 and original_result == substituted_result == (0, "hello\n", ""))
+
+
+@pytest.mark.integration
+def test_macho_x86_64_pattern_substitution_preserves_native_observables(tmp_path: Path) -> None:
+    if platform.system() != "Darwin":
+        pytest.skip("x86-64 Mach-O execution requires macOS")
+    if platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native x86-64 Mach-O execution requires an Intel macOS host")
+
+    original = _build_x86_64_macho(tmp_path)
+    protected = tmp_path / "macho_x86_64_pattern_substituted"
+    shutil.copy2(original, protected)
+    with Binary(protected, writable=True) as binary:
+        binary.analyze("aa")
+        result = PatternSubstitutionPass(
+            {"probability": 1.0, "max_substitutions_per_function": 20, "seed": 1337}
+        ).apply(binary)
+        binary.save()
+
+    original_result = _execute_x86_64_macho(original)
+    substituted_result = _execute_x86_64_macho(protected)
+    expect(result["mutations_applied"] > 0 and original_result == substituted_result == (0, "hello\n", ""))
 
 
 @pytest.mark.integration

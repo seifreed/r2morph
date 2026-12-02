@@ -17,6 +17,8 @@ abierta.
 La prueba nativa de PatternSubstitution PE x86-64 pasó en el job Windows del
 workflow exact-main [`46882549069`](https://github.com/seifreed/r2morph/actions/runs/46882549069).
 La matriz cuenta esa celda como preview; la cobertura PE general sigue abierta.
+Se añadió una prueba equivalente para Mach-O x86-64 al job macOS Intel; su celda
+preview todavía no cuenta como evidencia hasta que ese job de CI la valide.
 
 El CI exact-main [`46860955280`](https://github.com/seifreed/r2morph/actions/runs/46860955280)
 pasó sus 19 jobs en `fe8d93f4`. Su job de integración ejecutó el test diferencial

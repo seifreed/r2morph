@@ -122,6 +122,12 @@ def test_macos_x86_64_evidence_requires_native_block_reordering() -> None:
     expect(case_name in _REQUIRED_CASES["macos-x86-64"] and _PASS_CASES["macos-x86-64"]["BlockReordering"] == case_name)
 
 
+def test_macos_x86_64_evidence_requires_native_pattern_substitution() -> None:
+    case_name = "test_macho_x86_64_pattern_substitution_preserves_native_observables"
+    expect(case_name in _REQUIRED_CASES["macos-x86-64"])
+    expect(_PASS_CASES["macos-x86-64"]["PatternSubstitution"] == case_name)
+
+
 def test_platform_evidence_rejects_report_missing_required_case(tmp_path: Path) -> None:
     for platform_name in _REQUIRED_CASES:
         (tmp_path / platform_name).mkdir()
@@ -153,6 +159,7 @@ def test_macos_x86_64_pass_evidence_covers_every_declared_experimental_pass() ->
             "NopInsertion",
             "InstructionExpansion",
             "BlockReordering",
+            "PatternSubstitution",
         }
         and set(_PASS_CASES["macos-x86-64"].values()) <= set(_REQUIRED_CASES["macos-x86-64"])
     )

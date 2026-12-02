@@ -229,6 +229,8 @@ The Windows PE evidence job also validates native x86-64 PatternSubstitution;
 its bounded preview case passed in exact-main run
 [`46882549069`](https://github.com/seifreed/r2morph/actions/runs/46882549069).
 This does not establish general PE parity.
+The Intel macOS evidence job now also runs a native x86-64 PatternSubstitution
+fixture; its matrix cell stays preview without evidence until that job passes.
 The platform-evidence aggregator maps every currently declared non-official
 support cell to a required pass-specific JUnit case; a unit contract compares
 those mappings with this matrix so new claims cannot silently lack evidence.
