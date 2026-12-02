@@ -6,11 +6,11 @@ publicables de resistencia. Binary Ninja es opcional y no constituye un bloqueo.
 La matriz contiene 22 celdas oficiales con evidencia y 48/242 celdas no
 oficiales con evidencia; las otras 194 celdas no oficiales siguen sin evidencia.
 
-El job de integración del CI `46858979170` pasó el test diferencial de
-DeadCodeInjection para ELF AArch64 en Linux/QEMU: sustituye padding NOP por
+El CI exact-main [`46860955280`](https://github.com/seifreed/r2morph/actions/runs/46860955280)
+pasó sus 19 jobs en `fe8d93f4`. Su job de integración ejecutó el test diferencial
+de DeadCodeInjection para ELF AArch64 con Linux/QEMU: sustituye padding NOP por
 MOV-self y comprueba que el resultado sigue devolviendo 42. La matriz marca esta
-única combinación como experimental; no demuestra paridad general. El CI
-completo del commit seguía ejecutándose al registrar este avance.
+única combinación como experimental; no demuestra paridad general.
 
 ## Seguimiento de implementación — 2026-12-02
 
@@ -167,7 +167,14 @@ campaña diferencial programada/manual. La validación local solo pudo ejecutar
 tres casos en Apple Silicon; el CI Intel del nuevo commit debe confirmar los
 ocho antes de atribuirles evidencia de esa ruta.
 
-# Veredicto
+# Auditoría inicial — 2026-08-25 (histórica)
+
+El veredicto, las cifras y el roadmap de esta sección describen la auditoría
+inicial del 25 de agosto de 2026. No representan el estado actual. Para el
+estado vigente, consulta `Estado actual` al inicio, `docs/one-zero-readiness.json`
+y `docs/release-blockers.md`.
+
+# Veredicto inicial
 
 **r2morph está en una *alpha avanzada* como framework general y en una *beta controlada/de laboratorio* para su ruta más madura: virtualización de código en ELF x86-64.**
 
@@ -254,7 +261,7 @@ Esa honestidad técnica es positiva. El problema no está tanto en las advertenc
 
 ---
 
-# El principal problema actual: `main` está rojo
+# Hallazgo inicial: `main` estaba rojo
 
 A fecha de **25 de agosto de 2026**, el último workflow publicado para el `HEAD` actual, ejecutado el 21 de agosto, terminó en fallo.
 
