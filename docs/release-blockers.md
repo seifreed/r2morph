@@ -11,6 +11,18 @@ release signoff; its unavailable status does not block the analyzer criterion;
 other required analyzer gaps still do. This project does not require or request
 a Binary Ninja license.
 
+## Current-main PatternSubstitution Mach-O x86-64 preview — 2026-12-02
+
+The installed-wheel smoke in exact-main CI run
+[`46888381924`](https://github.com/seifreed/r2morph/actions/runs/46888381924/job/143485732215)
+passed on macOS Intel with Python 3.13. Its 770 cross-platform unit tests and
+nine package smoke cases passed, including
+`test_macho_x86_64_pattern_substitution_preserves_native_observables`. The
+fixture preserves exit code, stdout, and stderr for one compiled program. The
+matrix records the Mach-O x86-64 cell as preview evidence; this does not prove
+full Mach-O or cross-platform parity. The non-official matrix now has 54/242
+evidenced cells; 188 remain without evidence.
+
 Exact-current-main CI workflow [`46799399050`](https://github.com/seifreed/r2morph/actions/runs/46799399050)
 passed all 19 jobs on commit `baf550a9c8b869c08dfe602f47a1285a236221d0`.
 This validates the published differential-evidence commit; it does not close
