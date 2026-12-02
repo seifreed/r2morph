@@ -16,10 +16,12 @@ problema está en el proceso radare2 o en el transporte de r2pipe.
 El run exact-main `46973521086` confirmó que la consulta directa de PE termina,
 pero los tres smokes volvieron a agotar cinco minutos en la lectura de `ij` por
 `r2pipe`; el agregador rechazó los resultados y no se registran como evidencia.
-El transporte compartido adapta stdout de r2pipe en Windows para que use
-`BufferedReader.read1()` y entregue los bytes disponibles. Tiene una prueba
-dirigida de lecturas cortas; falta el siguiente CI exact-main Windows para
-validar la corrección en el runner nativo.
+El primer ajuste con `BufferedReader.read1()` también agotó el timeout en el run
+exact-main `46979555547`; los stacks situaron el bloqueo dentro de esa lectura.
+El transporte ahora consulta `PeekNamedPipe` y lee solo los bytes disponibles,
+con una prueba dirigida sobre una tubería real. La suite unitaria de Windows
+pasó, pero los smokes nativos aún no: falta otro CI exact-main para validar el
+uso de la API de Windows.
 ShortJumpPatching ahora expande `loop*` y `jcxz`/`jecxz`/`jrcxz` con guardas
 locales que conservan los flags originales; las pruebas ELF x86-64 ejecutadas
 con Unicorn verifican `loope` y `jrcxz`. La cobertura sigue siendo experimental

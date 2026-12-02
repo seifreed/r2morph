@@ -1,4 +1,4 @@
-import io
+import os
 from pathlib import Path
 
 import pytest
@@ -9,24 +9,17 @@ from tests.utils.assertions import expect
 
 
 def test_available_pipe_output_returns_short_reads_without_filling_buffer() -> None:
-    class ShortRead(io.RawIOBase):
-        def __init__(self) -> None:
-            self._chunks = iter((b"ij", b"\x00"))
-
-        def readable(self) -> bool:
-            return True
-
-        def readinto(self, buffer: bytearray) -> int:
-            chunk = next(self._chunks, b"")
-            buffer[: len(chunk)] = chunk
-            return len(chunk)
-
-    output = _AvailablePipeOutput(ShortRead())
+    read_fd, write_fd = os.pipe()
+    os.write(write_fd, b"ij\x00")
+    stream = os.fdopen(read_fd, "rb", buffering=0)
+    available = iter((0, 2, 1))
+    output = _AvailablePipeOutput(stream, lambda: next(available, 0))
     try:
         expect(output.read(4096) == b"ij")
         expect(output.read(4096) == b"\x00")
     finally:
         output.close()
+        os.close(write_fd)
 
 
 def test_r2pipe_adapter_open_and_commands():

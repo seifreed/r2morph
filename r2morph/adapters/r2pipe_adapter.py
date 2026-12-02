@@ -4,11 +4,13 @@ This module provides the concrete implementation of DisassemblerInterface
 using r2pipe for actual radare2 interaction.
 """
 
-import io
+import importlib
 import logging
 import os
+import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import r2pipe
 
@@ -20,14 +22,49 @@ logger = logging.getLogger(__name__)
 class _AvailablePipeOutput:
     """Keep Windows pipe reads from waiting to fill r2pipe's 4 KiB request."""
 
-    def __init__(self, stream: Any) -> None:
-        self._stream = io.BufferedReader(stream)
+    def __init__(self, stream: Any, available_bytes: Callable[[], int] | None = None) -> None:
+        self._stream = stream
+        self._available_bytes = available_bytes or _windows_pipe_available_reader(stream)
 
     def read(self, size: int = -1) -> bytes:
-        return self._stream.read() if size < 0 else self._stream.read1(size)
+        if size < 0:
+            return cast(bytes, self._stream.read())
+        if size == 0:
+            return b""
+        while True:
+            available = self._available_bytes()
+            if available:
+                return os.read(self._stream.fileno(), min(size, available))
+            time.sleep(0.001)
 
     def close(self) -> None:
         self._stream.close()
+
+
+def _windows_pipe_available_reader(stream: Any) -> Callable[[], int]:
+    ctypes = importlib.import_module("ctypes")
+    msvcrt = importlib.import_module("msvcrt")
+    wintypes = importlib.import_module("ctypes.wintypes")
+
+    handle = msvcrt.get_osfhandle(stream.fileno())
+    peek = ctypes.WinDLL("kernel32", use_last_error=True).PeekNamedPipe
+    peek.argtypes = (
+        wintypes.HANDLE,
+        wintypes.LPVOID,
+        wintypes.DWORD,
+        wintypes.LPDWORD,
+        wintypes.LPDWORD,
+        wintypes.LPDWORD,
+    )
+    peek.restype = wintypes.BOOL
+
+    def available_bytes() -> int:
+        available = wintypes.DWORD()
+        if not peek(handle, None, 0, None, ctypes.byref(available), None):
+            raise ctypes.WinError(ctypes.get_last_error())
+        return cast(int, available.value)
+
+    return available_bytes
 
 
 def open_r2pipe(path: str | Path, flags: list[str] | None = None) -> r2pipe.open:

@@ -763,9 +763,9 @@ their current diagnostic configuration emits Python stack dumps every 60 seconds
 The December 2, 2026 run timed out in all three PE cases without JUnit reports.
 Standalone radare2 returned the expected PE JSON, while stack dumps placed the
 hang in `r2pipe.cmdj("ij")` during `Binary.open()`. Windows r2pipe output now
-uses `BufferedReader.read1()` so short responses are returned as they arrive;
-the next exact-main Windows run must verify the workaround before these smokes
-count as native evidence.
+uses `PeekNamedPipe` to read only bytes already available; an initial
+`BufferedReader.read1()` attempt still timed out. The new Windows API path must
+pass the next exact-main runner before these smokes count as native evidence.
 Adversarial benchmark report files are written as the exact UTF-8 bytes used by
 their manifest hash, so newline conversion on Windows cannot invalidate the
 artifact binding.
