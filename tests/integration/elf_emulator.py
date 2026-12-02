@@ -55,9 +55,15 @@ _TRACE_TIME_CAP_SECONDS = 30.0
 _TRACE_EMULATION_SLICE_MICROSECONDS = 1_000_000
 _TRACE_EVENT_CAP = 256
 _VEX128_OPCODE_EXTRACT = 0x19
+_VEX256_OPCODE_EXTRACTI128 = 0x39
+_VEX_EXTRACT_REGISTER_LENGTH = 6
 _VEX128_OPCODE_INSERT = 0x18
 _VEX_OPCODE_XOR = 0xEF
+_VEX_OPCODE_MOVDQA = 0x6F
 _VEX256_OPCODE_PACKUSDW = 0x2B
+_VEX256_VMOVDQA_RIP_RELATIVE_LENGTH = 8
+_VEX256_UNPACK_PREFIX_FLAGS = 0x05
+_VEX256_UNPACK_REGISTER_LENGTH = 4
 _VEX256_PACKUSDW_PREFIX_FLAGS = 0x05
 _VEX_MAP_0F38 = 2
 _VEX128_VPMULDQ_OPCODE = 0x28
@@ -98,6 +104,8 @@ _VEX128_REGISTER_INSTRUCTION_LENGTH = 4
 _VEX128_THREE_BYTE_INSTRUCTION_LENGTH = 5
 _VEX_XMM_LANE_BITS = 128
 _VEX_XMM_LANE_MASK = (1 << _VEX_XMM_LANE_BITS) - 1
+_YMM_SIZE_BYTES = 32
+_YMM_LANE_COUNT = 2
 
 
 def _map_pages(mu: Any, mapped: set[int], start: int, length: int) -> None:
@@ -361,15 +369,17 @@ def _emulate_vex128_extract(mu: Any, instruction: bytes) -> int | None:
     if not (
         instruction[0] == _VEX_3_BYTE_PREFIX
         and instruction[1] & 0x1F == _VEX_MAP_0F3A
-        and instruction[3] == _VEX128_OPCODE_EXTRACT
+        and instruction[3] in {_VEX128_OPCODE_EXTRACT, _VEX256_OPCODE_EXTRACTI128}
         and instruction[4] & 0xC0 == _VEX_MODRM_REGISTER
     ):
         return None
-    destination, source, _ = _decode_three_byte_vex_registers(instruction[:4], instruction[4])
+    modrm = instruction[4]
+    destination = (modrm & 0x07) | (((~instruction[1] >> 5) & 1) << 3)
+    source = ((modrm >> 3) & 0x07) | (((~instruction[1] >> 7) & 1) << 3)
     lane = instruction[5] & 1
     value = _read_vector_register(mu, "YMM", source) >> (lane * _VEX_XMM_LANE_BITS)
     _write_vector_register(mu, "XMM", destination, value & _VEX_XMM_LANE_MASK)
-    return 6
+    return _VEX_EXTRACT_REGISTER_LENGTH
 
 
 def _emulate_vex128_insert(mu: Any, instruction: bytes) -> int | None:
@@ -439,6 +449,52 @@ def _emulate_vpxor(mu: Any, instruction: bytes) -> int | None:
     return None
 
 
+def _emulate_vmovdqa_ymm_rip_relative(mu: Any, instruction: bytes) -> int | None:
+    if instruction[:3] != bytes((_VEX_2_BYTE_PREFIX, 0xFD, _VEX_OPCODE_MOVDQA)):
+        return None
+    modrm = instruction[3]
+    if modrm & 0xC7 != _RIP_RELATIVE_RM:
+        return None
+    displacement = int.from_bytes(instruction[4:8], "little", signed=True)
+    address = int(mu.reg_read(_x86_const.UC_X86_REG_RIP)) + _VEX256_VMOVDQA_RIP_RELATIVE_LENGTH + displacement
+    if address % _YMM_SIZE_BYTES:
+        return None
+    destination = (modrm >> 3) & 0x07
+    value = int.from_bytes(mu.mem_read(address, _YMM_SIZE_BYTES), "little")
+    _write_vector_register(mu, "YMM", destination, value)
+    return _VEX256_VMOVDQA_RIP_RELATIVE_LENGTH
+
+
+def _emulate_vex256_unpack_register(mu: Any, instruction: bytes) -> int | None:
+    if (
+        instruction[0] != _VEX_2_BYTE_PREFIX
+        or instruction[1] & 0x07 != _VEX256_UNPACK_PREFIX_FLAGS
+        or instruction[3] & 0xC0 != _VEX_MODRM_REGISTER
+    ):
+        return None
+    operation = _VEX128_UNPACK_ELEMENT_BITS.get(instruction[2])
+    if operation is None:
+        return None
+    element_bits, high_half = operation
+    destination = ((~instruction[1] >> 7) & 1) << 3 | ((instruction[3] >> 3) & 0x07)
+    source_one = (~instruction[1] >> 3) & 0x0F
+    source_two = instruction[3] & 0x07
+    values = (_read_vector_register(mu, "YMM", source_one), _read_vector_register(mu, "YMM", source_two))
+    elements_per_lane = _VEX_XMM_LANE_BITS // element_bits
+    start = elements_per_lane // 2 if high_half else 0
+    element_mask = (1 << element_bits) - 1
+    result = 0
+    for lane in range(_YMM_LANE_COUNT):
+        for output_index in range(elements_per_lane):
+            source = output_index % 2
+            source_index = lane * elements_per_lane + start + output_index // 2
+            destination_index = lane * elements_per_lane + output_index
+            element = (values[source] >> (source_index * element_bits)) & element_mask
+            result |= element << (destination_index * element_bits)
+    _write_vector_register(mu, "YMM", destination, result)
+    return _VEX256_UNPACK_REGISTER_LENGTH
+
+
 def _emulate_vpackusdw(mu: Any, instruction: bytes) -> int | None:
     if not (
         instruction[0] == _VEX_3_BYTE_PREFIX
@@ -481,6 +537,12 @@ def _emulate_unsupported_avx_instruction(mu: Any, address: int) -> int | None:
     if length is not None:
         return length
     length = _emulate_vpackusdw(mu, instruction)
+    if length is not None:
+        return length
+    length = _emulate_vmovdqa_ymm_rip_relative(mu, instruction)
+    if length is not None:
+        return length
+    length = _emulate_vex256_unpack_register(mu, instruction)
     if length is not None:
         return length
     return _emulate_vpxor(mu, instruction)

@@ -10,6 +10,7 @@ import pytest
 
 from r2morph.core.binary import Binary
 from r2morph.mutations.code_virtualization import CodeVirtualizationPass
+from tests.integration.elf_emulator import emulate_exit_code
 from tests.utils.assertions import expect
 from tests.utils.process import run_command
 
@@ -17,6 +18,10 @@ pytestmark = pytest.mark.integration
 
 _FIXTURE = Path(__file__).resolve().parents[1].parent / "fixtures" / "dataset" / "elf_vm_vex256_unpack_x86_64"
 _EXPECTED_EXIT_CODE = 42
+
+
+def test_vex256_unpack_original_runs_in_test_emulator() -> None:
+    expect(emulate_exit_code(_FIXTURE) == _EXPECTED_EXIT_CODE)
 
 
 def test_vex256_unpack_fixture_virtualization_preserves_both_lanes(tmp_path: Path) -> None:
