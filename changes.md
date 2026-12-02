@@ -7,8 +7,8 @@ La matriz contiene 22 celdas oficiales con evidencia y 65/242 celdas no
 oficiales con evidencia; las otras 177 celdas no oficiales siguen sin declarar.
 En CI, las tres pruebas PE nativas de `46957552125` agotaron sus límites de cinco
 minutos sin generar JUnit; el agregador rechazó correctamente el job. Los pasos
-ahora volcarán el stack de Python cada 60 segundos para identificar el bloqueo.
-Este intento no cuenta como evidencia nativa.
+volcarán el stack cada 60 segundos y desactivan la captura de pytest para que el
+diagnóstico llegue al log antes del timeout. Este intento no cuenta como evidencia.
 ShortJumpPatching ahora expande `loop*` y `jcxz`/`jecxz`/`jrcxz` con guardas
 locales que conservan los flags originales; las pruebas ELF x86-64 ejecutadas
 con Unicorn verifican `loope` y `jrcxz`. La cobertura sigue siendo experimental

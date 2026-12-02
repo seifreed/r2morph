@@ -367,7 +367,7 @@ jobs:
         continue-on-error: true
         shell: bash
         run: |
-          python -W error -m pytest -vv --no-cov --tb=short -o faulthandler_timeout=60 \
+          python -W error -m pytest -s -vv --no-cov --tb=short -o faulthandler_timeout=60 \
             --junitxml="$RUNNER_TEMP/windows-pe-stackstrings-x86.xml" \
             tests/integration/test_nop_insertion_pe_real.py::test_stack_strings_pe_x86_preserves_native_result
 
@@ -378,7 +378,7 @@ jobs:
         continue-on-error: true
         shell: bash
         run: |
-          python -W error -m pytest -vv --no-cov --tb=short -o faulthandler_timeout=60 \
+          python -W error -m pytest -s -vv --no-cov --tb=short -o faulthandler_timeout=60 \
             --junitxml="$RUNNER_TEMP/windows-pe-anti-disassembly-x86.xml" \
             tests/integration/test_nop_insertion_pe_real.py::test_anti_disassembly_pe_x86_preserves_native_result
 
@@ -389,7 +389,7 @@ jobs:
         continue-on-error: true
         shell: bash
         run: |
-          python -W error -m pytest -vv --no-cov --tb=short -o faulthandler_timeout=60 \
+          python -W error -m pytest -s -vv --no-cov --tb=short -o faulthandler_timeout=60 \
             --junitxml="$RUNNER_TEMP/windows-pe-anti-disassembly-x86-64.xml" \
             tests/integration/test_nop_insertion_pe_real.py::test_anti_disassembly_pe_x86_64_preserves_native_result
 
