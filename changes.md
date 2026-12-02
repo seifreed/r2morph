@@ -24,9 +24,9 @@ por una discrepancia del validador del workflow: reconstruía bloqueos sin exclu
 el slot opcional de Binary Ninja, aunque el resumen de campaña sí lo excluía.
 Los informes de esos shards muestran 264/264 pasadas de angr por shard; esta
 ejecución no se considera evidencia completa. El validador ahora reutiliza las
-funciones compartidas de cálculo y totales de bloqueos. Hace falta ejecutar la
-matriz sobre este arreglo y revisar todos sus artefactos antes de actualizar los
-criterios. Binary Ninja es opcional y no bloquea esos criterios.
+funciones compartidas de cálculo y totales de bloqueos. La matriz corregida
+está en ejecución; falta completar y revisar todos sus artefactos antes de
+actualizar los criterios. Binary Ninja es opcional y no bloquea esos criterios.
 
 La ejecución corregida `46804665651` ya produjo el shard 3/32 con 264/264 filas
 de pases y replay local de IDA Pro 9.5 completado para los 264 pares originales/
@@ -36,6 +36,14 @@ los binarios y el reporte fusionado están fijados por SHA-256 en
 y cubiertos por una prueba de integridad. Ocho pases no se aplicaron en ese
 shard; los 31 restantes y los gates generales siguen abiertos. La evidencia no
 demuestra todavía resistencia para todos los pases.
+
+También se completó el replay de IDA para los shards 1, 2, 5, 6 y 7 de esa
+ejecución: 1.320/1.320 pares, sin errores ni delta de errores del decompilador.
+Los reportes y manifiestos CI con los hashes de entrada están preservados en
+`docs/protection-adversarial-current-main-ida-shards-01-02-05-06-07-2026-12-02-8c8cd25-*`
+y cubiertos por una prueba de integridad. De seis a ocho pases por shard no
+aplicaron transformaciones. Los shards restantes, la cobertura completa de
+analizadores y las pruebas generales de paridad y resistencia siguen pendientes.
 
 # Veredicto
 

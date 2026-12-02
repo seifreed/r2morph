@@ -473,6 +473,15 @@ resistance gates remain open. See the [hash-bound summary](docs/protection-adver
 [replay inputs](docs/protection-adversarial-current-main-shard-03-2026-12-02-8c8cd25-replay-inputs.tar.gz),
 and [integrity test](tests/unit/test_published_current_main_adversarial_ida_shard_03.py).
 
+IDA Pro replay is now complete for shards 1, 2, 5, 6, and 7 of the same run:
+1,320/1,320 rows across 60 repository fixtures and 22 passes, with zero IDA
+errors and zero decompiler error-count delta. Six to eight passes per shard had
+no applied transformation, so the evidence remains bounded and does not close
+the general resistance gate. See the [hash-bound summary](docs/protection-adversarial-current-main-ida-shards-01-02-05-06-07-2026-12-02-8c8cd25-summary.json),
+[replay report](docs/protection-adversarial-current-main-ida-shards-01-02-05-06-07-2026-12-02-8c8cd25.json.gz),
+[source inputs](docs/protection-adversarial-current-main-ida-shards-01-02-05-06-07-2026-12-02-8c8cd25-inputs.tar.gz),
+and [integrity test](tests/unit/test_published_current_main_adversarial_ida_shards_01_02_05_06_07.py).
+
 A third repository-only shard (2 of 32) on source `68dd840a` covers five more
 fixtures across the same 22 passes. IDA Pro 9.5 and Ghidra 12.2 each completed
 110/110 rows without errors. In total, 770/990 analyzer rows completed; all
