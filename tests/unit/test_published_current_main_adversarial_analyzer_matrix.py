@@ -78,10 +78,7 @@ def _collect_ci_matrix() -> tuple[set[int], int, dict[str, Counter[str]]]:
 
     shard_03_summary = json.loads(_IDA_SHARD_03_SUMMARY.read_text(encoding="utf-8"))
     ci_base_bytes = _IDA_SHARD_03_CI_BASE.read_bytes()
-    expect(
-        shard_03_summary["artifacts"][_IDA_SHARD_03_CI_BASE.name]
-        == hashlib.sha256(ci_base_bytes).hexdigest()
-    )
+    expect(shard_03_summary["artifacts"][_IDA_SHARD_03_CI_BASE.name] == hashlib.sha256(ci_base_bytes).hexdigest())
     consume_ci_report(json.loads(gzip.decompress(ci_base_bytes)))
     return ci_shards, ci_rows, tool_statuses
 

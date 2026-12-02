@@ -58,10 +58,7 @@ def test_current_main_adversarial_ida_shards_are_complete_and_hash_bound() -> No
         and summary["artifacts"]
         == {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in (_REPORT, _INPUTS)}
     )
-    expect(
-        summary["ida"]["retried_rows"] == 0
-        and report["replay_retries"] == summary["ida"]["replay_retries"] == []
-    )
+    expect(summary["ida"]["retried_rows"] == 0 and report["replay_retries"] == summary["ida"]["replay_retries"] == [])
     expect(
         all(
             row["status"] == row["original"]["status"] == row["protected"]["status"] == "completed"
@@ -83,8 +80,7 @@ def test_current_main_adversarial_ida_shards_are_complete_and_hash_bound() -> No
     expect(
         sorted(published_shards) == list(range(32))
         and len(published_shards) == len(set(published_shards))
-        and sum(batch["pass_rows"] for batch in batch_summaries)
-        + shard_03["ida_replay"]["completed_rows"]
+        and sum(batch["pass_rows"] for batch in batch_summaries) + shard_03["ida_replay"]["completed_rows"]
         == _EXPECTED_TOTAL_ROWS
     )
 

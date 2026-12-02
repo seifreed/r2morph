@@ -61,14 +61,15 @@ def test_campaign_unicorn_avx_gaps_complete_on_hash_bound_inputs() -> None:
         hashlib.sha256(summary_bytes).hexdigest() == _SUMMARY_SHA256
         and hashlib.sha256(report_bytes).hexdigest() == _REPORT_SHA256
         and hashlib.sha256(bundle_bytes).hexdigest() == _INPUTS_SHA256
-        and summary["artifacts"]
-        == {_REPORT.name: _REPORT_SHA256, _INPUTS.name: _INPUTS_SHA256}
+        and summary["artifacts"] == {_REPORT.name: _REPORT_SHA256, _INPUTS.name: _INPUTS_SHA256}
     )
     expect(
         summary["workflow_run"] == report["workflow_run"] == _WORKFLOW_RUN
-        and summary["campaign_source_commit"] == report["campaign_source_commit"]
+        and summary["campaign_source_commit"]
+        == report["campaign_source_commit"]
         == "8c8cd256038559e9f3abdb4e15bece806f11f600"
-        and summary["replay_source_commit"] == report["replay_source_commit"]
+        and summary["replay_source_commit"]
+        == report["replay_source_commit"]
         == "223135ca1733cddb239109a1ad26eae4d2dfd604"
         and summary["tool"] == "Unicorn"
         and report["tool"] == "unicorn"

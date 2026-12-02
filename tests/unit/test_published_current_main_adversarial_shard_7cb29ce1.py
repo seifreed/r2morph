@@ -92,11 +92,7 @@ def test_current_main_shard_preserves_open_release_gates() -> None:
         all(status == "open" for status in summary["release_criteria"].values())
         and all(
             readiness["criteria"][criterion]["status"]
-            == (
-                "complete"
-                if criterion == "all_named_adversarial_analyzers"
-                else "open"
-            )
+            == ("complete" if criterion == "all_named_adversarial_analyzers" else "open")
             and evidence_paths <= set(readiness["criteria"][criterion]["evidence"])
             for criterion in ("all_named_adversarial_analyzers", "published_resistance_results")
         )

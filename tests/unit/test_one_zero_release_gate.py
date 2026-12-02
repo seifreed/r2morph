@@ -69,8 +69,7 @@ def test_readiness_tracks_host_shard_without_closing_open_criteria() -> None:
         and _HOST_ADVERSARIAL_SHARD in criteria["published_resistance_results"]["evidence"]
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "open"
-        and set(readiness["blocking_criteria"])
-        == {"cross_platform_parity", "published_resistance_results"}
+        and set(readiness["blocking_criteria"]) == {"cross_platform_parity", "published_resistance_results"}
     )
 
 
@@ -84,8 +83,7 @@ def test_readiness_tracks_thirteenth_host_shard_without_closing_open_criteria() 
         and report in criteria["published_resistance_results"]["evidence"]
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "open"
-        and set(readiness["blocking_criteria"])
-        == {"cross_platform_parity", "published_resistance_results"}
+        and set(readiness["blocking_criteria"]) == {"cross_platform_parity", "published_resistance_results"}
     )
 
 
@@ -105,8 +103,7 @@ def test_readiness_tracks_current_host_shard_without_closing_open_criteria() -> 
         )
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "open"
-        and set(readiness["blocking_criteria"])
-        == {"cross_platform_parity", "published_resistance_results"}
+        and set(readiness["blocking_criteria"]) == {"cross_platform_parity", "published_resistance_results"}
     )
 
 
@@ -126,8 +123,7 @@ def test_readiness_tracks_current_all_pass_host_shard_without_closing_open_crite
         )
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "open"
-        and set(readiness["blocking_criteria"])
-        == {"cross_platform_parity", "published_resistance_results"}
+        and set(readiness["blocking_criteria"]) == {"cross_platform_parity", "published_resistance_results"}
     )
 
 
@@ -147,8 +143,7 @@ def test_readiness_tracks_fourteenth_all_pass_host_shard_without_closing_open_cr
         )
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "open"
-        and set(readiness["blocking_criteria"])
-        == {"cross_platform_parity", "published_resistance_results"}
+        and set(readiness["blocking_criteria"]) == {"cross_platform_parity", "published_resistance_results"}
     )
 
 
@@ -168,8 +163,7 @@ def test_readiness_tracks_fifteenth_all_pass_host_shard_without_closing_open_cri
         )
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "open"
-        and set(readiness["blocking_criteria"])
-        == {"cross_platform_parity", "published_resistance_results"}
+        and set(readiness["blocking_criteria"]) == {"cross_platform_parity", "published_resistance_results"}
     )
 
 
@@ -189,8 +183,7 @@ def test_readiness_tracks_new_32_shard_ida_evidence_without_closing_open_criteri
         )
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "open"
-        and set(readiness["blocking_criteria"])
-        == {"cross_platform_parity", "published_resistance_results"}
+        and set(readiness["blocking_criteria"]) == {"cross_platform_parity", "published_resistance_results"}
     )
 
 
@@ -210,8 +203,7 @@ def test_readiness_tracks_sixteenth_all_pass_host_shard_without_closing_open_cri
         )
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "open"
-        and set(readiness["blocking_criteria"])
-        == {"cross_platform_parity", "published_resistance_results"}
+        and set(readiness["blocking_criteria"]) == {"cross_platform_parity", "published_resistance_results"}
     )
 
 
@@ -231,8 +223,7 @@ def test_readiness_tracks_seventeenth_all_pass_host_shard_without_closing_open_c
         )
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "open"
-        and set(readiness["blocking_criteria"])
-        == {"cross_platform_parity", "published_resistance_results"}
+        and set(readiness["blocking_criteria"]) == {"cross_platform_parity", "published_resistance_results"}
     )
 
 
