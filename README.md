@@ -773,10 +773,12 @@ that `r2pipe.open()` completes, then `_cmd_process` waits for bytes after `ij`.
 Run `46993726372` showed the first post-start `?V` command also waits without a
 response. A raw subprocess probe in `46996082645` returned only terminal-control
 bytes, not PE metadata; because that probe fed commands in one batch, it is
-inconclusive about the interactive transport. Both native smokes were rejected.
-The next probe compares default r2pipe flags with fixed `scr.cols`/`scr.rows` to
-test whether Windows terminal-size detection is blocking commands. These smokes
-do not count as native evidence until they pass.
+inconclusive about the interactive transport. In `46998773916`, fixed
+`scr.cols`/`scr.rows` also failed to restore r2pipe responses. Radare2's
+Windows console setup queries terminal geometry before processing `-q0`, so the
+next probe tests a per-child `TERM=dumb` environment without mutating the
+application's environment. These smokes do not count as native evidence until
+they pass.
 Adversarial benchmark report files are written as the exact UTF-8 bytes used by
 their manifest hash, so newline conversion on Windows cannot invalidate the
 artifact binding.
