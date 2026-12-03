@@ -39,7 +39,7 @@ also passed 19/19 jobs in exact-main CI runs
 [`47194132213`](https://github.com/seifreed/r2morph/actions/runs/47194132213)
 and
 [`47198490752`](https://github.com/seifreed/r2morph/actions/runs/47198490752).
-The latest main commit, `e037813d`, passed all 19 jobs in exact-main CI run
+The code baseline `e037813d` passed all 19 jobs in exact-main CI run
 [`47203350515`](https://github.com/seifreed/r2morph/actions/runs/47203350515).
 In exact-main differential run
 [`47181438712`](https://github.com/seifreed/r2morph/actions/runs/47181438712),
