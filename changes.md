@@ -17,8 +17,15 @@ Python 3.14.10; la prueba del contrato Windows pasa por separado. Los runs
 [`47165378896`](https://github.com/seifreed/r2morph/actions/runs/47165378896)
 y
 [`47165660707`](https://github.com/seifreed/r2morph/actions/runs/47165660707)
-son del avance anterior `d5ebb418` y siguen pendientes; la corrección del gate
-requiere una nueva validación exact-main tras este push.
+del avance anterior `d5ebb418` quedaron cancelados al publicar commits nuevos;
+la validación exact-main del estado actual sigue pendiente.
+
+El run diferencial Windows anterior falló en CFF PE x86 porque la fixture
+dependía del padding accidental del compilador y no insertó ningún predicado.
+Las fixtures x86/x86-64 ahora incluyen 16 NOP dentro de la función transformada
+y exigen `opaque_predicates_added > 0`; ambos previews pasan localmente bajo
+Wine con las seis salidas intactas. La validación nativa Windows del nuevo
+fixture queda pendiente.
 
 **Resumen vigente:** la matriz contiene 22/22 celdas del target oficial y
 88/242 celdas no oficiales con evidencia; 154 combinaciones no oficiales siguen

@@ -750,6 +750,7 @@ def _assert_control_flow_flattening_pe_preserves_native_observables(
         "__attribute__((noinline)) int transform(int value) {\n"
         "  volatile int result;\n"
         "  if (value > 9) result = value * 3 + 2; else result = value + 11;\n"
+        '  __asm__ volatile(".rept 16\\n\\tnop\\n\\t.endr" ::: "memory");\n'
         "  if (result & 1) result ^= 0x1234; else result += 7;\n"
         "  return result + value;\n"
         "}\n"
@@ -784,7 +785,10 @@ def _assert_control_flow_flattening_pe_preserves_native_observables(
     handler = PEHandler(binary_path)
     expect(handler.fix_checksum() and handler.validate_integrity()[0])
     mutated = _run_pe(binary_path, runtime)
-    expect(result["mutations_applied"] > 0, f"PE {architecture} CFF applied no mutations: {result!r}")
+    expect(
+        result["opaque_predicates_added"] > 0,
+        f"PE {architecture} CFF inserted no predicate into its NOP sled: {result!r}",
+    )
     expected_observables = (original.returncode, original.stdout)
     mutated_observables = (mutated.returncode, mutated.stdout)
     # Wine emits host-side startup diagnostics on stderr; Windows CI checks native stderr.

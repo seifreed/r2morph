@@ -34,12 +34,9 @@ Exact-main CI run [`47096882224`](https://github.com/seifreed/r2morph/actions/ru
 passed all 19 jobs on source `906279d1df47da76ce699a5affbf6d084f4a9723`,
 including Linux, Windows, macOS, Python 3.12–3.14, installed-wheel smoke,
 type checks, lint, and property/fuzz validation. The local Python 3.14.10 unit
-suite passes 6,115 tests; release-contract and support-matrix checks pass. The
-CI run [`47165378896`](https://github.com/seifreed/r2morph/actions/runs/47165378896)
-and Intel differential run
-[`47165660707`](https://github.com/seifreed/r2morph/actions/runs/47165660707)
-are pending on `d5ebb418`. This change also repairs the Windows PE smoke gate;
-its exact-main CI validation will follow the push.
+suite passes 6,115 tests; release-contract and support-matrix checks pass.
+Exact-main CI and Intel differential validation for the current source remain
+pending; older runs were superseded by later commits.
 IDA Pro 9.5 also completed a hash-bound replay of all 264 pass pairs in
 adversarial shard 7, analyzing 87 unique binaries with pseudocode for each.
 It has since replayed shards 1, 2, 3, 5, and 6: 1,320 pass pairs and 422
@@ -92,6 +89,9 @@ zone. The native regression requires a real mutation, ad-hoc signing, and the
 same six outputs; exact-main Intel CI validation is pending.
 The Windows PE smoke gate now checks all 11 declared native cases and uses the
 matching x86 or x86-64 result for each DataFlowMutation and CodeMobility case.
+Its ControlFlowFlattening fixtures now include a flag-dead NOP sled inside the
+transformed function and require an inserted opaque predicate, avoiding reliance
+on incidental compiler padding.
 
 ### Key Features
 
