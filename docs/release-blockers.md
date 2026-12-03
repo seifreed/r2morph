@@ -101,6 +101,20 @@ protected shard 1 output. Nineteen shards from this workflow run have not been
 replayed locally; generalized resistance remains open. Binary Ninja remains
 optional.
 
+## IDA Pro replay for adversarial shards 4 and 23 — 2026-12-03
+
+IDA Pro 9.5 locally replayed 506 pass pairs from shards 4 and 23 of workflow
+run [`47097582326`](https://github.com/seifreed/r2morph/actions/runs/47097582326).
+Analysis completed for all 180 unique binaries, with no decompiler errors; 179
+produced pseudocode. One protected `elf_vm_carry_rotate_x86_64` output after
+`BlockReordering` had zero detected functions and no pseudocode. The
+[hash-bound report](protection-adversarial-idat-replay-2026-12-03-47097582326-shards-04-23.json)
+and two input manifests preserve that outcome and are covered by a regression
+test. Together with the prior local replay, fifteen shards now cover 3,850
+pairs and 1,136 unique binaries, with two no-pseudocode results. Seventeen
+shards from this workflow run have not been replayed locally; generalized
+resistance remains open. Binary Ninja remains optional.
+
 ## Native Windows PE preview evidence — 2026-12-03
 
 The Windows PE job in exact-main differential run
