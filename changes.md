@@ -1,5 +1,14 @@
 ## Estado actual — 2026-12-03
 
+**Resumen vigente:** la matriz contiene 22/22 celdas del target oficial y
+86/242 celdas no oficiales con evidencia; 156 combinaciones no oficiales siguen
+sin evidencia. La CI exact-main [`47157697408`](https://github.com/seifreed/r2morph/actions/runs/47157697408)
+que valida los últimos previews PE permanece en curso. Los criterios de paridad
+multiplataforma y resistencia publicable siguen abiertos; la campaña activa
+[`47152302153`](https://github.com/seifreed/r2morph/actions/runs/47152302153)
+apunta a `0fe31f7b`, anterior al `main` actual `0c7f6396`, por lo que no sirve
+como evidencia final del código vigente.
+
 CodeMobility suma previews PE x86 y x86-64 con cuevas NOP respaldadas en el
 archivo: cada fixture exige un movimiento real y compara exit status y stdout
 bajo Wine; en Windows nativo también compara stderr, que no se usa bajo Wine

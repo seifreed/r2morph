@@ -35,6 +35,9 @@ passed all 19 jobs on source `906279d1df47da76ce699a5affbf6d084f4a9723`,
 including Linux, Windows, macOS, Python 3.12–3.14, installed-wheel smoke,
 type checks, lint, and property/fuzz validation. The local Python 3.14.10 unit
 suite now passes 6,100 tests; release-contract and support-matrix checks pass.
+The newer `main` source `0c7f6396` has exact-main CI run
+[`47157697408`](https://github.com/seifreed/r2morph/actions/runs/47157697408)
+in progress, so that earlier green run does not validate the latest PE previews.
 IDA Pro 9.5 also completed a hash-bound replay of all 264 pass pairs in
 adversarial shard 7, analyzing 87 unique binaries with pseudocode for each.
 It has since replayed shards 1, 2, 3, 5, and 6: 1,320 pass pairs and 422
@@ -76,6 +79,12 @@ current `main`. Binary Ninja is optional and its availability does not block the
 analyzer or release criteria.
 The 1.0 readiness ledger still has open cross-platform parity and published
 resistance results; this CI result does not close either gate.
+The active adversarial campaign
+[`47152302153`](https://github.com/seifreed/r2morph/actions/runs/47152302153)
+targets `0fe31f7b`, which predates current `main`; its results cannot close the
+current-source resistance gate. The support matrix records 22/22 official and
+86/242 non-official cells with evidence; 156 non-official cells remain without
+evidence.
 
 ### Key Features
 

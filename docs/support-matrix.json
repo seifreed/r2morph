@@ -730,18 +730,14 @@
           "format": "PE",
           "architecture": "x86",
           "evidence": [
-            "tests/integration/test_nop_insertion_pe_real.py::test_control_flow_flattening_pe_x86_preserves_native_observables",
-            ".github/workflows/ci.yml",
-            ".github/workflows/differential-corpus.yml"
+            "tests/integration/test_nop_insertion_pe_real.py::test_control_flow_flattening_pe_x86_preserves_native_observables"
           ]
         },
         {
           "format": "PE",
           "architecture": "x86-64",
           "evidence": [
-            "tests/integration/test_nop_insertion_pe_real.py::test_control_flow_flattening_pe_x86_64_preserves_native_observables",
-            ".github/workflows/ci.yml",
-            ".github/workflows/differential-corpus.yml"
+            "tests/integration/test_nop_insertion_pe_real.py::test_control_flow_flattening_pe_x86_64_preserves_native_observables"
           ]
         }
       ],
@@ -811,9 +807,7 @@
           "format": "PE",
           "architecture": "x86-64",
           "evidence": [
-            "tests/integration/test_nop_insertion_pe_real.py::test_opaque_predicates_pe_x86_64_preserves_native_observables",
-            ".github/workflows/ci.yml",
-            ".github/workflows/differential-corpus.yml"
+            "tests/integration/test_nop_insertion_pe_real.py::test_opaque_predicates_pe_x86_64_preserves_native_observables"
           ]
         }
       ],
@@ -3802,9 +3796,7 @@
         "support_status": "preview",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_nop_insertion_pe_real.py::test_control_flow_flattening_pe_x86_64_preserves_native_observables",
-          ".github/workflows/ci.yml",
-          ".github/workflows/differential-corpus.yml"
+          "tests/integration/test_nop_insertion_pe_real.py::test_control_flow_flattening_pe_x86_64_preserves_native_observables"
         ]
       },
       {
@@ -3815,9 +3807,7 @@
         "support_status": "preview",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_nop_insertion_pe_real.py::test_control_flow_flattening_pe_x86_preserves_native_observables",
-          ".github/workflows/ci.yml",
-          ".github/workflows/differential-corpus.yml"
+          "tests/integration/test_nop_insertion_pe_real.py::test_control_flow_flattening_pe_x86_preserves_native_observables"
         ]
       },
       {
@@ -3925,9 +3915,7 @@
         "support_status": "preview",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_nop_insertion_pe_real.py::test_opaque_predicates_pe_x86_64_preserves_native_observables",
-          ".github/workflows/ci.yml",
-          ".github/workflows/differential-corpus.yml"
+          "tests/integration/test_nop_insertion_pe_real.py::test_opaque_predicates_pe_x86_64_preserves_native_observables"
         ]
       },
       {
