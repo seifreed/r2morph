@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 from typing import Any
+from unittest.mock import Mock
 
 from r2morph.mutations.stack_strings import (
     StackStringsPass,
@@ -12,6 +13,7 @@ from r2morph.mutations.stack_strings import (
     _direct_transfer_kind,
     _elf32_load_bias,
     _find_pe_x86_string_reference,
+    _find_string_reference,
     _parse_string_argument,
     _relative_call,
     _StringReference,
@@ -91,8 +93,15 @@ def test_stack_strings_accepts_elf_x86_32_metadata() -> None:
 def test_elf32_load_bias_rejects_truncated_program_headers(tmp_path: Any) -> None:
     path = tmp_path / "truncated-elf32"
     path.write_bytes(b"\x7fELF\x01\x01" + bytes(20))
+    get_xrefs_to = Mock(return_value=[])
+    binary = SimpleNamespace(
+        path=path,
+        get_arch_info=lambda: {"format": "ELF32", "arch": "x86", "bits": 32},
+        get_xrefs_to=get_xrefs_to,
+    )
 
-    expect(_elf32_load_bias(SimpleNamespace(path=path)) is None)
+    expect(_elf32_load_bias(binary) is None and _find_string_reference(binary, 0x1000) is None)
+    expect(not get_xrefs_to.called)
 
 
 def test_stack_strings_accepts_radare2_x86_64_macho_metadata() -> None:

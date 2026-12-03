@@ -301,7 +301,8 @@ StackStrings adds one experimental ELF x86-32 cell for direct cdecl
 `push`/`call` references. The pass resolves the ELF load bias before matching
 the reference, rewrites the string into an executable code cave, and preserves
 exit code 42 under Unicorn locally. Linux exact-main native execution is
-pending; this bounded case does not establish general ELF x86-32 parity.
+pending; malformed ELF headers fail closed, and this bounded case does not
+establish general ELF x86-32 parity.
 StackStrings also has one bounded PE x86-64 preview: it builds a unique string
 on the stack with XOR encoding, then a local fixture function verifies the
 decoded argument. The result-preservation and literal-absence checks passed
