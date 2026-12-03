@@ -8,11 +8,21 @@ añade al gate diferencial Intel exact-main. La matriz pasa a 88/242 celdas no
 oficiales con evidencia y 154 sin ella; la validación del nuevo commit sigue
 pendiente.
 
+La suite completa local expuso también que el contrato del smoke Windows
+enumeraba 8 de los 11 casos existentes, y que el agregador repetía dos valores
+x86 en lugar de exigir los resultados x86-64 de DataFlowMutation y
+CodeMobility. Se sincronizan contrato y gate para cubrir los 11 casos sin
+duplicar resultados. La suite unitaria completa pasa 6.115/6.115 pruebas en
+Python 3.14.10; la prueba del contrato Windows pasa por separado. Los runs
+[`47165378896`](https://github.com/seifreed/r2morph/actions/runs/47165378896)
+y
+[`47165660707`](https://github.com/seifreed/r2morph/actions/runs/47165660707)
+son del avance anterior `d5ebb418` y siguen pendientes; la corrección del gate
+requiere una nueva validación exact-main tras este push.
+
 **Resumen vigente:** la matriz contiene 22/22 celdas del target oficial y
 88/242 celdas no oficiales con evidencia; 154 combinaciones no oficiales siguen
-sin evidencia. La validación exact-main para este avance queda pendiente; el
-run [`47159879195`](https://github.com/seifreed/r2morph/actions/runs/47159879195)
-corresponde al commit anterior `c00b3194`. Los criterios de paridad
+sin evidencia. La validación exact-main de este avance queda pendiente. Los criterios de paridad
 multiplataforma y resistencia publicable siguen abiertos; la campaña activa
 [`47152302153`](https://github.com/seifreed/r2morph/actions/runs/47152302153)
 apunta a `0fe31f7b`, anterior al código actual, por lo que no sirve como
