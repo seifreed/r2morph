@@ -14,6 +14,7 @@ from unicorn import x86_const
 from r2morph.core.binary import Binary
 from r2morph.mutations.block_reordering import BlockReorderingPass
 from r2morph.mutations.constant_unfolding import ConstantUnfoldingPass
+from r2morph.mutations.data_flow_mutation import DataFlowMutationPass
 from r2morph.mutations.dead_code_injection import DeadCodeInjectionPass
 from r2morph.mutations.instruction_expansion import InstructionExpansionPass
 from r2morph.mutations.instruction_substitution import InstructionSubstitutionPass
@@ -37,7 +38,12 @@ _ELF32_EXIT_SYSCALL = 1
 _ELF32_INSTRUCTION_LIMIT = 10_000
 
 
-def _build_x86_32_elf(tmp_path: Path, complex_fixture: bool = False, pattern_fixture: bool = False) -> Path:
+def _build_x86_32_elf(
+    tmp_path: Path,
+    complex_fixture: bool = False,
+    pattern_fixture: bool = False,
+    data_flow_fixture: bool = False,
+) -> Path:
     compiler = shutil.which("clang") or shutil.which("gcc")
     if compiler is None:
         raise RuntimeError("clang or gcc is required for the ELF x86 32-bit differential fixture")
@@ -115,7 +121,29 @@ def _build_x86_32_elf(tmp_path: Path, complex_fixture: bool = False, pattern_fix
         "    ret\n"
         ".size _start, .-_start\n"
     )
-    fixture_source = pattern_source if pattern_fixture else complex_source if complex_fixture else basic_source
+    data_flow_source = (
+        ".text\n"
+        ".globl _start\n"
+        ".type _start,@function\n"
+        "_start:\n"
+        "    call compute\n"
+        "    movl %eax, %ebx\n"
+        "    movl $1, %eax\n"
+        "    int $0x80\n"
+        ".type compute,@function\n"
+        "compute:\n"
+        "    movl $40, %ecx\n"
+        "    movl %ecx, %edx\n"
+        "    addl $2, %ecx\n"
+        "    movl %ecx, %eax\n"
+        "    ret\n"
+        ".size _start, .-_start\n"
+    )
+    fixture_source = (
+        data_flow_source
+        if data_flow_fixture
+        else pattern_source if pattern_fixture else complex_source if complex_fixture else basic_source
+    )
     source.write_text(fixture_source, encoding="ascii")
     binary_path = tmp_path / "x86_32_exit"
     linker_flags = ["-fuse-ld=lld"] if platform.system() == "Darwin" else []
@@ -159,6 +187,24 @@ def test_elf_x86_32_pattern_substitution_preserves_execution(tmp_path: Path) -> 
     expect(
         result["mutations_applied"] > 0 and original == mutated == (42, b"", b""),
         f"ELF x86-32 pattern substitution changed execution: {result=}, {original=}, {mutated=}",
+    )
+
+
+def test_elf_x86_32_data_flow_mutation_preserves_emulated_exit_code(tmp_path: Path) -> None:
+    binary_path = _build_x86_32_elf(tmp_path, data_flow_fixture=True)
+    original_exit_code = _emulate_elf32_exit_code(binary_path)
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = DataFlowMutationPass({"probability": 1.0, "max_mutations_per_function": 5, "seed": 20261203}).apply(
+            binary
+        )
+
+    mutated_exit_code = _emulate_elf32_exit_code(binary_path)
+    expect(result["mutations_applied"] > 0, f"ELF x86-32 data-flow mutation made no change: {result!r}")
+    expect(result["liveness_analysis_used"] > 0 and result["use_liveness"] is True)
+    expect(
+        (original_exit_code, mutated_exit_code) == (42, 42),
+        f"ELF x86-32 data-flow mutation changed emulated execution: {original_exit_code} -> {mutated_exit_code}",
     )
 
 

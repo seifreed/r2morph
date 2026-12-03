@@ -3,8 +3,11 @@
 El ledger de readiness marca completado el criterio de cobertura de analizadores;
 siguen abiertos únicamente la paridad multiplataforma y los resultados
 publicables de resistencia. Binary Ninja es opcional y no constituye un bloqueo.
-La matriz contiene 22 celdas oficiales con evidencia y 69/242 celdas no
-oficiales con evidencia; las otras 173 celdas no oficiales siguen sin declarar.
+Este avance eleva la matriz de 69/242 a 70/242 celdas no oficiales con
+evidencia; 172 quedan sin evidencia. Añade una celda experimental
+DataFlowMutation para ELF x86-32: la fixture requiere una mutación guiada por
+liveness y Unicorn conserva el código de salida 42. Las pruebas locales pasan;
+queda pendiente CI exact-main. La matriz marca 22/22 celdas oficiales.
 AntiDisassembly añade un preview Mach-O x86-64 con cueva NOP ejecutable; una
 prueba local bajo Rosetta confirma mutación, firma ad-hoc y salida preservada.
 El CI exact-main `47024898215` pasó 19/19 jobs; los tres smokes Intel de Python

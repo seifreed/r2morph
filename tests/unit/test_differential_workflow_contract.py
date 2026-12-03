@@ -153,6 +153,7 @@ def test_elf_x86_32_validator_requires_dead_code_injection_evidence() -> None:
     expect(
         '"test_elf_x86_32_dead_code_injection_preserves_native_exit_code"' in validator
         and '"test_elf_x86_32_pattern_substitution_preserves_execution"' in validator
+        and '"test_elf_x86_32_data_flow_mutation_preserves_emulated_exit_code"' in validator
     )
 
 

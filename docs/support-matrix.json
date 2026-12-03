@@ -888,12 +888,20 @@
           "evidence": [
             "tests/integration/test_nop_insertion_pe_real.py::test_data_flow_mutation_pe_x86_preserves_native_observables"
           ]
+        },
+        {
+          "format": "ELF",
+          "architecture": "x86",
+          "evidence": [
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_data_flow_mutation_preserves_emulated_exit_code"
+          ]
         }
       ],
       "evidence": [
         "README.md",
         "tests/integration",
-        "docs/protection-platform-macho-x86-64-data-flow-2026-12-03-47033979860.json"
+        "docs/protection-platform-macho-x86-64-data-flow-2026-12-03-47033979860.json",
+        "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_data_flow_mutation_preserves_emulated_exit_code"
       ],
       "target_cells": [
         {
@@ -915,6 +923,11 @@
           "format": "PE",
           "architecture": "x86",
           "support_status": "preview"
+        },
+        {
+          "format": "ELF",
+          "architecture": "x86",
+          "support_status": "experimental"
         }
       ]
     },
@@ -1997,21 +2010,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 91,
-      "unclaimed_cells": 173,
+      "declared_support_cells": 92,
+      "unclaimed_cells": 172,
       "target_support_status_counts": {
-        "experimental": 56,
+        "experimental": 57,
         "preview": 30,
         "supported": 5
       },
-      "evidenced_cells": 91,
-      "not_supported_cells": 173,
+      "evidenced_cells": 92,
+      "not_supported_cells": 172,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 69,
-      "non_official_not_supported_cells": 173,
-      "non_official_evidence_percent": 28.51,
+      "non_official_evidenced_cells": 70,
+      "non_official_not_supported_cells": 172,
+      "non_official_evidence_percent": 28.93,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -2030,9 +2043,9 @@
         {
           "format": "ELF",
           "architecture": "x86",
-          "evidenced_cells": 9,
-          "not_supported_cells": 13,
-          "evidence_percent": 40.91
+          "evidenced_cells": 10,
+          "not_supported_cells": 12,
+          "evidence_percent": 45.45
         },
         {
           "format": "Mach-O",
@@ -2121,9 +2134,9 @@
           {
             "format": "ELF",
             "architecture": "x86",
-            "evidenced_cells": 9,
-            "not_supported_cells": 13,
-            "evidence_percent": 40.91
+            "evidenced_cells": 10,
+            "not_supported_cells": 12,
+            "evidence_percent": 45.45
           },
           {
             "format": "Mach-O",
@@ -2204,9 +2217,9 @@
           {
             "format": "ELF",
             "architecture": "x86",
-            "evidenced_cells": 9,
-            "not_supported_cells": 13,
-            "evidence_percent": 40.91
+            "evidenced_cells": 10,
+            "not_supported_cells": 12,
+            "evidence_percent": 45.45
           },
           {
             "format": "Mach-O",
@@ -2278,7 +2291,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 173,
+        "non_official_missing_evidence_cells": 172,
         "non_official_gap_targets": 11,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
@@ -3971,17 +3984,20 @@
         "evidence": [
           "README.md",
           "tests/integration",
-          "docs/protection-platform-macho-x86-64-data-flow-2026-12-03-47033979860.json"
+          "docs/protection-platform-macho-x86-64-data-flow-2026-12-03-47033979860.json",
+          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_data_flow_mutation_preserves_emulated_exit_code"
         ]
       },
       {
         "pass": "data-flow-mutation",
         "format": "ELF",
         "architecture": "x86",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_data_flow_mutation_preserves_emulated_exit_code"
+        ]
       },
       {
         "pass": "data-flow-mutation",

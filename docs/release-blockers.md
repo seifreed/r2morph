@@ -2584,3 +2584,12 @@ The fixture mutates an `and reg, 0` idiom, validates the PE checksum, and
 preserves native execution under Wine. It passed locally on Python 3.14; the
 Windows differential job now requires the case and expects 24 total results.
 This bounded case does not close general PE or cross-platform parity.
+
+## ELF x86-32 DataFlowMutation experimental cell — 2026-12-03
+
+The working tree adds one experimental ELF x86-32 support-matrix cell. Its
+assembly fixture requires a liveness-guided dead-register substitution and
+Unicorn preserves the emulated exit code 42. The Linux exact-main workflow is
+configured to require the case, but its result has not yet been published; the
+fixture is emulator-backed and does not establish native-host or general ELF
+x86-32 parity. The cross-platform parity release criterion remains open.
