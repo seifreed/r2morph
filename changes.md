@@ -1,8 +1,9 @@
 ## Estado actual — 2026-12-03
 
 CodeMobility suma previews PE x86 y x86-64 con cuevas NOP respaldadas en el
-archivo: cada fixture exige un movimiento real y conserva exit status y stdout
-bajo Wine; el CI Windows valida la ejecución nativa. El buscador de cuevas ya
+archivo: cada fixture exige un movimiento real y compara exit status y stdout
+bajo Wine; en Windows nativo también compara stderr, que no se usa bajo Wine
+porque incluye diagnósticos del host. El buscador de cuevas ya
 limita el escaneo al tramo simultáneamente respaldado en disco y mapeado en
 memoria, evitando que el padding virtual no presente en el archivo corrompa la
 salida. Un primer smoke PE x86 reprodujo ese fallo antes de corregirlo; la nueva

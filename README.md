@@ -292,7 +292,8 @@ into executable NOP space and preserves exit code 42. The test uses Unicorn on
 non-Linux hosts; it does not establish general ELF x86-32 parity.
 PE x86 and x86-64 CodeMobility have bounded preview fixtures with MinGW-built
 binaries and file-backed executable NOP caves. They require a block move and
-preserve exit status and stdout under Wine; Windows CI checks native stderr.
+compare exit status and stdout under Wine; native Windows CI also compares
+stderr, which Wine's host startup diagnostics make unsuitable for comparison.
 Virtual section slack without file-backed bytes is excluded from cave scanning.
 These fixtures do not establish general PE parity.
 ELF x86-32 FunctionOutlining has one experimental fixture that relocates

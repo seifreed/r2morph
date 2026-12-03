@@ -659,8 +659,14 @@ def test_code_mobility_pe_x86_preserves_native_observables(tmp_path: Path) -> No
 
     moved = _run_pe(binary_path, runtime)
     expect(result["blocks_moved"] > 0, f"PE x86 code mobility moved no blocks: {result!r}")
+    expected_observables = (original.returncode, original.stdout)
+    moved_observables = (moved.returncode, moved.stdout)
+    # Wine emits host-side startup diagnostics on stderr; Windows CI checks native stderr.
+    if runtime is None:
+        expected_observables += (original.stderr,)
+        moved_observables += (moved.stderr,)
     expect(
-        (moved.returncode, moved.stdout) == (original.returncode, original.stdout),
+        moved_observables == expected_observables,
         f"PE x86 code mobility changed native execution: {original=}, {moved=}, {result=}",
     )
 
