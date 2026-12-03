@@ -11,14 +11,14 @@ _README = Path(__file__).resolve().parents[2] / "README.md"
 _PASS_MATURITY = Path(__file__).resolve().parents[2] / "docs" / "pass-maturity.md"
 _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
-_EXPECTED_EVIDENCED_CELLS = 94
-_EXPECTED_NOT_SUPPORTED_CELLS = 170
-_EXPECTED_DECLARED_SUPPORT_CELLS = 94
-_EXPECTED_UNCLAIMED_CELLS = 170
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 59, "preview": 30, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 72
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 170
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 170
+_EXPECTED_EVIDENCED_CELLS = 95
+_EXPECTED_NOT_SUPPORTED_CELLS = 169
+_EXPECTED_DECLARED_SUPPORT_CELLS = 95
+_EXPECTED_UNCLAIMED_CELLS = 169
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 60, "preview": 30, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 73
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 169
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 169
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -304,6 +304,22 @@ def test_support_matrix_records_elf_x86_short_jump_patching_as_experimental() ->
             "tests/integration/test_elf_x86_32_native.py::"
             "test_elf_x86_32_short_jump_patching_preserves_flags_and_exit_code"
         ]
+    )
+
+
+def test_support_matrix_records_elf_x86_stack_strings_as_experimental() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("stack-strings", "ELF", "x86")
+    )
+    expect(
+        cell["declared_support"]
+        and cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == ["tests/integration/test_elf_x86_32_native.py::" "test_elf_x86_32_stack_strings_preserves_exit_code"]
     )
 
 

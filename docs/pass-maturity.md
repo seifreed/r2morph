@@ -53,7 +53,7 @@ contract until they have equivalent real-fixture coverage.
 | API hashing | Experimental | ELF x86-64 | External symbol behavior is environment-dependent | `README.md` |
 | Import obfuscation | Experimental | ELF x86-64 | Format-specific import handling | `README.md` |
 | Self-modifying code | Experimental | ELF x86-64 | Runtime validation is mandatory and limited | `README.md` |
-| Stack strings | Experimental | ELF x86-64; Mach-O x86-64, PE x86-64, and PE x86 previews | Rewrites unique RIP-relative direct-call arguments on x86-64; PE x86 preview supports a direct cdecl `push`/`call` with caller cleanup; unsupported references, encodings, targets, or unavailable caves remain no-op | `README.md`, `tests/integration/test_polymorphic_engine_real.py`, `tests/integration/test_macho_x86_64_native.py`, `tests/integration/test_nop_insertion_pe_real.py` |
+| Stack strings | Experimental | ELF x86-64/x86; Mach-O x86-64 and PE x86/x86-64 previews | Rewrites unique RIP-relative direct-call arguments on x86-64; x86-32 supports direct cdecl `push`/`call` references with caller cleanup. ELF x86-32 evidence uses load-bias normalization and Unicorn; native Linux CI is pending. Unsupported references, encodings, targets, or unavailable caves remain no-op | `README.md`, `tests/integration/test_elf_x86_32_native.py`, `tests/integration/test_polymorphic_engine_real.py`, `tests/integration/test_macho_x86_64_native.py`, `tests/integration/test_nop_insertion_pe_real.py` |
 | String obfuscation | Experimental | ELF x86-64; ELF x86-32/ARM32/AArch64, PE x86/x86-64, Mach-O x86-64, and Mach-O ARM64 preview/experimental | Encodes only strings with no discovered references; PE reference checks accept RVA or absolute VA metadata, normalize against ImageBase, and fail closed if the base or operand scan is unavailable; no runtime decode stub | `tests/integration/test_elf_x86_32_native.py`, `tests/integration/test_elf_arm32_native.py`, `tests/integration/test_elf_arm64_native.py`, `tests/integration/test_macho_x86_64_native.py`, `tests/integration/test_macho_arm64_string_obfuscation.py`, `tests/integration/test_nop_insertion_pe_real.py` |
 | Pattern substitution | Experimental | ELF x86-64; ELF x86-32 experimental; PE x86/x86-64 and Mach-O x86-64 preview | Selected by the compatibility corpus and current composition smoke; x86 pattern coverage is intentionally narrow; the 32-bit ELF fixture uses Unicorn locally and native execution on the Linux x86-64 CI runner | `README.md`, `docs/compatibility-corpus.md`, `tests/integration/test_elf_x86_32_native.py`, `tests/integration/test_nop_insertion_pe_real.py`, `tests/integration/test_macho_x86_64_native.py` |
 | Polymorphic engine | Experimental | ELF x86-64 | The current real ELF x86-64 smoke covers 46 cases and 44 directional pairs; arbitrary combinations remain unsupported | `tests/integration/test_polymorphic_engine_real.py`, `README.md` |
@@ -68,13 +68,13 @@ cell. It also records evidence percentages for official and non-official targets
 so preview coverage cannot look equivalent to the supported baseline. The
 previous published matrix recorded 100.0% official evidence, 28.51%
 non-official evidence, 69 non-official evidenced cells, and 173 non-official
-not-supported cells. `main` now records 71/242 cells after the experimental
-ELF x86-32 AntiDisassembly addition. The current working tree records 29.75%
-non-official evidence (72/242 cells) and 170 not-supported cells after adding the experimental ELF x86-32
-ShortJumpPatching cell; its native Linux exact-main validation is pending. It
+not-supported cells. `main` now records 72/242 cells after the experimental
+ELF x86-32 ShortJumpPatching addition. The current working tree records 30.17%
+non-official evidence (73/242 cells) and 169 not-supported cells after adding the experimental ELF x86-32
+StackStrings cell; its native Linux exact-main validation is pending. It
 also lists 11 non-official format/architecture targets in
 `non_official_gap_targets`; Mach-O AArch64, Mach-O x86-64, PE x86/x86-64, and
-ELF ARM/AArch64/x86 currently have preview evidence. ELF x86 has twelve evidenced
+ELF ARM/AArch64/x86 currently have preview evidence. ELF x86 has thirteen evidenced
 pass cells; PE x86 and PE x86-64 have thirteen each; Mach-O x86-64 has thirteen,
 including DataFlowMutation, AntiDisassembly, and StackStrings. Mach-O ARM/x86 and PE AArch64/ARM remain
 at 0.0% evidence. The

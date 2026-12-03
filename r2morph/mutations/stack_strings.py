@@ -72,6 +72,15 @@ _SIGNED_32_MAX = (1 << 31) - 1
 _ASCII_SPACE = 0x20
 _PRINTABLE_ASCII_MAX = 0x7E
 _BYTE_MASK = 0xFF
+_ELF32_PHDR_OFFSET_FIELD = 28
+_ELF32_PHDR_SIZE_FIELD = 14
+_ELF32_PHDR_COUNT_FIELD = 16
+_ELF32_HEADER_TAIL_SIZE = 18
+_ELF32_PHDR_FIELDS_SIZE = 12
+_ELF32_PHDR_MIN_SIZE = 32
+# shortcut: keep malformed ELF scans bounded; raise if real toolchains exceed this count.
+_ELF32_MAX_PROGRAM_HEADERS = 4096
+_ELF32_PT_LOAD = 1
 _ROLLING_KEY_INCREMENT = 1
 _ROLLING_KEY_MULTIPLIER = 7
 _X86_64_ARCHITECTURES = frozenset({"x86_64", "x86-64", "x64", "amd64"})
@@ -210,11 +219,45 @@ def _pe_image_base(binary: Any) -> int | None:
     return int(match.group(1), 16) if match else None
 
 
+def _elf32_load_bias(binary: Any) -> int | None:
+    try:
+        with binary.path.open("rb") as source:
+            ident = source.read(16)
+            if ident[:4] != b"\x7fELF" or ident[4] != 1 or ident[5] not in {1, 2}:
+                return None
+            endian = "<" if ident[5] == 1 else ">"
+            source.seek(_ELF32_PHDR_OFFSET_FIELD)
+            header = source.read(_ELF32_HEADER_TAIL_SIZE)
+            if len(header) != _ELF32_HEADER_TAIL_SIZE:
+                return None
+            program_offset = struct.unpack_from(f"{endian}I", header)[0]
+            program_size = struct.unpack_from(f"{endian}H", header, _ELF32_PHDR_SIZE_FIELD)[0]
+            program_count = struct.unpack_from(f"{endian}H", header, _ELF32_PHDR_COUNT_FIELD)[0]
+            if program_size < _ELF32_PHDR_MIN_SIZE or not program_count or program_count > _ELF32_MAX_PROGRAM_HEADERS:
+                return None
+            load_biases = []
+            for index in range(program_count):
+                source.seek(program_offset + index * program_size)
+                program_header = source.read(_ELF32_PHDR_FIELDS_SIZE)
+                if len(program_header) != _ELF32_PHDR_FIELDS_SIZE:
+                    return None
+                segment_type, file_offset, virtual_address = struct.unpack(f"{endian}III", program_header)
+                if segment_type == _ELF32_PT_LOAD:
+                    load_biases.append(virtual_address - file_offset)
+            return min(load_biases) if load_biases else None
+    except (AttributeError, OSError, struct.error, ValueError):
+        return None
+
+
 def _find_pe_x86_string_reference(binary: Any, string_address: int) -> _StringReference | None:
     image_base = _pe_image_base(binary)
     if image_base is None:
         return None
     string_virtual_address = string_address + image_base if string_address < image_base else string_address
+    return _find_x86_cdecl_string_reference(binary, string_virtual_address)
+
+
+def _find_x86_cdecl_string_reference(binary: Any, string_virtual_address: int) -> _StringReference | None:
     candidates: list[_StringReference] = []
     for function in binary.get_functions():
         function_address = function.get("addr")
@@ -268,12 +311,14 @@ def _find_function_instructions(binary: Any, function_address: int) -> list[dict
 
 def _find_string_reference(binary: Any, string_address: int) -> _StringReference | None:
     arch_info = binary.get_arch_info()
-    if (
-        str(arch_info.get("format", "")).lower() == "pe32"
-        and str(arch_info.get("arch", "")).lower() == "x86"
-        and arch_info.get("bits") == _X86_32_BITS
-    ):
+    binary_format = str(arch_info.get("format", "")).lower()
+    architecture = str(arch_info.get("arch", "")).lower()
+    if architecture == "x86" and arch_info.get("bits") == _X86_32_BITS and binary_format == "pe32":
         return _find_pe_x86_string_reference(binary, string_address)
+    if architecture == "x86" and arch_info.get("bits") == _X86_32_BITS and binary_format.startswith("elf"):
+        load_bias = _elf32_load_bias(binary)
+        if load_bias is not None:
+            return _find_x86_cdecl_string_reference(binary, string_address + load_bias)
 
     references = binary.get_xrefs_to(string_address)
     reference = references[0] if len(references) == 1 else {}
@@ -304,9 +349,9 @@ def _find_string_reference(binary: Any, string_address: int) -> _StringReference
                 or not isinstance(call_address, int)
                 or not isinstance(call_size, int)
             ):
-                return None
+                continue
             if transfer_kind == "jmp" and index + 2 != len(instructions):
-                return None
+                continue
             return _StringReference(
                 candidate_address,
                 reference_address,
@@ -395,7 +440,7 @@ class StackStringsPass(MutationPass):
             stability="experimental",
             notes=(
                 "rewrites unique RIP-relative call arguments on ELF, Mach-O, and PE x86-64",
-                "supports PE x86 direct cdecl push/call references with caller stack cleanup",
+                "supports ELF and PE x86 direct cdecl push/call references with caller stack cleanup",
                 "supports plain and bytewise encoded stack construction",
                 "rejects unsupported references without changing bytes",
             ),
@@ -474,8 +519,10 @@ class StackStringsPass(MutationPass):
         architecture = str(arch_info.get("arch", "")).lower()
         bits = arch_info.get("bits")
         x86_64 = architecture in _X86_64_ARCHITECTURES or (architecture == "x86" and bits == _X86_64_BITS)
+        elf_x86 = binary_format.startswith("elf") and architecture == "x86" and bits == _X86_32_BITS
         pe_x86 = binary_format == "pe32" and architecture == "x86" and bits == _X86_32_BITS
-        return ((binary_format.startswith(("elf", "pe")) or binary_format == "mach064") and x86_64) or pe_x86
+        x86_64_target = (binary_format.startswith(("elf", "pe")) or binary_format == "mach064") and x86_64
+        return x86_64_target or elf_x86 or pe_x86
 
     @staticmethod
     def _has_safe_stack_layout(binary: Any, reference: _StringReference) -> bool:
@@ -492,7 +539,7 @@ class StackStringsPass(MutationPass):
                 return False
         return True
 
-    def _pe_x86_stack_stub_instructions(
+    def _x86_cdecl_stack_stub_instructions(
         self,
         build: _StackBuild,
         reference: _StringReference,
@@ -531,7 +578,7 @@ class StackStringsPass(MutationPass):
         string_data = build.original_data
         encoded_data = build.encoded_data
         if reference.caller_cleanup_bytes:
-            return self._pe_x86_stack_stub_instructions(build, reference)
+            return self._x86_cdecl_stack_stub_instructions(build, reference)
         allocation = _stack_allocation_size(len(string_data) + reference.stack_buffer_offset)
         instructions = [f"sub rsp, {allocation}"]
         for index, byte in enumerate(encoded_data):
@@ -718,7 +765,7 @@ class StackStringsPass(MutationPass):
                 "transformation_status": "unsupported-target",
                 "transformation_reason": (
                     "runtime rewriting supports ELF, Mach-O, and PE x86-64 plus direct caller-cleanup "
-                    "cdecl calls on PE x86"
+                    "cdecl calls on ELF and PE x86"
                 ),
             }
 

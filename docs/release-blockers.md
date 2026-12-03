@@ -2610,3 +2610,12 @@ fixture requires an actual `jecxz` expansion and preserves the flags and exit
 code 1 under Unicorn locally. Exact-main Linux native execution is pending; the
 bounded case does not establish general ELF x86-32 parity, and the
 cross-platform parity release criterion remains open.
+
+## ELF x86-32 StackStrings experimental cell — 2026-12-03
+
+The working tree adds one experimental ELF x86-32 StackStrings cell for a
+direct cdecl `push`/`call` reference. The pass calculates the ELF32 load bias
+from validated `PT_LOAD` headers before matching the reference; malformed or
+unreadable headers fail closed. Unicorn preserves exit code 42 locally.
+Exact-main Linux native execution is pending; this bounded case does not
+establish general ELF x86-32 parity.

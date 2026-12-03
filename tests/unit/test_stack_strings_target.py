@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
 from typing import Any
 
 from r2morph.mutations.stack_strings import (
@@ -9,6 +10,7 @@ from r2morph.mutations.stack_strings import (
     _affected_instruction_mnemonics,
     _direct_call_target,
     _direct_transfer_kind,
+    _elf32_load_bias,
     _find_pe_x86_string_reference,
     _parse_string_argument,
     _relative_call,
@@ -78,6 +80,19 @@ def test_stack_strings_accepts_radare2_x86_64_elf_metadata() -> None:
     binary = _ArchitectureBinary("ELF", "x86", _BITS_64)
 
     expect(StackStringsPass._supports_apply_target(binary))
+
+
+def test_stack_strings_accepts_elf_x86_32_metadata() -> None:
+    binary = _ArchitectureBinary("ELF32", "x86", 32)
+
+    expect(StackStringsPass._supports_apply_target(binary))
+
+
+def test_elf32_load_bias_rejects_truncated_program_headers(tmp_path: Any) -> None:
+    path = tmp_path / "truncated-elf32"
+    path.write_bytes(b"\x7fELF\x01\x01" + bytes(20))
+
+    expect(_elf32_load_bias(SimpleNamespace(path=path)) is None)
 
 
 def test_stack_strings_accepts_radare2_x86_64_macho_metadata() -> None:

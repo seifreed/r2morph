@@ -203,6 +203,7 @@ def test_platform_pass_evidence_maps_remaining_declared_cells() -> None:
         and _PASS_CASES["elf-x86-32"]["AntiDisassembly"] == "test_elf_x86_32_anti_disassembly_preserves_exit_code"
         and _PASS_CASES["elf-x86-32"]["ShortJumpPatching"]
         == "test_elf_x86_32_short_jump_patching_preserves_flags_and_exit_code"
+        and _PASS_CASES["elf-x86-32"]["StackStrings"] == "test_elf_x86_32_stack_strings_preserves_exit_code"
         and _PASS_CASES["elf-x86-32"]["DeadCodeInjection"]
         == "test_elf_x86_32_dead_code_injection_preserves_native_exit_code"
         and _PASS_CASES["windows-pe"]["BlockReordering"]

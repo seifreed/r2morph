@@ -210,8 +210,8 @@ mnemonics even when lowering replaces them with internal VM opcodes (for example
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 72/242 evidenced cells for non-official
-targets (29.75% evidence); 170 combinations remain unclaimed. It currently
+ELF x86-64 target (100.0% evidence) and 73/242 evidenced cells for non-official
+targets (30.17% evidence); 169 combinations remain unclaimed. It currently
 classifies 5 passes as Tier 1 and 17 passes as experimental. ELF ARM32 and
 AArch64 add QEMU differential cases
 for string obfuscation of unreferenced `.rodata` values; they do not establish
@@ -297,6 +297,11 @@ ShortJumpPatching adds one experimental ELF x86-32 cell. Its fixture requires
 an actual `jecxz` expansion, then checks preserved flags and exit code 1 under
 Unicorn locally. Linux exact-main native execution is pending; this bounded
 case does not establish general ELF x86-32 parity.
+StackStrings adds one experimental ELF x86-32 cell for direct cdecl
+`push`/`call` references. The pass resolves the ELF load bias before matching
+the reference, rewrites the string into an executable code cave, and preserves
+exit code 42 under Unicorn locally. Linux exact-main native execution is
+pending; this bounded case does not establish general ELF x86-32 parity.
 StackStrings also has one bounded PE x86-64 preview: it builds a unique string
 on the stack with XOR encoding, then a local fixture function verifies the
 decoded argument. The result-preservation and literal-absence checks passed

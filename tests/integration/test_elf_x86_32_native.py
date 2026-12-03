@@ -23,6 +23,7 @@ from r2morph.mutations.nop_insertion import NopInsertionPass
 from r2morph.mutations.pattern_substitution import PatternSubstitutionPass
 from r2morph.mutations.register_substitution import RegisterSubstitutionPass
 from r2morph.mutations.short_jump_patching import ShortJumpPatchingPass
+from r2morph.mutations.stack_strings import StackStringsPass
 from r2morph.mutations.string_obfuscation import StringObfuscationPass
 from tests.utils.assertions import expect
 from tests.utils.process import run_command
@@ -181,11 +182,49 @@ def _build_x86_32_elf(
         "    int $0x80\n"
         ".size _start, .-_start\n"
     )
+    stack_strings_source = (
+        ".text\n"
+        ".globl _start\n"
+        ".type _start,@function\n"
+        "_start:\n"
+        "    pushl $message\n"
+        "    call _check_message\n"
+        "    addl $4, %esp\n"
+        "    movl %eax, %ebx\n"
+        "    movl $1, %eax\n"
+        "    int $0x80\n"
+        ".size _start, .-_start\n"
+        ".type _check_message,@function\n"
+        "_check_message:\n"
+        "    movl 4(%esp), %esi\n"
+        "    cmpl $0x63617473, (%esi)\n"
+        "    jne 1f\n"
+        "    cmpl $0x74692d6b, 4(%esi)\n"
+        "    jne 1f\n"
+        "    movl $42, %eax\n"
+        "    ret\n"
+        "1:\n"
+        "    movl $1, %eax\n"
+        "    ret\n"
+        ".size _check_message, .-_check_message\n"
+        ".globl _stack_string_cave\n"
+        ".type _stack_string_cave,@function\n"
+        "_stack_string_cave:\n"
+        "    .rept 512\n"
+        "    nop\n"
+        "    .endr\n"
+        "    ret\n"
+        ".size _stack_string_cave, .-_stack_string_cave\n"
+        ".section .rodata\n"
+        "message:\n"
+        '    .asciz "stack-it"\n'
+    )
     fixture_source = {
         "anti_disassembly": anti_disassembly_source,
         "data_flow": data_flow_source,
         "pattern": pattern_source,
         "short_jump": short_jump_source,
+        "stack_strings": stack_strings_source,
     }.get(fixture, complex_source if complex_fixture else basic_source)
     source.write_text(fixture_source, encoding="ascii")
     binary_path = tmp_path / "x86_32_exit"
@@ -290,6 +329,27 @@ def test_elf_x86_32_short_jump_patching_preserves_flags_and_exit_code(tmp_path: 
     expect(
         (original_exit_code, mutated_exit_code) == (1, 1),
         f"ELF x86-32 short-jump patch changed flags or execution: {original_exit_code} -> {mutated_exit_code}",
+    )
+
+
+def test_elf_x86_32_stack_strings_preserves_exit_code(tmp_path: Path) -> None:
+    binary_path = _build_x86_32_elf(tmp_path, fixture="stack_strings")
+
+    def execute() -> int:
+        if platform.system() == "Linux" and platform.machine().lower() in {"x86_64", "amd64"}:
+            return run_command([binary_path], timeout=30).returncode
+        return _emulate_elf32_exit_code(binary_path)
+
+    original_exit_code = execute()
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = StackStringsPass({"probability": 1.0, "seed": 4, "interleave_junk": False}).apply(binary)
+
+    mutated_exit_code = execute()
+    expect(result["strings_transformed"] == 1, f"ELF x86-32 stack string was not rewritten: {result!r}")
+    expect(
+        (original_exit_code, mutated_exit_code) == (42, 42),
+        f"ELF x86-32 stack-string rewrite changed execution: {original_exit_code} -> {mutated_exit_code}",
     )
 
 
