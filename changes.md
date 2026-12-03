@@ -34,6 +34,13 @@ llegaba al NOP sled de la fixture x86. La prueba ahora permite examinar hasta
 queda registrado como evidencia de la causa y hace falta repetir CI/diferencial
 con este ajuste para obtener validación nativa.
 
+El CI exact-main `47169963782` pasó 19/19 jobs en `97de3995`, y el diferencial
+PE Windows pasó 36 pruebas, incluidas CFF x86/x86-64. El agregador de evidencia
+multiplataforma del run `47170047014` detectó que el smoke omitía los casos de
+CodeMobility x86/x86-64 aunque la matriz los exigía. Se añaden al smoke y su
+validador; el agregado incompleto no cuenta como paridad cerrada y el diferencial
+debe repetirse en el nuevo commit.
+
 **Resumen vigente:** la matriz contiene 22/22 celdas del target oficial y
 88/242 celdas no oficiales con evidencia; 154 combinaciones no oficiales siguen
 sin evidencia. La validación exact-main de este avance queda pendiente. Los criterios de paridad

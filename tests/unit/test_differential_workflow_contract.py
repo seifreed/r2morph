@@ -114,6 +114,8 @@ def test_windows_pe_differential_smoke_requires_stack_strings_preview() -> None:
     anti_disassembly_x64_case_name = "test_anti_disassembly_pe_x86_64_preserves_native_result"
     data_flow_case_name = "test_data_flow_mutation_pe_x86_preserves_native_observables"
     data_flow_x64_case_name = "test_data_flow_mutation_pe_x86_64_preserves_native_observables"
+    code_mobility_case_name = "test_code_mobility_pe_x86_preserves_native_observables"
+    code_mobility_x64_case_name = "test_code_mobility_pe_x86_64_preserves_native_observables"
     x86_block_reordering = "test_pe_x86_block_reordering_preserves_native_observables"
 
     expect(case_name in smoke and case_name.removeprefix("test_") in smoke.split("-k ", maxsplit=1)[1])
@@ -131,6 +133,8 @@ def test_windows_pe_differential_smoke_requires_stack_strings_preview() -> None:
         and anti_disassembly_x64_case_name in smoke
         and data_flow_case_name in smoke
         and data_flow_x64_case_name in smoke
+        and code_mobility_case_name in smoke
+        and code_mobility_x64_case_name in smoke
     )
     expect(x86_block_reordering in smoke and f'"{x86_block_reordering}"' in validator)
 
