@@ -781,10 +781,11 @@ around r2pipe startup; this avoids the parent's environment changing and keeps
 concurrent opens serialized. Run `47000580007` received an `ij` JSON response in
 under one second. Run `47001854731` exposed a fixture issue; `47003709405` showed
 five skipped strings, and `47004673413` confirmed the target literal is present
-at raw file offset 6216 but absent from extracted strings. The smoke now reports
-candidate strings, file offset, and the PE section map alongside the reference,
-stub, and cave preflight. The PE x86 mutation test passes locally under Wine;
-native Windows evidence is pending.
+at raw file offset 6216 but absent from extracted strings. Run `47006017950`
+mapped it to `.rdata` virtual address 4210760. The smoke now compares raw bytes
+with radare2's mapped bytes there, and reports the section map and extracted
+strings. The PE x86 mutation test passes locally under Wine; native Windows
+evidence is pending.
 Adversarial benchmark report files are written as the exact UTF-8 bytes used by
 their manifest hash, so newline conversion on Windows cannot invalidate the
 artifact binding.
