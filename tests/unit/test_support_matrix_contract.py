@@ -11,14 +11,14 @@ _README = Path(__file__).resolve().parents[2] / "README.md"
 _PASS_MATURITY = Path(__file__).resolve().parents[2] / "docs" / "pass-maturity.md"
 _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
-_EXPECTED_EVIDENCED_CELLS = 102
-_EXPECTED_NOT_SUPPORTED_CELLS = 162
-_EXPECTED_DECLARED_SUPPORT_CELLS = 102
-_EXPECTED_UNCLAIMED_CELLS = 162
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 67, "preview": 30, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 80
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 162
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 162
+_EXPECTED_EVIDENCED_CELLS = 103
+_EXPECTED_NOT_SUPPORTED_CELLS = 161
+_EXPECTED_DECLARED_SUPPORT_CELLS = 103
+_EXPECTED_UNCLAIMED_CELLS = 161
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 67, "preview": 31, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 81
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 161
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 161
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -429,6 +429,25 @@ def test_support_matrix_records_pe_x86_64_data_flow_mutation_as_preview() -> Non
         == [
             "tests/integration/test_nop_insertion_pe_real.py::"
             "test_data_flow_mutation_pe_x86_64_preserves_native_observables"
+        ]
+    )
+
+
+def test_support_matrix_records_pe_x86_64_code_mobility_as_preview() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("code-mobility", "PE", "x86-64")
+    )
+    expect(
+        cell["declared_support"]
+        and cell["support_status"] == "preview"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_nop_insertion_pe_real.py::"
+            "test_code_mobility_pe_x86_64_preserves_native_observables"
         ]
     )
 

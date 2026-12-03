@@ -261,8 +261,8 @@ mnemonics even when lowering replaces them with internal VM opcodes (for example
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 80/242 evidenced cells for non-official
-targets (33.06% evidence); 162 combinations remain unclaimed. The bounded ELF
+ELF x86-64 target (100.0% evidence) and 81/242 evidenced cells for non-official
+targets (33.47% evidence); 161 combinations remain unclaimed. The bounded ELF
 x86-32 polymorphic-engine fixture runs only the instruction-substitution stage
 through the engine and does not validate its default multi-stage profile. It
 currently classifies 5 passes as Tier 1 and 17 passes as experimental.
@@ -290,6 +290,10 @@ loader import discovery or establish general ELF x86-32 parity.
 ELF x86-32 CodeMobility has one experimental fixture that moves a basic block
 into executable NOP space and preserves exit code 42. The test uses Unicorn on
 non-Linux hosts; it does not establish general ELF x86-32 parity.
+PE x86-64 CodeMobility has one bounded preview fixture: it moves executable
+blocks in a MinGW-built binary and preserves exit status and stdout under Wine.
+Windows CI checks the native result, including stderr. This does not establish
+general PE parity.
 ELF x86-32 FunctionOutlining has one experimental fixture that relocates
 non-entry chunks to executable NOP space and preserves exit code 42. The case
 uses Unicorn on non-Linux hosts and does not establish general parity.
