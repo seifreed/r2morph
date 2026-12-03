@@ -215,9 +215,11 @@ mnemonics even when lowering replaces them with internal VM opcodes (for example
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 77/242 evidenced cells for non-official
-targets (31.82% evidence); 165 combinations remain unclaimed. It currently
-classifies 5 passes as Tier 1 and 17 passes as experimental. ELF ARM32 and
+ELF x86-64 target (100.0% evidence) and 78/242 evidenced cells for non-official
+targets (32.23% evidence); 164 combinations remain unclaimed. The bounded ELF
+x86-32 polymorphic-engine fixture runs only the instruction-substitution stage
+through the engine and does not validate its default multi-stage profile. It
+currently classifies 5 passes as Tier 1 and 17 passes as experimental. ELF ARM32 and
 AArch64 add QEMU differential cases
 for string obfuscation of unreferenced `.rodata` values; they do not establish
 general ARM parity. PE x86 now has a preview execution fixture for string

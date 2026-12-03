@@ -2398,6 +2398,7 @@ jobs:
               "test_elf_x86_32_api_hashing_trampoline_preserves_native_exit_code",
               "test_elf_x86_32_code_mobility_preserves_execution",
               "test_elf_x86_32_function_outlining_preserves_execution",
+              "test_elf_x86_32_polymorphic_engine_preserves_execution",
           }
           names = {case.attrib.get("name", "") for case in cases}
           missing = [name for name in required if not any(value.startswith(name) for value in names)]

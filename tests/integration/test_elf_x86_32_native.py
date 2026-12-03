@@ -26,6 +26,7 @@ from r2morph.mutations.instruction_substitution import InstructionSubstitutionPa
 from r2morph.mutations.nop_insertion import NopInsertionPass
 from r2morph.mutations.opaque_predicates import OpaquePredicatePass
 from r2morph.mutations.pattern_substitution import PatternSubstitutionPass
+from r2morph.mutations.polymorphic_engine import PolymorphicEnginePass
 from r2morph.mutations.register_substitution import RegisterSubstitutionPass
 from r2morph.mutations.short_jump_patching import ShortJumpPatchingPass
 from r2morph.mutations.stack_strings import StackStringsPass
@@ -439,6 +440,41 @@ def test_elf_x86_32_function_outlining_preserves_execution(tmp_path: Path) -> No
     expect(
         original == mutated == (42, "", ""),
         f"ELF x86-32 function outlining changed execution: {original=}, {mutated=}, {result=}",
+    )
+
+
+def test_elf_x86_32_polymorphic_engine_preserves_execution(tmp_path: Path) -> None:
+    binary_path = _build_x86_32_elf(tmp_path, complex_fixture=True)
+
+    def execute() -> tuple[int, str, str]:
+        if platform.system() == "Linux" and platform.machine().lower() in {"x86_64", "amd64"}:
+            result = run_command([binary_path], text=True, timeout=30)
+            return result.returncode, result.stdout, result.stderr
+        return _emulate_elf32_exit_code(binary_path), "", ""
+
+    original = execute()
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        polymorphic = PolymorphicEnginePass(
+            config={
+                "seed": 20261203,
+                "force_different": True,
+                "max_iterations": 10,
+                "enable_pattern_substitution": False,
+                "enable_dead_code": False,
+                "enable_reordering": False,
+                "enable_flattening": False,
+                "enable_virtualization": False,
+                "enable_string_obfuscation": False,
+            }
+        )
+        result = polymorphic.apply(binary)
+
+    mutated = execute()
+    expect(result["mutations_applied"] > 0, f"ELF x86-32 polymorphic engine made no change: {result!r}")
+    expect(
+        original == mutated == (42, "", ""),
+        f"ELF x86-32 polymorphic engine changed execution: {original=}, {mutated=}, {result=}",
     )
 
 
