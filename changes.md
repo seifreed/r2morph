@@ -50,6 +50,11 @@ una función con una entrada de relocación base; el binario mutado terminó con
 su rango y falla de forma cerrada si LIEF no puede inspeccionar el binario.
 La prueba unitaria de rangos y el smoke PE x86 bajo Wine pasan localmente; la
 validación nativa Windows exact-main de esta corrección sigue pendiente.
+El Windows PE smoke del run `47076254746` ejecutó 31 casos sin fallos ni skips,
+incluidos BlockReordering x86 y x86-64, pero su agregador rechazó el reporte por
+esperar 32. El conteo ahora se deriva de la lista de casos requeridos, que
+incluye ShortJumpPatching y la composición de pases, ya presentes en el JUnit.
+Falta un nuevo run exact-main que pase la validación del agregador.
 AntiDisassembly añade un preview Mach-O x86-64 con cueva NOP ejecutable; una
 prueba local bajo Rosetta confirma mutación, firma ad-hoc y salida preservada.
 El CI exact-main `47024898215` pasó 19/19 jobs; los tres smokes Intel de Python

@@ -1790,7 +1790,6 @@ jobs:
         run: |
           [xml]$suite = Get-Content windows-format-differential.xml
           $cases = @($suite.SelectNodes("//testcase"))
-          if ($cases.Count -ne 32) { throw "Windows PE smoke ran $($cases.Count) cases; expected 32" }
           if ($suite.SelectNodes("//failure").Count -gt 0 -or $suite.SelectNodes("//error").Count -gt 0) {
             throw "Windows PE smoke contains failures or errors"
           }
@@ -1829,8 +1828,13 @@ jobs:
             "test_data_flow_mutation_pe_x86_preserves_native_observables",
             "test_pe_x86_block_reordering_preserves_native_observables",
             "test_multiple_mutation_passes_on_x86_binary",
-            "test_pe_x86_64_block_reordering_preserves_native_observables"
+            "test_pe_x86_64_block_reordering_preserves_native_observables",
+            "test_short_jump_patching_pe_x86_64_preserves_flags",
+            "test_tier1_pass_composition_pe_x86_64_preserves_native_execution"
           )
+          if ($cases.Count -ne $required.Count) {
+            throw "Windows PE smoke ran $($cases.Count) cases; expected $($required.Count) required cases"
+          }
           foreach ($name in $required) {
             if (-not ($cases | Where-Object { $_.name -ceq $name })) {
               throw "Windows PE smoke is missing $name"
