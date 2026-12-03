@@ -7,7 +7,9 @@ La matriz contiene 22 celdas oficiales con evidencia y 66/242 celdas no
 oficiales con evidencia; las otras 176 celdas no oficiales siguen sin declarar.
 AntiDisassembly añade un preview Mach-O x86-64 con cueva NOP ejecutable; una
 prueba local bajo Rosetta confirma mutación, firma ad-hoc y salida preservada.
-Falta CI exact-main Intel para fijar evidencia publicada.
+El CI exact-main `47024898215` pasó 19/19 jobs; los tres smokes Intel de Python
+3.12, 3.13 y 3.14 pasaron. El manifiesto con hashes está en
+`docs/protection-platform-macho-x86-64-anti-disassembly-2026-12-03-47024898215.json`.
 El smoke Windows de `47008912011` confirmó el rewrite PE x86, pero el binario
 terminó con `0xC0000005`: el trampolín anterior sobrescribía el `push imm32`
 con reubicación PE y ASLR ajustaba el desplazamiento del salto. El pase ahora

@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "measurement": "native_macho_x86_64_anti_disassembly_preview",
+  "source_commit": "cd643ae665d40cfd9a16a1a727ded0faa434cdf2",
+  "run_id": 47024898215,
+  "run_url": "https://github.com/seifreed/r2morph/actions/runs/47024898215",
+  "source_hashes": {
+    ".github/workflows/ci.yml": "366d1ae1c4ce512b6edae9ca8c82bce026b11e82cb1b4697997601c70093c1a8",
+    "tests/integration/test_macho_x86_64_native.py": "6e3653c0d8f6d20ace46f71c0358aff1389ddcad0cb6018c8a5163887c9fb135"
+  },
+  "target": {
+    "format": "Mach-O",
+    "architecture": "x86-64",
+    "runner": "macos-15-intel"
+  },
+  "test_case": "test_macho_x86_64_anti_disassembly_preserves_native_observables",
+  "workflow_step": "Run cross-platform package smoke tests",
+  "jobs": [
+    {
+      "id": 143975284560,
+      "name": "Tests (macos-15-intel, Python 3.14)",
+      "python": "3.14",
+      "conclusion": "success",
+      "step_conclusion": "success",
+      "url": "https://github.com/seifreed/r2morph/actions/runs/47024898215/job/143975284560"
+    },
+    {
+      "id": 143975284605,
+      "name": "Tests (macos-15-intel, Python 3.12)",
+      "python": "3.12",
+      "conclusion": "success",
+      "step_conclusion": "success",
+      "url": "https://github.com/seifreed/r2morph/actions/runs/47024898215/job/143975284605"
+    },
+    {
+      "id": 143975285106,
+      "name": "Tests (macos-15-intel, Python 3.13)",
+      "python": "3.13",
+      "conclusion": "success",
+      "step_conclusion": "success",
+      "url": "https://github.com/seifreed/r2morph/actions/runs/47024898215/job/143975285106"
+    }
+  ],
+  "scope": {
+    "fixture": "Twelve no-inline candidate functions and a 512-byte executable NOP cave.",
+    "assertions": [
+      "at least one anti-disassembly mutation is injected",
+      "ad-hoc code signing succeeds and verifies",
+      "exit code, stdout, and stderr match the original fixture"
+    ],
+    "limitations": [
+      "One bounded Mach-O x86-64 fixture; does not establish general Mach-O or cross-platform parity.",
+      "The GitHub job and smoke-step conclusions are pinned; no JUnit artifact was emitted by this CI smoke."
+    ]
+  }
+}

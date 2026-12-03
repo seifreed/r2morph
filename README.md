@@ -258,8 +258,11 @@ This does not establish general Mach-O parity.
 AntiDisassembly also has a bounded Mach-O x86-64 preview. A native fixture
 provides an executable NOP cave and twelve candidate functions, requires an
 injected mutation, verifies ad-hoc code signing, and preserves exit code, stdout,
-and stderr. It passed locally under Rosetta on Apple Silicon; exact-main Intel
-CI is pending. This case does not establish general Mach-O parity.
+and stderr. It passed locally under Rosetta and in exact-main Intel CI on
+Python 3.12, 3.13, and 3.14 (`47024898215`). Its
+[hash-pinned manifest](docs/protection-platform-macho-x86-64-anti-disassembly-2026-12-03-47024898215.json)
+records the source, workflow, and job outcomes. This case does not establish
+general Mach-O parity.
 StackStrings also has one bounded PE x86-64 preview: it builds a unique string
 on the stack with XOR encoding, then a local fixture function verifies the
 decoded argument. The result-preservation and literal-absence checks passed

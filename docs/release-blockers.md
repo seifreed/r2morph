@@ -40,8 +40,11 @@ The native x86-64 Mach-O fixture provides executable NOP padding and twelve
 candidate functions. AntiDisassembly must inject at least one mutation, ad-hoc
 code signing must verify, and execution must preserve exit code, stdout, and
 stderr. The case passed locally under Rosetta on Apple Silicon. The Intel
-exact-main CI result is pending; this bounded preview does not establish
-general Mach-O parity.
+exact-main CI run [`47024898215`](https://github.com/seifreed/r2morph/actions/runs/47024898215)
+passed 19/19 jobs, including the native installed-wheel smoke on Python 3.12,
+3.13, and 3.14. Its [manifest](protection-platform-macho-x86-64-anti-disassembly-2026-12-03-47024898215.json)
+pins the source/workflow hashes and job IDs; this bounded preview does not
+establish general Mach-O parity.
 
 ## PE x86 BlockReordering preview — 2026-12-02
 
