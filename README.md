@@ -264,10 +264,10 @@ mnemonics even when lowering replaces them with internal VM opcodes (for example
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 83/242 evidenced cells for non-official
-targets (34.3% evidence); 159 combinations remain unclaimed. The PE x86
-OpaquePredicates preview is one generated fixture with six runtime inputs; it
-does not establish general PE parity. The bounded ELF
+ELF x86-64 target (100.0% evidence) and 84/242 evidenced cells for non-official
+targets (34.71% evidence); 158 combinations remain unclaimed. The PE x86
+OpaquePredicates and ControlFlowFlattening previews use generated MinGW
+fixtures with six runtime inputs; they do not establish general PE parity. The bounded ELF
 x86-32 polymorphic-engine fixture runs only the instruction-substitution stage
 through the engine and does not validate its default multi-stage profile. It
 currently classifies 5 passes as Tier 1 and 17 passes as experimental.
@@ -884,7 +884,7 @@ ineligible because it zero-extends into RAX.
 | Pass | Surface | Description |
 |------|----------|-------------|
 | **Dead Code Injection** | engine-only | Replaces executable NOP padding with register self-moves that preserve state; trap instructions and arbitrary unreachable-block insertion are not supported |
-| **Control Flow Flattening** | engine-only; ELF x86-32 bounded preview | Inserts opaque predicates and jump obfuscation; one x86-32 fixture rewrites flag-dead NOP padding, preserves exit code 42, and passed native Linux CI in run `47095563354` |
+| **Control Flow Flattening** | engine-only; ELF x86-32 and PE x86 bounded previews | Inserts opaque predicates and jump obfuscation; ELF x86-32 passed native Linux CI in run `47095563354`; the PE x86 MinGW fixture applies a real mutation and preserves results for six inputs under Wine |
 | **Opaque Predicates** | engine-only; ELF x86-32 experimental and PE x86 preview | Writes liveness-safe opaque predicates into basic blocks; PE evidence is one MinGW fixture with six runtime inputs |
 | **Code Virtualization** | engine-only | Translates instructions to VM bytecode with dispatcher |
 | **Anti-Disassembly** | engine-only; PE x86/x86-64 preview | Replaces executable NOP padding with a four-byte overlapping decoy that preserves fall-through behavior |

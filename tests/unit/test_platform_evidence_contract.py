@@ -74,6 +74,7 @@ def test_platform_evidence_publishes_pass_level_status(tmp_path: Path) -> None:
         and report["platforms"]["windows-pe"]["pass_evidence"]["StackStrings (x86)"]["status"] == "complete"
         and report["platforms"]["windows-pe"]["pass_evidence"]["BlockReordering (x86)"]["status"] == "complete"
         and report["platforms"]["windows-pe"]["pass_evidence"]["OpaquePredicates (x86)"]["status"] == "complete"
+        and report["platforms"]["windows-pe"]["pass_evidence"]["ControlFlowFlattening (x86)"]["status"] == "complete"
         and all(
             report["platforms"]["windows-pe"]["pass_evidence"][f"{name} (x86)"]["status"] == "complete"
             for name in ("InstructionSubstitution", "RegisterSubstitution", "InstructionExpansion", "ConstantUnfolding")
@@ -230,6 +231,8 @@ def test_platform_pass_evidence_maps_remaining_declared_cells() -> None:
         == "test_data_flow_mutation_pe_x86_preserves_native_observables"
         and _PASS_CASES["windows-pe"]["OpaquePredicates (x86)"]
         == "test_opaque_predicates_pe_x86_preserves_native_observables"
+        and _PASS_CASES["windows-pe"]["ControlFlowFlattening (x86)"]
+        == "test_control_flow_flattening_pe_x86_preserves_native_observables"
     )
 
 

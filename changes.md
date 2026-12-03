@@ -21,6 +21,12 @@ La matriz sube a 83/242 celdas no oficiales
 con evidencia; 159 siguen sin reclamar. No establece paridad PE general ni PE
 x86-64.
 
+ControlFlowFlattening suma una preview PE x86 con fixture MinGW: el pase aplica
+una mutación real y conserva exit status y salida para seis entradas bajo Wine;
+el workflow exige el mismo caso en Windows nativo. La prueba local pasó y la
+celda añadida lleva la matriz a 84/242 evidencias no oficiales; quedan 158 sin
+reclamar. La validación Windows exact-main está pendiente.
+
 El pase `SelfModifyingCode` restringe ahora su soporte declarado y su preflight
 a ELF64 x86-64 Linux fijo: el stub usa registros x86-64 y el syscall Linux
 `mprotect`, por lo que PE, Mach-O, x86-32 y ejecutables PIE quedan rechazados.

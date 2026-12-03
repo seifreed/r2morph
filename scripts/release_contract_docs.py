@@ -99,7 +99,10 @@ def _check_readme_pass_surface(matrix: dict[str, object]) -> None:
         "instruction-expansion": ("Instruction Expansion", "`-m expand`"),
         "block-reordering": ("Block Reordering", "`-m block`"),
         "dead-code-injection": ("Dead Code Injection", "engine-only"),
-        "control-flow-flattening": ("Control Flow Flattening", "engine-only; ELF x86-32 bounded preview"),
+        "control-flow-flattening": (
+            "Control Flow Flattening",
+            "engine-only; ELF x86-32 and PE x86 bounded previews",
+        ),
         "opaque-predicates": (
             "Opaque Predicates",
             "engine-only; ELF x86-32 experimental and PE x86 preview",
