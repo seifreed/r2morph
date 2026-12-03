@@ -425,7 +425,7 @@ def test_macho_x86_64_opaque_predicates_preserves_native_observables(tmp_path: P
         and result["mutations_applied"] > 0
         and original_result == protected_result
         and original_result[0] == 0
-        and len(original_result[1].splitlines()) == 6
+        and original_result[1] == "3\n23\n4653\n4625\n65\n4785\n"
         and original_result[2] == ""
     )
 
