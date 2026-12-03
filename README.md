@@ -56,8 +56,12 @@ replayed shards (0, 1, 2, 3, 5, 6, 7, 8, 9, 17, and 18), the replay covers
 2,860 pairs and 840 unique binaries; one protected output in shard 1 yielded no
 pseudocode. The [hash-bound report](docs/protection-adversarial-idat-replay-2026-12-03-47097582326-shards-08-17-18.json)
 and three input manifests preserve the results. At this update, the full
-32-shard campaign had 19 successful shards, eight active, five queued, and no
-failures.
+32-shard campaign had 22 successful shards, eight active, two queued, and no
+failures. IDA Pro also replayed shards 21 and 22: 484 pairs over 159 unique
+binaries, all analyzed and decompiled without errors. The [hash-bound report](docs/protection-adversarial-idat-replay-2026-12-03-47097582326-shards-21-22.json)
+and two manifests preserve those results. Across the thirteen locally replayed
+shards, 3,344 pairs and 999 unique binaries are covered; the single no-pseudocode
+case remains the protected shard 1 output noted above.
 The 1.0 readiness ledger still has open cross-platform parity and published
 resistance results; this CI result does not close either gate.
 
