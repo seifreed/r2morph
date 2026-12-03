@@ -822,6 +822,13 @@
           "evidence": [
             "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_anti_disassembly_preserves_native_observables"
           ]
+        },
+        {
+          "format": "ELF",
+          "architecture": "x86",
+          "evidence": [
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_anti_disassembly_preserves_exit_code"
+          ]
         }
       ],
       "evidence": [
@@ -848,6 +855,11 @@
           "format": "Mach-O",
           "architecture": "x86-64",
           "support_status": "preview"
+        },
+        {
+          "format": "ELF",
+          "architecture": "x86",
+          "support_status": "experimental"
         }
       ]
     },
@@ -2010,21 +2022,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 92,
-      "unclaimed_cells": 172,
+      "declared_support_cells": 93,
+      "unclaimed_cells": 171,
       "target_support_status_counts": {
-        "experimental": 57,
+        "experimental": 58,
         "preview": 30,
         "supported": 5
       },
-      "evidenced_cells": 92,
-      "not_supported_cells": 172,
+      "evidenced_cells": 93,
+      "not_supported_cells": 171,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 70,
-      "non_official_not_supported_cells": 172,
-      "non_official_evidence_percent": 28.93,
+      "non_official_evidenced_cells": 71,
+      "non_official_not_supported_cells": 171,
+      "non_official_evidence_percent": 29.34,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -2043,9 +2055,9 @@
         {
           "format": "ELF",
           "architecture": "x86",
-          "evidenced_cells": 10,
-          "not_supported_cells": 12,
-          "evidence_percent": 45.45
+          "evidenced_cells": 11,
+          "not_supported_cells": 11,
+          "evidence_percent": 50.0
         },
         {
           "format": "Mach-O",
@@ -2134,9 +2146,9 @@
           {
             "format": "ELF",
             "architecture": "x86",
-            "evidenced_cells": 10,
-            "not_supported_cells": 12,
-            "evidence_percent": 45.45
+            "evidenced_cells": 11,
+            "not_supported_cells": 11,
+            "evidence_percent": 50.0
           },
           {
             "format": "Mach-O",
@@ -2217,9 +2229,9 @@
           {
             "format": "ELF",
             "architecture": "x86",
-            "evidenced_cells": 10,
-            "not_supported_cells": 12,
-            "evidence_percent": 45.45
+            "evidenced_cells": 11,
+            "not_supported_cells": 11,
+            "evidence_percent": 50.0
           },
           {
             "format": "Mach-O",
@@ -2291,7 +2303,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 172,
+        "non_official_missing_evidence_cells": 171,
         "non_official_gap_targets": 11,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
@@ -3873,10 +3885,12 @@
         "pass": "anti-disassembly",
         "format": "ELF",
         "architecture": "x86",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_anti_disassembly_preserves_exit_code"
+        ]
       },
       {
         "pass": "anti-disassembly",

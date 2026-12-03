@@ -11,14 +11,14 @@ _README = Path(__file__).resolve().parents[2] / "README.md"
 _PASS_MATURITY = Path(__file__).resolve().parents[2] / "docs" / "pass-maturity.md"
 _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
-_EXPECTED_EVIDENCED_CELLS = 92
-_EXPECTED_NOT_SUPPORTED_CELLS = 172
-_EXPECTED_DECLARED_SUPPORT_CELLS = 92
-_EXPECTED_UNCLAIMED_CELLS = 172
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 57, "preview": 30, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 70
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 172
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 172
+_EXPECTED_EVIDENCED_CELLS = 93
+_EXPECTED_NOT_SUPPORTED_CELLS = 171
+_EXPECTED_DECLARED_SUPPORT_CELLS = 93
+_EXPECTED_UNCLAIMED_CELLS = 171
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 58, "preview": 30, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 71
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 171
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 171
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -269,6 +269,22 @@ def test_support_matrix_records_pe_x86_anti_disassembly_as_preview() -> None:
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == ["tests/integration/test_nop_insertion_pe_real.py::test_anti_disassembly_pe_x86_preserves_native_result"]
+    )
+
+
+def test_support_matrix_records_elf_x86_anti_disassembly_as_experimental() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("anti-disassembly", "ELF", "x86")
+    )
+    expect(
+        cell["declared_support"]
+        and cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == ["tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_anti_disassembly_preserves_exit_code"]
     )
 
 

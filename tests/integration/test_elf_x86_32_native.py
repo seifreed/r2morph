@@ -12,6 +12,7 @@ import unicorn
 from unicorn import x86_const
 
 from r2morph.core.binary import Binary
+from r2morph.mutations.anti_disassembly import AntiDisassemblyPass
 from r2morph.mutations.block_reordering import BlockReorderingPass
 from r2morph.mutations.constant_unfolding import ConstantUnfoldingPass
 from r2morph.mutations.data_flow_mutation import DataFlowMutationPass
@@ -43,6 +44,7 @@ def _build_x86_32_elf(
     complex_fixture: bool = False,
     pattern_fixture: bool = False,
     data_flow_fixture: bool = False,
+    anti_disassembly_fixture: bool = False,
 ) -> Path:
     compiler = shutil.which("clang") or shutil.which("gcc")
     if compiler is None:
@@ -139,10 +141,35 @@ def _build_x86_32_elf(
         "    ret\n"
         ".size _start, .-_start\n"
     )
+    anti_disassembly_source = (
+        ".text\n"
+        ".globl _start\n"
+        ".type _start,@function\n"
+        "_start:\n"
+        "    .rept 32\n"
+        "    nop\n"
+        "    .endr\n"
+        "    movl $42, %ebx\n"
+        "    movl $1, %eax\n"
+        "    int $0x80\n"
+        ".size _start, .-_start\n"
+        ".globl _decoy_cave\n"
+        ".type _decoy_cave,@function\n"
+        "_decoy_cave:\n"
+        "    .rept 512\n"
+        "    nop\n"
+        "    .endr\n"
+        "    ret\n"
+        ".size _decoy_cave, .-_decoy_cave\n"
+    )
     fixture_source = (
-        data_flow_source
-        if data_flow_fixture
-        else pattern_source if pattern_fixture else complex_source if complex_fixture else basic_source
+        anti_disassembly_source
+        if anti_disassembly_fixture
+        else (
+            data_flow_source
+            if data_flow_fixture
+            else pattern_source if pattern_fixture else complex_source if complex_fixture else basic_source
+        )
     )
     source.write_text(fixture_source, encoding="ascii")
     binary_path = tmp_path / "x86_32_exit"
@@ -205,6 +232,27 @@ def test_elf_x86_32_data_flow_mutation_preserves_emulated_exit_code(tmp_path: Pa
     expect(
         (original_exit_code, mutated_exit_code) == (42, 42),
         f"ELF x86-32 data-flow mutation changed emulated execution: {original_exit_code} -> {mutated_exit_code}",
+    )
+
+
+def test_elf_x86_32_anti_disassembly_preserves_exit_code(tmp_path: Path) -> None:
+    binary_path = _build_x86_32_elf(tmp_path, anti_disassembly_fixture=True)
+
+    def execute() -> int:
+        if platform.system() == "Linux" and platform.machine().lower() in {"x86_64", "amd64"}:
+            return run_command([binary_path], timeout=30).returncode
+        return _emulate_elf32_exit_code(binary_path)
+
+    original_exit_code = execute()
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = AntiDisassemblyPass({"probability": 1.0, "max_injections": 1, "seed": 4}).apply(binary)
+
+    mutated_exit_code = execute()
+    expect(result["total_injections"] > 0, f"ELF x86-32 anti-disassembly made no change: {result!r}")
+    expect(
+        (original_exit_code, mutated_exit_code) == (42, 42),
+        f"ELF x86-32 anti-disassembly changed execution: {original_exit_code} -> {mutated_exit_code}",
     )
 
 

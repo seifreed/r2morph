@@ -2593,3 +2593,12 @@ Unicorn preserves the emulated exit code 42. The Linux exact-main workflow is
 configured to require the case, but its result has not yet been published; the
 fixture is emulator-backed and does not establish native-host or general ELF
 x86-32 parity. The cross-platform parity release criterion remains open.
+
+## ELF x86-32 AntiDisassembly experimental cell — 2026-12-03
+
+The working tree adds one experimental ELF x86-32 AntiDisassembly cell. The
+fixture requires an injection into unreachable executable NOP padding and
+preserves exit code 42 under Unicorn locally. The exact-main Linux job requires
+the native form of the same test but has not completed; current evidence is not
+native-host evidence. One bounded injection does not establish general ELF
+x86-32 parity, and the cross-platform parity release criterion remains open.

@@ -210,8 +210,8 @@ mnemonics even when lowering replaces them with internal VM opcodes (for example
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 70/242 evidenced cells for non-official
-targets (28.93% evidence); 172 combinations remain unclaimed. It currently
+ELF x86-64 target (100.0% evidence) and 71/242 evidenced cells for non-official
+targets (29.34% evidence); 171 combinations remain unclaimed. It currently
 classifies 5 passes as Tier 1 and 17 passes as experimental. ELF ARM32 and
 AArch64 add QEMU differential cases
 for string obfuscation of unreferenced `.rodata` values; they do not establish
@@ -288,6 +288,11 @@ DataFlowMutation adds one experimental ELF x86-32 cell. Its assembly fixture
 requires a liveness-guided mutation, and Unicorn emulation preserves exit code
 42. Exact-main CI verification is pending; this single emulated fixture does
 not establish general ELF x86-32 parity.
+AntiDisassembly adds one experimental ELF x86-32 cell. Its fixture requires an
+injection into unreachable executable NOP padding and preserves exit code 42
+under Unicorn locally. The Linux exact-main job requires native execution; that
+run is pending. This bounded fixture does not establish general ELF x86-32
+parity.
 StackStrings also has one bounded PE x86-64 preview: it builds a unique string
 on the stack with XOR encoding, then a local fixture function verifies the
 decoded argument. The result-preservation and literal-absence checks passed
