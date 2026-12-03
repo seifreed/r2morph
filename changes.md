@@ -7,7 +7,10 @@ Los diez avances previos ELF x86-32 llevaron la matriz de 69/242 a 78/242
 celdas no oficiales con evidencia. Las previews de ImportTableObfuscation y
 ControlFlowFlattening la sitúan ahora en 80/242; 162 siguen declaradas
 `not-supported` (no son fallos de prueba, pero dejan incompletos los targets
-para el gate de paridad).
+para el gate de paridad). El job ELF x86-32 `47095563354` pasó los 21 casos
+nativos/emulados que exige su validador, incluidos CFF e import obfuscation. El
+job PE pasó 32/32 casos, incluidos ShortJumpPatching x86 y x86-64. La campaña
+completa no ha terminado, así que los gates globales siguen abiertos.
 FunctionOutlining ahora tiene una fixture ELF x86-32 con bloques condicionales;
 reloca al menos un chunk a padding ejecutable y conserva la salida 42. La prueba
 usa Unicorn localmente y requiere validación nativa exact-main Linux.
@@ -17,13 +20,13 @@ Unicorn. No acredita el perfil multi-etapa por defecto; requiere validación
 nativa exact-main Linux.
 ImportTableObfuscation añade una preview ELF x86-32 que redirige una llamada a
 una función local por un stub de salto en una cueva ejecutable y conserva la
-salida 42 bajo Unicorn. La fixture proporciona metadatos de importación; no
-valida el descubrimiento de imports del cargador dinámico. Requiere validación
-nativa exact-main Linux.
+salida 42 bajo Unicorn. El job nativo exact-main Linux `47095563354` pasó la
+prueba en 21/21 casos; la fixture proporciona metadatos de importación y no
+valida el descubrimiento del cargador dinámico. El JUnit está fijado por SHA-256.
 ControlFlowFlattening añade una preview ELF x86-32 que reescribe un tramo NOP
 con flags muertos antes de una instrucción que establece flags, exige una
-mutación real y conserva la salida 42 bajo Unicorn. La validación nativa
-exact-main Linux sigue pendiente.
+mutación real y conserva la salida 42 bajo Unicorn. El caso también pasó en el
+job nativo exact-main Linux `47095563354`; la campaña global sigue en curso.
 CodeMobility ahora tiene una fixture ELF x86-32 que exige mover un bloque a
 padding ejecutable y conserva la salida 42. Localmente se ejecuta con Unicorn;
 queda pendiente validarlo nativamente en el próximo CI exact-main Linux.

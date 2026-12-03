@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "measurement": "bounded-native-elf-x86-32-differential-smoke",
+  "source_commit": "84e5695bea966529afc0cbe6270d7be84788c0ca",
+  "workflow": {
+    "run_id": 47095563354,
+    "run_attempt": 1,
+    "url": "https://github.com/seifreed/r2morph/actions/runs/47095563354",
+    "aggregate_conclusion_at_capture": null
+  },
+  "job": {
+    "name": "Native ELF x86 32-bit differential",
+    "job_id": 144215481195,
+    "url": "https://github.com/seifreed/r2morph/actions/runs/47095563354/job/144215481195",
+    "conclusion": "success"
+  },
+  "artifact": {
+    "id": 15711583886,
+    "name": "elf-x86-32-native-47095563354-1",
+    "size_bytes": 746,
+    "sha256": "496f09c53ac60685d0bdedaa464715cb7fb5c2c07db22860e9890509bf129bda"
+  },
+  "junit": {
+    "path": "docs/protection-platform-elf-x86-32-2026-12-03-47095563354.xml",
+    "sha256": "3a6242044be100f527507920a5085a7e226a6b7495a1e065816f55876e78a7f5",
+    "tests": 21,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "limitations": [
+    "This is a bounded native ELF x86-32 fixture smoke, not complete pass-by-platform parity.",
+    "The enclosing differential campaign had not completed when this job evidence was captured."
+  ]
+}

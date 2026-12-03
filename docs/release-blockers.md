@@ -24,8 +24,13 @@ cross-platform parity criterion.
 The campaign `47077676577` failed aggregation because its pytest `-k` filter
 omitted PE x86 ShortJumpPatching. The corrected campaign `47091938729` then ran
 32 cases, but its validator still expected 31 and did not list the x86 case as
-required. The filter and required-case list now include both architectures;
-exact-main revalidation remains pending.
+required. The filter and required-case list now include both architectures. Exact-main run
+[`47095563354`](https://github.com/seifreed/r2morph/actions/runs/47095563354/job/144215481383)
+passed all 32 Windows PE cases with no failures, errors, or skips; the JUnit
+SHA-256 is `b790ba7379da2b60d6234f1b77b872414eb699f0d95ce1199f2944ff65211d3d`.
+The report is preserved in [its manifest](protection-platform-windows-pe-2026-12-03-47095563354.json).
+The enclosing campaign had not completed when captured, so this does not close
+platform parity.
 
 ## ELF x86-32 APIHashing trampoline preview — 2026-12-03
 
@@ -63,16 +68,23 @@ establish general ELF x86-32 or cross-platform parity.
 The pass redirects one call to a local ELF x86-32 function through an executable
 cave stub and preserves exit code 42 under Unicorn locally. The fixture injects
 known import metadata, so dynamic-loader import discovery is not covered.
-Exact-main Linux native validation remains pending; this case does not establish
-general ELF x86-32 or cross-platform parity.
+Exact-main Linux run
+[`47095563354`](https://github.com/seifreed/r2morph/actions/runs/47095563354/job/144215481195)
+passed the fixture as part of 21/21 cases with no failures, errors, or skips.
+Its JUnit SHA-256 is
+`3a6242044be100f527507920a5085a7e226a6b7495a1e065816f55876e78a7f5`; evidence
+is preserved in [the manifest](protection-platform-elf-x86-32-2026-12-03-47095563354.json).
+One fixture does not establish general ELF x86-32 or cross-platform parity.
 
 ## ELF x86-32 ControlFlowFlattening bounded preview — 2026-12-03
 
 The fixture requires a real mutation of flag-dead NOP padding before a
 flag-setting instruction and preserves exit code 42 under Unicorn locally. The
-native ELF x86-32 CI job now requires this case; exact-main Linux execution is
-pending. This bounded fixture does not establish general pass or platform
-parity.
+exact-main Linux native job in
+[`47095563354`](https://github.com/seifreed/r2morph/actions/runs/47095563354/job/144215481195)
+passed this case within its 21/21 unskipped cases. The report and JUnit digest
+are recorded in [the manifest](protection-platform-elf-x86-32-2026-12-03-47095563354.json).
+This bounded fixture does not establish general pass or platform parity.
 
 ## ShortJumpPatching `jrcxz` semantic regression — 2026-12-03
 

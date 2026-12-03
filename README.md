@@ -819,7 +819,7 @@ ineligible because it zero-extends into RAX.
 | Pass | Surface | Description |
 |------|----------|-------------|
 | **Dead Code Injection** | engine-only | Replaces executable NOP padding with register self-moves that preserve state; trap instructions and arbitrary unreachable-block insertion are not supported |
-| **Control Flow Flattening** | engine-only; ELF x86-32 bounded preview | Inserts opaque predicates and jump obfuscation; one x86-32 fixture rewrites flag-dead NOP padding and preserves exit code 42 |
+| **Control Flow Flattening** | engine-only; ELF x86-32 bounded preview | Inserts opaque predicates and jump obfuscation; one x86-32 fixture rewrites flag-dead NOP padding, preserves exit code 42, and passed native Linux CI in run `47095563354` |
 | **Opaque Predicates** | engine-only | Writes opaque predicate instructions into basic blocks; reuses function-boundary disassembly during cave searches within a pass |
 | **Code Virtualization** | engine-only | Translates instructions to VM bytecode with dispatcher |
 | **Anti-Disassembly** | engine-only; PE x86/x86-64 preview | Replaces executable NOP padding with a four-byte overlapping decoy that preserves fall-through behavior |
@@ -829,7 +829,7 @@ ineligible because it zero-extends into RAX.
 | **Code Mobility** | engine-only | Relocates blocks to code caves with trampolines; when relocation ranges overlap, the latest registered mapping takes precedence |
 | **Function Outlining** | engine-only | Distributes function chunks across code caves |
 | **API Hashing** | engine-only | Hash trampolines obscuring PLT references |
-| **Import Obfuscation** | engine-only | Jump stub indirection for import calls |
+| **Import Obfuscation** | engine-only; ELF x86-32 bounded preview | Adds one local-function jump stub using supplied import metadata, preserves exit code 42, and passed native Linux CI in run `47095563354`; dynamic-loader import discovery remains unverified |
 | **Self-Modifying Code** | engine-only | XOR-encrypts function bodies with runtime decryptor |
 | **Stack Strings** | engine-only | Rebuilds string literals on the stack at runtime |
 | **String Obfuscation** | engine-only | Encodes only unreferenced strings; PE reference checks normalize RVAs with ImageBase; experimental and no runtime decoder |

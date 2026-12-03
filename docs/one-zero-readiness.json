@@ -480,7 +480,12 @@
         "docs/protection-platform-windows-pe-2026-12-03-47044781329/windows-pe-anti-disassembly-x86.xml",
         "docs/protection-platform-windows-pe-2026-12-03-47044781329/windows-pe-anti-disassembly-x86-64.xml",
         "docs/protection-platform-windows-pe-2026-12-03-47044781329/windows-pe-data-flow-mutation-x86-64.xml",
-        "docs/protection-platform-windows-pe-2026-12-03-47044781329/windows-pe-data-flow-mutation-x86.xml"
+        "docs/protection-platform-windows-pe-2026-12-03-47044781329/windows-pe-data-flow-mutation-x86.xml",
+        "docs/protection-platform-elf-x86-32-2026-12-03-47095563354.json",
+        "docs/protection-platform-elf-x86-32-2026-12-03-47095563354.xml",
+        "docs/protection-platform-windows-pe-2026-12-03-47095563354.json",
+        "docs/protection-platform-windows-pe-2026-12-03-47095563354.xml",
+        "tests/unit/test_published_platform_previews_47095563354.py"
       ]
     },
     "documented_resistance_scope": {
