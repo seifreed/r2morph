@@ -22,6 +22,15 @@ records the source commit, workflow and test hashes, job IDs, and outcomes. The
 case is limited to one dead-register substitution and does not establish
 general Mach-O or cross-platform parity.
 
+## PE x86-64 DataFlowMutation preview — 2026-12-03
+
+DataFlowMutation now declares one bounded PE x86-64 preview. Its MinGW fixture
+requires a liveness-guided substitution, repairs and validates the PE checksum,
+and preserves native output under Wine. The exact-main Windows smoke and
+differential jobs are being extended to require this case; native Windows CI
+evidence is pending. This does not establish general PE or cross-platform
+parity.
+
 ## Native Windows PE x86 StackStrings smoke — 2026-12-03
 
 The StackStrings PE x86 bridge now patches only the relative `call`; it leaves

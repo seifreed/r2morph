@@ -14,6 +14,7 @@ from r2morph.adapters.process import ProcessTimeoutError
 from r2morph.core.binary import Binary
 from r2morph.mutations.anti_disassembly import AntiDisassemblyPass
 from r2morph.mutations.constant_unfolding import ConstantUnfoldingPass
+from r2morph.mutations.data_flow_mutation import DataFlowMutationPass
 from r2morph.mutations.dead_code_injection import DeadCodeInjectionPass
 from r2morph.mutations.instruction_expansion import InstructionExpansionPass
 from r2morph.mutations.instruction_substitution import InstructionSubstitutionPass
@@ -544,6 +545,43 @@ def test_pattern_substitution_pe_x86_64_preserves_native_observables(tmp_path: P
     expect(
         (mutated.returncode, mutated.stdout) == (original.returncode, original.stdout),
         "PE pattern substitution changed native execution observables",
+    )
+
+
+def test_data_flow_mutation_pe_x86_64_preserves_native_observables(tmp_path: Path) -> None:
+    compiler, runtime = _pe_toolchain()
+    source = tmp_path / "data_flow_mutation.c"
+    source.write_text(
+        "#include <stdio.h>\n"
+        "__attribute__((noinline)) long long transform(long long value) {\n"
+        '  __asm__ volatile("movq %0, %%r10\\n\\taddq $7, %0" : "+r"(value) : : "r10", "cc");\n'
+        "  return value;\n"
+        "}\n"
+        'int main(void) { printf("%lld\\n", transform(35)); return transform(35) != 42; }\n',
+        encoding="ascii",
+    )
+    binary_path = tmp_path / "data_flow_mutation.exe"
+    run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
+    original = _run_pe(binary_path, runtime)
+    expect(
+        original.returncode == 0 and original.stdout.rstrip(b"\r\n") == b"42",
+        f"generated PE x86-64 data-flow fixture did not run correctly: {original!r}",
+    )
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = DataFlowMutationPass({"probability": 1.0, "max_mutations_per_function": 5, "seed": 20261203}).apply(
+            binary
+        )
+        binary.save()
+
+    handler = PEHandler(binary_path)
+    expect(result["mutations_applied"] > 0, f"PE x86-64 data-flow mutation did not apply: {result}")
+    expect(handler.fix_checksum() and handler.validate_integrity()[0])
+    mutated = _run_pe(binary_path, runtime)
+    expect(
+        (mutated.returncode, mutated.stdout) == (original.returncode, original.stdout),
+        "PE x86-64 data-flow mutation changed native execution observables",
     )
 
 

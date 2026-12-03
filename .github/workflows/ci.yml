@@ -376,6 +376,17 @@ jobs:
             --junitxml="$RUNNER_TEMP/windows-pe-anti-disassembly-x86-64.xml" \
             tests/integration/test_nop_insertion_pe_real.py::test_anti_disassembly_pe_x86_64_preserves_native_result
 
+      - name: Run native PE x86-64 DataFlowMutation smoke
+        id: pe-data-flow-mutation-x86-64
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12' && steps.pe-stackstrings-x86.outcome == 'success'
+        timeout-minutes: 5
+        continue-on-error: true
+        shell: bash
+        run: |
+          python -W error -m pytest -s -vv --no-cov --tb=short -o faulthandler_timeout=60 \
+            --junitxml="$RUNNER_TEMP/windows-pe-data-flow-mutation-x86-64.xml" \
+            tests/integration/test_nop_insertion_pe_real.py::test_data_flow_mutation_pe_x86_64_preserves_native_observables
+
       - name: Upload native PE mutation smoke report
         if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
         uses: actions/upload-artifact@v7
@@ -409,8 +420,9 @@ jobs:
           STACKSTRINGS_OUTCOME: ${{ steps.pe-stackstrings-x86.outcome }}
           ANTI_DISASSEMBLY_X86_OUTCOME: ${{ steps.pe-anti-disassembly-x86.outcome }}
           ANTI_DISASSEMBLY_X86_64_OUTCOME: ${{ steps.pe-anti-disassembly-x86-64.outcome }}
+          DATA_FLOW_MUTATION_X86_64_OUTCOME: ${{ steps.pe-data-flow-mutation-x86-64.outcome }}
         run: |
-          $outcomes = @($env:STACKSTRINGS_OUTCOME, $env:ANTI_DISASSEMBLY_X86_OUTCOME, $env:ANTI_DISASSEMBLY_X86_64_OUTCOME)
+          $outcomes = @($env:STACKSTRINGS_OUTCOME, $env:ANTI_DISASSEMBLY_X86_OUTCOME, $env:ANTI_DISASSEMBLY_X86_64_OUTCOME, $env:DATA_FLOW_MUTATION_X86_64_OUTCOME)
           $failures = @($outcomes | Where-Object { $_ -ne 'success' })
           if ($failures.Count -gt 0) { throw "Native PE preview smoke outcomes: $($outcomes -join ', ')" }
 

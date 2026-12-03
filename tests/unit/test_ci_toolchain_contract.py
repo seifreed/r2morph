@@ -86,7 +86,13 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
     smoke_steps = {
         step["id"]: step
         for step in steps
-        if step.get("id") in {"pe-stackstrings-x86", "pe-anti-disassembly-x86", "pe-anti-disassembly-x86-64"}
+        if step.get("id")
+        in {
+            "pe-stackstrings-x86",
+            "pe-anti-disassembly-x86",
+            "pe-anti-disassembly-x86-64",
+            "pe-data-flow-mutation-x86-64",
+        }
     }
     require_all = next(step for step in steps if step["name"] == "Require all native PE preview cases")
     report = next(step for step in steps if step["name"] == "Upload native PE mutation smoke report")
@@ -96,11 +102,13 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         "pe-stackstrings-x86": "test_stack_strings_pe_x86_preserves_native_result",
         "pe-anti-disassembly-x86": "test_anti_disassembly_pe_x86_preserves_native_result",
         "pe-anti-disassembly-x86-64": "test_anti_disassembly_pe_x86_64_preserves_native_result",
+        "pe-data-flow-mutation-x86-64": "test_data_flow_mutation_pe_x86_64_preserves_native_observables",
     }
     outcomes = {
         "STACKSTRINGS_OUTCOME": "${{ steps.pe-stackstrings-x86.outcome }}",
         "ANTI_DISASSEMBLY_X86_OUTCOME": "${{ steps.pe-anti-disassembly-x86.outcome }}",
         "ANTI_DISASSEMBLY_X86_64_OUTCOME": "${{ steps.pe-anti-disassembly-x86-64.outcome }}",
+        "DATA_FLOW_MUTATION_X86_64_OUTCOME": "${{ steps.pe-data-flow-mutation-x86-64.outcome }}",
     }
     smoke_conditions = {
         "pe-stackstrings-x86": compiler_setup["if"],
@@ -109,6 +117,10 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
             "&& steps.pe-stackstrings-x86.outcome == 'success'"
         ),
         "pe-anti-disassembly-x86-64": (
+            "always() && runner.os == 'Windows' && matrix.python-version == '3.12' "
+            "&& steps.pe-stackstrings-x86.outcome == 'success'"
+        ),
+        "pe-data-flow-mutation-x86-64": (
             "always() && runner.os == 'Windows' && matrix.python-version == '3.12' "
             "&& steps.pe-stackstrings-x86.outcome == 'success'"
         ),

@@ -62,7 +62,7 @@ class DataFlowMutationPass(MutationPass):
         self.use_liveness = self.config.get("use_liveness", True)
         self.use_reaching_defs = self.config.get("use_reaching_defs", True)
         self.set_support(
-            formats=("ELF", "Mach-O"),
+            formats=("ELF", "PE", "Mach-O"),
             architectures=("x86_64",),
             validators=("structural", "runtime"),
             stability="experimental",
