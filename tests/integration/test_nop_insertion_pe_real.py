@@ -21,9 +21,10 @@ from r2morph.mutations.nop_insertion import NopInsertionPass
 from r2morph.mutations.pattern_substitution import PatternSubstitutionPass
 from r2morph.mutations.register_substitution import RegisterSubstitutionPass
 from r2morph.mutations.short_jump_patching import ShortJumpPatchingPass
-from r2morph.mutations.stack_strings import StackStringsPass
+from r2morph.mutations.stack_strings import StackStringsPass, _find_string_reference, _pe_image_base
 from r2morph.mutations.string_obfuscation import StringObfuscationPass
 from r2morph.platform.pe_handler import PEHandler
+from r2morph.relocations.cave_injector import CodeCaveInjector
 from tests.utils.assertions import expect
 from tests.utils.process import run_command
 
@@ -369,9 +370,34 @@ def test_stack_strings_pe_x86_preserves_native_result(tmp_path: Path) -> None:
 
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aa")
-        result = StackStringsPass(
+        stack_pass = StackStringsPass(
             {"probability": 1.0, "max_strings": 64, "encoding": "xor_single", "interleave_junk": False}
-        ).apply(binary)
+        )
+        target = next(
+            (
+                string
+                for section in binary.r2.cmdj("iSj") or []
+                for string in stack_pass._find_strings_in_section(binary, section)
+                if string["data"] == literal
+            ),
+            None,
+        )
+        reference = _find_string_reference(binary, target["address"]) if target is not None else None
+        prepared = stack_pass._prepare_rewrite(binary, target) if target is not None else None
+        cave = None
+        if prepared is not None:
+            cave = CodeCaveInjector(binary, min_cave_size=len(prepared.provisional)).find_cave_for_code(
+                len(prepared.provisional), require_executable=True
+            )
+        preflight = {
+            "arch": binary.get_arch_info(),
+            "image_base": _pe_image_base(binary),
+            "target_address": target.get("address") if target is not None else None,
+            "reference": repr(reference),
+            "rewrite_prepared": prepared is not None,
+            "executable_cave": repr(cave),
+        }
+        result = stack_pass.apply(binary)
         binary.save()
 
     handler = PEHandler(binary_path)
@@ -381,7 +407,8 @@ def test_stack_strings_pe_x86_preserves_native_result(tmp_path: Path) -> None:
         result["mutations_applied"] == 1
         and literal not in binary_path.read_bytes()
         and mutated.returncode == original.returncode == 0,
-        f"PE x86 stack-string rewrite failed: result={result}, original={original}, mutated={mutated}",
+        f"PE x86 stack-string rewrite failed: preflight={preflight}, result={result}, "
+        f"original={original}, mutated={mutated}",
     )
 
 
