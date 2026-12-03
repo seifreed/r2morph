@@ -121,5 +121,7 @@ def test_pe_x86_block_reordering_preserves_native_observables(tmp_path: Path, ca
 
     expect(
         (mutated.returncode, mutated.stdout) == (original.returncode, original.stdout),
-        "PE x86 block reordering changed return codes or stdout across the input set",
+        "PE x86 block reordering changed return codes or stdout across the input set: "
+        f"returncode {original.returncode} -> {mutated.returncode}; "
+        f"stdout {original.stdout!r} -> {mutated.stdout!r}",
     )
