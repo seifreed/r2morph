@@ -2629,5 +2629,9 @@ reference was matched. The pass had unconditionally added the ELF load bias; an
 already-relocated radare2 address is the likely cause, but the failing log did
 not record the exact section address. The follow-up handles both relative and
 already-relocated addresses and adds a regression unit test. The focused local
-integration passed under Unicorn with radare2 6.2.6; exact-main validation using
-CI's radare2 6.2.2 is pending. Cross-platform parity remains open.
+integration passed under Unicorn with radare2 6.2.6. Exact-main CI run
+[`47058630623`](https://github.com/seifreed/r2morph/actions/runs/47058630623)
+passed the native Linux StackStrings fixture with radare2 6.2.2. The integration
+suite finished with 1585 passed, 137 skipped, and two deselected tests. This
+run passed all 19 CI jobs. This bounded case does not close cross-platform
+parity.

@@ -304,8 +304,11 @@ cave and preserves exit code 42 under Unicorn locally. Exact-main run
 previously always added the ELF load bias; the likely cause is radare2 returning
 an already-relocated address. The pass now handles section-relative and
 already-relocated addresses, covered by a unit regression test and local
-integration run; exact-main verification is pending. Malformed ELF headers fail
-closed, and this bounded case does not establish general ELF x86-32 parity.
+integration run. Exact-main CI run
+[`47058630623`](https://github.com/seifreed/r2morph/actions/runs/47058630623)
+passed its native Linux integration test with radare2 6.2.2. Malformed ELF
+headers fail closed, and this bounded case does not establish general ELF
+x86-32 parity.
 StackStrings also has one bounded PE x86-64 preview: it builds a unique string
 on the stack with XOR encoding, then a local fixture function verifies the
 decoded argument. The result-preservation and literal-absence checks passed

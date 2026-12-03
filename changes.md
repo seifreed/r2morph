@@ -4,8 +4,10 @@ El ledger de readiness marca completado el criterio de cobertura de analizadores
 siguen abiertos únicamente la paridad multiplataforma y los resultados
 publicables de resistencia. Binary Ninja es opcional y no constituye un bloqueo.
 Los cuatro avances ELF x86-32 llevan la matriz de 69/242 a 73/242 celdas no
-oficiales con evidencia; 169 quedan sin evidencia. DataFlowMutation exige una
-mutación guiada por liveness y Unicorn conserva el código de salida 42.
+oficiales con evidencia; 169 están declaradas `not-supported` (no son fallos de
+prueba, pero sí dejan incompletos los targets para el gate de paridad).
+DataFlowMutation exige una mutación guiada por liveness y Unicorn conserva el
+código de salida 42.
 AntiDisassembly exige una inyección en padding NOP inalcanzable y conserva el
 código de salida 42 bajo Unicorn. La matriz marca 22/22 celdas oficiales.
 El CI exact-main `47055367166` validó nativamente DataFlowMutation,
@@ -15,11 +17,14 @@ El pase sumaba siempre el load bias; la causa probable es que radare2 devolvió
 una dirección virtual ya relocalizada, aunque el log no capturó el valor exacto.
 El pase ahora acepta direcciones de sección y direcciones virtuales absolutas.
 Una prueba unitaria cubre ambos casos y la integración local con radare2 6.2.6
-preservó el código bajo Unicorn. El fix aún necesita CI exact-main con radare2
-6.2.2.
+preservó el código bajo Unicorn. El CI exact-main
+[`47058630623`](https://github.com/seifreed/r2morph/actions/runs/47058630623)
+pasó los cuatro smokes ELF x86-32 en Linux con radare2 6.2.2; integración
+terminó con 1585 pasadas, 137 omitidas y 2 deseleccionadas. El workflow completo
+pasó 19/19 jobs.
 ShortJumpPatching exige una expansión real de `jecxz`, conserva los flags y el
-código de salida 1. En ese run, los tres smokes nativos pasaron; StackStrings
-fue el único fallo de la suite de integración (1585 pasadas, 136 omitidas).
+código de salida 1. En el run anterior `47055367166`, los tres smokes nativos
+pasaron; StackStrings fue el único fallo (1585 pasadas, 136 omitidas).
 AntiDisassembly añade un preview Mach-O x86-64 con cueva NOP ejecutable; una
 prueba local bajo Rosetta confirma mutación, firma ad-hoc y salida preservada.
 El CI exact-main `47024898215` pasó 19/19 jobs; los tres smokes Intel de Python
