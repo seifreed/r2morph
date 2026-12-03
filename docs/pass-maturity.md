@@ -46,7 +46,7 @@ contract until they have equivalent real-fixture coverage.
 | Code virtualization | Experimental | ELF x86-64 | Selected by the compatibility corpus and current composition smoke; unsupported functions are rejected or conservatively unchanged with diagnostics; indexed memory-indirect calls have a native regression | `docs/protection-maturity.md`, `docs/compatibility-corpus.md`, `tests/integration/test_code_virtualization_generic_isa_real.py`, `tests/integration/test_code_virtualization_internal_icall_real.py` |
 | Anti-disassembly | Experimental | ELF x86-64/x86; Mach-O x86-64 and PE x86/x86-64 previews | ELF x86-32 uses one unreachable executable NOP cave and is emulator-backed locally; native Linux CI is pending. Mach-O and PE fixtures inject bounded decoys into executable NOP padding; broader techniques remain unverified | `README.md`, `tests/integration/test_elf_x86_32_native.py`, `tests/integration/test_macho_x86_64_native.py`, `tests/integration/test_nop_insertion_pe_real.py` |
 | Data-flow mutation | Experimental | ELF x86-64/x86-32 and Mach-O x86-64 | Narrow liveness-guided dead-register substitutions; ELF x86-32 uses one Unicorn-emulated fixture and Mach-O evidence is one native fixture; neither establishes broad format parity | `README.md`, `tests/integration/test_elf_x86_32_native.py`, `tests/integration/test_macho_x86_64_native.py` |
-| Short-jump patching | Experimental | ELF x86-64; PE x86/x86-64 and Mach-O x86-64 preview | Needs more relocation coverage; preview evidence is one flag-preservation fixture per target | `README.md` |
+| Short-jump patching | Experimental | ELF x86-64/x86; PE x86/x86-64 and Mach-O x86-64 preview | Needs more relocation coverage; ELF x86-32 evidence is one Unicorn-emulated `jecxz` flag-preservation fixture and native Linux CI is pending | `README.md`, `tests/integration/test_elf_x86_32_native.py` |
 | Constant unfolding | Experimental | ELF x86-64; ELF ARM32, x86-32, AArch64, PE x86/x86-64, and Mach-O AArch64 preview | Selected by the compatibility corpus; x86 add/sub rules and analyzer-effectiveness evidence remain incomplete; non-official evidence covers focused real fixtures only | `tests/integration/test_protection_maturity_baseline.py`, `tests/integration/test_nop_insertion_pe_real.py`, `tests/integration/test_mutation_nop_insertion_arm64.py`, `tests/integration/test_elf_arm32_native.py`, `tests/integration/test_elf_arm64_native.py`, `tests/integration/test_elf_x86_32_native.py`, `fixtures/dataset/elf_constant_unfold_x86_64.S`, `docs/compatibility-corpus.md` |
 | Code mobility | Experimental | ELF x86-64 | Code-cave geometry is input-dependent | `README.md` |
 | Function outlining | Experimental | ELF x86-64 | ABI and exception edges need more evidence | `README.md` |
@@ -68,13 +68,13 @@ cell. It also records evidence percentages for official and non-official targets
 so preview coverage cannot look equivalent to the supported baseline. The
 previous published matrix recorded 100.0% official evidence, 28.51%
 non-official evidence, 69 non-official evidenced cells, and 173 non-official
-not-supported cells. `main` now records 70/242 cells after the experimental
-ELF x86-32 DataFlowMutation addition. The current working tree records 29.34%
-non-official evidence (71/242 cells) and 171 not-supported cells after adding the experimental ELF x86-32
-AntiDisassembly cell; its native Linux exact-main validation is pending. It
+not-supported cells. `main` now records 71/242 cells after the experimental
+ELF x86-32 AntiDisassembly addition. The current working tree records 29.75%
+non-official evidence (72/242 cells) and 170 not-supported cells after adding the experimental ELF x86-32
+ShortJumpPatching cell; its native Linux exact-main validation is pending. It
 also lists 11 non-official format/architecture targets in
 `non_official_gap_targets`; Mach-O AArch64, Mach-O x86-64, PE x86/x86-64, and
-ELF ARM/AArch64/x86 currently have preview evidence. ELF x86 has eleven evidenced
+ELF ARM/AArch64/x86 currently have preview evidence. ELF x86 has twelve evidenced
 pass cells; PE x86 and PE x86-64 have thirteen each; Mach-O x86-64 has thirteen,
 including DataFlowMutation, AntiDisassembly, and StackStrings. Mach-O ARM/x86 and PE AArch64/ARM remain
 at 0.0% evidence. The

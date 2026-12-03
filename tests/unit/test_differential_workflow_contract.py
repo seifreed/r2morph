@@ -155,6 +155,7 @@ def test_elf_x86_32_validator_requires_dead_code_injection_evidence() -> None:
         and '"test_elf_x86_32_pattern_substitution_preserves_execution"' in validator
         and '"test_elf_x86_32_data_flow_mutation_preserves_emulated_exit_code"' in validator
         and '"test_elf_x86_32_anti_disassembly_preserves_exit_code"' in validator
+        and '"test_elf_x86_32_short_jump_patching_preserves_flags_and_exit_code"' in validator
     )
 
 

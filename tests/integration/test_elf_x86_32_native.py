@@ -22,6 +22,7 @@ from r2morph.mutations.instruction_substitution import InstructionSubstitutionPa
 from r2morph.mutations.nop_insertion import NopInsertionPass
 from r2morph.mutations.pattern_substitution import PatternSubstitutionPass
 from r2morph.mutations.register_substitution import RegisterSubstitutionPass
+from r2morph.mutations.short_jump_patching import ShortJumpPatchingPass
 from r2morph.mutations.string_obfuscation import StringObfuscationPass
 from tests.utils.assertions import expect
 from tests.utils.process import run_command
@@ -42,9 +43,7 @@ _ELF32_INSTRUCTION_LIMIT = 10_000
 def _build_x86_32_elf(
     tmp_path: Path,
     complex_fixture: bool = False,
-    pattern_fixture: bool = False,
-    data_flow_fixture: bool = False,
-    anti_disassembly_fixture: bool = False,
+    fixture: str | None = None,
 ) -> Path:
     compiler = shutil.which("clang") or shutil.which("gcc")
     if compiler is None:
@@ -162,15 +161,32 @@ def _build_x86_32_elf(
         "    ret\n"
         ".size _decoy_cave, .-_decoy_cave\n"
     )
-    fixture_source = (
-        anti_disassembly_source
-        if anti_disassembly_fixture
-        else (
-            data_flow_source
-            if data_flow_fixture
-            else pattern_source if pattern_fixture else complex_source if complex_fixture else basic_source
-        )
+    short_jump_source = (
+        ".text\n"
+        ".globl _start\n"
+        ".type _start,@function\n"
+        "_start:\n"
+        "    xorl %ecx, %ecx\n"
+        "    movl $0, %eax\n"
+        "    cmpl $1, %eax\n"
+        "    jecxz 1f\n"
+        "    .rept 8\n"
+        "    nop\n"
+        "    .endr\n"
+        "1:\n"
+        "    setnz %al\n"
+        "    movzbl %al, %eax\n"
+        "    movl %eax, %ebx\n"
+        "    movl $1, %eax\n"
+        "    int $0x80\n"
+        ".size _start, .-_start\n"
     )
+    fixture_source = {
+        "anti_disassembly": anti_disassembly_source,
+        "data_flow": data_flow_source,
+        "pattern": pattern_source,
+        "short_jump": short_jump_source,
+    }.get(fixture, complex_source if complex_fixture else basic_source)
     source.write_text(fixture_source, encoding="ascii")
     binary_path = tmp_path / "x86_32_exit"
     linker_flags = ["-fuse-ld=lld"] if platform.system() == "Darwin" else []
@@ -195,7 +211,7 @@ def _build_x86_32_elf(
 
 
 def test_elf_x86_32_pattern_substitution_preserves_execution(tmp_path: Path) -> None:
-    binary_path = _build_x86_32_elf(tmp_path, pattern_fixture=True)
+    binary_path = _build_x86_32_elf(tmp_path, fixture="pattern")
 
     def execute() -> tuple[int, bytes, bytes]:
         if platform.system() == "Linux" and platform.machine().lower() in {"x86_64", "amd64"}:
@@ -218,7 +234,7 @@ def test_elf_x86_32_pattern_substitution_preserves_execution(tmp_path: Path) -> 
 
 
 def test_elf_x86_32_data_flow_mutation_preserves_emulated_exit_code(tmp_path: Path) -> None:
-    binary_path = _build_x86_32_elf(tmp_path, data_flow_fixture=True)
+    binary_path = _build_x86_32_elf(tmp_path, fixture="data_flow")
     original_exit_code = _emulate_elf32_exit_code(binary_path)
     with Binary(binary_path, writable=True) as binary:
         binary.analyze()
@@ -236,7 +252,7 @@ def test_elf_x86_32_data_flow_mutation_preserves_emulated_exit_code(tmp_path: Pa
 
 
 def test_elf_x86_32_anti_disassembly_preserves_exit_code(tmp_path: Path) -> None:
-    binary_path = _build_x86_32_elf(tmp_path, anti_disassembly_fixture=True)
+    binary_path = _build_x86_32_elf(tmp_path, fixture="anti_disassembly")
 
     def execute() -> int:
         if platform.system() == "Linux" and platform.machine().lower() in {"x86_64", "amd64"}:
@@ -253,6 +269,27 @@ def test_elf_x86_32_anti_disassembly_preserves_exit_code(tmp_path: Path) -> None
     expect(
         (original_exit_code, mutated_exit_code) == (42, 42),
         f"ELF x86-32 anti-disassembly changed execution: {original_exit_code} -> {mutated_exit_code}",
+    )
+
+
+def test_elf_x86_32_short_jump_patching_preserves_flags_and_exit_code(tmp_path: Path) -> None:
+    binary_path = _build_x86_32_elf(tmp_path, fixture="short_jump")
+
+    def execute() -> int:
+        if platform.system() == "Linux" and platform.machine().lower() in {"x86_64", "amd64"}:
+            return run_command([binary_path], timeout=30).returncode
+        return _emulate_elf32_exit_code(binary_path)
+
+    original_exit_code = execute()
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = ShortJumpPatchingPass({"probability": 1.0, "seed": 4}).apply(binary)
+
+    mutated_exit_code = execute()
+    expect(result["total_patched"] == 1, f"ELF x86-32 short jump was not patched: {result!r}")
+    expect(
+        (original_exit_code, mutated_exit_code) == (1, 1),
+        f"ELF x86-32 short-jump patch changed flags or execution: {original_exit_code} -> {mutated_exit_code}",
     )
 
 

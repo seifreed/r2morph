@@ -2602,3 +2602,11 @@ preserves exit code 42 under Unicorn locally. The exact-main Linux job requires
 the native form of the same test but has not completed; current evidence is not
 native-host evidence. One bounded injection does not establish general ELF
 x86-32 parity, and the cross-platform parity release criterion remains open.
+
+## ELF x86-32 ShortJumpPatching experimental cell — 2026-12-03
+
+The working tree adds one experimental ELF x86-32 ShortJumpPatching cell. The
+fixture requires an actual `jecxz` expansion and preserves the flags and exit
+code 1 under Unicorn locally. Exact-main Linux native execution is pending; the
+bounded case does not establish general ELF x86-32 parity, and the
+cross-platform parity release criterion remains open.

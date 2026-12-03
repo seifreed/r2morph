@@ -103,6 +103,7 @@ _REQUIRED_CASES = {
         "test_elf_x86_32_pattern_substitution_preserves_execution",
         "test_elf_x86_32_data_flow_mutation_preserves_emulated_exit_code",
         "test_elf_x86_32_anti_disassembly_preserves_exit_code",
+        "test_elf_x86_32_short_jump_patching_preserves_flags_and_exit_code",
     ),
     "elf-arm-32": (
         "test_elf_arm32_instruction_substitution_preserves_emulated_exit_code",
@@ -195,6 +196,7 @@ _PASS_CASES = {
         "PatternSubstitution": "test_elf_x86_32_pattern_substitution_preserves_execution",
         "DataFlowMutation": "test_elf_x86_32_data_flow_mutation_preserves_emulated_exit_code",
         "AntiDisassembly": "test_elf_x86_32_anti_disassembly_preserves_exit_code",
+        "ShortJumpPatching": "test_elf_x86_32_short_jump_patching_preserves_flags_and_exit_code",
     },
     "elf-arm-32": {
         "NopInsertion": "test_elf_arm32_nop_insertion_preserves_emulated_exit_code",
