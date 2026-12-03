@@ -78,7 +78,9 @@ class CaveFinder:
         for section in sections:
             section_name = section.get("name", "")
             section_addr = section.get("vaddr", 0)
-            section_size = section.get("vsize", 0)
+            section_size = min(
+                section.get("size", section.get("vsize", 0)), section.get("vsize", section.get("size", 0))
+            )
             section_perm = section.get("perm", "")
 
             if "x" not in section_perm.lower():

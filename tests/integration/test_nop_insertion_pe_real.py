@@ -599,6 +599,9 @@ def test_code_mobility_pe_x86_64_preserves_native_observables(tmp_path: Path) ->
         "  value += 7;\n"
         "  return value;\n"
         "}\n"
+        '__asm__(".text\\n"'
+        '        "_code_mobility_x86_cave:\\n"'
+        '        " .rept 512\\n\\tnop\\n\\t.endr\\n\\tret\\n");\n'
         'int main(void) { printf("%d\\n", transform(11)); return 0; }\n',
         encoding="ascii",
     )
@@ -623,6 +626,42 @@ def test_code_mobility_pe_x86_64_preserves_native_observables(tmp_path: Path) ->
     expect(
         moved_observables == expected_observables,
         f"PE x86-64 code mobility changed native execution: {original=}, {moved=}, {result=}",
+    )
+
+
+def test_code_mobility_pe_x86_preserves_native_observables(tmp_path: Path) -> None:
+    compiler, runtime = _pe_x86_toolchain()
+    source = tmp_path / "code_mobility_x86.c"
+    source.write_text(
+        "#include <stdio.h>\n"
+        "__attribute__((noinline)) int transform(int value) {\n"
+        "  if (value > 9) value = value * 3 + 2; else value += 11;\n"
+        "  value += 5;\n"
+        "  value ^= 0x1234;\n"
+        "  value += 7;\n"
+        "  return value;\n"
+        "}\n"
+        '__asm__(".text\\n"'
+        '        "_code_mobility_x86_cave:\\n"'
+        '        " .rept 512\\n\\tnop\\n\\t.endr\\n\\tret\\n");\n'
+        'int main(void) { printf("%d\\n", transform(11)); return 0; }\n',
+        encoding="ascii",
+    )
+    binary_path = tmp_path / "code_mobility_x86.exe"
+    run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
+    original = _run_pe(binary_path, runtime)
+    expect(original.returncode == 0, f"generated PE x86 fixture failed: {original!r}")
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = CodeMobilityPass({"probability": 1.0, "seed": 20261203}).apply(binary)
+        binary.save()
+
+    moved = _run_pe(binary_path, runtime)
+    expect(result["blocks_moved"] > 0, f"PE x86 code mobility moved no blocks: {result!r}")
+    expect(
+        (moved.returncode, moved.stdout) == (original.returncode, original.stdout),
+        f"PE x86 code mobility changed native execution: {original=}, {moved=}, {result=}",
     )
 
 

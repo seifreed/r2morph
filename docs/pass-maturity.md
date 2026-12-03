@@ -72,11 +72,11 @@ not-supported cells. `main` now records 72/242 cells after the experimental
 ELF x86-32 ShortJumpPatching addition. The prior working tree recorded 30.17%
 non-official evidence (73/242 cells) and 169 not-supported cells after adding
 the experimental ELF x86-32 StackStrings cell. The current working tree records
-33.47% non-official evidence (81/242 cells) and 161 not-supported cells after adding
+33.88% non-official evidence (82/242 cells) and 160 not-supported cells after adding
 bounded ELF x86-32 previews for ImportTableObfuscation and ControlFlowFlattening
-and a PE x86-64 CodeMobility preview. The PE fixture moves executable blocks and
-preserves exit status and stdout under Wine; exact-main Windows CI must verify
-the native result. The ELF fixtures respectively use supplied import metadata
+and PE x86 and x86-64 CodeMobility previews. The PE fixtures move executable
+blocks in file-backed caves and preserve exit status and stdout under Wine;
+exact-main Windows CI must verify the native result. The ELF fixtures respectively use supplied import metadata
 and rewrite flag-dead NOP padding; local validation uses Unicorn and exact-main
 Linux must verify native execution. The prior APIHashing and
 OpaquePredicates cell passed in exact-main run `47065478767`; that workflow

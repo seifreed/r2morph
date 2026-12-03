@@ -1201,6 +1201,13 @@
           "evidence": [
             "tests/integration/test_nop_insertion_pe_real.py::test_code_mobility_pe_x86_64_preserves_native_observables"
           ]
+        },
+        {
+          "format": "PE",
+          "architecture": "x86",
+          "evidence": [
+            "tests/integration/test_nop_insertion_pe_real.py::test_code_mobility_pe_x86_preserves_native_observables"
+          ]
         }
       ],
       "evidence": [
@@ -1221,6 +1228,11 @@
         {
           "format": "PE",
           "architecture": "x86-64",
+          "support_status": "preview"
+        },
+        {
+          "format": "PE",
+          "architecture": "x86",
           "support_status": "preview"
         }
       ]
@@ -2158,21 +2170,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 103,
-      "unclaimed_cells": 161,
+      "declared_support_cells": 104,
+      "unclaimed_cells": 160,
       "target_support_status_counts": {
         "experimental": 67,
-        "preview": 31,
+        "preview": 32,
         "supported": 5
       },
-      "evidenced_cells": 103,
-      "not_supported_cells": 161,
+      "evidenced_cells": 104,
+      "not_supported_cells": 160,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 81,
-      "non_official_not_supported_cells": 161,
-      "non_official_evidence_percent": 33.47,
+      "non_official_evidenced_cells": 82,
+      "non_official_not_supported_cells": 160,
+      "non_official_evidence_percent": 33.88,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -2240,9 +2252,9 @@
         {
           "format": "PE",
           "architecture": "x86",
-          "evidenced_cells": 13,
-          "not_supported_cells": 9,
-          "evidence_percent": 59.09
+          "evidenced_cells": 14,
+          "not_supported_cells": 8,
+          "evidence_percent": 63.64
         },
         {
           "format": "PE",
@@ -2303,9 +2315,9 @@
           {
             "format": "PE",
             "architecture": "x86",
-            "evidenced_cells": 13,
-            "not_supported_cells": 9,
-            "evidence_percent": 59.09
+            "evidenced_cells": 14,
+            "not_supported_cells": 8,
+            "evidence_percent": 63.64
           },
           {
             "format": "PE",
@@ -2414,9 +2426,9 @@
           {
             "format": "PE",
             "architecture": "x86",
-            "evidenced_cells": 13,
-            "not_supported_cells": 9,
-            "evidence_percent": 59.09
+            "evidenced_cells": 14,
+            "not_supported_cells": 8,
+            "evidence_percent": 63.64
           },
           {
             "format": "PE",
@@ -2439,7 +2451,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 161,
+        "non_official_missing_evidence_cells": 160,
         "non_official_gap_targets": 11,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
@@ -4560,10 +4572,12 @@
         "pass": "code-mobility",
         "format": "PE",
         "architecture": "x86",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "preview",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_nop_insertion_pe_real.py::test_code_mobility_pe_x86_preserves_native_observables"
+        ]
       },
       {
         "pass": "code-mobility",

@@ -1,11 +1,14 @@
 ## Estado actual — 2026-12-03
 
-CodeMobility suma una preview PE x86-64: la fixture MinGW exige mover bloques
-ejecutables y preserva exit status y stdout bajo Wine. El smoke Windows nativo
-está añadido al CI exact-main y debe pasar para publicar esta evidencia; no
-demuestra paridad PE general. La matriz pasa de 80/242 a 81/242 celdas no
-oficiales con evidencia. Los gates de paridad multiplataforma y resistencia
-publicable continúan abiertos.
+CodeMobility suma previews PE x86 y x86-64 con cuevas NOP respaldadas en el
+archivo: cada fixture exige un movimiento real y conserva exit status y stdout
+bajo Wine; el CI Windows valida la ejecución nativa. El buscador de cuevas ya
+limita el escaneo al tramo simultáneamente respaldado en disco y mapeado en
+memoria, evitando que el padding virtual no presente en el archivo corrompa la
+salida. Un primer smoke PE x86 reprodujo ese fallo antes de corregirlo; la nueva
+regresión unitaria cubre el límite raw/vsize. La matriz pasa a 82/242 celdas no
+oficiales con evidencia, 160 siguen sin reclamar. Los gates de paridad
+multiplataforma y resistencia publicable continúan abiertos.
 
 El pase `SelfModifyingCode` restringe ahora su soporte declarado y su preflight
 a ELF64 x86-64 Linux fijo: el stub usa registros x86-64 y el syscall Linux

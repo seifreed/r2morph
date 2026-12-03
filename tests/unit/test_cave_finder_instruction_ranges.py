@@ -11,6 +11,8 @@ _SCOPED_FUNCTION_ADDRESS = 0x1000
 _UNSCOPED_FUNCTION_ADDRESS = 0x2000
 _ANALYZED_FUNCTION_COUNT = 2
 _QUERY_COUNT = 2
+_FILE_BACKED_SECTION_START = 0x1000
+_FILE_BACKED_SECTION_SIZE = 32
 
 
 class _AnalysisApi:
@@ -78,3 +80,52 @@ def test_cave_finder_uncached_ranges_observe_each_query() -> None:
     finder._get_instruction_ranges()
 
     expect(binary.disassembly_calls == _ANALYZED_FUNCTION_COUNT * _QUERY_COUNT)
+
+
+class _FileBackedSectionApi:
+    def __init__(self) -> None:
+        self.commands: list[str] = []
+
+    def cmd(self, command: str) -> str:
+        self.commands.append(command)
+        return "90" * 32
+
+    def cmdj(self, command: str) -> list[dict[str, int]]:
+        expect(command == "aflj")
+        return []
+
+
+class _FileBackedSectionBinary:
+    def __init__(self) -> None:
+        self.r2 = _FileBackedSectionApi()
+
+    def get_sections(self) -> list[dict[str, Any]]:
+        return [
+            {
+                "name": ".text",
+                "vaddr": _FILE_BACKED_SECTION_START,
+                "paddr": 0x400,
+                "size": _FILE_BACKED_SECTION_SIZE,
+                "vsize": _FILE_BACKED_SECTION_SIZE * 8,
+                "perm": "-r-x",
+            }
+        ]
+
+    def get_functions(self) -> list[dict[str, int]]:
+        return []
+
+    def get_function_disasm(self, address: int) -> list[dict[str, Any]]:
+        return []
+
+
+def test_code_caves_never_extend_into_unbacked_section_space() -> None:
+    binary = _FileBackedSectionBinary()
+
+    caves = CaveFinder(binary, min_size=8).find_caves()
+
+    expect(binary.r2.commands == [f"p8 {_FILE_BACKED_SECTION_SIZE} @ 0x{_FILE_BACKED_SECTION_START:x}"])
+    expect(
+        len(caves) == 1
+        and caves[0].address == _FILE_BACKED_SECTION_START
+        and caves[0].size == _FILE_BACKED_SECTION_SIZE
+    )
