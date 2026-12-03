@@ -3,9 +3,12 @@
 El ledger de readiness marca completado el criterio de cobertura de analizadores;
 siguen abiertos únicamente la paridad multiplataforma y los resultados
 publicables de resistencia. Binary Ninja es opcional y no constituye un bloqueo.
-Los siete avances ELF x86-32 llevan la matriz de 69/242 a 76/242 celdas no
-oficiales con evidencia; 166 están declaradas `not-supported` (no son fallos de
+Los ocho avances ELF x86-32 llevan la matriz de 69/242 a 77/242 celdas no
+oficiales con evidencia; 165 están declaradas `not-supported` (no son fallos de
 prueba, pero sí dejan incompletos los targets para el gate de paridad).
+FunctionOutlining ahora tiene una fixture ELF x86-32 con bloques condicionales;
+reloca al menos un chunk a padding ejecutable y conserva la salida 42. La prueba
+usa Unicorn localmente y requiere validación nativa exact-main Linux.
 CodeMobility ahora tiene una fixture ELF x86-32 que exige mover un bloque a
 padding ejecutable y conserva la salida 42. Localmente se ejecuta con Unicorn;
 queda pendiente validarlo nativamente en el próximo CI exact-main Linux.

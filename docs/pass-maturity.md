@@ -49,7 +49,7 @@ contract until they have equivalent real-fixture coverage.
 | Short-jump patching | Experimental | ELF x86-64/x86; PE x86/x86-64 and Mach-O x86-64 preview | Needs more relocation coverage; ELF x86-32 evidence is one Unicorn-emulated `jecxz` flag-preservation fixture and native Linux CI is pending | `README.md`, `tests/integration/test_elf_x86_32_native.py` |
 | Constant unfolding | Experimental | ELF x86-64; ELF ARM32, x86-32, AArch64, PE x86/x86-64, and Mach-O AArch64 preview | Selected by the compatibility corpus; x86 add/sub rules and analyzer-effectiveness evidence remain incomplete; non-official evidence covers focused real fixtures only | `tests/integration/test_protection_maturity_baseline.py`, `tests/integration/test_nop_insertion_pe_real.py`, `tests/integration/test_mutation_nop_insertion_arm64.py`, `tests/integration/test_elf_arm32_native.py`, `tests/integration/test_elf_arm64_native.py`, `tests/integration/test_elf_x86_32_native.py`, `fixtures/dataset/elf_constant_unfold_x86_64.S`, `docs/compatibility-corpus.md` |
 | Code mobility | Experimental | ELF x86-64; ELF x86-32 bounded preview | Code-cave geometry is input-dependent; one x86-32 fixture moves a relocatable basic block into executable NOP padding and uses Unicorn locally | `README.md`, `tests/integration/test_elf_x86_32_native.py` |
-| Function outlining | Experimental | ELF x86-64 | ABI and exception edges need more evidence | `README.md` |
+| Function outlining | Experimental | ELF x86-64; ELF x86-32 bounded preview | ABI and exception edges need more evidence; one x86-32 branch fixture relocates non-entry chunks into executable NOP padding and uses Unicorn locally | `README.md`, `tests/integration/test_elf_x86_32_native.py` |
 | API hashing | Experimental | ELF x86-64; ELF x86-32 bounded trampoline preview | The x86-32 fixture supplies known API metadata and checks trampoline execution; dynamic-loader import discovery remains unverified | `README.md`, `tests/integration/test_elf_x86_32_native.py` |
 | Import obfuscation | Experimental | ELF x86-64 | Format-specific import handling | `README.md` |
 | Self-modifying code | Experimental | ELF x86-64 | Runtime validation is mandatory and limited | `README.md` |
@@ -72,14 +72,14 @@ not-supported cells. `main` now records 72/242 cells after the experimental
 ELF x86-32 ShortJumpPatching addition. The prior working tree recorded 30.17%
 non-official evidence (73/242 cells) and 169 not-supported cells after adding
 the experimental ELF x86-32 StackStrings cell. The current working tree records
-31.40% non-official evidence (76/242 cells) and 166 not-supported cells after adding the
-experimental ELF x86-32 CodeMobility cell; local validation uses Unicorn, and the
-next exact-main Linux run must verify native execution. The prior APIHashing and
+31.82% non-official evidence (77/242 cells) and 165 not-supported cells after adding the
+experimental ELF x86-32 FunctionOutlining cell; local validation uses Unicorn,
+and the next exact-main Linux run must verify native execution. The prior APIHashing and
 OpaquePredicates cell passed in exact-main run `47065478767`; that workflow
 exposed three stale evidence-summary assertions, now updated. It
 also lists 11 non-official format/architecture targets in
 `non_official_gap_targets`; Mach-O AArch64, Mach-O x86-64, PE x86/x86-64, and
-ELF ARM/AArch64/x86 currently have preview evidence. ELF x86 has fifteen evidenced
+ELF ARM/AArch64/x86 currently have preview evidence. ELF x86 has sixteen evidenced
 pass cells; PE x86 and PE x86-64 have thirteen each; Mach-O x86-64 has thirteen,
 including DataFlowMutation, AntiDisassembly, and StackStrings. Mach-O ARM/x86 and PE AArch64/ARM remain
 at 0.0% evidence. The

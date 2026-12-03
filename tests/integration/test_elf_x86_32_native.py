@@ -20,6 +20,7 @@ from r2morph.mutations.code_mobility import CodeMobilityPass
 from r2morph.mutations.constant_unfolding import ConstantUnfoldingPass
 from r2morph.mutations.data_flow_mutation import DataFlowMutationPass
 from r2morph.mutations.dead_code_injection import DeadCodeInjectionPass
+from r2morph.mutations.function_outlining import FunctionOutliningPass
 from r2morph.mutations.instruction_expansion import InstructionExpansionPass
 from r2morph.mutations.instruction_substitution import InstructionSubstitutionPass
 from r2morph.mutations.nop_insertion import NopInsertionPass
@@ -299,10 +300,42 @@ def _build_x86_32_elf(
         "    ret\n"
         ".size _code_mobility_cave, .-_code_mobility_cave\n"
     )
+    function_outlining_source = (
+        ".text\n"
+        ".globl _start\n"
+        ".type _start,@function\n"
+        "_start:\n"
+        "    call compute\n"
+        "    movl %eax, %ebx\n"
+        "    movl $1, %eax\n"
+        "    int $0x80\n"
+        ".size _start, .-_start\n"
+        ".type compute,@function\n"
+        "compute:\n"
+        "    movl $40, %ecx\n"
+        "    cmpl $0, %ecx\n"
+        "    je 1f\n"
+        "    addl $2, %ecx\n"
+        "    movl %ecx, %eax\n"
+        "    ret\n"
+        "1:\n"
+        "    addl $2, %ecx\n"
+        "    movl %ecx, %eax\n"
+        "    ret\n"
+        ".size compute, .-compute\n"
+        ".type _function_outlining_cave,@function\n"
+        "_function_outlining_cave:\n"
+        "    .rept 128\n"
+        "    nop\n"
+        "    .endr\n"
+        "    ret\n"
+        ".size _function_outlining_cave, .-_function_outlining_cave\n"
+    )
     fixture_source = {
         "api_hashing": api_hashing_source,
         "anti_disassembly": anti_disassembly_source,
         "code_mobility": code_mobility_source,
+        "function_outlining": function_outlining_source,
         "data_flow": data_flow_source,
         "opaque_predicates": opaque_predicates_source,
         "pattern": pattern_source,
@@ -384,6 +417,28 @@ def test_elf_x86_32_code_mobility_preserves_execution(tmp_path: Path) -> None:
     expect(
         original == mutated == (42, "", ""),
         f"ELF x86-32 code mobility changed execution: {original=}, {mutated=}, {result=}",
+    )
+
+
+def test_elf_x86_32_function_outlining_preserves_execution(tmp_path: Path) -> None:
+    binary_path = _build_x86_32_elf(tmp_path, fixture="function_outlining")
+
+    def execute() -> tuple[int, str, str]:
+        if platform.system() == "Linux" and platform.machine().lower() in {"x86_64", "amd64"}:
+            result = run_command([binary_path], text=True, timeout=30)
+            return result.returncode, result.stdout, result.stderr
+        return _emulate_elf32_exit_code(binary_path), "", ""
+
+    original = execute()
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = FunctionOutliningPass(config={"probability": 1.0, "seed": 20261203}).apply(binary)
+
+    mutated = execute()
+    expect(result["chunks_relocated"] > 0, f"ELF x86-32 function outlining relocated no chunks: {result!r}")
+    expect(
+        original == mutated == (42, "", ""),
+        f"ELF x86-32 function outlining changed execution: {original=}, {mutated=}, {result=}",
     )
 
 

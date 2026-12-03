@@ -11,14 +11,14 @@ _README = Path(__file__).resolve().parents[2] / "README.md"
 _PASS_MATURITY = Path(__file__).resolve().parents[2] / "docs" / "pass-maturity.md"
 _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
-_EXPECTED_EVIDENCED_CELLS = 98
-_EXPECTED_NOT_SUPPORTED_CELLS = 166
-_EXPECTED_DECLARED_SUPPORT_CELLS = 98
-_EXPECTED_UNCLAIMED_CELLS = 166
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 63, "preview": 30, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 76
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 166
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 166
+_EXPECTED_EVIDENCED_CELLS = 99
+_EXPECTED_NOT_SUPPORTED_CELLS = 165
+_EXPECTED_DECLARED_SUPPORT_CELLS = 99
+_EXPECTED_UNCLAIMED_CELLS = 165
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 64, "preview": 30, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 77
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 165
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 165
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -486,6 +486,23 @@ def test_support_matrix_records_elf_x86_code_mobility_as_experimental() -> None:
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == ["tests/integration/test_elf_x86_32_native.py::" "test_elf_x86_32_code_mobility_preserves_execution"]
+    )
+
+
+def test_support_matrix_records_elf_x86_function_outlining_as_experimental() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("function-outlining", "ELF", "x86")
+    )
+
+    expect(
+        cell["declared_support"]
+        and cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == ["tests/integration/test_elf_x86_32_native.py::" "test_elf_x86_32_function_outlining_preserves_execution"]
     )
 
 

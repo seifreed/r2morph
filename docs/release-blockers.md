@@ -38,6 +38,13 @@ NOP padding and preserves exit code 42 under Unicorn locally. The next
 exact-main Linux differential job must verify native execution; one bounded
 block fixture does not establish general ELF x86-32 or cross-platform parity.
 
+## ELF x86-32 FunctionOutlining preview — 2026-12-03
+
+FunctionOutlining now relocates non-entry chunks from one conditional ELF
+x86-32 fixture to executable NOP padding and preserves exit code 42 under
+Unicorn locally. Exact-main Linux native validation remains pending; one
+fixture does not establish general ELF x86-32 or cross-platform parity.
+
 ## ShortJumpPatching `jrcxz` semantic regression — 2026-12-03
 
 The extended maturity shard in exact-main run
