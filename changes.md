@@ -13,8 +13,11 @@ multiplataforma y resistencia publicable continúan abiertos.
 
 OpaquePredicates suma un preview PE x86 con fixture MinGW: exige una inserción
 real, repara el checksum y preserva exit status y salida para seis entradas bajo
-Wine. El smoke Windows compara también stderr. El caso pasó localmente bajo Wine;
-falta validación nativa exact-main. La matriz sube a 83/242 celdas no oficiales
+Wine. El smoke Windows compara también stderr. El caso pasó localmente bajo Wine
+y el smoke Windows nativo del run
+[`47148313016`](https://github.com/seifreed/r2morph/actions/runs/47148313016)
+pasó sobre `5cc98a60`; la cancelación posterior del run no invalida ese job.
+La matriz sube a 83/242 celdas no oficiales
 con evidencia; 159 siguen sin reclamar. No establece paridad PE general ni PE
 x86-64.
 
@@ -32,9 +35,9 @@ pasó 19/19 jobs sobre `906279d1df47da76ce699a5affbf6d084f4a9723`, sin fallos
 ni omisiones. La suite unitaria local de Python 3.14 pasó 6.098 tests y también
 pasaron el contrato de release y `support_matrix --check`. La campaña adversarial
 [`47097582326`](https://github.com/seifreed/r2morph/actions/runs/47097582326)
-seguía en curso al último sondeo válido: 28/32 shards exitosos, sin fallos,
-cuatro activos y ninguno en cola; IDA Pro no está disponible en CI y Binary Ninja es
-opcional. IDA Pro 9.5 local reprodujo después el shard 7 desde sus
+completó 32/32 shards y el agregado sin fallos, pero sobre el commit anterior
+`906279d1`; no acredita el código actual. IDA Pro no está disponible en CI y
+Binary Ninja es opcional. IDA Pro 9.5 local reprodujo después el shard 7 desde sus
 inputs hash-bound: 264/264 pares, 87 binarios únicos y pseudocódigo completado
 en todos, con cero errores. El informe está en
 `docs/protection-adversarial-idat-replay-2026-12-03-47097582326-shard7.json`;

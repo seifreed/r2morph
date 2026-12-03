@@ -21,6 +21,17 @@ lint, type checking, and property/fuzz checks. This confirms the tested commit's
 CI health; cross-platform parity and published resistance remain open in the
 [1.0 readiness ledger](one-zero-readiness.json).
 
+## Completed adversarial campaign on prior source — 2026-12-03
+
+Adversarial benchmark run
+[`47097582326`](https://github.com/seifreed/r2morph/actions/runs/47097582326)
+completed all 32 shard jobs and its aggregate successfully on source
+`906279d1df47da76ce699a5affbf6d084f4a9723`. The campaign run is complete, but
+its source predates current `main`; it does not close
+`published_resistance_results` for the current source. A queued repeat against
+older source `a5c02041` was cancelled. Binary Ninja remains optional; no license
+is requested or needed for release signoff.
+
 ## IDA Pro replay for adversarial shard 7 — 2026-12-03
 
 The public benchmark runner does not have IDA Pro installed. Its hash-bound

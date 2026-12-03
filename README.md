@@ -69,8 +69,11 @@ pseudocode, one each in shards 1 and 23. IDA Pro also replayed shards 25 and 26:
 [hash-bound report](docs/protection-adversarial-idat-replay-2026-12-03-47097582326-shards-25-26.json)
 and two manifests preserve those results. Across seventeen local shards, 4,334
 pairs and 1,292 unique binaries are covered, with two no-pseudocode outputs.
-At the last successful GitHub status poll, the full campaign had 28 successful
-shards, four active, no failures, and none queued.
+The full adversarial campaign completed all 32 shards and its aggregate without
+failures in run [`47097582326`](https://github.com/seifreed/r2morph/actions/runs/47097582326).
+It ran on older source `906279d1`, so it does not establish resistance for the
+current `main`. Binary Ninja is optional and its availability does not block the
+analyzer or release criteria.
 The 1.0 readiness ledger still has open cross-platform parity and published
 resistance results; this CI result does not close either gate.
 
