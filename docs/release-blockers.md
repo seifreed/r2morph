@@ -11,6 +11,16 @@ release signoff; its unavailable status does not block the analyzer criterion;
 other required analyzer gaps still do. This project does not require or request
 a Binary Ninja license.
 
+## Exact-main CI verification — 2026-12-03
+
+CI run [`47096882224`](https://github.com/seifreed/r2morph/actions/runs/47096882224)
+passed all 19 jobs on source
+`906279d1df47da76ce699a5affbf6d084f4a9723`, with no failed or skipped jobs.
+The run covers the configured Linux, Windows, and macOS matrices, wheel smoke,
+lint, type checking, and property/fuzz checks. This confirms the tested commit's
+CI health; cross-platform parity and published resistance remain open in the
+[1.0 readiness ledger](one-zero-readiness.json).
+
 ## Native Windows PE preview evidence — 2026-12-03
 
 The Windows PE job in exact-main differential run

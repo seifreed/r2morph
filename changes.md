@@ -3,6 +3,14 @@
 El ledger de readiness marca completado el criterio de cobertura de analizadores;
 siguen abiertos únicamente la paridad multiplataforma y los resultados
 publicables de resistencia. Binary Ninja es opcional y no constituye un bloqueo.
+El CI exact-main [`47096882224`](https://github.com/seifreed/r2morph/actions/runs/47096882224)
+pasó 19/19 jobs sobre `906279d1df47da76ce699a5affbf6d084f4a9723`, sin fallos
+ni omisiones. La suite unitaria local de Python 3.14 pasó 6.098 tests y también
+pasaron el contrato de release y `support_matrix --check`. La campaña adversarial
+[`47097582326`](https://github.com/seifreed/r2morph/actions/runs/47097582326)
+seguía en curso al actualizar esta nota: 4/32 shards completos, cero errores en
+los cuatro; cada uno tiene IDA Pro no disponible y Binary Ninja opcional no
+disponible. No se cuenta como evidencia final de resistencia.
 Los diez avances previos ELF x86-32 llevaron la matriz de 69/242 a 78/242
 celdas no oficiales con evidencia. Las previews de ImportTableObfuscation y
 ControlFlowFlattening la sitúan ahora en 80/242; 162 siguen declaradas

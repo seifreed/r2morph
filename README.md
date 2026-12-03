@@ -28,6 +28,16 @@
 
 **r2morph** is a metamorphic mutation engine that applies tracked binary transformations with validation, rollback, and machine-readable reports. The `0.4.0-alpha.3` support contract is intentionally narrow: Linux ELF x86-64 is the official target. Other formats and architectures remain preview or experimental.
 
+### Current validation — 2026-12-03
+
+Exact-main CI run [`47096882224`](https://github.com/seifreed/r2morph/actions/runs/47096882224)
+passed all 19 jobs on source `906279d1df47da76ce699a5affbf6d084f4a9723`,
+including Linux, Windows, macOS, Python 3.12–3.14, installed-wheel smoke,
+type checks, lint, and property/fuzz validation. The local Python 3.14.10 unit
+suite passed 6,098 tests; release-contract and support-matrix checks passed.
+The 1.0 readiness ledger still has open cross-platform parity and published
+resistance results; this CI result does not close either gate.
+
 ### Key Features
 
 | Feature | Description |
