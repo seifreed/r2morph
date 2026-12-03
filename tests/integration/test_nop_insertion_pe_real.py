@@ -363,6 +363,14 @@ def test_stack_strings_pe_x86_preserves_native_result(tmp_path: Path) -> None:
 
     binary_path = tmp_path / "stack_strings_x86.exe"
     run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
+    with Binary(binary_path) as binary:
+        header = binary.r2.cmdj("iHj").get("header", "")
+        dll_characteristics = next(
+            int(line.split(":", 1)[1], 0)
+            for line in header.splitlines()
+            if line.strip().startswith("DllCharacteristics :")
+        )
+        expect(dll_characteristics & 0x40, "PE x86 fixture must exercise ASLR relocation")
     _assert_pe_info_command_completes(binary_path)
     _assert_r2pipe_pe_commands_complete(binary_path)
     original = _run_pe(binary_path, runtime)

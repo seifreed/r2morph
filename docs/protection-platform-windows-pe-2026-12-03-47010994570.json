@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "measurement": "native-windows-pe-mutation-smoke",
+  "source_commit": "c4d291fe0374138b76e37ba3335f5202e386669c",
+  "workflow": {
+    "run_id": 47010994570,
+    "run_attempt": 1,
+    "conclusion": "success",
+    "url": "https://github.com/seifreed/r2morph/actions/runs/47010994570"
+  },
+  "summary": {
+    "platform_slices": 1,
+    "case_count": 3,
+    "passed_case_count": 3,
+    "failed_case_count": 0,
+    "error_case_count": 0,
+    "skipped_case_count": 0
+  },
+  "report": {
+    "target": "windows-pe",
+    "job_id": 143928726335,
+    "artifact_id": 15675470940,
+    "artifact_name": "windows-pe-preview-smoke-47010994570-1",
+    "artifact_sha256": "bae5cb17d54f144316bb187cb3a244876e4655e39d04158dc17491be4addafc9",
+    "cases": [
+      {
+        "case": "test_stack_strings_pe_x86_preserves_native_result",
+        "junit_path": "docs/protection-platform-windows-pe-2026-12-03-47010994570/windows-pe-stackstrings-x86.xml",
+        "junit_sha256": "a1d539fb3287b8526d01d51917b72a25b49b6b64561bb059eba0547569b0db48"
+      },
+      {
+        "case": "test_anti_disassembly_pe_x86_preserves_native_result",
+        "junit_path": "docs/protection-platform-windows-pe-2026-12-03-47010994570/windows-pe-anti-disassembly-x86.xml",
+        "junit_sha256": "b568a4eec9d9de67282faa159137d03f3f605e96cf52d929a871b855befe6ea2"
+      },
+      {
+        "case": "test_anti_disassembly_pe_x86_64_preserves_native_result",
+        "junit_path": "docs/protection-platform-windows-pe-2026-12-03-47010994570/windows-pe-anti-disassembly-x86-64.xml",
+        "junit_sha256": "dfdc0be0e1b0ce24ba22e0aa58e430d4fde902f830144af99f1a99e0d7a0c14f"
+      }
+    ]
+  },
+  "limitations": [
+    "This is one bounded native Windows PE smoke slice, not complete pass-by-platform parity.",
+    "The StackStrings x86 case covers a direct cdecl push/call fixture with caller cleanup; it does not establish general PE x86 parity."
+  ]
+}

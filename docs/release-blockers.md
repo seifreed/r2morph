@@ -11,6 +11,18 @@ release signoff; its unavailable status does not block the analyzer criterion;
 other required analyzer gaps still do. This project does not require or request
 a Binary Ninja license.
 
+## Native Windows PE x86 StackStrings smoke — 2026-12-03
+
+The StackStrings PE x86 bridge now patches only the relative `call`; it leaves
+the relocation-bearing `push imm32` untouched and returns through the original
+caller cleanup. The regression fixture requires the PE Dynamic Base flag.
+Exact-main CI run [`47010994570`](https://github.com/seifreed/r2morph/actions/runs/47010994570)
+passed all 19 jobs, including the native Windows StackStrings x86 smoke and two
+AntiDisassembly smokes. The [manifest](protection-platform-windows-pe-2026-12-03-47010994570.json)
+pins the source commit, job, artifact digest, and three no-skip JUnit reports.
+This verifies one bounded ASLR-enabled PE x86 call pattern and does not close
+general PE x86 or cross-platform parity.
+
 ## ELF x86-32 PatternSubstitution preview — 2026-12-02
 
 The PatternSubstitution pass now has an experimental ELF x86-32 target cell.

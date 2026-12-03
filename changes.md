@@ -10,10 +10,14 @@ terminó con `0xC0000005`: el trampolín anterior sobrescribía el `push imm32`
 con reubicación PE y ASLR ajustaba el desplazamiento del salto. El pase ahora
 reemplaza solo el `call rel32`, entra al stub mediante otro `call rel32` y
 retorna al cleanup original; así conserva intacto el operando reubicable. Pasan
-las pruebas unitarias dirigidas y el smoke local bajo Wine. El smoke Windows
-nativo del run `47010196571` también pasó; el run global sigue abierto y mypy
-falló por una comprobación redundante, ya retirada en el siguiente cambio.
-Hace falta CI exact-main verde antes de fijar la evidencia de la celda.
+las pruebas unitarias dirigidas, el smoke local bajo Wine y el smoke Windows
+nativo. El run exact-main `47010994570`, en el commit `c4d291fe`, terminó con
+19/19 jobs exitosos; los tres smokes PE nativos pasaron. Los JUnit y su
+manifiesto con hashes están archivados en
+`docs/protection-platform-windows-pe-2026-12-03-47010994570.json`. La prueba
+del fixture ahora exige además el flag PE Dynamic Base para conservar cobertura
+del escenario ASLR. La celda sigue siendo preview, no evidencia de paridad
+general.
 En CI, las tres pruebas PE nativas de `46957552125` agotaron sus límites de cinco
 minutos sin generar JUnit; el agregador rechazó correctamente el job. Los pasos
 volcarán el stack cada 60 segundos y desactivan la captura de pytest para que el

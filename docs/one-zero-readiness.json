@@ -458,7 +458,12 @@
         "docs/platform-evidence-45718368428.json",
         "docs/differential-run-2026-12-02-46784779797.json",
         "tests/unit/test_published_differential_run_46784779797.py",
-        "docs/platform-evidence-46784779797.json"
+        "docs/platform-evidence-46784779797.json",
+        "docs/protection-platform-windows-pe-2026-12-03-47010994570.json",
+        "docs/protection-platform-windows-pe-2026-12-03-47010994570/windows-pe-anti-disassembly-x86-64.xml",
+        "docs/protection-platform-windows-pe-2026-12-03-47010994570/windows-pe-anti-disassembly-x86.xml",
+        "docs/protection-platform-windows-pe-2026-12-03-47010994570/windows-pe-stackstrings-x86.xml",
+        "tests/unit/test_published_windows_pe_native_smokes_47010994570.py"
       ]
     },
     "documented_resistance_scope": {
