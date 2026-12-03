@@ -12,6 +12,7 @@ from r2morph.core import randomness
 from r2morph.core.binary import Binary
 from r2morph.core.engine import MorphEngine
 from r2morph.mutations.anti_disassembly import AntiDisassemblyPass
+from r2morph.mutations.data_flow_mutation import DataFlowMutationPass
 from r2morph.mutations.instruction_substitution import InstructionSubstitutionPass
 from r2morph.mutations.pattern_substitution import PatternSubstitutionPass
 from r2morph.mutations.register_substitution import RegisterSubstitutionPass
@@ -183,6 +184,49 @@ def test_macho_x86_64_instruction_substitution_preserves_native_observables(tmp_
     original_result = _execute_x86_64_macho(original)
     substituted_result = _execute_x86_64_macho(protected)
     expect(result["mutations_applied"] > 0 and original_result == substituted_result == (0, "hello\n", ""))
+
+
+@pytest.mark.integration
+def test_macho_x86_64_data_flow_mutation_preserves_native_observables(tmp_path: Path) -> None:
+    if platform.system() != "Darwin":
+        pytest.skip("x86-64 Mach-O execution requires macOS")
+    if platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native x86-64 Mach-O execution requires an Intel macOS host")
+
+    clang = shutil.which("clang")
+    if clang is None:
+        raise FileNotFoundError("clang is required for the native Mach-O integration test")
+    source = tmp_path / "macho_x86_64_data_flow.c"
+    source.write_text(
+        "#include <stdio.h>\n"
+        "__attribute__((noinline)) long transform(long value) {\n"
+        '    __asm__ volatile("mov %0, %%rcx\\n\\tadd $7, %0" : "+r"(value) : : "rcx", "cc");\n'
+        "    return value;\n"
+        "}\n"
+        'int main(void) { puts("hello"); return transform(35) == 42 ? 0 : 1; }\n',
+        encoding="utf-8",
+    )
+    original = tmp_path / "macho_x86_64_data_flow"
+    run_command(
+        [clang, "-arch", "x86_64", "-O0", "-fno-inline", "-o", original, source],
+        check=True,
+        text=True,
+        timeout=30,
+    )
+    protected = tmp_path / "macho_x86_64_data_flow_mutated"
+    shutil.copy2(original, protected)
+    with Binary(protected, writable=True) as binary:
+        binary.analyze("aa")
+        result = DataFlowMutationPass({"probability": 1.0, "max_mutations_per_function": 5, "seed": 20261203}).apply(
+            binary
+        )
+        binary.save()
+
+    expect(
+        result["mutations_applied"] > 0
+        and _execute_x86_64_macho(original) == _execute_x86_64_macho(protected) == (0, "hello\n", ""),
+        f"Mach-O data-flow mutation changed native observables: {result=}",
+    )
 
 
 @pytest.mark.integration

@@ -11,6 +11,14 @@ release signoff; its unavailable status does not block the analyzer criterion;
 other required analyzer gaps still do. This project does not require or request
 a Binary Ninja license.
 
+## Mach-O x86-64 DataFlowMutation preview — 2026-12-03
+
+DataFlowMutation declares experimental Mach-O x86-64 support. A native fixture
+requires a liveness-guided mutation and preserves the process result. The
+Intel macOS differential workflow requires this fixture; exact-main CI evidence
+is pending. The case is limited to one dead-register substitution and does not
+establish general Mach-O parity.
+
 ## Native Windows PE x86 StackStrings smoke — 2026-12-03
 
 The StackStrings PE x86 bridge now patches only the relative `call`; it leaves

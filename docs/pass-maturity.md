@@ -45,7 +45,7 @@ contract until they have equivalent real-fixture coverage.
 | Opaque predicates | Experimental | ELF x86-64 | Analyzes at most 64 evenly sampled functions per binary to bound statically linked inputs; predicate families are not exhaustive | `README.md`, `tests/unit/test_mutation_opaque_predicates_helpers.py` |
 | Code virtualization | Experimental | ELF x86-64 | Selected by the compatibility corpus and current composition smoke; unsupported functions are rejected or conservatively unchanged with diagnostics; indexed memory-indirect calls have a native regression | `docs/protection-maturity.md`, `docs/compatibility-corpus.md`, `tests/integration/test_code_virtualization_generic_isa_real.py`, `tests/integration/test_code_virtualization_internal_icall_real.py` |
 | Anti-disassembly | Experimental | ELF x86-64; Mach-O x86-64 and PE x86/x86-64 previews | Mach-O and PE fixtures inject a bounded decoy into executable NOP padding and preserve the native result; broader techniques remain unverified on these formats | `README.md`, `tests/integration/test_macho_x86_64_native.py`, `tests/integration/test_nop_insertion_pe_real.py` |
-| Data-flow mutation | Experimental | ELF x86-64 | Narrow instruction family | `README.md` |
+| Data-flow mutation | Experimental | ELF x86-64 and Mach-O x86-64 | Narrow liveness-guided dead-register substitutions; Mach-O evidence is one native fixture and does not establish broad format parity | `README.md`, `tests/integration/test_macho_x86_64_native.py` |
 | Short-jump patching | Experimental | ELF x86-64; PE x86/x86-64 and Mach-O x86-64 preview | Needs more relocation coverage; preview evidence is one flag-preservation fixture per target | `README.md` |
 | Constant unfolding | Experimental | ELF x86-64; ELF ARM32, x86-32, AArch64, PE x86/x86-64, and Mach-O AArch64 preview | Selected by the compatibility corpus; x86 add/sub rules and analyzer-effectiveness evidence remain incomplete; non-official evidence covers focused real fixtures only | `tests/integration/test_protection_maturity_baseline.py`, `tests/integration/test_nop_insertion_pe_real.py`, `tests/integration/test_mutation_nop_insertion_arm64.py`, `tests/integration/test_elf_arm32_native.py`, `tests/integration/test_elf_arm64_native.py`, `tests/integration/test_elf_x86_32_native.py`, `fixtures/dataset/elf_constant_unfold_x86_64.S`, `docs/compatibility-corpus.md` |
 | Code mobility | Experimental | ELF x86-64 | Code-cave geometry is input-dependent | `README.md` |
@@ -66,13 +66,13 @@ including official and non-official targets, so the Linux ELF x86-64 baseline
 and PE, Mach-O, ARM, and AArch64 parity gaps are visible without expanding every
 cell. It also records evidence percentages for official and non-official targets
 so preview coverage cannot look equivalent to the supported baseline. The
-current matrix records 100.0% official evidence, 27.27% non-official evidence,
-66 non-official evidenced cells, and 176 non-official not-supported cells. It
+current matrix records 100.0% official evidence, 27.69% non-official evidence,
+67 non-official evidenced cells, and 175 non-official not-supported cells. It
 also lists 11 non-official format/architecture targets in
 `non_official_gap_targets`; Mach-O AArch64, Mach-O x86-64, PE x86/x86-64, and
 ELF ARM/AArch64/x86 currently have preview evidence. ELF x86 has nine evidenced
-pass cells; PE x86 has ten; PE x86-64 has eleven; Mach-O x86-64 has twelve,
-including AntiDisassembly and StackStrings. Mach-O ARM/x86 and PE AArch64/ARM remain
+pass cells; PE x86 has ten; PE x86-64 has eleven; Mach-O x86-64 has thirteen,
+including DataFlowMutation, AntiDisassembly, and StackStrings. Mach-O ARM/x86 and PE AArch64/ARM remain
 at 0.0% evidence. The
 generated `total_parity_blockers` count is currently 16 total parity blockers. It
 also counts passes per declared

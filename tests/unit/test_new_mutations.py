@@ -250,7 +250,7 @@ class TestDataFlowMutationPass:
         support = p.get_support()
 
         expect(not ("x86_64" not in support.architectures))
-        expect(not ("ELF" not in support.formats))
+        expect(support.formats == ("ELF", "Mach-O"))
         expect(support.stability == "experimental")
 
     def test_analyze_function_liveness(self):

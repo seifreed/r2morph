@@ -90,6 +90,7 @@ def test_macos_x86_64_differential_smoke_requires_all_declared_pass_evidence() -
     validator = _workflow_step(workflow, "Validate native x86-64 Mach-O evidence")
     required_cases = (
         "test_macho_x86_64_instruction_substitution_preserves_native_observables",
+        "test_macho_x86_64_data_flow_mutation_preserves_native_observables",
         "test_macho_x86_64_register_substitution_preserves_native_observables",
         "test_macho_x86_64_string_obfuscation_preserves_native_observables",
         "test_macho_x86_64_constant_unfolding_preserves_native_observables",

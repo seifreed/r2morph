@@ -3,13 +3,17 @@
 El ledger de readiness marca completado el criterio de cobertura de analizadores;
 siguen abiertos únicamente la paridad multiplataforma y los resultados
 publicables de resistencia. Binary Ninja es opcional y no constituye un bloqueo.
-La matriz contiene 22 celdas oficiales con evidencia y 66/242 celdas no
+La matriz contiene 22 celdas oficiales con evidencia y 67/242 celdas no
 oficiales con evidencia; las otras 176 celdas no oficiales siguen sin declarar.
 AntiDisassembly añade un preview Mach-O x86-64 con cueva NOP ejecutable; una
 prueba local bajo Rosetta confirma mutación, firma ad-hoc y salida preservada.
 El CI exact-main `47024898215` pasó 19/19 jobs; los tres smokes Intel de Python
 3.12, 3.13 y 3.14 pasaron. El manifiesto con hashes está en
 `docs/protection-platform-macho-x86-64-anti-disassembly-2026-12-03-47024898215.json`.
+DataFlowMutation declara ahora soporte experimental Mach-O x86-64 con una
+fixture nativa que exige una sustitución guiada por liveness y preserva el
+resultado del proceso. El workflow diferencial Intel exige el caso; la evidencia
+exact-main queda pendiente.
 El smoke Windows de `47008912011` confirmó el rewrite PE x86, pero el binario
 terminó con `0xC0000005`: el trampolín anterior sobrescribía el `push imm32`
 con reubicación PE y ASLR ajustaba el desplazamiento del salto. El pase ahora
