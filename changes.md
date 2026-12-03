@@ -5,6 +5,13 @@ siguen abiertos únicamente la paridad multiplataforma y los resultados
 publicables de resistencia. Binary Ninja es opcional y no constituye un bloqueo.
 La matriz contiene 22 celdas oficiales con evidencia y 65/242 celdas no
 oficiales con evidencia; las otras 177 celdas no oficiales siguen sin declarar.
+El smoke Windows de `47008912011` confirmó el rewrite PE x86, pero el binario
+terminó con `0xC0000005`: el trampolín anterior sobrescribía el `push imm32`
+con reubicación PE y ASLR ajustaba el desplazamiento del salto. El pase ahora
+reemplaza solo el `call rel32`, entra al stub mediante otro `call rel32` y
+retorna al cleanup original; así conserva intacto el operando reubicable. Pasan
+las pruebas unitarias dirigidas y el smoke local bajo Wine; falta ejecutar este
+fix en Windows nativo antes de publicar evidencia de la celda.
 En CI, las tres pruebas PE nativas de `46957552125` agotaron sus límites de cinco
 minutos sin generar JUnit; el agregador rechazó correctamente el job. Los pasos
 volcarán el stack cada 60 segundos y desactivan la captura de pytest para que el

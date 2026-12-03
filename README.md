@@ -267,7 +267,12 @@ general PE parity.
 PE x86 now has a separate bounded preview for a direct cdecl `push`/`call` with
 caller cleanup. The Wine fixture checks that the mutation occurred, the literal
 is hidden, PE integrity is restored, and native execution preserves its result.
-The preview does not establish general PE x86 parity.
+The rewrite patches only the relative `call`, leaves the relocation-bearing
+`push imm32` intact, and returns to the caller's existing stack cleanup. This
+avoids corrupting the call bridge when Windows rebases an ASLR-enabled image.
+The native Windows run exposed this relocation issue; a fix now passes locally
+under Wine, and the next exact-main Windows run must verify it natively. This
+preview does not establish general PE x86 parity.
 AntiDisassembly has bounded PE x86 and x86-64 previews for replacing executable
 NOP padding with an overlapping decoy while preserving the native result under
 Wine. The Windows CI workflow is configured to run these two cases and the PE
@@ -789,7 +794,12 @@ the PE x86 fixture now scans up to 64 to include its target after MinGW runtime
 strings. Run `47008240371` found the target at `0x404048` but no reference because
 radare2 6.2.2 reports section VAs and the pass added the PE image base twice.
 The reference lookup now accepts both RVA and VA forms, covered by a unit test.
-Native Windows mutation evidence is pending.
+Run `47008912011` reached the mutation but the Windows process failed with
+`0xC0000005`: the old trampoline overwrote the relocation-bearing absolute
+`push` operand, so ASLR adjusted the new relative-jump displacement. The pass
+now patches only the five-byte relative `call`, uses a relative call into its
+stub, and returns to the original caller cleanup. Unit and Wine integration
+tests pass; a new exact-main Windows run is still required for native evidence.
 Adversarial benchmark report files are written as the exact UTF-8 bytes used by
 their manifest hash, so newline conversion on Windows cannot invalidate the
 artifact binding.

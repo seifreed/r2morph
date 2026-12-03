@@ -11,11 +11,14 @@ from r2morph.mutations.stack_strings import (
     _direct_transfer_kind,
     _find_pe_x86_string_reference,
     _parse_string_argument,
+    _relative_call,
     _StringReference,
 )
 from tests.utils.assertions import expect
 
 _BITS_64 = 64
+_PE_X86_CALL_SIZE = 5
+_PE_X86_CLEANUP_SIZE = 4
 _SECTION_ADDRESS = 0x402000
 _TAIL_TARGET = 0x401120
 _PE_FUNCTION_ADDRESS = 0x401000
@@ -140,7 +143,17 @@ def test_stack_strings_identifies_tail_jump_transfer_kind() -> None:
 def test_stack_strings_pe_x86_reference_accepts_rva_and_virtual_addresses() -> None:
     for section_address in (0x4048, 0x404048):
         reference = _find_pe_x86_string_reference(_PEReferenceBinary(), section_address)
-        expect(reference is not None and reference.reference_address == _PE_FUNCTION_ADDRESS)
+        expect(
+            reference is not None
+            and reference.reference_address == _PE_FUNCTION_ADDRESS + _PE_X86_CALL_SIZE
+            and reference.span == _PE_X86_CALL_SIZE
+            and reference.continuation == _PE_FUNCTION_ADDRESS + _PE_X86_CALL_SIZE * 2
+            and reference.caller_cleanup_bytes == _PE_X86_CLEANUP_SIZE
+        )
+
+
+def test_relative_call_encodes_a_position_independent_bridge() -> None:
+    expect(_relative_call(0x401005, 0x401200) == b"\xe8\xf6\x01\x00\x00")
 
 
 def test_stack_strings_catalogues_source_and_stub_instructions() -> None:

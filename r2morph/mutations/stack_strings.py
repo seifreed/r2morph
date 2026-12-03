@@ -241,19 +241,18 @@ def _find_pe_x86_string_reference(binary: Any, string_address: int) -> _StringRe
                 or not isinstance(cleanup_size, int)
             ):
                 continue
-            reference_address = _instruction_address(instruction)
-            if reference_address is None:
+            if call_address is None:
                 continue
-            continuation = cleanup_address + cleanup_size
+            continuation = call_address + call_size
             candidates.append(
                 _StringReference(
                     function_address,
-                    reference_address,
-                    _instruction_text(instruction),
+                    call_address,
+                    _instruction_text(call),
                     "eax",
                     call_target,
                     continuation,
-                    continuation - reference_address,
+                    call_size,
                     "call",
                     caller_cleanup_bytes=4,
                 )
@@ -347,6 +346,13 @@ def _relative_jump(from_address: int, to_address: int) -> bytes | None:
     return b"\xe9" + struct.pack("<i", offset)
 
 
+def _relative_call(from_address: int, to_address: int) -> bytes | None:
+    offset = to_address - (from_address + _RELATIVE_JUMP_SIZE)
+    if not _SIGNED_32_MIN <= offset <= _SIGNED_32_MAX:
+        return None
+    return b"\xe8" + struct.pack("<i", offset)
+
+
 def _affected_instruction_mnemonics(reference: _StringReference, encoding: str) -> list[str]:
     """Describe source and generated instructions recorded by the rewrite."""
     source_mnemonic = reference.reference_text.split(maxsplit=1)[0]
@@ -355,7 +361,7 @@ def _affected_instruction_mnemonics(reference: _StringReference, encoding: str) 
         mnemonics.add("xor")
     elif encoding == EncodingScheme.ADD_SHIFT:
         mnemonics.add("sub")
-    mnemonics.add("ret" if reference.transfer_kind == "jmp" else "jmp")
+    mnemonics.add("ret" if reference.transfer_kind == "jmp" or reference.caller_cleanup_bytes else "jmp")
     return sorted(mnemonic for mnemonic in mnemonics if mnemonic)
 
 
@@ -514,7 +520,7 @@ class StackStringsPass(MutationPass):
                 "push eax",
                 f"call 0x{reference.call_target:x}",
                 f"add esp, {allocation + reference.caller_cleanup_bytes}",
-                f"jmp 0x{reference.continuation:x}",
+                "ret",
             )
         )
         return instructions
@@ -621,7 +627,11 @@ class StackStringsPass(MutationPass):
             return None
         original_cave = binary.read_bytes(allocation.address, allocation.size)
         original_site = binary.read_bytes(prepared.reference.reference_address, prepared.reference.span)
-        trampoline = _relative_jump(prepared.reference.reference_address, allocation.address)
+        trampoline = (
+            _relative_call(prepared.reference.reference_address, allocation.address)
+            if prepared.reference.caller_cleanup_bytes
+            else _relative_jump(prepared.reference.reference_address, allocation.address)
+        )
         if len(original_cave) != allocation.size or len(original_site) != prepared.reference.span or trampoline is None:
             return None
         return _InstalledPayload(
