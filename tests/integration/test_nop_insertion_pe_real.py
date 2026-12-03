@@ -69,48 +69,33 @@ def _assert_r2pipe_pe_commands_complete(binary_path: Path) -> None:
     if platform.system() != "Windows":
         return
 
-    outcomes = []
     probe = (
         "import faulthandler, json, os, sys\n"
         "trace = open(sys.argv[2], 'w')\n"
-        "trace.write(f\"term={os.environ.get('TERM', '<unset>')}\\n\")\n"
+        "trace.write(f\"parent_term={os.environ.get('TERM', '<unset>')}\\n\")\n"
         "trace.write('stage=r2pipe.open\\n'); trace.flush()\n"
         "faulthandler.dump_traceback_later(5, file=trace)\n"
-        "flags = [flag for flag in sys.argv[3:] if flag != '--term-dumb']\n"
-        "if '--term-dumb' in sys.argv[3:]:\n"
-        "    import r2pipe.open_sync as r2_sync\n"
-        "    original_popen = r2_sync.Popen\n"
-        "    def term_dumb_popen(*args, **kwargs):\n"
-        "        env = os.environ.copy(); env['TERM'] = 'dumb'; kwargs['env'] = env\n"
-        "        return original_popen(*args, **kwargs)\n"
-        "    r2_sync.Popen = term_dumb_popen\n"
         "from r2morph.adapters.r2pipe_adapter import open_r2pipe\n"
-        "r2 = open_r2pipe(sys.argv[1], flags=flags)\n"
+        "r2 = open_r2pipe(sys.argv[1], flags=sys.argv[3:])\n"
         "trace.write('stage=version-command\\n'); trace.flush(); r2.cmd('?V')\n"
         "trace.write('stage=ij-command\\n'); trace.flush()\n"
         "print(json.dumps(r2.cmdj('ij')), flush=True)\n"
         "faulthandler.cancel_dump_traceback_later(); r2.quit(); trace.close()\n"
     )
-    for label, flags in (
-        ("default", ["-2"]),
-        ("term-dumb", ["-2", "--term-dumb"]),
-    ):
-        trace_path = binary_path.with_name(f"{binary_path.stem}-{label}-r2pipe.trace")
-        try:
-            result = run_command(
-                [sys.executable, "-c", probe, str(binary_path), str(trace_path), *flags],
-                timeout=15,
-            )
-        except ProcessTimeoutError:
-            trace = trace_path.read_text(encoding="utf-8") if trace_path.exists() else "no Python trace"
-            outcomes.append(f"{label}: timeout; {trace}")
-        else:
-            has_pe_info = b'"bintype":"pe"' in result.stdout
-            outcomes.append(f"{label}: returncode={result.returncode}, PE info={has_pe_info}")
-    expect(
-        "term-dumb: returncode=0, PE info=True" in outcomes[-1],
-        f"bounded Windows r2pipe terminal environment probes failed: {outcomes}",
-    )
+    trace_path = binary_path.with_name(f"{binary_path.stem}-r2pipe.trace")
+    try:
+        result = run_command(
+            [sys.executable, "-c", probe, str(binary_path), str(trace_path), "-2"],
+            timeout=15,
+        )
+    except ProcessTimeoutError:
+        trace = trace_path.read_text(encoding="utf-8") if trace_path.exists() else "no Python trace"
+        expect(False, f"bounded Windows r2pipe PE command timed out: {trace}")
+    else:
+        expect(
+            result.returncode == 0 and b'"bintype":"pe"' in result.stdout,
+            f"bounded Windows r2pipe PE command failed: {result.returncode}, {result.stdout[:256]!r}",
+        )
 
 
 def test_nop_insertion_pe_x86_64_preserves_repaired_integrity(tmp_path: Path) -> None:

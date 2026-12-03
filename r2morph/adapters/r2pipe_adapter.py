@@ -7,16 +7,19 @@ using r2pipe for actual radare2 interaction.
 import importlib
 import logging
 import os
+import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, cast
 
 import r2pipe
+import r2pipe.open_sync as r2pipe_sync
 
 from r2morph.protocols import DisassemblerInterface
 
 logger = logging.getLogger(__name__)
+_R2PIPE_OPEN_LOCK = threading.Lock()
 
 
 class _AvailablePipeOutput:
@@ -69,7 +72,24 @@ def _windows_pipe_available_reader(stream: Any) -> Callable[[], int]:
 
 def open_r2pipe(path: str | Path, flags: list[str] | None = None) -> r2pipe.open:
     """Open r2pipe and make its Windows subprocess output return available bytes."""
-    r2 = r2pipe.open(str(path), flags=flags or [])
+    if os.name == "nt":
+        # radare2 queries xterm geometry before it parses -q0 when TERM advertises xterm.
+        with _R2PIPE_OPEN_LOCK:
+            popen = r2pipe_sync.Popen
+
+            def popen_without_terminal_query(*args: Any, **kwargs: Any) -> Any:
+                environment = os.environ.copy()
+                environment["TERM"] = "dumb"
+                kwargs["env"] = environment
+                return popen(*args, **kwargs)
+
+            r2pipe_sync.Popen = popen_without_terminal_query
+            try:
+                r2 = r2pipe.open(str(path), flags=flags or [])
+            finally:
+                r2pipe_sync.Popen = popen
+    else:
+        r2 = r2pipe.open(str(path), flags=flags or [])
     process = getattr(r2, "process", None)
     if os.name == "nt" and process is not None and process.stdout is not None:
         process.stdout = _AvailablePipeOutput(process.stdout)

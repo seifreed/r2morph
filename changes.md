@@ -40,10 +40,12 @@ PE; como la prueba envió los comandos en lote, no aísla el protocolo interacti
 y no se toma como diagnóstico concluyente. El nuevo probe compara las flags
 predeterminadas con dimensiones de consola explícitas (`scr.cols`/`scr.rows`).
 En `46998773916`, las dimensiones explícitas tampoco desbloquearon `r2pipe`.
-El código de radare2 6.2.2 crea la consola antes de procesar `-q0`, y consulta
-el tamaño vía secuencias xterm cuando `TERM` anuncia xterm aunque stdout sea un
-pipe. El siguiente probe compara el entorno actual con `TERM=dumb` solo en el
-subproceso hijo. No hubo evidencia nativa PE y el gate sigue abierto.
+El código de radare2 6.2.2 crea la consola antes de procesar `-q0` y consulta
+el tamaño vía xterm cuando `TERM` anuncia xterm aunque stdout sea un pipe. La
+fábrica `open_r2pipe` ahora fuerza `TERM=dumb` solo en el entorno del proceso
+hijo de Windows y serializa temporalmente la apertura del `Popen` de r2pipe;
+no modifica el entorno global y mantiene las aperturas internas seguras entre
+hilos. El smoke nativo verifica el flujo real; aún falta su CI exact-main.
 Para reducir el tiempo de diagnóstico, el smoke nativo Windows y su reporte JUnit
 se ejecutan ahora antes de la suite unitaria de nueve minutos. La suite sigue
 ejecutándose aunque fallen la instalación de MinGW o los smokes; un gate al final
