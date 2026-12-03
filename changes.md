@@ -57,11 +57,12 @@ por NUL y el caller conservaba solo el primero. El helper ahora finaliza cada
 string en su terminador y una prueba fija offsets y contenido de strings
 adyacentes. El run `47007165939` ya encuentra 37 strings; el smoke solo examinaba
 los primeros 32 por el límite predeterminado. La fixture ahora permite 64 para
-alcanzar su literal después de las cadenas de runtime. `47007687952` confirma
-que el pase ya ve 37 strings, pero aún no aplica la mutación. El smoke ahora
-expone la referencia, preparación del stub y cueva del literal exacto. La prueba
-PE x86 completa pasa localmente bajo Wine; la mutación nativa Windows aún
-requiere CI exact-main.
+alcanzar su literal después de las cadenas de runtime. `47008240371` confirma
+que el literal se detecta en `0x404048`, pero no se hallaba la referencia: el
+código sumaba siempre ImageBase aunque radare2 6.2.2 ya devuelve direcciones VA
+en `iSj`. Ahora solo se suma cuando el valor parece RVA, con prueba unitaria de
+ambas representaciones. La validación nativa Windows de este arreglo requiere
+CI exact-main.
 La cancelación del run `47001854731` dejó ejecutándose las tres matrices Windows
 en su suite unitaria porque el paso usa `always()`. El workflow ahora usa
 `!cancelled()`: mantiene la suite tras fallos previos, pero respeta la cancelación

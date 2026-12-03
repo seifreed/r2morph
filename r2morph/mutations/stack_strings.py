@@ -214,6 +214,7 @@ def _find_pe_x86_string_reference(binary: Any, string_address: int) -> _StringRe
     image_base = _pe_image_base(binary)
     if image_base is None:
         return None
+    string_virtual_address = string_address + image_base if string_address < image_base else string_address
     candidates: list[_StringReference] = []
     for function in binary.get_functions():
         function_address = function.get("addr")
@@ -221,7 +222,7 @@ def _find_pe_x86_string_reference(binary: Any, string_address: int) -> _StringRe
             continue
         instructions = _find_function_instructions(binary, function_address)
         for index, instruction in enumerate(instructions[:-2]):
-            if not _is_x86_stack_string_push(instruction, string_address + image_base):
+            if not _is_x86_stack_string_push(instruction, string_virtual_address):
                 continue
             call = instructions[index + 1]
             cleanup = instructions[index + 2]

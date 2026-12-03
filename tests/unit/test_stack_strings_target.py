@@ -9,6 +9,7 @@ from r2morph.mutations.stack_strings import (
     _affected_instruction_mnemonics,
     _direct_call_target,
     _direct_transfer_kind,
+    _find_pe_x86_string_reference,
     _parse_string_argument,
     _StringReference,
 )
@@ -17,6 +18,7 @@ from tests.utils.assertions import expect
 _BITS_64 = 64
 _SECTION_ADDRESS = 0x402000
 _TAIL_TARGET = 0x401120
+_PE_FUNCTION_ADDRESS = 0x401000
 _STRING_DATA = b"stack-string"
 _SECTION_BYTES = b"\x00" + _STRING_DATA + b"\x00"
 
@@ -37,6 +39,30 @@ class _SectionBinary:
     def read_bytes(self, address: int, size: int) -> bytes:
         expect(address == _SECTION_ADDRESS and size == len(_SECTION_BYTES))
         return _SECTION_BYTES
+
+
+class _PEReferenceBinary:
+    """Minimal radare2 contract for PE x86 call-reference discovery."""
+
+    r2 = None
+
+    def __init__(self) -> None:
+        self.r2 = self
+
+    def cmdj(self, command: str) -> dict[str, str]:
+        expect(command == "iHj")
+        return {"header": "ImageBase : 0x400000"}
+
+    def get_functions(self) -> list[dict[str, int]]:
+        return [{"addr": 0x401000}]
+
+    def get_function_disasm(self, address: int) -> list[dict[str, Any]]:
+        expect(address == _PE_FUNCTION_ADDRESS)
+        return [
+            {"addr": 0x401000, "size": 5, "val": 0x404048, "opcode": "push 0x404048"},
+            {"addr": 0x401005, "size": 5, "type": "call", "jump": 0x401200, "opcode": "call 0x401200"},
+            {"addr": 0x40100A, "size": 3, "opcode": "add esp, 4"},
+        ]
 
 
 def test_stack_strings_accepts_hyphenated_x86_64_elf_metadata() -> None:
@@ -109,6 +135,12 @@ def test_stack_strings_accepts_direct_tail_jump_target() -> None:
 
 def test_stack_strings_identifies_tail_jump_transfer_kind() -> None:
     expect(_direct_transfer_kind({"type": "jmp", "jump": _TAIL_TARGET}) == "jmp")
+
+
+def test_stack_strings_pe_x86_reference_accepts_rva_and_virtual_addresses() -> None:
+    for section_address in (0x4048, 0x404048):
+        reference = _find_pe_x86_string_reference(_PEReferenceBinary(), section_address)
+        expect(reference is not None and reference.reference_address == _PE_FUNCTION_ADDRESS)
 
 
 def test_stack_strings_catalogues_source_and_stub_instructions() -> None:
