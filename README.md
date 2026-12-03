@@ -230,7 +230,10 @@ PE x86 BlockReordering now has a preview fixture that reorders a branching
 function and preserves its outputs across nine inputs under Wine. The test
 validates PE integrity and requires an actual mutation; the Windows CI
 differential job is configured to run and require this case. This bounded
-fixture does not establish general PE x86 parity.
+fixture does not establish general PE x86 parity. Functions containing PE base
+relocations are skipped because moving their relocation targets without
+rewriting the relocation directory can break ASLR; PE reordering also fails
+closed if LIEF cannot inspect the image.
 Dead-code injection also has bounded native cells for Mach-O ARM64 and ELF
 AArch64, plus ELF ARM32/QEMU and ELF x86-32 native cells: it replaces executable
 NOP padding with same-register moves, preserving exit behavior and, for Mach-O,

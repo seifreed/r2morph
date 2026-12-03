@@ -125,6 +125,7 @@ def test_pe_x86_64_block_reordering_preserves_native_observables(
 
 def test_pe_x86_block_reordering_preserves_native_observables(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.DEBUG, logger="r2morph.mutations.block_reordering_relocation")
+    caplog.set_level(logging.DEBUG, logger="r2morph.mutations.block_reordering")
     compiler, runtime = _pe_toolchain("x86")
     binary_path = _build_pe_binary(tmp_path, compiler)
     wine_prefix = tmp_path / "wine-prefix"
@@ -141,6 +142,10 @@ def test_pe_x86_block_reordering_preserves_native_observables(tmp_path: Path, ca
     expect(
         result["mutations_applied"] > 0,
         f"PE x86 block reordering made no change: {result!r}; reorder_diagnostics={reorder_diagnostics!r}",
+    )
+    expect(
+        any("contains a PE base relocation" in record.getMessage() for record in caplog.records),
+        "PE x86 block reordering did not skip a function containing base relocations",
     )
     expect(handler.fix_checksum(), "failed to repair the PE x86 checksum after block reordering")
     expect(handler.validate_integrity()[0], "PE x86 integrity validation failed after block reordering")

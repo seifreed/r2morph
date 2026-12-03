@@ -44,6 +44,12 @@ demuestra paridad general.
 ShortJumpPatching exige una expansión real de `jecxz`, conserva los flags y el
 código de salida 1. En el run anterior `47055367166`, los tres smokes nativos
 pasaron; StackStrings fue el único fallo (1585 pasadas, 136 omitidas).
+El run exact-main `47073736625` encontró que BlockReordering PE x86 podía mover
+una función con una entrada de relocación base; el binario mutado terminó con
+`0xC0000005` en Windows. El pase ahora omite funciones PE con relocaciones en
+su rango y falla de forma cerrada si LIEF no puede inspeccionar el binario.
+La prueba unitaria de rangos y el smoke PE x86 bajo Wine pasan localmente; la
+validación nativa Windows exact-main de esta corrección sigue pendiente.
 AntiDisassembly añade un preview Mach-O x86-64 con cueva NOP ejecutable; una
 prueba local bajo Rosetta confirma mutación, firma ad-hoc y salida preservada.
 El CI exact-main `47024898215` pasó 19/19 jobs; los tres smokes Intel de Python

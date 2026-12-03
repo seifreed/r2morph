@@ -22,10 +22,30 @@ from r2morph.mutations.block_reordering_helpers import (
     should_consider_function,
 )
 from r2morph.mutations.block_reordering_relocation import reorder_function_blocks
+from r2morph.platform.pe_handler import LIEF_AVAILABLE, PEHandler
 
 logger = logging.getLogger(__name__)
 _X86_64_BITS = 64
 _X86_BITS = 32
+
+
+def _contains_pe_base_relocation(start: int, size: int, addresses: set[int]) -> bool:
+    return any(start <= address < start + size for address in addresses)
+
+
+def _read_pe_relocation_addresses(binary: Any, binary_format: str) -> set[int] | None:
+    if not binary_format.startswith("PE"):
+        return set()
+    handler = PEHandler(binary.path)
+    if not LIEF_AVAILABLE or not handler.validate():
+        return None
+    image = binary.r2.cmdj("ij") or {}
+    image_base = int((image.get("bin") or {}).get("baddr") or 0)
+    addresses: set[int] = set()
+    for relocation in handler.get_relocations():
+        address = int(relocation["address"])
+        addresses.update((address, address + image_base))
+    return addresses
 
 
 def _read_exception_frames(binary: Any) -> tuple[dict[int, Any] | None, str | None]:
@@ -164,6 +184,17 @@ class BlockReorderingPass(MutationPass):
                 "functions_processed": 0,
             }
 
+        pe_relocation_addresses = _read_pe_relocation_addresses(binary, binary_format)
+        if pe_relocation_addresses is None:
+            logger.warning("Block reordering skipped because PE relocations could not be inspected")
+            return {
+                "mutations_applied": 0,
+                "functions_mutated": 0,
+                "total_blocks_reordered": 0,
+                "total_functions": len(functions),
+                "functions_processed": 0,
+            }
+
         exception_frames, exception_read_error = _read_exception_frames(binary)
         functions_mutated = 0
         total_blocks_reordered = 0
@@ -201,6 +232,14 @@ class BlockReorderingPass(MutationPass):
                 logger.debug(
                     "Skipping function at 0x%x because it has LSDA-backed exception metadata",
                     int(func["addr"]),
+                )
+                continue
+
+            start = int(func["addr"])
+            if _contains_pe_base_relocation(start, int(func.get("size", 0)), pe_relocation_addresses):
+                logger.debug(
+                    "Skipping function at 0x%x because it contains a PE base relocation",
+                    start,
                 )
                 continue
 
