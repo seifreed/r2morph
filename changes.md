@@ -27,7 +27,11 @@ registros temporales que el análisis de liveness considera muertos; esto evita
 usar `edx` cuando está vivo como posible registro de retorno cdecl de 32 bits.
 La fixture exige una mutación y conserva el código de salida 42 bajo Unicorn.
 La prueba nativa de Linux queda exigida por el job de integración del próximo
-CI exact-main; este caso no demuestra paridad general.
+CI exact-main; el job de integración de [`47065478767`](https://github.com/seifreed/r2morph/actions/runs/47065478767),
+job 144111462422, ya pasó el caso nativo. El run completo falló por tres
+aserciones de contratos de evidencia que ahora se actualizan; falta repetir el
+workflow dedicado de paridad con los contratos corregidos. Este caso no
+demuestra paridad general.
 ShortJumpPatching exige una expansión real de `jecxz`, conserva los flags y el
 código de salida 1. En el run anterior `47055367166`, los tres smokes nativos
 pasaron; StackStrings fue el único fallo (1585 pasadas, 136 omitidas).

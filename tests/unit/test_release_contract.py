@@ -868,7 +868,7 @@ def test_support_matrix_summarizes_maturity_target_profiles() -> None:
 
     expect(
         summary["maturity_format_counts"] == {"ELF": len(matrix["passes"])}
-        and summary["maturity_architecture_counts"] == {"x86-64": len(matrix["passes"])}
+        and summary["maturity_architecture_counts"] == {"x86-64": len(matrix["passes"]), "x86": 1}
     )
 
 

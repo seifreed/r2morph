@@ -313,7 +313,10 @@ OpaquePredicates now has one experimental ELF x86-32 fixture. The pass selects
 a scratch register only when liveness marks it dead (including `ecx` when `edx`
 is live as a possible 32-bit return register), then relocates a safe block
 prefix into an executable cave. The integration case requires a real mutation
-and preserves exit code 42 under Unicorn; its native Linux CI run is pending.
+and preserves exit code 42 under Unicorn locally. The native Linux integration
+test passed in exact-main run [`47065478767`](https://github.com/seifreed/r2morph/actions/runs/47065478767),
+job 144111462422. The full CI run exposed three stale evidence-summary
+assertions, now updated; the dedicated platform evidence workflow is pending.
 This bounded case does not establish general ELF x86-32 parity.
 StackStrings also has one bounded PE x86-64 preview: it builds a unique string
 on the stack with XOR encoding, then a local fixture function verifies the

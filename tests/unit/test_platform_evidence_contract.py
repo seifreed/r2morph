@@ -81,6 +81,7 @@ def test_platform_evidence_publishes_pass_level_status(tmp_path: Path) -> None:
         and report["platforms"]["elf-arm-32"]["pass_evidence"]["Composition"]["status"] == "complete"
         and report["platforms"]["elf-x86-32"]["pass_evidence"]["Composition"]["status"] == "complete"
         and report["platforms"]["elf-x86-32"]["pass_evidence"]["PatternSubstitution"]["status"] == "complete"
+        and report["platforms"]["elf-x86-32"]["pass_evidence"]["OpaquePredicates"]["status"] == "complete"
     )
 
 
@@ -254,6 +255,7 @@ def test_every_declared_nonofficial_cell_has_required_pass_evidence() -> None:
         "AntiDisassembly": "anti-disassembly",
         "StringObfuscation": "string-obfuscation",
         "ShortJumpPatching": "short-jump-patching",
+        "OpaquePredicates": "opaque-predicates",
     }
     cells = matrix["matrix"]["cells"]
     mapped: set[tuple[str, str, str]] = set()

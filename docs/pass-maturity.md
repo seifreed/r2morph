@@ -73,8 +73,10 @@ ELF x86-32 ShortJumpPatching addition. The prior working tree recorded 30.17%
 non-official evidence (73/242 cells) and 169 not-supported cells after adding
 the experimental ELF x86-32 StackStrings cell. The current working tree records
 30.58% non-official evidence (74/242 cells) and 168 not-supported cells after adding the
-experimental ELF x86-32 OpaquePredicates cell; its native Linux exact-main
-validation is pending. It
+experimental ELF x86-32 OpaquePredicates cell; its native Linux integration job
+passed in exact-main run `47065478767`. The overall run exposed three stale
+evidence-summary assertions, now updated; the dedicated platform evidence
+workflow is pending. It
 also lists 11 non-official format/architecture targets in
 `non_official_gap_targets`; Mach-O AArch64, Mach-O x86-64, PE x86/x86-64, and
 ELF ARM/AArch64/x86 currently have preview evidence. ELF x86 has thirteen evidenced
