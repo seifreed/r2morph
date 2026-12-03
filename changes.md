@@ -3,8 +3,8 @@
 El ledger de readiness marca completado el criterio de cobertura de analizadores;
 siguen abiertos únicamente la paridad multiplataforma y los resultados
 publicables de resistencia. Binary Ninja es opcional y no constituye un bloqueo.
-Los cuatro avances ELF x86-32 llevan la matriz de 69/242 a 73/242 celdas no
-oficiales con evidencia; 169 están declaradas `not-supported` (no son fallos de
+Los cinco avances ELF x86-32 llevan la matriz de 69/242 a 74/242 celdas no
+oficiales con evidencia; 168 están declaradas `not-supported` (no son fallos de
 prueba, pero sí dejan incompletos los targets para el gate de paridad).
 DataFlowMutation exige una mutación guiada por liveness y Unicorn conserva el
 código de salida 42.
@@ -22,6 +22,12 @@ preservó el código bajo Unicorn. El CI exact-main
 pasó los cuatro smokes ELF x86-32 en Linux con radare2 6.2.2; integración
 terminó con 1585 pasadas, 137 omitidas y 2 deseleccionadas. El workflow completo
 pasó 19/19 jobs.
+OpaquePredicates añade un caso experimental ELF x86-32. El pase elige entre
+registros temporales que el análisis de liveness considera muertos; esto evita
+usar `edx` cuando está vivo como posible registro de retorno cdecl de 32 bits.
+La fixture exige una mutación y conserva el código de salida 42 bajo Unicorn.
+La prueba nativa de Linux queda exigida por el job de integración del próximo
+CI exact-main; este caso no demuestra paridad general.
 ShortJumpPatching exige una expansión real de `jecxz`, conserva los flags y el
 código de salida 1. En el run anterior `47055367166`, los tres smokes nativos
 pasaron; StackStrings fue el único fallo (1585 pasadas, 136 omitidas).

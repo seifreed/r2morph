@@ -210,8 +210,8 @@ mnemonics even when lowering replaces them with internal VM opcodes (for example
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 73/242 evidenced cells for non-official
-targets (30.17% evidence); 169 combinations remain unclaimed. It currently
+ELF x86-64 target (100.0% evidence) and 74/242 evidenced cells for non-official
+targets (30.58% evidence); 168 combinations remain unclaimed. It currently
 classifies 5 passes as Tier 1 and 17 passes as experimental. ELF ARM32 and
 AArch64 add QEMU differential cases
 for string obfuscation of unreferenced `.rodata` values; they do not establish
@@ -309,6 +309,12 @@ integration run. Exact-main CI run
 passed its native Linux integration test with radare2 6.2.2. Malformed ELF
 headers fail closed, and this bounded case does not establish general ELF
 x86-32 parity.
+OpaquePredicates now has one experimental ELF x86-32 fixture. The pass selects
+a scratch register only when liveness marks it dead (including `ecx` when `edx`
+is live as a possible 32-bit return register), then relocates a safe block
+prefix into an executable cave. The integration case requires a real mutation
+and preserves exit code 42 under Unicorn; its native Linux CI run is pending.
+This bounded case does not establish general ELF x86-32 parity.
 StackStrings also has one bounded PE x86-64 preview: it builds a unique string
 on the stack with XOR encoding, then a local fixture function verifies the
 decoded argument. The result-preservation and literal-absence checks passed

@@ -20,6 +20,7 @@ from r2morph.mutations.dead_code_injection import DeadCodeInjectionPass
 from r2morph.mutations.instruction_expansion import InstructionExpansionPass
 from r2morph.mutations.instruction_substitution import InstructionSubstitutionPass
 from r2morph.mutations.nop_insertion import NopInsertionPass
+from r2morph.mutations.opaque_predicates import OpaquePredicatePass
 from r2morph.mutations.pattern_substitution import PatternSubstitutionPass
 from r2morph.mutations.register_substitution import RegisterSubstitutionPass
 from r2morph.mutations.short_jump_patching import ShortJumpPatchingPass
@@ -162,6 +163,32 @@ def _build_x86_32_elf(
         "    ret\n"
         ".size _decoy_cave, .-_decoy_cave\n"
     )
+    opaque_predicates_source = (
+        ".text\n"
+        ".globl _start\n"
+        ".type _start,@function\n"
+        "_start:\n"
+        "    call compute\n"
+        "    movl %eax, %ebx\n"
+        "    movl $1, %eax\n"
+        "    int $0x80\n"
+        ".size _start, .-_start\n"
+        ".type compute,@function\n"
+        "compute:\n"
+        "    movl $42, %eax\n"
+        "    .rept 4\n"
+        "    nop\n"
+        "    .endr\n"
+        "    testl %eax, %eax\n"
+        "    jz 1f\n"
+        "    ret\n"
+        "1:\n"
+        "    movl $1, %eax\n"
+        "    ret\n"
+        ".size compute, .-compute\n"
+        '.section .cave,"ax",@progbits\n'
+        "    .space 512, 0x90\n"
+    )
     short_jump_source = (
         ".text\n"
         ".globl _start\n"
@@ -222,6 +249,7 @@ def _build_x86_32_elf(
     fixture_source = {
         "anti_disassembly": anti_disassembly_source,
         "data_flow": data_flow_source,
+        "opaque_predicates": opaque_predicates_source,
         "pattern": pattern_source,
         "short_jump": short_jump_source,
         "stack_strings": stack_strings_source,
@@ -350,6 +378,27 @@ def test_elf_x86_32_stack_strings_preserves_exit_code(tmp_path: Path) -> None:
     expect(
         (original_exit_code, mutated_exit_code) == (42, 42),
         f"ELF x86-32 stack-string rewrite changed execution: {original_exit_code} -> {mutated_exit_code}",
+    )
+
+
+def test_elf_x86_32_opaque_predicates_preserve_exit_code(tmp_path: Path) -> None:
+    binary_path = _build_x86_32_elf(tmp_path, fixture="opaque_predicates")
+
+    def execute() -> int:
+        if platform.system() == "Linux" and platform.machine().lower() in {"x86_64", "amd64"}:
+            return run_command([binary_path], timeout=30).returncode
+        return _emulate_elf32_exit_code(binary_path)
+
+    original_exit_code = execute()
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = OpaquePredicatePass({"max_predicates_per_function": 1, "probability": 1.0, "seed": 4}).apply(binary)
+
+    mutated_exit_code = execute()
+    expect(result["mutations_applied"] > 0, f"ELF x86-32 opaque predicate was not inserted: {result!r}")
+    expect(
+        (original_exit_code, mutated_exit_code) == (42, 42),
+        f"ELF x86-32 opaque predicate changed execution: {original_exit_code} -> {mutated_exit_code}",
     )
 
 

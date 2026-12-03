@@ -11,6 +11,15 @@ release signoff; its unavailable status does not block the analyzer criterion;
 other required analyzer gaps still do. This project does not require or request
 a Binary Ninja license.
 
+## ELF x86-32 OpaquePredicates preview — 2026-12-03
+
+OpaquePredicates now has one bounded ELF x86-32 integration fixture. It requires
+an applied predicate and preserves exit code 42 under Unicorn on the local
+macOS host. The pass chooses a dead scratch register from liveness instead of
+assuming `edx` is dead; under cdecl, `edx` can carry the high half of a return
+value. The native Linux run is pending, so this cell remains an experimental
+preview and does not close general ELF x86-32 parity.
+
 ## Mach-O x86-64 DataFlowMutation preview — 2026-12-03
 
 DataFlowMutation declares experimental Mach-O x86-64 support. A native fixture

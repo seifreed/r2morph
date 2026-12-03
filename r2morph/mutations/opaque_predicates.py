@@ -143,8 +143,8 @@ class OpaquePredicatePass(MutationPass):
         if str(arch_info.get("arch", "")).lower() not in {"x86", "x86_64", "amd64"}:
             logger.debug("Skipping opaque predicates: rel32 relocation is only implemented for x86")
             return 0
-        safe_blocks = self._safe_predicate_blocks(binary, func_addr, basic_blocks)
-        if not safe_blocks:
+        safe_registers = self._safe_predicate_registers(binary, func_addr, basic_blocks)
+        if not safe_registers:
             logger.debug("Skipping opaque predicates: no block has dead scratch-register and flag state")
             return 0
 
@@ -160,11 +160,12 @@ class OpaquePredicatePass(MutationPass):
             if not basic_blocks:
                 break
 
-            bb = random.choice(basic_blocks)
+            safe_blocks = [block for block in basic_blocks if block.get("addr") in safe_registers]
+            if not safe_blocks:
+                break
+            bb = random.choice(safe_blocks)
             bb_addr = bb.get("addr", 0)
             bb_size = bb.get("size", 0)
-            if bb_addr not in safe_blocks:
-                continue
 
             predicate_type = random.choice(
                 [
@@ -173,7 +174,7 @@ class OpaquePredicatePass(MutationPass):
                 ]
             )
 
-            predicate = self._generate_predicate(binary, predicate_type)
+            predicate = self._generate_predicate(binary, predicate_type, safe_registers[bb_addr][0])
             relocation = self._relocate_predicate(binary, injector, bb_addr, bb_size, predicate)
             if relocation is None:
                 continue
@@ -205,8 +206,10 @@ class OpaquePredicatePass(MutationPass):
         return mutations
 
     @staticmethod
-    def _safe_predicate_blocks(binary: Any, function_address: int, basic_blocks: list[dict[str, Any]]) -> set[int]:
-        """Return blocks where the register-only predicate cannot alter live state."""
+    def _safe_predicate_registers(
+        binary: Any, function_address: int, basic_blocks: list[dict[str, Any]]
+    ) -> dict[int, tuple[str, ...]]:
+        """Return dead scratch registers for blocks where flags are also dead."""
         try:
             arch_info = binary.get_arch_info()
             bits = arch_info.get("bits", ARCH_BITS_64)
@@ -215,19 +218,23 @@ class OpaquePredicatePass(MutationPass):
             liveness = LivenessAnalysis(cfg, abi=abi)
             liveness.compute()
         except (AttributeError, KeyError, OSError, RuntimeError, ValueError):
-            return set()
+            return {}
 
-        scratch = "r11" if bits == ARCH_BITS_64 else "edx"
-        safe: set[int] = set()
+        scratch_registers = ("r11d",) if bits == ARCH_BITS_64 else ("edx", "ecx")
+        safe: dict[int, tuple[str, ...]] = {}
         for block in basic_blocks:
             address = block.get("addr")
             if not isinstance(address, int) or liveness.get_instruction_liveness(address) is None:
                 continue
-            if liveness.is_live_at(Register(scratch, bits), address):
-                continue
             if liveness.is_live_at(Register(FLAGS_RESOURCE_NAME, FLAGS_RESOURCE_SIZE), address):
                 continue
-            safe.add(address)
+            dead_registers = tuple(
+                register
+                for register in scratch_registers
+                if not liveness.is_live_at(Register(register.removesuffix("d"), bits), address)
+            )
+            if dead_registers:
+                safe[address] = dead_registers
         return safe
 
     @staticmethod
@@ -395,7 +402,7 @@ class OpaquePredicatePass(MutationPass):
 
         return bytes(assembled) if assembled else None
 
-    def _generate_predicate(self, binary: Any, predicate_type: str) -> list[str]:
+    def _generate_predicate(self, binary: Any, predicate_type: str, scratch_register: str | None = None) -> list[str]:
         """
         Generate opaque predicate assembly code.
 
@@ -411,13 +418,13 @@ class OpaquePredicatePass(MutationPass):
         bits = arch_info.get("bits", 64)
 
         if "x86" in arch.lower():
-            return self._generate_x86_predicate(predicate_type, bits)
+            return self._generate_x86_predicate(predicate_type, bits, scratch_register)
         elif "arm" in arch.lower():
             return self._generate_arm_predicate(predicate_type, bits)
 
         return []
 
-    def _generate_x86_predicate(self, predicate_type: str, bits: int) -> list[str]:
+    def _generate_x86_predicate(self, predicate_type: str, bits: int, scratch_register: str | None = None) -> list[str]:
         """
         Generate x86 opaque predicate.
 
@@ -428,7 +435,7 @@ class OpaquePredicatePass(MutationPass):
         Returns:
             Assembly instructions
         """
-        scratch32 = "r11d" if bits == ARCH_BITS_64 else "edx"
+        scratch32 = scratch_register or ("r11d" if bits == ARCH_BITS_64 else "edx")
 
         if predicate_type == "always_true":
             predicates = [
