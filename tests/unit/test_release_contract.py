@@ -1873,6 +1873,7 @@ def test_public_corpus_benchmark_timeout_covers_large_static_fixtures() -> None:
 def test_windows_pe_differential_covers_native_mutation_and_composition_passes() -> None:
     workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
     windows_job = workflow.split("  cross-platform-format-windows:", 1)[1].split("  public-compatibility-corpus:", 1)[0]
+    filter_expression = windows_job.split('-k "', 1)[1].split('"', 1)[0]
 
     expect(
         "$cases.Count -ne $required.Count" in windows_job
@@ -1897,6 +1898,8 @@ def test_windows_pe_differential_covers_native_mutation_and_composition_passes()
         and "test_pe_x86_64_block_reordering_preserves_native_observables" in windows_job
         and "test_pe_x86_block_reordering_preserves_native_observables" in windows_job
         and "test_short_jump_patching_pe_x86_64_preserves_flags" in windows_job
+        and filter_expression.count("short_jump_patching_pe_x86_64_preserves_flags") == 1
+        and filter_expression.count("short_jump_patching_pe_x86_preserves_flags") == 1
     )
 
 

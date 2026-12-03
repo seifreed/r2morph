@@ -21,6 +21,9 @@ workflow artifact digest, and source commit are preserved in the
 and checked by a regression test. The enclosing differential campaign was
 still in progress when captured; this bounded PE preview does not close the
 cross-platform parity criterion.
+The campaign later failed aggregation because its pytest `-k` filter omitted
+the required PE x86 ShortJumpPatching case; the workflow filter now selects
+both x86 and x86-64 cases. Exact-main revalidation remains pending.
 
 ## ELF x86-32 APIHashing trampoline preview — 2026-12-03
 

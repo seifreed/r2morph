@@ -78,8 +78,15 @@ dinámico y los dos casos requeridos que faltaban. La campaña completa sigue
 ejecutándose.
 El JUnit, el digest del artefacto y la referencia al job se preservan ahora en
 `docs/protection-platform-windows-pe-2026-12-03-47077676577.json`, con una prueba
-de integridad; el CI general aún no ha terminado y esta muestra no cierra la
-paridad multiplataforma.
+de integridad. La campaña `47077676577` terminó fallida: el filtro pytest de
+Windows repetía ShortJumpPatching x86-64 y excluía el caso x86 que exige el
+agregador. El filtro y su contrato ahora comprueban ambas variantes; falta una
+nueva ejecución exact-main para validar el arreglo. Esta muestra no cierra la
+paridad multiplataforma. El CI `47086075952` también encontró que el contrato
+del agregado ELF x86-32 no mapeaba las cuatro celdas experimentales recién
+añadidas. El agregado ahora exige los casos APIHashing, CodeMobility,
+FunctionOutlining y PolymorphicEngine; sus contratos locales pasan, pendiente
+de repetir CI exact-main.
 AntiDisassembly añade un preview Mach-O x86-64 con cueva NOP ejecutable; una
 prueba local bajo Rosetta confirma mutación, firma ad-hoc y salida preservada.
 El CI exact-main `47024898215` pasó 19/19 jobs; los tres smokes Intel de Python

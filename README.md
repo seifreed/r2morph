@@ -252,7 +252,12 @@ relocations are skipped because moving their relocation targets without
 rewriting the relocation directory can break ASLR; PE reordering also fails
 closed if LIEF cannot inspect the image.
 The Windows differential smoke requires every case named by its PE evidence
-contract and checks the JUnit count against that list.
+contract and checks the JUnit count against that list. Its pytest filter selects
+the x86 and x86-64 ShortJumpPatching cases separately so the platform evidence
+aggregate receives both required rows. The ELF x86-32 aggregate also requires
+named rows for APIHashing, CodeMobility, FunctionOutlining, and the bounded
+PolymorphicEngine preview; that engine fixture enables only instruction
+substitution.
 Dead-code injection also has bounded native cells for Mach-O ARM64 and ELF
 AArch64, plus ELF ARM32/QEMU and ELF x86-32 native cells: it replaces executable
 NOP padding with same-register moves, preserving exit behavior and, for Mach-O,

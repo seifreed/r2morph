@@ -256,6 +256,10 @@ def test_every_declared_nonofficial_cell_has_required_pass_evidence() -> None:
         "StringObfuscation": "string-obfuscation",
         "ShortJumpPatching": "short-jump-patching",
         "OpaquePredicates": "opaque-predicates",
+        "APIHashing": "api-hashing",
+        "CodeMobility": "code-mobility",
+        "FunctionOutlining": "function-outlining",
+        "PolymorphicEngine": "polymorphic-engine",
     }
     cells = matrix["matrix"]["cells"]
     mapped: set[tuple[str, str, str]] = set()
