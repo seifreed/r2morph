@@ -11,6 +11,13 @@ regresión unitaria cubre el límite raw/vsize. La matriz pasa a 82/242 celdas n
 oficiales con evidencia, 160 siguen sin reclamar. Los gates de paridad
 multiplataforma y resistencia publicable continúan abiertos.
 
+OpaquePredicates suma un preview PE x86 con fixture MinGW: exige una inserción
+real, repara el checksum y preserva exit status y salida para seis entradas bajo
+Wine. El smoke Windows compara también stderr. El caso pasó localmente bajo Wine;
+falta validación nativa exact-main. La matriz sube a 83/242 celdas no oficiales
+con evidencia; 159 siguen sin reclamar. No establece paridad PE general ni PE
+x86-64.
+
 El pase `SelfModifyingCode` restringe ahora su soporte declarado y su preflight
 a ELF64 x86-64 Linux fijo: el stub usa registros x86-64 y el syscall Linux
 `mprotect`, por lo que PE, Mach-O, x86-32 y ejecutables PIE quedan rechazados.

@@ -1898,6 +1898,7 @@ def test_windows_pe_differential_covers_native_mutation_and_composition_passes()
         and "test_multiple_mutation_passes_on_x86_binary" in windows_job
         and "test_pe_x86_64_block_reordering_preserves_native_observables" in windows_job
         and "test_pe_x86_block_reordering_preserves_native_observables" in windows_job
+        and "test_opaque_predicates_pe_x86_preserves_native_observables" in windows_job
         and "test_short_jump_patching_pe_x86_64_preserves_flags" in windows_job
         and filter_expression.count("short_jump_patching_pe_x86_64_preserves_flags") == 1
         and filter_expression.count("short_jump_patching_pe_x86_preserves_flags") == 1
@@ -2181,6 +2182,7 @@ def test_differential_workflow_keeps_windows_pe_evidence() -> None:
         and "test_instruction_substitution_pe_fixture_preserves_windows_exit_code" in windows_job
         and "test_pe_x86_block_reordering_preserves_native_observables" in windows_job
         and "test_multiple_mutation_passes_on_x86_binary" in windows_job
+        and "test_opaque_predicates_pe_x86_preserves_native_observables" in windows_job
         and "windows-format-differential.xml" in windows_job
         and 'SelectNodes("//testcase")' in windows_job
         and 'SelectNodes("//failure")' in windows_job

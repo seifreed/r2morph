@@ -20,6 +20,7 @@ from r2morph.mutations.dead_code_injection import DeadCodeInjectionPass
 from r2morph.mutations.instruction_expansion import InstructionExpansionPass
 from r2morph.mutations.instruction_substitution import InstructionSubstitutionPass
 from r2morph.mutations.nop_insertion import NopInsertionPass
+from r2morph.mutations.opaque_predicates import OpaquePredicatePass
 from r2morph.mutations.pattern_substitution import PatternSubstitutionPass
 from r2morph.mutations.register_substitution import RegisterSubstitutionPass
 from r2morph.mutations.short_jump_patching import ShortJumpPatchingPass
@@ -668,6 +669,57 @@ def test_code_mobility_pe_x86_preserves_native_observables(tmp_path: Path) -> No
     expect(
         moved_observables == expected_observables,
         f"PE x86 code mobility changed native execution: {original=}, {moved=}, {result=}",
+    )
+
+
+def test_opaque_predicates_pe_x86_preserves_native_observables(tmp_path: Path) -> None:
+    compiler, runtime = _pe_x86_toolchain()
+    source = tmp_path / "opaque_predicates_x86.c"
+    source.write_text(
+        "#include <stdio.h>\n"
+        "__attribute__((noinline)) int transform(int value) {\n"
+        "  if (value > 9) value = value * 3 + 2; else value += 11;\n"
+        "  value += 5;\n"
+        "  if (value & 1) value ^= 0x1234; else value += 7;\n"
+        "  return value;\n"
+        "}\n"
+        '__asm__(".text\\n"'
+        '        "_opaque_pe_cave:\\n"'
+        '        " .rept 512\\n\\tnop\\n\\t.endr\\n\\tret\\n");\n'
+        "int main(void) {\n"
+        "  int inputs[] = {-20, 0, 9, 10, 17, 42};\n"
+        "  for (unsigned i = 0; i < sizeof(inputs) / sizeof(inputs[0]); ++i) {\n"
+        '    printf("%d\\n", transform(inputs[i]));\n'
+        "  }\n"
+        "  return 0;\n"
+        "}\n",
+        encoding="ascii",
+    )
+    binary_path = tmp_path / "opaque_predicates_x86.exe"
+    run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
+    original = _run_pe(binary_path, runtime)
+    expect(original.returncode == 0, f"generated PE x86 fixture failed: {original!r}")
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = OpaquePredicatePass({"max_predicates_per_function": 1, "probability": 1.0, "seed": 20261204}).apply(
+            binary
+        )
+        binary.save()
+
+    handler = PEHandler(binary_path)
+    expect(handler.fix_checksum() and handler.validate_integrity()[0])
+    mutated = _run_pe(binary_path, runtime)
+    expect(result["mutations_applied"] > 0, f"PE x86 opaque predicates did not apply: {result!r}")
+    expected_observables = (original.returncode, original.stdout)
+    mutated_observables = (mutated.returncode, mutated.stdout)
+    # Wine emits host-side startup diagnostics on stderr; Windows CI checks native stderr.
+    if runtime is None:
+        expected_observables += (original.stderr,)
+        mutated_observables += (mutated.stderr,)
+    expect(
+        mutated_observables == expected_observables,
+        f"PE x86 opaque predicates changed native execution: {original=}, {mutated=}, {result=}",
     )
 
 

@@ -11,14 +11,14 @@ _README = Path(__file__).resolve().parents[2] / "README.md"
 _PASS_MATURITY = Path(__file__).resolve().parents[2] / "docs" / "pass-maturity.md"
 _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
-_EXPECTED_EVIDENCED_CELLS = 104
-_EXPECTED_NOT_SUPPORTED_CELLS = 160
-_EXPECTED_DECLARED_SUPPORT_CELLS = 104
-_EXPECTED_UNCLAIMED_CELLS = 160
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 67, "preview": 32, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 82
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 160
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 160
+_EXPECTED_EVIDENCED_CELLS = 105
+_EXPECTED_NOT_SUPPORTED_CELLS = 159
+_EXPECTED_DECLARED_SUPPORT_CELLS = 105
+_EXPECTED_UNCLAIMED_CELLS = 159
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 67, "preview": 33, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 83
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 159
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 159
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -466,6 +466,25 @@ def test_support_matrix_records_pe_x86_code_mobility_as_preview() -> None:
         and cell["evidence"]
         == [
             "tests/integration/test_nop_insertion_pe_real.py::" "test_code_mobility_pe_x86_preserves_native_observables"
+        ]
+    )
+
+
+def test_support_matrix_records_pe_x86_opaque_predicates_as_preview() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("opaque-predicates", "PE", "x86")
+    )
+    expect(
+        cell["declared_support"]
+        and cell["support_status"] == "preview"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_nop_insertion_pe_real.py::"
+            "test_opaque_predicates_pe_x86_preserves_native_observables"
         ]
     )
 

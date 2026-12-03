@@ -261,8 +261,10 @@ mnemonics even when lowering replaces them with internal VM opcodes (for example
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 82/242 evidenced cells for non-official
-targets (33.88% evidence); 160 combinations remain unclaimed. The bounded ELF
+ELF x86-64 target (100.0% evidence) and 83/242 evidenced cells for non-official
+targets (34.3% evidence); 159 combinations remain unclaimed. The PE x86
+OpaquePredicates preview is one generated fixture with six runtime inputs; it
+does not establish general PE parity. The bounded ELF
 x86-32 polymorphic-engine fixture runs only the instruction-substitution stage
 through the engine and does not validate its default multi-stage profile. It
 currently classifies 5 passes as Tier 1 and 17 passes as experimental.
@@ -410,6 +412,10 @@ test passed in exact-main run [`47065478767`](https://github.com/seifreed/r2morp
 job 144111462422. The full CI run exposed three stale evidence-summary
 assertions, now updated; the dedicated platform evidence workflow is pending.
 This bounded case does not establish general ELF x86-32 parity.
+OpaquePredicates also has one bounded PE x86 preview. Its MinGW fixture
+requires actual predicate insertion, repairs the PE checksum, and compares
+exit status and output for six inputs under Wine; native Windows CI also
+compares stderr. This case does not establish PE x86-64 or general PE parity.
 StackStrings also has one bounded PE x86-64 preview: it builds a unique string
 on the stack with XOR encoding, then a local fixture function verifies the
 decoded argument. The result-preservation and literal-absence checks passed
@@ -876,7 +882,7 @@ ineligible because it zero-extends into RAX.
 |------|----------|-------------|
 | **Dead Code Injection** | engine-only | Replaces executable NOP padding with register self-moves that preserve state; trap instructions and arbitrary unreachable-block insertion are not supported |
 | **Control Flow Flattening** | engine-only; ELF x86-32 bounded preview | Inserts opaque predicates and jump obfuscation; one x86-32 fixture rewrites flag-dead NOP padding, preserves exit code 42, and passed native Linux CI in run `47095563354` |
-| **Opaque Predicates** | engine-only | Writes opaque predicate instructions into basic blocks; reuses function-boundary disassembly during cave searches within a pass |
+| **Opaque Predicates** | engine-only; ELF x86-32 experimental and PE x86 preview | Writes liveness-safe opaque predicates into basic blocks; PE evidence is one MinGW fixture with six runtime inputs |
 | **Code Virtualization** | engine-only | Translates instructions to VM bytecode with dispatcher |
 | **Anti-Disassembly** | engine-only; PE x86/x86-64 preview | Replaces executable NOP padding with a four-byte overlapping decoy that preserves fall-through behavior |
 | **Data Flow Mutation** | engine-only | Data flow analysis-driven safe substitutions |

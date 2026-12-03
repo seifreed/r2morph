@@ -748,7 +748,8 @@
       "name": "opaque-predicates",
       "stability": "experimental",
       "formats": [
-        "ELF"
+        "ELF",
+        "PE"
       ],
       "architectures": [
         "x86-64",
@@ -765,11 +766,19 @@
           "evidence": [
             "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_opaque_predicates_preserve_exit_code"
           ]
+        },
+        {
+          "format": "PE",
+          "architecture": "x86",
+          "evidence": [
+            "tests/integration/test_nop_insertion_pe_real.py::test_opaque_predicates_pe_x86_preserves_native_observables"
+          ]
         }
       ],
       "evidence": [
         "README.md",
-        "tests/integration"
+        "tests/integration",
+        "tests/integration/test_nop_insertion_pe_real.py::test_opaque_predicates_pe_x86_preserves_native_observables"
       ],
       "target_cells": [
         {
@@ -781,6 +790,11 @@
           "format": "ELF",
           "architecture": "x86",
           "support_status": "experimental"
+        },
+        {
+          "format": "PE",
+          "architecture": "x86",
+          "support_status": "preview"
         }
       ]
     },
@@ -1961,7 +1975,8 @@
       },
       "opaque-predicates-instruction-catalogued": {
         "formats": [
-          "ELF"
+          "ELF",
+          "PE"
         ],
         "architectures": [
           "x86-64",
@@ -2170,21 +2185,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 104,
-      "unclaimed_cells": 160,
+      "declared_support_cells": 105,
+      "unclaimed_cells": 159,
       "target_support_status_counts": {
         "experimental": 67,
-        "preview": 32,
+        "preview": 33,
         "supported": 5
       },
-      "evidenced_cells": 104,
-      "not_supported_cells": 160,
+      "evidenced_cells": 105,
+      "not_supported_cells": 159,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 82,
-      "non_official_not_supported_cells": 160,
-      "non_official_evidence_percent": 33.88,
+      "non_official_evidenced_cells": 83,
+      "non_official_not_supported_cells": 159,
+      "non_official_evidence_percent": 34.3,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -2252,9 +2267,9 @@
         {
           "format": "PE",
           "architecture": "x86",
-          "evidenced_cells": 14,
-          "not_supported_cells": 8,
-          "evidence_percent": 63.64
+          "evidenced_cells": 15,
+          "not_supported_cells": 7,
+          "evidence_percent": 68.18
         },
         {
           "format": "PE",
@@ -2315,9 +2330,9 @@
           {
             "format": "PE",
             "architecture": "x86",
-            "evidenced_cells": 14,
-            "not_supported_cells": 8,
-            "evidence_percent": 63.64
+            "evidenced_cells": 15,
+            "not_supported_cells": 7,
+            "evidence_percent": 68.18
           },
           {
             "format": "PE",
@@ -2426,9 +2441,9 @@
           {
             "format": "PE",
             "architecture": "x86",
-            "evidenced_cells": 14,
-            "not_supported_cells": 8,
-            "evidence_percent": 63.64
+            "evidenced_cells": 15,
+            "not_supported_cells": 7,
+            "evidence_percent": 68.18
           },
           {
             "format": "PE",
@@ -2451,7 +2466,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 160,
+        "non_official_missing_evidence_cells": 159,
         "non_official_gap_targets": 11,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
@@ -2520,7 +2535,7 @@
       },
       "maturity_format_counts": {
         "ELF": 22,
-        "PE": 1
+        "PE": 2
       },
       "maturity_architecture_counts": {
         "x86": 3,
@@ -3808,7 +3823,8 @@
         "status": "evidenced",
         "evidence": [
           "README.md",
-          "tests/integration"
+          "tests/integration",
+          "tests/integration/test_nop_insertion_pe_real.py::test_opaque_predicates_pe_x86_preserves_native_observables"
         ]
       },
       {
@@ -3853,10 +3869,12 @@
         "pass": "opaque-predicates",
         "format": "PE",
         "architecture": "x86",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "preview",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_nop_insertion_pe_real.py::test_opaque_predicates_pe_x86_preserves_native_observables"
+        ]
       },
       {
         "pass": "opaque-predicates",

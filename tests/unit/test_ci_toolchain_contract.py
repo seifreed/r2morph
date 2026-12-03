@@ -95,6 +95,7 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
             "pe-data-flow-mutation-x86",
             "pe-code-mobility-x86-64",
             "pe-code-mobility-x86",
+            "pe-opaque-predicates-x86",
         }
     }
     require_all = next(step for step in steps if step["name"] == "Require all native PE preview cases")
@@ -109,6 +110,7 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         "pe-data-flow-mutation-x86": "test_data_flow_mutation_pe_x86_preserves_native_observables",
         "pe-code-mobility-x86-64": "test_code_mobility_pe_x86_64_preserves_native_observables",
         "pe-code-mobility-x86": "test_code_mobility_pe_x86_preserves_native_observables",
+        "pe-opaque-predicates-x86": "test_opaque_predicates_pe_x86_preserves_native_observables",
     }
     outcomes = {
         "STACKSTRINGS_OUTCOME": "${{ steps.pe-stackstrings-x86.outcome }}",
@@ -118,6 +120,7 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         "DATA_FLOW_MUTATION_X86_OUTCOME": "${{ steps.pe-data-flow-mutation-x86.outcome }}",
         "CODE_MOBILITY_X86_64_OUTCOME": "${{ steps.pe-code-mobility-x86-64.outcome }}",
         "CODE_MOBILITY_X86_OUTCOME": "${{ steps.pe-code-mobility-x86.outcome }}",
+        "OPAQUE_PREDICATES_X86_OUTCOME": "${{ steps.pe-opaque-predicates-x86.outcome }}",
     }
     smoke_conditions = {
         "pe-stackstrings-x86": compiler_setup["if"],
@@ -141,6 +144,10 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         "pe-code-mobility-x86": (
             "always() && runner.os == 'Windows' && matrix.python-version == '3.12' "
             "&& steps.pe-code-mobility-x86-64.outcome == 'success'"
+        ),
+        "pe-opaque-predicates-x86": (
+            "always() && runner.os == 'Windows' && matrix.python-version == '3.12' "
+            "&& steps.pe-code-mobility-x86.outcome == 'success'"
         ),
     }
 
