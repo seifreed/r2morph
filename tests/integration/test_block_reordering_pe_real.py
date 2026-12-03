@@ -67,6 +67,32 @@ def _run_pe(binary: Path, runtime: str | None, wine_prefix: Path) -> Any:
     return run_command(command, text=True, timeout=_PE_EXECUTION_TIMEOUT_SECONDS, env=env)
 
 
+def _main_control_flow(binary_path: Path) -> dict[str, Any]:
+    with Binary(binary_path) as binary:
+        binary.analyze("aa")
+        image = binary.r2.cmdj("ij") or {}
+        main = next(function for function in binary.get_functions() if function.get("name", "").endswith("_main"))
+        blocks = binary.get_basic_blocks(main["addr"])
+        transfers = []
+        for block in blocks:
+            instructions = binary.r2.cmdj(f"pdbj @ 0x{block['addr']:x}") or []
+            transfers.extend(
+                {
+                    key: instruction.get(key)
+                    for key in ("addr", "disasm", "type", "jump", "fail")
+                    if instruction.get(key) is not None
+                }
+                for instruction in instructions
+                if instruction.get("type") in {"jmp", "cjmp", "call"}
+            )
+        return {
+            "image_base": (image.get("bin") or {}).get("baddr"),
+            "main": main["addr"],
+            "blocks": [(block["addr"], block["size"]) for block in blocks],
+            "transfers": transfers,
+        }
+
+
 def test_pe_x86_64_block_reordering_preserves_native_observables(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -103,6 +129,7 @@ def test_pe_x86_block_reordering_preserves_native_observables(tmp_path: Path, ca
     binary_path = _build_pe_binary(tmp_path, compiler)
     wine_prefix = tmp_path / "wine-prefix"
     original = _run_pe(binary_path, runtime, wine_prefix)
+    original_control_flow = _main_control_flow(binary_path)
     expect(len(set(original.stdout.splitlines())) > 1, "PE x86 fixture inputs did not exercise distinct outcomes")
 
     with Binary(binary_path, writable=True) as binary:
@@ -118,10 +145,16 @@ def test_pe_x86_block_reordering_preserves_native_observables(tmp_path: Path, ca
     expect(handler.fix_checksum(), "failed to repair the PE x86 checksum after block reordering")
     expect(handler.validate_integrity()[0], "PE x86 integrity validation failed after block reordering")
     mutated = _run_pe(binary_path, runtime, wine_prefix)
+    mutated_control_flow = (
+        _main_control_flow(binary_path)
+        if (mutated.returncode, mutated.stdout) != (original.returncode, original.stdout)
+        else None
+    )
 
     expect(
         (mutated.returncode, mutated.stdout) == (original.returncode, original.stdout),
         "PE x86 block reordering changed return codes or stdout across the input set: "
         f"returncode {original.returncode} -> {mutated.returncode}; "
-        f"stdout {original.stdout!r} -> {mutated.stdout!r}",
+        f"stdout {original.stdout!r} -> {mutated.stdout!r}; "
+        f"main control flow {original_control_flow!r} -> {mutated_control_flow!r}",
     )
