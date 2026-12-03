@@ -784,8 +784,10 @@ five skipped strings, and `47004673413` confirmed the target literal is present
 at raw file offset 6216 but absent from extracted strings. The cause was the
 string finder merging NUL-separated strings before its caller truncated them at
 the first NUL. The finder now returns each terminated string separately, with a
-unit regression for offsets and contents. The PE x86 mutation test passes
-locally under Wine; native Windows evidence is pending.
+unit regression for offsets and contents. Windows CI then found 37 strings, so
+the PE x86 fixture now scans up to 64 to include its target after MinGW runtime
+strings. The mutation test passes locally under Wine; native Windows evidence is
+pending.
 Adversarial benchmark report files are written as the exact UTF-8 bytes used by
 their manifest hash, so newline conversion on Windows cannot invalidate the
 artifact binding.

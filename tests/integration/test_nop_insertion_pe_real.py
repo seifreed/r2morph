@@ -368,9 +368,9 @@ def test_stack_strings_pe_x86_preserves_native_result(tmp_path: Path) -> None:
     expect(original.returncode == 0)
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aa")
-        result = StackStringsPass({"probability": 1.0, "encoding": "xor_single", "interleave_junk": False}).apply(
-            binary
-        )
+        result = StackStringsPass(
+            {"probability": 1.0, "max_strings": 64, "encoding": "xor_single", "interleave_junk": False}
+        ).apply(binary)
         binary.save()
 
     handler = PEHandler(binary_path)

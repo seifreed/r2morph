@@ -55,8 +55,10 @@ literal existe en el archivo (offset 6216); `47006017950` lo situó dentro de
 `.rdata`. La causa está en `find_printable_strings`: agrupaba strings separados
 por NUL y el caller conservaba solo el primero. El helper ahora finaliza cada
 string en su terminador y una prueba fija offsets y contenido de strings
-adyacentes. La prueba PE x86 completa pasa localmente bajo Wine; la mutación
-nativa Windows de este arreglo aún requiere CI exact-main.
+adyacentes. El run `47007165939` ya encuentra 37 strings; el smoke solo examinaba
+los primeros 32 por el límite predeterminado. La fixture ahora permite 64 para
+alcanzar su literal después de las cadenas de runtime. La prueba PE x86 completa
+pasa localmente bajo Wine; la mutación nativa Windows aún requiere CI exact-main.
 La cancelación del run `47001854731` dejó ejecutándose las tres matrices Windows
 en su suite unitaria porque el paso usa `always()`. El workflow ahora usa
 `!cancelled()`: mantiene la suite tras fallos previos, pero respeta la cancelación
