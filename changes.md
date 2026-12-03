@@ -28,8 +28,16 @@ pseudocódigo en todos y cero errores. Entre los ocho shards locales (0, 1, 2,
 637; se conserva como limitación el único binario que no produjo pseudocódigo.
 El [reporte hash-bound](docs/protection-adversarial-idat-replay-2026-12-03-47097582326-shards-00-09.json)
 y sus dos manifiestos fijan esos resultados.
-La campaña pública registraba 15/32 shards completos, cero fallos, nueve
-activos y ocho en cola al actualizar esta nota.
+Al actualizar esta nota, la campaña pública registraba 19/32 shards exitosos,
+cero fallos, ocho activos y cinco en cola.
+IDA Pro reprodujo además los shards 8, 17 y 18 de esa campaña: 748/748 pares,
+259 binarios únicos con análisis y pseudocódigo, cero errores. Entre los once
+shards reproducidos localmente (0, 1, 2, 3, 5, 6, 7, 8, 9, 17 y 18) se cubren
+2.860 pares y 840 binarios únicos; el único resultado sin pseudocódigo sigue
+siendo el binario protegido de `elf_vm_flagsynth_x86_64` del shard 1. El
+[reporte hash-bound](docs/protection-adversarial-idat-replay-2026-12-03-47097582326-shards-08-17-18.json),
+los tres manifiestos y una prueba de integridad fijan esta evidencia. La
+campaña y los gates generales de paridad y resistencia siguen abiertos.
 Los diez avances previos ELF x86-32 llevaron la matriz de 69/242 a 78/242
 celdas no oficiales con evidencia. Las previews de ImportTableObfuscation y
 ControlFlowFlattening la sitúan ahora en 80/242; 162 siguen declaradas
