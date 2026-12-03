@@ -124,7 +124,9 @@ def test_windows_pe_differential_smoke_requires_stack_strings_preview() -> None:
         and f'"{anti_disassembly_x64_case_name}"' in validator
         and f'"{data_flow_case_name}"' in validator
         and f'"{data_flow_x64_case_name}"' in validator
-        and "-ne 32" in validator
+        and '"test_short_jump_patching_pe_x86_64_preserves_flags"' in validator
+        and '"test_tier1_pass_composition_pe_x86_64_preserves_native_execution"' in validator
+        and "$cases.Count -ne $required.Count" in validator
         and anti_disassembly_case_name in smoke
         and anti_disassembly_x64_case_name in smoke
         and data_flow_case_name in smoke
