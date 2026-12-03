@@ -30,13 +30,24 @@
 
 ### Current validation — 2026-12-03
 
-Exact-main CI run [`47096882224`](https://github.com/seifreed/r2morph/actions/runs/47096882224)
-passed all 19 jobs on source `906279d1df47da76ce699a5affbf6d084f4a9723`,
+Exact-main CI run [`47181418466`](https://github.com/seifreed/r2morph/actions/runs/47181418466)
+passed all 19 jobs on source `61bcc71fb7386cb48f26319bde1223f8c26f4744`,
 including Linux, Windows, macOS, Python 3.12–3.14, installed-wheel smoke,
-type checks, lint, and property/fuzz validation. The local Python 3.14.10 unit
-suite passes 6,115 tests; release-contract and support-matrix checks pass.
-Exact-main CI and Intel differential validation for the current source remain
-pending; older runs were superseded by later commits.
+type checks, lint, release-contract and support-matrix validation, and
+property/fuzz validation.
+In exact-main differential run
+[`47181438712`](https://github.com/seifreed/r2morph/actions/runs/47181438712),
+the platform aggregate passed for all six configured targets: 128 test cases,
+93 pass/platform evidence entries, and zero failures, errors, skipped tests, or
+missing required cases. The native Windows PE report includes all 38 required
+cases, including CodeMobility x86 and x86-64. The VM semantic aggregate passed
+1,005/1,005 fixtures over three seeds, with zero QEMU divergences or missing
+pairs. The public compatibility aggregate passed 370 samples across six passes
+and four shards, with zero differential or static recovery failures. At the
+last status check, 80/85 jobs had passed, five corpus shards remained active,
+and none had failed. These bounded results do not establish full
+pass-by-platform parity; the 1.0 parity and published resistance gates remain
+open.
 IDA Pro 9.5 also completed a hash-bound replay of all 264 pass pairs in
 adversarial shard 7, analyzing 87 unique binaries with pseudocode for each.
 It has since replayed shards 1, 2, 3, 5, and 6: 1,320 pass pairs and 422
@@ -86,17 +97,15 @@ current-source resistance gate. The support matrix records 22/22 official and
 evidence. ControlFlowFlattening now has a bounded Mach-O x86-64 preview: its
 NOP-sled predicate avoids stack pushes that can overwrite locals in the red
 zone. The native regression requires a real mutation, ad-hoc signing, and the
-same six outputs; exact-main Intel CI validation is pending.
-The Windows PE smoke gate now checks all 11 declared native cases and uses the
+same six outputs; exact-main Intel differential now passes this case.
+The Windows PE smoke gate checks all 11 declared native cases and uses the
 matching x86 or x86-64 result for each DataFlowMutation and CodeMobility case.
-The exact-main platform differential now also requires native CodeMobility
-execution for both PE architectures, matching the pass-evidence matrix.
 Its ControlFlowFlattening fixtures include a flag-dead NOP sled inside the
 transformed function and require an inserted opaque predicate. Exact-main run
 `47167673261` showed that native Windows can rank CRT functions ahead of the
 fixture; the CFF test now examines up to 128 candidates so it reaches
-`transform`. Both PE architecture previews pass locally under Wine; exact-main
-revalidation of this adjustment is pending.
+`transform`. The exact-main Windows differential on `61bcc71f` passed all 38
+cases, including the required PE CodeMobility x86/x86-64 previews.
 
 ### Key Features
 

@@ -1,12 +1,29 @@
 ## Estado actual — 2026-12-03
 
+El CI exact-main [`47181418466`](https://github.com/seifreed/r2morph/actions/runs/47181418466)
+pasó 19/19 jobs sobre `61bcc71f`. En el diferencial exact-main
+[`47181438712`](https://github.com/seifreed/r2morph/actions/runs/47181438712),
+el agregador de plataformas terminó correctamente: 6/6 targets completos,
+128 casos, 93 pares pase/plataforma completos y cero fallos, errores,
+omisiones o casos requeridos ausentes. El smoke Windows PE confirmó los 38
+casos, incluidos CodeMobility x86 y x86-64. El agregado VM también pasó:
+1.005/1.005 fixtures en tres seeds, con cero divergencias, fallos o pares
+ausentes bajo QEMU. El agregado de compatibilidad pública pasó 370 muestras en
+seis pases y cuatro shards, sin fallos diferenciales ni de recuperación estática.
+Al registrar el avance, el run global seguía en curso. En el último sondeo,
+80/85 jobs habían pasado, quedaban cinco shards activos y no había fallos.
+Esta evidencia acotada no cubre las 242 celdas ni
+cierra la paridad general. La resistencia publicable sigue abierta. Binary
+Ninja es opcional y no bloquea ningún criterio.
+
 ControlFlowFlattening corrige el riesgo de red zone en x86-64: el dead code
 dejaba de apilar/restaurar un registro y usa un `cmp reg, reg`, que modifica
 solo flags; el pase ya omite el sitio si esos flags siguen vivos. Un preview
 Mach-O x86-64 exige mutación real, firma ad-hoc y las mismas seis salidas. Se
 añade al gate diferencial Intel exact-main. La matriz pasa a 88/242 celdas no
-oficiales con evidencia y 154 sin ella; la validación del nuevo commit sigue
-pendiente.
+oficiales con evidencia y 154 sin ella. El smoke exact-main
+[`47181438712`](https://github.com/seifreed/r2morph/actions/runs/47181438712)
+confirmó el caso nativo Intel; el agregado acotado no afirma paridad completa.
 
 La suite completa local expuso también que el contrato del smoke Windows
 enumeraba 8 de los 11 casos existentes, y que el agregador repetía dos valores
@@ -17,15 +34,15 @@ Python 3.14.10; la prueba del contrato Windows pasa por separado. Los runs
 [`47165378896`](https://github.com/seifreed/r2morph/actions/runs/47165378896)
 y
 [`47165660707`](https://github.com/seifreed/r2morph/actions/runs/47165660707)
-del avance anterior `d5ebb418` quedaron cancelados al publicar commits nuevos;
-la validación exact-main del estado actual sigue pendiente.
+del avance anterior `d5ebb418` quedaron cancelados al publicar commits nuevos.
+La validación exact-main actual `47181418466` pasó 19/19 jobs.
 
 El run diferencial Windows anterior falló en CFF PE x86 porque la fixture
 dependía del padding accidental del compilador y no insertó ningún predicado.
 Las fixtures x86/x86-64 ahora incluyen 16 NOP dentro de la función transformada
 y exigen `opaque_predicates_added > 0`; ambos previews pasan localmente bajo
-Wine con las seis salidas intactas. La validación nativa Windows del nuevo
-fixture queda pendiente.
+Wine con las seis salidas intactas. El smoke Windows nativo del run exact-main
+`47181438712` confirmó ambos fixtures dentro de los 38 casos requeridos.
 
 El run exact-main `47167673261` confirmó que en Windows los candidatos del CRT
 pueden quedar por delante de `transform`: el límite de cinco funciones no
@@ -41,18 +58,22 @@ CodeMobility x86/x86-64 aunque la matriz los exigía. Se añaden al smoke y su
 validador; el agregado incompleto no cuenta como paridad cerrada y el diferencial
 debe repetirse en el nuevo commit.
 
-**Resumen vigente:** la matriz contiene 22/22 celdas del target oficial y
-88/242 celdas no oficiales con evidencia; 154 combinaciones no oficiales siguen
-sin evidencia. La validación exact-main de este avance queda pendiente. Los criterios de paridad
-multiplataforma y resistencia publicable siguen abiertos; la campaña activa
+**Resumen vigente:** el CI exact-main pasó 19/19 jobs y el agregado diferencial
+de plataformas pasó en los seis targets configurados, sobre `61bcc71f`. La
+matriz declarada contiene 22/22 celdas oficiales y 88/242 celdas no oficiales
+con evidencia; 154 combinaciones no oficiales siguen sin evidencia. En el
+último sondeo, 80/85 jobs habían pasado, quedaban cinco shards del diferencial
+activos y no había fallos.
+Los criterios de paridad multiplataforma completa y resistencia publicable
+siguen abiertos; la campaña
 [`47152302153`](https://github.com/seifreed/r2morph/actions/runs/47152302153)
 apunta a `0fe31f7b`, anterior al código actual, por lo que no sirve como
-evidencia final de resistencia.
+evidencia final de resistencia. Binary Ninja es opcional.
 
 OpaquePredicates añade un preview Mach-O x86-64: la fixture mantiene una cueva
 de código local no exportada, aplica una mutación real, firma ad-hoc el binario
 y preserva seis salidas. El test pasó localmente sobre macOS ARM64 usando
-Rosetta; el job diferencial exact-main Intel debe confirmar la ejecución nativa.
+Rosetta; el agregado diferencial exact-main confirmó la ejecución nativa Intel.
 La matriz queda en 87/242 celdas no oficiales con evidencia y 155 sin soporte
 declarado o evidencia; no implica paridad Mach-O general.
 
