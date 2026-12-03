@@ -34,9 +34,11 @@ Exact-main CI run [`47181418466`](https://github.com/seifreed/r2morph/actions/ru
 passed all 19 jobs on source `61bcc71fb7386cb48f26319bde1223f8c26f4744`,
 including Linux, Windows, macOS, Python 3.12–3.14, installed-wheel smoke,
 type checks, lint, release-contract and support-matrix validation, and
-property/fuzz validation. The documentation commit `273bd147` also passed
-19/19 jobs in exact-main CI run
-[`47194132213`](https://github.com/seifreed/r2morph/actions/runs/47194132213).
+property/fuzz validation. The documentation commits `273bd147` and `5d8a2e4a`
+also passed 19/19 jobs in exact-main CI runs
+[`47194132213`](https://github.com/seifreed/r2morph/actions/runs/47194132213)
+and
+[`47198490752`](https://github.com/seifreed/r2morph/actions/runs/47198490752).
 In exact-main differential run
 [`47181438712`](https://github.com/seifreed/r2morph/actions/runs/47181438712),
 the platform aggregate passed for all six configured targets: 128 test cases,

@@ -3,7 +3,10 @@
 El CI exact-main [`47181418466`](https://github.com/seifreed/r2morph/actions/runs/47181418466)
 pasó 19/19 jobs sobre `61bcc71f`. El commit documental `273bd147` también pasó
 19/19 jobs en el CI exact-main
-[`47194132213`](https://github.com/seifreed/r2morph/actions/runs/47194132213). En el diferencial exact-main
+[`47194132213`](https://github.com/seifreed/r2morph/actions/runs/47194132213),
+y `5d8a2e4a` pasó 19/19 en
+[`47198490752`](https://github.com/seifreed/r2morph/actions/runs/47198490752).
+En el diferencial exact-main
 [`47181438712`](https://github.com/seifreed/r2morph/actions/runs/47181438712),
 el agregador de plataformas terminó correctamente: 6/6 targets completos,
 128 casos, 93 pares pase/plataforma completos y cero fallos, errores,
@@ -65,8 +68,9 @@ CodeMobility x86/x86-64 aunque la matriz los exigía. Se añaden al smoke y su
 validador; el agregado incompleto no cuenta como paridad cerrada y el diferencial
 debe repetirse en el nuevo commit.
 
-**Resumen vigente:** el CI exact-main pasó 19/19 jobs y el agregado diferencial
-de plataformas pasó en los seis targets configurados, sobre `61bcc71f`. La
+**Resumen vigente:** el CI exact-main pasó 19/19 jobs sobre `5d8a2e4a`, y el
+agregado diferencial de plataformas pasó en los seis targets configurados,
+sobre el código `61bcc71f`. La
 matriz declarada contiene 22/22 celdas oficiales y 88/242 celdas no oficiales
 con evidencia; 154 combinaciones no oficiales siguen sin evidencia. El
 diferencial completó 86/86 jobs.
