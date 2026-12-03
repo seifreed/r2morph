@@ -10,7 +10,11 @@ pasaron el contrato de release y `support_matrix --check`. La campaña adversari
 [`47097582326`](https://github.com/seifreed/r2morph/actions/runs/47097582326)
 seguía en curso al actualizar esta nota: 4/32 shards completos, cero errores en
 los cuatro; cada uno tiene IDA Pro no disponible y Binary Ninja opcional no
-disponible. No se cuenta como evidencia final de resistencia.
+disponible en CI. IDA Pro 9.5 local reprodujo después el shard 7 desde sus
+inputs hash-bound: 264/264 pares, 87 binarios únicos y pseudocódigo completado
+en todos, con cero errores. El informe está en
+`docs/protection-adversarial-idat-replay-2026-12-03-47097582326-shard7.json`;
+es cobertura complementaria de un shard, no evidencia final de la campaña.
 Los diez avances previos ELF x86-32 llevaron la matriz de 69/242 a 78/242
 celdas no oficiales con evidencia. Las previews de ImportTableObfuscation y
 ControlFlowFlattening la sitúan ahora en 80/242; 162 siguen declaradas

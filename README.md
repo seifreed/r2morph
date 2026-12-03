@@ -35,6 +35,9 @@ passed all 19 jobs on source `906279d1df47da76ce699a5affbf6d084f4a9723`,
 including Linux, Windows, macOS, Python 3.12–3.14, installed-wheel smoke,
 type checks, lint, and property/fuzz validation. The local Python 3.14.10 unit
 suite passed 6,098 tests; release-contract and support-matrix checks passed.
+IDA Pro 9.5 also completed a hash-bound replay of all 264 pass pairs in
+adversarial shard 7, analyzing 87 unique binaries with pseudocode for each.
+Binary Ninja remains optional; the full 32-shard campaign is still running.
 The 1.0 readiness ledger still has open cross-platform parity and published
 resistance results; this CI result does not close either gate.
 

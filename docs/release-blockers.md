@@ -21,6 +21,20 @@ lint, type checking, and property/fuzz checks. This confirms the tested commit's
 CI health; cross-platform parity and published resistance remain open in the
 [1.0 readiness ledger](one-zero-readiness.json).
 
+## IDA Pro replay for adversarial shard 7 — 2026-12-03
+
+The public benchmark runner does not have IDA Pro installed. Its hash-bound
+shard 7 replay inputs were analyzed locally with IDA Pro
+`9.5.261026.365f1f33`: all 87 unique original/protected binaries produced
+function counts and pseudocode, covering all 264 pass pairs with zero analyzer
+errors. The [replay report](protection-adversarial-idat-replay-2026-12-03-47097582326-shard7.json)
+pins the source commit, workflow run, benchmark report SHA-256, replay manifest
+SHA-256, analyzer version, binary hashes, and pair mapping; the
+[replay input manifest](protection-adversarial-idat-replay-2026-12-03-47097582326-shard7-manifest.json)
+is retained alongside it. This completes the required IDA slot for one shard
+only; it does not close the full-campaign
+`published_resistance_results` criterion. Binary Ninja remains optional.
+
 ## Native Windows PE preview evidence — 2026-12-03
 
 The Windows PE job in exact-main differential run
