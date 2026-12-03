@@ -724,9 +724,13 @@ def test_opaque_predicates_pe_x86_preserves_native_observables(tmp_path: Path) -
     )
 
 
-def test_control_flow_flattening_pe_x86_preserves_native_observables(tmp_path: Path) -> None:
-    compiler, runtime = _pe_x86_toolchain()
-    source = tmp_path / "control_flow_flattening_x86.c"
+def _assert_control_flow_flattening_pe_preserves_native_observables(
+    compiler: str,
+    runtime: str | None,
+    tmp_path: Path,
+    architecture: str,
+) -> None:
+    source = tmp_path / f"control_flow_flattening_{architecture}.c"
     source.write_text(
         "#include <stdio.h>\n"
         "__attribute__((noinline)) int transform(int value) {\n"
@@ -735,7 +739,7 @@ def test_control_flow_flattening_pe_x86_preserves_native_observables(tmp_path: P
         "  if (result & 1) result ^= 0x1234; else result += 7;\n"
         "  return result + value;\n"
         "}\n"
-        '__asm__(".text\\n" "_cff_pe_cave:\\n" " .rept 512\\n\\tnop\\n\\t.endr\\n\\tret\\n");\n'
+        '__asm__(".text\\n" "1:\\n" " .rept 512\\n\\tnop\\n\\t.endr\\n\\tret\\n");\n'
         "int main(void) {\n"
         "  int inputs[] = {-20, 0, 9, 10, 17, 42};\n"
         "  for (unsigned i = 0; i < sizeof(inputs) / sizeof(inputs[0]); ++i) {\n"
@@ -745,10 +749,10 @@ def test_control_flow_flattening_pe_x86_preserves_native_observables(tmp_path: P
         "}\n",
         encoding="ascii",
     )
-    binary_path = tmp_path / "control_flow_flattening_x86.exe"
+    binary_path = tmp_path / f"control_flow_flattening_{architecture}.exe"
     run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
     original = _run_pe(binary_path, runtime)
-    expect(original.returncode == 0, f"generated PE x86 fixture failed: {original!r}")
+    expect(original.returncode == 0, f"generated PE {architecture} fixture failed: {original!r}")
 
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aaa")
@@ -766,7 +770,7 @@ def test_control_flow_flattening_pe_x86_preserves_native_observables(tmp_path: P
     handler = PEHandler(binary_path)
     expect(handler.fix_checksum() and handler.validate_integrity()[0])
     mutated = _run_pe(binary_path, runtime)
-    expect(result["mutations_applied"] > 0, f"PE x86 CFF applied no mutations: {result!r}")
+    expect(result["mutations_applied"] > 0, f"PE {architecture} CFF applied no mutations: {result!r}")
     expected_observables = (original.returncode, original.stdout)
     mutated_observables = (mutated.returncode, mutated.stdout)
     # Wine emits host-side startup diagnostics on stderr; Windows CI checks native stderr.
@@ -775,8 +779,18 @@ def test_control_flow_flattening_pe_x86_preserves_native_observables(tmp_path: P
         mutated_observables += (mutated.stderr,)
     expect(
         mutated_observables == expected_observables,
-        f"PE x86 control-flow flattening changed native execution: {original=}, {mutated=}, {result=}",
+        f"PE {architecture} control-flow flattening changed native execution: {original=}, {mutated=}, {result=}",
     )
+
+
+def test_control_flow_flattening_pe_x86_preserves_native_observables(tmp_path: Path) -> None:
+    compiler, runtime = _pe_x86_toolchain()
+    _assert_control_flow_flattening_pe_preserves_native_observables(compiler, runtime, tmp_path, "x86")
+
+
+def test_control_flow_flattening_pe_x86_64_preserves_native_observables(tmp_path: Path) -> None:
+    compiler, runtime = _pe_toolchain()
+    _assert_control_flow_flattening_pe_preserves_native_observables(compiler, runtime, tmp_path, "x86_64")
 
 
 def test_data_flow_mutation_pe_x86_preserves_native_observables(tmp_path: Path) -> None:
