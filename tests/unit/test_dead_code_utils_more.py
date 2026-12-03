@@ -26,6 +26,7 @@ def test_dead_code_generators_x86() -> None:
     mid = generate_x86_dead_code_for_size(8, 64)
     large = generate_x86_dead_code_for_size(16, 64)
     expect(small and mid and large)
+    expect(all(sequence[0].startswith("cmp ") and len(sequence) == 1 for sequence in (small, mid, large)))
 
 
 def test_dead_code_generators_arm() -> None:

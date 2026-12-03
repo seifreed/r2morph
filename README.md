@@ -84,8 +84,11 @@ The active adversarial campaign
 [`47152302153`](https://github.com/seifreed/r2morph/actions/runs/47152302153)
 targets `0fe31f7b`, which predates current `main`; its results cannot close the
 current-source resistance gate. The support matrix records 22/22 official and
-87/242 non-official cells with evidence; 155 non-official cells remain without
-evidence.
+88/242 non-official cells with evidence; 154 non-official cells remain without
+evidence. ControlFlowFlattening now has a bounded Mach-O x86-64 preview: its
+NOP-sled predicate avoids stack pushes that can overwrite locals in the red
+zone. The native regression requires a real mutation, ad-hoc signing, and the
+same six outputs; exact-main Intel CI validation is pending.
 
 ### Key Features
 
@@ -274,12 +277,12 @@ mnemonics even when lowering replaces them with internal VM opcodes (for example
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 87/242 evidenced cells for non-official
-targets (35.95% evidence); 155 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 88/242 evidenced cells for non-official
+targets (36.36% evidence); 154 non-official cells remain `not-supported`. The
 PE x86/x86-64 OpaquePredicates and ControlFlowFlattening previews use generated
-MinGW fixtures with six runtime inputs; a bounded Mach-O x86-64 OpaquePredicates
-fixture also preserves six outputs under Rosetta locally. These previews do not
-establish general PE or Mach-O parity. The bounded ELF
+MinGW fixtures with six runtime inputs; bounded Mach-O x86-64 OpaquePredicates
+and ControlFlowFlattening fixtures also preserve six outputs locally under
+Rosetta. These previews do not establish general PE or Mach-O parity. The bounded ELF
 x86-32 polymorphic-engine fixture runs only the instruction-substitution stage
 through the engine and does not validate its default multi-stage profile. It
 currently classifies 5 passes as Tier 1 and 17 passes as experimental.
@@ -899,7 +902,7 @@ ineligible because it zero-extends into RAX.
 | Pass | Surface | Description |
 |------|----------|-------------|
 | **Dead Code Injection** | engine-only | Replaces executable NOP padding with register self-moves that preserve state; trap instructions and arbitrary unreachable-block insertion are not supported |
-| **Control Flow Flattening** | engine-only; ELF x86-32 and PE x86/x86-64 bounded previews | Inserts opaque predicates and jump obfuscation; ELF x86-32 passed native Linux CI in run `47095563354`; both PE MinGW fixtures apply real mutations and preserve results for six inputs under Wine |
+| **Control Flow Flattening** | engine-only; ELF x86-32, PE x86/x86-64, and Mach-O x86-64 bounded previews | Inserts flag-safe predicates and jump obfuscation; Mach-O predicates avoid stack writes into the x86-64 red zone; ELF passed native Linux CI and PE previews preserve six inputs under Wine |
 | **Opaque Predicates** | engine-only; ELF x86-32 experimental, PE x86/x86-64, and Mach-O x86-64 bounded previews | Writes liveness-safe opaque predicates into basic blocks; PE fixtures preserve six runtime inputs under Wine and the Mach-O fixture preserves six outputs under Rosetta |
 | **Code Virtualization** | engine-only | Translates instructions to VM bytecode with dispatcher |
 | **Anti-Disassembly** | engine-only; PE x86/x86-64 preview | Replaces executable NOP padding with a four-byte overlapping decoy that preserves fall-through behavior |

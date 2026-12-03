@@ -1,7 +1,15 @@
 ## Estado actual — 2026-12-03
 
+ControlFlowFlattening corrige el riesgo de red zone en x86-64: el dead code
+dejaba de apilar/restaurar un registro y usa un `cmp reg, reg`, que modifica
+solo flags; el pase ya omite el sitio si esos flags siguen vivos. Un preview
+Mach-O x86-64 exige mutación real, firma ad-hoc y las mismas seis salidas. Se
+añade al gate diferencial Intel exact-main. La matriz pasa a 88/242 celdas no
+oficiales con evidencia y 154 sin ella; la validación del nuevo commit sigue
+pendiente.
+
 **Resumen vigente:** la matriz contiene 22/22 celdas del target oficial y
-87/242 celdas no oficiales con evidencia; 155 combinaciones no oficiales siguen
+88/242 celdas no oficiales con evidencia; 154 combinaciones no oficiales siguen
 sin evidencia. La validación exact-main para este avance queda pendiente; el
 run [`47159879195`](https://github.com/seifreed/r2morph/actions/runs/47159879195)
 corresponde al commit anterior `c00b3194`. Los criterios de paridad

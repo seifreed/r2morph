@@ -14,9 +14,7 @@ These utilities generate architecture-appropriate instruction sequences that:
 import r2morph.core.randomness as random
 
 _BITS_64 = 64
-_X86_FULL_SEQUENCE_MIN_BYTES = 15
-_X86_MEDIUM_SEQUENCE_MIN_BYTES = 8
-_X86_SMALL_SEQUENCE_MIN_BYTES = 5
+_X86_COMPARE_MIN_BYTES = 3
 _ARM_FULL_SEQUENCE_MIN_BYTES = 12
 _ARM_MEDIUM_SEQUENCE_MIN_BYTES = 8
 
@@ -347,33 +345,12 @@ def generate_x86_dead_code_for_size(max_size: int, bits: int) -> list[str]:
         random.choice(["rax", "rbx", "rcx", "rdx"]) if bits == _BITS_64 else random.choice(["eax", "ebx", "ecx", "edx"])
     )
 
-    # Different complexity levels based on available space
-    if max_size >= _X86_FULL_SEQUENCE_MIN_BYTES:
-        # Full sequence with push/pop preservation
-        return [
-            f"push {reg}",
-            f"mov {reg}, 0x41424344",
-            f"xor {reg}, 0x41424344",  # Result is 0
-            f"test {reg}, {reg}",  # ZF = 1 (opaque predicate)
-            f"pop {reg}",
-        ]
-    elif max_size >= _X86_MEDIUM_SEQUENCE_MIN_BYTES:
-        # Medium sequence
-        return [
-            f"push {reg}",
-            f"xor {reg}, {reg}",
-            f"pop {reg}",
-        ]
-    elif max_size >= _X86_SMALL_SEQUENCE_MIN_BYTES:
-        # Small sequence
-        return [
-            f"push {reg}",
-            f"pop {reg}",
-            "nop",
-        ]
-    else:
-        # Very small - just NOPs
+    # Stack pushes can overwrite locals in the x86-64 red zone. A self-compare
+    # sets ZF without changing registers or memory; CFF only inserts it when
+    # those flags are dead.
+    if max_size < _X86_COMPARE_MIN_BYTES:
         return ["nop"] * max_size
+    return [f"cmp {reg}, {reg}"]
 
 
 def generate_arm_dead_code_for_size(max_size: int, bits: int) -> list[str]:
