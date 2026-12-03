@@ -38,6 +38,7 @@ import struct
 from typing import Any
 
 import r2morph.core.randomness as random
+from r2morph.core.constants import ARCH_BITS_64
 from r2morph.mutations.base import MutationPass
 from r2morph.mutations.self_modifying_code_helpers import (
     DecryptStub,
@@ -100,8 +101,8 @@ class SelfModifyingCodePass(MutationPass):
         self.polymorphic = self.config.get("polymorphic", True)
         self.key_size = self.config.get("key_size", 8)
         self.set_support(
-            formats=("ELF", "PE", "Mach-O"),
-            architectures=("x86_64", "x86"),
+            formats=("ELF",),
+            architectures=("x86_64",),
             validators=("structural",),
             stability="experimental",
             notes=(
@@ -163,9 +164,18 @@ class SelfModifyingCodePass(MutationPass):
             image_info = binary.r2.cmdj("ij") or {}
         except (AttributeError, OSError, RuntimeError, ValueError):
             return False
-        core_info = image_info.get("core", {})
+        core_info = image_info.get("core") or {}
+        binary_info = image_info.get("bin") or {}
         image_type = str(core_info.get("type", "")).upper()
-        return "DYN" not in image_type and "PIE" not in image_type
+        return (
+            "DYN" not in image_type
+            and "PIE" not in image_type
+            and str(core_info.get("format", "")).lower().startswith("elf")
+            and str(binary_info.get("class", "")).upper() == "ELF64"
+            and binary_info.get("bits") == ARCH_BITS_64
+            and str(binary_info.get("arch", "")).lower() in {"x86", "x86_64"}
+            and str(binary_info.get("os", "")).lower() == "linux"
+        )
 
     @staticmethod
     def _has_straight_line_body(binary: Any, function_address: int, function_size: int | None = None) -> bool:

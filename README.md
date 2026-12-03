@@ -265,7 +265,11 @@ ELF x86-64 target (100.0% evidence) and 80/242 evidenced cells for non-official
 targets (33.06% evidence); 162 combinations remain unclaimed. The bounded ELF
 x86-32 polymorphic-engine fixture runs only the instruction-substitution stage
 through the engine and does not validate its default multi-stage profile. It
-currently classifies 5 passes as Tier 1 and 17 passes as experimental. ELF ARM32 and
+currently classifies 5 passes as Tier 1 and 17 passes as experimental.
+`SelfModifyingCode` is experimental and accepts only fixed-address Linux ELF
+x86-64 inputs; it skips other formats, architectures, and position-independent
+images because its decryptor uses Linux x86-64 `mprotect` syscall code.
+ELF ARM32 and
 AArch64 add QEMU differential cases
 for string obfuscation of unreferenced `.rodata` values; they do not establish
 general ARM parity. PE x86 now has a preview execution fixture for string

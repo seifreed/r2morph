@@ -23,6 +23,7 @@ from r2morph.mutations.instruction_substitution import InstructionSubstitutionPa
 from r2morph.mutations.nop_insertion import NopInsertionPass
 from r2morph.mutations.register_substitution import RegisterSubstitutionPass
 from r2morph.mutations.register_substitution_helpers import REGISTER_CLASSES
+from r2morph.mutations.self_modifying_code import SelfModifyingCodePass
 from tests.utils.assertions import expect
 
 _EXPECTED_SPEC_STACK_ALIGNMENT_16 = 16
@@ -98,6 +99,11 @@ class TestCrossFormatPassContracts:
 
     def test_instruction_expansion_declares_real_cross_format_targets(self):
         expect(InstructionExpansionPass().get_support().formats == ("ELF", "PE", "Mach-O"))
+
+    def test_self_modifying_code_declares_only_its_linux_elf_x86_64_target(self):
+        support = SelfModifyingCodePass().get_support()
+        expect(support.formats == ("ELF",))
+        expect(support.architectures == ("x86_64",))
 
 
 class TestNopInsertionArchitecture:

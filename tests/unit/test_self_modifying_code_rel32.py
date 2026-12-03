@@ -39,13 +39,26 @@ class _DisassemblyBinary:
 
 
 class _ImageBinary(_DisassemblyBinary):
-    def __init__(self, image_type: str, disassembly: list[dict[str, object]]) -> None:
+    def __init__(
+        self,
+        image_type: str,
+        disassembly: list[dict[str, object]],
+        binary_info: dict[str, object] | None = None,
+    ) -> None:
         super().__init__(disassembly)
         self.r2 = self
         self.image_type = image_type
+        self.binary_info = (
+            binary_info
+            if binary_info is not None
+            else {"format": "elf64", "class": "ELF64", "bits": 64, "arch": "x86", "os": "linux"}
+        )
 
     def cmdj(self, _command: str) -> dict[str, object]:
-        return {"core": {"type": self.image_type}}
+        return {
+            "core": {"type": self.image_type, "format": self.binary_info.get("format", "")},
+            "bin": self.binary_info,
+        }
 
 
 _INT32_MAX = 2147483647
@@ -120,3 +133,15 @@ def test_position_fixed_image_rejects_dynamic_image() -> None:
     binary = _ImageBinary("DYN (Position-Independent executable)", [])
 
     expect(not SelfModifyingCodePass()._is_position_fixed_image(binary))
+
+
+def test_position_fixed_image_rejects_non_linux_elf64_x86_target() -> None:
+    unsupported_targets = (
+        {"format": "pe", "class": "PE32+", "bits": 64, "arch": "x86", "os": "windows"},
+        {"format": "mach0", "class": "MACH064", "bits": 64, "arch": "x86", "os": "darwin"},
+        {"format": "elf32", "class": "ELF32", "bits": 32, "arch": "x86", "os": "linux"},
+        {},
+    )
+    for target in unsupported_targets:
+        binary = _ImageBinary("EXEC (Executable file)", [], target)
+        expect(not SelfModifyingCodePass()._is_position_fixed_image(binary))

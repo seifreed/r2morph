@@ -1,5 +1,11 @@
 ## Estado actual — 2026-12-03
 
+El pase `SelfModifyingCode` restringe ahora su soporte declarado y su preflight
+a ELF64 x86-64 Linux fijo: el stub usa registros x86-64 y el syscall Linux
+`mprotect`, por lo que PE, Mach-O, x86-32 y ejecutables PIE quedan rechazados.
+La prueba unitaria cubre tanto la metadata del objetivo como el rechazo de un
+PE; es una corrección de alcance seguro, no evidencia nueva de paridad.
+
 El ledger de readiness marca completado el criterio de cobertura de analizadores;
 siguen abiertos únicamente la paridad multiplataforma y los resultados
 publicables de resistencia. Binary Ninja es opcional y no constituye un bloqueo.
