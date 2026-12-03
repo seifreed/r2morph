@@ -1,7 +1,9 @@
 ## Estado actual — 2026-12-03
 
 El CI exact-main [`47181418466`](https://github.com/seifreed/r2morph/actions/runs/47181418466)
-pasó 19/19 jobs sobre `61bcc71f`. En el diferencial exact-main
+pasó 19/19 jobs sobre `61bcc71f`. El commit documental `273bd147` también pasó
+19/19 jobs en el CI exact-main
+[`47194132213`](https://github.com/seifreed/r2morph/actions/runs/47194132213). En el diferencial exact-main
 [`47181438712`](https://github.com/seifreed/r2morph/actions/runs/47181438712),
 el agregador de plataformas terminó correctamente: 6/6 targets completos,
 128 casos, 93 pares pase/plataforma completos y cero fallos, errores,
@@ -10,11 +12,16 @@ casos, incluidos CodeMobility x86 y x86-64. El agregado VM también pasó:
 1.005/1.005 fixtures en tres seeds, con cero divergencias, fallos o pares
 ausentes bajo QEMU. El agregado de compatibilidad pública pasó 370 muestras en
 seis pases y cuatro shards, sin fallos diferenciales ni de recuperación estática.
-Al registrar el avance, el run global seguía en curso. En el último sondeo,
-80/85 jobs habían pasado, quedaban cinco shards activos y no había fallos.
-Esta evidencia acotada no cubre las 242 celdas ni
-cierra la paridad general. La resistencia publicable sigue abierta. Binary
-Ninja es opcional y no bloquea ningún criterio.
+El workflow diferencial terminó 86/86 jobs correctamente. Los reportes
+consolidados cubren 22 pases en 23.892 ejecuciones pase/seed clasificadas, con
+evidencia completa y cero fallos semánticos, fallos de observabilidad de runtime
+o errores. Se aplicó una transformación en 6.919 ejecuciones; 16.973 se
+omitieron porque no había una función elegible. Son medidas acotadas del corpus,
+no una garantía de resistencia ni de mutación en cada ejecución. La evidencia
+no cubre las 242 celdas ni cierra la paridad general. La campaña adversarial
+[`47196628030`](https://github.com/seifreed/r2morph/actions/runs/47196628030)
+está en curso y aún no aporta resultados finales de resistencia.
+Binary Ninja es opcional y no bloquea ningún criterio.
 
 ControlFlowFlattening corrige el riesgo de red zone en x86-64: el dead code
 dejaba de apilar/restaurar un registro y usa un `cmp reg, reg`, que modifica
@@ -61,11 +68,12 @@ debe repetirse en el nuevo commit.
 **Resumen vigente:** el CI exact-main pasó 19/19 jobs y el agregado diferencial
 de plataformas pasó en los seis targets configurados, sobre `61bcc71f`. La
 matriz declarada contiene 22/22 celdas oficiales y 88/242 celdas no oficiales
-con evidencia; 154 combinaciones no oficiales siguen sin evidencia. En el
-último sondeo, 80/85 jobs habían pasado, quedaban cinco shards del diferencial
-activos y no había fallos.
+con evidencia; 154 combinaciones no oficiales siguen sin evidencia. El
+diferencial completó 86/86 jobs.
 Los criterios de paridad multiplataforma completa y resistencia publicable
 siguen abiertos; la campaña
+[`47196628030`](https://github.com/seifreed/r2morph/actions/runs/47196628030)
+está en curso y todavía no aporta resultados finales. La campaña anterior
 [`47152302153`](https://github.com/seifreed/r2morph/actions/runs/47152302153)
 apunta a `0fe31f7b`, anterior al código actual, por lo que no sirve como
 evidencia final de resistencia. Binary Ninja es opcional.

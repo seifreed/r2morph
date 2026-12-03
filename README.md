@@ -34,7 +34,9 @@ Exact-main CI run [`47181418466`](https://github.com/seifreed/r2morph/actions/ru
 passed all 19 jobs on source `61bcc71fb7386cb48f26319bde1223f8c26f4744`,
 including Linux, Windows, macOS, Python 3.12–3.14, installed-wheel smoke,
 type checks, lint, release-contract and support-matrix validation, and
-property/fuzz validation.
+property/fuzz validation. The documentation commit `273bd147` also passed
+19/19 jobs in exact-main CI run
+[`47194132213`](https://github.com/seifreed/r2morph/actions/runs/47194132213).
 In exact-main differential run
 [`47181438712`](https://github.com/seifreed/r2morph/actions/runs/47181438712),
 the platform aggregate passed for all six configured targets: 128 test cases,
@@ -43,11 +45,15 @@ missing required cases. The native Windows PE report includes all 38 required
 cases, including CodeMobility x86 and x86-64. The VM semantic aggregate passed
 1,005/1,005 fixtures over three seeds, with zero QEMU divergences or missing
 pairs. The public compatibility aggregate passed 370 samples across six passes
-and four shards, with zero differential or static recovery failures. At the
-last status check, 80/85 jobs had passed, five corpus shards remained active,
-and none had failed. These bounded results do not establish full
-pass-by-platform parity; the 1.0 parity and published resistance gates remain
-open.
+and four shards, with zero differential or static recovery failures. The full
+differential workflow completed 86/86 jobs successfully. Its merged maturity
+reports cover 22 passes across 23,892 classified pass/seed runs, with complete
+evidence and zero semantic failures, runtime failures, or errors. Of those
+runs, 6,919 applied a transformation; 16,973 were omitted because no eligible
+function was available. These results are bounded corpus measurements, not
+proof that every run mutates or that the engine resists general analysis. They
+do not establish full pass-by-platform parity; the 1.0 parity and published
+resistance gates remain open.
 IDA Pro 9.5 also completed a hash-bound replay of all 264 pass pairs in
 adversarial shard 7, analyzing 87 unique binaries with pseudocode for each.
 It has since replayed shards 1, 2, 3, 5, and 6: 1,320 pass pairs and 422
@@ -89,10 +95,12 @@ current `main`. Binary Ninja is optional and its availability does not block the
 analyzer or release criteria.
 The 1.0 readiness ledger still has open cross-platform parity and published
 resistance results; this CI result does not close either gate.
-The active adversarial campaign
+The adversarial campaign
+[`47196628030`](https://github.com/seifreed/r2morph/actions/runs/47196628030)
+is running; its final results are not available yet. The earlier campaign
 [`47152302153`](https://github.com/seifreed/r2morph/actions/runs/47152302153)
-targets `0fe31f7b`, which predates current `main`; its results cannot close the
-current-source resistance gate. The support matrix records 22/22 official and
+targets `0fe31f7b`, which predates current `main`, and cannot close the current
+resistance gate. The support matrix records 22/22 official and
 88/242 non-official cells with evidence; 154 non-official cells remain without
 evidence. ControlFlowFlattening now has a bounded Mach-O x86-64 preview: its
 NOP-sled predicate avoids stack pushes that can overwrite locals in the red
