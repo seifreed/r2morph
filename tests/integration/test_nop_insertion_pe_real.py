@@ -372,11 +372,8 @@ def test_stack_strings_pe_x86_preserves_native_result(tmp_path: Path) -> None:
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aa")
         stack_pass = StackStringsPass({"probability": 1.0, "encoding": "xor_single", "interleave_junk": False})
-        candidates = [
-            string
-            for section in binary.r2.cmdj("iSj") or []
-            for string in stack_pass._find_strings_in_section(binary, section)
-        ]
+        sections = binary.r2.cmdj("iSj") or []
+        candidates = [string for section in sections for string in stack_pass._find_strings_in_section(binary, section)]
         target = next((string for string in candidates if string["data"] == literal), None)
         reference = _find_string_reference(binary, target["address"]) if target is not None else None
         prepared = stack_pass._prepare_rewrite(binary, target) if target is not None else None
@@ -390,6 +387,10 @@ def test_stack_strings_pe_x86_preserves_native_result(tmp_path: Path) -> None:
             "image_base": _pe_image_base(binary),
             "target_address": target.get("address") if target is not None else None,
             "literal_file_offset": literal_file_offset,
+            "sections": [
+                {key: section.get(key) for key in ("name", "paddr", "vaddr", "size", "vsize", "perm") if key in section}
+                for section in sections
+            ],
             "candidates": [
                 {"address": string["address"], "section": string["section"], "data": repr(string["data"][:96])}
                 for string in candidates
