@@ -35,6 +35,29 @@ is retained alongside it. This completes the required IDA slot for one shard
 only; it does not close the full-campaign
 `published_resistance_results` criterion. Binary Ninja remains optional.
 
+## IDA Pro replay for adversarial shards 1, 2, 3, 5, and 6 — 2026-12-03
+
+IDA Pro 9.5 locally replayed 1,320 pass pairs from the hash-pinned artifacts
+for shards 1, 2, 3, 5, and 6 of workflow run
+[`47097582326`](https://github.com/seifreed/r2morph/actions/runs/47097582326).
+The replay completed analysis for 422 unique binaries and produced pseudocode
+for 421; one protected `elf_vm_flagsynth_x86_64` binary after `BlockReordering`
+had zero detected functions and no pseudocode, with no decompiler error. This
+is retained as an explicit unavailable decompiler result rather than counted
+as successful pseudocode analysis. Together with shard 7, local replay now
+covers 1,584 pass pairs and 509 unique binaries, with one no-pseudocode result.
+The [hash-bound report](protection-adversarial-idat-replay-2026-12-03-47097582326-shards-01-02-03-05-06.json)
+records the source commit, workflow artifacts and IDs, benchmark report hashes,
+manifests, pair mapping, analyzer version, all metrics, and the limitation.
+Each of the five [replay input manifests](protection-adversarial-idat-replay-2026-12-03-47097582326-shard01-manifest.json),
+[2](protection-adversarial-idat-replay-2026-12-03-47097582326-shard02-manifest.json),
+[3](protection-adversarial-idat-replay-2026-12-03-47097582326-shard03-manifest.json),
+[5](protection-adversarial-idat-replay-2026-12-03-47097582326-shard05-manifest.json),
+and [6](protection-adversarial-idat-replay-2026-12-03-47097582326-shard06-manifest.json)
+is retained and hash-checked by a regression test. These partial replays do not
+close the full-campaign `published_resistance_results` criterion. Binary Ninja
+is optional and is never a release requirement.
+
 ## Native Windows PE preview evidence — 2026-12-03
 
 The Windows PE job in exact-main differential run
