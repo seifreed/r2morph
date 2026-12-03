@@ -34,6 +34,15 @@ code 42. It passed locally under Unicorn; the Linux x86-64 exact-main workflow
 runs the same ELF32 fixture natively and requires it. This bounded case does not
 establish general ELF x86-32 parity.
 
+## Mach-O x86-64 AntiDisassembly preview — 2026-12-03
+
+The native x86-64 Mach-O fixture provides executable NOP padding and twelve
+candidate functions. AntiDisassembly must inject at least one mutation, ad-hoc
+code signing must verify, and execution must preserve exit code, stdout, and
+stderr. The case passed locally under Rosetta on Apple Silicon. The Intel
+exact-main CI result is pending; this bounded preview does not establish
+general Mach-O parity.
+
 ## PE x86 BlockReordering preview — 2026-12-02
 
 BlockReordering now accepts PE x86 in addition to PE x86-64. The native fixture

@@ -11,6 +11,7 @@ import pytest
 from r2morph.core import randomness
 from r2morph.core.binary import Binary
 from r2morph.core.engine import MorphEngine
+from r2morph.mutations.anti_disassembly import AntiDisassemblyPass
 from r2morph.mutations.instruction_substitution import InstructionSubstitutionPass
 from r2morph.mutations.pattern_substitution import PatternSubstitutionPass
 from r2morph.mutations.register_substitution import RegisterSubstitutionPass
@@ -78,6 +79,40 @@ def _build_x86_64_macho_with_stack_cave(tmp_path: Path) -> Path:
     binary = tmp_path / "macho_x86_64_stack_strings"
     run_command(
         [clang, "-arch", "x86_64", "-O2", "-o", binary, source],
+        check=True,
+        text=True,
+        timeout=30,
+    )
+    return binary
+
+
+def _build_x86_64_macho_with_anti_disassembly_cave(tmp_path: Path) -> Path:
+    clang = shutil.which("clang")
+    if clang is None:
+        raise FileNotFoundError("clang is required for the native Mach-O integration test")
+    source = tmp_path / "macho_x86_64_anti_disassembly.c"
+    candidates = "".join(
+        f"__attribute__((noinline)) int candidate_{index}(int value) {{ "
+        '__asm__ volatile(".rept 40\\n nop\\n .endr" ::: "memory"); '
+        f"return value + {index + 1}; }}\n"
+        for index in range(12)
+    )
+    source.write_text(
+        "#include <stdio.h>\n" + candidates + '__asm__(".section __TEXT,__text,regular,pure_instructions\\n"'
+        '        ".globl _decoy_cave\\n"'
+        '        "_decoy_cave:\\n"'
+        '        ".rept 512\\n"'
+        '        "nop\\n"'
+        '        ".endr\\n"'
+        '        "ret\\n");\n'
+        "int main(void) { int total = 0;\n"
+        + "".join(f"  total += candidate_{index}({index});\n" for index in range(12))
+        + '  printf("%d\\n", total); return 0; }\n',
+        encoding="utf-8",
+    )
+    binary = tmp_path / "macho_x86_64_anti_disassembly"
+    run_command(
+        [clang, "-arch", "x86_64", "-O0", "-fno-inline", "-o", binary, source],
         check=True,
         text=True,
         timeout=30,
@@ -250,6 +285,34 @@ def test_macho_x86_64_stack_strings_preserves_native_observables(tmp_path: Path)
         and result["mutations_applied"] == 1
         and b"stack-macho-native-evidence" not in protected.read_bytes()
         and original_result == protected_result == (0, "stack-macho-native-evidence\n", "")
+    )
+
+
+@pytest.mark.integration
+def test_macho_x86_64_anti_disassembly_preserves_native_observables(tmp_path: Path) -> None:
+    if platform.system() != "Darwin":
+        pytest.skip("x86-64 Mach-O execution requires macOS")
+    if platform.machine().lower() not in {"x86_64", "amd64"}:
+        arch = shutil.which("arch")
+        if arch is None or run_command([arch, "-x86_64", "/usr/bin/true"], check=False).returncode:
+            pytest.skip("x86-64 Mach-O execution requires Intel macOS or Rosetta")
+
+    original = _build_x86_64_macho_with_anti_disassembly_cave(tmp_path)
+    protected = tmp_path / "macho_x86_64_anti_disassembly_protected"
+    shutil.copy2(original, protected)
+    original_result = _execute_x86_64_macho(original)
+    with Binary(protected, writable=True) as binary:
+        binary.analyze("aa")
+        result = AntiDisassemblyPass({"probability": 1.0, "max_injections": 1, "seed": 1337}).apply(binary)
+        binary.save()
+
+    signed = CodeSigner().sign(protected, adhoc=True)
+    protected_result = _execute_x86_64_macho(protected)
+    expect(
+        signed
+        and CodeSigner().verify(protected)
+        and result["total_injections"] > 0
+        and original_result == protected_result == (0, "144\n", "")
     )
 
 

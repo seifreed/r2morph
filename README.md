@@ -210,9 +210,10 @@ mnemonics even when lowering replaces them with internal VM opcodes (for example
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 65/242 evidenced cells for non-official
-targets (26.86% evidence). It currently classifies 5 passes as Tier 1 and
-17 passes as experimental. ELF ARM32 and AArch64 add QEMU differential cases
+ELF x86-64 target (100.0% evidence) and 66/242 evidenced cells for non-official
+targets (27.27% evidence); 176 combinations remain unclaimed. It currently
+classifies 5 passes as Tier 1 and 17 passes as experimental. ELF ARM32 and
+AArch64 add QEMU differential cases
 for string obfuscation of unreferenced `.rodata` values; they do not establish
 general ARM parity. PE x86 now has a preview execution fixture for string
 obfuscation in the Windows PE differential smoke; its reference checks
@@ -254,6 +255,11 @@ The fixture passed locally under Rosetta on Apple Silicon and in the installed-
 wheel Intel macOS smoke in exact-main run
 [`46900827109`](https://github.com/seifreed/r2morph/actions/runs/46900827109/job/143529778247).
 This does not establish general Mach-O parity.
+AntiDisassembly also has a bounded Mach-O x86-64 preview. A native fixture
+provides an executable NOP cave and twelve candidate functions, requires an
+injected mutation, verifies ad-hoc code signing, and preserves exit code, stdout,
+and stderr. It passed locally under Rosetta on Apple Silicon; exact-main Intel
+CI is pending. This case does not establish general Mach-O parity.
 StackStrings also has one bounded PE x86-64 preview: it builds a unique string
 on the stack with XOR encoding, then a local fixture function verifies the
 decoded argument. The result-preservation and literal-absence checks passed
@@ -294,10 +300,10 @@ The installed-wheel smoke executes x86-64 Mach-O natively on Intel
 `macos-15-intel` and checks instruction and register substitution against
 native output. The main-push CI smoke now also requires native block reordering
 to preserve exit code, stdout, and stderr across nine command-line inputs.
-The Intel installed-wheel smoke also runs all ten declared experimental
+The Intel installed-wheel smoke also runs all twelve declared experimental
 Mach-O x86-64 pass cases on each Python version in its matrix.
 The scheduled/manual platform differential artifact and pass-level evidence
-aggregator now require runtime evidence for all ten declared Mach-O x86-64
+aggregator now require runtime evidence for all twelve declared Mach-O x86-64
 experimental passes before marking those cells complete.
 Current-source CI also passed native constant-unfolding and dead-code-injection
 smokes in [run 45732733952](https://github.com/seifreed/r2morph/actions/runs/45732733952).
