@@ -273,9 +273,11 @@ avoids corrupting the call bridge when Windows rebases an ASLR-enabled image.
 The native Windows run exposed this relocation issue; the fix passed all three
 PE mutation smokes and the full 19-job CI run `47010994570`. Its [hash-bound
 manifest and JUnit reports](docs/protection-platform-windows-pe-2026-12-03-47010994570.json)
-record the native x86 StackStrings case with no failures or skips. The fixture
-requires the PE Dynamic Base flag so future runs keep exercising ASLR. This
-bounded preview does not establish general PE x86 parity.
+record the native x86 StackStrings case with no failures or skips. The follow-up
+exact-main run [`47015377046`](https://github.com/seifreed/r2morph/actions/runs/47015377046)
+also passed all 19 jobs after the fixture began requiring the PE Dynamic Base
+flag, keeping the ASLR scenario covered. This bounded preview does not establish
+general PE x86 parity.
 AntiDisassembly has bounded PE x86 and x86-64 previews for replacing executable
 NOP padding with an overlapping decoy while preserving the native result under
 Wine. The Windows CI workflow is configured to run these two cases and the PE

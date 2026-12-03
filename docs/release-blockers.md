@@ -20,6 +20,9 @@ Exact-main CI run [`47010994570`](https://github.com/seifreed/r2morph/actions/ru
 passed all 19 jobs, including the native Windows StackStrings x86 smoke and two
 AntiDisassembly smokes. The [manifest](protection-platform-windows-pe-2026-12-03-47010994570.json)
 pins the source commit, job, artifact digest, and three no-skip JUnit reports.
+Follow-up exact-main run [`47015377046`](https://github.com/seifreed/r2morph/actions/runs/47015377046)
+also passed all 19 jobs with the fixture explicitly requiring the Dynamic Base
+flag.
 This verifies one bounded ASLR-enabled PE x86 call pattern and does not close
 general PE x86 or cross-platform parity.
 

@@ -16,8 +16,9 @@ nativo. El run exact-main `47010994570`, en el commit `c4d291fe`, terminó con
 manifiesto con hashes están archivados en
 `docs/protection-platform-windows-pe-2026-12-03-47010994570.json`. La prueba
 del fixture ahora exige además el flag PE Dynamic Base para conservar cobertura
-del escenario ASLR. La celda sigue siendo preview, no evidencia de paridad
-general.
+del escenario ASLR; exact-main CI `47015377046` en `862630d0` también pasó
+19/19 jobs con esa aserción. La celda sigue siendo preview, no evidencia de
+paridad general.
 En CI, las tres pruebas PE nativas de `46957552125` agotaron sus límites de cinco
 minutos sin generar JUnit; el agregador rechazó correctamente el job. Los pasos
 volcarán el stack cada 60 segundos y desactivan la captura de pytest para que el
