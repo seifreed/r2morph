@@ -1,5 +1,10 @@
 ## Estado actual — 2026-12-03
 
+El CI exact-main [`47203350515`](https://github.com/seifreed/r2morph/actions/runs/47203350515)
+pasó 19/19 jobs sobre `e037813d`, sin fallos ni omisiones. La campaña
+adversarial [`47196628030`](https://github.com/seifreed/r2morph/actions/runs/47196628030)
+sigue en curso; aún no hay resultados finales de resistencia.
+
 El CI exact-main [`47181418466`](https://github.com/seifreed/r2morph/actions/runs/47181418466)
 pasó 19/19 jobs sobre `61bcc71f`. El commit documental `273bd147` también pasó
 19/19 jobs en el CI exact-main
