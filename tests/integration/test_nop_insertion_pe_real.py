@@ -776,7 +776,8 @@ def _assert_control_flow_flattening_pe_preserves_native_observables(
                 "probability": 1.0,
                 "seed": 20261205,
                 "min_blocks_required": 3,
-                "max_functions_to_flatten": 5,
+                # Native Windows can rank imported CRT functions ahead of the fixture.
+                "max_functions_to_flatten": 128,
                 "opaque_density": 4,
             }
         ).apply(binary)

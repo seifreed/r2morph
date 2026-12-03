@@ -27,6 +27,13 @@ y exigen `opaque_predicates_added > 0`; ambos previews pasan localmente bajo
 Wine con las seis salidas intactas. La validación nativa Windows del nuevo
 fixture queda pendiente.
 
+El run exact-main `47167673261` confirmó que en Windows los candidatos del CRT
+pueden quedar por delante de `transform`: el límite de cinco funciones no
+llegaba al NOP sled de la fixture x86. La prueba ahora permite examinar hasta
+128 candidatos; ambos previews PE pasan localmente bajo Wine. El run fallido
+queda registrado como evidencia de la causa y hace falta repetir CI/diferencial
+con este ajuste para obtener validación nativa.
+
 **Resumen vigente:** la matriz contiene 22/22 celdas del target oficial y
 88/242 celdas no oficiales con evidencia; 154 combinaciones no oficiales siguen
 sin evidencia. La validación exact-main de este avance queda pendiente. Los criterios de paridad

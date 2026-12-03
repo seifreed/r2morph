@@ -89,9 +89,12 @@ zone. The native regression requires a real mutation, ad-hoc signing, and the
 same six outputs; exact-main Intel CI validation is pending.
 The Windows PE smoke gate now checks all 11 declared native cases and uses the
 matching x86 or x86-64 result for each DataFlowMutation and CodeMobility case.
-Its ControlFlowFlattening fixtures now include a flag-dead NOP sled inside the
-transformed function and require an inserted opaque predicate, avoiding reliance
-on incidental compiler padding.
+Its ControlFlowFlattening fixtures include a flag-dead NOP sled inside the
+transformed function and require an inserted opaque predicate. Exact-main run
+`47167673261` showed that native Windows can rank CRT functions ahead of the
+fixture; the CFF test now examines up to 128 candidates so it reaches
+`transform`. Both PE architecture previews pass locally under Wine; exact-main
+revalidation of this adjustment is pending.
 
 ### Key Features
 
