@@ -21,9 +21,11 @@ workflow artifact digest, and source commit are preserved in the
 and checked by a regression test. The enclosing differential campaign was
 still in progress when captured; this bounded PE preview does not close the
 cross-platform parity criterion.
-The campaign later failed aggregation because its pytest `-k` filter omitted
-the required PE x86 ShortJumpPatching case; the workflow filter now selects
-both x86 and x86-64 cases. Exact-main revalidation remains pending.
+The campaign `47077676577` failed aggregation because its pytest `-k` filter
+omitted PE x86 ShortJumpPatching. The corrected campaign `47091938729` then ran
+32 cases, but its validator still expected 31 and did not list the x86 case as
+required. The filter and required-case list now include both architectures;
+exact-main revalidation remains pending.
 
 ## ELF x86-32 APIHashing trampoline preview — 2026-12-03
 
@@ -55,6 +57,14 @@ and preserves exit code 42 under Unicorn locally. Other stages are disabled in
 this fixture, so it does not validate the default multi-stage engine profile.
 Exact-main Linux native validation remains pending; this one cell does not
 establish general ELF x86-32 or cross-platform parity.
+
+## ELF x86-32 ImportTableObfuscation bounded preview — 2026-12-03
+
+The pass redirects one call to a local ELF x86-32 function through an executable
+cave stub and preserves exit code 42 under Unicorn locally. The fixture injects
+known import metadata, so dynamic-loader import discovery is not covered.
+Exact-main Linux native validation remains pending; this case does not establish
+general ELF x86-32 or cross-platform parity.
 
 ## ShortJumpPatching `jrcxz` semantic regression — 2026-12-03
 

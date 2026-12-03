@@ -21,6 +21,7 @@ from r2morph.mutations.constant_unfolding import ConstantUnfoldingPass
 from r2morph.mutations.data_flow_mutation import DataFlowMutationPass
 from r2morph.mutations.dead_code_injection import DeadCodeInjectionPass
 from r2morph.mutations.function_outlining import FunctionOutliningPass
+from r2morph.mutations.import_obfuscation import ImportTableObfuscationPass
 from r2morph.mutations.instruction_expansion import InstructionExpansionPass
 from r2morph.mutations.instruction_substitution import InstructionSubstitutionPass
 from r2morph.mutations.nop_insertion import NopInsertionPass
@@ -396,6 +397,39 @@ def test_elf_x86_32_api_hashing_trampoline_preserves_native_exit_code(tmp_path: 
     expect(
         original == mutated == (42, "", ""),
         f"ELF x86-32 API hashing changed native execution: {original=}, {mutated=}, {result=}",
+    )
+
+
+def test_elf_x86_32_import_obfuscation_preserves_native_exit_code(tmp_path: Path) -> None:
+    binary_path = _build_x86_32_elf(tmp_path, fixture="api_hashing")
+
+    def execute() -> tuple[int, str, str]:
+        if platform.system() == "Linux" and platform.machine().lower() in {"x86_64", "amd64"}:
+            result = run_command([binary_path], text=True, timeout=30)
+            return result.returncode, result.stdout, result.stderr
+        return _emulate_elf32_exit_code(binary_path), "", ""
+
+    original = execute()
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        functions = binary.r2.cmdj("aflj") or []
+        api_write = next((row for row in functions if "api_write" in row.get("name", "")), None)
+        if api_write is None:
+            raise AssertionError(f"ELF x86-32 fixture did not expose api_write: {functions!r}")
+        import_obfuscation = ImportTableObfuscationPass(config={"probability": 1.0, "max_imports": 1})
+        with patch.object(
+            import_obfuscation,
+            "_get_imports",
+            return_value=[{"name": "api_write", "address": api_write["addr"]}],
+        ):
+            result = import_obfuscation.apply(binary)
+
+    mutated = execute()
+    expect(result["imports_obfuscated"] == 1, f"ELF x86-32 import obfuscation did not add a stub: {result!r}")
+    expect(result["call_sites_patched"] == 1, f"ELF x86-32 import call was not redirected: {result!r}")
+    expect(
+        original == mutated == (42, "", ""),
+        f"ELF x86-32 import obfuscation changed native execution: {original=}, {mutated=}, {result=}",
     )
 
 

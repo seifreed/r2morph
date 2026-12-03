@@ -3,8 +3,8 @@
 El ledger de readiness marca completado el criterio de cobertura de analizadores;
 siguen abiertos únicamente la paridad multiplataforma y los resultados
 publicables de resistencia. Binary Ninja es opcional y no constituye un bloqueo.
-Los nueve avances ELF x86-32 llevan la matriz de 69/242 a 78/242 celdas no
-oficiales con evidencia; 164 están declaradas `not-supported` (no son fallos de
+Los diez avances ELF x86-32 llevan la matriz de 69/242 a 79/242 celdas no
+oficiales con evidencia; 163 están declaradas `not-supported` (no son fallos de
 prueba, pero sí dejan incompletos los targets para el gate de paridad).
 FunctionOutlining ahora tiene una fixture ELF x86-32 con bloques condicionales;
 reloca al menos un chunk a padding ejecutable y conserva la salida 42. La prueba
@@ -12,6 +12,11 @@ usa Unicorn localmente y requiere validación nativa exact-main Linux.
 PolymorphicEngine suma una preview ELF x86-32: la fixture compleja habilita solo
 la etapa InstructionSubstitution dentro del motor y conserva la salida 42 bajo
 Unicorn. No acredita el perfil multi-etapa por defecto; requiere validación
+nativa exact-main Linux.
+ImportTableObfuscation añade una preview ELF x86-32 que redirige una llamada a
+una función local por un stub de salto en una cueva ejecutable y conserva la
+salida 42 bajo Unicorn. La fixture proporciona metadatos de importación; no
+valida el descubrimiento de imports del cargador dinámico. Requiere validación
 nativa exact-main Linux.
 CodeMobility ahora tiene una fixture ELF x86-32 que exige mover un bloque a
 padding ejecutable y conserva la salida 42. Localmente se ejecuta con Unicorn;
@@ -80,9 +85,11 @@ El JUnit, el digest del artefacto y la referencia al job se preservan ahora en
 `docs/protection-platform-windows-pe-2026-12-03-47077676577.json`, con una prueba
 de integridad. La campaña `47077676577` terminó fallida: el filtro pytest de
 Windows repetía ShortJumpPatching x86-64 y excluía el caso x86 que exige el
-agregador. El filtro y su contrato ahora comprueban ambas variantes; falta una
-nueva ejecución exact-main para validar el arreglo. Esta muestra no cierra la
-paridad multiplataforma. El CI `47086075952` también encontró que el contrato
+agregador. El filtro ahora selecciona ambas variantes. La siguiente campaña
+`47091938729` ejecutó 32 casos, pero el validador todavía esperaba 31 y omitía
+ShortJumpPatching x86 de su lista requerida; esa lista y su contrato ahora
+incluyen ambas variantes. Falta repetir la campaña exact-main. Esta muestra no
+cierra la paridad multiplataforma. El CI `47086075952` también encontró que el contrato
 del agregado ELF x86-32 no mapeaba las cuatro celdas experimentales recién
 añadidas. El agregado ahora exige los casos APIHashing, CodeMobility,
 FunctionOutlining y PolymorphicEngine; sus contratos locales pasan, pendiente

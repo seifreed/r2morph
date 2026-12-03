@@ -868,7 +868,7 @@ def test_support_matrix_summarizes_maturity_target_profiles() -> None:
 
     expect(
         summary["maturity_format_counts"] == {"ELF": len(matrix["passes"])}
-        and summary["maturity_architecture_counts"] == {"x86-64": len(matrix["passes"]), "x86": 2}
+        and summary["maturity_architecture_counts"] == {"x86-64": len(matrix["passes"]), "x86": 3}
     )
 
 
@@ -1874,6 +1874,7 @@ def test_windows_pe_differential_covers_native_mutation_and_composition_passes()
     workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
     windows_job = workflow.split("  cross-platform-format-windows:", 1)[1].split("  public-compatibility-corpus:", 1)[0]
     filter_expression = windows_job.split('-k "', 1)[1].split('"', 1)[0]
+    required_cases = windows_job.split("$required = @(\n", 1)[1].split(")", 1)[0]
 
     expect(
         "$cases.Count -ne $required.Count" in windows_job
@@ -1900,6 +1901,8 @@ def test_windows_pe_differential_covers_native_mutation_and_composition_passes()
         and "test_short_jump_patching_pe_x86_64_preserves_flags" in windows_job
         and filter_expression.count("short_jump_patching_pe_x86_64_preserves_flags") == 1
         and filter_expression.count("short_jump_patching_pe_x86_preserves_flags") == 1
+        and '"test_short_jump_patching_pe_x86_64_preserves_flags"' in required_cases
+        and '"test_short_jump_patching_pe_x86_preserves_flags"' in required_cases
     )
 
 

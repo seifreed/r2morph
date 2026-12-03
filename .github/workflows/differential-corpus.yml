@@ -1830,6 +1830,7 @@ jobs:
             "test_multiple_mutation_passes_on_x86_binary",
             "test_pe_x86_64_block_reordering_preserves_native_observables",
             "test_short_jump_patching_pe_x86_64_preserves_flags",
+            "test_short_jump_patching_pe_x86_preserves_flags",
             "test_tier1_pass_composition_pe_x86_64_preserves_native_execution"
           )
           if ($cases.Count -ne $required.Count) {
@@ -2399,6 +2400,7 @@ jobs:
               "test_elf_x86_32_code_mobility_preserves_execution",
               "test_elf_x86_32_function_outlining_preserves_execution",
               "test_elf_x86_32_polymorphic_engine_preserves_execution",
+              "test_elf_x86_32_import_obfuscation_preserves_native_exit_code",
           }
           names = {case.attrib.get("name", "") for case in cases}
           missing = [name for name in required if not any(value.startswith(name) for value in names)]

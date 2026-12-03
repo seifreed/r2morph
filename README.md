@@ -215,8 +215,8 @@ mnemonics even when lowering replaces them with internal VM opcodes (for example
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 78/242 evidenced cells for non-official
-targets (32.23% evidence); 164 combinations remain unclaimed. The bounded ELF
+ELF x86-64 target (100.0% evidence) and 79/242 evidenced cells for non-official
+targets (32.64% evidence); 163 combinations remain unclaimed. The bounded ELF
 x86-32 polymorphic-engine fixture runs only the instruction-substitution stage
 through the engine and does not validate its default multi-stage profile. It
 currently classifies 5 passes as Tier 1 and 17 passes as experimental. ELF ARM32 and
@@ -254,10 +254,13 @@ closed if LIEF cannot inspect the image.
 The Windows differential smoke requires every case named by its PE evidence
 contract and checks the JUnit count against that list. Its pytest filter selects
 the x86 and x86-64 ShortJumpPatching cases separately so the platform evidence
-aggregate receives both required rows. The ELF x86-32 aggregate also requires
+validator requires both JUnit rows. The ELF x86-32 aggregate also requires
 named rows for APIHashing, CodeMobility, FunctionOutlining, and the bounded
 PolymorphicEngine preview; that engine fixture enables only instruction
 substitution.
+ELF x86-32 ImportTableObfuscation has a bounded preview that redirects a call
+through an executable-cave stub and preserves exit code 42. The fixture supplies
+known import metadata and does not validate dynamic-loader import discovery.
 Dead-code injection also has bounded native cells for Mach-O ARM64 and ELF
 AArch64, plus ELF ARM32/QEMU and ELF x86-32 native cells: it replaces executable
 NOP padding with same-register moves, preserving exit behavior and, for Mach-O,
