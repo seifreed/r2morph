@@ -367,21 +367,17 @@ def test_stack_strings_pe_x86_preserves_native_result(tmp_path: Path) -> None:
     _assert_r2pipe_pe_commands_complete(binary_path)
     original = _run_pe(binary_path, runtime)
     expect(original.returncode == 0)
+    literal_file_offset = binary_path.read_bytes().find(literal)
 
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aa")
-        stack_pass = StackStringsPass(
-            {"probability": 1.0, "max_strings": 64, "encoding": "xor_single", "interleave_junk": False}
-        )
-        target = next(
-            (
-                string
-                for section in binary.r2.cmdj("iSj") or []
-                for string in stack_pass._find_strings_in_section(binary, section)
-                if string["data"] == literal
-            ),
-            None,
-        )
+        stack_pass = StackStringsPass({"probability": 1.0, "encoding": "xor_single", "interleave_junk": False})
+        candidates = [
+            string
+            for section in binary.r2.cmdj("iSj") or []
+            for string in stack_pass._find_strings_in_section(binary, section)
+        ]
+        target = next((string for string in candidates if string["data"] == literal), None)
         reference = _find_string_reference(binary, target["address"]) if target is not None else None
         prepared = stack_pass._prepare_rewrite(binary, target) if target is not None else None
         cave = None
@@ -393,6 +389,11 @@ def test_stack_strings_pe_x86_preserves_native_result(tmp_path: Path) -> None:
             "arch": binary.get_arch_info(),
             "image_base": _pe_image_base(binary),
             "target_address": target.get("address") if target is not None else None,
+            "literal_file_offset": literal_file_offset,
+            "candidates": [
+                {"address": string["address"], "section": string["section"], "data": repr(string["data"][:96])}
+                for string in candidates
+            ],
             "reference": repr(reference),
             "rewrite_prepared": prepared is not None,
             "executable_cave": repr(cave),

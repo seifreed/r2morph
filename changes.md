@@ -49,12 +49,12 @@ hilos. El smoke nativo verifica el flujo real; aún falta su CI exact-main.
 El run `47000580007` devolvió una respuesta JSON de `ij` en menos de un segundo,
 pero el smoke siguió fallando al validar la información PE. El diagnóstico
 ampliado de `dba80aa4` confirmó que `r2pipe` ya entrega la respuesta y el pase
-llega a ejecutarse en Windows. El run `47003709405` mostró que ampliar de uno a
-64 candidatos no bastó: los cinco strings se omitieron y no hubo mutación. El
-smoke ahora recoge un preflight del literal objetivo, arquitectura, base de
-imagen, referencia, preparación del stub y cueva ejecutable para aislar el fallo
-en el siguiente CI. La prueba PE x86 completa pasa localmente bajo Wine; la
-mutación nativa Windows sigue sin estar demostrada.
+llega a ejecutarse en Windows. `47003709405` mostró cinco strings omitidos;
+`47004673413` precisó que ninguno coincidía con el literal objetivo, así que
+referencia y cueva aún no se evalúan. El preflight ahora conserva las cadenas
+extraídas y el offset del literal en el PE para determinar si falla la lectura
+de la sección o el reconocimiento de strings. La prueba PE x86 completa pasa
+localmente bajo Wine; la mutación nativa Windows sigue sin estar demostrada.
 La cancelación del run `47001854731` dejó ejecutándose las tres matrices Windows
 en su suite unitaria porque el paso usa `always()`. El workflow ahora usa
 `!cancelled()`: mantiene la suite tras fallos previos, pero respeta la cancelación

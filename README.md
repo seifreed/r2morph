@@ -779,11 +779,12 @@ inconclusive about the interactive transport. In `46998773916`, fixed
 sets `TERM=dumb` only in the Windows radare2 child environment, under a lock
 around r2pipe startup; this avoids the parent's environment changing and keeps
 concurrent opens serialized. Run `47000580007` received an `ij` JSON response in
-under one second. Run `47001854731` reached StackStrings but exposed a one-string
-fixture limit; run `47003709405` then showed all five candidates were skipped,
-so increasing that limit alone did not fix the native mutation. The smoke now
-reports a preflight of the target, reference, stub, and executable cave. The PE
-x86 mutation test passes locally under Wine; native Windows evidence is pending.
+under one second. Run `47001854731` exposed a fixture issue; `47003709405` showed
+five skipped strings, and `47004673413` confirmed the target literal was absent
+from the extracted candidate strings. The smoke now reports candidate strings
+and the literal's raw file offset, in addition to the reference, stub, and cave
+preflight. The PE x86 mutation test passes locally under Wine; native Windows
+evidence is pending.
 Adversarial benchmark report files are written as the exact UTF-8 bytes used by
 their manifest hash, so newline conversion on Windows cannot invalidate the
 artifact binding.
