@@ -14,6 +14,10 @@ DataFlowMutation declara ahora soporte experimental Mach-O x86-64 con una
 fixture nativa que exige una sustitución guiada por liveness y preserva el
 resultado del proceso. El workflow diferencial Intel exige el caso; la evidencia
 exact-main queda pendiente.
+El CI de `aad3baeb` detectó que faltaba el nombre del pase en el mapeo del
+agregador y que el contrato del manifiesto AntiDisassembly comparaba fuentes
+históricas con el árbol actual. Ambos contratos se corrigieron; pasan 215 pruebas
+dirigidas locales y el CI exact-main actualizado sigue pendiente.
 El smoke Windows de `47008912011` confirmó el rewrite PE x86, pero el binario
 terminó con `0xC0000005`: el trampolín anterior sobrescribía el `push imm32`
 con reubicación PE y ASLR ajustaba el desplazamiento del salto. El pase ahora

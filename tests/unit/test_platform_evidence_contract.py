@@ -164,6 +164,7 @@ def test_macos_x86_64_pass_evidence_covers_every_declared_experimental_pass() ->
     expect(
         set(_PASS_CASES["macos-x86-64"])
         == {
+            "DataFlowMutation",
             "InstructionSubstitution",
             "RegisterSubstitution",
             "StringObfuscation",
@@ -230,6 +231,7 @@ def test_every_declared_nonofficial_cell_has_required_pass_evidence() -> None:
         "elf-arm-32": ("ELF", "ARM"),
     }
     pass_names = {
+        "DataFlowMutation": "data-flow-mutation",
         "NopInsertion": "nop",
         "InstructionSubstitution": "substitute",
         "RegisterSubstitution": "register",
