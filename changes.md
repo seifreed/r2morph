@@ -27,6 +27,12 @@ bajo Wine; el workflow exige los dos casos en Windows nativo. Las pruebas
 locales pasaron y la matriz pasa a 85/242 evidencias no oficiales; quedan 157
 sin reclamar. La validación Windows exact-main está pendiente.
 
+OpaquePredicates añade también PE x86-64 usando la fixture MinGW de seis
+entradas; el pase aplicó mutaciones reales, reparó el checksum y preservó la
+salida bajo Wine. El smoke Windows nativo y el diferencial exact-main exigen
+este caso. La matriz sube a 86/242 evidencias no oficiales, con 156 celdas aún
+sin reclamar; la validación nativa está pendiente.
+
 El pase `SelfModifyingCode` restringe ahora su soporte declarado y su preflight
 a ELF64 x86-64 Linux fijo: el stub usa registros x86-64 y el syscall Linux
 `mprotect`, por lo que PE, Mach-O, x86-32 y ejecutables PIE quedan rechazados.

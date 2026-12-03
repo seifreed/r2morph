@@ -673,9 +673,13 @@ def test_code_mobility_pe_x86_preserves_native_observables(tmp_path: Path) -> No
     )
 
 
-def test_opaque_predicates_pe_x86_preserves_native_observables(tmp_path: Path) -> None:
-    compiler, runtime = _pe_x86_toolchain()
-    source = tmp_path / "opaque_predicates_x86.c"
+def _assert_opaque_predicates_pe_preserves_native_observables(
+    compiler: str,
+    runtime: str | None,
+    tmp_path: Path,
+    architecture: str,
+) -> None:
+    source = tmp_path / f"opaque_predicates_{architecture}.c"
     source.write_text(
         "#include <stdio.h>\n"
         "__attribute__((noinline)) int transform(int value) {\n"
@@ -685,7 +689,7 @@ def test_opaque_predicates_pe_x86_preserves_native_observables(tmp_path: Path) -
         "  return value;\n"
         "}\n"
         '__asm__(".text\\n"'
-        '        "_opaque_pe_cave:\\n"'
+        '        "1:\\n"'
         '        " .rept 512\\n\\tnop\\n\\t.endr\\n\\tret\\n");\n'
         "int main(void) {\n"
         "  int inputs[] = {-20, 0, 9, 10, 17, 42};\n"
@@ -696,10 +700,10 @@ def test_opaque_predicates_pe_x86_preserves_native_observables(tmp_path: Path) -
         "}\n",
         encoding="ascii",
     )
-    binary_path = tmp_path / "opaque_predicates_x86.exe"
+    binary_path = tmp_path / f"opaque_predicates_{architecture}.exe"
     run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
     original = _run_pe(binary_path, runtime)
-    expect(original.returncode == 0, f"generated PE x86 fixture failed: {original!r}")
+    expect(original.returncode == 0, f"generated PE {architecture} fixture failed: {original!r}")
 
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aaa")
@@ -711,7 +715,7 @@ def test_opaque_predicates_pe_x86_preserves_native_observables(tmp_path: Path) -
     handler = PEHandler(binary_path)
     expect(handler.fix_checksum() and handler.validate_integrity()[0])
     mutated = _run_pe(binary_path, runtime)
-    expect(result["mutations_applied"] > 0, f"PE x86 opaque predicates did not apply: {result!r}")
+    expect(result["mutations_applied"] > 0, f"PE {architecture} opaque predicates did not apply: {result!r}")
     expected_observables = (original.returncode, original.stdout)
     mutated_observables = (mutated.returncode, mutated.stdout)
     # Wine emits host-side startup diagnostics on stderr; Windows CI checks native stderr.
@@ -720,8 +724,18 @@ def test_opaque_predicates_pe_x86_preserves_native_observables(tmp_path: Path) -
         mutated_observables += (mutated.stderr,)
     expect(
         mutated_observables == expected_observables,
-        f"PE x86 opaque predicates changed native execution: {original=}, {mutated=}, {result=}",
+        f"PE {architecture} opaque predicates changed native execution: {original=}, {mutated=}, {result=}",
     )
+
+
+def test_opaque_predicates_pe_x86_preserves_native_observables(tmp_path: Path) -> None:
+    compiler, runtime = _pe_x86_toolchain()
+    _assert_opaque_predicates_pe_preserves_native_observables(compiler, runtime, tmp_path, "x86")
+
+
+def test_opaque_predicates_pe_x86_64_preserves_native_observables(tmp_path: Path) -> None:
+    compiler, runtime = _pe_toolchain()
+    _assert_opaque_predicates_pe_preserves_native_observables(compiler, runtime, tmp_path, "x86_64")
 
 
 def _assert_control_flow_flattening_pe_preserves_native_observables(
