@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "measurement": "native-windows-pe-mutation-smoke",
+  "source_commit": "35eeab6d2988fa6ede24e7ca428ea4cf61516cd9",
+  "workflow": {
+    "run_id": 47044781329,
+    "run_attempt": 1,
+    "conclusion": "success",
+    "url": "https://github.com/seifreed/r2morph/actions/runs/47044781329"
+  },
+  "summary": {
+    "platform_slices": 1,
+    "case_count": 5,
+    "passed_case_count": 5,
+    "failed_case_count": 0,
+    "error_case_count": 0,
+    "skipped_case_count": 0
+  },
+  "report": {
+    "target": "windows-pe",
+    "job_id": 144041887529,
+    "artifact_id": 15690570303,
+    "artifact_name": "windows-pe-preview-smoke-47044781329-1",
+    "artifact_sha256": "94ac7ae7a81c66d6e491f0908498b7d9cbb8919d7ce4aed1c643f7a81b784aee",
+    "cases": [
+      {
+        "case": "test_stack_strings_pe_x86_preserves_native_result",
+        "junit_path": "docs/protection-platform-windows-pe-2026-12-03-47044781329/windows-pe-stackstrings-x86.xml",
+        "junit_sha256": "79fc43e4999abfd7f0190730a1ce18d43764108db594f63cd0c3bfa8ccce3fd2"
+      },
+      {
+        "case": "test_anti_disassembly_pe_x86_preserves_native_result",
+        "junit_path": "docs/protection-platform-windows-pe-2026-12-03-47044781329/windows-pe-anti-disassembly-x86.xml",
+        "junit_sha256": "18ccfd9b4401b903f9767f8d992ef88bc762bd4dc2523a7d896ed2d0a0501c4a"
+      },
+      {
+        "case": "test_anti_disassembly_pe_x86_64_preserves_native_result",
+        "junit_path": "docs/protection-platform-windows-pe-2026-12-03-47044781329/windows-pe-anti-disassembly-x86-64.xml",
+        "junit_sha256": "8a9472b9793bf25015a6b63cf60b9700df622cfb0e09252ccc2ef55cf8836658"
+      },
+      {
+        "case": "test_data_flow_mutation_pe_x86_64_preserves_native_observables",
+        "junit_path": "docs/protection-platform-windows-pe-2026-12-03-47044781329/windows-pe-data-flow-mutation-x86-64.xml",
+        "junit_sha256": "aa33d3b5f2d40b4def155108ae5495e389b0db29f716ceeaa73966335e07ba4a"
+      },
+      {
+        "case": "test_data_flow_mutation_pe_x86_preserves_native_observables",
+        "junit_path": "docs/protection-platform-windows-pe-2026-12-03-47044781329/windows-pe-data-flow-mutation-x86.xml",
+        "junit_sha256": "070d05d23de1db54626786f468d81f129f1f8aca9a9872a268b70361a6c2ad8b"
+      }
+    ]
+  },
+  "limitations": [
+    "This is one bounded native Windows PE smoke slice, not complete pass-by-platform parity.",
+    "The DataFlowMutation x86 and x86-64 cases cover one liveness-guided mutation fixture each and do not establish general PE parity."
+  ]
+}

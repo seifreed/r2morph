@@ -26,18 +26,22 @@ general Mach-O or cross-platform parity.
 
 DataFlowMutation now declares one bounded PE x86-64 preview. Its MinGW fixture
 requires a liveness-guided substitution, repairs and validates the PE checksum,
-and preserves native output under Wine. The exact-main Windows smoke and
-differential jobs are being extended to require this case; native Windows CI
-evidence is pending. This does not establish general PE or cross-platform
-parity.
+and preserves native output under Wine. Exact-main CI run
+[`47044781329`](https://github.com/seifreed/r2morph/actions/runs/47044781329)
+passed all 19 jobs, including this native Windows smoke. The
+[hash-pinned manifest](protection-platform-windows-pe-2026-12-03-47044781329.json)
+records the source commit, job, artifact digest, and five no-skip JUnit reports.
+This bounded case does not establish general PE or cross-platform parity.
 
 ## PE x86 DataFlowMutation preview — 2026-12-03
 
 DataFlowMutation also declares one bounded PE x86 preview. Its MinGW fixture
 requires a liveness-guided mutation, repairs and validates the PE checksum, and
-preserves native output under Wine. The exact-main Windows smoke and differential
-jobs are being extended to require this case; native Windows CI evidence is
-pending. This does not establish general PE x86 parity.
+preserves native output under Wine. The exact-main native Windows smoke passed
+in CI run [`47044781329`](https://github.com/seifreed/r2morph/actions/runs/47044781329);
+its [JUnit report](protection-platform-windows-pe-2026-12-03-47044781329/windows-pe-data-flow-mutation-x86.xml)
+is hash-pinned in the manifest. This bounded case does not establish general
+PE x86 parity.
 
 ## Native Windows PE x86 StackStrings smoke — 2026-12-03
 

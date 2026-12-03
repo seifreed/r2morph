@@ -19,8 +19,10 @@ hashes está en
 Es una fixture acotada y no demuestra paridad general Mach-O.
 DataFlowMutation amplía la cobertura preview a PE x86-64 y x86. Las fixtures
 MinGW pasan bajo Wine, exigen una mutación guiada por liveness, reparan el
-checksum y preservan la salida; queda pendiente la validación exact-main nativa
-de Windows.
+checksum y preservan la salida. El CI exact-main `47044781329` pasó 19/19 jobs;
+el smoke nativo Windows incluye ambos casos DataFlow y el manifiesto con hashes
+está en `docs/protection-platform-windows-pe-2026-12-03-47044781329.json`.
+Son previews acotados y no demuestran paridad general PE.
 El CI de `aad3baeb` detectó que faltaba el nombre del pase en el mapeo del
 agregador y que el contrato del manifiesto AntiDisassembly comparaba fuentes
 históricas con el árbol actual. Ambos contratos se corrigieron; pasan 215 pruebas

@@ -273,12 +273,17 @@ records the source, workflow, and job outcomes. This fixture does not establish
 general Mach-O or cross-platform parity.
 DataFlowMutation has a separate PE x86-64 preview. A MinGW-built fixture
 requires a liveness-guided mutation, validates the repaired PE checksum, and
-preserves native output under Wine. Exact-main Windows CI is pending; this
-single fixture does not establish general PE parity.
+preserves native output under Wine. Exact-main CI run
+[`47044781329`](https://github.com/seifreed/r2morph/actions/runs/47044781329)
+passed all 19 jobs, including the native Windows smoke. Its
+[hash-pinned manifest](docs/protection-platform-windows-pe-2026-12-03-47044781329.json)
+records the source, artifact, job, and JUnit hashes. This single fixture does
+not establish general PE parity.
 DataFlowMutation also has a separate bounded PE x86 preview. Its MinGW fixture
 requires a liveness-guided mutation, repairs the PE checksum, and preserves
-native output under Wine. Exact-main Windows CI is pending; this case does not
-establish general PE x86 parity.
+native output under Wine. The same exact-main CI run passed the native Windows
+x86 smoke. Its [JUnit report](docs/protection-platform-windows-pe-2026-12-03-47044781329/windows-pe-data-flow-mutation-x86.xml)
+is pinned in the manifest; this case does not establish general PE x86 parity.
 StackStrings also has one bounded PE x86-64 preview: it builds a unique string
 on the stack with XOR encoding, then a local fixture function verifies the
 decoded argument. The result-preservation and literal-absence checks passed

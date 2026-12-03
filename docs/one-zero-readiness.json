@@ -467,7 +467,14 @@
         "docs/protection-platform-macho-x86-64-anti-disassembly-2026-12-03-47024898215.json",
         "tests/unit/test_published_platform_macho_anti_disassembly_47024898215.py",
         "docs/protection-platform-macho-x86-64-data-flow-2026-12-03-47033979860.json",
-        "tests/unit/test_published_platform_macho_data_flow_47033979860.py"
+        "tests/unit/test_published_platform_macho_data_flow_47033979860.py",
+        "docs/protection-platform-windows-pe-2026-12-03-47044781329.json",
+        "tests/unit/test_published_windows_pe_native_smokes_47044781329.py",
+        "docs/protection-platform-windows-pe-2026-12-03-47044781329/windows-pe-stackstrings-x86.xml",
+        "docs/protection-platform-windows-pe-2026-12-03-47044781329/windows-pe-anti-disassembly-x86.xml",
+        "docs/protection-platform-windows-pe-2026-12-03-47044781329/windows-pe-anti-disassembly-x86-64.xml",
+        "docs/protection-platform-windows-pe-2026-12-03-47044781329/windows-pe-data-flow-mutation-x86-64.xml",
+        "docs/protection-platform-windows-pe-2026-12-03-47044781329/windows-pe-data-flow-mutation-x86.xml"
       ]
     },
     "documented_resistance_scope": {
