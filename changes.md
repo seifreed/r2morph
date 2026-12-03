@@ -1,4 +1,4 @@
-## Estado actual — 2026-12-02
+## Estado actual — 2026-12-03
 
 El ledger de readiness marca completado el criterio de cobertura de analizadores;
 siguen abiertos únicamente la paridad multiplataforma y los resultados
@@ -46,11 +46,13 @@ fábrica `open_r2pipe` ahora fuerza `TERM=dumb` solo en el entorno del proceso
 hijo de Windows y serializa temporalmente la apertura del `Popen` de r2pipe;
 no modifica el entorno global y mantiene las aperturas internas seguras entre
 hilos. El smoke nativo verifica el flujo real; aún falta su CI exact-main.
-El run `47000580007` devolvió la respuesta de `ij` en menos de un segundo, pero
-el smoke la rechazó por asumir JSON compacto; el reporte contiene espacios
-válidos (`"bintype": "pe"`). El assert ahora parsea y verifica el campo JSON.
-El run fallido no cuenta como evidencia nativa; se exige la prueba completa de
-mutación PE en CI exact-main.
+El run `47000580007` devolvió una respuesta JSON de `ij` en menos de un segundo,
+pero el smoke siguió fallando al validar la información PE. El JUnit conserva
+solo los primeros 256 bytes del stdout, insuficientes para identificar la forma
+que recibió el test; el diagnóstico ahora informa tipo, claves y `bintype`
+además de stdout/stderr acotados. El run fallido no cuenta como evidencia
+nativa. El CI de `f3e9509f` está en cola detrás de ese job y debe ejecutar la
+prueba completa de mutación PE antes de contar evidencia.
 Para reducir el tiempo de diagnóstico, el smoke nativo Windows y su reporte JUnit
 se ejecutan ahora antes de la suite unitaria de nueve minutos. La suite sigue
 ejecutándose aunque fallen la instalación de MinGW o los smokes; un gate al final

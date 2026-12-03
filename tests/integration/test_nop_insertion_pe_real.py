@@ -99,9 +99,14 @@ def _assert_r2pipe_pe_commands_complete(binary_path: Path) -> None:
             info = {}
         binary_info = info.get("bin", {}) if isinstance(info, dict) else {}
         has_pe_info = isinstance(binary_info, dict) and binary_info.get("bintype") == "pe"
+        response_shape = (
+            f"type={type(info).__name__}, keys={sorted(info) if isinstance(info, dict) else None}, "
+            f"bin_type={binary_info.get('bintype') if isinstance(binary_info, dict) else None}"
+        )
         expect(
             result.returncode == 0 and has_pe_info,
-            f"bounded Windows r2pipe PE command failed: {result.returncode}, {result.stdout[:256]!r}",
+            f"bounded Windows r2pipe PE command failed: {result.returncode}, {response_shape}, "
+            f"stdout={result.stdout[:256]!r}, stderr={result.stderr[:256]!r}",
         )
 
 
