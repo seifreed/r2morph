@@ -40,8 +40,7 @@ def test_published_macho_data_flow_preview_is_hash_pinned() -> None:
         )
         and all(job["suite_cases"] == _SUITE_CASES for job in report["jobs"])
         and "tests/integration/test_macho_x86_64_native.py::"
-        "test_macho_x86_64_data_flow_mutation_preserves_native_observables"
-        in cell["evidence"]
+        "test_macho_x86_64_data_flow_mutation_preserves_native_observables" in cell["evidence"]
         and "docs/protection-platform-macho-x86-64-data-flow-2026-12-03-47033979860.json"
         in readiness["criteria"]["cross_platform_parity"]["evidence"]
         and "tests/unit/test_published_platform_macho_data_flow_47033979860.py"
