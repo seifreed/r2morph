@@ -459,22 +459,23 @@ def find_printable_strings(data: bytes, min_length: int = 4) -> list[tuple[int, 
     current_string: list[int] = []
     start_offset = 0
 
+    def finish(end_with_null: bool = False) -> None:
+        if len(current_string) >= min_length:
+            value = bytes(current_string) + (b"\x00" if end_with_null else b"")
+            strings.append((start_offset, value))
+        current_string.clear()
+
     for i, b in enumerate(data):
-        if _ASCII_SPACE <= b <= _PRINTABLE_ASCII_MAX or b == 0:
+        if _ASCII_SPACE <= b <= _PRINTABLE_ASCII_MAX:
             if not current_string:
                 start_offset = i
             current_string.append(b)
+        elif b == 0:
+            finish(end_with_null=True)
         else:
-            if len(current_string) >= min_length:
-                string_data = bytes(current_string)
-                if len([c for c in string_data if _ASCII_SPACE <= c <= _PRINTABLE_ASCII_MAX]) >= min_length:
-                    strings.append((start_offset, string_data))
-            current_string = []
+            finish()
 
-    if len(current_string) >= min_length:
-        string_data = bytes(current_string)
-        if len([c for c in string_data if _ASCII_SPACE <= c <= _PRINTABLE_ASCII_MAX]) >= min_length:
-            strings.append((start_offset, string_data))
+    finish()
 
     return strings
 

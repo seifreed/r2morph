@@ -51,12 +51,12 @@ pero el smoke siguió fallando al validar la información PE. El diagnóstico
 ampliado de `dba80aa4` confirmó que `r2pipe` ya entrega la respuesta y el pase
 llega a ejecutarse en Windows. `47003709405` mostró cinco strings omitidos;
 `47004673413` precisó que ninguno coincidía con el literal objetivo, aunque el
-literal existe en el archivo (offset 6216); referencia y cueva aún no se
-evalúan. `47006017950` situó ese offset en `.rdata` (paddr 6144, vaddr 4210688,
-size 2048), dirección virtual 4210760. El preflight ahora compara bytes crudos
-y los bytes mapeados por r2 en ese punto, junto al mapa de secciones y strings
-extraídos, para aislar una discrepancia de lectura. La prueba PE x86 completa
-pasa localmente bajo Wine; la mutación nativa Windows sigue sin estar demostrada.
+literal existe en el archivo (offset 6216); `47006017950` lo situó dentro de
+`.rdata`. La causa está en `find_printable_strings`: agrupaba strings separados
+por NUL y el caller conservaba solo el primero. El helper ahora finaliza cada
+string en su terminador y una prueba fija offsets y contenido de strings
+adyacentes. La prueba PE x86 completa pasa localmente bajo Wine; la mutación
+nativa Windows de este arreglo aún requiere CI exact-main.
 La cancelación del run `47001854731` dejó ejecutándose las tres matrices Windows
 en su suite unitaria porque el paso usa `always()`. El workflow ahora usa
 `!cancelled()`: mantiene la suite tras fallos previos, pero respeta la cancelación

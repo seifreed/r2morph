@@ -21,10 +21,9 @@ from r2morph.mutations.nop_insertion import NopInsertionPass
 from r2morph.mutations.pattern_substitution import PatternSubstitutionPass
 from r2morph.mutations.register_substitution import RegisterSubstitutionPass
 from r2morph.mutations.short_jump_patching import ShortJumpPatchingPass
-from r2morph.mutations.stack_strings import StackStringsPass, _find_string_reference, _pe_image_base
+from r2morph.mutations.stack_strings import StackStringsPass
 from r2morph.mutations.string_obfuscation import StringObfuscationPass
 from r2morph.platform.pe_handler import PEHandler
-from r2morph.relocations.cave_injector import CodeCaveInjector
 from tests.utils.assertions import expect
 from tests.utils.process import run_command
 
@@ -367,65 +366,11 @@ def test_stack_strings_pe_x86_preserves_native_result(tmp_path: Path) -> None:
     _assert_r2pipe_pe_commands_complete(binary_path)
     original = _run_pe(binary_path, runtime)
     expect(original.returncode == 0)
-    original_bytes = binary_path.read_bytes()
-    literal_file_offset = original_bytes.find(literal)
-
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aa")
-        stack_pass = StackStringsPass({"probability": 1.0, "encoding": "xor_single", "interleave_junk": False})
-        sections = binary.r2.cmdj("iSj") or []
-        candidates = [string for section in sections for string in stack_pass._find_strings_in_section(binary, section)]
-        target = next((string for string in candidates if string["data"] == literal), None)
-        literal_section = next(
-            (
-                section
-                for section in sections
-                if isinstance(section.get("paddr"), int)
-                and isinstance(section.get("vaddr"), int)
-                and isinstance(section.get("size"), int)
-                and section["paddr"] <= literal_file_offset < section["paddr"] + section["size"]
-            ),
-            None,
+        result = StackStringsPass({"probability": 1.0, "encoding": "xor_single", "interleave_junk": False}).apply(
+            binary
         )
-        literal_address = (
-            literal_section["vaddr"] + literal_file_offset - literal_section["paddr"]
-            if literal_section is not None
-            else None
-        )
-        mapped_context = (
-            binary.read_bytes(literal_address - 16, len(literal) + 32) if literal_address is not None else b""
-        )
-        reference = _find_string_reference(binary, target["address"]) if target is not None else None
-        prepared = stack_pass._prepare_rewrite(binary, target) if target is not None else None
-        cave = None
-        if prepared is not None:
-            cave = CodeCaveInjector(binary, min_cave_size=len(prepared.provisional)).find_cave_for_code(
-                len(prepared.provisional), require_executable=True
-            )
-        preflight = {
-            "arch": binary.get_arch_info(),
-            "image_base": _pe_image_base(binary),
-            "target_address": target.get("address") if target is not None else None,
-            "literal_file_offset": literal_file_offset,
-            "literal_section": literal_section.get("name") if literal_section is not None else None,
-            "literal_address": literal_address,
-            "raw_context": original_bytes[
-                max(0, literal_file_offset - 16) : literal_file_offset + len(literal) + 16
-            ].hex(),
-            "mapped_context": mapped_context.hex(),
-            "sections": [
-                {key: section.get(key) for key in ("name", "paddr", "vaddr", "size", "vsize", "perm") if key in section}
-                for section in sections
-            ],
-            "candidates": [
-                {"address": string["address"], "section": string["section"], "data": repr(string["data"][:96])}
-                for string in candidates
-            ],
-            "reference": repr(reference),
-            "rewrite_prepared": prepared is not None,
-            "executable_cave": repr(cave),
-        }
-        result = stack_pass.apply(binary)
         binary.save()
 
     handler = PEHandler(binary_path)
@@ -435,8 +380,7 @@ def test_stack_strings_pe_x86_preserves_native_result(tmp_path: Path) -> None:
         result["mutations_applied"] == 1
         and literal not in binary_path.read_bytes()
         and mutated.returncode == original.returncode == 0,
-        f"PE x86 stack-string rewrite failed: preflight={preflight}, result={result}, "
-        f"original={original}, mutated={mutated}",
+        f"PE x86 stack-string rewrite failed: result={result}, original={original}, mutated={mutated}",
     )
 
 
