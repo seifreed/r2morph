@@ -320,7 +320,8 @@ def test_elf_x86_32_api_hashing_trampoline_preserves_native_exit_code(tmp_path: 
         binary.analyze()
         functions = binary.r2.cmdj("aflj") or []
         api_write = next((row for row in functions if "api_write" in row.get("name", "")), None)
-        expect(api_write is not None, f"ELF x86-32 fixture did not expose api_write: {functions!r}")
+        if api_write is None:
+            raise AssertionError(f"ELF x86-32 fixture did not expose api_write: {functions!r}")
         api_hashing = APIHashingPass(config={"seed": 20261203})
         with patch.object(
             api_hashing,
