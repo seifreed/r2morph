@@ -3,8 +3,9 @@
 El ledger de readiness marca completado el criterio de cobertura de analizadores;
 siguen abiertos únicamente la paridad multiplataforma y los resultados
 publicables de resistencia. Binary Ninja es opcional y no constituye un bloqueo.
-Los diez avances ELF x86-32 llevan la matriz de 69/242 a 79/242 celdas no
-oficiales con evidencia; 163 están declaradas `not-supported` (no son fallos de
+Los diez avances previos ELF x86-32 llevaron la matriz de 69/242 a 78/242
+celdas no oficiales con evidencia. La preview de ImportTableObfuscation la
+sitúa ahora en 79/242; 163 siguen declaradas `not-supported` (no son fallos de
 prueba, pero sí dejan incompletos los targets para el gate de paridad).
 FunctionOutlining ahora tiene una fixture ELF x86-32 con bloques condicionales;
 reloca al menos un chunk a padding ejecutable y conserva la salida 42. La prueba
