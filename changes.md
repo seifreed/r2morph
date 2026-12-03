@@ -22,8 +22,14 @@ pseudocódigo, sin errores del decompilador. El [reporte hash-bound](docs/protec
 y sus cinco manifiestos preservan el resultado y la limitación. Sumados al
 shard 7, hay 1.584 pares y 509 binarios únicos; un caso no produjo pseudocódigo.
 Binary Ninja sigue siendo opcional: no se solicitará ni bloqueará cambios.
-La campaña pública registraba 11/32 shards completos, cero fallos, siete
-activos y catorce en cola al actualizar esta nota.
+IDA Pro reprodujo además los shards 0 y 9: 528/528 pares, 170 binarios únicos,
+pseudocódigo en todos y cero errores. Entre los ocho shards locales (0, 1, 2,
+3, 5, 6, 7 y 9), IDA analizó 638 binarios únicos y obtuvo pseudocódigo para
+637; se conserva como limitación el único binario que no produjo pseudocódigo.
+El [reporte hash-bound](docs/protection-adversarial-idat-replay-2026-12-03-47097582326-shards-00-09.json)
+y sus dos manifiestos fijan esos resultados.
+La campaña pública registraba 15/32 shards completos, cero fallos, nueve
+activos y ocho en cola al actualizar esta nota.
 Los diez avances previos ELF x86-32 llevaron la matriz de 69/242 a 78/242
 celdas no oficiales con evidencia. Las previews de ImportTableObfuscation y
 ControlFlowFlattening la sitúan ahora en 80/242; 162 siguen declaradas

@@ -1,0 +1,2119 @@
+{
+  "artifacts": [
+    {
+      "original": "originals/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "original_name": "elf_blockswap_x86_64",
+      "original_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e",
+      "pass_name": "BlockReordering",
+      "protected": "protected/23d19f9da6dab738255e97995be445592cb1aac038baf7605da710b93679b5d3.bin",
+      "protected_sha256": "23d19f9da6dab738255e97995be445592cb1aac038baf7605da710b93679b5d3"
+    },
+    {
+      "original": "originals/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "original_name": "elf_blockswap_x86_64",
+      "original_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e",
+      "pass_name": "CodeVirtualization",
+      "protected": "protected/07c8d1087404aabe8df328262688a7cb0cd89886ea5107981a366d1b402d5739.bin",
+      "protected_sha256": "07c8d1087404aabe8df328262688a7cb0cd89886ea5107981a366d1b402d5739"
+    },
+    {
+      "original": "originals/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "original_name": "elf_blockswap_x86_64",
+      "original_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e",
+      "pass_name": "ConstantUnfolding",
+      "protected": "protected/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "protected_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e"
+    },
+    {
+      "original": "originals/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "original_name": "elf_blockswap_x86_64",
+      "original_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e",
+      "pass_name": "ControlFlowFlattening",
+      "protected": "protected/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "protected_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e"
+    },
+    {
+      "original": "originals/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "original_name": "elf_blockswap_x86_64",
+      "original_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e",
+      "pass_name": "DeadCodeInjection",
+      "protected": "protected/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "protected_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e"
+    },
+    {
+      "original": "originals/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "original_name": "elf_blockswap_x86_64",
+      "original_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e",
+      "pass_name": "InstructionExpansion",
+      "protected": "protected/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "protected_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e"
+    },
+    {
+      "original": "originals/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "original_name": "elf_blockswap_x86_64",
+      "original_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e",
+      "pass_name": "InstructionSubstitution",
+      "protected": "protected/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "protected_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e"
+    },
+    {
+      "original": "originals/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "original_name": "elf_blockswap_x86_64",
+      "original_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e",
+      "pass_name": "NopInsertion",
+      "protected": "protected/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "protected_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e"
+    },
+    {
+      "original": "originals/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "original_name": "elf_blockswap_x86_64",
+      "original_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e",
+      "pass_name": "PatternSubstitution",
+      "protected": "protected/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "protected_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e"
+    },
+    {
+      "original": "originals/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "original_name": "elf_blockswap_x86_64",
+      "original_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e",
+      "pass_name": "RegisterSubstitution",
+      "protected": "protected/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "protected_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e"
+    },
+    {
+      "original": "originals/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "original_name": "elf_blockswap_x86_64",
+      "original_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e",
+      "pass_name": "AntiDisassembly",
+      "protected": "protected/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "protected_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e"
+    },
+    {
+      "original": "originals/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "original_name": "elf_blockswap_x86_64",
+      "original_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e",
+      "pass_name": "APIHashing",
+      "protected": "protected/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "protected_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e"
+    },
+    {
+      "original": "originals/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "original_name": "elf_blockswap_x86_64",
+      "original_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e",
+      "pass_name": "CodeMobility",
+      "protected": "protected/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "protected_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e"
+    },
+    {
+      "original": "originals/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "original_name": "elf_blockswap_x86_64",
+      "original_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e",
+      "pass_name": "DataFlowMutation",
+      "protected": "protected/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "protected_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e"
+    },
+    {
+      "original": "originals/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "original_name": "elf_blockswap_x86_64",
+      "original_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e",
+      "pass_name": "FunctionOutlining",
+      "protected": "protected/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "protected_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e"
+    },
+    {
+      "original": "originals/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "original_name": "elf_blockswap_x86_64",
+      "original_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e",
+      "pass_name": "ImportObfuscation",
+      "protected": "protected/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "protected_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e"
+    },
+    {
+      "original": "originals/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "original_name": "elf_blockswap_x86_64",
+      "original_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e",
+      "pass_name": "OpaquePredicates",
+      "protected": "protected/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "protected_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e"
+    },
+    {
+      "original": "originals/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "original_name": "elf_blockswap_x86_64",
+      "original_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e",
+      "pass_name": "PolymorphicEngine",
+      "protected": "protected/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "protected_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e"
+    },
+    {
+      "original": "originals/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "original_name": "elf_blockswap_x86_64",
+      "original_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e",
+      "pass_name": "SelfModifyingCode",
+      "protected": "protected/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "protected_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e"
+    },
+    {
+      "original": "originals/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "original_name": "elf_blockswap_x86_64",
+      "original_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e",
+      "pass_name": "ShortJumpPatching",
+      "protected": "protected/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "protected_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e"
+    },
+    {
+      "original": "originals/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "original_name": "elf_blockswap_x86_64",
+      "original_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e",
+      "pass_name": "StackStrings",
+      "protected": "protected/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "protected_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e"
+    },
+    {
+      "original": "originals/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "original_name": "elf_blockswap_x86_64",
+      "original_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e",
+      "pass_name": "StringObfuscation",
+      "protected": "protected/618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e.bin",
+      "protected_sha256": "618a267134029c141bd916248100350c9e2402b655c1448451c16fbc7e64c52e"
+    },
+    {
+      "original": "originals/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "original_name": "elf_vm_engarithimm_x86_64",
+      "original_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a",
+      "pass_name": "BlockReordering",
+      "protected": "protected/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "protected_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a"
+    },
+    {
+      "original": "originals/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "original_name": "elf_vm_engarithimm_x86_64",
+      "original_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a",
+      "pass_name": "CodeVirtualization",
+      "protected": "protected/2604b0611efa38dd728bbbcdf48fcd23f7162e314540436d0950e80fbc9f8ab3.bin",
+      "protected_sha256": "2604b0611efa38dd728bbbcdf48fcd23f7162e314540436d0950e80fbc9f8ab3"
+    },
+    {
+      "original": "originals/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "original_name": "elf_vm_engarithimm_x86_64",
+      "original_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a",
+      "pass_name": "ConstantUnfolding",
+      "protected": "protected/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "protected_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a"
+    },
+    {
+      "original": "originals/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "original_name": "elf_vm_engarithimm_x86_64",
+      "original_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a",
+      "pass_name": "ControlFlowFlattening",
+      "protected": "protected/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "protected_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a"
+    },
+    {
+      "original": "originals/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "original_name": "elf_vm_engarithimm_x86_64",
+      "original_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a",
+      "pass_name": "DeadCodeInjection",
+      "protected": "protected/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "protected_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a"
+    },
+    {
+      "original": "originals/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "original_name": "elf_vm_engarithimm_x86_64",
+      "original_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a",
+      "pass_name": "InstructionExpansion",
+      "protected": "protected/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "protected_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a"
+    },
+    {
+      "original": "originals/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "original_name": "elf_vm_engarithimm_x86_64",
+      "original_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a",
+      "pass_name": "InstructionSubstitution",
+      "protected": "protected/fc98e301fb078fc60e15dcd8f0b830bd7dd9c6255cf17d649e488724d1c5e371.bin",
+      "protected_sha256": "fc98e301fb078fc60e15dcd8f0b830bd7dd9c6255cf17d649e488724d1c5e371"
+    },
+    {
+      "original": "originals/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "original_name": "elf_vm_engarithimm_x86_64",
+      "original_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a",
+      "pass_name": "NopInsertion",
+      "protected": "protected/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "protected_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a"
+    },
+    {
+      "original": "originals/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "original_name": "elf_vm_engarithimm_x86_64",
+      "original_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a",
+      "pass_name": "PatternSubstitution",
+      "protected": "protected/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "protected_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a"
+    },
+    {
+      "original": "originals/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "original_name": "elf_vm_engarithimm_x86_64",
+      "original_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a",
+      "pass_name": "RegisterSubstitution",
+      "protected": "protected/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "protected_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a"
+    },
+    {
+      "original": "originals/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "original_name": "elf_vm_engarithimm_x86_64",
+      "original_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a",
+      "pass_name": "AntiDisassembly",
+      "protected": "protected/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "protected_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a"
+    },
+    {
+      "original": "originals/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "original_name": "elf_vm_engarithimm_x86_64",
+      "original_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a",
+      "pass_name": "APIHashing",
+      "protected": "protected/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "protected_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a"
+    },
+    {
+      "original": "originals/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "original_name": "elf_vm_engarithimm_x86_64",
+      "original_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a",
+      "pass_name": "CodeMobility",
+      "protected": "protected/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "protected_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a"
+    },
+    {
+      "original": "originals/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "original_name": "elf_vm_engarithimm_x86_64",
+      "original_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a",
+      "pass_name": "DataFlowMutation",
+      "protected": "protected/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "protected_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a"
+    },
+    {
+      "original": "originals/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "original_name": "elf_vm_engarithimm_x86_64",
+      "original_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a",
+      "pass_name": "FunctionOutlining",
+      "protected": "protected/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "protected_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a"
+    },
+    {
+      "original": "originals/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "original_name": "elf_vm_engarithimm_x86_64",
+      "original_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a",
+      "pass_name": "ImportObfuscation",
+      "protected": "protected/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "protected_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a"
+    },
+    {
+      "original": "originals/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "original_name": "elf_vm_engarithimm_x86_64",
+      "original_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a",
+      "pass_name": "OpaquePredicates",
+      "protected": "protected/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "protected_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a"
+    },
+    {
+      "original": "originals/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "original_name": "elf_vm_engarithimm_x86_64",
+      "original_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a",
+      "pass_name": "PolymorphicEngine",
+      "protected": "protected/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "protected_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a"
+    },
+    {
+      "original": "originals/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "original_name": "elf_vm_engarithimm_x86_64",
+      "original_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a",
+      "pass_name": "SelfModifyingCode",
+      "protected": "protected/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "protected_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a"
+    },
+    {
+      "original": "originals/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "original_name": "elf_vm_engarithimm_x86_64",
+      "original_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a",
+      "pass_name": "ShortJumpPatching",
+      "protected": "protected/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "protected_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a"
+    },
+    {
+      "original": "originals/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "original_name": "elf_vm_engarithimm_x86_64",
+      "original_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a",
+      "pass_name": "StackStrings",
+      "protected": "protected/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "protected_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a"
+    },
+    {
+      "original": "originals/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "original_name": "elf_vm_engarithimm_x86_64",
+      "original_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a",
+      "pass_name": "StringObfuscation",
+      "protected": "protected/66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a.bin",
+      "protected_sha256": "66913c6141fd7999f2f504d9de222aa0bc108a35a88074073b0d3b2227b1209a"
+    },
+    {
+      "original": "originals/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "original_name": "elf_vm_fppackedidxnb_x86_64",
+      "original_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7",
+      "pass_name": "BlockReordering",
+      "protected": "protected/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "protected_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7"
+    },
+    {
+      "original": "originals/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "original_name": "elf_vm_fppackedidxnb_x86_64",
+      "original_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7",
+      "pass_name": "CodeVirtualization",
+      "protected": "protected/4fff96133ba273cc42ec1c48096d016d2c0f54ced1ba6fcd5ade9d63de6b0ae1.bin",
+      "protected_sha256": "4fff96133ba273cc42ec1c48096d016d2c0f54ced1ba6fcd5ade9d63de6b0ae1"
+    },
+    {
+      "original": "originals/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "original_name": "elf_vm_fppackedidxnb_x86_64",
+      "original_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7",
+      "pass_name": "ConstantUnfolding",
+      "protected": "protected/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "protected_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7"
+    },
+    {
+      "original": "originals/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "original_name": "elf_vm_fppackedidxnb_x86_64",
+      "original_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7",
+      "pass_name": "ControlFlowFlattening",
+      "protected": "protected/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "protected_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7"
+    },
+    {
+      "original": "originals/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "original_name": "elf_vm_fppackedidxnb_x86_64",
+      "original_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7",
+      "pass_name": "DeadCodeInjection",
+      "protected": "protected/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "protected_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7"
+    },
+    {
+      "original": "originals/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "original_name": "elf_vm_fppackedidxnb_x86_64",
+      "original_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7",
+      "pass_name": "InstructionExpansion",
+      "protected": "protected/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "protected_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7"
+    },
+    {
+      "original": "originals/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "original_name": "elf_vm_fppackedidxnb_x86_64",
+      "original_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7",
+      "pass_name": "InstructionSubstitution",
+      "protected": "protected/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "protected_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7"
+    },
+    {
+      "original": "originals/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "original_name": "elf_vm_fppackedidxnb_x86_64",
+      "original_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7",
+      "pass_name": "NopInsertion",
+      "protected": "protected/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "protected_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7"
+    },
+    {
+      "original": "originals/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "original_name": "elf_vm_fppackedidxnb_x86_64",
+      "original_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7",
+      "pass_name": "PatternSubstitution",
+      "protected": "protected/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "protected_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7"
+    },
+    {
+      "original": "originals/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "original_name": "elf_vm_fppackedidxnb_x86_64",
+      "original_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7",
+      "pass_name": "RegisterSubstitution",
+      "protected": "protected/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "protected_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7"
+    },
+    {
+      "original": "originals/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "original_name": "elf_vm_fppackedidxnb_x86_64",
+      "original_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7",
+      "pass_name": "AntiDisassembly",
+      "protected": "protected/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "protected_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7"
+    },
+    {
+      "original": "originals/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "original_name": "elf_vm_fppackedidxnb_x86_64",
+      "original_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7",
+      "pass_name": "APIHashing",
+      "protected": "protected/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "protected_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7"
+    },
+    {
+      "original": "originals/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "original_name": "elf_vm_fppackedidxnb_x86_64",
+      "original_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7",
+      "pass_name": "CodeMobility",
+      "protected": "protected/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "protected_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7"
+    },
+    {
+      "original": "originals/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "original_name": "elf_vm_fppackedidxnb_x86_64",
+      "original_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7",
+      "pass_name": "DataFlowMutation",
+      "protected": "protected/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "protected_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7"
+    },
+    {
+      "original": "originals/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "original_name": "elf_vm_fppackedidxnb_x86_64",
+      "original_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7",
+      "pass_name": "FunctionOutlining",
+      "protected": "protected/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "protected_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7"
+    },
+    {
+      "original": "originals/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "original_name": "elf_vm_fppackedidxnb_x86_64",
+      "original_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7",
+      "pass_name": "ImportObfuscation",
+      "protected": "protected/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "protected_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7"
+    },
+    {
+      "original": "originals/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "original_name": "elf_vm_fppackedidxnb_x86_64",
+      "original_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7",
+      "pass_name": "OpaquePredicates",
+      "protected": "protected/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "protected_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7"
+    },
+    {
+      "original": "originals/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "original_name": "elf_vm_fppackedidxnb_x86_64",
+      "original_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7",
+      "pass_name": "PolymorphicEngine",
+      "protected": "protected/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "protected_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7"
+    },
+    {
+      "original": "originals/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "original_name": "elf_vm_fppackedidxnb_x86_64",
+      "original_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7",
+      "pass_name": "SelfModifyingCode",
+      "protected": "protected/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "protected_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7"
+    },
+    {
+      "original": "originals/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "original_name": "elf_vm_fppackedidxnb_x86_64",
+      "original_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7",
+      "pass_name": "ShortJumpPatching",
+      "protected": "protected/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "protected_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7"
+    },
+    {
+      "original": "originals/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "original_name": "elf_vm_fppackedidxnb_x86_64",
+      "original_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7",
+      "pass_name": "StackStrings",
+      "protected": "protected/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "protected_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7"
+    },
+    {
+      "original": "originals/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "original_name": "elf_vm_fppackedidxnb_x86_64",
+      "original_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7",
+      "pass_name": "StringObfuscation",
+      "protected": "protected/a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7.bin",
+      "protected_sha256": "a5b98d15463806174fdf87a6ac74ada040ac46690d2dfd0bbbbce4be6a7d63c7"
+    },
+    {
+      "original": "originals/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "original_name": "elf_vm_movidxnb_x86_64",
+      "original_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047",
+      "pass_name": "BlockReordering",
+      "protected": "protected/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "protected_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047"
+    },
+    {
+      "original": "originals/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "original_name": "elf_vm_movidxnb_x86_64",
+      "original_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047",
+      "pass_name": "CodeVirtualization",
+      "protected": "protected/26c52758771ea5c9201101cc9782ac224eb1187fb07d9aae79d44d229d26f9be.bin",
+      "protected_sha256": "26c52758771ea5c9201101cc9782ac224eb1187fb07d9aae79d44d229d26f9be"
+    },
+    {
+      "original": "originals/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "original_name": "elf_vm_movidxnb_x86_64",
+      "original_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047",
+      "pass_name": "ConstantUnfolding",
+      "protected": "protected/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "protected_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047"
+    },
+    {
+      "original": "originals/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "original_name": "elf_vm_movidxnb_x86_64",
+      "original_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047",
+      "pass_name": "ControlFlowFlattening",
+      "protected": "protected/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "protected_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047"
+    },
+    {
+      "original": "originals/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "original_name": "elf_vm_movidxnb_x86_64",
+      "original_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047",
+      "pass_name": "DeadCodeInjection",
+      "protected": "protected/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "protected_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047"
+    },
+    {
+      "original": "originals/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "original_name": "elf_vm_movidxnb_x86_64",
+      "original_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047",
+      "pass_name": "InstructionExpansion",
+      "protected": "protected/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "protected_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047"
+    },
+    {
+      "original": "originals/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "original_name": "elf_vm_movidxnb_x86_64",
+      "original_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047",
+      "pass_name": "InstructionSubstitution",
+      "protected": "protected/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "protected_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047"
+    },
+    {
+      "original": "originals/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "original_name": "elf_vm_movidxnb_x86_64",
+      "original_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047",
+      "pass_name": "NopInsertion",
+      "protected": "protected/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "protected_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047"
+    },
+    {
+      "original": "originals/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "original_name": "elf_vm_movidxnb_x86_64",
+      "original_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047",
+      "pass_name": "PatternSubstitution",
+      "protected": "protected/e53beb11817531c7b34baabd4af27cec592d7fdfc380e5e2c1373e4393120029.bin",
+      "protected_sha256": "e53beb11817531c7b34baabd4af27cec592d7fdfc380e5e2c1373e4393120029"
+    },
+    {
+      "original": "originals/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "original_name": "elf_vm_movidxnb_x86_64",
+      "original_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047",
+      "pass_name": "RegisterSubstitution",
+      "protected": "protected/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "protected_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047"
+    },
+    {
+      "original": "originals/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "original_name": "elf_vm_movidxnb_x86_64",
+      "original_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047",
+      "pass_name": "AntiDisassembly",
+      "protected": "protected/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "protected_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047"
+    },
+    {
+      "original": "originals/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "original_name": "elf_vm_movidxnb_x86_64",
+      "original_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047",
+      "pass_name": "APIHashing",
+      "protected": "protected/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "protected_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047"
+    },
+    {
+      "original": "originals/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "original_name": "elf_vm_movidxnb_x86_64",
+      "original_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047",
+      "pass_name": "CodeMobility",
+      "protected": "protected/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "protected_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047"
+    },
+    {
+      "original": "originals/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "original_name": "elf_vm_movidxnb_x86_64",
+      "original_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047",
+      "pass_name": "DataFlowMutation",
+      "protected": "protected/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "protected_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047"
+    },
+    {
+      "original": "originals/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "original_name": "elf_vm_movidxnb_x86_64",
+      "original_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047",
+      "pass_name": "FunctionOutlining",
+      "protected": "protected/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "protected_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047"
+    },
+    {
+      "original": "originals/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "original_name": "elf_vm_movidxnb_x86_64",
+      "original_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047",
+      "pass_name": "ImportObfuscation",
+      "protected": "protected/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "protected_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047"
+    },
+    {
+      "original": "originals/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "original_name": "elf_vm_movidxnb_x86_64",
+      "original_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047",
+      "pass_name": "OpaquePredicates",
+      "protected": "protected/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "protected_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047"
+    },
+    {
+      "original": "originals/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "original_name": "elf_vm_movidxnb_x86_64",
+      "original_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047",
+      "pass_name": "PolymorphicEngine",
+      "protected": "protected/e53beb11817531c7b34baabd4af27cec592d7fdfc380e5e2c1373e4393120029.bin",
+      "protected_sha256": "e53beb11817531c7b34baabd4af27cec592d7fdfc380e5e2c1373e4393120029"
+    },
+    {
+      "original": "originals/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "original_name": "elf_vm_movidxnb_x86_64",
+      "original_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047",
+      "pass_name": "SelfModifyingCode",
+      "protected": "protected/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "protected_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047"
+    },
+    {
+      "original": "originals/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "original_name": "elf_vm_movidxnb_x86_64",
+      "original_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047",
+      "pass_name": "ShortJumpPatching",
+      "protected": "protected/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "protected_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047"
+    },
+    {
+      "original": "originals/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "original_name": "elf_vm_movidxnb_x86_64",
+      "original_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047",
+      "pass_name": "StackStrings",
+      "protected": "protected/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "protected_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047"
+    },
+    {
+      "original": "originals/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "original_name": "elf_vm_movidxnb_x86_64",
+      "original_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047",
+      "pass_name": "StringObfuscation",
+      "protected": "protected/7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047.bin",
+      "protected_sha256": "7bcecfbd2888d7198ed6822f68e14693bc70911bfebfc1ee8a687fe374335047"
+    },
+    {
+      "original": "originals/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "original_name": "elf_vm_shift_x86_64",
+      "original_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29",
+      "pass_name": "BlockReordering",
+      "protected": "protected/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "protected_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29"
+    },
+    {
+      "original": "originals/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "original_name": "elf_vm_shift_x86_64",
+      "original_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29",
+      "pass_name": "CodeVirtualization",
+      "protected": "protected/daaf91fd59952f0729b10ca6b036babaedf44a8785653700d47d2aa68157fe91.bin",
+      "protected_sha256": "daaf91fd59952f0729b10ca6b036babaedf44a8785653700d47d2aa68157fe91"
+    },
+    {
+      "original": "originals/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "original_name": "elf_vm_shift_x86_64",
+      "original_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29",
+      "pass_name": "ConstantUnfolding",
+      "protected": "protected/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "protected_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29"
+    },
+    {
+      "original": "originals/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "original_name": "elf_vm_shift_x86_64",
+      "original_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29",
+      "pass_name": "ControlFlowFlattening",
+      "protected": "protected/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "protected_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29"
+    },
+    {
+      "original": "originals/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "original_name": "elf_vm_shift_x86_64",
+      "original_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29",
+      "pass_name": "DeadCodeInjection",
+      "protected": "protected/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "protected_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29"
+    },
+    {
+      "original": "originals/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "original_name": "elf_vm_shift_x86_64",
+      "original_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29",
+      "pass_name": "InstructionExpansion",
+      "protected": "protected/5455182980ea38367abced0767fbd9964c7a832f975f4a54460a681303b6a9c7.bin",
+      "protected_sha256": "5455182980ea38367abced0767fbd9964c7a832f975f4a54460a681303b6a9c7"
+    },
+    {
+      "original": "originals/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "original_name": "elf_vm_shift_x86_64",
+      "original_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29",
+      "pass_name": "InstructionSubstitution",
+      "protected": "protected/897070dfefda3567e59d9674099d867d62f3340c363a7286e9a91f30f70f7c84.bin",
+      "protected_sha256": "897070dfefda3567e59d9674099d867d62f3340c363a7286e9a91f30f70f7c84"
+    },
+    {
+      "original": "originals/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "original_name": "elf_vm_shift_x86_64",
+      "original_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29",
+      "pass_name": "NopInsertion",
+      "protected": "protected/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "protected_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29"
+    },
+    {
+      "original": "originals/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "original_name": "elf_vm_shift_x86_64",
+      "original_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29",
+      "pass_name": "PatternSubstitution",
+      "protected": "protected/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "protected_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29"
+    },
+    {
+      "original": "originals/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "original_name": "elf_vm_shift_x86_64",
+      "original_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29",
+      "pass_name": "RegisterSubstitution",
+      "protected": "protected/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "protected_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29"
+    },
+    {
+      "original": "originals/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "original_name": "elf_vm_shift_x86_64",
+      "original_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29",
+      "pass_name": "AntiDisassembly",
+      "protected": "protected/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "protected_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29"
+    },
+    {
+      "original": "originals/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "original_name": "elf_vm_shift_x86_64",
+      "original_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29",
+      "pass_name": "APIHashing",
+      "protected": "protected/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "protected_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29"
+    },
+    {
+      "original": "originals/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "original_name": "elf_vm_shift_x86_64",
+      "original_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29",
+      "pass_name": "CodeMobility",
+      "protected": "protected/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "protected_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29"
+    },
+    {
+      "original": "originals/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "original_name": "elf_vm_shift_x86_64",
+      "original_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29",
+      "pass_name": "DataFlowMutation",
+      "protected": "protected/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "protected_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29"
+    },
+    {
+      "original": "originals/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "original_name": "elf_vm_shift_x86_64",
+      "original_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29",
+      "pass_name": "FunctionOutlining",
+      "protected": "protected/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "protected_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29"
+    },
+    {
+      "original": "originals/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "original_name": "elf_vm_shift_x86_64",
+      "original_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29",
+      "pass_name": "ImportObfuscation",
+      "protected": "protected/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "protected_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29"
+    },
+    {
+      "original": "originals/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "original_name": "elf_vm_shift_x86_64",
+      "original_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29",
+      "pass_name": "OpaquePredicates",
+      "protected": "protected/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "protected_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29"
+    },
+    {
+      "original": "originals/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "original_name": "elf_vm_shift_x86_64",
+      "original_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29",
+      "pass_name": "PolymorphicEngine",
+      "protected": "protected/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "protected_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29"
+    },
+    {
+      "original": "originals/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "original_name": "elf_vm_shift_x86_64",
+      "original_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29",
+      "pass_name": "SelfModifyingCode",
+      "protected": "protected/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "protected_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29"
+    },
+    {
+      "original": "originals/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "original_name": "elf_vm_shift_x86_64",
+      "original_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29",
+      "pass_name": "ShortJumpPatching",
+      "protected": "protected/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "protected_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29"
+    },
+    {
+      "original": "originals/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "original_name": "elf_vm_shift_x86_64",
+      "original_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29",
+      "pass_name": "StackStrings",
+      "protected": "protected/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "protected_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29"
+    },
+    {
+      "original": "originals/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "original_name": "elf_vm_shift_x86_64",
+      "original_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29",
+      "pass_name": "StringObfuscation",
+      "protected": "protected/e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29.bin",
+      "protected_sha256": "e69081768bdeabbbd59cd7611c6780857b20601969c0aa9d66ec50aefcf1cc29"
+    },
+    {
+      "original": "originals/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "original_name": "elf_vm_word16_x86_64",
+      "original_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc",
+      "pass_name": "BlockReordering",
+      "protected": "protected/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "protected_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc"
+    },
+    {
+      "original": "originals/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "original_name": "elf_vm_word16_x86_64",
+      "original_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc",
+      "pass_name": "CodeVirtualization",
+      "protected": "protected/cce0ac52ef8bc28716bf4eda0062a9e252c77b79efb51a5685e8ad5045677405.bin",
+      "protected_sha256": "cce0ac52ef8bc28716bf4eda0062a9e252c77b79efb51a5685e8ad5045677405"
+    },
+    {
+      "original": "originals/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "original_name": "elf_vm_word16_x86_64",
+      "original_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc",
+      "pass_name": "ConstantUnfolding",
+      "protected": "protected/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "protected_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc"
+    },
+    {
+      "original": "originals/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "original_name": "elf_vm_word16_x86_64",
+      "original_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc",
+      "pass_name": "ControlFlowFlattening",
+      "protected": "protected/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "protected_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc"
+    },
+    {
+      "original": "originals/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "original_name": "elf_vm_word16_x86_64",
+      "original_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc",
+      "pass_name": "DeadCodeInjection",
+      "protected": "protected/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "protected_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc"
+    },
+    {
+      "original": "originals/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "original_name": "elf_vm_word16_x86_64",
+      "original_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc",
+      "pass_name": "InstructionExpansion",
+      "protected": "protected/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "protected_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc"
+    },
+    {
+      "original": "originals/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "original_name": "elf_vm_word16_x86_64",
+      "original_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc",
+      "pass_name": "InstructionSubstitution",
+      "protected": "protected/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "protected_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc"
+    },
+    {
+      "original": "originals/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "original_name": "elf_vm_word16_x86_64",
+      "original_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc",
+      "pass_name": "NopInsertion",
+      "protected": "protected/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "protected_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc"
+    },
+    {
+      "original": "originals/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "original_name": "elf_vm_word16_x86_64",
+      "original_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc",
+      "pass_name": "PatternSubstitution",
+      "protected": "protected/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "protected_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc"
+    },
+    {
+      "original": "originals/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "original_name": "elf_vm_word16_x86_64",
+      "original_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc",
+      "pass_name": "RegisterSubstitution",
+      "protected": "protected/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "protected_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc"
+    },
+    {
+      "original": "originals/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "original_name": "elf_vm_word16_x86_64",
+      "original_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc",
+      "pass_name": "AntiDisassembly",
+      "protected": "protected/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "protected_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc"
+    },
+    {
+      "original": "originals/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "original_name": "elf_vm_word16_x86_64",
+      "original_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc",
+      "pass_name": "APIHashing",
+      "protected": "protected/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "protected_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc"
+    },
+    {
+      "original": "originals/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "original_name": "elf_vm_word16_x86_64",
+      "original_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc",
+      "pass_name": "CodeMobility",
+      "protected": "protected/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "protected_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc"
+    },
+    {
+      "original": "originals/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "original_name": "elf_vm_word16_x86_64",
+      "original_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc",
+      "pass_name": "DataFlowMutation",
+      "protected": "protected/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "protected_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc"
+    },
+    {
+      "original": "originals/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "original_name": "elf_vm_word16_x86_64",
+      "original_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc",
+      "pass_name": "FunctionOutlining",
+      "protected": "protected/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "protected_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc"
+    },
+    {
+      "original": "originals/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "original_name": "elf_vm_word16_x86_64",
+      "original_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc",
+      "pass_name": "ImportObfuscation",
+      "protected": "protected/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "protected_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc"
+    },
+    {
+      "original": "originals/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "original_name": "elf_vm_word16_x86_64",
+      "original_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc",
+      "pass_name": "OpaquePredicates",
+      "protected": "protected/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "protected_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc"
+    },
+    {
+      "original": "originals/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "original_name": "elf_vm_word16_x86_64",
+      "original_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc",
+      "pass_name": "PolymorphicEngine",
+      "protected": "protected/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "protected_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc"
+    },
+    {
+      "original": "originals/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "original_name": "elf_vm_word16_x86_64",
+      "original_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc",
+      "pass_name": "SelfModifyingCode",
+      "protected": "protected/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "protected_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc"
+    },
+    {
+      "original": "originals/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "original_name": "elf_vm_word16_x86_64",
+      "original_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc",
+      "pass_name": "ShortJumpPatching",
+      "protected": "protected/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "protected_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc"
+    },
+    {
+      "original": "originals/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "original_name": "elf_vm_word16_x86_64",
+      "original_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc",
+      "pass_name": "StackStrings",
+      "protected": "protected/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "protected_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc"
+    },
+    {
+      "original": "originals/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "original_name": "elf_vm_word16_x86_64",
+      "original_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc",
+      "pass_name": "StringObfuscation",
+      "protected": "protected/35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc.bin",
+      "protected_sha256": "35b7b1e2eafc74fa66de8b8317a9a6c1c906ba40a43148353d6bb6d334fd95cc"
+    },
+    {
+      "original": "originals/3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80.bin",
+      "original_name": "generated_calls_gcc-o2",
+      "original_sha256": "3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80",
+      "pass_name": "BlockReordering",
+      "protected": "protected/3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80.bin",
+      "protected_sha256": "3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80"
+    },
+    {
+      "original": "originals/3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80.bin",
+      "original_name": "generated_calls_gcc-o2",
+      "original_sha256": "3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80",
+      "pass_name": "CodeVirtualization",
+      "protected": "protected/422638a26a99e1dc59c307b6012b02290beb8a1945d78398ed4152d1f7f7ab47.bin",
+      "protected_sha256": "422638a26a99e1dc59c307b6012b02290beb8a1945d78398ed4152d1f7f7ab47"
+    },
+    {
+      "original": "originals/3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80.bin",
+      "original_name": "generated_calls_gcc-o2",
+      "original_sha256": "3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80",
+      "pass_name": "ConstantUnfolding",
+      "protected": "protected/515a99d2f7bd98eb31a7921916531bbb7d3c7804d20cedcb2ded21d6eb043c37.bin",
+      "protected_sha256": "515a99d2f7bd98eb31a7921916531bbb7d3c7804d20cedcb2ded21d6eb043c37"
+    },
+    {
+      "original": "originals/3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80.bin",
+      "original_name": "generated_calls_gcc-o2",
+      "original_sha256": "3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80",
+      "pass_name": "ControlFlowFlattening",
+      "protected": "protected/3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80.bin",
+      "protected_sha256": "3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80"
+    },
+    {
+      "original": "originals/3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80.bin",
+      "original_name": "generated_calls_gcc-o2",
+      "original_sha256": "3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80",
+      "pass_name": "DeadCodeInjection",
+      "protected": "protected/3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80.bin",
+      "protected_sha256": "3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80"
+    },
+    {
+      "original": "originals/3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80.bin",
+      "original_name": "generated_calls_gcc-o2",
+      "original_sha256": "3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80",
+      "pass_name": "InstructionExpansion",
+      "protected": "protected/3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80.bin",
+      "protected_sha256": "3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80"
+    },
+    {
+      "original": "originals/3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80.bin",
+      "original_name": "generated_calls_gcc-o2",
+      "original_sha256": "3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80",
+      "pass_name": "InstructionSubstitution",
+      "protected": "protected/4dd0e19fc6d4517b56bd9fb8116a24c0068a755559da2ffbfaf79f9da1cc4f2d.bin",
+      "protected_sha256": "4dd0e19fc6d4517b56bd9fb8116a24c0068a755559da2ffbfaf79f9da1cc4f2d"
+    },
+    {
+      "original": "originals/3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80.bin",
+      "original_name": "generated_calls_gcc-o2",
+      "original_sha256": "3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80",
+      "pass_name": "NopInsertion",
+      "protected": "protected/3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80.bin",
+      "protected_sha256": "3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80"
+    },
+    {
+      "original": "originals/3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80.bin",
+      "original_name": "generated_calls_gcc-o2",
+      "original_sha256": "3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80",
+      "pass_name": "PatternSubstitution",
+      "protected": "protected/bb8ba697e70376b8718ce09e73ad32ad26ccb757b6b8f892715cb05bb866b3d5.bin",
+      "protected_sha256": "bb8ba697e70376b8718ce09e73ad32ad26ccb757b6b8f892715cb05bb866b3d5"
+    },
+    {
+      "original": "originals/3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80.bin",
+      "original_name": "generated_calls_gcc-o2",
+      "original_sha256": "3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80",
+      "pass_name": "RegisterSubstitution",
+      "protected": "protected/3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80.bin",
+      "protected_sha256": "3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80"
+    },
+    {
+      "original": "originals/3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80.bin",
+      "original_name": "generated_calls_gcc-o2",
+      "original_sha256": "3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80",
+      "pass_name": "AntiDisassembly",
+      "protected": "protected/3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80.bin",
+      "protected_sha256": "3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80"
+    },
+    {
+      "original": "originals/3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80.bin",
+      "original_name": "generated_calls_gcc-o2",
+      "original_sha256": "3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80",
+      "pass_name": "APIHashing",
+      "protected": "protected/3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80.bin",
+      "protected_sha256": "3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80"
+    },
+    {
+      "original": "originals/3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80.bin",
+      "original_name": "generated_calls_gcc-o2",
+      "original_sha256": "3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80",
+      "pass_name": "CodeMobility",
+      "protected": "protected/81382a0d63cf09f683ee2c442a880569f6851af1aa6035decf4ded04abc070b4.bin",
+      "protected_sha256": "81382a0d63cf09f683ee2c442a880569f6851af1aa6035decf4ded04abc070b4"
+    },
+    {
+      "original": "originals/3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80.bin",
+      "original_name": "generated_calls_gcc-o2",
+      "original_sha256": "3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80",
+      "pass_name": "DataFlowMutation",
+      "protected": "protected/3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80.bin",
+      "protected_sha256": "3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80"
+    },
+    {
+      "original": "originals/3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80.bin",
+      "original_name": "generated_calls_gcc-o2",
+      "original_sha256": "3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80",
+      "pass_name": "FunctionOutlining",
+      "protected": "protected/212e98bc77584f94562b4dc40b887841032f91cbbfd9ceb1a2699b4879ac90d3.bin",
+      "protected_sha256": "212e98bc77584f94562b4dc40b887841032f91cbbfd9ceb1a2699b4879ac90d3"
+    },
+    {
+      "original": "originals/3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80.bin",
+      "original_name": "generated_calls_gcc-o2",
+      "original_sha256": "3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80",
+      "pass_name": "ImportObfuscation",
+      "protected": "protected/5d89fcb00e8dd8d561936b9640fad62d43586d459ae64113ac3f0ed30c8a7369.bin",
+      "protected_sha256": "5d89fcb00e8dd8d561936b9640fad62d43586d459ae64113ac3f0ed30c8a7369"
+    },
+    {
+      "original": "originals/3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80.bin",
+      "original_name": "generated_calls_gcc-o2",
+      "original_sha256": "3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80",
+      "pass_name": "OpaquePredicates",
+      "protected": "protected/15e2a3dcd0706e0ccddaad194f010a34453d735f88442d1b458ec0ae9c9322e8.bin",
+      "protected_sha256": "15e2a3dcd0706e0ccddaad194f010a34453d735f88442d1b458ec0ae9c9322e8"
+    },
+    {
+      "original": "originals/3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80.bin",
+      "original_name": "generated_calls_gcc-o2",
+      "original_sha256": "3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80",
+      "pass_name": "PolymorphicEngine",
+      "protected": "protected/6e57821169a885c30f651b2fbd48fd3e741863d690dfb1e1a1e3ea6ae2360575.bin",
+      "protected_sha256": "6e57821169a885c30f651b2fbd48fd3e741863d690dfb1e1a1e3ea6ae2360575"
+    },
+    {
+      "original": "originals/3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80.bin",
+      "original_name": "generated_calls_gcc-o2",
+      "original_sha256": "3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80",
+      "pass_name": "SelfModifyingCode",
+      "protected": "protected/3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80.bin",
+      "protected_sha256": "3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80"
+    },
+    {
+      "original": "originals/3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80.bin",
+      "original_name": "generated_calls_gcc-o2",
+      "original_sha256": "3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80",
+      "pass_name": "ShortJumpPatching",
+      "protected": "protected/3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80.bin",
+      "protected_sha256": "3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80"
+    },
+    {
+      "original": "originals/3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80.bin",
+      "original_name": "generated_calls_gcc-o2",
+      "original_sha256": "3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80",
+      "pass_name": "StackStrings",
+      "protected": "protected/3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80.bin",
+      "protected_sha256": "3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80"
+    },
+    {
+      "original": "originals/3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80.bin",
+      "original_name": "generated_calls_gcc-o2",
+      "original_sha256": "3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80",
+      "pass_name": "StringObfuscation",
+      "protected": "protected/3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80.bin",
+      "protected_sha256": "3cc011beed4f0876fc6ddceb983bf0007befe0e0b5b955dbdd69a4abda56cf80"
+    },
+    {
+      "original": "originals/8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d.bin",
+      "original_name": "generated_cpp_gxx-o2",
+      "original_sha256": "8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d",
+      "pass_name": "BlockReordering",
+      "protected": "protected/8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d.bin",
+      "protected_sha256": "8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d"
+    },
+    {
+      "original": "originals/8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d.bin",
+      "original_name": "generated_cpp_gxx-o2",
+      "original_sha256": "8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d",
+      "pass_name": "CodeVirtualization",
+      "protected": "protected/906b9a2b26e81b66adabb90f4334ce49d3688b1cf289ff537d4b415ff722e639.bin",
+      "protected_sha256": "906b9a2b26e81b66adabb90f4334ce49d3688b1cf289ff537d4b415ff722e639"
+    },
+    {
+      "original": "originals/8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d.bin",
+      "original_name": "generated_cpp_gxx-o2",
+      "original_sha256": "8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d",
+      "pass_name": "ConstantUnfolding",
+      "protected": "protected/2771884ee692f1adbbe6876d263b26bbedf45f17956d07c978dcc4752a5d157b.bin",
+      "protected_sha256": "2771884ee692f1adbbe6876d263b26bbedf45f17956d07c978dcc4752a5d157b"
+    },
+    {
+      "original": "originals/8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d.bin",
+      "original_name": "generated_cpp_gxx-o2",
+      "original_sha256": "8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d",
+      "pass_name": "ControlFlowFlattening",
+      "protected": "protected/8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d.bin",
+      "protected_sha256": "8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d"
+    },
+    {
+      "original": "originals/8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d.bin",
+      "original_name": "generated_cpp_gxx-o2",
+      "original_sha256": "8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d",
+      "pass_name": "DeadCodeInjection",
+      "protected": "protected/8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d.bin",
+      "protected_sha256": "8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d"
+    },
+    {
+      "original": "originals/8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d.bin",
+      "original_name": "generated_cpp_gxx-o2",
+      "original_sha256": "8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d",
+      "pass_name": "InstructionExpansion",
+      "protected": "protected/8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d.bin",
+      "protected_sha256": "8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d"
+    },
+    {
+      "original": "originals/8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d.bin",
+      "original_name": "generated_cpp_gxx-o2",
+      "original_sha256": "8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d",
+      "pass_name": "InstructionSubstitution",
+      "protected": "protected/44a6169072b842e2a268a25986038b5740f1134adb2f3cf494beef5d09315c0f.bin",
+      "protected_sha256": "44a6169072b842e2a268a25986038b5740f1134adb2f3cf494beef5d09315c0f"
+    },
+    {
+      "original": "originals/8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d.bin",
+      "original_name": "generated_cpp_gxx-o2",
+      "original_sha256": "8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d",
+      "pass_name": "NopInsertion",
+      "protected": "protected/8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d.bin",
+      "protected_sha256": "8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d"
+    },
+    {
+      "original": "originals/8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d.bin",
+      "original_name": "generated_cpp_gxx-o2",
+      "original_sha256": "8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d",
+      "pass_name": "PatternSubstitution",
+      "protected": "protected/a03c3f2cc6c7a8223ff95040fac5c03e20d2cde4c7c163f06cc9ac18ac7c8746.bin",
+      "protected_sha256": "a03c3f2cc6c7a8223ff95040fac5c03e20d2cde4c7c163f06cc9ac18ac7c8746"
+    },
+    {
+      "original": "originals/8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d.bin",
+      "original_name": "generated_cpp_gxx-o2",
+      "original_sha256": "8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d",
+      "pass_name": "RegisterSubstitution",
+      "protected": "protected/8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d.bin",
+      "protected_sha256": "8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d"
+    },
+    {
+      "original": "originals/8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d.bin",
+      "original_name": "generated_cpp_gxx-o2",
+      "original_sha256": "8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d",
+      "pass_name": "AntiDisassembly",
+      "protected": "protected/8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d.bin",
+      "protected_sha256": "8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d"
+    },
+    {
+      "original": "originals/8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d.bin",
+      "original_name": "generated_cpp_gxx-o2",
+      "original_sha256": "8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d",
+      "pass_name": "APIHashing",
+      "protected": "protected/8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d.bin",
+      "protected_sha256": "8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d"
+    },
+    {
+      "original": "originals/8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d.bin",
+      "original_name": "generated_cpp_gxx-o2",
+      "original_sha256": "8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d",
+      "pass_name": "CodeMobility",
+      "protected": "protected/eb5e6d27ac89a308390b41382fbc6eece91395c8ef6a9606906189e8fa0b7671.bin",
+      "protected_sha256": "eb5e6d27ac89a308390b41382fbc6eece91395c8ef6a9606906189e8fa0b7671"
+    },
+    {
+      "original": "originals/8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d.bin",
+      "original_name": "generated_cpp_gxx-o2",
+      "original_sha256": "8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d",
+      "pass_name": "DataFlowMutation",
+      "protected": "protected/8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d.bin",
+      "protected_sha256": "8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d"
+    },
+    {
+      "original": "originals/8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d.bin",
+      "original_name": "generated_cpp_gxx-o2",
+      "original_sha256": "8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d",
+      "pass_name": "FunctionOutlining",
+      "protected": "protected/ebbac84c6759e68891c45b522a2148bf254b2424a8a163e5c111ff59dba209b4.bin",
+      "protected_sha256": "ebbac84c6759e68891c45b522a2148bf254b2424a8a163e5c111ff59dba209b4"
+    },
+    {
+      "original": "originals/8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d.bin",
+      "original_name": "generated_cpp_gxx-o2",
+      "original_sha256": "8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d",
+      "pass_name": "ImportObfuscation",
+      "protected": "protected/8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d.bin",
+      "protected_sha256": "8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d"
+    },
+    {
+      "original": "originals/8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d.bin",
+      "original_name": "generated_cpp_gxx-o2",
+      "original_sha256": "8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d",
+      "pass_name": "OpaquePredicates",
+      "protected": "protected/4c09af773e9e9862e722f39285e867629010eb95ef3593287358e304eb67ad41.bin",
+      "protected_sha256": "4c09af773e9e9862e722f39285e867629010eb95ef3593287358e304eb67ad41"
+    },
+    {
+      "original": "originals/8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d.bin",
+      "original_name": "generated_cpp_gxx-o2",
+      "original_sha256": "8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d",
+      "pass_name": "PolymorphicEngine",
+      "protected": "protected/2b71b3992d07827f99202a466eae8130b3b8e3c343acbbbf978452dc1d3766c6.bin",
+      "protected_sha256": "2b71b3992d07827f99202a466eae8130b3b8e3c343acbbbf978452dc1d3766c6"
+    },
+    {
+      "original": "originals/8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d.bin",
+      "original_name": "generated_cpp_gxx-o2",
+      "original_sha256": "8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d",
+      "pass_name": "SelfModifyingCode",
+      "protected": "protected/8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d.bin",
+      "protected_sha256": "8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d"
+    },
+    {
+      "original": "originals/8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d.bin",
+      "original_name": "generated_cpp_gxx-o2",
+      "original_sha256": "8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d",
+      "pass_name": "ShortJumpPatching",
+      "protected": "protected/8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d.bin",
+      "protected_sha256": "8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d"
+    },
+    {
+      "original": "originals/8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d.bin",
+      "original_name": "generated_cpp_gxx-o2",
+      "original_sha256": "8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d",
+      "pass_name": "StackStrings",
+      "protected": "protected/8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d.bin",
+      "protected_sha256": "8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d"
+    },
+    {
+      "original": "originals/8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d.bin",
+      "original_name": "generated_cpp_gxx-o2",
+      "original_sha256": "8da929e2a484133421c31481481f41282c9710172837747c79caa4b7343b891d",
+      "pass_name": "StringObfuscation",
+      "protected": "protected/61a7e0092722c7971ae174f59b66a0402722eb7d78ff233e5f74331665447036.bin",
+      "protected_sha256": "61a7e0092722c7971ae174f59b66a0402722eb7d78ff233e5f74331665447036"
+    },
+    {
+      "original": "originals/c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655.bin",
+      "original_name": "generated_memory_clang-o3",
+      "original_sha256": "c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655",
+      "pass_name": "BlockReordering",
+      "protected": "protected/c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655.bin",
+      "protected_sha256": "c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655"
+    },
+    {
+      "original": "originals/c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655.bin",
+      "original_name": "generated_memory_clang-o3",
+      "original_sha256": "c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655",
+      "pass_name": "CodeVirtualization",
+      "protected": "protected/0d120d92b96ce50c2b4c94af041fbe8e637215d9f37547789571a267e912149a.bin",
+      "protected_sha256": "0d120d92b96ce50c2b4c94af041fbe8e637215d9f37547789571a267e912149a"
+    },
+    {
+      "original": "originals/c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655.bin",
+      "original_name": "generated_memory_clang-o3",
+      "original_sha256": "c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655",
+      "pass_name": "ConstantUnfolding",
+      "protected": "protected/b15121f0e4543b480862073aecfb97867d23fd1fe841cb8ebb0dcf171ec1c538.bin",
+      "protected_sha256": "b15121f0e4543b480862073aecfb97867d23fd1fe841cb8ebb0dcf171ec1c538"
+    },
+    {
+      "original": "originals/c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655.bin",
+      "original_name": "generated_memory_clang-o3",
+      "original_sha256": "c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655",
+      "pass_name": "ControlFlowFlattening",
+      "protected": "protected/c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655.bin",
+      "protected_sha256": "c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655"
+    },
+    {
+      "original": "originals/c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655.bin",
+      "original_name": "generated_memory_clang-o3",
+      "original_sha256": "c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655",
+      "pass_name": "DeadCodeInjection",
+      "protected": "protected/50d37cb2baff8a5dccfb086e5942c1459d9c0b3625ab95fdb9312370c1833b30.bin",
+      "protected_sha256": "50d37cb2baff8a5dccfb086e5942c1459d9c0b3625ab95fdb9312370c1833b30"
+    },
+    {
+      "original": "originals/c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655.bin",
+      "original_name": "generated_memory_clang-o3",
+      "original_sha256": "c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655",
+      "pass_name": "InstructionExpansion",
+      "protected": "protected/c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655.bin",
+      "protected_sha256": "c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655"
+    },
+    {
+      "original": "originals/c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655.bin",
+      "original_name": "generated_memory_clang-o3",
+      "original_sha256": "c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655",
+      "pass_name": "InstructionSubstitution",
+      "protected": "protected/b0a9027936d7efbc02d5b4cdc338576e71f444fdda5e90db7a82aaf62c771d13.bin",
+      "protected_sha256": "b0a9027936d7efbc02d5b4cdc338576e71f444fdda5e90db7a82aaf62c771d13"
+    },
+    {
+      "original": "originals/c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655.bin",
+      "original_name": "generated_memory_clang-o3",
+      "original_sha256": "c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655",
+      "pass_name": "NopInsertion",
+      "protected": "protected/c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655.bin",
+      "protected_sha256": "c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655"
+    },
+    {
+      "original": "originals/c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655.bin",
+      "original_name": "generated_memory_clang-o3",
+      "original_sha256": "c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655",
+      "pass_name": "PatternSubstitution",
+      "protected": "protected/f0648ed61d5bd15a6a879efb377f539f8c37bde2845760bbeb9855b01255c3a9.bin",
+      "protected_sha256": "f0648ed61d5bd15a6a879efb377f539f8c37bde2845760bbeb9855b01255c3a9"
+    },
+    {
+      "original": "originals/c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655.bin",
+      "original_name": "generated_memory_clang-o3",
+      "original_sha256": "c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655",
+      "pass_name": "RegisterSubstitution",
+      "protected": "protected/c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655.bin",
+      "protected_sha256": "c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655"
+    },
+    {
+      "original": "originals/c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655.bin",
+      "original_name": "generated_memory_clang-o3",
+      "original_sha256": "c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655",
+      "pass_name": "AntiDisassembly",
+      "protected": "protected/c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655.bin",
+      "protected_sha256": "c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655"
+    },
+    {
+      "original": "originals/c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655.bin",
+      "original_name": "generated_memory_clang-o3",
+      "original_sha256": "c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655",
+      "pass_name": "APIHashing",
+      "protected": "protected/c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655.bin",
+      "protected_sha256": "c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655"
+    },
+    {
+      "original": "originals/c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655.bin",
+      "original_name": "generated_memory_clang-o3",
+      "original_sha256": "c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655",
+      "pass_name": "CodeMobility",
+      "protected": "protected/4a56f57cfda0f3028ebb5415e057bba33715f6e81451c35481fccb669790633d.bin",
+      "protected_sha256": "4a56f57cfda0f3028ebb5415e057bba33715f6e81451c35481fccb669790633d"
+    },
+    {
+      "original": "originals/c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655.bin",
+      "original_name": "generated_memory_clang-o3",
+      "original_sha256": "c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655",
+      "pass_name": "DataFlowMutation",
+      "protected": "protected/c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655.bin",
+      "protected_sha256": "c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655"
+    },
+    {
+      "original": "originals/c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655.bin",
+      "original_name": "generated_memory_clang-o3",
+      "original_sha256": "c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655",
+      "pass_name": "FunctionOutlining",
+      "protected": "protected/aabe11012617c3d230ba56ae4f7ad135b3fa09d6bcca9695531dcdf4ca687452.bin",
+      "protected_sha256": "aabe11012617c3d230ba56ae4f7ad135b3fa09d6bcca9695531dcdf4ca687452"
+    },
+    {
+      "original": "originals/c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655.bin",
+      "original_name": "generated_memory_clang-o3",
+      "original_sha256": "c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655",
+      "pass_name": "ImportObfuscation",
+      "protected": "protected/6c9b4c8f2b337258bc3db2fdebf8b236bbde948bd4b3979b2362d05b161c725d.bin",
+      "protected_sha256": "6c9b4c8f2b337258bc3db2fdebf8b236bbde948bd4b3979b2362d05b161c725d"
+    },
+    {
+      "original": "originals/c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655.bin",
+      "original_name": "generated_memory_clang-o3",
+      "original_sha256": "c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655",
+      "pass_name": "OpaquePredicates",
+      "protected": "protected/b0610834401e2033fd3bd2c24fb441dc4b0c570aa29fd74292a3670f6ab99b41.bin",
+      "protected_sha256": "b0610834401e2033fd3bd2c24fb441dc4b0c570aa29fd74292a3670f6ab99b41"
+    },
+    {
+      "original": "originals/c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655.bin",
+      "original_name": "generated_memory_clang-o3",
+      "original_sha256": "c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655",
+      "pass_name": "PolymorphicEngine",
+      "protected": "protected/056bacb5ff0905776a7d06ddb295953008e428db4dc735e3d9284c524b96d3ec.bin",
+      "protected_sha256": "056bacb5ff0905776a7d06ddb295953008e428db4dc735e3d9284c524b96d3ec"
+    },
+    {
+      "original": "originals/c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655.bin",
+      "original_name": "generated_memory_clang-o3",
+      "original_sha256": "c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655",
+      "pass_name": "SelfModifyingCode",
+      "protected": "protected/c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655.bin",
+      "protected_sha256": "c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655"
+    },
+    {
+      "original": "originals/c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655.bin",
+      "original_name": "generated_memory_clang-o3",
+      "original_sha256": "c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655",
+      "pass_name": "ShortJumpPatching",
+      "protected": "protected/c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655.bin",
+      "protected_sha256": "c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655"
+    },
+    {
+      "original": "originals/c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655.bin",
+      "original_name": "generated_memory_clang-o3",
+      "original_sha256": "c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655",
+      "pass_name": "StackStrings",
+      "protected": "protected/c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655.bin",
+      "protected_sha256": "c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655"
+    },
+    {
+      "original": "originals/c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655.bin",
+      "original_name": "generated_memory_clang-o3",
+      "original_sha256": "c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655",
+      "pass_name": "StringObfuscation",
+      "protected": "protected/c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655.bin",
+      "protected_sha256": "c7bceee99a48092c33b50b4aaff3360f71189703af3cf509c480d687bcda1655"
+    },
+    {
+      "original": "originals/44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254.bin",
+      "original_name": "generated_recursive_gcc-static-o2",
+      "original_sha256": "44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254",
+      "pass_name": "BlockReordering",
+      "protected": "protected/44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254.bin",
+      "protected_sha256": "44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254"
+    },
+    {
+      "original": "originals/44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254.bin",
+      "original_name": "generated_recursive_gcc-static-o2",
+      "original_sha256": "44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254",
+      "pass_name": "CodeVirtualization",
+      "protected": "protected/876b10d9a79db6a7351154a30beac967e211abdf0af85dac55567587a8f80be4.bin",
+      "protected_sha256": "876b10d9a79db6a7351154a30beac967e211abdf0af85dac55567587a8f80be4"
+    },
+    {
+      "original": "originals/44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254.bin",
+      "original_name": "generated_recursive_gcc-static-o2",
+      "original_sha256": "44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254",
+      "pass_name": "ConstantUnfolding",
+      "protected": "protected/4e882c937251fa326e13d26c5be783eefe934e54fd1ab64dede46223b8fe83ec.bin",
+      "protected_sha256": "4e882c937251fa326e13d26c5be783eefe934e54fd1ab64dede46223b8fe83ec"
+    },
+    {
+      "original": "originals/44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254.bin",
+      "original_name": "generated_recursive_gcc-static-o2",
+      "original_sha256": "44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254",
+      "pass_name": "ControlFlowFlattening",
+      "protected": "protected/edee41029cfe1ac9da1c0e39b04474cea6292fbe545359d964da381908d23915.bin",
+      "protected_sha256": "edee41029cfe1ac9da1c0e39b04474cea6292fbe545359d964da381908d23915"
+    },
+    {
+      "original": "originals/44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254.bin",
+      "original_name": "generated_recursive_gcc-static-o2",
+      "original_sha256": "44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254",
+      "pass_name": "DeadCodeInjection",
+      "protected": "protected/10b4a1663476169f130aac56968cd085874d49f3a4fc88a022f928010dfcc7d3.bin",
+      "protected_sha256": "10b4a1663476169f130aac56968cd085874d49f3a4fc88a022f928010dfcc7d3"
+    },
+    {
+      "original": "originals/44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254.bin",
+      "original_name": "generated_recursive_gcc-static-o2",
+      "original_sha256": "44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254",
+      "pass_name": "InstructionExpansion",
+      "protected": "protected/faa5e185b0098c4149502c130e402b035325fec17e9cee4cbf4fbd3d971d2a70.bin",
+      "protected_sha256": "faa5e185b0098c4149502c130e402b035325fec17e9cee4cbf4fbd3d971d2a70"
+    },
+    {
+      "original": "originals/44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254.bin",
+      "original_name": "generated_recursive_gcc-static-o2",
+      "original_sha256": "44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254",
+      "pass_name": "InstructionSubstitution",
+      "protected": "protected/44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254.bin",
+      "protected_sha256": "44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254"
+    },
+    {
+      "original": "originals/44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254.bin",
+      "original_name": "generated_recursive_gcc-static-o2",
+      "original_sha256": "44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254",
+      "pass_name": "NopInsertion",
+      "protected": "protected/77bb01a1af021e47ed4f1a9b24d1b0344e667323a52af0dd276051a9328d5310.bin",
+      "protected_sha256": "77bb01a1af021e47ed4f1a9b24d1b0344e667323a52af0dd276051a9328d5310"
+    },
+    {
+      "original": "originals/44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254.bin",
+      "original_name": "generated_recursive_gcc-static-o2",
+      "original_sha256": "44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254",
+      "pass_name": "PatternSubstitution",
+      "protected": "protected/44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254.bin",
+      "protected_sha256": "44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254"
+    },
+    {
+      "original": "originals/44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254.bin",
+      "original_name": "generated_recursive_gcc-static-o2",
+      "original_sha256": "44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254",
+      "pass_name": "RegisterSubstitution",
+      "protected": "protected/44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254.bin",
+      "protected_sha256": "44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254"
+    },
+    {
+      "original": "originals/44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254.bin",
+      "original_name": "generated_recursive_gcc-static-o2",
+      "original_sha256": "44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254",
+      "pass_name": "AntiDisassembly",
+      "protected": "protected/44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254.bin",
+      "protected_sha256": "44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254"
+    },
+    {
+      "original": "originals/44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254.bin",
+      "original_name": "generated_recursive_gcc-static-o2",
+      "original_sha256": "44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254",
+      "pass_name": "APIHashing",
+      "protected": "protected/44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254.bin",
+      "protected_sha256": "44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254"
+    },
+    {
+      "original": "originals/44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254.bin",
+      "original_name": "generated_recursive_gcc-static-o2",
+      "original_sha256": "44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254",
+      "pass_name": "CodeMobility",
+      "protected": "protected/d9813f5ff267a2dd836a19adb681964a9619f64f049099a7a1a3b155220d3b1d.bin",
+      "protected_sha256": "d9813f5ff267a2dd836a19adb681964a9619f64f049099a7a1a3b155220d3b1d"
+    },
+    {
+      "original": "originals/44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254.bin",
+      "original_name": "generated_recursive_gcc-static-o2",
+      "original_sha256": "44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254",
+      "pass_name": "DataFlowMutation",
+      "protected": "protected/d8a40b2a9303bdac68ffa002abf95929b2ab3c3b18e60bcb6df251de5a93453c.bin",
+      "protected_sha256": "d8a40b2a9303bdac68ffa002abf95929b2ab3c3b18e60bcb6df251de5a93453c"
+    },
+    {
+      "original": "originals/44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254.bin",
+      "original_name": "generated_recursive_gcc-static-o2",
+      "original_sha256": "44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254",
+      "pass_name": "FunctionOutlining",
+      "protected": "protected/4463632b27002eaaf533d0ae5659a8eaefabdb652aeae97e2ba40ecb24af3c7f.bin",
+      "protected_sha256": "4463632b27002eaaf533d0ae5659a8eaefabdb652aeae97e2ba40ecb24af3c7f"
+    },
+    {
+      "original": "originals/44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254.bin",
+      "original_name": "generated_recursive_gcc-static-o2",
+      "original_sha256": "44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254",
+      "pass_name": "ImportObfuscation",
+      "protected": "protected/43196fdf73b7319e792bd2ec900629fbd7b3adf8beb0fadf74d3dafe7a4c6048.bin",
+      "protected_sha256": "43196fdf73b7319e792bd2ec900629fbd7b3adf8beb0fadf74d3dafe7a4c6048"
+    },
+    {
+      "original": "originals/44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254.bin",
+      "original_name": "generated_recursive_gcc-static-o2",
+      "original_sha256": "44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254",
+      "pass_name": "OpaquePredicates",
+      "protected": "protected/144b9295112dae3ee49f548581ff579be774d4cf8b40f2364e9796540c5ed5d6.bin",
+      "protected_sha256": "144b9295112dae3ee49f548581ff579be774d4cf8b40f2364e9796540c5ed5d6"
+    },
+    {
+      "original": "originals/44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254.bin",
+      "original_name": "generated_recursive_gcc-static-o2",
+      "original_sha256": "44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254",
+      "pass_name": "PolymorphicEngine",
+      "protected": "protected/5134adfd7bf80465af7bc6101f161a0b6d10fc8372885be06ad927701a5a1033.bin",
+      "protected_sha256": "5134adfd7bf80465af7bc6101f161a0b6d10fc8372885be06ad927701a5a1033"
+    },
+    {
+      "original": "originals/44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254.bin",
+      "original_name": "generated_recursive_gcc-static-o2",
+      "original_sha256": "44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254",
+      "pass_name": "SelfModifyingCode",
+      "protected": "protected/44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254.bin",
+      "protected_sha256": "44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254"
+    },
+    {
+      "original": "originals/44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254.bin",
+      "original_name": "generated_recursive_gcc-static-o2",
+      "original_sha256": "44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254",
+      "pass_name": "ShortJumpPatching",
+      "protected": "protected/44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254.bin",
+      "protected_sha256": "44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254"
+    },
+    {
+      "original": "originals/44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254.bin",
+      "original_name": "generated_recursive_gcc-static-o2",
+      "original_sha256": "44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254",
+      "pass_name": "StackStrings",
+      "protected": "protected/44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254.bin",
+      "protected_sha256": "44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254"
+    },
+    {
+      "original": "originals/44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254.bin",
+      "original_name": "generated_recursive_gcc-static-o2",
+      "original_sha256": "44b6957468b0dcbe0edfc2a6a7bd6eadea1b79cfd16867caf38999cd54734254",
+      "pass_name": "StringObfuscation",
+      "protected": "protected/5b764e394cefe4d5a44b2302dda046f1d12aeb4fd1983693c8e65a91c5e10f27.bin",
+      "protected_sha256": "5b764e394cefe4d5a44b2302dda046f1d12aeb4fd1983693c8e65a91c5e10f27"
+    },
+    {
+      "original": "originals/dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3.bin",
+      "original_name": "generated_stack_strings_gcc-o2",
+      "original_sha256": "dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3",
+      "pass_name": "BlockReordering",
+      "protected": "protected/dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3.bin",
+      "protected_sha256": "dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3"
+    },
+    {
+      "original": "originals/dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3.bin",
+      "original_name": "generated_stack_strings_gcc-o2",
+      "original_sha256": "dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3",
+      "pass_name": "CodeVirtualization",
+      "protected": "protected/26058d1be2addde9b944b57a971119d6865ff43ae2efc0b503f3fa59ab784677.bin",
+      "protected_sha256": "26058d1be2addde9b944b57a971119d6865ff43ae2efc0b503f3fa59ab784677"
+    },
+    {
+      "original": "originals/dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3.bin",
+      "original_name": "generated_stack_strings_gcc-o2",
+      "original_sha256": "dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3",
+      "pass_name": "ConstantUnfolding",
+      "protected": "protected/2592a53ee581d6a489504b2975521d47985f9cbbbe0888e934e8f9c37a8e0c80.bin",
+      "protected_sha256": "2592a53ee581d6a489504b2975521d47985f9cbbbe0888e934e8f9c37a8e0c80"
+    },
+    {
+      "original": "originals/dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3.bin",
+      "original_name": "generated_stack_strings_gcc-o2",
+      "original_sha256": "dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3",
+      "pass_name": "ControlFlowFlattening",
+      "protected": "protected/dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3.bin",
+      "protected_sha256": "dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3"
+    },
+    {
+      "original": "originals/dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3.bin",
+      "original_name": "generated_stack_strings_gcc-o2",
+      "original_sha256": "dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3",
+      "pass_name": "DeadCodeInjection",
+      "protected": "protected/dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3.bin",
+      "protected_sha256": "dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3"
+    },
+    {
+      "original": "originals/dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3.bin",
+      "original_name": "generated_stack_strings_gcc-o2",
+      "original_sha256": "dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3",
+      "pass_name": "InstructionExpansion",
+      "protected": "protected/dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3.bin",
+      "protected_sha256": "dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3"
+    },
+    {
+      "original": "originals/dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3.bin",
+      "original_name": "generated_stack_strings_gcc-o2",
+      "original_sha256": "dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3",
+      "pass_name": "InstructionSubstitution",
+      "protected": "protected/829d392331084b99419d160dc464b3d71007584ed088717321eb597af7f3962b.bin",
+      "protected_sha256": "829d392331084b99419d160dc464b3d71007584ed088717321eb597af7f3962b"
+    },
+    {
+      "original": "originals/dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3.bin",
+      "original_name": "generated_stack_strings_gcc-o2",
+      "original_sha256": "dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3",
+      "pass_name": "NopInsertion",
+      "protected": "protected/dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3.bin",
+      "protected_sha256": "dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3"
+    },
+    {
+      "original": "originals/dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3.bin",
+      "original_name": "generated_stack_strings_gcc-o2",
+      "original_sha256": "dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3",
+      "pass_name": "PatternSubstitution",
+      "protected": "protected/42f2be654573444a83c37aeafb93051e541e56029ff3a4ea69bd41e8044ee81d.bin",
+      "protected_sha256": "42f2be654573444a83c37aeafb93051e541e56029ff3a4ea69bd41e8044ee81d"
+    },
+    {
+      "original": "originals/dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3.bin",
+      "original_name": "generated_stack_strings_gcc-o2",
+      "original_sha256": "dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3",
+      "pass_name": "RegisterSubstitution",
+      "protected": "protected/dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3.bin",
+      "protected_sha256": "dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3"
+    },
+    {
+      "original": "originals/dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3.bin",
+      "original_name": "generated_stack_strings_gcc-o2",
+      "original_sha256": "dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3",
+      "pass_name": "AntiDisassembly",
+      "protected": "protected/dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3.bin",
+      "protected_sha256": "dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3"
+    },
+    {
+      "original": "originals/dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3.bin",
+      "original_name": "generated_stack_strings_gcc-o2",
+      "original_sha256": "dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3",
+      "pass_name": "APIHashing",
+      "protected": "protected/dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3.bin",
+      "protected_sha256": "dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3"
+    },
+    {
+      "original": "originals/dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3.bin",
+      "original_name": "generated_stack_strings_gcc-o2",
+      "original_sha256": "dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3",
+      "pass_name": "CodeMobility",
+      "protected": "protected/136f64c1f10dee852d4e5dad7577115e88ff84255c5b81c19f8c44a43098edbc.bin",
+      "protected_sha256": "136f64c1f10dee852d4e5dad7577115e88ff84255c5b81c19f8c44a43098edbc"
+    },
+    {
+      "original": "originals/dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3.bin",
+      "original_name": "generated_stack_strings_gcc-o2",
+      "original_sha256": "dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3",
+      "pass_name": "DataFlowMutation",
+      "protected": "protected/dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3.bin",
+      "protected_sha256": "dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3"
+    },
+    {
+      "original": "originals/dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3.bin",
+      "original_name": "generated_stack_strings_gcc-o2",
+      "original_sha256": "dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3",
+      "pass_name": "FunctionOutlining",
+      "protected": "protected/8fd0f0b10481b64964a58547d5b4b0ff927889f28a8515c7fd50a0b56e55ff90.bin",
+      "protected_sha256": "8fd0f0b10481b64964a58547d5b4b0ff927889f28a8515c7fd50a0b56e55ff90"
+    },
+    {
+      "original": "originals/dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3.bin",
+      "original_name": "generated_stack_strings_gcc-o2",
+      "original_sha256": "dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3",
+      "pass_name": "ImportObfuscation",
+      "protected": "protected/e23c40ab747ead7f06408372f76719fca11b6bb91a83fba98aaf409765d3314e.bin",
+      "protected_sha256": "e23c40ab747ead7f06408372f76719fca11b6bb91a83fba98aaf409765d3314e"
+    },
+    {
+      "original": "originals/dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3.bin",
+      "original_name": "generated_stack_strings_gcc-o2",
+      "original_sha256": "dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3",
+      "pass_name": "OpaquePredicates",
+      "protected": "protected/a8b7e54e212f5b9ddeffef9ed64e1bd90cdac58665ea162796e40f51948e95ba.bin",
+      "protected_sha256": "a8b7e54e212f5b9ddeffef9ed64e1bd90cdac58665ea162796e40f51948e95ba"
+    },
+    {
+      "original": "originals/dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3.bin",
+      "original_name": "generated_stack_strings_gcc-o2",
+      "original_sha256": "dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3",
+      "pass_name": "PolymorphicEngine",
+      "protected": "protected/2fd7b151221731fc1b284139ddeef2341c0f67d090bb7a4e3b0be18c859d947c.bin",
+      "protected_sha256": "2fd7b151221731fc1b284139ddeef2341c0f67d090bb7a4e3b0be18c859d947c"
+    },
+    {
+      "original": "originals/dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3.bin",
+      "original_name": "generated_stack_strings_gcc-o2",
+      "original_sha256": "dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3",
+      "pass_name": "SelfModifyingCode",
+      "protected": "protected/dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3.bin",
+      "protected_sha256": "dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3"
+    },
+    {
+      "original": "originals/dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3.bin",
+      "original_name": "generated_stack_strings_gcc-o2",
+      "original_sha256": "dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3",
+      "pass_name": "ShortJumpPatching",
+      "protected": "protected/dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3.bin",
+      "protected_sha256": "dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3"
+    },
+    {
+      "original": "originals/dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3.bin",
+      "original_name": "generated_stack_strings_gcc-o2",
+      "original_sha256": "dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3",
+      "pass_name": "StackStrings",
+      "protected": "protected/b295881fb2a08976800bd6501d4fa840de287280295e9ea862304629554e3238.bin",
+      "protected_sha256": "b295881fb2a08976800bd6501d4fa840de287280295e9ea862304629554e3238"
+    },
+    {
+      "original": "originals/dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3.bin",
+      "original_name": "generated_stack_strings_gcc-o2",
+      "original_sha256": "dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3",
+      "pass_name": "StringObfuscation",
+      "protected": "protected/dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3.bin",
+      "protected_sha256": "dfc8624102f3dd4ccf95ec44730037381e0f5606e7161a1ac27a54ef98adf9f3"
+    },
+    {
+      "original": "originals/ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674.bin",
+      "original_name": "generated_xlat_clang-o3",
+      "original_sha256": "ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674",
+      "pass_name": "BlockReordering",
+      "protected": "protected/ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674.bin",
+      "protected_sha256": "ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674"
+    },
+    {
+      "original": "originals/ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674.bin",
+      "original_name": "generated_xlat_clang-o3",
+      "original_sha256": "ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674",
+      "pass_name": "CodeVirtualization",
+      "protected": "protected/b82ea4cf08433067d024f6bfa6bdde69707c2fa4167da1fff4a5b3f8b27ee29c.bin",
+      "protected_sha256": "b82ea4cf08433067d024f6bfa6bdde69707c2fa4167da1fff4a5b3f8b27ee29c"
+    },
+    {
+      "original": "originals/ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674.bin",
+      "original_name": "generated_xlat_clang-o3",
+      "original_sha256": "ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674",
+      "pass_name": "ConstantUnfolding",
+      "protected": "protected/af0d77240854f3d423e42743c966cf8943e8586d8ca83baea472fb1689db2fc8.bin",
+      "protected_sha256": "af0d77240854f3d423e42743c966cf8943e8586d8ca83baea472fb1689db2fc8"
+    },
+    {
+      "original": "originals/ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674.bin",
+      "original_name": "generated_xlat_clang-o3",
+      "original_sha256": "ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674",
+      "pass_name": "ControlFlowFlattening",
+      "protected": "protected/ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674.bin",
+      "protected_sha256": "ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674"
+    },
+    {
+      "original": "originals/ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674.bin",
+      "original_name": "generated_xlat_clang-o3",
+      "original_sha256": "ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674",
+      "pass_name": "DeadCodeInjection",
+      "protected": "protected/ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674.bin",
+      "protected_sha256": "ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674"
+    },
+    {
+      "original": "originals/ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674.bin",
+      "original_name": "generated_xlat_clang-o3",
+      "original_sha256": "ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674",
+      "pass_name": "InstructionExpansion",
+      "protected": "protected/ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674.bin",
+      "protected_sha256": "ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674"
+    },
+    {
+      "original": "originals/ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674.bin",
+      "original_name": "generated_xlat_clang-o3",
+      "original_sha256": "ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674",
+      "pass_name": "InstructionSubstitution",
+      "protected": "protected/0140e6204a0d364661afdf16ca8b21ebd066763d11f9570f27f23c7d579368c7.bin",
+      "protected_sha256": "0140e6204a0d364661afdf16ca8b21ebd066763d11f9570f27f23c7d579368c7"
+    },
+    {
+      "original": "originals/ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674.bin",
+      "original_name": "generated_xlat_clang-o3",
+      "original_sha256": "ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674",
+      "pass_name": "NopInsertion",
+      "protected": "protected/ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674.bin",
+      "protected_sha256": "ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674"
+    },
+    {
+      "original": "originals/ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674.bin",
+      "original_name": "generated_xlat_clang-o3",
+      "original_sha256": "ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674",
+      "pass_name": "PatternSubstitution",
+      "protected": "protected/fa150bcb9ae7c6623742273250193eaca9054b97b998389d9972332c2e7cf9cf.bin",
+      "protected_sha256": "fa150bcb9ae7c6623742273250193eaca9054b97b998389d9972332c2e7cf9cf"
+    },
+    {
+      "original": "originals/ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674.bin",
+      "original_name": "generated_xlat_clang-o3",
+      "original_sha256": "ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674",
+      "pass_name": "RegisterSubstitution",
+      "protected": "protected/ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674.bin",
+      "protected_sha256": "ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674"
+    },
+    {
+      "original": "originals/ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674.bin",
+      "original_name": "generated_xlat_clang-o3",
+      "original_sha256": "ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674",
+      "pass_name": "AntiDisassembly",
+      "protected": "protected/ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674.bin",
+      "protected_sha256": "ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674"
+    },
+    {
+      "original": "originals/ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674.bin",
+      "original_name": "generated_xlat_clang-o3",
+      "original_sha256": "ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674",
+      "pass_name": "APIHashing",
+      "protected": "protected/ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674.bin",
+      "protected_sha256": "ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674"
+    },
+    {
+      "original": "originals/ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674.bin",
+      "original_name": "generated_xlat_clang-o3",
+      "original_sha256": "ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674",
+      "pass_name": "CodeMobility",
+      "protected": "protected/6adae4e1650f477960e4b578086f1cba20372d217733c95ee853a5286a475b29.bin",
+      "protected_sha256": "6adae4e1650f477960e4b578086f1cba20372d217733c95ee853a5286a475b29"
+    },
+    {
+      "original": "originals/ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674.bin",
+      "original_name": "generated_xlat_clang-o3",
+      "original_sha256": "ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674",
+      "pass_name": "DataFlowMutation",
+      "protected": "protected/ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674.bin",
+      "protected_sha256": "ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674"
+    },
+    {
+      "original": "originals/ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674.bin",
+      "original_name": "generated_xlat_clang-o3",
+      "original_sha256": "ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674",
+      "pass_name": "FunctionOutlining",
+      "protected": "protected/e5259bed0172ac0c08fccda706736dd1d71eadebebf14f379cebf6b588808fbf.bin",
+      "protected_sha256": "e5259bed0172ac0c08fccda706736dd1d71eadebebf14f379cebf6b588808fbf"
+    },
+    {
+      "original": "originals/ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674.bin",
+      "original_name": "generated_xlat_clang-o3",
+      "original_sha256": "ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674",
+      "pass_name": "ImportObfuscation",
+      "protected": "protected/133afd7bc101a6e3dcb1bcd0e24dafd48596758ef9140fcb95430af013f0533f.bin",
+      "protected_sha256": "133afd7bc101a6e3dcb1bcd0e24dafd48596758ef9140fcb95430af013f0533f"
+    },
+    {
+      "original": "originals/ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674.bin",
+      "original_name": "generated_xlat_clang-o3",
+      "original_sha256": "ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674",
+      "pass_name": "OpaquePredicates",
+      "protected": "protected/d40b7dc0a35a698c9abe4a86d9e39750de36926dddcc9601303b024ce3b19063.bin",
+      "protected_sha256": "d40b7dc0a35a698c9abe4a86d9e39750de36926dddcc9601303b024ce3b19063"
+    },
+    {
+      "original": "originals/ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674.bin",
+      "original_name": "generated_xlat_clang-o3",
+      "original_sha256": "ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674",
+      "pass_name": "PolymorphicEngine",
+      "protected": "protected/30681423e0151271ed5b08e56260bee27936a9e03f83b9207a66c27392003c05.bin",
+      "protected_sha256": "30681423e0151271ed5b08e56260bee27936a9e03f83b9207a66c27392003c05"
+    },
+    {
+      "original": "originals/ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674.bin",
+      "original_name": "generated_xlat_clang-o3",
+      "original_sha256": "ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674",
+      "pass_name": "SelfModifyingCode",
+      "protected": "protected/ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674.bin",
+      "protected_sha256": "ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674"
+    },
+    {
+      "original": "originals/ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674.bin",
+      "original_name": "generated_xlat_clang-o3",
+      "original_sha256": "ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674",
+      "pass_name": "ShortJumpPatching",
+      "protected": "protected/ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674.bin",
+      "protected_sha256": "ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674"
+    },
+    {
+      "original": "originals/ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674.bin",
+      "original_name": "generated_xlat_clang-o3",
+      "original_sha256": "ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674",
+      "pass_name": "StackStrings",
+      "protected": "protected/ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674.bin",
+      "protected_sha256": "ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674"
+    },
+    {
+      "original": "originals/ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674.bin",
+      "original_name": "generated_xlat_clang-o3",
+      "original_sha256": "ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674",
+      "pass_name": "StringObfuscation",
+      "protected": "protected/ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674.bin",
+      "protected_sha256": "ce9cc8a554479acc3f05e9c2c69a2712a6157d24a28401d8e684a6c2cceae674"
+    }
+  ],
+  "measurement": "protection-adversarial-artifacts",
+  "report_sha256": "a31dfd9dbff28c8ac81da548a93c82d6947ad950f07f9977fece0366c01ab215",
+  "schema_version": 1
+}

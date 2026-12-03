@@ -34,7 +34,7 @@ Exact-main CI run [`47096882224`](https://github.com/seifreed/r2morph/actions/ru
 passed all 19 jobs on source `906279d1df47da76ce699a5affbf6d084f4a9723`,
 including Linux, Windows, macOS, Python 3.12–3.14, installed-wheel smoke,
 type checks, lint, and property/fuzz validation. The local Python 3.14.10 unit
-suite passed 6,098 tests; release-contract and support-matrix checks passed.
+suite now passes 6,100 tests; release-contract and support-matrix checks pass.
 IDA Pro 9.5 also completed a hash-bound replay of all 264 pass pairs in
 adversarial shard 7, analyzing 87 unique binaries with pseudocode for each.
 It has since replayed shards 1, 2, 3, 5, and 6: 1,320 pass pairs and 422
@@ -44,6 +44,12 @@ functions or pseudocode, with no decompiler error. The [hash-bound replay
 report](docs/protection-adversarial-idat-replay-2026-12-03-47097582326-shards-01-02-03-05-06.json)
 and its five input manifests preserve that limitation. Binary Ninja remains
 optional; it is not requested or required.
+The same local replay completed shards 0 and 9: 528/528 pass pairs, 170 unique
+binaries, pseudocode for all inputs, and zero decompiler errors. The
+[hash-bound report](docs/protection-adversarial-idat-replay-2026-12-03-47097582326-shards-00-09.json)
+and two manifests preserve those results. Across the eight locally replayed
+shards (0, 1, 2, 3, 5, 6, 7, and 9), IDA analyzed 638 unique binaries and
+produced pseudocode for 637; the single no-pseudocode case remains documented.
 The full 32-shard campaign is still running.
 The 1.0 readiness ledger still has open cross-platform parity and published
 resistance results; this CI result does not close either gate.
