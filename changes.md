@@ -86,7 +86,9 @@ paridad multiplataforma. El CI `47086075952` también encontró que el contrato
 del agregado ELF x86-32 no mapeaba las cuatro celdas experimentales recién
 añadidas. El agregado ahora exige los casos APIHashing, CodeMobility,
 FunctionOutlining y PolymorphicEngine; sus contratos locales pasan, pendiente
-de repetir CI exact-main.
+de repetir CI exact-main. La suite local completa reprodujo además una aserción
+de perfil de madurez x86 que esperaba una sola celda; ahora espera las dos que
+declara la matriz.
 AntiDisassembly añade un preview Mach-O x86-64 con cueva NOP ejecutable; una
 prueba local bajo Rosetta confirma mutación, firma ad-hoc y salida preservada.
 El CI exact-main `47024898215` pasó 19/19 jobs; los tres smokes Intel de Python
