@@ -1,5 +1,19 @@
 ## Estado actual — 2026-12-03
 
+El CI exact-main [`47208470309`](https://github.com/seifreed/r2morph/actions/runs/47208470309)
+pasó 19/19 jobs sobre `1dff57ae`. IDA Pro 9.5 reprodujo localmente el shard 14
+de la campaña actual, sobre el código fuente `61bcc71f`: los 242 pares se
+midieron sobre 83 binarios únicos; IDA completó el análisis de los 83 y produjo
+pseudocódigo para 82, sin errores del decompilador. Un binario protegido de
+`elf_vm_incdecsynth_x86_64` tras `BlockReordering` no tuvo funciones ni
+pseudocódigo en IDA. El benchmark archivado muestra exit code 42 idéntico bajo
+Unicorn y pseudocódigo disponible en radare2, angr y Ghidra para ese par. El
+[reporte hash-bound](docs/protection-adversarial-idat-replay-2026-12-03-47196628030-shard14.json),
+[reporte bruto](docs/protection-adversarial-benchmark-shard14-2026-12-03-47196628030.json.gz)
+y [manifiesto de replay](docs/protection-adversarial-idat-replay-2026-12-03-47196628030-shard14-manifest.json)
+fijan artefactos, hashes, fuente y limitación. Este replay parcial no cierra
+`published_resistance_results`; la campaña completa sigue en curso.
+
 El CI exact-main [`47203350515`](https://github.com/seifreed/r2morph/actions/runs/47203350515)
 pasó 19/19 jobs sobre `e037813d`, sin fallos ni omisiones. La campaña
 adversarial [`47196628030`](https://github.com/seifreed/r2morph/actions/runs/47196628030)

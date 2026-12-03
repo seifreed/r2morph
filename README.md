@@ -41,6 +41,8 @@ and
 [`47198490752`](https://github.com/seifreed/r2morph/actions/runs/47198490752).
 The code baseline `e037813d` passed all 19 jobs in exact-main CI run
 [`47203350515`](https://github.com/seifreed/r2morph/actions/runs/47203350515).
+The documentation head `1dff57ae` also passed 19/19 in run
+[`47208470309`](https://github.com/seifreed/r2morph/actions/runs/47208470309).
 In exact-main differential run
 [`47181438712`](https://github.com/seifreed/r2morph/actions/runs/47181438712),
 the platform aggregate passed for all six configured targets: 128 test cases,
@@ -110,6 +112,17 @@ evidence. ControlFlowFlattening now has a bounded Mach-O x86-64 preview: its
 NOP-sled predicate avoids stack pushes that can overwrite locals in the red
 zone. The native regression requires a real mutation, ad-hoc signing, and the
 same six outputs; exact-main Intel differential now passes this case.
+IDA Pro 9.5 also replayed current-source shard 14: all 83 unique binaries were
+analyzed across 242 pass pairs; 82 produced pseudocode. One protected
+`elf_vm_incdecsynth_x86_64` binary after `BlockReordering` had no detected
+functions or pseudocode, with no IDA error. In the archived benchmark, Unicorn
+returned exit code 42 for both original and protected inputs, while radare2,
+angr, and Ghidra each produced pseudocode. The
+[hash-bound replay report](docs/protection-adversarial-idat-replay-2026-12-03-47196628030-shard14.json),
+[raw benchmark report](docs/protection-adversarial-benchmark-shard14-2026-12-03-47196628030.json.gz),
+and [replay input manifest](docs/protection-adversarial-idat-replay-2026-12-03-47196628030-shard14-manifest.json)
+preserve the scope and limitation. This partial replay does not close the
+published resistance gate. Binary Ninja remains optional.
 The Windows PE smoke gate checks all 11 declared native cases and uses the
 matching x86 or x86-64 result for each DataFlowMutation and CodeMobility case.
 Its ControlFlowFlattening fixtures include a flag-dead NOP sled inside the
