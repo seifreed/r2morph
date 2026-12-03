@@ -303,6 +303,9 @@
       "evidence": [
         "docs/support-matrix.json",
         "docs/release-blockers.md",
+        ".github/workflows/differential-corpus.yml",
+        "tests/integration/test_elf_x86_32_native.py",
+        "tests/unit/test_support_matrix_contract.py",
         "docs/protection-platform-windows-pe-2026-12-03-47077676577.json",
         "docs/protection-platform-windows-pe-2026-12-03-47077676577.xml",
         "tests/unit/test_published_windows_pe_preview_47077676577.py",

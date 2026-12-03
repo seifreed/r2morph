@@ -6,6 +6,7 @@ import platform
 import shutil
 import struct
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 import unicorn
@@ -13,6 +14,7 @@ from unicorn import x86_const
 
 from r2morph.core.binary import Binary
 from r2morph.mutations.anti_disassembly import AntiDisassemblyPass
+from r2morph.mutations.api_hashing import APIHashingPass
 from r2morph.mutations.block_reordering import BlockReorderingPass
 from r2morph.mutations.constant_unfolding import ConstantUnfoldingPass
 from r2morph.mutations.data_flow_mutation import DataFlowMutationPass
@@ -246,7 +248,33 @@ def _build_x86_32_elf(
         "message:\n"
         '    .asciz "stack-it"\n'
     )
+    api_hashing_source = (
+        ".text\n"
+        ".globl _start\n"
+        ".type _start,@function\n"
+        "_start:\n"
+        "    call api_write\n"
+        "    movl %eax, %ebx\n"
+        "    movl $1, %eax\n"
+        "    int $0x80\n"
+        ".size _start, .-_start\n"
+        ".globl api_write\n"
+        ".type api_write,@function\n"
+        "api_write:\n"
+        "    movl $42, %eax\n"
+        "    ret\n"
+        ".size api_write, .-api_write\n"
+        ".globl _api_hash_cave\n"
+        ".type _api_hash_cave,@function\n"
+        "_api_hash_cave:\n"
+        "    .rept 64\n"
+        "    nop\n"
+        "    .endr\n"
+        "    ret\n"
+        ".size _api_hash_cave, .-_api_hash_cave\n"
+    )
     fixture_source = {
+        "api_hashing": api_hashing_source,
         "anti_disassembly": anti_disassembly_source,
         "data_flow": data_flow_source,
         "opaque_predicates": opaque_predicates_source,
@@ -275,6 +303,38 @@ def _build_x86_32_elf(
         text=True,
     )
     return binary_path
+
+
+def test_elf_x86_32_api_hashing_trampoline_preserves_native_exit_code(tmp_path: Path) -> None:
+    binary_path = _build_x86_32_elf(tmp_path, fixture="api_hashing")
+
+    def execute() -> tuple[int, str, str]:
+        if platform.system() == "Linux" and platform.machine().lower() in {"x86_64", "amd64"}:
+            result = run_command([binary_path], text=True, timeout=30)
+            return result.returncode, result.stdout, result.stderr
+        return _emulate_elf32_exit_code(binary_path), "", ""
+
+    original = execute()
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        functions = binary.r2.cmdj("aflj") or []
+        api_write = next((row for row in functions if "api_write" in row.get("name", "")), None)
+        expect(api_write is not None, f"ELF x86-32 fixture did not expose api_write: {functions!r}")
+        api_hashing = APIHashingPass(config={"seed": 20261203})
+        with patch.object(
+            api_hashing,
+            "_find_imports",
+            return_value=[{"name": "write", "address": api_write["addr"]}],
+        ):
+            result = api_hashing.apply(binary)
+
+    mutated = execute()
+    expect(result["imports_hashed"] == 1, f"ELF x86-32 API hashing did not patch a call: {result!r}")
+    expect(
+        original == mutated == (42, "", ""),
+        f"ELF x86-32 API hashing changed native execution: {original=}, {mutated=}, {result=}",
+    )
 
 
 def test_elf_x86_32_pattern_substitution_preserves_execution(tmp_path: Path) -> None:

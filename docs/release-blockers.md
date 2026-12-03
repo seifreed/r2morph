@@ -22,6 +22,15 @@ and checked by a regression test. The enclosing differential campaign was
 still in progress when captured; this bounded PE preview does not close the
 cross-platform parity criterion.
 
+## ELF x86-32 APIHashing trampoline preview — 2026-12-03
+
+APIHashing now has a bounded ELF x86-32 fixture that patches a known API
+call-through trampoline and preserves exit code 42 under Unicorn locally. The
+fixture supplies import metadata and does not verify dynamic-loader import
+discovery. The next exact-main Linux differential run must execute this test
+natively; this one cell does not establish general ELF x86-32 or cross-platform
+parity.
+
 ## ShortJumpPatching `jrcxz` semantic regression — 2026-12-03
 
 The extended maturity shard in exact-main run
