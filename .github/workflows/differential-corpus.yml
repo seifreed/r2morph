@@ -1635,6 +1635,7 @@ jobs:
             tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_pattern_substitution_preserves_native_observables \
             tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_stack_strings_preserves_native_observables \
             tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_anti_disassembly_preserves_native_observables \
+            tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_opaque_predicates_preserves_native_observables \
             tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_short_jump_patching_preserves_flags \
             tests/integration/test_mutations_x86_compiled_binary.py::test_x86_mutation_sequence_preserves_native_exit_code \
             tests/integration/test_mutations_x86_compiled_binary.py::test_x86_instruction_expansion_and_register_substitution_real \
@@ -1659,6 +1660,7 @@ jobs:
               "test_macho_x86_64_pattern_substitution_preserves_native_observables",
               "test_macho_x86_64_stack_strings_preserves_native_observables",
               "test_macho_x86_64_anti_disassembly_preserves_native_observables",
+              "test_macho_x86_64_opaque_predicates_preserves_native_observables",
               "test_macho_x86_64_short_jump_patching_preserves_flags",
               "test_x86_mutation_sequence_preserves_native_exit_code",
               "test_x86_instruction_expansion_and_register_substitution_real",

@@ -14,6 +14,7 @@ from r2morph.core.engine import MorphEngine
 from r2morph.mutations.anti_disassembly import AntiDisassemblyPass
 from r2morph.mutations.data_flow_mutation import DataFlowMutationPass
 from r2morph.mutations.instruction_substitution import InstructionSubstitutionPass
+from r2morph.mutations.opaque_predicates import OpaquePredicatePass
 from r2morph.mutations.pattern_substitution import PatternSubstitutionPass
 from r2morph.mutations.register_substitution import RegisterSubstitutionPass
 from r2morph.mutations.short_jump_patching import ShortJumpPatchingPass
@@ -41,6 +42,42 @@ def _build_x86_64_macho(tmp_path: Path) -> Path:
         encoding="utf-8",
     )
     binary = tmp_path / "macho_x86_64"
+    run_command(
+        [clang, "-arch", "x86_64", "-O0", "-fno-inline", "-o", binary, source],
+        check=True,
+        text=True,
+        timeout=30,
+    )
+    return binary
+
+
+def _build_x86_64_macho_with_opaque_predicate_cave(tmp_path: Path) -> Path:
+    clang = shutil.which("clang")
+    if clang is None:
+        raise FileNotFoundError("clang is required for the native Mach-O integration test")
+    source = tmp_path / "macho_x86_64_opaque_predicates.c"
+    source.write_text(
+        "#include <stdio.h>\n"
+        "__attribute__((noinline)) int transform(int value) {\n"
+        "  if (value > 9) value = value * 3 + 2; else value += 11;\n"
+        "  value += 5;\n"
+        '  __asm__ volatile(".rept 16\\n nop\\n .endr" ::: "memory");\n'
+        "  if (value & 1) value ^= 0x1234; else value += 7;\n"
+        "  return value;\n"
+        "}\n"
+        '__asm__(".section __TEXT,__text,regular,pure_instructions\\n"'
+        '        "L_opaque_predicate_cave:\\n"'
+        '        " .rept 512\\n\\t nop\\n\\t .endr\\n\\t ret\\n");\n'
+        "int main(void) {\n"
+        "  int inputs[] = {-20, 0, 9, 10, 17, 42};\n"
+        "  for (unsigned i = 0; i < sizeof(inputs) / sizeof(inputs[0]); ++i) {\n"
+        '    printf("%d\\n", transform(inputs[i]));\n'
+        "  }\n"
+        "  return 0;\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    binary = tmp_path / "macho_x86_64_opaque_predicates"
     run_command(
         [clang, "-arch", "x86_64", "-O0", "-fno-inline", "-o", binary, source],
         check=True,
@@ -357,6 +394,39 @@ def test_macho_x86_64_anti_disassembly_preserves_native_observables(tmp_path: Pa
         and CodeSigner().verify(protected)
         and result["total_injections"] > 0
         and original_result == protected_result == (0, "144\n", "")
+    )
+
+
+@pytest.mark.integration
+def test_macho_x86_64_opaque_predicates_preserves_native_observables(tmp_path: Path) -> None:
+    if platform.system() != "Darwin":
+        pytest.skip("x86-64 Mach-O execution requires macOS")
+    if platform.machine().lower() not in {"x86_64", "amd64"}:
+        arch = shutil.which("arch")
+        if arch is None or run_command([arch, "-x86_64", "/usr/bin/true"], check=False).returncode:
+            pytest.skip("x86-64 Mach-O execution requires Intel macOS or Rosetta")
+
+    original = _build_x86_64_macho_with_opaque_predicate_cave(tmp_path)
+    protected = tmp_path / "macho_x86_64_opaque_predicates_protected"
+    shutil.copy2(original, protected)
+    original_result = _execute_x86_64_macho(original)
+    with Binary(protected, writable=True) as binary:
+        binary.analyze("aaa")
+        result = OpaquePredicatePass({"probability": 1.0, "max_predicates_per_function": 1, "seed": 20261204}).apply(
+            binary
+        )
+        binary.save()
+
+    signed = CodeSigner().sign(protected, adhoc=True)
+    protected_result = _execute_x86_64_macho(protected)
+    expect(
+        signed
+        and CodeSigner().verify(protected)
+        and result["mutations_applied"] > 0
+        and original_result == protected_result
+        and original_result[0] == 0
+        and len(original_result[1].splitlines()) == 6
+        and original_result[2] == ""
     )
 
 

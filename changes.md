@@ -1,13 +1,21 @@
 ## Estado actual — 2026-12-03
 
 **Resumen vigente:** la matriz contiene 22/22 celdas del target oficial y
-86/242 celdas no oficiales con evidencia; 156 combinaciones no oficiales siguen
-sin evidencia. La CI exact-main [`47157697408`](https://github.com/seifreed/r2morph/actions/runs/47157697408)
-que valida los últimos previews PE permanece en curso. Los criterios de paridad
+87/242 celdas no oficiales con evidencia; 155 combinaciones no oficiales siguen
+sin evidencia. La validación exact-main para este avance queda pendiente; el
+run [`47159879195`](https://github.com/seifreed/r2morph/actions/runs/47159879195)
+corresponde al commit anterior `c00b3194`. Los criterios de paridad
 multiplataforma y resistencia publicable siguen abiertos; la campaña activa
 [`47152302153`](https://github.com/seifreed/r2morph/actions/runs/47152302153)
-apunta a `0fe31f7b`, anterior al `main` actual `0c7f6396`, por lo que no sirve
-como evidencia final del código vigente.
+apunta a `0fe31f7b`, anterior al código actual, por lo que no sirve como
+evidencia final de resistencia.
+
+OpaquePredicates añade un preview Mach-O x86-64: la fixture mantiene una cueva
+de código local no exportada, aplica una mutación real, firma ad-hoc el binario
+y preserva seis salidas. El test pasó localmente sobre macOS ARM64 usando
+Rosetta; el job diferencial exact-main Intel debe confirmar la ejecución nativa.
+La matriz queda en 87/242 celdas no oficiales con evidencia y 155 sin soporte
+declarado o evidencia; no implica paridad Mach-O general.
 
 CodeMobility suma previews PE x86 y x86-64 con cuevas NOP respaldadas en el
 archivo: cada fixture exige un movimiento real y compara exit status y stdout

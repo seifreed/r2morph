@@ -35,9 +35,10 @@ passed all 19 jobs on source `906279d1df47da76ce699a5affbf6d084f4a9723`,
 including Linux, Windows, macOS, Python 3.12–3.14, installed-wheel smoke,
 type checks, lint, and property/fuzz validation. The local Python 3.14.10 unit
 suite now passes 6,100 tests; release-contract and support-matrix checks pass.
-The newer `main` source `0c7f6396` has exact-main CI run
-[`47157697408`](https://github.com/seifreed/r2morph/actions/runs/47157697408)
-in progress, so that earlier green run does not validate the latest PE previews.
+Exact-main validation for the latest changes is pending. CI run
+[`47159879195`](https://github.com/seifreed/r2morph/actions/runs/47159879195)
+targets the preceding commit `c00b3194`; this update supersedes that source, so
+the replacement run must validate the new Mach-O preview.
 IDA Pro 9.5 also completed a hash-bound replay of all 264 pass pairs in
 adversarial shard 7, analyzing 87 unique binaries with pseudocode for each.
 It has since replayed shards 1, 2, 3, 5, and 6: 1,320 pass pairs and 422
@@ -83,7 +84,7 @@ The active adversarial campaign
 [`47152302153`](https://github.com/seifreed/r2morph/actions/runs/47152302153)
 targets `0fe31f7b`, which predates current `main`; its results cannot close the
 current-source resistance gate. The support matrix records 22/22 official and
-86/242 non-official cells with evidence; 156 non-official cells remain without
+87/242 non-official cells with evidence; 155 non-official cells remain without
 evidence.
 
 ### Key Features
@@ -273,10 +274,12 @@ mnemonics even when lowering replaces them with internal VM opcodes (for example
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 86/242 evidenced cells for non-official
-targets (35.54% evidence); 156 combinations remain unclaimed. The PE x86 and
-x86-64 OpaquePredicates and ControlFlowFlattening previews use generated MinGW
-fixtures with six runtime inputs; they do not establish general PE parity. The bounded ELF
+ELF x86-64 target (100.0% evidence) and 87/242 evidenced cells for non-official
+targets (35.95% evidence); 155 non-official cells remain `not-supported`. The
+PE x86/x86-64 OpaquePredicates and ControlFlowFlattening previews use generated
+MinGW fixtures with six runtime inputs; a bounded Mach-O x86-64 OpaquePredicates
+fixture also preserves six outputs under Rosetta locally. These previews do not
+establish general PE or Mach-O parity. The bounded ELF
 x86-32 polymorphic-engine fixture runs only the instruction-substitution stage
 through the engine and does not validate its default multi-stage profile. It
 currently classifies 5 passes as Tier 1 and 17 passes as experimental.
@@ -427,7 +430,10 @@ This bounded case does not establish general ELF x86-32 parity.
 OpaquePredicates also has one bounded PE x86 preview. Its MinGW fixture
 requires actual predicate insertion, repairs the PE checksum, and compares
 exit status and output for six inputs under Wine; native Windows CI also
-compares stderr. This case does not establish PE x86-64 or general PE parity.
+compares stderr. Its bounded Mach-O x86-64 fixture applies a real mutation,
+ad-hoc signs the binary, and preserves six output values under Rosetta; the
+exact-main Intel macOS differential job is required for native-runner evidence.
+These cases do not establish general PE or Mach-O parity.
 StackStrings also has one bounded PE x86-64 preview: it builds a unique string
 on the stack with XOR encoding, then a local fixture function verifies the
 decoded argument. The result-preservation and literal-absence checks passed
@@ -894,7 +900,7 @@ ineligible because it zero-extends into RAX.
 |------|----------|-------------|
 | **Dead Code Injection** | engine-only | Replaces executable NOP padding with register self-moves that preserve state; trap instructions and arbitrary unreachable-block insertion are not supported |
 | **Control Flow Flattening** | engine-only; ELF x86-32 and PE x86/x86-64 bounded previews | Inserts opaque predicates and jump obfuscation; ELF x86-32 passed native Linux CI in run `47095563354`; both PE MinGW fixtures apply real mutations and preserve results for six inputs under Wine |
-| **Opaque Predicates** | engine-only; ELF x86-32 experimental and PE x86/x86-64 bounded previews | Writes liveness-safe opaque predicates into basic blocks; both PE MinGW fixtures require real insertions and preserve six runtime inputs |
+| **Opaque Predicates** | engine-only; ELF x86-32 experimental, PE x86/x86-64, and Mach-O x86-64 bounded previews | Writes liveness-safe opaque predicates into basic blocks; PE fixtures preserve six runtime inputs under Wine and the Mach-O fixture preserves six outputs under Rosetta |
 | **Code Virtualization** | engine-only | Translates instructions to VM bytecode with dispatcher |
 | **Anti-Disassembly** | engine-only; PE x86/x86-64 preview | Replaces executable NOP padding with a four-byte overlapping decoy that preserves fall-through behavior |
 | **Data Flow Mutation** | engine-only | Data flow analysis-driven safe substitutions |

@@ -130,6 +130,12 @@ def test_macos_x86_64_evidence_requires_native_anti_disassembly() -> None:
     expect(case_name in _REQUIRED_CASES["macos-x86-64"] and _PASS_CASES["macos-x86-64"]["AntiDisassembly"] == case_name)
 
 
+def test_macos_x86_64_evidence_requires_native_opaque_predicates() -> None:
+    case_name = "test_macho_x86_64_opaque_predicates_preserves_native_observables"
+    expect(case_name in _REQUIRED_CASES["macos-x86-64"])
+    expect(_PASS_CASES["macos-x86-64"]["OpaquePredicates"] == case_name)
+
+
 def test_macos_x86_64_evidence_requires_native_block_reordering() -> None:
     case_name = "test_x86_block_reordering_preserves_native_exit_code"
     expect(case_name in _REQUIRED_CASES["macos-x86-64"] and _PASS_CASES["macos-x86-64"]["BlockReordering"] == case_name)
@@ -181,6 +187,7 @@ def test_macos_x86_64_pass_evidence_covers_every_declared_experimental_pass() ->
             "PatternSubstitution",
             "StackStrings",
             "AntiDisassembly",
+            "OpaquePredicates",
             "ShortJumpPatching",
         }
         and set(_PASS_CASES["macos-x86-64"].values()) <= set(_REQUIRED_CASES["macos-x86-64"])

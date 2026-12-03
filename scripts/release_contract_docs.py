@@ -105,7 +105,7 @@ def _check_readme_pass_surface(matrix: dict[str, object]) -> None:
         ),
         "opaque-predicates": (
             "Opaque Predicates",
-            "engine-only; ELF x86-32 experimental and PE x86/x86-64 bounded previews",
+            "engine-only; ELF x86-32 experimental, PE x86/x86-64, and Mach-O x86-64 bounded previews",
         ),
         "code-virtualization": ("Code Virtualization", "engine-only"),
         "anti-disassembly": ("Anti-Disassembly", "engine-only; PE x86/x86-64 preview"),
