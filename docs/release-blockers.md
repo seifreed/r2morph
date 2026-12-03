@@ -31,6 +31,13 @@ discovery. The next exact-main Linux differential run must execute this test
 natively; this one cell does not establish general ELF x86-32 or cross-platform
 parity.
 
+## ELF x86-32 CodeMobility preview — 2026-12-03
+
+CodeMobility now moves one relocatable ELF x86-32 basic block into executable
+NOP padding and preserves exit code 42 under Unicorn locally. The next
+exact-main Linux differential job must verify native execution; one bounded
+block fixture does not establish general ELF x86-32 or cross-platform parity.
+
 ## ShortJumpPatching `jrcxz` semantic regression — 2026-12-03
 
 The extended maturity shard in exact-main run

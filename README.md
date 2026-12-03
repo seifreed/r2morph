@@ -215,8 +215,8 @@ mnemonics even when lowering replaces them with internal VM opcodes (for example
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 75/242 evidenced cells for non-official
-targets (30.99% evidence); 167 combinations remain unclaimed. It currently
+ELF x86-64 target (100.0% evidence) and 76/242 evidenced cells for non-official
+targets (31.40% evidence); 166 combinations remain unclaimed. It currently
 classifies 5 passes as Tier 1 and 17 passes as experimental. ELF ARM32 and
 AArch64 add QEMU differential cases
 for string obfuscation of unreferenced `.rodata` values; they do not establish
@@ -235,6 +235,9 @@ ELF x86-32 APIHashing has one experimental call-trampoline fixture: the test
 supplies the known API metadata, requires a patched call, and preserves exit
 code 42. The fixture verifies x86 trampoline execution; it does not test dynamic
 loader import discovery or establish general ELF x86-32 parity.
+ELF x86-32 CodeMobility has one experimental fixture that moves a basic block
+into executable NOP space and preserves exit code 42. The test uses Unicorn on
+non-Linux hosts; it does not establish general ELF x86-32 parity.
 PE x86 BlockReordering now has a preview fixture that reorders a branching
 function and preserves its outputs across nine inputs under Wine. The test
 validates PE integrity and requires an actual mutation; the Windows CI
