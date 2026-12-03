@@ -11,6 +11,18 @@ release signoff; its unavailable status does not block the analyzer criterion;
 other required analyzer gaps still do. This project does not require or request
 a Binary Ninja license.
 
+## ShortJumpPatching `jrcxz` semantic regression — 2026-12-03
+
+The extended maturity shard in exact-main run
+[`47067725444`](https://github.com/seifreed/r2morph/actions/runs/47067725444)
+detected a `jrcxz` rewrite that sent the taken path through fallthrough. On the
+optimized GCC fixture, the original returned 24 and the mutated binary returned
+20. The pass now preserves the condition with a local branch trampoline and a
+near relative jump. Local ELF x86-64 Unicorn tests cover both taken and
+fallthrough outcomes, and PE x86/x86-64 fixtures pass under Wine. Exact-main
+revalidation of the corrected pass and campaign remains pending; the old shard
+is retained as failure evidence and must not be used to claim resistance.
+
 ## ELF x86-32 OpaquePredicates preview — 2026-12-03
 
 OpaquePredicates now has one bounded ELF x86-32 integration fixture. It requires

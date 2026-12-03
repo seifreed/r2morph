@@ -74,7 +74,7 @@ _EXPECTED_PIE_EXIT_CODE = 73
 _EXPECTED_PACKED_INDEXED_EXIT_CODE = 6
 _EXPECTED_VARARGS_EXIT_CODE = 69
 _EXPECTED_DATA_FLOW_EXIT_CODE = 14
-_EXPECTED_SHORT_JUMP_EXIT_CODE = 1
+_EXPECTED_SHORT_JUMP_EXIT_CODE = 24
 _FLAG_LIVE_FIXTURE = _DATASET / "elf_flag_live_x86_64"
 _EXPECTED_TOTAL_SIZE_DELTA_BYTES = 20
 _EXPECTED_MAX_SIZE_DELTA_BYTES = 25
@@ -133,16 +133,16 @@ _SHORT_JUMP_SOURCE = """
 .global _start
 .text
 _start:
-    xor rcx, rcx
-    mov eax, 0
-    cmp eax, 1
+    mov rcx, {counter}
     jrcxz done
     .rept 8
     nop
     .endr
+    mov edi, 20
+    jmp exit
 done:
-    setnz dil
-    movzx edi, dil
+    mov edi, 24
+exit:
     mov eax, 60
     syscall
 """
@@ -436,14 +436,21 @@ def test_measure_fixture_applies_data_flow_on_dead_register_fixture(tmp_path: Pa
     )
 
 
-def test_short_jump_patching_uses_trailing_nop_slack_in_real_elf(tmp_path: Path) -> None:
-    executable = _compile_elf_x86_64_binary(tmp_path, "shortjump", _SHORT_JUMP_SOURCE)
+def test_short_jump_patching_preserves_taken_and_fallthrough_paths_with_nop_slack(tmp_path: Path) -> None:
+    for counter, expected_exit_code in ((0, 24), (1, 20)):
+        executable = _compile_elf_x86_64_binary(
+            tmp_path,
+            f"shortjump_{counter}",
+            _SHORT_JUMP_SOURCE.format(counter=counter),
+        )
+        with Binary(executable, writable=True) as binary:
+            binary.analyze("aa")
+            stats = ShortJumpPatchingPass(config={"probability": 1.0, "seed": 20260820}).apply(binary)
 
-    with Binary(executable, writable=True) as binary:
-        binary.analyze("aa")
-        stats = ShortJumpPatchingPass(config={"probability": 1.0, "seed": 20260820}).apply(binary)
-
-    expect(stats["total_patched"] == 1 and emulate_exit_code(executable) == _EXPECTED_SHORT_JUMP_EXIT_CODE)
+        expect(
+            stats["total_patched"] == 1 and emulate_exit_code(executable) == expected_exit_code,
+            f"jrcxz mutation changed the branch outcome for RCX={counter}",
+        )
 
 
 def test_short_jump_loop_patch_preserves_flags_and_branch_condition(tmp_path: Path) -> None:
@@ -458,7 +465,7 @@ def test_short_jump_loop_patch_preserves_flags_and_branch_condition(tmp_path: Pa
 
 
 def test_measure_fixture_records_short_jump_patching_on_real_fixture(tmp_path: Path) -> None:
-    executable = _compile_elf_x86_64_binary(tmp_path, "shortjump", _SHORT_JUMP_SOURCE)
+    executable = _compile_elf_x86_64_binary(tmp_path, "shortjump", _SHORT_JUMP_SOURCE.format(counter=0))
     result = measure_fixture(
         executable,
         range(20260820, 20260821),

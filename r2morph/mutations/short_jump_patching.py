@@ -21,6 +21,11 @@ logger = logging.getLogger(__name__)
 
 _RIP_RELATIVE_PREVIEW_COUNT = 5
 _SHORT_BRANCH_SIZE = 2
+_NEAR_JUMP_SIZE = 5
+_X86_BITS = 32
+_X86_64_BITS = 64
+_REL32_MIN = -(1 << 31)
+_REL32_MAX = (1 << 31) - 1
 
 SHORT_JUMP_EXCLUSIVE = {
     "loop": ("jrcxz", "jmp"),
@@ -32,6 +37,23 @@ SHORT_JUMP_EXCLUSIVE = {
     "jecxz": ("jecxz", "jmp"),
     "jrcxz": ("jrcxz", "jmp"),
 }
+
+
+def _encode_near_jump(binary: Any, address: int, target: int) -> bytes | None:
+    try:
+        bits = int(binary.get_arch_info().get("bits", 0))
+    except (AttributeError, TypeError, ValueError):
+        return None
+
+    displacement = target - (address + _NEAR_JUMP_SIZE)
+    if bits == _X86_BITS:
+        displacement &= 0xFFFFFFFF
+        encoded_displacement = displacement.to_bytes(4, "little")
+    elif bits == _X86_64_BITS and _REL32_MIN <= displacement <= _REL32_MAX:
+        encoded_displacement = displacement.to_bytes(4, "little", signed=True)
+    else:
+        return None
+    return b"\xe9" + encoded_displacement
 
 
 class ShortJumpPatchingPass(MutationPass):
@@ -95,12 +117,24 @@ class ShortJumpPatchingPass(MutationPass):
         self, binary: Any, instruction_address: int, instruction: dict[str, Any]
     ) -> tuple[bytes, str, str, str] | None:
         mnemonic = self._instruction_mnemonic(instruction)
-        replacement = self._get_replacement(mnemonic)
+        if mnemonic in {"jcxz", "jecxz", "jrcxz"}:
+            return self._assemble_count_zero_patch(binary, instruction_address, mnemonic, instruction)
+
+        return self._assemble_standard_patch(binary, instruction_address, instruction, mnemonic)
+
+    def _assemble_standard_patch(
+        self,
+        binary: Any,
+        instruction_address: int,
+        instruction: dict[str, Any],
+        mnemonic: str,
+    ) -> tuple[bytes, str, str, str] | None:
         operand = instruction.get("jump")
         if operand is None:
             operand_text = instruction.get("opstr", "") or instruction.get("disasm", "")
             parts = operand_text.split()
             operand = parts[-1] if parts else None
+        replacement = self._get_replacement(mnemonic)
         if replacement is None or operand is None:
             return None
         target = f"0x{operand:x}" if isinstance(operand, int) else operand
@@ -129,6 +163,52 @@ class ShortJumpPatchingPass(MutationPass):
             return None
         description = "; ".join(part for part in (prefix, f"{guard} 0x{skip_address:x}") if part)
         return assembled, description, f"{jump} {target}", target
+
+    @staticmethod
+    def _assemble_count_zero_patch(
+        binary: Any, address: int, mnemonic: str, instruction: dict[str, Any]
+    ) -> tuple[bytes, str, str, str] | None:
+        """Use a short local trampoline so the original count-zero condition stays taken."""
+        operand = instruction.get("jump")
+        if operand is None:
+            operand_text = instruction.get("opstr", "") or instruction.get("disasm", "")
+            parts = operand_text.split()
+            operand = parts[-1] if parts else None
+        if operand is None:
+            return None
+        try:
+            target = int(operand, 0) if isinstance(operand, str) else int(operand)
+        except (TypeError, ValueError):
+            return None
+
+        provisional_guard = binary.assemble(f"{mnemonic} 0x{address + 4:x}", function_addr=address)
+        if not provisional_guard:
+            return None
+
+        guard_size = len(provisional_guard)
+        target_jump_address = address + guard_size + _SHORT_BRANCH_SIZE
+        continuation_address = target_jump_address + _NEAR_JUMP_SIZE
+        guard = binary.assemble(f"{mnemonic} 0x{target_jump_address:x}", function_addr=address)
+        skip_target = binary.assemble(
+            f"jmp 0x{continuation_address:x}",
+            function_addr=address + guard_size,
+        )
+        near_jump = _encode_near_jump(binary, target_jump_address, target)
+        if (
+            not guard
+            or len(guard) != guard_size
+            or not skip_target
+            or len(skip_target) != _SHORT_BRANCH_SIZE
+            or not near_jump
+        ):
+            return None
+
+        return (
+            guard + skip_target + near_jump,
+            f"{mnemonic} 0x{target_jump_address:x}; jmp 0x{continuation_address:x}",
+            f"jmp 0x{target:x}",
+            f"0x{target:x}",
+        )
 
     @staticmethod
     def _patch_span_size(

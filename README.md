@@ -297,6 +297,12 @@ ShortJumpPatching adds one experimental ELF x86-32 cell. Its fixture requires
 an actual `jecxz` expansion, then checks preserved flags and exit code 1 under
 Unicorn locally. Its native Linux smoke passed in exact-main run
 `47055367166`. This bounded case does not establish general ELF x86-32 parity.
+The extended maturity campaign later exposed an inverted `jrcxz` expansion on
+an optimized GCC fixture. The pass now routes the taken branch through a local
+trampoline and preserves the fallthrough path; regression tests cover both
+counter values on ELF x86-64 and preserve behavior in PE x86/x86-64 fixtures
+under Wine. This fixes the observed case but does not establish generalized
+short-jump equivalence.
 StackStrings adds one experimental ELF x86-32 cell for direct cdecl
 `push`/`call` references. The pass rewrites the string into an executable code
 cave and preserves exit code 42 under Unicorn locally. Exact-main run

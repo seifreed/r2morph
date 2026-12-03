@@ -22,6 +22,15 @@ preservó el código bajo Unicorn. El CI exact-main
 pasó los cuatro smokes ELF x86-32 en Linux con radare2 6.2.2; integración
 terminó con 1585 pasadas, 137 omitidas y 2 deseleccionadas. El workflow completo
 pasó 19/19 jobs.
+La campaña exact-main [`47067725444`](https://github.com/seifreed/r2morph/actions/runs/47067725444)
+encontró una regresión adicional: la expansión de `jrcxz` invertía el destino
+tomado en un fixture optimizado GCC O3 (el original devolvía 24 y el mutado 20).
+El pase ahora usa una rama local hacia un salto `rel32`, preservando también la
+ruta de caída. Pruebas locales de ambos resultados de `rcx` y de PE x86/x86-64
+bajo Wine pasan; la repetición del workflow con esta corrección queda pendiente.
+La campaña anterior sigue siendo un artefacto histórico inválido para afirmar
+resistencia general; la paridad multiplataforma y la resistencia publicable
+siguen siendo los únicos gates abiertos.
 OpaquePredicates añade un caso experimental ELF x86-32. El pase elige entre
 registros temporales que el análisis de liveness considera muertos; esto evita
 usar `edx` cuando está vivo como posible registro de retorno cdecl de 32 bits.
