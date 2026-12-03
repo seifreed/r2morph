@@ -386,7 +386,7 @@ jobs:
           retention-days: 5
 
       - name: Run cross-platform unit tests
-        if: always() && (runner.os != 'Linux' || matrix.python-version != '3.12')
+        if: ${{ !cancelled() && (runner.os != 'Linux' || matrix.python-version != '3.12') }}
         timeout-minutes: 30
         run: >-
           python -W error -m pytest -v tests/unit -m "not slow" --no-cov --tb=short

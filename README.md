@@ -762,7 +762,8 @@ Native Windows PE mutation smokes also run separately with a five-minute limit;
 their current diagnostic configuration emits Python stack dumps every 60 seconds.
 On Windows, these bounded smokes and their JUnit upload run before the long
 cross-platform unit suite, so transport failures are available sooner; the unit
-suite still runs even if compiler setup or a smoke fails.
+suite still runs after compiler setup or smoke failures, while an explicit
+workflow cancellation skips it so superseded runs release their runner.
 The December 2, 2026 run timed out in all three PE cases without JUnit reports.
 Standalone radare2 returned the expected PE JSON, while stack dumps placed the
 hang in `r2pipe.cmdj("ij")` during `Binary.open()`. Windows r2pipe output is read

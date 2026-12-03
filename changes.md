@@ -54,6 +54,10 @@ inspeccionaba el primero (`max_strings=1`) y no aplicó la mutación. La fixture
 ahora recorre hasta 64 candidatos para no depender del orden de secciones y
 strings emitido por MinGW. La prueba PE x86 completa pasa localmente bajo Wine;
 falta validar la mutación nativa en CI exact-main.
+La cancelación del run `47001854731` dejó ejecutándose las tres matrices Windows
+en su suite unitaria porque el paso usa `always()`. El workflow ahora usa
+`!cancelled()`: mantiene la suite tras fallos previos, pero respeta la cancelación
+explícita de runs obsoletos. El contrato de CI fija esa condición.
 Para reducir el tiempo de diagnóstico, el smoke nativo Windows y su reporte JUnit
 se ejecutan ahora antes de la suite unitaria de nueve minutos. La suite sigue
 ejecutándose aunque fallen la instalación de MinGW o los smokes; un gate al final
