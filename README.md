@@ -215,8 +215,8 @@ mnemonics even when lowering replaces them with internal VM opcodes (for example
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 79/242 evidenced cells for non-official
-targets (32.64% evidence); 163 combinations remain unclaimed. The bounded ELF
+ELF x86-64 target (100.0% evidence) and 80/242 evidenced cells for non-official
+targets (33.06% evidence); 162 combinations remain unclaimed. The bounded ELF
 x86-32 polymorphic-engine fixture runs only the instruction-substitution stage
 through the engine and does not validate its default multi-stage profile. It
 currently classifies 5 passes as Tier 1 and 17 passes as experimental. ELF ARM32 and
@@ -819,7 +819,7 @@ ineligible because it zero-extends into RAX.
 | Pass | Surface | Description |
 |------|----------|-------------|
 | **Dead Code Injection** | engine-only | Replaces executable NOP padding with register self-moves that preserve state; trap instructions and arbitrary unreachable-block insertion are not supported |
-| **Control Flow Flattening** | engine-only | Inserts opaque predicates and jump obfuscation |
+| **Control Flow Flattening** | engine-only; ELF x86-32 bounded preview | Inserts opaque predicates and jump obfuscation; one x86-32 fixture rewrites flag-dead NOP padding and preserves exit code 42 |
 | **Opaque Predicates** | engine-only | Writes opaque predicate instructions into basic blocks; reuses function-boundary disassembly during cave searches within a pass |
 | **Code Virtualization** | engine-only | Translates instructions to VM bytecode with dispatcher |
 | **Anti-Disassembly** | engine-only; PE x86/x86-64 preview | Replaces executable NOP padding with a four-byte overlapping decoy that preserves fall-through behavior |

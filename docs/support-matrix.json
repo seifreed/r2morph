@@ -710,22 +710,36 @@
         "ELF"
       ],
       "architectures": [
-        "x86-64"
+        "x86-64",
+        "x86"
       ],
       "evidence_cells": [
         {
           "format": "ELF",
           "architecture": "x86-64"
+        },
+        {
+          "format": "ELF",
+          "architecture": "x86",
+          "evidence": [
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_control_flow_flattening_preserves_exit_code"
+          ]
         }
       ],
       "evidence": [
         "README.md",
-        "tests/integration"
+        "tests/integration",
+        "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_control_flow_flattening_preserves_exit_code"
       ],
       "target_cells": [
         {
           "format": "ELF",
           "architecture": "x86-64",
+          "support_status": "experimental"
+        },
+        {
+          "format": "ELF",
+          "architecture": "x86",
           "support_status": "experimental"
         }
       ]
@@ -2130,21 +2144,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 101,
-      "unclaimed_cells": 163,
+      "declared_support_cells": 102,
+      "unclaimed_cells": 162,
       "target_support_status_counts": {
-        "experimental": 66,
+        "experimental": 67,
         "preview": 30,
         "supported": 5
       },
-      "evidenced_cells": 101,
-      "not_supported_cells": 163,
+      "evidenced_cells": 102,
+      "not_supported_cells": 162,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 79,
-      "non_official_not_supported_cells": 163,
-      "non_official_evidence_percent": 32.64,
+      "non_official_evidenced_cells": 80,
+      "non_official_not_supported_cells": 162,
+      "non_official_evidence_percent": 33.06,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -2163,9 +2177,9 @@
         {
           "format": "ELF",
           "architecture": "x86",
-          "evidenced_cells": 19,
-          "not_supported_cells": 3,
-          "evidence_percent": 86.36
+          "evidenced_cells": 20,
+          "not_supported_cells": 2,
+          "evidence_percent": 90.91
         },
         {
           "format": "Mach-O",
@@ -2254,9 +2268,9 @@
           {
             "format": "ELF",
             "architecture": "x86",
-            "evidenced_cells": 19,
-            "not_supported_cells": 3,
-            "evidence_percent": 86.36
+            "evidenced_cells": 20,
+            "not_supported_cells": 2,
+            "evidence_percent": 90.91
           },
           {
             "format": "Mach-O",
@@ -2337,9 +2351,9 @@
           {
             "format": "ELF",
             "architecture": "x86",
-            "evidenced_cells": 19,
-            "not_supported_cells": 3,
-            "evidence_percent": 86.36
+            "evidenced_cells": 20,
+            "not_supported_cells": 2,
+            "evidence_percent": 90.91
           },
           {
             "format": "Mach-O",
@@ -2411,7 +2425,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 163,
+        "non_official_missing_evidence_cells": 162,
         "non_official_gap_targets": 11,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
@@ -3653,17 +3667,20 @@
         "status": "evidenced",
         "evidence": [
           "README.md",
-          "tests/integration"
+          "tests/integration",
+          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_control_flow_flattening_preserves_exit_code"
         ]
       },
       {
         "pass": "control-flow-flattening",
         "format": "ELF",
         "architecture": "x86",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_control_flow_flattening_preserves_exit_code"
+        ]
       },
       {
         "pass": "control-flow-flattening",

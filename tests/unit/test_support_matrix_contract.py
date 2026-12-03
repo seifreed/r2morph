@@ -11,14 +11,14 @@ _README = Path(__file__).resolve().parents[2] / "README.md"
 _PASS_MATURITY = Path(__file__).resolve().parents[2] / "docs" / "pass-maturity.md"
 _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
-_EXPECTED_EVIDENCED_CELLS = 101
-_EXPECTED_NOT_SUPPORTED_CELLS = 163
-_EXPECTED_DECLARED_SUPPORT_CELLS = 101
-_EXPECTED_UNCLAIMED_CELLS = 163
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 66, "preview": 30, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 79
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 163
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 163
+_EXPECTED_EVIDENCED_CELLS = 102
+_EXPECTED_NOT_SUPPORTED_CELLS = 162
+_EXPECTED_DECLARED_SUPPORT_CELLS = 102
+_EXPECTED_UNCLAIMED_CELLS = 162
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 67, "preview": 30, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 80
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 162
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 162
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -105,13 +105,33 @@ def test_support_matrix_records_bounded_elf_x86_32_import_obfuscation_evidence()
         for cell in matrix["cells"]
         if (cell["pass"], cell["format"], cell["architecture"]) == ("import-obfuscation", "ELF", "x86")
     )
+    expect(
+        cell["status"] == "evidenced"
+        and cell["support_status"] == "experimental"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_import_obfuscation_preserves_native_exit_code"
+        ]
+    )
+
+
+def test_support_matrix_records_bounded_elf_x86_32_control_flow_flattening_evidence() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    matrix = build_matrix(document)
+    cell = next(
+        cell
+        for cell in matrix["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("control-flow-flattening", "ELF", "x86")
+    )
 
     expect(
         cell["status"] == "evidenced"
         and cell["support_status"] == "experimental"
         and cell["evidence"]
         == [
-            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_import_obfuscation_preserves_native_exit_code"
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_control_flow_flattening_preserves_exit_code"
         ]
     )
 

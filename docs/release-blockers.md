@@ -66,6 +66,14 @@ known import metadata, so dynamic-loader import discovery is not covered.
 Exact-main Linux native validation remains pending; this case does not establish
 general ELF x86-32 or cross-platform parity.
 
+## ELF x86-32 ControlFlowFlattening bounded preview — 2026-12-03
+
+The fixture requires a real mutation of flag-dead NOP padding before a
+flag-setting instruction and preserves exit code 42 under Unicorn locally. The
+native ELF x86-32 CI job now requires this case; exact-main Linux execution is
+pending. This bounded fixture does not establish general pass or platform
+parity.
+
 ## ShortJumpPatching `jrcxz` semantic regression — 2026-12-03
 
 The extended maturity shard in exact-main run

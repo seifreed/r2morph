@@ -18,6 +18,7 @@ from r2morph.mutations.api_hashing import APIHashingPass
 from r2morph.mutations.block_reordering import BlockReorderingPass
 from r2morph.mutations.code_mobility import CodeMobilityPass
 from r2morph.mutations.constant_unfolding import ConstantUnfoldingPass
+from r2morph.mutations.control_flow_flattening import ControlFlowFlatteningPass
 from r2morph.mutations.data_flow_mutation import DataFlowMutationPass
 from r2morph.mutations.dead_code_injection import DeadCodeInjectionPass
 from r2morph.mutations.function_outlining import FunctionOutliningPass
@@ -195,6 +196,30 @@ def _build_x86_32_elf(
         '.section .cave,"ax",@progbits\n'
         "    .space 512, 0x90\n"
     )
+    control_flow_flattening_source = (
+        ".text\n"
+        ".globl _start\n"
+        ".type _start,@function\n"
+        "_start:\n"
+        "    call compute\n"
+        "    movl %eax, %ebx\n"
+        "    movl $1, %eax\n"
+        "    int $0x80\n"
+        ".size _start, .-_start\n"
+        ".type compute,@function\n"
+        "compute:\n"
+        "    movl $42, %eax\n"
+        "    .rept 8\n"
+        "    nop\n"
+        "    .endr\n"
+        "    testl %eax, %eax\n"
+        "    jz 1f\n"
+        "    ret\n"
+        "1:\n"
+        "    movl $1, %eax\n"
+        "    ret\n"
+        ".size compute, .-compute\n"
+    )
     short_jump_source = (
         ".text\n"
         ".globl _start\n"
@@ -337,6 +362,7 @@ def _build_x86_32_elf(
         "api_hashing": api_hashing_source,
         "anti_disassembly": anti_disassembly_source,
         "code_mobility": code_mobility_source,
+        "control_flow_flattening": control_flow_flattening_source,
         "function_outlining": function_outlining_source,
         "data_flow": data_flow_source,
         "opaque_predicates": opaque_predicates_source,
@@ -634,6 +660,35 @@ def test_elf_x86_32_opaque_predicates_preserve_exit_code(tmp_path: Path) -> None
     expect(
         (original_exit_code, mutated_exit_code) == (42, 42),
         f"ELF x86-32 opaque predicate changed execution: {original_exit_code} -> {mutated_exit_code}",
+    )
+
+
+def test_elf_x86_32_control_flow_flattening_preserves_exit_code(tmp_path: Path) -> None:
+    binary_path = _build_x86_32_elf(tmp_path, fixture="control_flow_flattening")
+
+    def execute() -> int:
+        if platform.system() == "Linux" and platform.machine().lower() in {"x86_64", "amd64"}:
+            return run_command([binary_path], timeout=30).returncode
+        return _emulate_elf32_exit_code(binary_path)
+
+    original_exit_code = execute()
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = ControlFlowFlatteningPass(
+            {
+                "max_functions_to_flatten": 1,
+                "min_blocks_required": 3,
+                "opaque_predicate_density": 4,
+                "probability": 1.0,
+                "seed": 7,
+            }
+        ).apply(binary)
+
+    mutated_exit_code = execute()
+    expect(result["mutations_applied"] > 0, f"ELF x86-32 CFF made no transformation: {result!r}")
+    expect(
+        (original_exit_code, mutated_exit_code) == (42, 42),
+        f"ELF x86-32 CFF changed execution: {original_exit_code} -> {mutated_exit_code}",
     )
 
 

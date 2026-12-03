@@ -111,6 +111,7 @@ _REQUIRED_CASES = {
         "test_elf_x86_32_function_outlining_preserves_execution",
         "test_elf_x86_32_polymorphic_engine_preserves_execution",
         "test_elf_x86_32_import_obfuscation_preserves_native_exit_code",
+        "test_elf_x86_32_control_flow_flattening_preserves_exit_code",
     ),
     "elf-arm-32": (
         "test_elf_arm32_instruction_substitution_preserves_emulated_exit_code",
@@ -211,6 +212,7 @@ _PASS_CASES = {
         "FunctionOutlining": "test_elf_x86_32_function_outlining_preserves_execution",
         "PolymorphicEngine": "test_elf_x86_32_polymorphic_engine_preserves_execution",
         "ImportObfuscation": "test_elf_x86_32_import_obfuscation_preserves_native_exit_code",
+        "ControlFlowFlattening": "test_elf_x86_32_control_flow_flattening_preserves_exit_code",
     },
     "elf-arm-32": {
         "NopInsertion": "test_elf_arm32_nop_insertion_preserves_emulated_exit_code",
