@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "measurement": "native_macho_x86_64_data_flow_mutation_preview",
+  "source_commit": "731de22b444bfebe7ba38ba7b61b9de810fdfd36",
+  "run_id": 47033979860,
+  "run_url": "https://github.com/seifreed/r2morph/actions/runs/47033979860",
+  "source_hashes": {
+    ".github/workflows/ci.yml": "366d1ae1c4ce512b6edae9ca8c82bce026b11e82cb1b4697997601c70093c1a8",
+    "tests/integration/test_macho_x86_64_native.py": "99e1f0df6353a559a1406d4b6a039b3b7804693612ab7f8ade3e330ddd727e33"
+  },
+  "target": {
+    "format": "Mach-O",
+    "architecture": "x86-64",
+    "runner": "macos-15-intel"
+  },
+  "test_case": "test_macho_x86_64_data_flow_mutation_preserves_native_observables",
+  "workflow_step": "Run cross-platform package smoke tests",
+  "jobs": [
+    {
+      "id": 144005656858,
+      "name": "Tests (macos-15-intel, Python 3.12)",
+      "python": "3.12",
+      "conclusion": "success",
+      "step_conclusion": "success",
+      "test_conclusion": "success",
+      "suite_cases": 13,
+      "url": "https://github.com/seifreed/r2morph/actions/runs/47033979860/job/144005656858"
+    },
+    {
+      "id": 144005656779,
+      "name": "Tests (macos-15-intel, Python 3.13)",
+      "python": "3.13",
+      "conclusion": "success",
+      "step_conclusion": "success",
+      "test_conclusion": "success",
+      "suite_cases": 13,
+      "url": "https://github.com/seifreed/r2morph/actions/runs/47033979860/job/144005656779"
+    },
+    {
+      "id": 144005656569,
+      "name": "Tests (macos-15-intel, Python 3.14)",
+      "python": "3.14",
+      "conclusion": "success",
+      "step_conclusion": "success",
+      "test_conclusion": "success",
+      "suite_cases": 13,
+      "url": "https://github.com/seifreed/r2morph/actions/runs/47033979860/job/144005656569"
+    }
+  ],
+  "scope": {
+    "assertions": [
+      "a liveness-guided dead-register substitution is applied",
+      "native exit code and output match the original fixture"
+    ],
+    "limitations": [
+      "One bounded Mach-O x86-64 fixture; does not establish general Mach-O or cross-platform parity.",
+      "The CI smoke emits test results in job logs and does not upload a JUnit artifact."
+    ]
+  }
+}

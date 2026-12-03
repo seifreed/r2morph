@@ -15,9 +15,12 @@ a Binary Ninja license.
 
 DataFlowMutation declares experimental Mach-O x86-64 support. A native fixture
 requires a liveness-guided mutation and preserves the process result. The
-Intel macOS differential workflow requires this fixture; exact-main CI evidence
-is pending. The case is limited to one dead-register substitution and does not
-establish general Mach-O parity.
+Intel macOS installed-wheel smoke passed on Python 3.12, 3.13, and 3.14 in
+exact-main CI run [`47033979860`](https://github.com/seifreed/r2morph/actions/runs/47033979860).
+Its [hash-pinned manifest](protection-platform-macho-x86-64-data-flow-2026-12-03-47033979860.json)
+records the source commit, workflow and test hashes, job IDs, and outcomes. The
+case is limited to one dead-register substitution and does not establish
+general Mach-O or cross-platform parity.
 
 ## Native Windows PE x86 StackStrings smoke — 2026-12-03
 

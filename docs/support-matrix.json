@@ -870,13 +870,15 @@
           "format": "Mach-O",
           "architecture": "x86-64",
           "evidence": [
-            "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_data_flow_mutation_preserves_native_observables"
+            "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_data_flow_mutation_preserves_native_observables",
+            "docs/protection-platform-macho-x86-64-data-flow-2026-12-03-47033979860.json"
           ]
         }
       ],
       "evidence": [
         "README.md",
-        "tests/integration"
+        "tests/integration",
+        "docs/protection-platform-macho-x86-64-data-flow-2026-12-03-47033979860.json"
       ],
       "target_cells": [
         {
@@ -3943,7 +3945,8 @@
         "status": "evidenced",
         "evidence": [
           "README.md",
-          "tests/integration"
+          "tests/integration",
+          "docs/protection-platform-macho-x86-64-data-flow-2026-12-03-47033979860.json"
         ]
       },
       {
@@ -4017,7 +4020,8 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_data_flow_mutation_preserves_native_observables"
+          "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_data_flow_mutation_preserves_native_observables",
+          "docs/protection-platform-macho-x86-64-data-flow-2026-12-03-47033979860.json"
         ]
       },
       {

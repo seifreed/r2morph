@@ -265,9 +265,12 @@ records the source, workflow, and job outcomes. This case does not establish
 general Mach-O parity.
 DataFlowMutation also declares experimental Mach-O x86-64 support. Its native
 fixture requires one liveness-guided dead-register substitution and checks that
-the protected program preserves exit code and output. The Intel macOS
-differential workflow requires the case; exact-main CI evidence is pending.
-This fixture does not establish general Mach-O parity.
+the protected program preserves exit code and output. The exact-main Intel
+macOS installed-wheel smoke passed on Python 3.12, 3.13, and 3.14 in run
+[`47033979860`](https://github.com/seifreed/r2morph/actions/runs/47033979860).
+Its [hash-pinned manifest](docs/protection-platform-macho-x86-64-data-flow-2026-12-03-47033979860.json)
+records the source, workflow, and job outcomes. This fixture does not establish
+general Mach-O or cross-platform parity.
 StackStrings also has one bounded PE x86-64 preview: it builds a unique string
 on the stack with XOR encoding, then a local fixture function verifies the
 decoded argument. The result-preservation and literal-absence checks passed
