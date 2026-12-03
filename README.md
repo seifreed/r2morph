@@ -777,8 +777,10 @@ inconclusive about the interactive transport. In `46998773916`, fixed
 `scr.cols`/`scr.rows` also failed to restore r2pipe responses. `open_r2pipe` now
 sets `TERM=dumb` only in the Windows radare2 child environment, under a lock
 around r2pipe startup; this avoids the parent's environment changing and keeps
-concurrent opens serialized. Exact-main Windows evidence for this fix is
-pending. These smokes do not count as native evidence until they pass.
+concurrent opens serialized. Run `47000580007` received the `ij` response in
+under one second, but its test rejected the valid JSON because the assertion
+expected compact spacing. The assertion now parses the JSON; a passing full
+native mutation smoke is still required before counting Windows PE evidence.
 Adversarial benchmark report files are written as the exact UTF-8 bytes used by
 their manifest hash, so newline conversion on Windows cannot invalidate the
 artifact binding.

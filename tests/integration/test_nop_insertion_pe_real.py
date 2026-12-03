@@ -1,3 +1,4 @@
+import json
 import logging
 import platform
 import shutil
@@ -92,8 +93,14 @@ def _assert_r2pipe_pe_commands_complete(binary_path: Path) -> None:
         trace = trace_path.read_text(encoding="utf-8") if trace_path.exists() else "no Python trace"
         expect(False, f"bounded Windows r2pipe PE command timed out: {trace}")
     else:
+        try:
+            info = json.loads(result.stdout)
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            info = {}
+        binary_info = info.get("bin", {}) if isinstance(info, dict) else {}
+        has_pe_info = isinstance(binary_info, dict) and binary_info.get("bintype") == "pe"
         expect(
-            result.returncode == 0 and b'"bintype":"pe"' in result.stdout,
+            result.returncode == 0 and has_pe_info,
             f"bounded Windows r2pipe PE command failed: {result.returncode}, {result.stdout[:256]!r}",
         )
 
