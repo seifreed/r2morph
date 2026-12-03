@@ -47,12 +47,13 @@ hijo de Windows y serializa temporalmente la apertura del `Popen` de r2pipe;
 no modifica el entorno global y mantiene las aperturas internas seguras entre
 hilos. El smoke nativo verifica el flujo real; aún falta su CI exact-main.
 El run `47000580007` devolvió una respuesta JSON de `ij` en menos de un segundo,
-pero el smoke siguió fallando al validar la información PE. El JUnit conserva
-solo los primeros 256 bytes del stdout, insuficientes para identificar la forma
-que recibió el test; el diagnóstico ahora informa tipo, claves y `bintype`
-además de stdout/stderr acotados. El run fallido no cuenta como evidencia
-nativa. El CI de `f3e9509f` está en cola detrás de ese job y debe ejecutar la
-prueba completa de mutación PE antes de contar evidencia.
+pero el smoke siguió fallando al validar la información PE. El diagnóstico
+ampliado de `dba80aa4` confirmó que `r2pipe` ya entrega la respuesta y el pase
+llega a ejecutarse en Windows; el smoke encontró cinco strings, pero solo
+inspeccionaba el primero (`max_strings=1`) y no aplicó la mutación. La fixture
+ahora recorre hasta 64 candidatos para no depender del orden de secciones y
+strings emitido por MinGW. La prueba PE x86 completa pasa localmente bajo Wine;
+falta validar la mutación nativa en CI exact-main.
 Para reducir el tiempo de diagnóstico, el smoke nativo Windows y su reporte JUnit
 se ejecutan ahora antes de la suite unitaria de nueve minutos. La suite sigue
 ejecutándose aunque fallen la instalación de MinGW o los smokes; un gate al final
