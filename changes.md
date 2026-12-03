@@ -7,12 +7,19 @@ Los cuatro avances ELF x86-32 llevan la matriz de 69/242 a 73/242 celdas no
 oficiales con evidencia; 169 quedan sin evidencia. DataFlowMutation exige una
 mutación guiada por liveness y Unicorn conserva el código de salida 42.
 AntiDisassembly exige una inyección en padding NOP inalcanzable y conserva el
-código de salida 42 en Unicorn. El job Linux exact-main exige además la
-ejecución nativa; queda pendiente. La matriz marca 22/22 celdas oficiales.
+código de salida 42 bajo Unicorn. La matriz marca 22/22 celdas oficiales.
+El CI exact-main `47055367166` validó nativamente DataFlowMutation,
+AntiDisassembly y ShortJumpPatching ELF x86-32; el job de integración registró
+1585 pasadas y 136 omitidas, pero falló StackStrings: no encontró la referencia.
+El pase sumaba siempre el load bias; la causa probable es que radare2 devolvió
+una dirección virtual ya relocalizada, aunque el log no capturó el valor exacto.
+El pase ahora acepta direcciones de sección y direcciones virtuales absolutas.
+Una prueba unitaria cubre ambos casos y la integración local con radare2 6.2.6
+preservó el código bajo Unicorn. El fix aún necesita CI exact-main con radare2
+6.2.2.
 ShortJumpPatching exige una expansión real de `jecxz`, conserva los flags y el
-código de salida 1 bajo Unicorn; su ejecución nativa en Linux CI está pendiente.
-StackStrings reescribe una referencia directa cdecl `push`/`call` y conserva el
-código de salida 42 bajo Unicorn; su ejecución nativa en Linux CI está pendiente.
+código de salida 1. En ese run, los tres smokes nativos pasaron; StackStrings
+fue el único fallo de la suite de integración (1585 pasadas, 136 omitidas).
 AntiDisassembly añade un preview Mach-O x86-64 con cueva NOP ejecutable; una
 prueba local bajo Rosetta confirma mutación, firma ad-hoc y salida preservada.
 El CI exact-main `47024898215` pasó 19/19 jobs; los tres smokes Intel de Python

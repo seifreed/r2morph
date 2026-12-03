@@ -317,7 +317,10 @@ def _find_string_reference(binary: Any, string_address: int) -> _StringReference
         return _find_pe_x86_string_reference(binary, string_address)
     if architecture == "x86" and arch_info.get("bits") == _X86_32_BITS and binary_format.startswith("elf"):
         load_bias = _elf32_load_bias(binary)
-        return _find_x86_cdecl_string_reference(binary, string_address + load_bias) if load_bias is not None else None
+        if load_bias is None:
+            return None
+        string_virtual_address = string_address if string_address >= load_bias else string_address + load_bias
+        return _find_x86_cdecl_string_reference(binary, string_virtual_address)
 
     references = binary.get_xrefs_to(string_address)
     reference = references[0] if len(references) == 1 else {}

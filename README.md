@@ -286,23 +286,26 @@ x86 smoke. Its [JUnit report](docs/protection-platform-windows-pe-2026-12-03-470
 is pinned in the manifest; this case does not establish general PE x86 parity.
 DataFlowMutation adds one experimental ELF x86-32 cell. Its assembly fixture
 requires a liveness-guided mutation, and Unicorn emulation preserves exit code
-42. Exact-main CI verification is pending; this single emulated fixture does
-not establish general ELF x86-32 parity.
+42. Its native Linux smoke passed in the integration job of exact-main run
+`47055367166`. This bounded fixture does not establish general ELF x86-32 parity.
 AntiDisassembly adds one experimental ELF x86-32 cell. Its fixture requires an
 injection into unreachable executable NOP padding and preserves exit code 42
-under Unicorn locally. The Linux exact-main job requires native execution; that
-run is pending. This bounded fixture does not establish general ELF x86-32
+under Unicorn locally. Its native Linux smoke passed in exact-main run
+`47055367166`. This bounded fixture does not establish general ELF x86-32
 parity.
 ShortJumpPatching adds one experimental ELF x86-32 cell. Its fixture requires
 an actual `jecxz` expansion, then checks preserved flags and exit code 1 under
-Unicorn locally. Linux exact-main native execution is pending; this bounded
-case does not establish general ELF x86-32 parity.
+Unicorn locally. Its native Linux smoke passed in exact-main run
+`47055367166`. This bounded case does not establish general ELF x86-32 parity.
 StackStrings adds one experimental ELF x86-32 cell for direct cdecl
-`push`/`call` references. The pass resolves the ELF load bias before matching
-the reference, rewrites the string into an executable code cave, and preserves
-exit code 42 under Unicorn locally. Linux exact-main native execution is
-pending; malformed ELF headers fail closed, and this bounded case does not
-establish general ELF x86-32 parity.
+`push`/`call` references. The pass rewrites the string into an executable code
+cave and preserves exit code 42 under Unicorn locally. Exact-main run
+`47055367166` found no matching reference in its native Linux smoke. The code
+previously always added the ELF load bias; the likely cause is radare2 returning
+an already-relocated address. The pass now handles section-relative and
+already-relocated addresses, covered by a unit regression test and local
+integration run; exact-main verification is pending. Malformed ELF headers fail
+closed, and this bounded case does not establish general ELF x86-32 parity.
 StackStrings also has one bounded PE x86-64 preview: it builds a unique string
 on the stack with XOR encoding, then a local fixture function verifies the
 decoded argument. The result-preservation and literal-absence checks passed

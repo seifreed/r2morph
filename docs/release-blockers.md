@@ -2619,3 +2619,15 @@ from validated `PT_LOAD` headers before matching the reference; malformed or
 unreadable headers fail closed. Unicorn preserves exit code 42 locally.
 Exact-main Linux native execution is pending; this bounded case does not
 establish general ELF x86-32 parity.
+
+## ELF x86-32 native smoke address normalization — 2026-12-03
+
+Exact-main CI run [`47055367166`](https://github.com/seifreed/r2morph/actions/runs/47055367166)
+passed the native DataFlowMutation, AntiDisassembly, and ShortJumpPatching
+fixtures. Its integration job failed the StackStrings fixture because no
+reference was matched. The pass had unconditionally added the ELF load bias; an
+already-relocated radare2 address is the likely cause, but the failing log did
+not record the exact section address. The follow-up handles both relative and
+already-relocated addresses and adds a regression unit test. The focused local
+integration passed under Unicorn with radare2 6.2.6; exact-main validation using
+CI's radare2 6.2.2 is pending. Cross-platform parity remains open.

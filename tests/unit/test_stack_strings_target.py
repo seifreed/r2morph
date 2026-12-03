@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from r2morph.mutations.stack_strings import (
     StackStringsPass,
@@ -26,6 +26,11 @@ _PE_X86_CLEANUP_SIZE = 4
 _SECTION_ADDRESS = 0x402000
 _TAIL_TARGET = 0x401120
 _PE_FUNCTION_ADDRESS = 0x401000
+_ELF32_FUNCTION_ADDRESS = 0x401000
+_ELF32_CALL_ADDRESS = 0x401005
+_ELF32_CALL_SIZE = 5
+_ELF32_CALL_TARGET = 0x401200
+_ELF32_CLEANUP_SIZE = 4
 _STRING_DATA = b"stack-string"
 _SECTION_BYTES = b"\x00" + _STRING_DATA + b"\x00"
 
@@ -69,6 +74,30 @@ class _PEReferenceBinary:
             {"addr": 0x401000, "size": 5, "val": 0x404048, "opcode": "push 0x404048"},
             {"addr": 0x401005, "size": 5, "type": "call", "jump": 0x401200, "opcode": "call 0x401200"},
             {"addr": 0x40100A, "size": 3, "opcode": "add esp, 4"},
+        ]
+
+
+class _ELF32ReferenceBinary:
+    """Minimal radare2 contract for ELF32 cdecl call-reference discovery."""
+
+    def get_arch_info(self) -> dict[str, Any]:
+        return {"format": "ELF32", "arch": "x86", "bits": 32}
+
+    def get_functions(self) -> list[dict[str, int]]:
+        return [{"addr": _ELF32_FUNCTION_ADDRESS}]
+
+    def get_function_disasm(self, address: int) -> list[dict[str, Any]]:
+        expect(address == _ELF32_FUNCTION_ADDRESS)
+        return [
+            {"addr": _ELF32_FUNCTION_ADDRESS, "size": _ELF32_CALL_SIZE, "val": 0x4000B4, "opcode": "push 0x4000b4"},
+            {
+                "addr": _ELF32_CALL_ADDRESS,
+                "size": _ELF32_CALL_SIZE,
+                "type": "call",
+                "jump": _ELF32_CALL_TARGET,
+                "opcode": f"call {_ELF32_CALL_TARGET:#x}",
+            },
+            {"addr": _ELF32_CALL_ADDRESS + _ELF32_CALL_SIZE, "size": 3, "opcode": "add esp, 4"},
         ]
 
 
@@ -174,6 +203,23 @@ def test_stack_strings_pe_x86_reference_accepts_rva_and_virtual_addresses() -> N
             and reference.continuation == _PE_FUNCTION_ADDRESS + _PE_X86_CALL_SIZE * 2
             and reference.caller_cleanup_bytes == _PE_X86_CLEANUP_SIZE
         )
+
+
+def test_stack_strings_elf32_reference_accepts_section_and_virtual_addresses() -> None:
+    binary = _ELF32ReferenceBinary()
+    with patch("r2morph.mutations.stack_strings._elf32_load_bias", return_value=0x400000):
+        references = [_find_string_reference(binary, address) for address in (0xB4, 0x4000B4)]
+
+    expect(
+        all(
+            reference is not None
+            and reference.reference_address == _ELF32_CALL_ADDRESS
+            and reference.span == _ELF32_CALL_SIZE
+            and reference.call_target == _ELF32_CALL_TARGET
+            and reference.caller_cleanup_bytes == _ELF32_CLEANUP_SIZE
+            for reference in references
+        )
+    )
 
 
 def test_relative_call_encodes_a_position_independent_bridge() -> None:
