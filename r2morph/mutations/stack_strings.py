@@ -241,8 +241,6 @@ def _find_pe_x86_string_reference(binary: Any, string_address: int) -> _StringRe
                 or not isinstance(cleanup_size, int)
             ):
                 continue
-            if call_address is None:
-                continue
             continuation = call_address + call_size
             candidates.append(
                 _StringReference(

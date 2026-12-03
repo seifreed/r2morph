@@ -270,9 +270,11 @@ is hidden, PE integrity is restored, and native execution preserves its result.
 The rewrite patches only the relative `call`, leaves the relocation-bearing
 `push imm32` intact, and returns to the caller's existing stack cleanup. This
 avoids corrupting the call bridge when Windows rebases an ASLR-enabled image.
-The native Windows run exposed this relocation issue; a fix now passes locally
-under Wine, and the next exact-main Windows run must verify it natively. This
-preview does not establish general PE x86 parity.
+The native Windows run exposed this relocation issue; the fix passed the native
+Windows smoke in run `47010196571`. That full CI run is still in progress and
+has a mypy failure from a redundant type check, so a clean exact-main run is
+required before recording release evidence. This preview does not establish
+general PE x86 parity.
 AntiDisassembly has bounded PE x86 and x86-64 previews for replacing executable
 NOP padding with an overlapping decoy while preserving the native result under
 Wine. The Windows CI workflow is configured to run these two cases and the PE
