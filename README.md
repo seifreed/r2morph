@@ -130,6 +130,11 @@ configured 15/30-minute bounds. Exact-main CI run `46822001885` passed all
 19 jobs on commit `499a563d`.
 Passing these jobs expands platform evidence but does not by itself establish
 full mutation parity, which remains an open release gate.
+The exact-main Windows PE preview job in run `47077676577` passed 31 native
+cases with no failures, errors, or skips; its JUnit and artifact hashes are
+pinned in [the evidence manifest](docs/protection-platform-windows-pe-2026-12-03-47077676577.json).
+The enclosing differential campaign was still running when captured, and this
+bounded slice does not establish full pass-by-platform parity.
 On macOS, subprocess tests pin `PYTHONHOME` to the base interpreter and
 `DYLD_LIBRARY_PATH` to its runtime library directory so copied-interpreter tests
 can still find the standard library.

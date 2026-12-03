@@ -11,6 +11,17 @@ release signoff; its unavailable status does not block the analyzer criterion;
 other required analyzer gaps still do. This project does not require or request
 a Binary Ninja license.
 
+## Native Windows PE preview evidence — 2026-12-03
+
+The Windows PE job in exact-main differential run
+[`47077676577`](https://github.com/seifreed/r2morph/actions/runs/47077676577/job/144153078540)
+passed 31 native cases with no failures, errors, or skips. Its JUnit report,
+workflow artifact digest, and source commit are preserved in the
+[hash-bound manifest](protection-platform-windows-pe-2026-12-03-47077676577.json)
+and checked by a regression test. The enclosing differential campaign was
+still in progress when captured; this bounded PE preview does not close the
+cross-platform parity criterion.
+
 ## ShortJumpPatching `jrcxz` semantic regression — 2026-12-03
 
 The extended maturity shard in exact-main run

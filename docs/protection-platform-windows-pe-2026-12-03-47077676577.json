@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "measurement": "bounded-windows-pe-native-platform-smoke",
+  "source_commit": "7d091598a604d13c016d494033c238ce74f7120c",
+  "workflow": {
+    "run_id": 47077676577,
+    "run_attempt": 1,
+    "url": "https://github.com/seifreed/r2morph/actions/runs/47077676577",
+    "aggregate_conclusion_at_capture": null
+  },
+  "job": {
+    "name": "Cross-platform format differential (Windows PE)",
+    "job_id": 144153078540,
+    "url": "https://github.com/seifreed/r2morph/actions/runs/47077676577/job/144153078540",
+    "conclusion": "success"
+  },
+  "artifact": {
+    "id": 15704563007,
+    "name": "cross-platform-differential-windows-pe-47077676577-1",
+    "size_bytes": 968,
+    "sha256": "5d009c2c5c4ed5f60dfbb8f49bf9d906ca609ca869462536080c3d4b35fc78c5"
+  },
+  "junit": {
+    "path": "docs/protection-platform-windows-pe-2026-12-03-47077676577.xml",
+    "sha256": "3d064faf59e97024d365c69985b0172fed1151a419b2578e078d60506dfb03a5",
+    "tests": 31,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "limitations": [
+    "This is a bounded native Windows PE smoke slice, not complete pass-by-platform parity.",
+    "The enclosing differential campaign was still queued or in progress when this job evidence was captured."
+  ]
+}

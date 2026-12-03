@@ -61,6 +61,10 @@ unitaria de Python 3.14 encontró además una aserción de workflow que todavía
 esperaba el literal `-ne 32`; el contrato se actualiza para comprobar el conteo
 dinámico y los dos casos requeridos que faltaban. La campaña completa sigue
 ejecutándose.
+El JUnit, el digest del artefacto y la referencia al job se preservan ahora en
+`docs/protection-platform-windows-pe-2026-12-03-47077676577.json`, con una prueba
+de integridad; el CI general aún no ha terminado y esta muestra no cierra la
+paridad multiplataforma.
 AntiDisassembly añade un preview Mach-O x86-64 con cueva NOP ejecutable; una
 prueba local bajo Rosetta confirma mutación, firma ad-hoc y salida preservada.
 El CI exact-main `47024898215` pasó 19/19 jobs; los tres smokes Intel de Python

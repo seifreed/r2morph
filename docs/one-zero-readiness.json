@@ -303,6 +303,9 @@
       "evidence": [
         "docs/support-matrix.json",
         "docs/release-blockers.md",
+        "docs/protection-platform-windows-pe-2026-12-03-47077676577.json",
+        "docs/protection-platform-windows-pe-2026-12-03-47077676577.xml",
+        "tests/unit/test_published_windows_pe_preview_47077676577.py",
         "docs/protection-platform-windows-pe-2026-12-02-46915318697.json",
         "docs/protection-platform-windows-pe-2026-12-02-46915318697.xml",
         "tests/unit/test_published_windows_pe_stack_strings_46915318697.py",
