@@ -210,8 +210,8 @@ mnemonics even when lowering replaces them with internal VM opcodes (for example
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 68/242 evidenced cells for non-official
-targets (28.1% evidence); 174 combinations remain unclaimed. It currently
+ELF x86-64 target (100.0% evidence) and 69/242 evidenced cells for non-official
+targets (28.51% evidence); 173 combinations remain unclaimed. It currently
 classifies 5 passes as Tier 1 and 17 passes as experimental. ELF ARM32 and
 AArch64 add QEMU differential cases
 for string obfuscation of unreferenced `.rodata` values; they do not establish
@@ -275,6 +275,10 @@ DataFlowMutation has a separate PE x86-64 preview. A MinGW-built fixture
 requires a liveness-guided mutation, validates the repaired PE checksum, and
 preserves native output under Wine. Exact-main Windows CI is pending; this
 single fixture does not establish general PE parity.
+DataFlowMutation also has a separate bounded PE x86 preview. Its MinGW fixture
+requires a liveness-guided mutation, repairs the PE checksum, and preserves
+native output under Wine. Exact-main Windows CI is pending; this case does not
+establish general PE x86 parity.
 StackStrings also has one bounded PE x86-64 preview: it builds a unique string
 on the stack with XOR encoding, then a local fixture function verifies the
 decoded argument. The result-preservation and literal-absence checks passed

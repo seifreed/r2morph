@@ -63,7 +63,7 @@ class DataFlowMutationPass(MutationPass):
         self.use_reaching_defs = self.config.get("use_reaching_defs", True)
         self.set_support(
             formats=("ELF", "PE", "Mach-O"),
-            architectures=("x86_64",),
+            architectures=("x86", "x86_64"),
             validators=("structural", "runtime"),
             stability="experimental",
             notes=(

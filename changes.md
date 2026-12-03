@@ -3,8 +3,8 @@
 El ledger de readiness marca completado el criterio de cobertura de analizadores;
 siguen abiertos únicamente la paridad multiplataforma y los resultados
 publicables de resistencia. Binary Ninja es opcional y no constituye un bloqueo.
-La matriz contiene 22 celdas oficiales con evidencia y 68/242 celdas no
-oficiales con evidencia; las otras 174 celdas no oficiales siguen sin declarar.
+La matriz contiene 22 celdas oficiales con evidencia y 69/242 celdas no
+oficiales con evidencia; las otras 173 celdas no oficiales siguen sin declarar.
 AntiDisassembly añade un preview Mach-O x86-64 con cueva NOP ejecutable; una
 prueba local bajo Rosetta confirma mutación, firma ad-hoc y salida preservada.
 El CI exact-main `47024898215` pasó 19/19 jobs; los tres smokes Intel de Python
@@ -17,9 +17,10 @@ smokes Intel instalados pasaron en Python 3.12, 3.13 y 3.14. El manifiesto con
 hashes está en
 `docs/protection-platform-macho-x86-64-data-flow-2026-12-03-47033979860.json`.
 Es una fixture acotada y no demuestra paridad general Mach-O.
-DataFlowMutation amplía la cobertura preview a PE x86-64. La fixture MinGW
-local pasa bajo Wine, exige una mutación, repara el checksum y preserva la
-salida; queda pendiente la validación exact-main nativa de Windows.
+DataFlowMutation amplía la cobertura preview a PE x86-64 y x86. Las fixtures
+MinGW pasan bajo Wine, exigen una mutación guiada por liveness, reparan el
+checksum y preservan la salida; queda pendiente la validación exact-main nativa
+de Windows.
 El CI de `aad3baeb` detectó que faltaba el nombre del pase en el mapeo del
 agregador y que el contrato del manifiesto AntiDisassembly comparaba fuentes
 históricas con el árbol actual. Ambos contratos se corrigieron; pasan 215 pruebas

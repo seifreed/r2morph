@@ -586,6 +586,44 @@ def test_data_flow_mutation_pe_x86_64_preserves_native_observables(tmp_path: Pat
     )
 
 
+def test_data_flow_mutation_pe_x86_preserves_native_observables(tmp_path: Path) -> None:
+    compiler, runtime = _pe_x86_toolchain()
+    source = tmp_path / "data_flow_mutation_x86.c"
+    source.write_text(
+        "#include <stdio.h>\n"
+        "__attribute__((noinline)) int transform(int value) {\n"
+        '  __asm__ volatile("movl %0, %%ecx\\n\\taddl $7, %0" : "+r"(value) : : "ecx", "cc");\n'
+        "  return value;\n"
+        "}\n"
+        'int main(void) { printf("%d\\n", transform(35)); return transform(35) != 42; }\n',
+        encoding="ascii",
+    )
+    binary_path = tmp_path / "data_flow_mutation_x86.exe"
+    run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
+    original = _run_pe(binary_path, runtime)
+    expect(
+        original.returncode == 0 and original.stdout.rstrip(b"\r\n") == b"42",
+        f"generated PE x86 data-flow fixture did not run correctly: {original!r}",
+    )
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = DataFlowMutationPass({"probability": 1.0, "max_mutations_per_function": 5, "seed": 20261203}).apply(
+            binary
+        )
+        binary.save()
+
+    handler = PEHandler(binary_path)
+    expect(result["mutations_applied"] > 0, f"PE x86 data-flow mutation did not apply: {result}")
+    expect(result["liveness_analysis_used"] > 0 and result["use_liveness"] is True)
+    expect(handler.fix_checksum() and handler.validate_integrity()[0])
+    mutated = _run_pe(binary_path, runtime)
+    expect(
+        (mutated.returncode, mutated.stdout) == (original.returncode, original.stdout),
+        "PE x86 data-flow mutation changed native execution observables",
+    )
+
+
 def test_pattern_substitution_pe_x86_preserves_native_observables(tmp_path: Path) -> None:
     compiler, runtime = _pe_x86_toolchain()
     source = tmp_path / "pattern_substitution_x86.c"

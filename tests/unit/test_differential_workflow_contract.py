@@ -159,6 +159,7 @@ def test_windows_pe_validator_requires_dead_code_injection_evidence() -> None:
         and '"test_dead_code_injection_pe_preserves_native_execution[x86]"' in validator
         and '"test_pattern_substitution_pe_x86_64_preserves_native_observables"' in validator
         and '"test_data_flow_mutation_pe_x86_64_preserves_native_observables"' in validator
+        and '"test_data_flow_mutation_pe_x86_preserves_native_observables"' in validator
     )
 
 

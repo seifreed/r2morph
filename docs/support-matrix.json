@@ -860,6 +860,7 @@
         "Mach-O"
       ],
       "architectures": [
+        "x86",
         "x86-64"
       ],
       "evidence_cells": [
@@ -879,6 +880,13 @@
           "architecture": "x86-64",
           "evidence": [
             "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_data_flow_mutation_preserves_native_observables"
+          ]
+        },
+        {
+          "format": "PE",
+          "architecture": "x86",
+          "evidence": [
+            "tests/integration/test_nop_insertion_pe_real.py::test_data_flow_mutation_pe_x86_preserves_native_observables"
           ]
         }
       ],
@@ -902,6 +910,11 @@
           "format": "Mach-O",
           "architecture": "x86-64",
           "support_status": "experimental"
+        },
+        {
+          "format": "PE",
+          "architecture": "x86",
+          "support_status": "preview"
         }
       ]
     },
@@ -1984,21 +1997,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 90,
-      "unclaimed_cells": 174,
+      "declared_support_cells": 91,
+      "unclaimed_cells": 173,
       "target_support_status_counts": {
         "experimental": 56,
-        "preview": 29,
+        "preview": 30,
         "supported": 5
       },
-      "evidenced_cells": 90,
-      "not_supported_cells": 174,
+      "evidenced_cells": 91,
+      "not_supported_cells": 173,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 68,
-      "non_official_not_supported_cells": 174,
-      "non_official_evidence_percent": 28.1,
+      "non_official_evidenced_cells": 69,
+      "non_official_not_supported_cells": 173,
+      "non_official_evidence_percent": 28.51,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -2066,9 +2079,9 @@
         {
           "format": "PE",
           "architecture": "x86",
-          "evidenced_cells": 12,
-          "not_supported_cells": 10,
-          "evidence_percent": 54.55
+          "evidenced_cells": 13,
+          "not_supported_cells": 9,
+          "evidence_percent": 59.09
         },
         {
           "format": "PE",
@@ -2129,9 +2142,9 @@
           {
             "format": "PE",
             "architecture": "x86",
-            "evidenced_cells": 12,
-            "not_supported_cells": 10,
-            "evidence_percent": 54.55
+            "evidenced_cells": 13,
+            "not_supported_cells": 9,
+            "evidence_percent": 59.09
           },
           {
             "format": "PE",
@@ -2240,9 +2253,9 @@
           {
             "format": "PE",
             "architecture": "x86",
-            "evidenced_cells": 12,
-            "not_supported_cells": 10,
-            "evidence_percent": 54.55
+            "evidenced_cells": 13,
+            "not_supported_cells": 9,
+            "evidence_percent": 59.09
           },
           {
             "format": "PE",
@@ -2265,7 +2278,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 174,
+        "non_official_missing_evidence_cells": 173,
         "non_official_gap_targets": 11,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
@@ -4003,10 +4016,12 @@
         "pass": "data-flow-mutation",
         "format": "PE",
         "architecture": "x86",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "preview",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_nop_insertion_pe_real.py::test_data_flow_mutation_pe_x86_preserves_native_observables"
+        ]
       },
       {
         "pass": "data-flow-mutation",

@@ -250,6 +250,8 @@ class TestDataFlowMutationPass:
         support = p.get_support()
 
         expect(not ("x86_64" not in support.architectures))
+        expect("x86" in support.architectures)
+        expect(support.formats == ("ELF", "PE", "Mach-O"))
         expect(support.formats == ("ELF", "PE", "Mach-O"))
         expect(support.stability == "experimental")
 

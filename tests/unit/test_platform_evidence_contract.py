@@ -218,6 +218,8 @@ def test_platform_pass_evidence_maps_remaining_declared_cells() -> None:
         == "test_pattern_substitution_pe_x86_preserves_native_observables"
         and _PASS_CASES["windows-pe"]["DataFlowMutation"]
         == "test_data_flow_mutation_pe_x86_64_preserves_native_observables"
+        and _PASS_CASES["windows-pe"]["DataFlowMutation (x86)"]
+        == "test_data_flow_mutation_pe_x86_preserves_native_observables"
     )
 
 

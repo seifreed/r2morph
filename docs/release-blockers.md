@@ -31,6 +31,14 @@ differential jobs are being extended to require this case; native Windows CI
 evidence is pending. This does not establish general PE or cross-platform
 parity.
 
+## PE x86 DataFlowMutation preview — 2026-12-03
+
+DataFlowMutation also declares one bounded PE x86 preview. Its MinGW fixture
+requires a liveness-guided mutation, repairs and validates the PE checksum, and
+preserves native output under Wine. The exact-main Windows smoke and differential
+jobs are being extended to require this case; native Windows CI evidence is
+pending. This does not establish general PE x86 parity.
+
 ## Native Windows PE x86 StackStrings smoke — 2026-12-03
 
 The StackStrings PE x86 bridge now patches only the relative `call`; it leaves
