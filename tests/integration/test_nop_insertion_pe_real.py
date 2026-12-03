@@ -577,6 +577,7 @@ def test_data_flow_mutation_pe_x86_64_preserves_native_observables(tmp_path: Pat
 
     handler = PEHandler(binary_path)
     expect(result["mutations_applied"] > 0, f"PE x86-64 data-flow mutation did not apply: {result}")
+    expect(result["liveness_analysis_used"] > 0 and result["use_liveness"] is True)
     expect(handler.fix_checksum() and handler.validate_integrity()[0])
     mutated = _run_pe(binary_path, runtime)
     expect(
