@@ -28,7 +28,7 @@
 
 **r2morph** is a metamorphic mutation engine that applies tracked binary transformations with validation, rollback, and machine-readable reports. The `0.4.0-alpha.3` support contract is intentionally narrow: Linux ELF x86-64 is the official target. Other formats and architectures remain preview or experimental.
 
-### Current validation — 2026-12-03
+### Current validation — 2026-12-04
 
 Exact-main CI run [`47181418466`](https://github.com/seifreed/r2morph/actions/runs/47181418466)
 passed all 19 jobs on source `61bcc71fb7386cb48f26319bde1223f8c26f4744`,
@@ -43,6 +43,8 @@ The code baseline `e037813d` passed all 19 jobs in exact-main CI run
 [`47203350515`](https://github.com/seifreed/r2morph/actions/runs/47203350515).
 The documentation head `1dff57ae` also passed 19/19 in run
 [`47208470309`](https://github.com/seifreed/r2morph/actions/runs/47208470309).
+The latest main commit `88e6488c` passed 19/19 jobs in exact-main run
+[`47215934675`](https://github.com/seifreed/r2morph/actions/runs/47215934675).
 In exact-main differential run
 [`47181438712`](https://github.com/seifreed/r2morph/actions/runs/47181438712),
 the platform aggregate passed for all six configured targets: 128 test cases,
@@ -103,7 +105,18 @@ The 1.0 readiness ledger still has open cross-platform parity and published
 resistance results; this CI result does not close either gate.
 The adversarial campaign
 [`47196628030`](https://github.com/seifreed/r2morph/actions/runs/47196628030)
-is running; its final results are not available yet. The earlier campaign
+completed all 32 shards and its aggregate (33/33 jobs). IDA Pro 9.5 replayed
+all 7,964 pass pairs from the hash-verified replay artifacts: 2,376 unique
+binaries were analyzed, 2,367 produced pseudocode, and nine produced no
+pseudocode without analysis or decompiler errors. Both binaries produced
+pseudocode for 7,937 pass pairs. The [aggregate replay report](docs/protection-adversarial-idat-replay-2026-12-03-47196628030-all-shards.json),
+[reports and manifests bundle](docs/protection-adversarial-idat-replay-2026-12-03-47196628030-all-shards-inputs.tar.gz),
+and [integrity test](tests/unit/test_published_ida_replay_47196628030_all_shards.py)
+preserve and verify the evidence. The bundle contains CI reports and manifests;
+the binary inputs remain in the linked workflow artifacts and were checked by
+SHA-256 during replay. This bounded result does not close the open cross-platform
+parity or published resistance gates. Binary Ninja remains optional and does
+not block either gate. The earlier campaign
 [`47152302153`](https://github.com/seifreed/r2morph/actions/runs/47152302153)
 targets `0fe31f7b`, which predates current `main`, and cannot close the current
 resistance gate. The support matrix records 22/22 official and

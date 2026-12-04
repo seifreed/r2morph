@@ -11,6 +11,25 @@ release signoff; its unavailable status does not block the analyzer criterion;
 other required analyzer gaps still do. This project does not require or request
 a Binary Ninja license.
 
+## Current-source 32-shard campaign with full local IDA replay — 2026-12-04
+
+Adversarial workflow
+[`47196628030`](https://github.com/seifreed/r2morph/actions/runs/47196628030)
+completed all 32 shard jobs and its aggregate (33/33 jobs) for source
+`61bcc71fb7386cb48f26319bde1223f8c26f4744`. IDA Pro 9.5 replayed all 7,964
+pass pairs from the hash-verified workflow inputs: 2,376 unique binaries were
+analyzed, 2,367 produced pseudocode, and nine produced none without analyzer or
+decompiler errors. Both binaries produced pseudocode in 7,937 pairs. The
+[aggregate report](protection-adversarial-idat-replay-2026-12-03-47196628030-all-shards.json)
+and [CI reports/manifests bundle](protection-adversarial-idat-replay-2026-12-03-47196628030-all-shards-inputs.tar.gz)
+pin the measurements, artifact IDs, and input hashes. Binary files remain in
+the workflow artifacts and were SHA-256 checked during replay. The integrity
+regression is
+[`test_published_ida_replay_47196628030_all_shards.py`](../tests/unit/test_published_ida_replay_47196628030_all_shards.py).
+This establishes a complete local IDA replay for this campaign; it does not
+close the broader `published_resistance_results` or `cross_platform_parity`
+criteria. Binary Ninja is optional and is excluded from required analyzers.
+
 ## Exact-main CI verification — 2026-12-03
 
 CI run [`47096882224`](https://github.com/seifreed/r2morph/actions/runs/47096882224)

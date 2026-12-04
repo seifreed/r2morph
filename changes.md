@@ -1,4 +1,21 @@
-## Estado actual — 2026-12-03
+## Estado actual — 2026-12-04
+
+El CI exact-main [`47215934675`](https://github.com/seifreed/r2morph/actions/runs/47215934675)
+pasó 19/19 jobs sobre `88e6488c`. La campaña adversarial actual
+[`47196628030`](https://github.com/seifreed/r2morph/actions/runs/47196628030)
+completó 32 shards y el agregador (33/33 jobs). IDA Pro 9.5 reprodujo los
+7.964 pares de pase sobre 2.376 binarios hash-verificados: 2.367 produjeron
+pseudocódigo y nueve no, sin errores de análisis ni del decompilador; 7.937
+pares tuvieron pseudocódigo en ambos binarios. El [reporte consolidado](docs/protection-adversarial-idat-replay-2026-12-03-47196628030-all-shards.json),
+el [bundle de informes y manifiestos](docs/protection-adversarial-idat-replay-2026-12-03-47196628030-all-shards-inputs.tar.gz)
+y su [prueba de integridad](tests/unit/test_published_ida_replay_47196628030_all_shards.py)
+fijan esta evidencia. Los binarios se conservaron en los artefactos descargables
+del workflow y se validaron por SHA-256 durante el replay; el bundle del repo
+conserva los informes y manifiestos. El resultado es acotado y no cierra la
+paridad multiplataforma ni la resistencia publicable. Binary Ninja es opcional
+y no bloquea ningún criterio.
+
+## Historial — 2026-12-03
 
 El CI exact-main [`47208470309`](https://github.com/seifreed/r2morph/actions/runs/47208470309)
 pasó 19/19 jobs sobre `1dff57ae`. IDA Pro 9.5 reprodujo localmente el shard 14
