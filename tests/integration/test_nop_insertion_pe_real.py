@@ -18,6 +18,7 @@ from r2morph.mutations.constant_unfolding import ConstantUnfoldingPass
 from r2morph.mutations.control_flow_flattening import ControlFlowFlatteningPass
 from r2morph.mutations.data_flow_mutation import DataFlowMutationPass
 from r2morph.mutations.dead_code_injection import DeadCodeInjectionPass
+from r2morph.mutations.function_outlining import FunctionOutliningPass
 from r2morph.mutations.instruction_expansion import InstructionExpansionPass
 from r2morph.mutations.instruction_substitution import InstructionSubstitutionPass
 from r2morph.mutations.nop_insertion import NopInsertionPass
@@ -670,6 +671,51 @@ def test_code_mobility_pe_x86_preserves_native_observables(tmp_path: Path) -> No
     expect(
         moved_observables == expected_observables,
         f"PE x86 code mobility changed native execution: {original=}, {moved=}, {result=}",
+    )
+
+
+def test_function_outlining_pe_x86_preserves_native_observables(tmp_path: Path) -> None:
+    compiler, runtime = _pe_x86_toolchain()
+    source = tmp_path / "function_outlining_x86.c"
+    source.write_text(
+        "#include <stdio.h>\n"
+        "__attribute__((noinline)) int transform(int value) {\n"
+        "  if (value > 9) value = value * 3 + 2; else value += 11;\n"
+        "  if (value & 1) value ^= 0x1234; else value += 7;\n"
+        "  value += 5;\n"
+        "  return value;\n"
+        "}\n"
+        '__asm__(".text\\n"'
+        '        "function_outlining_x86_cave:\\n"'
+        '        " .rept 512\\n\\tnop\\n\\t.endr\\n\\tret\\n");\n'
+        'int main(void) { printf("%d\\n", transform(11)); return 0; }\n',
+        encoding="ascii",
+    )
+    binary_path = tmp_path / "function_outlining_x86.exe"
+    run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
+    original = _run_pe(binary_path, runtime)
+    expect(original.returncode == 0, f"generated PE x86 outlining fixture failed: {original!r}")
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = FunctionOutliningPass({"probability": 1.0, "seed": 20261204}).apply(binary)
+        binary.save()
+
+    handler = PEHandler(binary_path)
+    expect(handler.fix_checksum() and handler.validate_integrity()[0])
+    outlined = _run_pe(binary_path, runtime)
+    expect(
+        result["chunks_relocated"] > 0,
+        f"PE x86 function outlining relocated no chunks: {result!r}",
+    )
+    expected_observables = (original.returncode, original.stdout)
+    outlined_observables = (outlined.returncode, outlined.stdout)
+    if runtime is None:
+        expected_observables += (original.stderr,)
+        outlined_observables += (outlined.stderr,)
+    expect(
+        outlined_observables == expected_observables,
+        f"PE x86 function outlining changed native execution: {original=}, {outlined=}, {result=}",
     )
 
 

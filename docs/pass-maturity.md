@@ -49,7 +49,7 @@ contract until they have equivalent real-fixture coverage.
 | Short-jump patching | Experimental | ELF x86-64/x86; PE x86/x86-64 and Mach-O x86-64 preview | Needs more relocation coverage; ELF x86-32 evidence is one Unicorn-emulated `jecxz` flag-preservation fixture and native Linux CI is pending | `README.md`, `tests/integration/test_elf_x86_32_native.py` |
 | Constant unfolding | Experimental | ELF x86-64; ELF ARM32, x86-32, AArch64, PE x86/x86-64, and Mach-O AArch64 preview | Selected by the compatibility corpus; x86 add/sub rules and analyzer-effectiveness evidence remain incomplete; non-official evidence covers focused real fixtures only | `tests/integration/test_protection_maturity_baseline.py`, `tests/integration/test_nop_insertion_pe_real.py`, `tests/integration/test_mutation_nop_insertion_arm64.py`, `tests/integration/test_elf_arm32_native.py`, `tests/integration/test_elf_arm64_native.py`, `tests/integration/test_elf_x86_32_native.py`, `fixtures/dataset/elf_constant_unfold_x86_64.S`, `docs/compatibility-corpus.md` |
 | Code mobility | Experimental | ELF x86-64; ELF x86-32 and PE x86/x86-64 bounded previews | Uses x86 rel32 trampolines; code-cave geometry is input-dependent. ELF x86-32 has one Unicorn-backed fixture; PE fixtures require file-backed executable NOP caves and compare native behavior under Wine/Windows | `README.md`, `tests/integration/test_elf_x86_32_native.py`, `tests/integration/test_nop_insertion_pe_real.py` |
-| Function outlining | Experimental | ELF x86-64; ELF x86-32 bounded preview | ABI and exception edges need more evidence; one x86-32 branch fixture relocates non-entry chunks into executable NOP padding and uses Unicorn locally | `README.md`, `tests/integration/test_elf_x86_32_native.py` |
+| Function outlining | Experimental | ELF x86-64; ELF x86-32 bounded preview; PE x86 bounded preview | ABI and exception edges need more evidence; x86-32 and PE fixtures relocate non-entry chunks into executable NOP padding and compare runtime outputs, but do not establish general parity | `README.md`, `tests/integration/test_elf_x86_32_native.py`, `tests/integration/test_nop_insertion_pe_real.py` |
 | API hashing | Experimental | ELF x86-64; ELF x86-32 bounded trampoline preview | The x86-32 fixture supplies known API metadata and checks trampoline execution; dynamic-loader import discovery remains unverified | `README.md`, `tests/integration/test_elf_x86_32_native.py` |
 | Import obfuscation | Experimental | ELF x86-64; ELF x86-32 bounded preview | The x86-32 fixture supplies known import metadata, redirects one direct rel32 call through an executable-cave stub, and preserves exit code 42 under Unicorn; dynamic-loader import discovery remains unverified | `README.md`, `tests/integration/test_elf_x86_32_native.py` |
 | Self-modifying code | Experimental | ELF x86-64 | Runtime validation is mandatory and limited | `README.md` |
@@ -72,11 +72,11 @@ not-supported cells. `main` now records 72/242 cells after the experimental
 ELF x86-32 ShortJumpPatching addition. The prior working tree recorded 30.17%
 non-official evidence (73/242 cells) and 169 not-supported cells after adding
 the experimental ELF x86-32 StackStrings cell. The current working tree records
-36.36% non-official evidence (88/242 cells) and 154 not-supported cells after
+36.78% non-official evidence (89/242 cells) and 153 not-supported cells after
 adding bounded ELF x86-32 previews for ImportTableObfuscation and
-ControlFlowFlattening, PE x86 and x86-64 CodeMobility previews, PE
-x86/x86-64 OpaquePredicates previews, and bounded Mach-O x86-64 OpaquePredicates
-and ControlFlowFlattening previews. The Mach-O fixtures apply real mutations
+ControlFlowFlattening, PE x86 and x86-64 CodeMobility previews, a PE x86
+FunctionOutlining preview, PE x86/x86-64 OpaquePredicates previews, and bounded
+Mach-O x86-64 OpaquePredicates and ControlFlowFlattening previews. The Mach-O fixtures apply real mutations
 and preserve six output values under Rosetta; the required exact-main Intel
 macOS differential run remains pending.
 The PE CodeMobility fixtures move executable

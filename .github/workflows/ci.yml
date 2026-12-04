@@ -420,9 +420,20 @@ jobs:
             --junitxml="$RUNNER_TEMP/windows-pe-code-mobility-x86.xml" \
             tests/integration/test_nop_insertion_pe_real.py::test_code_mobility_pe_x86_preserves_native_observables
 
+      - name: Run native PE x86 FunctionOutlining smoke
+        id: pe-function-outlining-x86
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12' && steps.pe-code-mobility-x86.outcome == 'success'
+        timeout-minutes: 5
+        continue-on-error: true
+        shell: bash
+        run: |
+          python -W error -m pytest -s -vv --no-cov --tb=short -o faulthandler_timeout=60 \
+            --junitxml="$RUNNER_TEMP/windows-pe-function-outlining-x86.xml" \
+            tests/integration/test_nop_insertion_pe_real.py::test_function_outlining_pe_x86_preserves_native_observables
+
       - name: Run native PE x86 OpaquePredicates smoke
         id: pe-opaque-predicates-x86
-        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12' && steps.pe-code-mobility-x86.outcome == 'success'
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12' && steps.pe-function-outlining-x86.outcome == 'success'
         timeout-minutes: 5
         continue-on-error: true
         shell: bash
@@ -501,12 +512,13 @@ jobs:
           DATA_FLOW_MUTATION_X86_OUTCOME: ${{ steps.pe-data-flow-mutation-x86.outcome }}
           CODE_MOBILITY_X86_64_OUTCOME: ${{ steps.pe-code-mobility-x86-64.outcome }}
           CODE_MOBILITY_X86_OUTCOME: ${{ steps.pe-code-mobility-x86.outcome }}
+          FUNCTION_OUTLINING_X86_OUTCOME: ${{ steps.pe-function-outlining-x86.outcome }}
           OPAQUE_PREDICATES_X86_OUTCOME: ${{ steps.pe-opaque-predicates-x86.outcome }}
           OPAQUE_PREDICATES_X86_64_OUTCOME: ${{ steps.pe-opaque-predicates-x86-64.outcome }}
           CONTROL_FLOW_FLATTENING_X86_OUTCOME: ${{ steps.pe-control-flow-flattening-x86.outcome }}
           CONTROL_FLOW_FLATTENING_X86_64_OUTCOME: ${{ steps.pe-control-flow-flattening-x86-64.outcome }}
         run: |
-          $outcomes = @($env:STACKSTRINGS_OUTCOME, $env:ANTI_DISASSEMBLY_X86_OUTCOME, $env:ANTI_DISASSEMBLY_X86_64_OUTCOME, $env:DATA_FLOW_MUTATION_X86_OUTCOME, $env:DATA_FLOW_MUTATION_X86_64_OUTCOME, $env:CODE_MOBILITY_X86_OUTCOME, $env:CODE_MOBILITY_X86_64_OUTCOME, $env:OPAQUE_PREDICATES_X86_OUTCOME, $env:OPAQUE_PREDICATES_X86_64_OUTCOME, $env:CONTROL_FLOW_FLATTENING_X86_OUTCOME, $env:CONTROL_FLOW_FLATTENING_X86_64_OUTCOME)
+          $outcomes = @($env:STACKSTRINGS_OUTCOME, $env:ANTI_DISASSEMBLY_X86_OUTCOME, $env:ANTI_DISASSEMBLY_X86_64_OUTCOME, $env:DATA_FLOW_MUTATION_X86_OUTCOME, $env:DATA_FLOW_MUTATION_X86_64_OUTCOME, $env:CODE_MOBILITY_X86_OUTCOME, $env:CODE_MOBILITY_X86_64_OUTCOME, $env:FUNCTION_OUTLINING_X86_OUTCOME, $env:OPAQUE_PREDICATES_X86_OUTCOME, $env:OPAQUE_PREDICATES_X86_64_OUTCOME, $env:CONTROL_FLOW_FLATTENING_X86_OUTCOME, $env:CONTROL_FLOW_FLATTENING_X86_64_OUTCOME)
           $failures = @($outcomes | Where-Object { $_ -ne 'success' })
           if ($failures.Count -gt 0) { throw "Native PE preview smoke outcomes: $($outcomes -join ', ')" }
 

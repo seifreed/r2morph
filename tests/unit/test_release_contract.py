@@ -2193,6 +2193,22 @@ def test_differential_workflow_keeps_windows_pe_evidence() -> None:
     )
 
 
+def test_ci_requires_native_pe_function_outlining_preview() -> None:
+    workflow = (_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    smoke = workflow.split("      - name: Run native PE x86 FunctionOutlining smoke", 1)[1].split(
+        "      - name: Run native PE x86 OpaquePredicates smoke", 1
+    )[0]
+    required = workflow.split("      - name: Require all native PE preview cases", 1)[1].split(
+        "      - name: Run native ARM64 Mach-O string smoke", 1
+    )[0]
+
+    expect(
+        "test_function_outlining_pe_x86_preserves_native_observables" in smoke
+        and "FUNCTION_OUTLINING_X86_OUTCOME" in required
+        and "$outcomes = @(" in required
+    )
+
+
 def test_evidence_workflow_artifacts_are_rerun_safe() -> None:
     differential_workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
     adversarial_workflow = (_ROOT / ".github" / "workflows" / "adversarial-benchmark.yml").read_text(encoding="utf-8")
