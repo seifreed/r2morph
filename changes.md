@@ -5,8 +5,9 @@ requieren reubicaciones reales y comparan código de salida y stdout al ejecutar
 los binarios. Ambas validaciones locales pasaron bajo Wine; el smoke de Windows
 queda configurado como evidencia obligatoria para el CI exact-main. README,
 madurez, matriz y contrato de plataforma enumeran los casos sin afirmar soporte
-general PE. La matriz no oficial llega a 90/242 celdas (37,19 %), con 152 sin
-evidencia; el objetivo Linux ELF x86-64 no cambia.
+general PE. La metadata del pase queda alineada con los dos targets probados.
+La matriz no oficial llega a 90/242 celdas (37,19 %), con 152 sin evidencia;
+el objetivo Linux ELF x86-64 no cambia.
 
 ## Estado actual — 2026-12-04
 

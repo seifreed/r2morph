@@ -116,9 +116,9 @@ class TestCrossFormatPassContracts:
         expect(support.formats == ("ELF", "PE"))
         expect(support.architectures == ("x86_64", "x86"))
 
-    def test_function_outlining_declares_only_tested_elf_x86_targets(self):
+    def test_function_outlining_declares_only_tested_elf_and_pe_x86_targets(self):
         support = FunctionOutliningPass().get_support()
-        expect(support.formats == ("ELF",))
+        expect(support.formats == ("ELF", "PE"))
         expect(support.architectures == ("x86_64", "x86"))
 
 
