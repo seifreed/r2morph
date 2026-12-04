@@ -262,12 +262,13 @@ The macOS ARM64 differential lane omits native x86-64 Mach-O execution cases;
 the `macos-15-intel` CI lane runs both native x86-64 Mach-O mutation checks and
 the platform evidence aggregate requires their JUnit report. The ARM64 lane's
 validator rejects skips in its selected platform smoke suite.
-Ubuntu CI and integration jobs use Ubuntu 24.04 and retry package requests
-three times with 60-second connection timeouts. Integration installs its larger
-cross-compilation toolchain within a 30-minute bound; package-index updates
-have a 10-minute limit and package installations use 15- or 30-minute limits
-depending on the toolchain. Persistent repository failures still fail the job
-instead of omitting system dependencies.
+The Ubuntu cross-platform matrix and dedicated integration job use Ubuntu
+24.04 and retry package requests three times with 60-second connection
+timeouts. Integration installs its larger cross-compilation toolchain within a
+30-minute bound; package-index updates have a 10-minute limit and package
+installations use 15- or 30-minute limits depending on the toolchain.
+Persistent repository failures still fail the job instead of omitting system
+dependencies.
 The timeout integration case uses identical temporary shell scripts so it
 exercises real process timeouts without depending on copied system binaries or
 their platform-specific execution rules.
