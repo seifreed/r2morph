@@ -1630,6 +1630,7 @@ def test_differential_aggregate_requires_every_format_parser_fuzz_target() -> No
 def test_corpus_workflows_run_the_full_pass_selection() -> None:
     adversarial = (_ROOT / ".github" / "workflows" / "adversarial-benchmark.yml").read_text(encoding="utf-8")
     differential = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
+    compiler_timeout_patch = (_ROOT / ".github" / "patches" / "r2morph-corpus-compiler-version-timeout.patch").read_text(encoding="utf-8")
 
     expect(
         "schedule:" in adversarial
@@ -1647,6 +1648,9 @@ def test_corpus_workflows_run_the_full_pass_selection() -> None:
         and "timeout 15m sudo apt-get" in adversarial
         and "install -y git build-essential clang" in adversarial
         and "Build and install package wheel" in differential
+        and "r2morph-corpus-compiler-version-timeout.patch" in differential
+        and "timeout=10" in compiler_timeout_patch
+        and "timeout=60" in compiler_timeout_patch
         and "python -m build" in adversarial
         and "python -m build" in differential
         and "python -m pip install --force-reinstall dist/*.whl" in adversarial

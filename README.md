@@ -1428,6 +1428,13 @@ The maturity report still records 22 decompiler blockers; the public corpus
 omitted optional analyzer runners. The core matrices cover Linux ELF x86-64,
 and the platform rows are bounded previews, so full cross-platform/pass parity
 and generalized resistance remained open after that evidence.
+In run [`47258246671`](https://github.com/seifreed/r2morph/actions/runs/47258246671),
+one public-corpus shard hit a 10-second timeout while probing `clang --version`
+during corpus setup; the other observed build shards completed this step. The
+workflow now applies a tracked, source-pinned patch extending only that version
+probe to 60 seconds. This addresses runner contention during setup; the rerun
+must still pass all shard and aggregate checks before this campaign can count
+as successful evidence.
 The matching [CI run](https://github.com/seifreed/r2morph/actions/runs/45718344391)
 also passed all 19 jobs on that source commit.
 The same source passed two three-platform continuous-fuzz runs with seeds

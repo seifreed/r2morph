@@ -1,0 +1,11 @@
+diff --git a/scripts/build_corpus.py b/scripts/build_corpus.py
+--- a/scripts/build_corpus.py
++++ b/scripts/build_corpus.py
+@@ -140,6 +140,6 @@
+ @cache
+ def version(compiler: str) -> str:
+     result = subprocess.run(
+-        [compiler, "--version"], capture_output=True, text=True, timeout=10, check=True
++        [compiler, "--version"], capture_output=True, text=True, timeout=60, check=True
+     )
+     return result.stdout.splitlines()[0][:160]

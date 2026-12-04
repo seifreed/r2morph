@@ -1892,6 +1892,8 @@ jobs:
         run: |
           git -C public-corpus apply --check "$GITHUB_WORKSPACE/.github/patches/r2morph-corpus-avx-packed-memory.patch"
           git -C public-corpus apply "$GITHUB_WORKSPACE/.github/patches/r2morph-corpus-avx-packed-memory.patch"
+          git -C public-corpus apply --check "$GITHUB_WORKSPACE/.github/patches/r2morph-corpus-compiler-version-timeout.patch"
+          git -C public-corpus apply "$GITHUB_WORKSPACE/.github/patches/r2morph-corpus-compiler-version-timeout.patch"
 
       - name: Set up Python
         uses: actions/setup-python@v6
