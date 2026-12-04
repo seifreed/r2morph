@@ -10,8 +10,10 @@ está en curso; el timeout no cuenta como evidencia funcional y solo se cerrará
 al completar todos los shards y agregadores.
 La validación de corpus público de esa campaña ya pasó en los cuatro shards:
 370/370 muestras sobre seis pases, cero fallos diferenciales y 2.220/2.220
-mediciones estáticas sin fallos. El agregador público y el workflow global aún
-están en cola/ejecución, por lo que la campaña completa no se declara aprobada.
+mediciones estáticas sin fallos. Su agregador también pasó; los hashes del
+artefacto y del reporte están fijados en
+`docs/public-compatibility-corpus-2026-12-04-47260193614.json`. El workflow
+global aún se ejecuta, por lo que la campaña completa no se declara aprobada.
 El CI exact-main [`47260749107`](https://github.com/seifreed/r2morph/actions/runs/47260749107)
 pasó 19/19 jobs sobre `17171fc0`.
 

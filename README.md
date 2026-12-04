@@ -1434,9 +1434,12 @@ during corpus setup; the other observed build shards completed this step. The
 workflow now applies a tracked, source-pinned patch extending only that version
 probe to 60 seconds. In the rerun, all four public-corpus shards passed: 370
 samples across six passes with zero differential failures, plus 2,220 static
-recovery measurements with zero failures. The full workflow and its aggregate
-are still running, so this partial result does not count as a successful full
-campaign. Exact-main CI run [`47260749107`](https://github.com/seifreed/r2morph/actions/runs/47260749107)
+recovery measurements with zero failures. The public corpus aggregate passed;
+the enclosing workflow is still running, so this does not count as a successful
+full campaign. The [hash-bound aggregate manifest](docs/public-compatibility-corpus-2026-12-04-47260193614.json)
+and [report](docs/public-compatibility-aggregate-2026-12-04-47260193614.json)
+pin the artifact and measurements. Exact-main CI run
+[`47260749107`](https://github.com/seifreed/r2morph/actions/runs/47260749107)
 passed 19/19 jobs on `17171fc0`.
 The matching [CI run](https://github.com/seifreed/r2morph/actions/runs/45718344391)
 also passed all 19 jobs on that source commit.

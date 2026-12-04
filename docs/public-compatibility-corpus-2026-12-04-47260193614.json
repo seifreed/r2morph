@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "source_commit": "81ebab85b2be49dedb4294d4ff1462c2362d350d",
+  "workflow": {
+    "run_id": 47260193614,
+    "run_attempt": 1,
+    "status_at_capture": "in_progress"
+  },
+  "job": {
+    "job_id": 144808398160,
+    "conclusion": "success"
+  },
+  "artifact": {
+    "id": 15809102317,
+    "name": "public-compatibility-corpus-aggregate-47260193614-1",
+    "digest": "sha256:8496b313fec64a2f5abc2e7de03ba5ade818ae8bfa73c66ec50b963a36112ab8"
+  },
+  "aggregate_report": {
+    "path": "public-compatibility-aggregate.json",
+    "sha256": "005cb955ff08fb81a11a3f259dfda829db63bc7b7be64705ffca2382314315df",
+    "shards": 4,
+    "sample_count": 370,
+    "static_recovery_measurements": 2220,
+    "differential_failed_samples": 0,
+    "static_recovery_failed_samples": 0,
+    "passes": [
+      "BlockReordering",
+      "CodeVirtualization",
+      "InstructionExpansion",
+      "InstructionSubstitution",
+      "NopInsertion",
+      "RegisterSubstitution"
+    ]
+  },
+  "limitations": [
+    "The enclosing differential workflow was still in progress when this aggregate job completed.",
+    "This Linux ELF x86-64 compatibility corpus does not establish full cross-platform parity or generalized adversarial resistance."
+  ]
+}
