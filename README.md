@@ -391,7 +391,8 @@ currently classifies 5 passes as Tier 1 and 17 passes as experimental.
 ABI; both variants skip other formats, architectures, and position-independent
 images. The ELF x86-32 claim is limited to the native smoke fixture recorded in
 the support matrix and required by the platform evidence aggregator; it does
-not establish general x86-32 parity.
+not establish general x86-32 parity. A focused x86-64 native runtime fixture
+now checks the other decryptor directly; exact-main CI validation is pending.
 ELF ARM32 and
 AArch64 add QEMU differential cases
 for string obfuscation of unreferenced `.rodata` values; they do not establish

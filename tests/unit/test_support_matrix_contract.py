@@ -136,6 +136,26 @@ def test_support_matrix_records_bounded_elf_x86_32_self_modifying_code_evidence(
     )
 
 
+def test_support_matrix_records_native_elf_x86_64_self_modifying_code_evidence() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    matrix = build_matrix(document)
+    cell = next(
+        cell
+        for cell in matrix["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("self-modifying-code", "ELF", "x86-64")
+    )
+
+    expect(
+        cell["status"] == "evidenced"
+        and cell["support_status"] == "experimental"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_self_modifying_code_native.py::"
+            "test_elf_x86_64_self_modifying_code_preserves_native_exit_code",
+        ]
+    )
+
+
 def test_support_matrix_records_bounded_elf_x86_32_control_flow_flattening_evidence() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     matrix = build_matrix(document)

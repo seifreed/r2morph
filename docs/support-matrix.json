@@ -1479,7 +1479,10 @@
       "evidence_cells": [
         {
           "format": "ELF",
-          "architecture": "x86-64"
+          "architecture": "x86-64",
+          "evidence": [
+            "tests/integration/test_self_modifying_code_native.py::test_elf_x86_64_self_modifying_code_preserves_native_exit_code"
+          ]
         },
         {
           "format": "ELF",
@@ -1492,7 +1495,8 @@
       "evidence": [
         "README.md",
         "tests/integration",
-        "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_self_modifying_code_preserves_native_exit_code"
+        "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_self_modifying_code_preserves_native_exit_code",
+        "tests/integration/test_self_modifying_code_native.py::test_elf_x86_64_self_modifying_code_preserves_native_exit_code"
       ],
       "target_cells": [
         {
@@ -5128,9 +5132,7 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "README.md",
-          "tests/integration",
-          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_self_modifying_code_preserves_native_exit_code"
+          "tests/integration/test_self_modifying_code_native.py::test_elf_x86_64_self_modifying_code_preserves_native_exit_code"
         ]
       },
       {
