@@ -305,14 +305,18 @@ def test_ubuntu_ci_preserves_floating_point_varargs_repro_on_failure() -> None:
 
 def test_integration_ci_preserves_clang_switch_table_repro_on_failure() -> None:
     workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
-    steps = workflow["jobs"]["integration-tests"]["steps"]
+    job = workflow["jobs"]["integration-tests"]
+    steps = job["steps"]
     integration_run = next(step for step in steps if step["name"] == "Run integration tests")
+    system_dependencies = next(step for step in steps if step["name"] == "Install system dependencies")
     artifact_upload = next(
         step for step in steps if step["name"] == "Upload Clang switch-table repro files after integration failure"
     )
 
     expect(
-        '--basetemp="${RUNNER_TEMP}/pytest-integration"' in integration_run["run"]
+        job["runs-on"] == "ubuntu-24.04"
+        and "timeout 30m sudo apt-get" in system_dependencies["run"]
+        and '--basetemp="${RUNNER_TEMP}/pytest-integration"' in integration_run["run"]
         and artifact_upload["if"] == "failure()"
         and artifact_upload["with"]["path"] == "${{ runner.temp }}/pytest-integration/test_vm_semantic_campaign*"
         and artifact_upload["with"]["retention-days"] == _INTEGRATION_REPRO_RETENTION_DAYS

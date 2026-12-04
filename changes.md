@@ -1,5 +1,13 @@
 ## Avance — 2026-12-04
 
+El CI exact-main [`47275904755`](https://github.com/seifreed/r2morph/actions/runs/47275904755)
+pasó 18/19 jobs. El job de integración falló antes de instalar dependencias:
+`ubuntu-latest` resolvió a Ubuntu 26.04 y la descarga de 90,5 MB del toolchain
+cruzado agotó el límite de 15 minutos. El job queda fijado a Ubuntu 24.04, como
+la matriz Linux estable, y amplía solo esa instalación a 30 minutos. Una prueba
+de contrato mantiene ambos ajustes. El reintento exact-main está pendiente; este
+fallo ambiental no se cuenta como suite de integración ejecutada.
+
 La campaña diferencial [`47258246671`](https://github.com/seifreed/r2morph/actions/runs/47258246671)
 registró en un shard un timeout de 10 segundos ejecutando `clang --version`
 durante la preparación del corpus, no durante una transformación. El workflow
