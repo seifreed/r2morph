@@ -5,6 +5,13 @@ con sufijo `.requirements.snapshot`, no como archivos instalables `.txt`. Sus
 bytes y hashes permanecen intactos; se actualizan las rutas de los reportes y
 readiness para que Dependency Graph no los trate como dependencias activas.
 
+El CI exact-main [`47442657029`](https://github.com/seifreed/r2morph/actions/runs/47442657029)
+detectó que el contrato de cobertura Mach-O x86-64 no incluía los tres pases
+añadidos recientemente: FunctionOutlining, CodeMobility y PolymorphicEngine.
+Los cuatro fallos Linux/Unit Tests comparten esa única aserción obsoleta; al
+actualizar la lista, la suite dirigida pasó 19/19 en Python 3.14. El CI de la
+corrección queda pendiente de ejecutar en `main`.
+
 FunctionOutlining añade un preview Mach-O x86-64: una fixture con Rosetta o
 macOS Intel exige una reubicación real, firma ad-hoc y compara código de salida,
 stdout y stderr antes y después. El job diferencial Intel exige el caso y la

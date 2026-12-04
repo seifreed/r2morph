@@ -196,6 +196,9 @@ def test_macos_x86_64_pass_evidence_covers_every_declared_experimental_pass() ->
             "OpaquePredicates",
             "ControlFlowFlattening",
             "ShortJumpPatching",
+            "FunctionOutlining",
+            "CodeMobility",
+            "PolymorphicEngine",
         }
         and set(_PASS_CASES["macos-x86-64"].values()) <= set(_REQUIRED_CASES["macos-x86-64"])
     )
