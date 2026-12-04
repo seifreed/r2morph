@@ -126,7 +126,10 @@ def _check_readme_pass_surface(matrix: dict[str, object]) -> None:
         "stack-strings": ("Stack Strings", "engine-only"),
         "string-obfuscation": ("String Obfuscation", "engine-only"),
         "pattern-substitution": ("Pattern Substitution", "engine-only"),
-        "polymorphic-engine": ("Polymorphic Engine", "engine-only"),
+        "polymorphic-engine": (
+            "Polymorphic Engine",
+            "engine-only; Mach-O x86-64 preview",
+        ),
     }
     for entry in matrix["passes"]:
         name = entry["name"]

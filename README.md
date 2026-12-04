@@ -157,7 +157,7 @@ not block either gate. The earlier campaign
 [`47152302153`](https://github.com/seifreed/r2morph/actions/runs/47152302153)
 targets `0fe31f7b`, which predates current `main`, and cannot close the current
 resistance gate. The support matrix records 22/22 official and
-93/242 non-official cells with evidence; 149 non-official cells remain without
+94/242 non-official cells with evidence; 148 non-official cells remain without
 evidence. ControlFlowFlattening now has a bounded Mach-O x86-64 preview: its
 NOP-sled predicate avoids stack pushes that can overwrite locals in the red
 zone. The native regression requires a real mutation, ad-hoc signing, and the
@@ -389,8 +389,8 @@ mnemonics even when lowering replaces them with internal VM opcodes (for example
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 93/242 evidenced cells for non-official
-targets (38.43% evidence); 149 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 94/242 evidenced cells for non-official
+targets (38.84% evidence); 148 non-official cells remain `not-supported`. The
 PE x86/x86-64 OpaquePredicates and ControlFlowFlattening previews use generated
 MinGW fixtures with six runtime inputs; bounded Mach-O x86-64 OpaquePredicates
 and ControlFlowFlattening fixtures also preserve six outputs locally under
@@ -1049,7 +1049,7 @@ ineligible because it zero-extends into RAX.
 | **Stack Strings** | engine-only | Rebuilds string literals on the stack at runtime |
 | **String Obfuscation** | engine-only | Encodes only unreferenced strings; PE reference checks normalize RVAs with ImageBase; experimental and no runtime decoder |
 | **Pattern Substitution** | engine-only | Applies size-preserving byte-pattern substitutions |
-| **Polymorphic Engine** | engine-only | Orchestrates iterative experimental mutation passes |
+| **Polymorphic Engine** | engine-only; Mach-O x86-64 preview | Orchestrates iterative experimental mutation passes; one bounded native fixture exercises a default multi-stage profile |
 
 Seeded engine handlers can use equivalent structural forms for byte-field loads
 (`movzx` or zero-then-byte-load) and XMM memory moves (`movups` or `movdqu`).

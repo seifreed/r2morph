@@ -19,6 +19,7 @@ from r2morph.mutations.function_outlining import FunctionOutliningPass
 from r2morph.mutations.instruction_substitution import InstructionSubstitutionPass
 from r2morph.mutations.opaque_predicates import OpaquePredicatePass
 from r2morph.mutations.pattern_substitution import PatternSubstitutionPass
+from r2morph.mutations.polymorphic_engine import PolymorphicEnginePass
 from r2morph.mutations.register_substitution import RegisterSubstitutionPass
 from r2morph.mutations.short_jump_patching import ShortJumpPatchingPass
 from r2morph.mutations.stack_strings import StackStringsPass
@@ -550,4 +551,39 @@ def test_macho_x86_64_code_mobility_preserves_native_observables(tmp_path: Path)
         and result["blocks_moved"] > 0
         and _execute_x86_64_macho(original) == _execute_x86_64_macho(protected),
         f"Mach-O code mobility changed native observables: {result=}",
+    )
+
+
+@pytest.mark.integration
+def test_macho_x86_64_polymorphic_engine_preserves_native_observables(tmp_path: Path) -> None:
+    if platform.system() != "Darwin":
+        pytest.skip("x86-64 Mach-O execution requires macOS")
+    if platform.machine().lower() not in {"x86_64", "amd64"}:
+        arch = shutil.which("arch")
+        if arch is None or run_command([arch, "-x86_64", "/usr/bin/true"], check=False).returncode:
+            pytest.skip("x86-64 Mach-O execution requires Intel macOS or Rosetta")
+
+    original = _build_x86_64_macho_with_opaque_predicate_cave(tmp_path)
+    protected = tmp_path / "macho_x86_64_polymorphic"
+    shutil.copy2(original, protected)
+    with Binary(protected, writable=True) as binary:
+        binary.analyze("aa")
+        result = PolymorphicEnginePass(
+            {
+                "seed": 20261204,
+                "max_iterations": 3,
+                "enable_virtualization": False,
+                "enable_mobility": False,
+                "enable_outlining": False,
+            }
+        ).apply(binary)
+        binary.save()
+
+    signed = CodeSigner().sign(protected, adhoc=True)
+    expect(
+        signed
+        and CodeSigner().verify(protected)
+        and result["mutations_applied"] > 0
+        and _execute_x86_64_macho(original) == _execute_x86_64_macho(protected),
+        f"Mach-O polymorphic engine changed native observables: {result=}",
     )

@@ -11,6 +11,11 @@ al menos un bloque movido, firma ad-hoc y compara código de salida, stdout y
 stderr. El job Intel la exige; la matriz y README la identifican como preview
 acotado, sin reclamar soporte Mach-O general.
 
+PolymorphicEngine añade una prueba Mach-O x86-64 de tres iteraciones con el
+perfil multi-stage predeterminado (sin virtualización, movilidad ni outlining).
+Exige una mutación, firma ad-hoc y paridad de salida; es un preview de esa
+configuración, no evidencia general del motor ni de otros formatos.
+
 `SelfModifyingCode` ahora genera un stub Linux i386 (`int 0x80`/`mprotect`)
 además del stub x86-64. La prueba nativa de ELF x86-32 usa una función recta de
 16 bytes, un código-cueva ejecutable y compara salida y código de retorno antes

@@ -1822,7 +1822,8 @@
       "name": "polymorphic-engine",
       "stability": "experimental",
       "formats": [
-        "ELF"
+        "ELF",
+        "Mach-O"
       ],
       "architectures": [
         "x86-64",
@@ -1838,6 +1839,13 @@
           "architecture": "x86",
           "evidence": [
             "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_polymorphic_engine_preserves_execution"
+          ]
+        },
+        {
+          "format": "Mach-O",
+          "architecture": "x86-64",
+          "evidence": [
+            "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_polymorphic_engine_preserves_native_observables"
           ]
         }
       ],
@@ -1855,10 +1863,15 @@
           "format": "ELF",
           "architecture": "x86",
           "support_status": "experimental"
+        },
+        {
+          "format": "Mach-O",
+          "architecture": "x86-64",
+          "support_status": "preview"
         }
       ],
       "notes": [
-        "ELF x86-32 fixture enables only the instruction-substitution stage; it does not validate the default multi-stage profile"
+        "ELF x86-32 fixture enables only instruction substitution; the bounded Mach-O x86-64 preview exercises a default multi-stage profile with virtualization, mobility, and outlining disabled"
       ]
     }
   ],
@@ -2324,21 +2337,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 115,
-      "unclaimed_cells": 149,
+      "declared_support_cells": 116,
+      "unclaimed_cells": 148,
       "target_support_status_counts": {
         "experimental": 68,
-        "preview": 42,
+        "preview": 43,
         "supported": 5
       },
-      "evidenced_cells": 115,
-      "not_supported_cells": 149,
+      "evidenced_cells": 116,
+      "not_supported_cells": 148,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 93,
-      "non_official_not_supported_cells": 149,
-      "non_official_evidence_percent": 38.43,
+      "non_official_evidenced_cells": 94,
+      "non_official_not_supported_cells": 148,
+      "non_official_evidence_percent": 38.84,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -2385,9 +2398,9 @@
         {
           "format": "Mach-O",
           "architecture": "x86-64",
-          "evidenced_cells": 17,
-          "not_supported_cells": 5,
-          "evidence_percent": 77.27
+          "evidenced_cells": 18,
+          "not_supported_cells": 4,
+          "evidence_percent": 81.82
         },
         {
           "format": "PE",
@@ -2462,9 +2475,9 @@
           {
             "format": "Mach-O",
             "architecture": "x86-64",
-            "evidenced_cells": 17,
-            "not_supported_cells": 5,
-            "evidence_percent": 77.27
+            "evidenced_cells": 18,
+            "not_supported_cells": 4,
+            "evidence_percent": 81.82
           },
           {
             "format": "PE",
@@ -2559,9 +2572,9 @@
           {
             "format": "Mach-O",
             "architecture": "x86-64",
-            "evidenced_cells": 17,
-            "not_supported_cells": 5,
-            "evidence_percent": 77.27
+            "evidenced_cells": 18,
+            "not_supported_cells": 4,
+            "evidence_percent": 81.82
           },
           {
             "format": "PE",
@@ -2605,7 +2618,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 149,
+        "non_official_missing_evidence_cells": 148,
         "non_official_gap_targets": 11,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
@@ -5715,10 +5728,12 @@
         "pass": "polymorphic-engine",
         "format": "Mach-O",
         "architecture": "x86-64",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "preview",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_polymorphic_engine_preserves_native_observables"
+        ]
       },
       {
         "pass": "polymorphic-engine",

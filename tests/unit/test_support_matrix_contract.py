@@ -11,14 +11,14 @@ _README = Path(__file__).resolve().parents[2] / "README.md"
 _PASS_MATURITY = Path(__file__).resolve().parents[2] / "docs" / "pass-maturity.md"
 _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
-_EXPECTED_EVIDENCED_CELLS = 115
-_EXPECTED_NOT_SUPPORTED_CELLS = 149
-_EXPECTED_DECLARED_SUPPORT_CELLS = 115
-_EXPECTED_UNCLAIMED_CELLS = 149
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 68, "preview": 42, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 93
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 149
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 149
+_EXPECTED_EVIDENCED_CELLS = 116
+_EXPECTED_NOT_SUPPORTED_CELLS = 148
+_EXPECTED_DECLARED_SUPPORT_CELLS = 116
+_EXPECTED_UNCLAIMED_CELLS = 148
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 68, "preview": 43, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 94
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 148
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 148
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -94,6 +94,26 @@ def test_support_matrix_records_bounded_elf_x86_32_polymorphic_engine_evidence()
         and cell["support_status"] == "experimental"
         and cell["evidence"]
         == ["tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_polymorphic_engine_preserves_execution"]
+    )
+
+
+def test_support_matrix_records_macho_x86_64_polymorphic_engine_preview() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"])
+        == ("polymorphic-engine", "Mach-O", "x86-64")
+    )
+
+    expect(
+        cell["status"] == "evidenced"
+        and cell["support_status"] == "preview"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_macho_x86_64_native.py::"
+            "test_macho_x86_64_polymorphic_engine_preserves_native_observables"
+        ]
     )
 
 
