@@ -43,8 +43,11 @@ The code baseline `e037813d` passed all 19 jobs in exact-main CI run
 [`47203350515`](https://github.com/seifreed/r2morph/actions/runs/47203350515).
 The documentation head `1dff57ae` also passed 19/19 in run
 [`47208470309`](https://github.com/seifreed/r2morph/actions/runs/47208470309).
-The latest main commit `88e6488c` passed 19/19 jobs in exact-main run
+Main commit `88e6488c` passed 19/19 jobs in exact-main run
 [`47215934675`](https://github.com/seifreed/r2morph/actions/runs/47215934675).
+The subsequent documentation and replay-evidence commit `d8eae289` also passed
+19/19 jobs in exact-main run
+[`47247996011`](https://github.com/seifreed/r2morph/actions/runs/47247996011).
 In exact-main differential run
 [`47181438712`](https://github.com/seifreed/r2morph/actions/runs/47181438712),
 the platform aggregate passed for all six configured targets: 128 test cases,

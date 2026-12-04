@@ -11,6 +11,14 @@ release signoff; its unavailable status does not block the analyzer criterion;
 other required analyzer gaps still do. This project does not require or request
 a Binary Ninja license.
 
+## Exact-main CI for the full-shard replay evidence — 2026-12-04
+
+Commit `d8eae289` passed all 19 jobs in exact-main CI run
+[`47247996011`](https://github.com/seifreed/r2morph/actions/runs/47247996011),
+including unit and integration suites, lint, type checking, property/fuzz
+validation, installed-wheel smoke, and the configured Linux, Windows, and macOS
+Python 3.12–3.14 matrix.
+
 ## Current-source 32-shard campaign with full local IDA replay — 2026-12-04
 
 Adversarial workflow

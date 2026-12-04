@@ -15,6 +15,10 @@ conserva los informes y manifiestos. El resultado es acotado y no cierra la
 paridad multiplataforma ni la resistencia publicable. Binary Ninja es opcional
 y no bloquea ningún criterio.
 
+El commit documental `d8eae289` pasó después los 19/19 jobs del CI exact-main
+[`47247996011`](https://github.com/seifreed/r2morph/actions/runs/47247996011),
+incluida la matriz de sistemas operativos y Python 3.12–3.14.
+
 ## Historial — 2026-12-03
 
 El CI exact-main [`47208470309`](https://github.com/seifreed/r2morph/actions/runs/47208470309)
