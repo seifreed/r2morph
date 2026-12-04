@@ -11,6 +11,13 @@ exact-main [`47447307651`](https://github.com/seifreed/r2morph/actions/runs/4744
 terminó 19/19 jobs en `cad83f7b`, con cero fallos. El criterio general de
 paridad multiplataforma sigue abierto.
 
+La misma composición mínima de PolymorphicEngine suma un preview PE x86. El
+fixture MinGW i686 exige una mutación, repara y valida la imagen PE y mantiene
+código de salida y stdout bajo Wine. CI Windows y la evidencia diferencial
+exigen el caso; la matriz pasa a 96/242 celdas no oficiales con evidencia (146
+sin ella). La comprobación local pasó; su smoke Windows exact-main queda
+pendiente. El alcance se limita a ese pase y fixture.
+
 ## Avance — 2026-12-04
 
 Los cuatro manifests hash-pinned de auditorías históricas se conservan ahora

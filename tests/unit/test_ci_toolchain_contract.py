@@ -102,6 +102,7 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
             "pe-control-flow-flattening-x86",
             "pe-control-flow-flattening-x86-64",
             "pe-polymorphic-engine-x86-64",
+            "pe-polymorphic-engine-x86",
         }
     }
     require_all = next(step for step in steps if step["name"] == "Require all native PE preview cases")
@@ -123,6 +124,7 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         "pe-control-flow-flattening-x86": "test_control_flow_flattening_pe_x86_preserves_native_observables",
         "pe-control-flow-flattening-x86-64": "test_control_flow_flattening_pe_x86_64_preserves_native_observables",
         "pe-polymorphic-engine-x86-64": "test_polymorphic_engine_pe_x86_64_preserves_native_execution",
+        "pe-polymorphic-engine-x86": "test_polymorphic_engine_pe_x86_preserves_native_execution",
     }
     outcomes = {
         "STACKSTRINGS_OUTCOME": "${{ steps.pe-stackstrings-x86.outcome }}",
@@ -139,6 +141,7 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         "CONTROL_FLOW_FLATTENING_X86_OUTCOME": "${{ steps.pe-control-flow-flattening-x86.outcome }}",
         "CONTROL_FLOW_FLATTENING_X86_64_OUTCOME": "${{ steps.pe-control-flow-flattening-x86-64.outcome }}",
         "POLYMORPHIC_ENGINE_X86_64_OUTCOME": "${{ steps.pe-polymorphic-engine-x86-64.outcome }}",
+        "POLYMORPHIC_ENGINE_X86_OUTCOME": "${{ steps.pe-polymorphic-engine-x86.outcome }}",
     }
     smoke_conditions = {
         "pe-stackstrings-x86": compiler_setup["if"],
@@ -188,6 +191,10 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
             "&& steps.pe-control-flow-flattening-x86.outcome == 'success'"
         ),
         "pe-polymorphic-engine-x86-64": "runner.os == 'Windows' && matrix.python-version == '3.12'",
+        "pe-polymorphic-engine-x86": (
+            "always() && runner.os == 'Windows' && matrix.python-version == '3.12' "
+            "&& steps.pe-polymorphic-engine-x86-64.outcome == 'success'"
+        ),
     }
 
     expect(

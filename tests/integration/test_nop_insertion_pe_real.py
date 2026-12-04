@@ -1133,6 +1133,52 @@ def test_polymorphic_engine_pe_x86_64_preserves_native_execution(tmp_path: Path)
     )
 
 
+def test_polymorphic_engine_pe_x86_preserves_native_execution(tmp_path: Path) -> None:
+    compiler, runtime = _pe_x86_toolchain()
+    source = tmp_path / "polymorphic_engine_x86_sample.c"
+    source.write_text(
+        "#include <stdint.h>\n"
+        "__attribute__((noinline)) int transform(int value) {\n"
+        "  volatile uint32_t cell = (uint32_t)value;\n"
+        "  if ((cell & 1U) != 0U) cell = cell * 3U + 2U;\n"
+        "  else cell = cell / 2U;\n"
+        '  __asm__ volatile("mov %%eax, %%eax\\n" : "+a"(value));\n'
+        "  return (int)(cell ^ (uint32_t)value);\n"
+        "}\n"
+        "int main(void) { return transform(41) != 84; }\n",
+        encoding="ascii",
+    )
+    binary_path = tmp_path / "polymorphic_engine_x86_sample.exe"
+    run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
+    original = _run_pe(binary_path, runtime)
+    expect(original.returncode == 0, "generated PE x86 fixture did not execute successfully")
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = PolymorphicEnginePass(
+            {
+                "seed": 20261205,
+                "force_different": True,
+                "max_iterations": 3,
+                "enable_pattern_substitution": False,
+                "enable_dead_code": False,
+                "enable_reordering": False,
+                "enable_flattening": False,
+                "enable_virtualization": False,
+                "enable_string_obfuscation": False,
+            }
+        ).apply(binary)
+
+    handler = PEHandler(binary_path)
+    expect(result["mutations_applied"] > 0, f"PE x86 polymorphic engine made no change: {result!r}")
+    expect(handler.fix_checksum() and handler.validate_integrity()[0])
+    mutated = _run_pe(binary_path, runtime)
+    expect(
+        (mutated.returncode, mutated.stdout) == (original.returncode, original.stdout),
+        f"PE x86 polymorphic engine changed native execution: {original=}, {mutated=}, {result=}",
+    )
+
+
 def test_register_substitution_pe_x86_64_preserves_native_execution(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
