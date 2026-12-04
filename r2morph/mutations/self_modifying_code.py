@@ -38,7 +38,7 @@ import struct
 from typing import Any
 
 import r2morph.core.randomness as random
-from r2morph.core.constants import ARCH_BITS_64
+from r2morph.core.constants import ARCH_BITS_32, ARCH_BITS_64
 from r2morph.mutations.base import MutationPass
 from r2morph.mutations.self_modifying_code_helpers import (
     DecryptStub,
@@ -64,6 +64,9 @@ _MIN_ENCRYPTABLE_FUNCTION_SIZE_BYTES = 16
 _RELATIVE_JUMP_SIZE_BYTES = 5
 _SIGNED_32_MIN = -(1 << 31)
 _SIGNED_32_MAX = (1 << 31) - 1
+_MAX_U32 = (1 << ARCH_BITS_32) - 1
+_U32_ADDRESS_LIMIT = 1 << ARCH_BITS_32
+_MAX_U8 = (1 << 8) - 1
 
 
 class SelfModifyingCodePass(MutationPass):
@@ -102,7 +105,7 @@ class SelfModifyingCodePass(MutationPass):
         self.key_size = self.config.get("key_size", 8)
         self.set_support(
             formats=("ELF",),
-            architectures=("x86_64",),
+            architectures=("x86_64", "x86"),
             validators=("structural",),
             stability="experimental",
             notes=(
@@ -158,24 +161,35 @@ class SelfModifyingCodePass(MutationPass):
         return encryptable
 
     @staticmethod
-    def _is_position_fixed_image(binary: Any) -> bool:
-        """Require load-time addresses to match the addresses embedded in the stub."""
+    def _position_fixed_image_bits(binary: Any) -> int | None:
+        """Return the supported ELF execution mode when load addresses are fixed."""
         try:
             image_info = binary.r2.cmdj("ij") or {}
         except (AttributeError, OSError, RuntimeError, ValueError):
-            return False
+            return None
         core_info = image_info.get("core") or {}
         binary_info = image_info.get("bin") or {}
         image_type = str(core_info.get("type", "")).upper()
-        return (
-            "DYN" not in image_type
-            and "PIE" not in image_type
-            and str(core_info.get("format", "")).lower().startswith("elf")
-            and str(binary_info.get("class", "")).upper() == "ELF64"
-            and binary_info.get("bits") == ARCH_BITS_64
-            and str(binary_info.get("arch", "")).lower() in {"x86", "x86_64"}
-            and str(binary_info.get("os", "")).lower() == "linux"
-        )
+        if (
+            "DYN" in image_type
+            or "PIE" in image_type
+            or not str(core_info.get("format", "")).lower().startswith("elf")
+            or str(binary_info.get("os", "")).lower() != "linux"
+        ):
+            return None
+        arch = str(binary_info.get("arch", "")).lower()
+        image_class = str(binary_info.get("class", "")).upper()
+        bits = binary_info.get("bits")
+        if image_class == "ELF64" and bits == ARCH_BITS_64 and arch in {"x86", "x86_64"}:
+            return ARCH_BITS_64
+        if image_class == "ELF32" and bits == ARCH_BITS_32 and arch in {"x86", "i386"}:
+            return ARCH_BITS_32
+        return None
+
+    @classmethod
+    def _is_position_fixed_image(cls, binary: Any) -> bool:
+        """Require load-time addresses to match the addresses embedded in the stub."""
+        return cls._position_fixed_image_bits(binary) is not None
 
     @staticmethod
     def _has_straight_line_body(binary: Any, function_address: int, function_size: int | None = None) -> bool:
@@ -358,6 +372,55 @@ class SelfModifyingCodePass(MutationPass):
         return bytes(stub)
 
     @staticmethod
+    def _build_xor_decrypt_stub_x86(
+        cave_addr: int,
+        func_addr: int,
+        func_size: int,
+        key_byte: int,
+        saved_prologue: bytes,
+    ) -> bytes | None:
+        """Build an i386 Linux decryptor using the int 0x80 mprotect ABI."""
+        if not (0 <= func_addr <= _MAX_U32 and 0 <= cave_addr <= _MAX_U32):
+            return None
+        if not (0 <= key_byte <= _MAX_U8 and len(saved_prologue) == _RELATIVE_JUMP_SIZE_BYTES):
+            return None
+        if not (0 < func_size <= _MAX_U32 and func_addr + func_size <= _U32_ADDRESS_LIMIT):
+            return None
+
+        page_size = 0x1000
+        page_addr = func_addr & ~(page_size - 1)
+        pages_needed = ((func_addr + func_size - page_addr) + page_size - 1) // page_size
+        mprotect_size = pages_needed * page_size
+        decrypt_start = func_addr + _RELATIVE_JUMP_SIZE_BYTES
+        decrypt_size = func_size - _RELATIVE_JUMP_SIZE_BYTES
+        if not (0 < mprotect_size <= _MAX_U32):
+            return None
+
+        stub = bytearray(b"\x9c\x60")  # pushfd; pushad
+        stub += b"\xbb" + struct.pack("<I", page_addr)  # mov ebx, page_addr
+        stub += b"\xb9" + struct.pack("<I", mprotect_size)  # mov ecx, page count
+        stub += b"\xba\x07\x00\x00\x00"  # mov edx, PROT_READ|WRITE|EXEC
+        stub += b"\xb8\x7d\x00\x00\x00\xcd\x80"  # mprotect (i386 syscall 125)
+        stub += b"\xbf" + struct.pack("<I", func_addr)  # mov edi, function
+        for byte_val in saved_prologue:
+            stub += b"\xc6\x07" + struct.pack("B", byte_val)  # mov byte [edi], imm8
+            stub += b"\x47"  # inc edi
+
+        if decrypt_size > 0:
+            stub += b"\xbe" + struct.pack("<I", decrypt_start)  # mov esi, decrypt_start
+            stub += b"\xb9" + struct.pack("<I", decrypt_size)  # mov ecx, decrypt_size
+            # xor byte [esi], key; inc esi; dec ecx; jnz loop
+            loop = b"\x80\x36" + struct.pack("B", key_byte) + b"\x46\x49\x75\xf9"
+            stub += loop
+
+        stub += b"\x61\x9d"  # popad; popfd
+        rel_offset = func_addr - (cave_addr + len(stub) + _RELATIVE_JUMP_SIZE_BYTES)
+        if not _SIGNED_32_MIN <= rel_offset <= _SIGNED_32_MAX:
+            return None
+        stub += b"\xe9" + struct.pack("<i", rel_offset)
+        return bytes(stub)
+
+    @staticmethod
     def _write_transformation(
         binary: Any,
         func_addr: int,
@@ -401,6 +464,11 @@ class SelfModifyingCodePass(MutationPass):
         logger.info("Applying self-modifying code transformation")
 
         injector = CodeCaveInjector(binary)
+        build_stub = (
+            self._build_xor_decrypt_stub_x86
+            if self._position_fixed_image_bits(binary) == ARCH_BITS_32
+            else self._build_xor_decrypt_stub
+        )
         encryptable = self._find_encryptable_functions(binary)
         encrypted_count = 0
         total_size = 0
@@ -445,7 +513,7 @@ class SelfModifyingCodePass(MutationPass):
             # cave_addr=func_addr: that keeps the provisional rel32 in
             # range (a dummy cave_addr=0 would make rel_offset ~= func_addr
             # and overflow int32 for any high-address binary).
-            provisional_stub = self._build_xor_decrypt_stub(
+            provisional_stub = build_stub(
                 cave_addr=func_addr,
                 func_addr=func_addr,
                 func_size=func_size,
@@ -465,7 +533,7 @@ class SelfModifyingCodePass(MutationPass):
             cave_addr = cave.address
 
             # Rebuild stub with the real cave_addr (updates the final jmp offset)
-            stub_bytes = self._build_xor_decrypt_stub(
+            stub_bytes = build_stub(
                 cave_addr=cave_addr,
                 func_addr=func_addr,
                 func_size=func_size,

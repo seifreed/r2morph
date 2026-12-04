@@ -103,10 +103,10 @@ class TestCrossFormatPassContracts:
     def test_instruction_expansion_declares_real_cross_format_targets(self):
         expect(InstructionExpansionPass().get_support().formats == ("ELF", "PE", "Mach-O"))
 
-    def test_self_modifying_code_declares_only_its_linux_elf_x86_64_target(self):
+    def test_self_modifying_code_declares_its_linux_elf_x86_targets(self):
         support = SelfModifyingCodePass().get_support()
         expect(support.formats == ("ELF",))
-        expect(support.architectures == ("x86_64",))
+        expect(support.architectures == ("x86_64", "x86"))
 
     def test_api_hashing_declares_only_elf_for_plt_trampolines(self):
         expect(APIHashingPass().get_support().formats == ("ELF",))

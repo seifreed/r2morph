@@ -2423,6 +2423,7 @@ jobs:
               "test_elf_x86_32_function_outlining_preserves_execution",
               "test_elf_x86_32_polymorphic_engine_preserves_execution",
               "test_elf_x86_32_import_obfuscation_preserves_native_exit_code",
+              "test_elf_x86_32_self_modifying_code_preserves_native_exit_code",
               "test_elf_x86_32_control_flow_flattening_preserves_exit_code",
           }
           names = {case.attrib.get("name", "") for case in cases}

@@ -136,7 +136,7 @@ not block either gate. The earlier campaign
 [`47152302153`](https://github.com/seifreed/r2morph/actions/runs/47152302153)
 targets `0fe31f7b`, which predates current `main`, and cannot close the current
 resistance gate. The support matrix records 22/22 official and
-90/242 non-official cells with evidence; 152 non-official cells remain without
+91/242 non-official cells with evidence; 151 non-official cells remain without
 evidence. ControlFlowFlattening now has a bounded Mach-O x86-64 preview: its
 NOP-sled predicate avoids stack pushes that can overwrite locals in the red
 zone. The native regression requires a real mutation, ad-hoc signing, and the
@@ -368,8 +368,8 @@ mnemonics even when lowering replaces them with internal VM opcodes (for example
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 90/242 evidenced cells for non-official
-targets (37.19% evidence); 152 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 91/242 evidenced cells for non-official
+targets (37.6% evidence); 151 non-official cells remain `not-supported`. The
 PE x86/x86-64 OpaquePredicates and ControlFlowFlattening previews use generated
 MinGW fixtures with six runtime inputs; bounded Mach-O x86-64 OpaquePredicates
 and ControlFlowFlattening fixtures also preserve six outputs locally under
@@ -377,9 +377,11 @@ Rosetta. These previews do not establish general PE or Mach-O parity. The bounde
 x86-32 polymorphic-engine fixture runs only the instruction-substitution stage
 through the engine and does not validate its default multi-stage profile. It
 currently classifies 5 passes as Tier 1 and 17 passes as experimental.
-`SelfModifyingCode` is experimental and accepts only fixed-address Linux ELF
-x86-64 inputs; it skips other formats, architectures, and position-independent
-images because its decryptor uses Linux x86-64 `mprotect` syscall code.
+`SelfModifyingCode` is experimental on fixed-address Linux ELF x86-64 and x86
+(32-bit) inputs. Its x86-32 decryptor uses the Linux i386 `int 0x80` `mprotect`
+ABI; both variants skip other formats, architectures, and position-independent
+images. The ELF x86-32 claim is limited to the native smoke fixture recorded in
+the support matrix and does not establish general x86-32 parity.
 ELF ARM32 and
 AArch64 add QEMU differential cases
 for string obfuscation of unreferenced `.rodata` values; they do not establish
@@ -1012,7 +1014,7 @@ ineligible because it zero-extends into RAX.
 | **Function Outlining** | engine-only; ELF x86/x86-64 experimental; PE x86/x86-64 preview | Distributes x86 function chunks across ELF and PE code caves |
 | **API Hashing** | engine-only; ELF x86/x86-64 experimental | Hash trampolines patch direct rel32 calls to ELF PLT entries; PE import-table calls are not supported |
 | **Import Obfuscation** | engine-only; ELF x86-32 bounded preview | Adds one local-function jump stub using supplied import metadata, preserves exit code 42, and passed native Linux CI in run `47095563354`; dynamic-loader import discovery remains unverified |
-| **Self-Modifying Code** | engine-only | XOR-encrypts function bodies with runtime decryptor |
+| **Self-Modifying Code** | engine-only | XOR-encrypts eligible straight-line bodies on fixed-address Linux ELF x86-64 and bounded x86-32 preview; PIE and other formats are skipped |
 | **Stack Strings** | engine-only | Rebuilds string literals on the stack at runtime |
 | **String Obfuscation** | engine-only | Encodes only unreferenced strings; PE reference checks normalize RVAs with ImageBase; experimental and no runtime decoder |
 | **Pattern Substitution** | engine-only | Applies size-preserving byte-pattern substitutions |

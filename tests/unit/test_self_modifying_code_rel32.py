@@ -21,6 +21,7 @@ arguments, so no binary is needed to reproduce the bug deterministically.
 
 import struct
 
+from r2morph.core.constants import ARCH_BITS_32
 from r2morph.mutations.self_modifying_code import SelfModifyingCodePass
 from tests.utils.assertions import expect
 
@@ -109,6 +110,25 @@ def test_build_xor_decrypt_stub_preserves_sysv_entry_registers() -> None:
     expect(b"\x41\x5b\x41\x5a\x41\x59\x41\x58\x5e\x5f\x5a\x59\x58" in stub)
 
 
+def test_build_xor_decrypt_stub_x86_uses_linux_i386_syscalls_and_preserves_state() -> None:
+    func_addr = 0x08049000
+    cave_addr = 0x0804A000
+    stub = SelfModifyingCodePass._build_xor_decrypt_stub_x86(
+        cave_addr=cave_addr,
+        func_addr=func_addr,
+        func_size=32,
+        key_byte=0xAB,
+        saved_prologue=_PROLOGUE,
+    )
+
+    expect(stub is not None)
+    expect(stub[:2] == b"\x9c\x60")  # pushfd; pushad
+    expect(b"\xb8\x7d\x00\x00\x00\xcd\x80" in stub)  # mprotect(2), i386 ABI
+    expect(b"\x80\x36\xab\x46\x49\x75\xf9" in stub)
+    expect(stub[-7:-5] == b"\x61\x9d")  # popad; popfd before the trampoline
+    expect(stub[-5] == _EXPECTED_STUB_5_233)
+
+
 def test_straight_line_body_rejects_calls_and_rip_relative_access() -> None:
     pass_obj = SelfModifyingCodePass()
 
@@ -139,9 +159,19 @@ def test_position_fixed_image_rejects_non_linux_elf64_x86_target() -> None:
     unsupported_targets = (
         {"format": "pe", "class": "PE32+", "bits": 64, "arch": "x86", "os": "windows"},
         {"format": "mach0", "class": "MACH064", "bits": 64, "arch": "x86", "os": "darwin"},
-        {"format": "elf32", "class": "ELF32", "bits": 32, "arch": "x86", "os": "linux"},
+        {"format": "elf32", "class": "ELF32", "bits": 32, "arch": "arm", "os": "linux"},
         {},
     )
     for target in unsupported_targets:
         binary = _ImageBinary("EXEC (Executable file)", [], target)
         expect(not SelfModifyingCodePass()._is_position_fixed_image(binary))
+
+
+def test_position_fixed_image_accepts_linux_elf32_x86() -> None:
+    binary = _ImageBinary(
+        "EXEC (Executable file)",
+        [],
+        {"format": "elf32", "class": "ELF32", "bits": 32, "arch": "x86", "os": "linux"},
+    )
+
+    expect(SelfModifyingCodePass()._position_fixed_image_bits(binary) == ARCH_BITS_32)

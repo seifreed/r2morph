@@ -11,14 +11,14 @@ _README = Path(__file__).resolve().parents[2] / "README.md"
 _PASS_MATURITY = Path(__file__).resolve().parents[2] / "docs" / "pass-maturity.md"
 _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
-_EXPECTED_EVIDENCED_CELLS = 112
-_EXPECTED_NOT_SUPPORTED_CELLS = 152
-_EXPECTED_DECLARED_SUPPORT_CELLS = 112
-_EXPECTED_UNCLAIMED_CELLS = 152
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 67, "preview": 40, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 90
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 152
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 152
+_EXPECTED_EVIDENCED_CELLS = 113
+_EXPECTED_NOT_SUPPORTED_CELLS = 151
+_EXPECTED_DECLARED_SUPPORT_CELLS = 113
+_EXPECTED_UNCLAIMED_CELLS = 151
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 68, "preview": 40, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 91
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 151
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 151
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -112,6 +112,26 @@ def test_support_matrix_records_bounded_elf_x86_32_import_obfuscation_evidence()
         == [
             "tests/integration/test_elf_x86_32_native.py::"
             "test_elf_x86_32_import_obfuscation_preserves_native_exit_code"
+        ]
+    )
+
+
+def test_support_matrix_records_bounded_elf_x86_32_self_modifying_code_evidence() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    matrix = build_matrix(document)
+    cell = next(
+        cell
+        for cell in matrix["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("self-modifying-code", "ELF", "x86")
+    )
+
+    expect(
+        cell["status"] == "evidenced"
+        and cell["support_status"] == "experimental"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_self_modifying_code_preserves_native_exit_code"
         ]
     )
 

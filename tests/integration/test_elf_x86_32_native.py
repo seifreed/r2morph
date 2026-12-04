@@ -30,6 +30,7 @@ from r2morph.mutations.opaque_predicates import OpaquePredicatePass
 from r2morph.mutations.pattern_substitution import PatternSubstitutionPass
 from r2morph.mutations.polymorphic_engine import PolymorphicEnginePass
 from r2morph.mutations.register_substitution import RegisterSubstitutionPass
+from r2morph.mutations.self_modifying_code import SelfModifyingCodePass
 from r2morph.mutations.short_jump_patching import ShortJumpPatchingPass
 from r2morph.mutations.stack_strings import StackStringsPass
 from r2morph.mutations.string_obfuscation import StringObfuscationPass
@@ -77,6 +78,28 @@ def _build_x86_32_elf(
         "    movl %ecx, %eax\n"
         "    ret\n"
         ".size _start, .-_start\n"
+    )
+    self_modifying_code_source = (
+        ".text\n"
+        ".globl _start\n"
+        ".type _start,@function\n"
+        "_start:\n"
+        "    call compute\n"
+        "    movl %eax, %ebx\n"
+        "    movl $1, %eax\n"
+        "    int $0x80\n"
+        ".size _start, .-_start\n"
+        ".type compute,@function\n"
+        "compute:\n"
+        "    movl $40, %eax\n"  # Five-byte entry patch ends on an instruction boundary.
+        "    addl $2, %eax\n"
+        "    movl %eax, %ecx\n"
+        "    addl $0, %ecx\n"
+        "    movl %ecx, %eax\n"
+        "    ret\n"
+        ".size compute, .-compute\n"
+        '.section .cave,"ax",@progbits\n'
+        "    .space 512, 0x90\n"
     )
     complex_source = (
         ".text\n"
@@ -369,6 +392,7 @@ def _build_x86_32_elf(
         "pattern": pattern_source,
         "short_jump": short_jump_source,
         "stack_strings": stack_strings_source,
+        "self_modifying_code": self_modifying_code_source,
     }.get(fixture, complex_source if complex_fixture else basic_source)
     source.write_text(fixture_source, encoding="ascii")
     binary_path = tmp_path / "x86_32_exit"
@@ -892,6 +916,27 @@ def test_elf_x86_32_register_substitution_preserves_native_exit_code(tmp_path: P
         == (mutated.returncode, mutated.stdout, mutated.stderr)
         == (42, "", ""),
         "ELF x86 32-bit register substitution changed native execution",
+    )
+
+
+def test_elf_x86_32_self_modifying_code_preserves_native_exit_code(tmp_path: Path) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native Linux x86-64 is required to execute the i386 mprotect syscall stub")
+
+    binary_path = _build_x86_32_elf(tmp_path, fixture="self_modifying_code")
+    original = run_command([binary_path], text=True, timeout=30)
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = SelfModifyingCodePass(config={"max_functions": 1, "probability": 1.0, "seed": 1337}).apply(binary)
+
+    mutated = run_command([binary_path], text=True, timeout=30)
+    expect(result["functions_encrypted"] == 1, f"ELF x86-32 function was not encrypted: {result!r}")
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (mutated.returncode, mutated.stdout, mutated.stderr)
+        == (42, "", ""),
+        "ELF x86-32 self-modifying-code stub changed native execution",
     )
 
 

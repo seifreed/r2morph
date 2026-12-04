@@ -1,5 +1,14 @@
 ## Avance — 2026-12-04
 
+`SelfModifyingCode` ahora genera un stub Linux i386 (`int 0x80`/`mprotect`)
+además del stub x86-64. La prueba nativa de ELF x86-32 usa una función recta de
+16 bytes, un código-cueva ejecutable y compara salida y código de retorno antes
+y después de transformar. El workflow exact-main exige este caso y la matriz lo
+registra como preview experimental acotado. La prueba de ejecución local está
+limitada por el host macOS ARM; hasta que pase CI nativo Linux no se considera
+validada esta nueva celda. La paridad multiplataforma y la resistencia
+publicable continúan abiertas.
+
 El último commit publicado, `04319bdb`, pasó los 19 jobs del CI exact-main
 [`47334588223`](https://github.com/seifreed/r2morph/actions/runs/47334588223).
 La paridad multiplataforma y los resultados publicables de resistencia siguen
