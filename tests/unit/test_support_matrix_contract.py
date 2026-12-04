@@ -121,8 +121,7 @@ def test_support_matrix_records_pe_x86_64_polymorphic_engine_preview() -> None:
     cell = next(
         cell
         for cell in build_matrix(document)["cells"]
-        if (cell["pass"], cell["format"], cell["architecture"])
-        == ("polymorphic-engine", "PE", "x86-64")
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("polymorphic-engine", "PE", "x86-64")
     )
 
     expect(
@@ -134,6 +133,7 @@ def test_support_matrix_records_pe_x86_64_polymorphic_engine_preview() -> None:
             "test_polymorphic_engine_pe_x86_64_preserves_native_execution"
         ]
     )
+
 
 def test_support_matrix_records_bounded_elf_x86_32_import_obfuscation_evidence() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
