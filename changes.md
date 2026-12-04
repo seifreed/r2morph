@@ -1,5 +1,14 @@
 ## Avance — 2026-12-04
 
+La campaña diferencial [`47258246671`](https://github.com/seifreed/r2morph/actions/runs/47258246671)
+registró en un shard un timeout de 10 segundos ejecutando `clang --version`
+durante la preparación del corpus, no durante una transformación. El workflow
+ahora parchea de forma reproducible el script fijado del corpus para permitir
+hasta 60 segundos en ese sondeo, con una prueba de contrato y comprobación de
+aplicación contra la fuente exacta. La nueva campaña [`47260193614`](https://github.com/seifreed/r2morph/actions/runs/47260193614)
+está en curso; el timeout no cuenta como evidencia funcional y solo se cerrará
+al completar todos los shards y agregadores.
+
 FunctionOutlining suma celdas preview PE x86 y x86-64 con fixtures MinGW que
 requieren reubicaciones reales y comparan código de salida y stdout al ejecutar
 los binarios. Ambas validaciones locales pasaron bajo Wine; el smoke de Windows
