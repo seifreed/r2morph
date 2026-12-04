@@ -191,8 +191,8 @@ class FunctionOutliningPass(MutationPass):
         self.interleave_functions = self.config.get("interleave_functions", True)
         self._relocated_ranges: list[tuple[int, int]] = []
         self.set_support(
-            formats=("ELF", "PE", "Mach-O"),
-            architectures=("x86_64", "x86", "arm64"),
+            formats=("ELF",),
+            architectures=("x86_64", "x86"),
             validators=("structural",),
             stability="experimental",
             notes=(
