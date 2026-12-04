@@ -55,10 +55,13 @@ The current source `f15edc7e` passed all 19 jobs in exact-main run
 Its Linux integration log records the native ELF x86-32
 `SelfModifyingCode` smoke as passed; the integration suite finished with 1,600
 passed, 140 skipped, and two deselected tests. This is bounded evidence for one
-fixture and does not establish general x86-32 parity. A new 32-shard adversarial
-campaign on this source is running as
-[`47372144101`](https://github.com/seifreed/r2morph/actions/runs/47372144101);
-its results are not yet published.
+fixture and does not establish general x86-32 parity. The 32-shard adversarial
+campaign on this source completed all 33 jobs in
+[`47372144101`](https://github.com/seifreed/r2morph/actions/runs/47372144101).
+Across 362 fixtures and 7,964 pass pairs, seven of eight required analyzers
+completed every row without errors; IDA Pro was unavailable in CI, and its
+local SHA-256-verified replay is underway. Binary Ninja remains optional. This
+campaign does not establish generalized resistance or close either 1.0 gate.
 The subsequent exact-main CI run on `50a8c8bb` passed all 19 jobs in
 [`47383899365`](https://github.com/seifreed/r2morph/actions/runs/47383899365),
 including the native Linux x86-64 self-modifying-code integration test.

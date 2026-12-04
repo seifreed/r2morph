@@ -9,9 +9,14 @@ CI exact-main [`47346426795`](https://github.com/seifreed/r2morph/actions/runs/4
 pasó 19/19 jobs sobre `f15edc7e`; su integración Linux registró el smoke nativo
 como aprobado y terminó con 1.600 tests aprobados, 140 omitidos y 2
 deseleccionados. Es evidencia de un fixture, no de paridad x86-32 general. La
-campaña adversarial actual [`47372144101`](https://github.com/seifreed/r2morph/actions/runs/47372144101)
-está en curso; sus resultados aún no se publican. La paridad multiplataforma y
-la resistencia publicable continúan abiertas.
+campaña adversarial [`47372144101`](https://github.com/seifreed/r2morph/actions/runs/47372144101)
+completó 33/33 jobs sobre el mismo código (`f15edc7e`): 362 fixtures y 7.964
+pares de pase. Siete de los ocho analizadores requeridos completaron todas las
+filas sin errores; IDA Pro no estaba disponible en CI y su replay local de los
+2.376 binarios únicos, verificados por SHA-256, está en curso. Binary Ninja
+sigue siendo opcional. Esta campaña no demuestra resistencia general. La
+paridad multiplataforma y los resultados publicables de resistencia siguen
+abiertos.
 
 También añadí una prueba nativa Linux dedicada para el stub x86-64. Verifica
 una mutación aplicada, la descodificación al entrar en la función y el mismo

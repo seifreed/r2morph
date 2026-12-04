@@ -27,6 +27,18 @@ fixture nor the full CI run establishes general platform parity.
 
 ## Current-source 32-shard adversarial campaign — 2026-12-04
 
+Run [`47372144101`](https://github.com/seifreed/r2morph/actions/runs/47372144101)
+completed all 33 jobs on source
+`f15edc7e8db2321a4c2980fcd41f7513675cfe47`. Its aggregate covers 362 fixtures
+and 7,964 pass pairs. Seven of the eight required analyzers completed all rows
+without errors; IDA Pro was unavailable in CI. The 32 replay-input manifests
+and their binaries have been downloaded and checked against their SHA-256
+values; a local IDA Pro 9.5 replay is underway. Binary Ninja remains optional.
+This campaign and its pending replay do not establish generalized resistance
+or close the cross-platform parity and published-resistance criteria.
+
+## Current-source 32-shard adversarial campaign — 2026-12-04
+
 Run [`47275215587`](https://github.com/seifreed/r2morph/actions/runs/47275215587)
 completed 33/33 jobs on source `502967080422b43f7fe3b8345c71395f70415345`.
 Across 362 fixtures and 7,964 pass pairs, all eight required analyzers
