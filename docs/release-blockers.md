@@ -20,8 +20,10 @@ passed
 Its log confirms a real mutation and native exit-code/output parity; the
 integration suite finished with 1,600 passed, 141 skipped, and two deselected.
 This is one fixed-address Linux ELF x86-64 fixture, not general platform
-parity. This evidence records the integration job only; it does not claim that
-the entire exact-main workflow passed.
+parity. The subsequent exact-main CI run
+[`47383899365`](https://github.com/seifreed/r2morph/actions/runs/47383899365)
+passed all 19 jobs on `50a8c8bb`, including this integration suite. Neither the
+fixture nor the full CI run establishes general platform parity.
 
 ## Current-source 32-shard adversarial campaign — 2026-12-04
 

@@ -59,6 +59,9 @@ fixture and does not establish general x86-32 parity. A new 32-shard adversarial
 campaign on this source is running as
 [`47372144101`](https://github.com/seifreed/r2morph/actions/runs/47372144101);
 its results are not yet published.
+The subsequent exact-main CI run on `50a8c8bb` passed all 19 jobs in
+[`47383899365`](https://github.com/seifreed/r2morph/actions/runs/47383899365),
+including the native Linux x86-64 self-modifying-code integration test.
 The continuous fuzz workflow also passed on that source commit across macOS 15,
 Windows, and Ubuntu: 5,000 deterministic cases per platform, 150,471 target
 executions total, and zero recorded failures. Its
