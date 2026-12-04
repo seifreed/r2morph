@@ -969,7 +969,7 @@ ineligible because it zero-extends into RAX.
 | **Constant Unfolding** | engine-only | Unfolds constant expressions into multi-instruction equivalents |
 | **Code Mobility** | engine-only | Relocates blocks to code caves with trampolines; when relocation ranges overlap, the latest registered mapping takes precedence |
 | **Function Outlining** | engine-only | Distributes function chunks across code caves |
-| **API Hashing** | engine-only | Hash trampolines obscuring PLT references |
+| **API Hashing** | engine-only; ELF x86/x86-64 experimental | Hash trampolines patch direct rel32 calls to ELF PLT entries; PE import-table calls are not supported |
 | **Import Obfuscation** | engine-only; ELF x86-32 bounded preview | Adds one local-function jump stub using supplied import metadata, preserves exit code 42, and passed native Linux CI in run `47095563354`; dynamic-loader import discovery remains unverified |
 | **Self-Modifying Code** | engine-only | XOR-encrypts function bodies with runtime decryptor |
 | **Stack Strings** | engine-only | Rebuilds string literals on the stack at runtime |

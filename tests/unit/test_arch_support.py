@@ -17,6 +17,7 @@ from r2morph.core.support import (
     _normalize_architecture_name,
     classify_target_support,
 )
+from r2morph.mutations.api_hashing import APIHashingPass
 from r2morph.mutations.constant_unfolding import ConstantUnfoldingPass
 from r2morph.mutations.instruction_expansion import InstructionExpansionPass
 from r2morph.mutations.instruction_substitution import InstructionSubstitutionPass
@@ -104,6 +105,9 @@ class TestCrossFormatPassContracts:
         support = SelfModifyingCodePass().get_support()
         expect(support.formats == ("ELF",))
         expect(support.architectures == ("x86_64",))
+
+    def test_api_hashing_declares_only_elf_for_plt_trampolines(self):
+        expect(APIHashingPass().get_support().formats == ("ELF",))
 
 
 class TestNopInsertionArchitecture:

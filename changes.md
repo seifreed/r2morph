@@ -1,5 +1,11 @@
 ## Estado actual — 2026-12-04
 
+APIHashing ya no declara PE como formato compatible: su implementación parchea
+llamadas `rel32` a entradas PLT de ELF y no contempla los thunks de importación
+PE. Se añade una regresión del contrato de soporte y se actualiza la descripción
+del pase; la matriz de evidencia, que ya limitaba el pase a ELF x86/x86-64, no
+cambia.
+
 El CI exact-main [`47215934675`](https://github.com/seifreed/r2morph/actions/runs/47215934675)
 pasó 19/19 jobs sobre `88e6488c`. La campaña adversarial actual
 [`47196628030`](https://github.com/seifreed/r2morph/actions/runs/47196628030)

@@ -92,7 +92,7 @@ class APIHashingPass(MutationPass):
         self.api_list = self.config.get("api_list", self.APIS_TO_HASH)
         self.generate_stubs = self.config.get("generate_stubs", True)
         self.set_support(
-            formats=("PE", "ELF"),
+            formats=("ELF",),
             architectures=("x86_64", "x86"),
             validators=("structural",),
             stability="experimental",
