@@ -1630,7 +1630,9 @@ def test_differential_aggregate_requires_every_format_parser_fuzz_target() -> No
 def test_corpus_workflows_run_the_full_pass_selection() -> None:
     adversarial = (_ROOT / ".github" / "workflows" / "adversarial-benchmark.yml").read_text(encoding="utf-8")
     differential = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
-    compiler_timeout_patch = (_ROOT / ".github" / "patches" / "r2morph-corpus-compiler-version-timeout.patch").read_text(encoding="utf-8")
+    compiler_timeout_patch = (
+        _ROOT / ".github" / "patches" / "r2morph-corpus-compiler-version-timeout.patch"
+    ).read_text(encoding="utf-8")
 
     expect(
         "schedule:" in adversarial
