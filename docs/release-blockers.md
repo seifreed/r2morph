@@ -11,6 +11,18 @@ release signoff; its unavailable status does not block the analyzer criterion;
 other required analyzer gaps still do. This project does not require or request
 a Binary Ninja license.
 
+## Native Linux ELF x86-64 SelfModifyingCode smoke — 2026-12-04
+
+The integration job of exact-main CI run
+[`47374737270`](https://github.com/seifreed/r2morph/actions/runs/47374737270)
+passed
+[`test_elf_x86_64_self_modifying_code_preserves_native_exit_code`](../tests/integration/test_self_modifying_code_native.py).
+Its log confirms a real mutation and native exit-code/output parity; the
+integration suite finished with 1,600 passed, 141 skipped, and two deselected.
+This is one fixed-address Linux ELF x86-64 fixture, not general platform
+parity. This evidence records the integration job only; it does not claim that
+the entire exact-main workflow passed.
+
 ## Current-source 32-shard adversarial campaign — 2026-12-04
 
 Run [`47275215587`](https://github.com/seifreed/r2morph/actions/runs/47275215587)

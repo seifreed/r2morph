@@ -392,7 +392,11 @@ ABI; both variants skip other formats, architectures, and position-independent
 images. The ELF x86-32 claim is limited to the native smoke fixture recorded in
 the support matrix and required by the platform evidence aggregator; it does
 not establish general x86-32 parity. A focused x86-64 native runtime fixture
-now checks the other decryptor directly; exact-main CI validation is pending.
+checks the other decryptor directly; it passed in the integration job of
+exact-main CI run
+[`47374737270`](https://github.com/seifreed/r2morph/actions/runs/47374737270)
+(1,600 passed, 141 skipped, 2 deselected). This one fixture does not establish
+general x86-64 or cross-platform parity.
 ELF ARM32 and
 AArch64 add QEMU differential cases
 for string obfuscation of unreferenced `.rodata` values; they do not establish

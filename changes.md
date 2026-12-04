@@ -15,8 +15,11 @@ la resistencia publicable continúan abiertas.
 
 También añadí una prueba nativa Linux dedicada para el stub x86-64. Verifica
 una mutación aplicada, la descodificación al entrar en la función y el mismo
-código de salida 42. La matriz ya enlaza el test exacto; su ejecución CI
-exact-main queda pendiente.
+código de salida 42. El job de integración del CI exact-main
+[`47374737270`](https://github.com/seifreed/r2morph/actions/runs/47374737270)
+pasó esta prueba y terminó con 1.600 tests aprobados, 141 omitidos y 2
+deseleccionados. Este resultado acredita el job de integración y el fixture,
+no la ejecución completa del workflow ni la paridad general.
 
 El último commit publicado, `04319bdb`, pasó los 19 jobs del CI exact-main
 [`47334588223`](https://github.com/seifreed/r2morph/actions/runs/47334588223).
