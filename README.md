@@ -50,6 +50,15 @@ The subsequent documentation and replay-evidence commit `d8eae289` also passed
 [`47247996011`](https://github.com/seifreed/r2morph/actions/runs/47247996011).
 The latest published source commit `04319bdb` passed all 19 jobs in exact-main
 CI run [`47334588223`](https://github.com/seifreed/r2morph/actions/runs/47334588223).
+The current source `f15edc7e` passed all 19 jobs in exact-main run
+[`47346426795`](https://github.com/seifreed/r2morph/actions/runs/47346426795).
+Its Linux integration log records the native ELF x86-32
+`SelfModifyingCode` smoke as passed; the integration suite finished with 1,600
+passed, 140 skipped, and two deselected tests. This is bounded evidence for one
+fixture and does not establish general x86-32 parity. A new 32-shard adversarial
+campaign on this source is running as
+[`47372144101`](https://github.com/seifreed/r2morph/actions/runs/47372144101);
+its results are not yet published.
 The continuous fuzz workflow also passed on that source commit across macOS 15,
 Windows, and Ubuntu: 5,000 deterministic cases per platform, 150,471 target
 executions total, and zero recorded failures. Its

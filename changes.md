@@ -4,10 +4,14 @@
 además del stub x86-64. La prueba nativa de ELF x86-32 usa una función recta de
 16 bytes, un código-cueva ejecutable y compara salida y código de retorno antes
 y después de transformar. El workflow diferencial y el agregador de evidencia
-exigen este caso y la matriz lo registra como soporte experimental acotado. La prueba de ejecución local está
-limitada por el host macOS ARM; hasta que pase CI nativo Linux no se considera
-validada esta nueva celda. La paridad multiplataforma y la resistencia
-publicable continúan abiertas.
+exigen este caso y la matriz lo registra como soporte experimental acotado. El
+CI exact-main [`47346426795`](https://github.com/seifreed/r2morph/actions/runs/47346426795)
+pasó 19/19 jobs sobre `f15edc7e`; su integración Linux registró el smoke nativo
+como aprobado y terminó con 1.600 tests aprobados, 140 omitidos y 2
+deseleccionados. Es evidencia de un fixture, no de paridad x86-32 general. La
+campaña adversarial actual [`47372144101`](https://github.com/seifreed/r2morph/actions/runs/47372144101)
+está en curso; sus resultados aún no se publican. La paridad multiplataforma y
+la resistencia publicable continúan abiertas.
 
 El último commit publicado, `04319bdb`, pasó los 19 jobs del CI exact-main
 [`47334588223`](https://github.com/seifreed/r2morph/actions/runs/47334588223).
