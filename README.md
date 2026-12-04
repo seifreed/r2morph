@@ -57,6 +57,10 @@ executions total, and zero recorded failures. Its
 cover parsers, VM decoding/dispatch, relocations, assembly, and rewriting; this
 bounded campaign does not establish arbitrary-input equivalence or generalized
 resistance.
+The current automated second-pass report validates those three reports and all
+150,471 target executions. Its 27 automated checks pass, while its release
+decision remains blocked because no human review is bound to the current source
+tree; see [the current review snapshot](docs/independent-review-current.json).
 In exact-main differential run
 [`47181438712`](https://github.com/seifreed/r2morph/actions/runs/47181438712),
 the platform aggregate passed for all six configured targets: 128 test cases,

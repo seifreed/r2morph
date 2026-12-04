@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import argparse
+import gzip
+import hashlib
 import json
 import re
 import sys
@@ -76,7 +78,7 @@ _CURRENT_CORPUS_RUN_REPORT = "protection-adversarial-run-2026-11-14-43615553431.
 _CURRENT_IDA_REPORT = "protection-ida-mcp-corpus-2026-09-06-646e0942.json"
 _CURRENT_IDA_SUMMARY_REPORT = "protection-ida-mcp-corpus-2026-09-06-646e0942-summary.json"
 _CURRENT_FP_REGRESSION_REPORT = "protection-fppackedidxnb-ida-2026-09-06-a3b8c6e.json"
-_CURRENT_FUZZ_REPORT = "protection-fuzz-vm-decoder-2026-11-14-03984513.json"
+_CURRENT_FUZZ_SUMMARY_REPORT = "continuous-fuzz-2026-12-04-47337783207-summary.json"
 _CURRENT_PUBLIC_CORPUS_REPORT = "protection-public-corpus-2026-11-11-43064188826.json"
 _CURRENT_HOST_SHARD_REPORT = "protection-host-adversarial-shard-2026-11-11-b8d112a7-shard-01.json"
 _CURRENT_ANGR_LOCAL_REPORT = "protection-adversarial-angr-local-2026-09-18-59898697.json"
@@ -621,11 +623,12 @@ def _review_fp_regression(root: Path) -> dict[str, object]:
 
 
 def _review_fuzz_artifact(root: Path) -> dict[str, object]:
-    """Validate the bounded campaign recorded for all ten fuzz targets."""
-    path = root / "docs" / _CURRENT_FUZZ_REPORT
-    document = json.loads(path.read_text(encoding="utf-8"))
-    cases = document.get("cases")
-    target_runs = document.get("target_runs")
+    """Validate current source-bound fuzz reports for each supported runner."""
+    path = root / "docs" / _CURRENT_FUZZ_SUMMARY_REPORT
+    summary = json.loads(path.read_text(encoding="utf-8"))
+    configuration = summary["configuration"]
+    execution = summary["execution"]
+    cases = configuration["cases_per_platform"]
     expected_targets = {
         "assembling",
         "binary_parsers",
@@ -637,22 +640,51 @@ def _review_fuzz_artifact(root: Path) -> dict[str, object]:
         "vm_instruction_decoder",
         "relocations",
         "binary_rewriter",
+        "binary_rewriter_output",
     }
-    diagnostics = document.get("parser_diagnostic_counts")
+    expected_runs = {target: cases for target in expected_targets}
+    expected_runs["binary_rewriter_output"] = (cases + 31) // 32
+    expected_platforms = {"macos-15", "ubuntu-latest", "windows-latest"}
+    platforms = execution["platforms"]
     passed = (
         isinstance(cases, int)
         and cases > 0
-        and document.get("failure_count") == 0
-        and document.get("status") == "passed"
-        and isinstance(target_runs, dict)
-        and set(target_runs) == expected_targets
-        and all(target_runs[target] == cases for target in expected_targets)
-        and isinstance(diagnostics, dict)
-        and diagnostics.get("macho_load_commands.warning", 0) > 0
-        and not any(key.endswith(".error") and count for key, count in diagnostics.items())
+        and summary["schema_version"] == 1
+        and summary["workflow"]["status"] == "success"
+        and summary["workflow"]["source_script_sha256"]
+        == hashlib.sha256((root / "scripts" / "continuous_fuzz.py").read_bytes()).hexdigest()
+        and set(platforms) == expected_platforms
+        and set(configuration["targets"]) == expected_targets
+        and summary["execution"]["total_failures"] == 0
     )
-    total_runs = sum(target_runs.values()) if isinstance(target_runs, dict) else 0
-    return _check("parser_rewriter_fuzz_campaign", passed, f"{total_runs} target runs, 0 failures")
+    total_runs = 0
+    for platform in platforms.values():
+        archive = (root / platform["report"]).read_bytes()
+        report_bytes = gzip.decompress(archive)
+        report = json.loads(report_bytes)
+        diagnostics = report["parser_diagnostic_counts"]
+        runs = report["target_runs"]
+        platform_runs = sum(runs.values())
+        passed = passed and (
+            hashlib.sha256(archive).hexdigest() == platform["archive_sha256"]
+            and hashlib.sha256(report_bytes).hexdigest() == platform["report_sha256"]
+            and report["cases"] == cases
+            and report["seed"] == configuration["seed"]
+            and report["max_payload"] == configuration["max_payload"]
+            and runs == expected_runs
+            and report["failure_count"] == 0
+            and not report["failures"]
+            and diagnostics.get("macho_load_commands.warning", 0) > 0
+            and not any(key.endswith(".error") and count for key, count in diagnostics.items())
+            and platform["target_runs"] == platform_runs
+        )
+        total_runs += platform_runs
+    passed = passed and total_runs == execution["total_target_runs"]
+    return _check(
+        "parser_rewriter_fuzz_campaign",
+        passed,
+        f"{total_runs} target runs across {len(platforms)} platforms, 0 failures",
+    )
 
 
 def _review_public_corpus_differential(root: Path) -> dict[str, object]:

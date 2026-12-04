@@ -200,7 +200,11 @@ def test_independent_review_reports_ten_target_fuzz_campaign() -> None:
 
     expect(
         fuzz_check
-        == {"name": "parser_rewriter_fuzz_campaign", "status": "passed", "detail": "50000 target runs, 0 failures"}
+        == {
+            "name": "parser_rewriter_fuzz_campaign",
+            "status": "passed",
+            "detail": "150471 target runs across 3 platforms, 0 failures",
+        }
     )
 
 

@@ -12,6 +12,12 @@ se conservan en `docs/continuous-fuzz-2026-12-04-47337783207-summary.json`; esta
 evidencia acotada no demuestra equivalencia para entradas arbitrarias ni
 resistencia general.
 
+La revisión automatizada ya consume estos tres informes hash-bound en vez del
+reporte histórico de 50.000 ejecuciones. Sus 27 chequeos pasan con 150.471
+ejecuciones verificadas; la decisión de release sigue bloqueada porque la
+aprobación humana registrada no corresponde al árbol de código actual. El
+snapshot regenerado está en `docs/independent-review-current.json`.
+
 El CI exact-main [`47275904755`](https://github.com/seifreed/r2morph/actions/runs/47275904755)
 pasó 18/19 jobs. El job de integración falló antes de instalar dependencias:
 `ubuntu-latest` resolvió a Ubuntu 26.04 y la descarga de 90,5 MB del toolchain
