@@ -24,6 +24,7 @@ from r2morph.mutations.instruction_substitution import InstructionSubstitutionPa
 from r2morph.mutations.nop_insertion import NopInsertionPass
 from r2morph.mutations.opaque_predicates import OpaquePredicatePass
 from r2morph.mutations.pattern_substitution import PatternSubstitutionPass
+from r2morph.mutations.polymorphic_engine import PolymorphicEnginePass
 from r2morph.mutations.register_substitution import RegisterSubstitutionPass
 from r2morph.mutations.short_jump_patching import ShortJumpPatchingPass
 from r2morph.mutations.stack_strings import StackStringsPass, _find_string_reference
@@ -1083,6 +1084,52 @@ def test_instruction_substitution_pe_x86_64_preserves_native_execution(tmp_path:
     expect(
         mutated_execution.returncode == original_execution.returncode == 0,
         "PE instruction substitution changed the native execution result",
+    )
+
+
+def test_polymorphic_engine_pe_x86_64_preserves_native_execution(tmp_path: Path) -> None:
+    compiler, runtime = _pe_toolchain()
+    source = tmp_path / "polymorphic_engine_sample.c"
+    source.write_text(
+        "#include <stdint.h>\n"
+        "__attribute__((noinline)) int transform(int value) {\n"
+        "  volatile uint32_t cell = (uint32_t)value;\n"
+        "  if ((cell & 1U) != 0U) cell = cell * 3U + 2U;\n"
+        "  else cell = cell / 2U;\n"
+        '  __asm__ volatile("mov %%eax, %%eax\\n" : "+a"(value));\n'
+        "  return (int)(cell ^ (uint32_t)value);\n"
+        "}\n"
+        "int main(void) { return transform(41) != 84; }\n",
+        encoding="ascii",
+    )
+    binary_path = tmp_path / "polymorphic_engine_sample.exe"
+    run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
+    original = _run_pe(binary_path, runtime)
+    expect(original.returncode == 0, "generated PE fixture did not execute successfully")
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = PolymorphicEnginePass(
+            {
+                "seed": 20261205,
+                "force_different": True,
+                "max_iterations": 3,
+                "enable_pattern_substitution": False,
+                "enable_dead_code": False,
+                "enable_reordering": False,
+                "enable_flattening": False,
+                "enable_virtualization": False,
+                "enable_string_obfuscation": False,
+            }
+        ).apply(binary)
+
+    handler = PEHandler(binary_path)
+    expect(result["mutations_applied"] > 0, f"PE polymorphic engine made no change: {result!r}")
+    expect(handler.fix_checksum() and handler.validate_integrity()[0])
+    mutated = _run_pe(binary_path, runtime)
+    expect(
+        (mutated.returncode, mutated.stdout) == (original.returncode, original.stdout),
+        f"PE polymorphic engine changed native execution: {original=}, {mutated=}, {result=}",
     )
 
 

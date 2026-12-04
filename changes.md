@@ -1,3 +1,14 @@
+## Avance — 2026-12-05
+
+PolymorphicEngine suma un preview acotado para PE x86-64. La fixture MinGW
+ejecutada con Wine exige que el perfil de una sola etapa aplique una mutación,
+repara y valida el checksum/estructura PE, y conserva código de salida y stdout.
+Windows exact-main CI y el agregador de evidencia de plataforma exigen este
+caso; la matriz pasa a 95/242 celdas no oficiales con evidencia (147 sin ella).
+README y madurez documentan que esta evidencia no prueba el perfil multi-stage
+ni la paridad general de PE. La validación local pasó; el resultado CI exact-main
+queda pendiente.
+
 ## Avance — 2026-12-04
 
 Los cuatro manifests hash-pinned de auditorías históricas se conservan ahora

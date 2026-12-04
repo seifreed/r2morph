@@ -72,12 +72,13 @@ not-supported cells. `main` now records 72/242 cells after the experimental
 ELF x86-32 ShortJumpPatching addition. The prior working tree recorded 30.17%
 non-official evidence (73/242 cells) and 169 not-supported cells after adding
 the experimental ELF x86-32 StackStrings cell. The current working tree records
-38.84% non-official evidence (94/242 cells) and 148 not-supported cells after
+39.26% non-official evidence (95/242 cells) and 147 not-supported cells after
 adding bounded ELF x86-32 previews for ImportTableObfuscation and
 ControlFlowFlattening; PE x86/x86-64 CodeMobility previews; PE x86/x86-64
 FunctionOutlining previews; PE x86/x86-64 OpaquePredicates previews; and
 Mach-O x86-64 CodeMobility, OpaquePredicates, ControlFlowFlattening, and
-FunctionOutlining previews; a bounded Mach-O PolymorphicEngine profile; and
+FunctionOutlining previews; bounded Mach-O and PE x86-64 PolymorphicEngine
+profiles; and
 SelfModifyingCode with a native ELF x86-32 smoke. The Mach-O fixtures apply real
 mutations and preserve their outputs under Rosetta; the required exact-main
 Intel macOS differential run remains pending.
@@ -90,8 +91,8 @@ OpaquePredicates cell passed in exact-main run `47065478767`; that workflow
 exposed three stale evidence-summary assertions, now updated. It
 also lists 11 non-official format/architecture targets in
 `non_official_gap_targets`; Mach-O AArch64, Mach-O x86-64, PE x86/x86-64, and
-ELF ARM/AArch64/x86 currently have preview evidence. ELF x86 has twenty evidenced
-pass cells; PE x86 and PE x86-64 have sixteen each; Mach-O x86-64 has fourteen,
+ELF ARM/AArch64/x86 currently have preview evidence. ELF x86 has twenty-one evidenced
+pass cells; PE x86 has seventeen and PE x86-64 has eighteen; Mach-O x86-64 has eighteen,
 including DataFlowMutation, AntiDisassembly, OpaquePredicates, and StackStrings. Mach-O ARM/x86 and PE AArch64/ARM remain
 at 0.0% evidence. The
 generated `total_parity_blockers` count is currently 16 total parity blockers. It
