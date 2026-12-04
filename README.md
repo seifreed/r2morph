@@ -157,7 +157,7 @@ not block either gate. The earlier campaign
 [`47152302153`](https://github.com/seifreed/r2morph/actions/runs/47152302153)
 targets `0fe31f7b`, which predates current `main`, and cannot close the current
 resistance gate. The support matrix records 22/22 official and
-91/242 non-official cells with evidence; 151 non-official cells remain without
+92/242 non-official cells with evidence; 150 non-official cells remain without
 evidence. ControlFlowFlattening now has a bounded Mach-O x86-64 preview: its
 NOP-sled predicate avoids stack pushes that can overwrite locals in the red
 zone. The native regression requires a real mutation, ad-hoc signing, and the
@@ -389,8 +389,8 @@ mnemonics even when lowering replaces them with internal VM opcodes (for example
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 91/242 evidenced cells for non-official
-targets (37.6% evidence); 151 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 92/242 evidenced cells for non-official
+targets (38.02% evidence); 150 non-official cells remain `not-supported`. The
 PE x86/x86-64 OpaquePredicates and ControlFlowFlattening previews use generated
 MinGW fixtures with six runtime inputs; bounded Mach-O x86-64 OpaquePredicates
 and ControlFlowFlattening fixtures also preserve six outputs locally under
@@ -444,6 +444,10 @@ branching functions' non-entry chunks into executable NOP space and preserve
 return code and stdout under Wine; Windows CI runs both fixtures natively. This
 evidence does not establish general PE support. The Windows differential
 workflow also requires both JUnit cases before recording the preview evidence.
+Mach-O x86-64 FunctionOutlining has a bounded preview fixture: it relocates one
+non-entry chunk to executable NOP space, ad-hoc signs the modified binary, and
+compares native exit status, stdout, and stderr. It does not establish general
+Mach-O support; the Intel macOS differential workflow requires the case.
 Windows differential run [`47258246671`](https://github.com/seifreed/r2morph/actions/runs/47258246671)
 passed all 40 required PE cases with zero failures, errors, or skips, including
 both FunctionOutlining targets; this remains bounded preview evidence.
@@ -1038,7 +1042,7 @@ ineligible because it zero-extends into RAX.
 | **Short Jump Patching** | engine-only | Expands short-only branches with flag-preserving local guards; experimental on ELF x86-64 and preview on PE x86/x86-64 and Mach-O x86-64 |
 | **Constant Unfolding** | engine-only | Unfolds constant expressions into multi-instruction equivalents |
 | **Code Mobility** | engine-only; ELF x86/x86-64 experimental and PE x86/x86-64 preview | Relocates x86 blocks to code caves with trampolines; unsupported architectures are not declared |
-| **Function Outlining** | engine-only; ELF x86/x86-64 experimental; PE x86/x86-64 preview | Distributes x86 function chunks across ELF and PE code caves |
+| **Function Outlining** | engine-only; ELF x86/x86-64 experimental; PE x86/x86-64 and Mach-O x86-64 preview | Distributes x86 function chunks across ELF, PE, and Mach-O code caves |
 | **API Hashing** | engine-only; ELF x86/x86-64 experimental | Hash trampolines patch direct rel32 calls to ELF PLT entries; PE import-table calls are not supported |
 | **Import Obfuscation** | engine-only; ELF x86-32 bounded preview | Adds one local-function jump stub using supplied import metadata, preserves exit code 42, and passed native Linux CI in run `47095563354`; dynamic-loader import discovery remains unverified |
 | **Self-Modifying Code** | engine-only | XOR-encrypts eligible straight-line bodies on fixed-address Linux ELF x86-64 and bounded x86-32 preview; PIE and other formats are skipped |

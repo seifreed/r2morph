@@ -72,11 +72,11 @@ not-supported cells. `main` now records 72/242 cells after the experimental
 ELF x86-32 ShortJumpPatching addition. The prior working tree recorded 30.17%
 non-official evidence (73/242 cells) and 169 not-supported cells after adding
 the experimental ELF x86-32 StackStrings cell. The current working tree records
-37.6% non-official evidence (91/242 cells) and 151 not-supported cells after
+38.02% non-official evidence (92/242 cells) and 150 not-supported cells after
 adding bounded ELF x86-32 previews for ImportTableObfuscation and
 ControlFlowFlattening, PE x86 and x86-64 CodeMobility previews, a PE x86
 FunctionOutlining preview, PE x86/x86-64 OpaquePredicates previews, and bounded
-Mach-O x86-64 OpaquePredicates and ControlFlowFlattening previews plus
+Mach-O x86-64 OpaquePredicates, ControlFlowFlattening, and FunctionOutlining previews plus
 SelfModifyingCode with a native ELF x86-32 smoke. The Mach-O fixtures apply real mutations
 and preserve six output values under Rosetta; the required exact-main Intel
 macOS differential run remains pending.

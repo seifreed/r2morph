@@ -11,14 +11,14 @@ _README = Path(__file__).resolve().parents[2] / "README.md"
 _PASS_MATURITY = Path(__file__).resolve().parents[2] / "docs" / "pass-maturity.md"
 _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
-_EXPECTED_EVIDENCED_CELLS = 113
-_EXPECTED_NOT_SUPPORTED_CELLS = 151
-_EXPECTED_DECLARED_SUPPORT_CELLS = 113
-_EXPECTED_UNCLAIMED_CELLS = 151
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 68, "preview": 40, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 91
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 151
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 151
+_EXPECTED_EVIDENCED_CELLS = 114
+_EXPECTED_NOT_SUPPORTED_CELLS = 150
+_EXPECTED_DECLARED_SUPPORT_CELLS = 114
+_EXPECTED_UNCLAIMED_CELLS = 150
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 68, "preview": 41, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 92
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 150
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 150
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -1118,5 +1118,26 @@ def test_support_matrix_records_pe_block_reordering_as_preview_evidence() -> Non
         and cell["evidence"]
         == [
             "tests/integration/test_block_reordering_pe_real.py::test_pe_x86_64_block_reordering_preserves_native_observables"
+        ]
+    )
+
+
+def test_support_matrix_records_macho_function_outlining_as_preview_evidence() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    entry = next(item for item in document["passes"] if item["name"] == "function-outlining")
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if cell["pass"] == entry["name"] and cell["format"] == "Mach-O" and cell["architecture"] == "x86-64"
+    )
+
+    expect(
+        "Mach-O" in entry["formats"]
+        and cell["support_status"] == "preview"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_macho_x86_64_native.py::"
+            "test_macho_x86_64_function_outlining_preserves_native_observables"
         ]
     )
