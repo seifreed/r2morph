@@ -123,7 +123,7 @@ not block either gate. The earlier campaign
 [`47152302153`](https://github.com/seifreed/r2morph/actions/runs/47152302153)
 targets `0fe31f7b`, which predates current `main`, and cannot close the current
 resistance gate. The support matrix records 22/22 official and
-89/242 non-official cells with evidence; 153 non-official cells remain without
+90/242 non-official cells with evidence; 152 non-official cells remain without
 evidence. ControlFlowFlattening now has a bounded Mach-O x86-64 preview: its
 NOP-sled predicate avoids stack pushes that can overwrite locals in the red
 zone. The native regression requires a real mutation, ad-hoc signing, and the
@@ -335,8 +335,8 @@ mnemonics even when lowering replaces them with internal VM opcodes (for example
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 89/242 evidenced cells for non-official
-targets (36.78% evidence); 153 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 90/242 evidenced cells for non-official
+targets (37.19% evidence); 152 non-official cells remain `not-supported`. The
 PE x86/x86-64 OpaquePredicates and ControlFlowFlattening previews use generated
 MinGW fixtures with six runtime inputs; bounded Mach-O x86-64 OpaquePredicates
 and ControlFlowFlattening fixtures also preserve six outputs locally under
@@ -377,10 +377,10 @@ These fixtures do not establish general PE parity.
 ELF x86-32 FunctionOutlining has one experimental fixture that relocates
 non-entry chunks to executable NOP space and preserves exit code 42. The case
 uses Unicorn on non-Linux hosts and does not establish general parity.
-PE x86 FunctionOutlining has one bounded preview fixture: it relocates a
-branching function's non-entry chunks into executable NOP space and preserves
-the native return code and stdout under Wine. Windows CI runs the same fixture;
-this evidence does not establish general PE support.
+PE x86 and x86-64 FunctionOutlining have bounded preview fixtures. They relocate
+branching functions' non-entry chunks into executable NOP space and preserve
+return code and stdout under Wine; Windows CI runs both fixtures natively. This
+evidence does not establish general PE support.
 PE x86 BlockReordering now has a preview fixture that reorders a branching
 function and preserves its outputs across nine inputs under Wine. The test
 validates PE integrity and requires an actual mutation; the Windows CI

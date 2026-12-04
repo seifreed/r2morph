@@ -11,14 +11,14 @@ _README = Path(__file__).resolve().parents[2] / "README.md"
 _PASS_MATURITY = Path(__file__).resolve().parents[2] / "docs" / "pass-maturity.md"
 _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
-_EXPECTED_EVIDENCED_CELLS = 111
-_EXPECTED_NOT_SUPPORTED_CELLS = 153
-_EXPECTED_DECLARED_SUPPORT_CELLS = 111
-_EXPECTED_UNCLAIMED_CELLS = 153
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 67, "preview": 39, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 89
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 153
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 153
+_EXPECTED_EVIDENCED_CELLS = 112
+_EXPECTED_NOT_SUPPORTED_CELLS = 152
+_EXPECTED_DECLARED_SUPPORT_CELLS = 112
+_EXPECTED_UNCLAIMED_CELLS = 152
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 67, "preview": 40, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 90
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 152
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 152
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -504,6 +504,25 @@ def test_support_matrix_records_pe_x86_function_outlining_as_preview() -> None:
         == [
             "tests/integration/test_nop_insertion_pe_real.py::"
             "test_function_outlining_pe_x86_preserves_native_observables"
+        ]
+    )
+
+
+def test_support_matrix_records_pe_x86_64_function_outlining_as_preview() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("function-outlining", "PE", "x86-64")
+    )
+    expect(
+        cell["declared_support"]
+        and cell["support_status"] == "preview"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_nop_insertion_pe_real.py::"
+            "test_function_outlining_pe_x86_64_preserves_native_observables"
         ]
     )
 

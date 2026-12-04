@@ -719,6 +719,56 @@ def test_function_outlining_pe_x86_preserves_native_observables(tmp_path: Path) 
     )
 
 
+def test_function_outlining_pe_x86_64_preserves_native_observables(tmp_path: Path) -> None:
+    compiler, runtime = _pe_toolchain()
+    source = tmp_path / "function_outlining_x86_64.c"
+    source.write_text(
+        "#include <stdio.h>\n"
+        "__attribute__((naked,noinline)) int transform(int value) {\n"
+        '  __asm__ volatile("cmp $9, %ecx\\n\\t"'
+        '                  "jle 1f\\n\\t"'
+        '                  "lea 2(%rcx,%rcx,2), %eax\\n\\t"'
+        '                  "jmp 2f\\n"'
+        '                  "1:\\n\\tlea 11(%rcx), %eax\\n"'
+        '                  "2:\\n\\ttest $1, %eax\\n\\t"'
+        '                  "jz 3f\\n\\t"'
+        '                  "xor $0x1234, %eax\\n"'
+        '                  "3:\\n\\tadd $5, %eax\\n\\tret\\n");\n'
+        "}\n"
+        '__asm__(".text\\n"'
+        '        "function_outlining_x86_64_cave:\\n"'
+        '        " .rept 512\\n\\tnop\\n\\t.endr\\n\\tret\\n");\n'
+        'int main(void) { printf("%d\\n", transform(11)); return 0; }\n',
+        encoding="ascii",
+    )
+    binary_path = tmp_path / "function_outlining_x86_64.exe"
+    run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
+    original = _run_pe(binary_path, runtime)
+    expect(original.returncode == 0, f"generated PE x86-64 outlining fixture failed: {original!r}")
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = FunctionOutliningPass({"probability": 1.0, "seed": 20261204}).apply(binary)
+        binary.save()
+
+    handler = PEHandler(binary_path)
+    expect(handler.fix_checksum() and handler.validate_integrity()[0])
+    outlined = _run_pe(binary_path, runtime)
+    expect(
+        result["chunks_relocated"] > 0,
+        f"PE x86-64 function outlining relocated no chunks: {result!r}",
+    )
+    expected_observables = (original.returncode, original.stdout)
+    outlined_observables = (outlined.returncode, outlined.stdout)
+    if runtime is None:
+        expected_observables += (original.stderr,)
+        outlined_observables += (outlined.stderr,)
+    expect(
+        outlined_observables == expected_observables,
+        f"PE x86-64 function outlining changed native execution: {original=}, {outlined=}, {result=}",
+    )
+
+
 def _assert_opaque_predicates_pe_preserves_native_observables(
     compiler: str,
     runtime: str | None,

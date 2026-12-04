@@ -2196,6 +2196,9 @@ def test_differential_workflow_keeps_windows_pe_evidence() -> None:
 def test_ci_requires_native_pe_function_outlining_preview() -> None:
     workflow = (_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     smoke = workflow.split("      - name: Run native PE x86 FunctionOutlining smoke", 1)[1].split(
+        "      - name: Run native PE x86-64 FunctionOutlining smoke", 1
+    )[0]
+    smoke_x64 = workflow.split("      - name: Run native PE x86-64 FunctionOutlining smoke", 1)[1].split(
         "      - name: Run native PE x86 OpaquePredicates smoke", 1
     )[0]
     required = workflow.split("      - name: Require all native PE preview cases", 1)[1].split(
@@ -2204,7 +2207,9 @@ def test_ci_requires_native_pe_function_outlining_preview() -> None:
 
     expect(
         "test_function_outlining_pe_x86_preserves_native_observables" in smoke
+        and "test_function_outlining_pe_x86_64_preserves_native_observables" in smoke_x64
         and "FUNCTION_OUTLINING_X86_OUTCOME" in required
+        and "FUNCTION_OUTLINING_X86_64_OUTCOME" in required
         and "$outcomes = @(" in required
     )
 

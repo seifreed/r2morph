@@ -1,13 +1,12 @@
 ## Avance — 2026-12-04
 
-FunctionOutlining suma una celda preview PE x86 con una fixture MinGW que
-requiere una reubicación real y compara código de salida y stdout tras ejecutar
-el binario. La validación local pasó bajo Wine; el smoke de Windows queda
-configurado como evidencia obligatoria para el CI exact-main. README, madurez,
-matriz y contrato de plataforma enumeran el caso sin afirmar soporte general PE.
-
-El caso incrementa la matriz no oficial a 89/242 celdas (36,78 %), con 153
-sin evidencia; no modifica el objetivo Linux ELF x86-64.
+FunctionOutlining suma celdas preview PE x86 y x86-64 con fixtures MinGW que
+requieren reubicaciones reales y comparan código de salida y stdout al ejecutar
+los binarios. Ambas validaciones locales pasaron bajo Wine; el smoke de Windows
+queda configurado como evidencia obligatoria para el CI exact-main. README,
+madurez, matriz y contrato de plataforma enumeran los casos sin afirmar soporte
+general PE. La matriz no oficial llega a 90/242 celdas (37,19 %), con 152 sin
+evidencia; el objetivo Linux ELF x86-64 no cambia.
 
 ## Estado actual — 2026-12-04
 
