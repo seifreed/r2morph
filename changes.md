@@ -6,16 +6,21 @@ durante la preparación del corpus, no durante una transformación. El workflow
 ahora parchea de forma reproducible el script fijado del corpus para permitir
 hasta 60 segundos en ese sondeo, con una prueba de contrato y comprobación de
 aplicación contra la fuente exacta. La nueva campaña [`47260193614`](https://github.com/seifreed/r2morph/actions/runs/47260193614)
-está en curso; el timeout no cuenta como evidencia funcional y solo se cerrará
-al completar todos los shards y agregadores.
+completó 86/86 jobs, con éxito en los agregadores de campaña y plataformas.
 La validación de corpus público de esa campaña ya pasó en los cuatro shards:
 370/370 muestras sobre seis pases, cero fallos diferenciales y 2.220/2.220
-mediciones estáticas sin fallos. Su agregador también pasó; los hashes del
-artefacto y del reporte están fijados en
-`docs/public-compatibility-corpus-2026-12-04-47260193614.json`. El workflow
-global aún se ejecuta, por lo que la campaña completa no se declara aprobada.
-El CI exact-main [`47260749107`](https://github.com/seifreed/r2morph/actions/runs/47260749107)
-pasó 19/19 jobs sobre `17171fc0`.
+mediciones estáticas sin fallos. La matriz core Linux ELF x86-64 cubrió 10/10
+pases y 10.860 ejecuciones (3.510 aplicadas, 7.350 omitidas); la extendida
+cubrió 12/12 y 13.032 ejecuciones (3.409 aplicadas, 9.623 omitidas). Ambas
+tuvieron 100 % de evidencia completa y cero errores o fallos semánticos. Los
+seis previews de plataforma completaron 130 casos sin fallos, errores ni skips.
+El artefacto consolidado y sus hashes están fijados en
+`docs/differential-run-2026-12-04-47260193614.json`. El CI exact-main
+[`47267580653`](https://github.com/seifreed/r2morph/actions/runs/47267580653)
+pasó 19/19 jobs sobre `50296708` tras reintentar la instalación de paquetes que
+había agotado el tiempo del mirror de Ubuntu. La paridad completa y los
+resultados publicables de resistencia siguen abiertos: estos previews no
+cubren las 242 celdas y las omisiones no cuentan como transformaciones.
 
 FunctionOutlining suma celdas preview PE x86 y x86-64 con fixtures MinGW que
 requieren reubicaciones reales y comparan código de salida y stdout al ejecutar

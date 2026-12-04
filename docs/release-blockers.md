@@ -22,6 +22,32 @@ pin the source, artifact digest, and exact case rows. These bounded previews do
 not close cross-platform parity or claim general PE support; the enclosing
 differential campaign was still running when the job artifact was captured.
 
+## Completed differential campaign — 2026-12-04
+
+Differential run [`47260193614`](https://github.com/seifreed/r2morph/actions/runs/47260193614)
+completed 86/86 jobs on source `81ebab85b2be49dedb4294d4ff1462c2362d350d`.
+The Linux ELF x86-64 core matrix covered all ten selected passes across 10,860
+classified executions (3,510 applied; 7,350 omitted). Its 12-pass extended
+matrix classified 13,032 executions (3,409 applied; 9,623 omitted). Both had
+complete evidence for every row and zero semantic failures or errors. The
+public compatibility corpus passed 370 samples across six passes and 2,220
+radare2 static-recovery measurements with zero failures.
+
+Six platform previews completed 130 cases: ELF ARM32 (8), ELF ARM64 (9), ELF
+x86-32 (21), macOS ARM64 (37), macOS x86-64 (15), and Windows PE (40), all with
+zero failures, errors, or skips. The source-bound
+[campaign manifest](differential-run-2026-12-04-47260193614.json) pins both
+aggregate artifact digests and report hashes. Exact-main CI run
+[`47267580653`](https://github.com/seifreed/r2morph/actions/runs/47267580653)
+passed 19/19 jobs on `50296708` after one retry of the integration job's Ubuntu
+package installation.
+
+This evidence is bounded: the core matrices cover Linux ELF x86-64 and the
+other rows are previews. The support matrix remains at 90/242 evidenced cells;
+full `cross_platform_parity` and `published_resistance_results` remain open.
+The adversarial campaign runs separately and is required before resistance can
+be assessed.
+
 ## Exact-main CI for the full-shard replay evidence — 2026-12-04
 
 Commit `d8eae289` passed all 19 jobs in exact-main CI run

@@ -1432,15 +1432,17 @@ In run [`47258246671`](https://github.com/seifreed/r2morph/actions/runs/47258246
 one public-corpus shard hit a 10-second timeout while probing `clang --version`
 during corpus setup; the other observed build shards completed this step. The
 workflow now applies a tracked, source-pinned patch extending only that version
-probe to 60 seconds. In the rerun, all four public-corpus shards passed: 370
-samples across six passes with zero differential failures, plus 2,220 static
-recovery measurements with zero failures. The public corpus aggregate passed;
-the enclosing workflow is still running, so this does not count as a successful
-full campaign. The [hash-bound aggregate manifest](docs/public-compatibility-corpus-2026-12-04-47260193614.json)
-and [report](docs/public-compatibility-aggregate-2026-12-04-47260193614.json)
-pin the artifact and measurements. Exact-main CI run
-[`47260749107`](https://github.com/seifreed/r2morph/actions/runs/47260749107)
-passed 19/19 jobs on `17171fc0`.
+probe to 60 seconds. The rerun [`47260193614`](https://github.com/seifreed/r2morph/actions/runs/47260193614)
+completed all 86 jobs. Its four public-corpus shards passed: 370 samples across
+six passes with zero differential failures, plus 2,220 static-recovery
+measurements with zero failures. The Linux ELF x86-64 core and extended matrices
+classified 10,860 and 13,032 runs with 100% complete evidence and zero errors or
+semantic failures. Six bounded platform previews passed 130 cases with zero
+failures, errors, or skips. The [hash-bound campaign manifest](docs/differential-run-2026-12-04-47260193614.json)
+pins the aggregate artifacts and their limits. This evidence does not establish
+full cross-platform/pass parity or generalized adversarial resistance. The
+exact-main CI run [`47267580653`](https://github.com/seifreed/r2morph/actions/runs/47267580653)
+passed 19/19 jobs on `50296708` after a retry of the Ubuntu package-install job.
 The matching [CI run](https://github.com/seifreed/r2morph/actions/runs/45718344391)
 also passed all 19 jobs on that source commit.
 The same source passed two three-platform continuous-fuzz runs with seeds

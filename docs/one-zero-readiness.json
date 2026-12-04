@@ -488,7 +488,9 @@
         "tests/unit/test_published_platform_previews_47095563354.py",
         "docs/protection-platform-windows-pe-2026-12-04-47258246671.json",
         "docs/protection-platform-windows-pe-2026-12-04-47258246671.xml",
-        "tests/unit/test_published_windows_pe_preview_47258246671.py"
+        "tests/unit/test_published_windows_pe_preview_47258246671.py",
+        "docs/differential-run-2026-12-04-47260193614.json",
+        "tests/unit/test_published_differential_run_47260193614.py"
       ]
     },
     "documented_resistance_scope": {
@@ -788,7 +790,9 @@
         "tests/unit/test_published_adversarial_run_45608329375.py",
         "docs/differential-run-2026-12-02-46784779797.json",
         "tests/unit/test_published_differential_run_46784779797.py",
-        "docs/vm-semantic-campaign-merged-46784779797.json.gz"
+        "docs/vm-semantic-campaign-merged-46784779797.json.gz",
+        "docs/differential-run-2026-12-04-47260193614.json",
+        "tests/unit/test_published_differential_run_47260193614.py"
       ]
     },
     "stable_api_cli": {
