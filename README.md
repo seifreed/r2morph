@@ -50,6 +50,13 @@ The subsequent documentation and replay-evidence commit `d8eae289` also passed
 [`47247996011`](https://github.com/seifreed/r2morph/actions/runs/47247996011).
 The latest published source commit `04319bdb` passed all 19 jobs in exact-main
 CI run [`47334588223`](https://github.com/seifreed/r2morph/actions/runs/47334588223).
+The continuous fuzz workflow also passed on that source commit across macOS 15,
+Windows, and Ubuntu: 5,000 deterministic cases per platform, 150,471 target
+executions total, and zero recorded failures. Its
+[hash-bound reports](docs/continuous-fuzz-2026-12-04-47337783207-summary.json)
+cover parsers, VM decoding/dispatch, relocations, assembly, and rewriting; this
+bounded campaign does not establish arbitrary-input equivalence or generalized
+resistance.
 In exact-main differential run
 [`47181438712`](https://github.com/seifreed/r2morph/actions/runs/47181438712),
 the platform aggregate passed for all six configured targets: 128 test cases,

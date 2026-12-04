@@ -5,6 +5,13 @@ El último commit publicado, `04319bdb`, pasó los 19 jobs del CI exact-main
 La paridad multiplataforma y los resultados publicables de resistencia siguen
 abiertos; este CI no cambia esos criterios.
 
+La campaña de fuzz reproducible [`47337783207`](https://github.com/seifreed/r2morph/actions/runs/47337783207)
+pasó en macOS 15, Windows y Ubuntu sobre `04319bdb`: 5.000 casos por plataforma,
+150.471 ejecuciones de objetivos y cero fallos. Los tres informes y sus hashes
+se conservan en `docs/continuous-fuzz-2026-12-04-47337783207-summary.json`; esta
+evidencia acotada no demuestra equivalencia para entradas arbitrarias ni
+resistencia general.
+
 El CI exact-main [`47275904755`](https://github.com/seifreed/r2morph/actions/runs/47275904755)
 pasó 18/19 jobs. El job de integración falló antes de instalar dependencias:
 `ubuntu-latest` resolvió a Ubuntu 26.04 y la descarga de 90,5 MB del toolchain
