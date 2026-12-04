@@ -1895,6 +1895,12 @@ def test_windows_pe_differential_covers_native_mutation_and_composition_passes()
         and "test_data_flow_mutation_pe_x86_preserves_native_observables" in windows_job
         and "test_code_mobility_pe_x86_64_preserves_native_observables" in windows_job
         and "test_code_mobility_pe_x86_preserves_native_observables" in windows_job
+        and "test_function_outlining_pe_x86_preserves_native_observables" in windows_job
+        and "test_function_outlining_pe_x86_64_preserves_native_observables" in windows_job
+        and '"test_function_outlining_pe_x86_preserves_native_observables"' in required_cases
+        and '"test_function_outlining_pe_x86_64_preserves_native_observables"' in required_cases
+        and "function_outlining_pe_x86_preserves_native_observables" in filter_expression
+        and "function_outlining_pe_x86_64_preserves_native_observables" in filter_expression
         and "or string_obfuscation_pe_x86_preserves_native_execution" in windows_job
         and "test_tier1_pass_composition_pe_x86_64_preserves_native_execution" in windows_job
         and "test_multiple_mutation_passes_on_x86_binary" in windows_job
@@ -1902,9 +1908,9 @@ def test_windows_pe_differential_covers_native_mutation_and_composition_passes()
         and "test_pe_x86_block_reordering_preserves_native_observables" in windows_job
         and "test_opaque_predicates_pe_x86_preserves_native_observables" in windows_job
         and "test_short_jump_patching_pe_x86_64_preserves_flags" in windows_job
-        and filter_expression.count("short_jump_patching_pe_x86_64_preserves_flags") == 1
         and filter_expression.count("short_jump_patching_pe_x86_preserves_flags") == 1
-        and '"test_short_jump_patching_pe_x86_64_preserves_flags"' in required_cases
+        and filter_expression.count("short_jump_patching_pe_x86_preserves_flags") == 1
+        and '"test_short_jump_patching_pe_x86_preserves_flags"' in required_cases
         and '"test_short_jump_patching_pe_x86_preserves_flags"' in required_cases
     )
 

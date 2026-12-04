@@ -6,8 +6,9 @@ los binarios. Ambas validaciones locales pasaron bajo Wine; el smoke de Windows
 queda configurado como evidencia obligatoria para el CI exact-main. README,
 madurez, matriz y contrato de plataforma enumeran los casos sin afirmar soporte
 general PE. La metadata del pase queda alineada con los dos targets probados.
-La matriz no oficial llega a 90/242 celdas (37,19 %), con 152 sin evidencia;
-el objetivo Linux ELF x86-64 no cambia.
+El workflow diferencial de Windows ejecuta y exige ambas fixtures; una regresión
+del contrato lo verifica. La matriz no oficial llega a 90/242 celdas (37,19 %),
+con 152 sin evidencia; el objetivo Linux ELF x86-64 no cambia.
 
 ## Estado actual — 2026-12-04
 

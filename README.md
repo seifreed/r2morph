@@ -380,7 +380,8 @@ uses Unicorn on non-Linux hosts and does not establish general parity.
 PE x86 and x86-64 FunctionOutlining have bounded preview fixtures. They relocate
 branching functions' non-entry chunks into executable NOP space and preserve
 return code and stdout under Wine; Windows CI runs both fixtures natively. This
-evidence does not establish general PE support.
+evidence does not establish general PE support. The Windows differential
+workflow also requires both JUnit cases before recording the preview evidence.
 PE x86 BlockReordering now has a preview fixture that reorders a branching
 function and preserves its outputs across nine inputs under Wine. The test
 validates PE integrity and requires an actual mutation; the Windows CI
