@@ -48,6 +48,8 @@ Main commit `88e6488c` passed 19/19 jobs in exact-main run
 The subsequent documentation and replay-evidence commit `d8eae289` also passed
 19/19 jobs in exact-main run
 [`47247996011`](https://github.com/seifreed/r2morph/actions/runs/47247996011).
+The latest published source commit `04319bdb` passed all 19 jobs in exact-main
+CI run [`47334588223`](https://github.com/seifreed/r2morph/actions/runs/47334588223).
 In exact-main differential run
 [`47181438712`](https://github.com/seifreed/r2morph/actions/runs/47181438712),
 the platform aggregate passed for all six configured targets: 128 test cases,

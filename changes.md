@@ -1,5 +1,10 @@
 ## Avance — 2026-12-04
 
+El último commit publicado, `04319bdb`, pasó los 19 jobs del CI exact-main
+[`47334588223`](https://github.com/seifreed/r2morph/actions/runs/47334588223).
+La paridad multiplataforma y los resultados publicables de resistencia siguen
+abiertos; este CI no cambia esos criterios.
+
 El CI exact-main [`47275904755`](https://github.com/seifreed/r2morph/actions/runs/47275904755)
 pasó 18/19 jobs. El job de integración falló antes de instalar dependencias:
 `ubuntu-latest` resolvió a Ubuntu 26.04 y la descarga de 90,5 MB del toolchain
