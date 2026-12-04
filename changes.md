@@ -12,11 +12,19 @@ deseleccionados. Es evidencia de un fixture, no de paridad x86-32 general. La
 campaña adversarial [`47372144101`](https://github.com/seifreed/r2morph/actions/runs/47372144101)
 completó 33/33 jobs sobre el mismo código (`f15edc7e`): 362 fixtures y 7.964
 pares de pase. Siete de los ocho analizadores requeridos completaron todas las
-filas sin errores; IDA Pro no estaba disponible en CI y su replay local de los
-2.376 binarios únicos, verificados por SHA-256, está en curso. Binary Ninja
-sigue siendo opcional. Esta campaña no demuestra resistencia general. La
-paridad multiplataforma y los resultados publicables de resistencia siguen
-abiertos.
+filas sin errores; IDA Pro no estaba disponible en CI. Su replay local completó
+los 7.964 pares tras analizar 2.376 binarios únicos verificados por SHA-256;
+2.367 produjeron pseudocódigo y nueve no, sin errores de análisis o
+decompilación. Tres binarios agotaron tres intentos de 60 s cada uno y
+completaron con un límite de 180 s.
+El [reporte](docs/protection-adversarial-idat-replay-2026-12-04-47372144101-all-shards.json),
+[bundle de informes y manifiestos](docs/protection-adversarial-idat-replay-2026-12-04-47372144101-all-shards-inputs.tar.gz)
+y [prueba de integridad](tests/unit/test_published_ida_replay_47372144101_all_shards.py)
+fijan esta evidencia. El CI exact-main del commit documental `8f3011d7`
+[`47429093321`](https://github.com/seifreed/r2morph/actions/runs/47429093321)
+pasó 19/19 jobs. Binary Ninja sigue siendo opcional. Esta campaña no demuestra
+resistencia general. La paridad multiplataforma y los resultados publicables de
+resistencia siguen abiertos.
 
 También añadí una prueba nativa Linux dedicada para el stub x86-64. Verifica
 una mutación aplicada, la descodificación al entrar en la función y el mismo

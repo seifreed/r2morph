@@ -283,7 +283,10 @@
         "tests/unit/test_published_current_main_adversarial_unicorn_avx_replay.py",
         "tests/integration/elf_emulator.py",
         "tests/integration/test_elf_emulator_vpackusdw_real.py",
-        "tests/unit/test_published_current_main_adversarial_analyzer_matrix.py"
+        "tests/unit/test_published_current_main_adversarial_analyzer_matrix.py",
+        "docs/protection-adversarial-idat-replay-2026-12-04-47372144101-all-shards.json",
+        "docs/protection-adversarial-idat-replay-2026-12-04-47372144101-all-shards-inputs.tar.gz",
+        "tests/unit/test_published_ida_replay_47372144101_all_shards.py"
       ]
     },
     "complete_compatibility_contract": {
@@ -798,7 +801,10 @@
         "tests/unit/test_published_differential_run_46784779797.py",
         "docs/vm-semantic-campaign-merged-46784779797.json.gz",
         "docs/differential-run-2026-12-04-47260193614.json",
-        "tests/unit/test_published_differential_run_47260193614.py"
+        "tests/unit/test_published_differential_run_47260193614.py",
+        "docs/protection-adversarial-idat-replay-2026-12-04-47372144101-all-shards.json",
+        "docs/protection-adversarial-idat-replay-2026-12-04-47372144101-all-shards-inputs.tar.gz",
+        "tests/unit/test_published_ida_replay_47372144101_all_shards.py"
       ]
     },
     "stable_api_cli": {

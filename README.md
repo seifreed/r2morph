@@ -60,7 +60,13 @@ campaign on this source completed all 33 jobs in
 [`47372144101`](https://github.com/seifreed/r2morph/actions/runs/47372144101).
 Across 362 fixtures and 7,964 pass pairs, seven of eight required analyzers
 completed every row without errors; IDA Pro was unavailable in CI, and its
-local SHA-256-verified replay is underway. Binary Ninja remains optional. This
+local SHA-256-verified replay completed all 7,964 pairs across 2,376 unique
+binaries. IDA analyzed all binaries without errors; 2,367 produced pseudocode
+and nine did not. Three binaries each timed out in three 60-second attempts,
+then completed under a 180-second retry limit. The [hash-bound report](docs/protection-adversarial-idat-replay-2026-12-04-47372144101-all-shards.json),
+[reports and manifests bundle](docs/protection-adversarial-idat-replay-2026-12-04-47372144101-all-shards-inputs.tar.gz),
+and [integrity test](tests/unit/test_published_ida_replay_47372144101_all_shards.py)
+preserve and verify the evidence. Binary Ninja remains optional. This bounded
 campaign does not establish generalized resistance or close either 1.0 gate.
 The subsequent exact-main CI run on `50a8c8bb` passed all 19 jobs in
 [`47383899365`](https://github.com/seifreed/r2morph/actions/runs/47383899365),
