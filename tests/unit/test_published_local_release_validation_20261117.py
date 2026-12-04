@@ -13,8 +13,8 @@ from tests.utils.assertions import expect
 _ROOT = Path(__file__).resolve().parents[2]
 _REPORT_PATH = _ROOT / "docs/release-validation-local-2026-11-17-b20a56c2.json"
 _SBOM_PATH = _ROOT / "docs/release-validation-local-2026-11-17-b20a56c2-environment-sbom.cdx.json"
-_RESOLVED_MANIFEST_PATH = (
-    _ROOT / "docs/release-validation-local-2026-11-17-b20a56c2-requirements-aarch64-apple-darwin-py313.txt"
+_RESOLVED_MANIFEST_PATH = _ROOT / (
+    "docs/release-validation-local-2026-11-17-b20a56c2-requirements-" "aarch64-apple-darwin-py313.requirements.snapshot"
 )
 _RESOLVED_SBOM_PATH = _ROOT / "docs/release-validation-local-2026-11-17-b20a56c2-requirements-sbom.cdx.json"
 _SOURCE_COMMIT = "b20a56c2b142701dd5e5bc329bd4a783204f8fb5"

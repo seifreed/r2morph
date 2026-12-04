@@ -741,6 +741,9 @@ across 442 platform-specific component entries. Linux uses the `manylinux_2_34`
 resolution because the development requirements include `triton-library`; this
 does not set the package's runtime glibc floor. Manifests, SBOMs, hashes, and
 scope limits are in the [dependency audit matrix](docs/dependency-audit-matrix-2026-11-17-51ab5ffb.json).
+The hash-pinned requirement outputs are archived as `.requirements.snapshot`
+files so GitHub does not treat historical audit evidence as active install
+manifests; their original bytes and recorded hashes are preserved.
 On source `49279456`, the standalone release-contract check passed and all 158
 release-contract/readiness tests passed under Python 3.13.17/macOS arm64 with
 the local Keystone and angr dependencies available. This verifies the current

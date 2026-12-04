@@ -1,5 +1,10 @@
 ## Avance — 2026-12-04
 
+Los cuatro manifests hash-pinned de auditorías históricas se conservan ahora
+con sufijo `.requirements.snapshot`, no como archivos instalables `.txt`. Sus
+bytes y hashes permanecen intactos; se actualizan las rutas de los reportes y
+readiness para que Dependency Graph no los trate como dependencias activas.
+
 FunctionOutlining añade un preview Mach-O x86-64: una fixture con Rosetta o
 macOS Intel exige una reubicación real, firma ad-hoc y compara código de salida,
 stdout y stderr antes y después. El job diferencial Intel exige el caso y la

@@ -70,7 +70,7 @@
       "resolution_command": "uv pip compile requirements.txt --python-version 3.13 --python-platform aarch64-apple-darwin --generate-hashes",
       "target": "macOS arm64, Python 3.13",
       "manifest": {
-        "filename": "release-validation-local-2026-11-17-b20a56c2-requirements-aarch64-apple-darwin-py313.txt",
+        "filename": "release-validation-local-2026-11-17-b20a56c2-requirements-aarch64-apple-darwin-py313.requirements.snapshot",
         "size_bytes": 189352,
         "sha256": "7fdd9625e58ce09d38c2993c7902a9289dcf88d01828f0ea332da8d5060b0549"
       },
