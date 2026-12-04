@@ -8,6 +8,12 @@ hasta 60 segundos en ese sondeo, con una prueba de contrato y comprobación de
 aplicación contra la fuente exacta. La nueva campaña [`47260193614`](https://github.com/seifreed/r2morph/actions/runs/47260193614)
 está en curso; el timeout no cuenta como evidencia funcional y solo se cerrará
 al completar todos los shards y agregadores.
+La validación de corpus público de esa campaña ya pasó en los cuatro shards:
+370/370 muestras sobre seis pases, cero fallos diferenciales y 2.220/2.220
+mediciones estáticas sin fallos. El agregador público y el workflow global aún
+están en cola/ejecución, por lo que la campaña completa no se declara aprobada.
+El CI exact-main [`47260749107`](https://github.com/seifreed/r2morph/actions/runs/47260749107)
+pasó 19/19 jobs sobre `17171fc0`.
 
 FunctionOutlining suma celdas preview PE x86 y x86-64 con fixtures MinGW que
 requieren reubicaciones reales y comparan código de salida y stdout al ejecutar
