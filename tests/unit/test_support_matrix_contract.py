@@ -102,8 +102,7 @@ def test_support_matrix_records_macho_x86_64_polymorphic_engine_preview() -> Non
     cell = next(
         cell
         for cell in build_matrix(document)["cells"]
-        if (cell["pass"], cell["format"], cell["architecture"])
-        == ("polymorphic-engine", "Mach-O", "x86-64")
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("polymorphic-engine", "Mach-O", "x86-64")
     )
 
     expect(
