@@ -287,6 +287,7 @@ def test_every_declared_nonofficial_cell_has_required_pass_evidence() -> None:
         "FunctionOutlining": "function-outlining",
         "PolymorphicEngine": "polymorphic-engine",
         "ImportObfuscation": "import-obfuscation",
+        "SelfModifyingCode": "self-modifying-code",
         "ControlFlowFlattening": "control-flow-flattening",
     }
     cells = matrix["matrix"]["cells"]

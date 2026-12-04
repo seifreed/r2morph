@@ -381,7 +381,8 @@ currently classifies 5 passes as Tier 1 and 17 passes as experimental.
 (32-bit) inputs. Its x86-32 decryptor uses the Linux i386 `int 0x80` `mprotect`
 ABI; both variants skip other formats, architectures, and position-independent
 images. The ELF x86-32 claim is limited to the native smoke fixture recorded in
-the support matrix and does not establish general x86-32 parity.
+the support matrix and required by the platform evidence aggregator; it does
+not establish general x86-32 parity.
 ELF ARM32 and
 AArch64 add QEMU differential cases
 for string obfuscation of unreferenced `.rodata` values; they do not establish

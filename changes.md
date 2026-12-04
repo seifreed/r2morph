@@ -3,8 +3,8 @@
 `SelfModifyingCode` ahora genera un stub Linux i386 (`int 0x80`/`mprotect`)
 además del stub x86-64. La prueba nativa de ELF x86-32 usa una función recta de
 16 bytes, un código-cueva ejecutable y compara salida y código de retorno antes
-y después de transformar. El workflow exact-main exige este caso y la matriz lo
-registra como preview experimental acotado. La prueba de ejecución local está
+y después de transformar. El workflow diferencial y el agregador de evidencia
+exigen este caso y la matriz lo registra como soporte experimental acotado. La prueba de ejecución local está
 limitada por el host macOS ARM; hasta que pase CI nativo Linux no se considera
 validada esta nueva celda. La paridad multiplataforma y la resistencia
 publicable continúan abiertas.
