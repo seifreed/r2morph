@@ -48,7 +48,7 @@ Main commit `88e6488c` passed 19/19 jobs in exact-main run
 The subsequent documentation and replay-evidence commit `d8eae289` also passed
 19/19 jobs in exact-main run
 [`47247996011`](https://github.com/seifreed/r2morph/actions/runs/47247996011).
-The latest published source commit `04319bdb` passed all 19 jobs in exact-main
+The earlier source commit `04319bdb` passed all 19 jobs in exact-main
 CI run [`47334588223`](https://github.com/seifreed/r2morph/actions/runs/47334588223).
 The current source `f15edc7e` passed all 19 jobs in exact-main run
 [`47346426795`](https://github.com/seifreed/r2morph/actions/runs/47346426795).

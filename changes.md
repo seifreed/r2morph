@@ -21,7 +21,7 @@ pasó esta prueba y terminó con 1.600 tests aprobados, 141 omitidos y 2
 deseleccionados. Este resultado acredita el job de integración y el fixture,
 no la ejecución completa del workflow ni la paridad general.
 
-El último commit publicado, `04319bdb`, pasó los 19 jobs del CI exact-main
+El commit `04319bdb` pasó los 19 jobs del CI exact-main
 [`47334588223`](https://github.com/seifreed/r2morph/actions/runs/47334588223).
 La paridad multiplataforma y los resultados publicables de resistencia siguen
 abiertos; este CI no cambia esos criterios.
