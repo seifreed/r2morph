@@ -382,6 +382,9 @@ branching functions' non-entry chunks into executable NOP space and preserve
 return code and stdout under Wine; Windows CI runs both fixtures natively. This
 evidence does not establish general PE support. The Windows differential
 workflow also requires both JUnit cases before recording the preview evidence.
+Windows differential run [`47258246671`](https://github.com/seifreed/r2morph/actions/runs/47258246671)
+passed all 40 required PE cases with zero failures, errors, or skips, including
+both FunctionOutlining targets; this remains bounded preview evidence.
 PE x86 BlockReordering now has a preview fixture that reorders a branching
 function and preserves its outputs across nine inputs under Wine. The test
 validates PE integrity and requires an actual mutation; the Windows CI

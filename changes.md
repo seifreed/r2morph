@@ -7,8 +7,10 @@ queda configurado como evidencia obligatoria para el CI exact-main. README,
 madurez, matriz y contrato de plataforma enumeran los casos sin afirmar soporte
 general PE. La metadata del pase queda alineada con los dos targets probados.
 El workflow diferencial de Windows ejecuta y exige ambas fixtures; una regresión
-del contrato lo verifica. La matriz no oficial llega a 90/242 celdas (37,19 %),
-con 152 sin evidencia; el objetivo Linux ELF x86-64 no cambia.
+del contrato lo verifica. El job nativo exact-main [`47258246671`](https://github.com/seifreed/r2morph/actions/runs/47258246671)
+pasó 40/40 casos PE, cero fallos, errores u omisiones, incluidos ambos pases.
+La matriz no oficial llega a 90/242 celdas (37,19 %), con 152 sin evidencia; el
+objetivo Linux ELF x86-64 no cambia.
 
 ## Estado actual — 2026-12-04
 

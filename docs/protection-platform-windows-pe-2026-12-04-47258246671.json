@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "measurement": "bounded-windows-pe-native-platform-smoke",
+  "source_commit": "ee17a2e9a1e0935fce7e10d97f1922b39c2de539",
+  "workflow": {
+    "run_id": 47258246671,
+    "run_attempt": 1,
+    "url": "https://github.com/seifreed/r2morph/actions/runs/47258246671",
+    "aggregate_conclusion_at_capture": null
+  },
+  "job": {
+    "name": "Cross-platform format differential (Windows PE)",
+    "job_id": 144790958068,
+    "url": "https://github.com/seifreed/r2morph/actions/runs/47258246671/job/144790958068",
+    "conclusion": "success"
+  },
+  "artifact": {
+    "id": 15805893691,
+    "name": "cross-platform-differential-windows-pe-47258246671-1",
+    "size_bytes": 1091,
+    "sha256": "454e2b8ec33af804afa35943c958c4c8d04029d60e8f9d0d0e47daac6d3ee82c"
+  },
+  "junit": {
+    "path": "docs/protection-platform-windows-pe-2026-12-04-47258246671.xml",
+    "sha256": "ce7c485cb37502d303dffabbfb2ea4f747513a95f8119fa46ebc07ed62b97eec",
+    "tests": 40,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "function_outlining_cases": [
+      "test_function_outlining_pe_x86_preserves_native_observables",
+      "test_function_outlining_pe_x86_64_preserves_native_observables"
+    ]
+  },
+  "limitations": [
+    "This is a bounded native Windows PE smoke slice, not complete pass-by-platform parity.",
+    "The enclosing differential campaign was still running when this job evidence was captured.",
+    "The fixtures preserve the checked runtime observables; they do not establish general PE support."
+  ]
+}

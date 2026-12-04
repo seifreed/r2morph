@@ -11,6 +11,17 @@ release signoff; its unavailable status does not block the analyzer criterion;
 other required analyzer gaps still do. This project does not require or request
 a Binary Ninja license.
 
+## Native Windows PE FunctionOutlining previews — 2026-12-04
+
+The Windows PE job in exact-main differential run
+[`47258246671`](https://github.com/seifreed/r2morph/actions/runs/47258246671)
+passed all 40 required cases with zero failures, errors, or skips. This includes
+native x86 and x86-64 FunctionOutlining fixtures. The [hash-bound report](protection-platform-windows-pe-2026-12-04-47258246671.json)
+and [JUnit artifact](protection-platform-windows-pe-2026-12-04-47258246671.xml)
+pin the source, artifact digest, and exact case rows. These bounded previews do
+not close cross-platform parity or claim general PE support; the enclosing
+differential campaign was still running when the job artifact was captured.
+
 ## Exact-main CI for the full-shard replay evidence — 2026-12-04
 
 Commit `d8eae289` passed all 19 jobs in exact-main CI run

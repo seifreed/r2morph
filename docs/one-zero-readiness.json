@@ -485,7 +485,10 @@
         "docs/protection-platform-elf-x86-32-2026-12-03-47095563354.xml",
         "docs/protection-platform-windows-pe-2026-12-03-47095563354.json",
         "docs/protection-platform-windows-pe-2026-12-03-47095563354.xml",
-        "tests/unit/test_published_platform_previews_47095563354.py"
+        "tests/unit/test_published_platform_previews_47095563354.py",
+        "docs/protection-platform-windows-pe-2026-12-04-47258246671.json",
+        "docs/protection-platform-windows-pe-2026-12-04-47258246671.xml",
+        "tests/unit/test_published_windows_pe_preview_47258246671.py"
       ]
     },
     "documented_resistance_scope": {
