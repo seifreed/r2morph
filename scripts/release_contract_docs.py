@@ -114,7 +114,7 @@ def _check_readme_pass_surface(matrix: dict[str, object]) -> None:
         "constant-unfolding": ("Constant Unfolding", "engine-only"),
         "code-mobility": (
             "Code Mobility",
-            "engine-only; ELF x86/x86-64 experimental and PE x86/x86-64 preview",
+            "engine-only; ELF x86/x86-64 experimental; PE x86/x86-64 and Mach-O x86-64 preview",
         ),
         "function-outlining": (
             "Function Outlining",

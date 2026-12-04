@@ -6,6 +6,11 @@ stdout y stderr antes y después. El job diferencial Intel exige el caso y la
 matriz/README limitan la afirmación a ese preview. El resultado no
 demuestra paridad general Mach-O.
 
+CodeMobility añade un preview Mach-O x86-64 con la misma fixture nativa: exige
+al menos un bloque movido, firma ad-hoc y compara código de salida, stdout y
+stderr. El job Intel la exige; la matriz y README la identifican como preview
+acotado, sin reclamar soporte Mach-O general.
+
 `SelfModifyingCode` ahora genera un stub Linux i386 (`int 0x80`/`mprotect`)
 además del stub x86-64. La prueba nativa de ELF x86-32 usa una función recta de
 16 bytes, un código-cueva ejecutable y compara salida y código de retorno antes

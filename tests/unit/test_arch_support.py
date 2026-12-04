@@ -111,14 +111,14 @@ class TestCrossFormatPassContracts:
     def test_api_hashing_declares_only_elf_for_plt_trampolines(self):
         expect(APIHashingPass().get_support().formats == ("ELF",))
 
-    def test_code_mobility_declares_only_tested_x86_formats(self):
+    def test_code_mobility_declares_tested_x86_formats(self):
         support = CodeMobilityPass().get_support()
-        expect(support.formats == ("ELF", "PE"))
+        expect(support.formats == ("ELF", "Mach-O", "PE"))
         expect(support.architectures == ("x86_64", "x86"))
 
-    def test_function_outlining_declares_only_tested_elf_and_pe_x86_targets(self):
+    def test_function_outlining_declares_tested_elf_macho_and_pe_x86_targets(self):
         support = FunctionOutliningPass().get_support()
-        expect(support.formats == ("ELF", "PE"))
+        expect(support.formats == ("ELF", "Mach-O", "PE"))
         expect(support.architectures == ("x86_64", "x86"))
 
 

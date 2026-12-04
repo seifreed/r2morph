@@ -160,7 +160,7 @@ class CodeMobilityPass(MutationPass):
         self.section_prefix = self.config.get("section_prefix", ".mobile")
         self.preserve_order = self.config.get("preserve_order", False)
         self.set_support(
-            formats=("ELF", "PE"),
+            formats=("ELF", "Mach-O", "PE"),
             architectures=("x86_64", "x86"),
             validators=("structural",),
             stability="experimental",

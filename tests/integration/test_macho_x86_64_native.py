@@ -12,6 +12,7 @@ from r2morph.core import randomness
 from r2morph.core.binary import Binary
 from r2morph.core.engine import MorphEngine
 from r2morph.mutations.anti_disassembly import AntiDisassemblyPass
+from r2morph.mutations.code_mobility import CodeMobilityPass
 from r2morph.mutations.control_flow_flattening import ControlFlowFlatteningPass
 from r2morph.mutations.data_flow_mutation import DataFlowMutationPass
 from r2morph.mutations.function_outlining import FunctionOutliningPass
@@ -522,4 +523,31 @@ def test_macho_x86_64_function_outlining_preserves_native_observables(tmp_path: 
         and result["chunks_relocated"] == 1
         and _execute_x86_64_macho(original) == _execute_x86_64_macho(protected),
         f"Mach-O function outlining changed native observables: {result=}",
+    )
+
+
+@pytest.mark.integration
+def test_macho_x86_64_code_mobility_preserves_native_observables(tmp_path: Path) -> None:
+    if platform.system() != "Darwin":
+        pytest.skip("x86-64 Mach-O execution requires macOS")
+    if platform.machine().lower() not in {"x86_64", "amd64"}:
+        arch = shutil.which("arch")
+        if arch is None or run_command([arch, "-x86_64", "/usr/bin/true"], check=False).returncode:
+            pytest.skip("x86-64 Mach-O execution requires Intel macOS or Rosetta")
+
+    original = _build_x86_64_macho_with_opaque_predicate_cave(tmp_path)
+    protected = tmp_path / "macho_x86_64_code_mobile"
+    shutil.copy2(original, protected)
+    with Binary(protected, writable=True) as binary:
+        binary.analyze("aa")
+        result = CodeMobilityPass({"probability": 1.0, "max_blocks": 50, "seed": 20261204}).apply(binary)
+        binary.save()
+
+    signed = CodeSigner().sign(protected, adhoc=True)
+    expect(
+        signed
+        and CodeSigner().verify(protected)
+        and result["blocks_moved"] > 0
+        and _execute_x86_64_macho(original) == _execute_x86_64_macho(protected),
+        f"Mach-O code mobility changed native observables: {result=}",
     )
