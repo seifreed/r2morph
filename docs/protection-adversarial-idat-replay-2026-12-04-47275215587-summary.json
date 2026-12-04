@@ -1,0 +1,337 @@
+{
+  "artifacts": {
+    "input_manifest_archive": "docs/protection-adversarial-idat-replay-2026-12-04-47275215587-input-manifests.tar.gz",
+    "input_manifest_archive_sha256": "9c0694559c8758781db3818593810d502ae139bcc843c98f3fbab76edeca7403",
+    "input_manifests": [
+      {
+        "artifact_name": "adversarial-replay-inputs-0-47275215587-1",
+        "benchmark_report_download_name": "adversarial-benchmark-0-47275215587-1",
+        "benchmark_report_sha256": "9047eaf87826bcac6f76a4137cb78f43633194865746f2df8e2804bf0b3bad09",
+        "manifest_sha256": "8c59389ba497e93e7991cb171729596bcc2e90e0e43423dcafc5c90529c5298f",
+        "shard": 0
+      },
+      {
+        "artifact_name": "adversarial-replay-inputs-1-47275215587-1",
+        "benchmark_report_download_name": "adversarial-benchmark-1-47275215587-1",
+        "benchmark_report_sha256": "f8bf59554d87732a005869132d9b30b3946bd2bc1d4e47f0bbc41139b070f1f4",
+        "manifest_sha256": "9d900ed5704a8ed140c27c08ec88e0e145cfa266bae4bdba1df8d0f8dd0a5940",
+        "shard": 1
+      },
+      {
+        "artifact_name": "adversarial-replay-inputs-2-47275215587-1",
+        "benchmark_report_download_name": "adversarial-benchmark-2-47275215587-1",
+        "benchmark_report_sha256": "9fa866a1545fa9f4e79f2412cf4c524aed91b94f00042f2864a857b49ae23ad4",
+        "manifest_sha256": "e4c0f6426e3c7ebafd5827044a44bba68d171eb6fd7a22cfcb9903cebe0a89c1",
+        "shard": 2
+      },
+      {
+        "artifact_name": "adversarial-replay-inputs-3-47275215587-1",
+        "benchmark_report_download_name": "adversarial-benchmark-3-47275215587-1",
+        "benchmark_report_sha256": "c9fb7abc240d25b4c4b15f3a1afdfc356db8581a587bc6b66dedbb374cc14efc",
+        "manifest_sha256": "149215d12f21fdc5480e2d77bba3b714fe687ccdbd0b6b633627eaf55f310ae4",
+        "shard": 3
+      },
+      {
+        "artifact_name": "adversarial-replay-inputs-4-47275215587-1",
+        "benchmark_report_download_name": "adversarial-benchmark-4-47275215587-1",
+        "benchmark_report_sha256": "f0c3d02db338d32a2bb46b8e505619d66d46db5982922a05efd75bcb809ce7a5",
+        "manifest_sha256": "f822181afbbfa789516d7454bfa1976d64ff12af6c7814348213d64a8eeac47e",
+        "shard": 4
+      },
+      {
+        "artifact_name": "adversarial-replay-inputs-5-47275215587-1",
+        "benchmark_report_download_name": "adversarial-benchmark-5-47275215587-1",
+        "benchmark_report_sha256": "6261653d4936c5c176d580122dc109d7578b0162935393aaaa45fdee2107cf1e",
+        "manifest_sha256": "cf1f51ad1cbdcad05502334b510a1e4f1edf73497aa9f8e9c743ccff8c581628",
+        "shard": 5
+      },
+      {
+        "artifact_name": "adversarial-replay-inputs-6-47275215587-1",
+        "benchmark_report_download_name": "adversarial-benchmark-6-47275215587-1",
+        "benchmark_report_sha256": "e290351123e07b2ebf6a89b7990589f2db02c0246bfc8162b9794e654d12e320",
+        "manifest_sha256": "94434d71227b34960bff43c637c830b203249218b2f2c67917c2eae136200b3f",
+        "shard": 6
+      },
+      {
+        "artifact_name": "adversarial-replay-inputs-7-47275215587-1",
+        "benchmark_report_download_name": "adversarial-benchmark-7-47275215587-1",
+        "benchmark_report_sha256": "e5f55d6f186d7a1de3f1715f6f543bac758c3c930275abc8d04accbe47e972de",
+        "manifest_sha256": "d68a44e7e4d33723ea8687130d04b6f047ac54a3fabfe9e94af692a4a9e02039",
+        "shard": 7
+      },
+      {
+        "artifact_name": "adversarial-replay-inputs-8-47275215587-1",
+        "benchmark_report_download_name": "adversarial-benchmark-8-47275215587-1",
+        "benchmark_report_sha256": "fc708d6d2e05c8e5adca6f5f7a87a7560c3e8fa9062ab934924edef28259eb95",
+        "manifest_sha256": "a2d4895ae9cc644a4f98f00f4ab3261733dfb387a1ab6d98bcc5ba4d6144b55a",
+        "shard": 8
+      },
+      {
+        "artifact_name": "adversarial-replay-inputs-9-47275215587-1",
+        "benchmark_report_download_name": "adversarial-benchmark-9-47275215587-1",
+        "benchmark_report_sha256": "77d153b53b6f76bc3ecac6f0806b1384270b78ab797de21ec41db3eb595a413d",
+        "manifest_sha256": "83a69f95496a06a7c99f1a89e52c247482eb3f3dab4189777d3cc121f320ae67",
+        "shard": 9
+      },
+      {
+        "artifact_name": "adversarial-replay-inputs-10-47275215587-1",
+        "benchmark_report_download_name": "adversarial-benchmark-10-47275215587-1",
+        "benchmark_report_sha256": "04f4b831de339801514734071f0809fc967d50ec53c8bafe73e6aa8bd04cdae5",
+        "manifest_sha256": "a49346c0538e0ccd7e5221b44e2f91653681558c814f69fcd3ef55e8487e8049",
+        "shard": 10
+      },
+      {
+        "artifact_name": "adversarial-replay-inputs-11-47275215587-1",
+        "benchmark_report_download_name": "adversarial-benchmark-11-47275215587-1",
+        "benchmark_report_sha256": "55f8cec294afcfff147bd27f6e376cf37698eb51810d7d254fc900664aae55e5",
+        "manifest_sha256": "bcf64a21dec673d7a15f989bc96df7023371a0e3ee577b2f41706c5403eb5d9a",
+        "shard": 11
+      },
+      {
+        "artifact_name": "adversarial-replay-inputs-12-47275215587-1",
+        "benchmark_report_download_name": "adversarial-benchmark-12-47275215587-1",
+        "benchmark_report_sha256": "db281a5e67d978e6340c3b84599b2ad83b3ccb8237eba6bce713d9dba6e39431",
+        "manifest_sha256": "13e47d4078e6f66b1ce86c4553dfcfe714fd8ec1675eb929cfb216242404f32e",
+        "shard": 12
+      },
+      {
+        "artifact_name": "adversarial-replay-inputs-13-47275215587-1",
+        "benchmark_report_download_name": "adversarial-benchmark-13-47275215587-1",
+        "benchmark_report_sha256": "f2adb2f58c0e37e28acd22365a7c12882ea7c9d619d859c4550787f220c2e0ea",
+        "manifest_sha256": "69253f5dd981629d76f7232872db6e2648c143bd32d8240fa4c405364c3f2ede",
+        "shard": 13
+      },
+      {
+        "artifact_name": "adversarial-replay-inputs-14-47275215587-1",
+        "benchmark_report_download_name": "adversarial-benchmark-14-47275215587-1",
+        "benchmark_report_sha256": "16b7efac941807d6bd44a47bef8e5842e82e5c90498472a00628488aee0cab11",
+        "manifest_sha256": "b57871d1473eaa61f8612d6fb1cd00a2ba0fd67b033c8f2612631f5cd395c9b4",
+        "shard": 14
+      },
+      {
+        "artifact_name": "adversarial-replay-inputs-15-47275215587-1",
+        "benchmark_report_download_name": "adversarial-benchmark-15-47275215587-1",
+        "benchmark_report_sha256": "fd2e6fd2970dbd86eb4b109c3df6c19ba3dcec9a7be1661d72b98fadd40d63a5",
+        "manifest_sha256": "156581b0571002bc590010ac5bde85c6c01ad025242ba7095d90f7f6725e2c53",
+        "shard": 15
+      },
+      {
+        "artifact_name": "adversarial-replay-inputs-16-47275215587-1",
+        "benchmark_report_download_name": "adversarial-benchmark-16-47275215587-1",
+        "benchmark_report_sha256": "cb9a5b5b2e142f2b1233798df9f1bc42b97a6a22fb5154c84a866cb8f05c7e47",
+        "manifest_sha256": "e20eb2fbd963a70a71658924ff7e720f9a3d90dc0f143bcef15fd77518645bf6",
+        "shard": 16
+      },
+      {
+        "artifact_name": "adversarial-replay-inputs-17-47275215587-1",
+        "benchmark_report_download_name": "adversarial-benchmark-17-47275215587-1",
+        "benchmark_report_sha256": "f96e1927c61560fc9a933ae22829f4f586207f4123bdbaa5e6d80d46cc54e431",
+        "manifest_sha256": "cbbd8980bc786b0200772dbe087f9cfc39bbfd1dacc77ce9274aea83acd1c69f",
+        "shard": 17
+      },
+      {
+        "artifact_name": "adversarial-replay-inputs-18-47275215587-1",
+        "benchmark_report_download_name": "adversarial-benchmark-18-47275215587-1",
+        "benchmark_report_sha256": "973b3e006049041951a6709c641eec39ecfa990124b1c255cc8ce588f674de55",
+        "manifest_sha256": "6d4a3953de63bd6cce465e925296b4d0be63bb159c2e0bb6ae8915ac8c3b5b5f",
+        "shard": 18
+      },
+      {
+        "artifact_name": "adversarial-replay-inputs-19-47275215587-1",
+        "benchmark_report_download_name": "adversarial-benchmark-19-47275215587-1",
+        "benchmark_report_sha256": "e87ea812e90273b83034be40fdf5b2dd38ad06bf5f53b860c46a5a67eb1d454d",
+        "manifest_sha256": "6ea7dd0dd187f78d8458ad761f6b1a908461332c7f041695aa5c01e3f0a1cf06",
+        "shard": 19
+      },
+      {
+        "artifact_name": "adversarial-replay-inputs-20-47275215587-1",
+        "benchmark_report_download_name": "adversarial-benchmark-20-47275215587-1",
+        "benchmark_report_sha256": "56c592e5bc5c00373a9ece8ced8e75181405a5254f87594f04d3196ca9571ba0",
+        "manifest_sha256": "bbcd7e5604c038a705aba15e826e9c5594d87b4da97e3343f60e036741fca5ec",
+        "shard": 20
+      },
+      {
+        "artifact_name": "adversarial-replay-inputs-21-47275215587-1",
+        "benchmark_report_download_name": "adversarial-benchmark-21-47275215587-1",
+        "benchmark_report_sha256": "37dc343c988aa632101a8898af9231d088aacde668c195cc3dd9f6da293831ab",
+        "manifest_sha256": "c1ebd6bbd2c41218617d93e3958019c3dbb6b0563c3feaa6697df22203de1d27",
+        "shard": 21
+      },
+      {
+        "artifact_name": "adversarial-replay-inputs-22-47275215587-1",
+        "benchmark_report_download_name": "adversarial-benchmark-22-47275215587-1",
+        "benchmark_report_sha256": "eae126114aa267a57c89dc11b3d289325594d4b23256a8f62078280cc139d6bd",
+        "manifest_sha256": "caebbb601a6b502f63d5fec3e9393fb01c2a61d49e9b0da890c78e2248d6bb2c",
+        "shard": 22
+      },
+      {
+        "artifact_name": "adversarial-replay-inputs-23-47275215587-1",
+        "benchmark_report_download_name": "adversarial-benchmark-23-47275215587-1",
+        "benchmark_report_sha256": "fd5080e7204f8133406853f907761646c25a8b34445226d17de5e44c8ccb3620",
+        "manifest_sha256": "707063f43326f0504e20d9fc42f8bc53e192fe2d9f161716cd067b74fa156a14",
+        "shard": 23
+      },
+      {
+        "artifact_name": "adversarial-replay-inputs-24-47275215587-1",
+        "benchmark_report_download_name": "adversarial-benchmark-24-47275215587-1",
+        "benchmark_report_sha256": "2d5bc1be2f6f0f8170bc147d53b97c7e9d3bd4c75240150bc9c1b7688fd216d6",
+        "manifest_sha256": "b441883ea42cd8516694bc3bca58ef65b4124816c010da74e70ce45079825018",
+        "shard": 24
+      },
+      {
+        "artifact_name": "adversarial-replay-inputs-25-47275215587-1",
+        "benchmark_report_download_name": "adversarial-benchmark-25-47275215587-1",
+        "benchmark_report_sha256": "3fd38a74cfbbc337a8ea5a9f6f6c1067a51edf791769de7f9c018ccd4dcca4c0",
+        "manifest_sha256": "e4a5dd9888a047a48db34e034ee581fd0b9ea677289857d97c2ce4a33cf34a8d",
+        "shard": 25
+      },
+      {
+        "artifact_name": "adversarial-replay-inputs-26-47275215587-1",
+        "benchmark_report_download_name": "adversarial-benchmark-26-47275215587-1",
+        "benchmark_report_sha256": "318342da1abfbe13a0e152f7162136d04d806d4cc65f6d46e47590372e87ec29",
+        "manifest_sha256": "e06c86eac01eb454777479f972d676ccd21bc1a098f322f41e798532666b2f47",
+        "shard": 26
+      },
+      {
+        "artifact_name": "adversarial-replay-inputs-27-47275215587-1",
+        "benchmark_report_download_name": "adversarial-benchmark-27-47275215587-1",
+        "benchmark_report_sha256": "de6e6fefdddaf7ddc7aadaf7b82dbc11738eb9b9e268b1790f85fb87e19d54a9",
+        "manifest_sha256": "b14b6f11ff1d34ec4c1bc25113e4f1a96b6265c35e1aa7c7e8f8f33126d30ad0",
+        "shard": 27
+      },
+      {
+        "artifact_name": "adversarial-replay-inputs-28-47275215587-1",
+        "benchmark_report_download_name": "adversarial-benchmark-28-47275215587-1",
+        "benchmark_report_sha256": "c3222022fe70c200c385cac2f2dfe410d5a64335d3cdc843f22bc62c02f187fa",
+        "manifest_sha256": "fcc7eb1b7ee44a362a8e3586feffe1f79c88c208505c3ade09323dea12b06b11",
+        "shard": 28
+      },
+      {
+        "artifact_name": "adversarial-replay-inputs-29-47275215587-1",
+        "benchmark_report_download_name": "adversarial-benchmark-29-47275215587-1",
+        "benchmark_report_sha256": "c3a58b03be4cb373e03f3501ac17b571ac15d63e42bedf95bbe0307a63416b05",
+        "manifest_sha256": "49ef73715891950cdcbb695b254c46fc6e60c4313b7e35f9abe62d99703c17e6",
+        "shard": 29
+      },
+      {
+        "artifact_name": "adversarial-replay-inputs-30-47275215587-1",
+        "benchmark_report_download_name": "adversarial-benchmark-30-47275215587-1",
+        "benchmark_report_sha256": "b35596c56f99c24d8f019eb19b64cf482b618e09b0a198d227ba8ece37807d89",
+        "manifest_sha256": "4bc313d7c5b2b552fc3cf2ec66f0c4679d032016e34720b565ce6325134cf226",
+        "shard": 30
+      },
+      {
+        "artifact_name": "adversarial-replay-inputs-31-47275215587-1",
+        "benchmark_report_download_name": "adversarial-benchmark-31-47275215587-1",
+        "benchmark_report_sha256": "2b034036236e9d071e27b6c77f02a126fd48e95db902d6154129c031de4b5be9",
+        "manifest_sha256": "c130df17c0cdd5e582b9244d782ff991912e927e97fc2e28091ae2e6876ff3c7",
+        "shard": 31
+      }
+    ],
+    "merged_report": "docs/protection-adversarial-idat-replay-2026-12-04-47275215587.json.gz",
+    "merged_report_sha256": "e6596796afd46cd62fe3e626270343d219897973cdd46758634945ff82733890",
+    "merged_report_uncompressed_sha256": "3efb6ab166c0f99b050b2c43cf009c8a06cd79db5f7b533822f999512735ed48"
+  },
+  "campaign": {
+    "application_tree_unchanged_from_campaign_source": true,
+    "base_aggregate_sha256": "27fe9f6d0576c9cd108ff01d2ea44bdf137bf0109c10a9ac07c68f6638157cce",
+    "base_maturity_sha256": "82766040e221e85a6fbbc1511af620c45ada2dde6a9cc51110d26c9464b0e65d",
+    "current_main_commit": "cf65499e252771e5e646b29962b6a095216ff2e6",
+    "ida_replay_tool_commit": "5c8f0ca2",
+    "ida_replay_tool_sha256": "937df5828a55a58753e3344b960758e0e8b3b4db98e98a67c0bc9980769737d1",
+    "ida_script_sha256": "d9c4bcc3c6dbf98201e12357157a417b73eb783b58012b7bdff8f33bf6e9989b",
+    "jobs_completed": 33,
+    "jobs_expected": 33,
+    "run_id": 47275215587,
+    "source_commit": "502967080422b43f7fe3b8345c71395f70415345",
+    "url": "https://github.com/seifreed/r2morph/actions/runs/47275215587",
+    "workflow": "Adversarial Analysis Benchmark"
+  },
+  "results": {
+    "adversarial_evidence_blockers": {
+      "decompiler_baseline_unavailable_pairs_by_pass": {
+        "CodeVirtualization": {
+          "ida-pro": 1
+        },
+        "ConstantUnfolding": {
+          "ida-pro": 1
+        },
+        "DeadCodeInjection": {
+          "ida-pro": 1
+        },
+        "InstructionSubstitution": {
+          "ida-pro": 1
+        }
+      }
+    },
+    "applied_pass_pair_percent": 29.77,
+    "applied_pass_pairs": 2371,
+    "applied_pass_runs_by_pass": {
+      "APIHashing": 24,
+      "AntiDisassembly": 68,
+      "BlockReordering": 14,
+      "CodeMobility": 187,
+      "CodeVirtualization": 362,
+      "ConstantUnfolding": 219,
+      "ControlFlowFlattening": 62,
+      "DataFlowMutation": 28,
+      "DeadCodeInjection": 63,
+      "FunctionOutlining": 177,
+      "ImportObfuscation": 176,
+      "InstructionExpansion": 20,
+      "InstructionSubstitution": 216,
+      "NopInsertion": 19,
+      "OpaquePredicates": 190,
+      "PatternSubstitution": 211,
+      "PolymorphicEngine": 233,
+      "RegisterSubstitution": 8,
+      "SelfModifyingCode": 35,
+      "ShortJumpPatching": 12,
+      "StackStrings": 10,
+      "StringObfuscation": 37
+    },
+    "assessment": "Complete bounded analyzer campaign and local IDA replay; this does not establish generalized resistance or full platform parity.",
+    "binary_ninja": {
+      "blocks_release": false,
+      "required": false,
+      "status": "unavailable"
+    },
+    "completed_analyzers": [
+      "angr",
+      "custom",
+      "ghidra",
+      "ida-pro",
+      "objdump",
+      "radare2",
+      "triton",
+      "unicorn"
+    ],
+    "completed_rows_by_analyzer": {
+      "angr": 7964,
+      "custom": 7964,
+      "ghidra": 7964,
+      "ida-pro": 7964,
+      "objdump": 7964,
+      "radare2": 7964,
+      "triton": 7964,
+      "unicorn": 7964
+    },
+    "fixtures": 362,
+    "ida_analysis_errors": 0,
+    "ida_completed_binary_count": 2376,
+    "ida_decompiler_errors": 0,
+    "ida_first_attempt_timeouts_retried": 37,
+    "ida_no_pseudocode_binaries": 9,
+    "ida_pseudocode_binaries": 2367,
+    "ida_retries_completed": 37,
+    "ida_retry_limit_seconds": 180,
+    "open_release_gates": [
+      "cross_platform_parity",
+      "published_resistance_results"
+    ],
+    "pass_pairs": 7964,
+    "unique_binary_sha256_count": 2376,
+    "unique_original_sha256_count": 335
+  },
+  "schema_version": 1
+}

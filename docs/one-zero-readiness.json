@@ -301,6 +301,7 @@
     "cross_platform_parity": {
       "status": "open",
       "evidence": [
+        "docs/release-blockers.md",
         "docs/support-matrix.json",
         "docs/release-blockers.md",
         ".github/workflows/differential-corpus.yml",
@@ -650,6 +651,11 @@
     "published_resistance_results": {
       "status": "open",
       "evidence": [
+        "docs/protection-adversarial-idat-replay-2026-12-04-47275215587.json.gz",
+        "docs/protection-adversarial-idat-replay-2026-12-04-47275215587-input-manifests.tar.gz",
+        "docs/protection-adversarial-idat-replay-2026-12-04-47275215587-summary.json",
+        "tests/unit/test_published_adversarial_ida_replay_47275215587.py",
+        "docs/release-blockers.md",
         "docs/protection-handler-clustering.json",
         "docs/protection-bytecode-grammar.json",
         "docs/protection-ida-targeted-2026-11-11-c70a113b.json",

@@ -14,6 +14,16 @@ El merger de replay ahora admite fixtures con el mismo SHA-256 de original y
 propaga una medición solo a las filas que también coinciden en pase y hash
 protegido. La regresión reproduce dos fixtures con bytes originales idénticos.
 
+La campaña adversarial [`47275215587`](https://github.com/seifreed/r2morph/actions/runs/47275215587)
+completó 33/33 jobs sobre `50296708`: 7.964/7.964 filas de ocho analizadores
+requeridos y cero errores. IDA Pro 9.5 completó localmente los mismos 7.964
+pares tras analizar 2.376 binarios hash-verificados; 2.367 produjeron
+pseudocódigo y nueve no, sin errores de análisis o decompilación. Los 37 hashes
+que agotaron el timeout inicial se completaron en un reintento con límite de
+180 segundos. Hubo 2.371 transformaciones aplicadas (29,77 %). El resultado no
+cierra resistencia general ni paridad multiplataforma. Binary Ninja sigue
+opcional y no bloquea ningún criterio.
+
 La campaña diferencial [`47258246671`](https://github.com/seifreed/r2morph/actions/runs/47258246671)
 registró en un shard un timeout de 10 segundos ejecutando `clang --version`
 durante la preparación del corpus, no durante una transformación. El workflow

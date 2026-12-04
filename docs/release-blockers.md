@@ -11,6 +11,29 @@ release signoff; its unavailable status does not block the analyzer criterion;
 other required analyzer gaps still do. This project does not require or request
 a Binary Ninja license.
 
+## Current-source 32-shard adversarial campaign — 2026-12-04
+
+Run [`47275215587`](https://github.com/seifreed/r2morph/actions/runs/47275215587)
+completed 33/33 jobs on source `502967080422b43f7fe3b8345c71395f70415345`.
+Across 362 fixtures and 7,964 pass pairs, all eight required analyzers
+completed every row without errors. Binary Ninja was unavailable and remains
+optional. IDA Pro 9.5 replayed all 7,964 rows after analyzing 2,376 unique,
+SHA-256-verified binaries; 2,367 produced pseudocode and nine did not, with no
+analysis or decompiler errors. Thirty-seven first attempts reached the 60-second
+timeout and completed on retry with a 180-second limit. The benchmark applied
+2,371 transformations (29.77% of pairs).
+
+The [hash-bound aggregate](protection-adversarial-idat-replay-2026-12-04-47275215587.json.gz),
+[32 input manifests](protection-adversarial-idat-replay-2026-12-04-47275215587-input-manifests.tar.gz),
+[summary and artifact digests](protection-adversarial-idat-replay-2026-12-04-47275215587-summary.json),
+and [integrity regression](../tests/unit/test_published_adversarial_ida_replay_47275215587.py)
+preserve the measurements. The original and protected binaries remain in the
+workflow artifacts and were SHA-256 checked before analysis. This campaign
+provides bounded analyzer evidence; it does not demonstrate generalized
+resistance. `cross_platform_parity` and `published_resistance_results` remain
+open in the [readiness ledger](one-zero-readiness.json). Binary Ninja does not
+block either criterion.
+
 ## Native Windows PE FunctionOutlining previews — 2026-12-04
 
 The Windows PE job in exact-main differential run

@@ -128,6 +128,21 @@ evidence. ControlFlowFlattening now has a bounded Mach-O x86-64 preview: its
 NOP-sled predicate avoids stack pushes that can overwrite locals in the red
 zone. The native regression requires a real mutation, ad-hoc signing, and the
 same six outputs; exact-main Intel differential now passes this case.
+
+Current-source adversarial run
+[`47275215587`](https://github.com/seifreed/r2morph/actions/runs/47275215587)
+completed 33/33 jobs on source `50296708`. Its 7,964 pass pairs include 2,371
+applied transformations (29.77%). IDA Pro 9.5 replayed all 7,964 rows after
+analyzing 2,376 hash-verified binaries; 2,367 produced pseudocode and nine did
+not, with zero analysis or decompiler errors. All eight required analyzers
+completed all rows; Binary Ninja remains optional and unavailable. The
+[hash-bound report](docs/protection-adversarial-idat-replay-2026-12-04-47275215587.json.gz),
+[input manifests](docs/protection-adversarial-idat-replay-2026-12-04-47275215587-input-manifests.tar.gz),
+[summary](docs/protection-adversarial-idat-replay-2026-12-04-47275215587-summary.json),
+and [integrity test](tests/unit/test_published_adversarial_ida_replay_47275215587.py)
+preserve and verify the evidence. These bounded Linux ELF x86-64 results do not
+establish generalized resistance or close the open platform-parity and
+published-resistance gates.
 IDA Pro 9.5 also replayed current-source shard 14: all 83 unique binaries were
 analyzed across 242 pass pairs; 82 produced pseudocode. One protected
 `elf_vm_incdecsynth_x86_64` binary after `BlockReordering` had no detected
