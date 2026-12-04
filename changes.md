@@ -6,8 +6,10 @@ repara y valida el checksum/estructura PE, y conserva código de salida y stdout
 Windows exact-main CI y el agregador de evidencia de plataforma exigen este
 caso; la matriz pasa a 95/242 celdas no oficiales con evidencia (147 sin ella).
 README y madurez documentan que esta evidencia no prueba el perfil multi-stage
-ni la paridad general de PE. La validación local pasó; el resultado CI exact-main
-queda pendiente.
+ni la paridad general de PE. La fixture también pasó en Windows nativo; el CI
+exact-main [`47447307651`](https://github.com/seifreed/r2morph/actions/runs/47447307651)
+terminó 19/19 jobs en `cad83f7b`, con cero fallos. El criterio general de
+paridad multiplataforma sigue abierto.
 
 ## Avance — 2026-12-04
 

@@ -398,7 +398,9 @@ Rosetta. These previews do not establish general PE or Mach-O parity. The bounde
 x86-32 polymorphic-engine fixture runs only the instruction-substitution stage
 through the engine and does not validate its default multi-stage profile. PE
 x86-64 has a bounded preview of the same single-stage configuration; Windows CI
-requires the native execution and repaired-image integrity checks. The Mach-O
+requires the native execution and repaired-image integrity checks; the exact-main
+run [`47447307651`](https://github.com/seifreed/r2morph/actions/runs/47447307651)
+passed 19/19 jobs on `cad83f7b`. The Mach-O
 x86-64 preview uses a bounded multi-stage profile. These fixtures do not
 establish general PolymorphicEngine or PE parity. The matrix currently classifies
 5 passes as Tier 1 and 17 passes as experimental.
