@@ -1,5 +1,6 @@
 """Regression contract for complete analyzer benchmark reporting."""
 
+import copy
 import hashlib
 import json
 import os
@@ -346,6 +347,25 @@ def test_replay_merge_replaces_missing_tool_only_on_matching_binary_hashes() -> 
         and merged["replay_measurements"][0]["protected_sha256"] == replay["protected_sha256"]
         and merged["summary"]["completed_tool_runs_by_tool"]["ida-pro"] == 1
         and next(row for row in base["samples"][0]["tools"] if row["tool"] == "ida-pro")["status"] == "unavailable"
+    )
+
+
+def test_replay_merge_applies_hash_match_to_duplicate_original_fixtures() -> None:
+    base, replay = _replay_merge_fixtures()
+    duplicate = copy.deepcopy(base["samples"][0])
+    duplicate["original"] = "fixture-alias.elf"
+    base["samples"].append(duplicate)
+    base["sample_count"] = 2
+
+    merged = merge_adversarial_replay_reports(base, [replay])
+    samples = merged["samples"]
+    expect(
+        len(samples) == len(base["samples"])
+        and all(
+            any(row["tool"] == "ida-pro" and row["status"] == "completed" for row in sample["tools"])
+            for sample in samples
+        )
+        and merged["summary"]["completed_tool_runs_by_tool"]["ida-pro"] == len(samples)
     )
 
 

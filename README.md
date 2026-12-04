@@ -233,7 +233,9 @@ the pass name. See [compatibility corpus replay guidance](docs/compatibility-cor
 Scheduled adversarial shards upload these replay bundles with a seven-day
 retention period. [The replay merger](docs/compatibility-corpus.md#cross-host-analyzer-replay)
 validates both hashes, the fixture, and the pass before it fills incomplete
-analyzer rows in the aggregate.
+analyzer rows in the aggregate. If multiple fixtures have identical original
+bytes, one exact-hash replay is applied to every matching original/pass/output
+row; distinct protected hashes remain separate measurements.
 The full differential corpus runs weekly or by manual dispatch; each push still
 runs the general CI checks without queuing the long corpus campaign.
 The aggregate handles both a single report extracted directly into its target

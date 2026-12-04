@@ -5,8 +5,14 @@ pasó 18/19 jobs. El job de integración falló antes de instalar dependencias:
 `ubuntu-latest` resolvió a Ubuntu 26.04 y la descarga de 90,5 MB del toolchain
 cruzado agotó el límite de 15 minutos. El job queda fijado a Ubuntu 24.04, como
 la matriz Linux estable, y amplía solo esa instalación a 30 minutos. Una prueba
-de contrato mantiene ambos ajustes. El reintento exact-main está pendiente; este
-fallo ambiental no se cuenta como suite de integración ejecutada.
+de contrato mantiene ambos ajustes. El reintento exact-main
+[`47279772358`](https://github.com/seifreed/r2morph/actions/runs/47279772358)
+pasó 19/19 jobs sobre `5c8f0ca2`; el fallo ambiental no se cuenta como una suite
+de integración ejecutada.
+
+El merger de replay ahora admite fixtures con el mismo SHA-256 de original y
+propaga una medición solo a las filas que también coinciden en pase y hash
+protegido. La regresión reproduce dos fixtures con bytes originales idénticos.
 
 La campaña diferencial [`47258246671`](https://github.com/seifreed/r2morph/actions/runs/47258246671)
 registró en un shard un timeout de 10 segundos ejecutando `clang --version`

@@ -548,23 +548,29 @@ _SHA256_HEX_LENGTH = 64
 
 
 def _find_replay_target(
-    samples_by_hash: dict[str, dict[str, object]],
+    samples_by_hash: dict[str, list[dict[str, object]]],
     original_sha256: str,
     pass_name: str,
     protected_sha256: str,
-) -> tuple[dict[str, object], dict[str, object]]:
-    sample = samples_by_hash.get(original_sha256)
-    if sample is None:
+) -> list[tuple[dict[str, object], dict[str, object]]]:
+    samples = samples_by_hash.get(original_sha256)
+    if samples is None:
         raise ValueError(f"replay original hash is absent from base corpus: {original_sha256}")
     if not _is_sha256(original_sha256) or not _is_sha256(protected_sha256):
         raise ValueError("base corpus contains an invalid binary hash")
-    pass_rows = sample.get("passes")
-    if not isinstance(pass_rows, list) or not all(isinstance(row, dict) for row in pass_rows):
-        raise ValueError("base corpus sample has invalid pass rows")
-    matching = [row for row in pass_rows if row.get("pass_name") == pass_name]
-    if len(matching) != 1 or matching[0].get("protected_sha256") != protected_sha256:
+    targets: list[tuple[dict[str, object], dict[str, object]]] = []
+    for sample in samples:
+        pass_rows = sample.get("passes")
+        if not isinstance(pass_rows, list) or not all(isinstance(row, dict) for row in pass_rows):
+            raise ValueError("base corpus sample has invalid pass rows")
+        targets.extend(
+            (sample, row)
+            for row in pass_rows
+            if row.get("pass_name") == pass_name and row.get("protected_sha256") == protected_sha256
+        )
+    if not targets:
         raise ValueError("replay hashes do not match the base sample and pass")
-    return sample, matching[0]
+    return targets
 
 
 @dataclass
@@ -574,7 +580,8 @@ class _ReplayMergeContext:
     pass_status: str
     environment: dict[str, object]
     base_environment: object
-    seen_rows: set[tuple[str, str, str]]
+    sample_name: str
+    seen_rows: set[tuple[str, str, str, str]]
     diagnostics: list[object]
     history: list[object]
 
@@ -587,7 +594,7 @@ def _merge_one_replay_row(
     tool_name = row.get("tool")
     if not isinstance(tool_name, str):
         raise ValueError("replay analyzer row has no tool name")
-    identity = (context.original_sha256, context.pass_name, tool_name)
+    identity = (context.original_sha256, context.pass_name, tool_name, context.sample_name)
     if identity in context.seen_rows:
         raise ValueError(f"duplicate replay for {tool_name} on {context.original_sha256}/{context.pass_name}")
     context.seen_rows.add(identity)
@@ -621,8 +628,12 @@ def _replay_sample_state(
     if not isinstance(sample_tools, list) or not all(isinstance(row, dict) for row in sample_tools):
         raise ValueError("base corpus sample has invalid analyzer rows")
     original_sha256 = sample.get("original_sha256")
-    if not isinstance(original_sha256, str) or not isinstance(pass_row.get("protected_sha256"), str):
-        raise ValueError("base corpus sample is missing binary hashes")
+    if (
+        not isinstance(original_sha256, str)
+        or not isinstance(pass_row.get("protected_sha256"), str)
+        or not isinstance(sample.get("original"), str)
+    ):
+        raise ValueError("base corpus sample is missing its name or binary hashes")
     pass_status = pass_row.get("status")
     if not isinstance(pass_status, str):
         raise ValueError("base corpus pass has no status")
@@ -631,6 +642,22 @@ def _replay_sample_state(
     if not isinstance(diagnostics, list) or not isinstance(history, list):
         raise ValueError("base corpus replay metadata has an invalid shape")
     return sample_tools, original_sha256, pass_status, diagnostics, history
+
+
+def _merge_replay_targets(
+    targets: list[tuple[dict[str, object], dict[str, object]]],
+    replay_tools: list[dict[str, object]],
+    context: _ReplayMergeContext,
+) -> None:
+    for sample, pass_row in targets:
+        sample_tools, sample_sha256, pass_status, diagnostics, history = _replay_sample_state(sample, pass_row)
+        context.original_sha256 = sample_sha256
+        context.pass_status = pass_status
+        context.sample_name = cast(str, sample["original"])
+        context.diagnostics = diagnostics
+        context.history = history
+        for row in replay_tools:
+            _merge_one_replay_row(sample_tools, row, context)
 
 
 def merge_adversarial_replay_reports(
@@ -653,16 +680,12 @@ def merge_adversarial_replay_reports(
         raise ValueError("base corpus report has invalid samples or pass scope")
     merged = copy.deepcopy(base_report)
     merged_samples = cast(list[dict[str, object]], merged["samples"])
-    samples_by_hash: dict[str, dict[str, object]] = {}
+    samples_by_hash: dict[str, list[dict[str, object]]] = {}
     for sample in merged_samples:
         original_sha256 = sample.get("original_sha256")
-        if (
-            not isinstance(original_sha256, str)
-            or not _is_sha256(original_sha256)
-            or original_sha256 in samples_by_hash
-        ):
-            raise ValueError("base corpus has missing or duplicate original hashes")
-        samples_by_hash[original_sha256] = sample
+        if not isinstance(original_sha256, str) or not _is_sha256(original_sha256):
+            raise ValueError("base corpus has a missing or invalid original hash")
+        samples_by_hash.setdefault(original_sha256, []).append(sample)
     base_environment = merged.get("measurement_environment")
     existing_replay_measurements = merged.get("replay_measurements", [])
     if not isinstance(existing_replay_measurements, list) or not all(
@@ -670,7 +693,7 @@ def merge_adversarial_replay_reports(
     ):
         raise ValueError("base report has invalid replay measurement metadata")
     replay_measurements: list[dict[str, object]] = list(existing_replay_measurements)
-    seen_rows: set[tuple[str, str, str]] = set()
+    seen_rows: set[tuple[str, str, str, str]] = set()
     for replay in replay_reports:
         if replay.get("measurement") not in (None, "protection-adversarial-pair"):
             raise ValueError("replay report has an unexpected measurement type")
@@ -679,20 +702,22 @@ def merge_adversarial_replay_reports(
         )
         if pass_name not in pass_names:
             raise ValueError(f"replay pass is absent from the base corpus: {pass_name}")
-        sample, pass_row = _find_replay_target(samples_by_hash, original_sha256, pass_name, protected_sha256)
-        sample_tools, sample_sha256, pass_status, diagnostics, history = _replay_sample_state(sample, pass_row)
-        context = _ReplayMergeContext(
-            original_sha256=sample_sha256,
-            pass_name=pass_name,
-            pass_status=pass_status,
-            environment=environment,
-            base_environment=base_environment,
-            seen_rows=seen_rows,
-            diagnostics=diagnostics,
-            history=history,
+        targets = _find_replay_target(samples_by_hash, original_sha256, pass_name, protected_sha256)
+        _merge_replay_targets(
+            targets,
+            replay_tools,
+            _ReplayMergeContext(
+                original_sha256=original_sha256,
+                pass_name=pass_name,
+                pass_status="",
+                environment=environment,
+                base_environment=base_environment,
+                sample_name="",
+                seen_rows=seen_rows,
+                diagnostics=[],
+                history=[],
+            ),
         )
-        for row in replay_tools:
-            _merge_one_replay_row(sample_tools, row, context)
         fingerprint = hashlib.sha256(
             json.dumps(replay, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
         ).hexdigest()
