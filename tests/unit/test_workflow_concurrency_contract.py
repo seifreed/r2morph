@@ -133,6 +133,7 @@ def test_native_windows_arm64_pe_smoke_uses_arm_runner_and_python_315() -> None:
     workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
     job = workflow["jobs"]["windows-arm64-pe-nop-smoke"]
     setup_python = next(step for step in job["steps"] if step.get("name") == "Set up Python 3.15 x64")
+    install = next(step for step in job["steps"] if step.get("name") == "Install package and test dependencies")
     smoke = next(step for step in job["steps"] if step.get("name") == "Run native ARM64 PE NOP smoke")
 
     expect(
@@ -140,6 +141,7 @@ def test_native_windows_arm64_pe_smoke_uses_arm_runner_and_python_315() -> None:
         and job["timeout-minutes"] == _EXPECTED_WINDOWS_ARM64_SMOKE_TIMEOUT_MINUTES
         and setup_python["with"]["python-version"] == "3.15"
         and setup_python["with"]["architecture"] == "x64"
+        and "pytest pytest-cov" in install["run"]
         and smoke["env"]["R2MORPH_EXPECT_PE_ARM64_NATIVE"] == "1"
         and smoke["env"]["R2MORPH_RUNNER_ARCH"] == "${{ runner.arch }}"
         and "test_pe_arm64_nop_insertion_preserves_native_exit_code" in smoke["run"]

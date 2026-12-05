@@ -9,6 +9,12 @@ dedicado Windows ARM64 exige el mismo código de salida tras mutar. Hasta que CI
 lo ejecute, la evidencia sigue siendo estructural. La matriz sube a 103/242
 celdas no oficiales (42,56 %), con 139 sin evidencia; paridad continúa abierta.
 
+La primera ejecución del smoke Windows ARM64 comprobó que Python 3.15 x64,
+radare2 y el paquete se instalan en `windows-11-arm`, pero pytest no arrancó: el
+job no instalaba `pytest-cov`, requerido por las opciones predeterminadas de
+`pyproject.toml`. El job ahora instala el plugin; el test de contrato exige esa
+dependencia. La ejecución nativa queda pendiente de la nueva CI.
+
 ## Validación — 2026-12-05
 
 La CI de `bab74cf2` detectó dos tests de contrato desactualizados: PE ARM y
