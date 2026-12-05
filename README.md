@@ -251,7 +251,7 @@ cases, including the required PE CodeMobility x86/x86-64 previews.
 
 ### Prerequisites
 
-- Python 3.12, 3.13, or 3.14
+- Python 3.12, 3.13, 3.14, or 3.15
 - radare2 installed
 - On macOS, the Keystone shared library must be discoverable for virtualization,
   extended assembly, and rewrite operations:
@@ -336,7 +336,7 @@ runs the general CI checks without queuing the long corpus campaign.
 The aggregate handles both a single report extracted directly into its target
 directory and multiple reports extracted into per-artifact subdirectories.
 Cross-platform CI runs the complete unit suite on macOS and Windows for Python
-3.12, 3.13, and 3.14, and on Ubuntu 24.04/Python 3.13 and 3.14. The broader
+3.12 through 3.15, and on Ubuntu 24.04/Python 3.12 through 3.15. The broader
 Ubuntu 24.04/Python 3.12 job also covers integration, property, and real-binary
 tests. The Linux runner is pinned so package installation and ABI test
 dependencies do not drift with the `ubuntu-latest` image migration.

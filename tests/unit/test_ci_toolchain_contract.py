@@ -239,15 +239,15 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
     )
 
 
-def test_python_314_is_declared_and_runs_cross_platform_ci() -> None:
+def test_python_315_is_declared_and_runs_cross_platform_ci() -> None:
     project = tomllib.loads((_ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
     matrix = workflow["jobs"]["cross-platform-tests"]["strategy"]["matrix"]
 
     expect(
-        project["requires-python"] == ">=3.12,<3.15"
-        and "Programming Language :: Python :: 3.14" in project["classifiers"]
-        and "3.14" in matrix["python-version"]
+        project["requires-python"] == ">=3.12,<3.16"
+        and "Programming Language :: Python :: 3.15" in project["classifiers"]
+        and "3.15" in matrix["python-version"]
     )
 
 

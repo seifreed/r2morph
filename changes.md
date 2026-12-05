@@ -1,5 +1,12 @@
 ## Avance — 2026-12-05
 
+Amplío el contrato de Python a `>=3.12,<3.16`, añado el classifier 3.15 y
+extiendo la matriz cross-platform de CI a Python 3.15. En Python 3.15.2 pasan
+la instalación editable, el build e instalación de wheel, el CLI y los 6.157
+tests unitarios. La ejecución de la matriz remota queda pendiente.
+
+## Avance — 2026-12-05
+
 La CI exacta de `7e8be068` reveló dos aserciones de clustering obsoletas tras
 variar los handlers: 1.600 tests pasaron y fallaron únicamente esas dos. El
 selector adicional ahora usa un stream de seed independiente, conservando las
