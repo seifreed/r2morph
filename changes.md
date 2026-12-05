@@ -1,5 +1,14 @@
 ## Avance — 2026-12-05
 
+La CI exacta de `7e8be068` reveló dos aserciones de clustering obsoletas tras
+variar los handlers: 1.600 tests pasaron y fallaron únicamente esas dos. El
+selector adicional ahora usa un stream de seed independiente, conservando las
+variantes previas; el reporte reproducible vuelve a registrar cero coincidencias
+normalizadas, similitud media 0,653 y 328/2.295 comparaciones sobre 0,8. Esto
+mantiene la medición dentro del contrato, pero no prueba resistencia general.
+
+## Avance — 2026-12-05
+
 Los handlers compartidos `vpush` y `vpop` ahora admiten una segunda forma de
 actualizar el puntero de la pila virtual (`lea` frente a `add`/`sub`), elegida
 por la personalidad del handler. La prueba unitaria fija ambas formas y el
