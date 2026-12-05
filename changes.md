@@ -5,8 +5,13 @@ extiendo la matriz cross-platform de CI a Python 3.15. En Python 3.15.2 pasan
 la instalación editable, el build e instalación de wheel, el CLI y los 6.157
 tests unitarios. El primer CI detectó que Triton no ofrece wheel cp315; los
 extras de desarrollo lo omiten explícitamente en Python 3.15. También evito
-ejecutar pytest si falla antes la instalación de dependencias. La nueva matriz
-remota queda pendiente.
+ejecutar pytest si falla antes la instalación de dependencias. Los cuatro jobs
+de Python 3.15 de la ejecución exact-main
+[`47528985104`](https://github.com/seifreed/r2morph/actions/runs/47528985104)
+pasaron en Ubuntu 24.04, Windows, macOS ARM y macOS Intel; también pasaron los
+unit tests, el smoke de wheel, lint y typecheck. Al documentar este avance, dos
+jobs de otras versiones seguían ejecutándose. La integración completa local en
+Python 3.15 está en curso; estos resultados no afirman aún esa cobertura.
 
 ## Avance — 2026-12-05
 

@@ -344,6 +344,9 @@ Cross-platform CI runs the complete unit suite on macOS and Windows for Python
 Ubuntu 24.04/Python 3.12 job also covers integration, property, and real-binary
 tests. The Linux runner is pinned so package installation and ABI test
 dependencies do not drift with the `ubuntu-latest` image migration.
+The Python 3.15 matrix jobs on Ubuntu, Windows, macOS ARM, and macOS Intel
+passed in [exact-main run 47528985104](https://github.com/seifreed/r2morph/actions/runs/47528985104);
+the broader integration suite is currently exercised on Ubuntu/Python 3.12.
 The first pinned-runner CI reached tests in every matrix job but found two
 workflow assertions that still expected the old Ubuntu label and a uniform
 15-minute apt-install bound. Those checks now match Ubuntu 24.04 and the
