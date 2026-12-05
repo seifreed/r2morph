@@ -503,7 +503,8 @@
         "tests/unit/test_published_differential_run_47260193614.py",
         "docs/differential-run-2026-12-05-47483552811.json",
         "tests/unit/test_published_differential_run_47483552811.py",
-        "tests/integration/test_pe_arm64_string_obfuscation.py"
+        "tests/integration/test_pe_arm64_string_obfuscation.py",
+        "tests/integration/test_macho_32bit_string_obfuscation.py"
       ]
     },
     "documented_resistance_scope": {

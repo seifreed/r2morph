@@ -1,5 +1,15 @@
 ## Avance — 2026-12-05
 
+`StringObfuscation` añade dos previews estructurales Mach-O de 32 bits: i386 y
+ARMv7. Las pruebas mutan una cadena no referenciada de objetos Mach-O reales,
+conservan cabecera, código y tamaño, y reabren cada objeto con radare2. Pasaron
+en Python 3.15.2/macOS ARM. El linker disponible no genera ejecutables Mach-O
+de 32 bits; estos fixtures no prueban ejecución ni soporte de ejecutables. La
+matriz queda en 102/242 celdas no oficiales con evidencia (42,15 %), con 140
+sin evidencia; el gate de paridad sigue abierto.
+
+## Avance — 2026-12-05
+
 `StringObfuscation` añade evidencia PE ARM64 y ARMNT Thumb con fixtures ARM
 reproducibles. Las pruebas estructurales exigen mutar un `.rdata` no referenciado,
 conservar cabecera, código `.text` y tamaño, y reabrir el binario con radare2.

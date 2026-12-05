@@ -11,14 +11,14 @@ _README = Path(__file__).resolve().parents[2] / "README.md"
 _PASS_MATURITY = Path(__file__).resolve().parents[2] / "docs" / "pass-maturity.md"
 _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
-_EXPECTED_EVIDENCED_CELLS = 122
-_EXPECTED_NOT_SUPPORTED_CELLS = 142
-_EXPECTED_DECLARED_SUPPORT_CELLS = 122
-_EXPECTED_UNCLAIMED_CELLS = 142
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 70, "preview": 47, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 100
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 142
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 142
+_EXPECTED_EVIDENCED_CELLS = 124
+_EXPECTED_NOT_SUPPORTED_CELLS = 140
+_EXPECTED_DECLARED_SUPPORT_CELLS = 124
+_EXPECTED_UNCLAIMED_CELLS = 140
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 72, "preview": 47, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 102
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 140
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 140
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -1176,6 +1176,16 @@ def test_support_matrix_records_native_string_obfuscation_evidence() -> None:
         == [
             "tests/integration/test_pe_arm64_string_obfuscation.py::"
             "test_pe_arm32_string_obfuscation_mutates_only_unreferenced_data"
+        ]
+        and cells[("Mach-O", "x86")]["evidence"]
+        == [
+            "tests/integration/test_macho_32bit_string_obfuscation.py::"
+            "test_macho_x86_string_obfuscation_mutates_unreferenced_object_data"
+        ]
+        and cells[("Mach-O", "ARM")]["evidence"]
+        == [
+            "tests/integration/test_macho_32bit_string_obfuscation.py::"
+            "test_macho_arm32_string_obfuscation_mutates_unreferenced_object_data"
         ]
         and any(target.get("architecture") == "AArch64" for target in entry["target_cells"])
         and any(

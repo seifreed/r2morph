@@ -20,8 +20,18 @@ and
 [`pe_arm64_string_obfuscation.s`](../tests/fixtures/pe_arm64_string_obfuscation.s);
 the [test](../tests/integration/test_pe_arm64_string_obfuscation.py) pins the
 fixture hashes. This is structural evidence for one unreferenced string per
-machine, not native Windows ARM execution. Non-official evidence is now 100/242
-cells; 142 remain without evidence and `cross_platform_parity` stays open.
+machine, not native Windows ARM execution. Non-official evidence is now 102/242
+cells; 140 remain without evidence and `cross_platform_parity` stays open.
+
+## Mach-O i386/ARMv7 StringObfuscation object previews — 2026-12-05
+
+Added real Mach-O object fixtures for i386 and ARMv7. Each test applies one
+string mutation and checks the object header, code section, and file size remain
+unchanged, then reopens the object with radare2. Both passed locally on macOS
+ARM with Python 3.15.2. The tests pin fixture hashes and their matching assembly
+sources are in `tests/fixtures/`. The available linker rejects 32-bit Mach-O
+architectures, so no executable or runtime claim is made. The evidence adds two
+cells to the `StringObfuscation` pass; it does not close overall parity.
 
 ## Current-main parser and rewriter fuzz campaign — 2026-12-05
 
