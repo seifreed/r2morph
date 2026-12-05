@@ -1712,6 +1712,13 @@
           "evidence": [
             "tests/integration/test_elf_arm64_native.py::test_elf_arm64_string_obfuscation_preserves_emulated_exit_code"
           ]
+        },
+        {
+          "format": "PE",
+          "architecture": "AArch64",
+          "evidence": [
+            "tests/integration/test_pe_arm64_string_obfuscation.py::test_pe_arm64_string_obfuscation_mutates_only_unreferenced_data"
+          ]
         }
       ],
       "evidence": [
@@ -1719,7 +1726,8 @@
         "tests/integration/test_elf_x86_32_native.py",
         "tests/integration/test_mutations_x86_compiled_binary.py",
         "tests/integration/test_nop_insertion_pe_real.py",
-        "tests/integration/test_macho_arm64_string_obfuscation.py"
+        "tests/integration/test_macho_arm64_string_obfuscation.py",
+        "tests/integration/test_pe_arm64_string_obfuscation.py"
       ],
       "target_cells": [
         {
@@ -1759,6 +1767,11 @@
         },
         {
           "format": "ELF",
+          "architecture": "AArch64",
+          "support_status": "experimental"
+        },
+        {
+          "format": "PE",
           "architecture": "AArch64",
           "support_status": "experimental"
         }
@@ -2390,21 +2403,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 120,
-      "unclaimed_cells": 144,
+      "declared_support_cells": 121,
+      "unclaimed_cells": 143,
       "target_support_status_counts": {
-        "experimental": 68,
+        "experimental": 69,
         "preview": 47,
         "supported": 5
       },
-      "evidenced_cells": 120,
-      "not_supported_cells": 144,
+      "evidenced_cells": 121,
+      "not_supported_cells": 143,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 98,
-      "non_official_not_supported_cells": 144,
-      "non_official_evidence_percent": 40.5,
+      "non_official_evidenced_cells": 99,
+      "non_official_not_supported_cells": 143,
+      "non_official_evidence_percent": 40.91,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -2458,9 +2471,9 @@
         {
           "format": "PE",
           "architecture": "AArch64",
-          "evidenced_cells": 0,
-          "not_supported_cells": 22,
-          "evidence_percent": 0.0
+          "evidenced_cells": 1,
+          "not_supported_cells": 21,
+          "evidence_percent": 4.55
         },
         {
           "format": "PE",
@@ -2534,6 +2547,13 @@
           },
           {
             "format": "PE",
+            "architecture": "AArch64",
+            "evidenced_cells": 1,
+            "not_supported_cells": 21,
+            "evidence_percent": 4.55
+          },
+          {
+            "format": "PE",
             "architecture": "x86",
             "evidenced_cells": 19,
             "not_supported_cells": 3,
@@ -2558,13 +2578,6 @@
           {
             "format": "Mach-O",
             "architecture": "x86",
-            "evidenced_cells": 0,
-            "not_supported_cells": 22,
-            "evidence_percent": 0.0
-          },
-          {
-            "format": "PE",
-            "architecture": "AArch64",
             "evidenced_cells": 0,
             "not_supported_cells": 22,
             "evidence_percent": 0.0
@@ -2632,9 +2645,9 @@
           {
             "format": "PE",
             "architecture": "AArch64",
-            "evidenced_cells": 0,
-            "not_supported_cells": 22,
-            "evidence_percent": 0.0
+            "evidenced_cells": 1,
+            "not_supported_cells": 21,
+            "evidence_percent": 4.55
           },
           {
             "format": "PE",
@@ -2671,7 +2684,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 144,
+        "non_official_missing_evidence_cells": 143,
         "non_official_gap_targets": 11,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
@@ -5468,7 +5481,8 @@
           "tests/integration/test_elf_x86_32_native.py",
           "tests/integration/test_mutations_x86_compiled_binary.py",
           "tests/integration/test_nop_insertion_pe_real.py",
-          "tests/integration/test_macho_arm64_string_obfuscation.py"
+          "tests/integration/test_macho_arm64_string_obfuscation.py",
+          "tests/integration/test_pe_arm64_string_obfuscation.py"
         ]
       },
       {
@@ -5530,10 +5544,12 @@
         "pass": "string-obfuscation",
         "format": "PE",
         "architecture": "AArch64",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_pe_arm64_string_obfuscation.py::test_pe_arm64_string_obfuscation_mutates_only_unreferenced_data"
+        ]
       },
       {
         "pass": "string-obfuscation",

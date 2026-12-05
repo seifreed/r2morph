@@ -444,8 +444,8 @@ mnemonics even when lowering replaces them with internal VM opcodes (for example
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 98/242 evidenced cells for non-official
-targets (40.5% evidence); 144 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 99/242 evidenced cells for non-official
+targets (40.91% evidence); 143 non-official cells remain `not-supported`. The
 PE x86/x86-64 OpaquePredicates and ControlFlowFlattening previews use generated
 MinGW fixtures with six runtime inputs; bounded Mach-O x86-64 OpaquePredicates
 and ControlFlowFlattening fixtures also preserve six outputs locally under
@@ -479,6 +479,9 @@ for string obfuscation of unreferenced `.rodata` values; they do not establish
 general ARM parity. PE x86 now has a preview execution fixture for string
 obfuscation in the Windows PE differential smoke; its reference checks
 normalize section RVAs with the PE ImageBase and preserve already absolute VAs.
+PE ARM64 has one structural fixture for obfuscating an unreferenced `.rdata`
+string; it confirms the PE header and code section remain unchanged, but does
+not claim native Windows ARM64 execution.
 PE x86 PatternSubstitution now has a preview fixture that rewrites an `and`
 zeroing idiom while preserving status flags; its native result and PE checksum
 passed locally under Wine. Windows CI is configured to run and require this

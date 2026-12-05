@@ -6,6 +6,21 @@ The machine-readable [1.0 readiness ledger](one-zero-readiness.json) records
 the evidence requirements and keeps stable-major releases blocked while any
 criterion remains open or in progress.
 
+## PE ARM64 StringObfuscation structural preview — 2026-12-05
+
+Added a 2 KiB PE32+ ARM64 fixture with an entry routine and an unreferenced
+`.rdata` string. The integration case verifies the ARM64 machine identifier,
+one applied encoding, unchanged file size and `.text`, unchanged PE header, and
+successful radare2 reopen after mutation. It passed locally on macOS ARM with
+Python 3.15.2. The fixture and source are
+[`pe_arm64_string_obfuscation.exe`](../tests/fixtures/pe_arm64_string_obfuscation.exe)
+and
+[`pe_arm64_string_obfuscation.s`](../tests/fixtures/pe_arm64_string_obfuscation.s);
+the [test](../tests/integration/test_pe_arm64_string_obfuscation.py) pins the
+fixture hash. This is structural evidence for one unreferenced string, not
+native Windows ARM64 execution. Non-official evidence is now 99/242 cells;
+143 remain without evidence and `cross_platform_parity` stays open.
+
 ## Current-main parser and rewriter fuzz campaign — 2026-12-05
 
 Workflow [`47517834043`](https://github.com/seifreed/r2morph/actions/runs/47517834043)

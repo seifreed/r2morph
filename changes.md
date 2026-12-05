@@ -1,5 +1,15 @@
 ## Avance — 2026-12-05
 
+`StringObfuscation` añade evidencia PE ARM64 con un fixture PE32+ ARM64
+reproducible y una prueba estructural que exige una mutación real de `.rdata`,
+cabecera PE y código `.text` intactos, tamaño constante y reapertura por
+radare2. La prueba pasó en Python 3.15.2/macOS ARM. La celda está limitada a un
+string no referenciado; no hay ejecución nativa Windows ARM64. La matriz sube a
+99/242 celdas no oficiales con evidencia (40,9 %), quedan 143 sin evidencia y
+el gate general de paridad continúa abierto.
+
+## Avance — 2026-12-05
+
 Amplío el contrato de Python a `>=3.12,<3.16`, añado el classifier 3.15 y
 extiendo la matriz cross-platform de CI a Python 3.15. En Python 3.15.2 pasan
 la instalación editable, el build e instalación de wheel, el CLI y los 6.157

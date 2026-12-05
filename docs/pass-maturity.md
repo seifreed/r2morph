@@ -335,7 +335,8 @@ divergence, and progressive blob growth. Its `human_adversarial_review` field
 remains pending by contract, so the report is continuous automated evidence
 rather than a human signoff. The independent human signoff is recorded separately.
 
-The current matrix records 40.5% non-official evidence (98/242 cells) and 144
-not-supported cells after adding PE x86/x86-64 ImportObfuscation previews. The
-local fixtures pass under Wine; exact-main Windows CI now requires the native
-fixtures, so those results remain pending until the workflow completes.
+The current matrix records 40.91% non-official evidence (99/242 cells) and 143
+not-supported cells after adding PE x86/x86-64 ImportObfuscation previews and a
+bounded PE ARM64 StringObfuscation structural fixture. The new PE ARM64 test
+passed locally; it does not claim native Windows ARM64 execution. Exact-main CI
+for this evidence update is pending.
