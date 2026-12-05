@@ -41,6 +41,7 @@ _FIXTURE = Path(__file__).resolve().parents[2] / "fixtures" / "dataset" / "elf_n
 _COMPOSITION_SOURCE = Path(__file__).resolve().parents[2] / "fixtures" / "dataset" / "elf_composition_x86_64.S"
 _SEED = 20260913
 _EXPECTED_COMPOSED_PASSES = 2
+_EXPECTED_IMPORT_EXIT_CODE = 42
 _EXTENDED_COMPOSITION_PASSES = (
     ("AntiDisassembly", AntiDisassemblyPass),
     ("APIHashing", APIHashingPass),
@@ -230,7 +231,7 @@ def test_elf_x86_64_import_obfuscation_preserves_native_output(tmp_path: Path) -
     original = tmp_path / "import_obfuscation"
     source.write_text(
         "#include <stdio.h>\n"
-        'int main(void) { puts("import-obfuscation"); return 42; }\n'
+        f'int main(void) {{ puts("import-obfuscation"); return {_EXPECTED_IMPORT_EXIT_CODE}; }}\n'
         '__asm__(".section .text.import_cave,\\"ax\\",@progbits\\n"'
         '       ".p2align 4\\n.fill 4096,1,0x90\\n.text");\n',
         encoding="utf-8",
@@ -253,7 +254,7 @@ def test_elf_x86_64_import_obfuscation_preserves_native_output(tmp_path: Path) -
         any(record["metadata"].get("import_name") == "puts" for record in records)
         and result["imports_obfuscated"] > 0
         and result["call_sites_patched"] > 0
-        and baseline.returncode == transformed.returncode == 42
+        and baseline.returncode == transformed.returncode == _EXPECTED_IMPORT_EXIT_CODE
         and baseline.stdout == transformed.stdout == "import-obfuscation\n"
         and baseline.stderr == transformed.stderr,
         f"result={result!r}, baseline={baseline!r}, transformed={transformed!r}",
