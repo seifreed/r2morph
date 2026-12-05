@@ -10,6 +10,11 @@ ambas arquitecturas quedan incluidos en el gate Windows habitual. La
 validación exact-main de este cambio y la causa del fallo de parcheo siguen
 pendientes; no se afirma paridad PE general.
 
+La cobertura unitaria también verifica una referencia con opcode `FF`: la
+operación se omite, el resumen cuenta el opcode y no incluye los bytes de la
+instrucción. Así queda comprobado localmente el formato del diagnóstico que el
+smoke Windows debe producir si encuentra llamadas indirectas.
+
 ## Avance — 2026-12-05
 
 NOP insertion añade una celda experimental Mach-O i386 object-only. La fixture

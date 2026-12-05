@@ -110,3 +110,22 @@ def test_reports_xref_lookup_failure_without_exception_text(caplog) -> None:
     expect("'xref_lookup': 'failed'" in caplog.text)
     expect("'xref_error_type': 'RuntimeError'" in caplog.text)
     expect("secret-token" not in caplog.text)
+
+
+def test_reports_unsupported_call_opcode_without_logging_instruction_bytes(caplog) -> None:
+    binary = InMemoryAPIHashingBinary(
+        base_addr=BASE,
+        contents=bytes(_BUF),
+        section=SECTION,
+        imports=IMPORTS,
+        xrefs=XREFS,
+    )
+    binary.write_bytes(CALL_SITE, b"\xff\x15\x00\x00\x00\x00")
+
+    result = APIHashingPass({"api_list": ["MyApi"]}).apply(binary)
+
+    expect(result["imports_skipped"] == 1)
+    expect("'xref_count': 1" in caplog.text)
+    expect("'unsupported_opcode': 1" in caplog.text)
+    expect("'unsupported_first_bytes': {'ff': 1}" in caplog.text)
+    expect("ff1500000000" not in caplog.text)
