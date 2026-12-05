@@ -14,15 +14,33 @@ from r2morph.platform.pe_handler_parsing import read_pe_header
 from tests.utils.assertions import expect
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_arm64_string_obfuscation.exe"
-_TARGET_STRING = b"pe-arm64-string-evidence"
 _PE_ARM64_MACHINE = 0xAA64
-_FIXTURE_SHA256 = "1e94f69047b6980c247511d493800e4bfde8490620c2f1c8899a4a966ca1207e"
+_PE_ARMNT_MACHINE = 0x1C4
+_PE_ARM64_SHA256 = "1e94f69047b6980c247511d493800e4bfde8490620c2f1c8899a4a966ca1207e"
+_PE_ARMNT_SHA256 = "3005792a3bf86e72b51cf5d62b980510d48042cbd63562f59a7056f3223ecb3b"
+_FIXTURE_CASES = {
+    "pe_arm64_string_obfuscation.exe": {
+        "target_string": b"pe-arm64-string-evidence",
+        "machine": _PE_ARM64_MACHINE,
+        "architecture": ("arm", 64, "PE32+"),
+        "radare_machine": "ARM64",
+        "sha256": _PE_ARM64_SHA256,
+    },
+    "pe_arm32_string_obfuscation.exe": {
+        "target_string": b"pe-arm32-string-evidence",
+        "machine": _PE_ARMNT_MACHINE,
+        "architecture": ("arm", 16, "PE32"),
+        "radare_machine": "unknown",
+        "sha256": _PE_ARMNT_SHA256,
+    },
+}
 
 
-@pytest.mark.integration
-def test_pe_arm64_string_obfuscation_mutates_only_unreferenced_data(tmp_path: Path) -> None:
-    target = tmp_path / _FIXTURE.name
-    shutil.copyfile(_FIXTURE, target)
+def _assert_pe_string_obfuscation(tmp_path: Path, fixture_name: str) -> None:
+    fixture_case = _FIXTURE_CASES[fixture_name]
+    fixture = _FIXTURE.with_name(fixture_name)
+    target = tmp_path / fixture.name
+    shutil.copyfile(fixture, target)
     original = target.read_bytes()
     header_before = read_pe_header(target)
 
@@ -45,15 +63,29 @@ def test_pe_arm64_string_obfuscation_mutates_only_unreferenced_data(tmp_path: Pa
         reopened_architecture = reopened.get_arch_info()
 
     checks = {
-        "fixture digest": hashlib.sha256(original).hexdigest() == _FIXTURE_SHA256,
-        "PE ARM64 machine": header_before["machine"] == _PE_ARM64_MACHINE,
-        "target architecture": (architecture["arch"], architecture["bits"], architecture["format"])
-        == ("arm", 64, "PE32+"),
+        "fixture digest": hashlib.sha256(original).hexdigest() == fixture_case["sha256"],
+        "PE machine": header_before["machine"] == fixture_case["machine"],
+        "target architecture": (
+            architecture["arch"],
+            architecture["bits"],
+            architecture["format"],
+        )
+        == fixture_case["architecture"],
         "one string mutated": result["mutations_applied"] == 1,
-        "string removed": _TARGET_STRING in original and _TARGET_STRING not in mutated,
+        "string removed": fixture_case["target_string"] in original and fixture_case["target_string"] not in mutated,
         "file size preserved": len(mutated) == len(original),
         "code section preserved": text_after == text_before,
         "PE header preserved": read_pe_header(target) == header_before,
-        "rewritten image remains ARM64": reopened_architecture["machine"] == "ARM64",
+        "reopened machine": reopened_architecture["machine"] == fixture_case["radare_machine"],
     }
     expect(all(checks.values()), checks)
+
+
+@pytest.mark.integration
+def test_pe_arm64_string_obfuscation_mutates_only_unreferenced_data(tmp_path: Path) -> None:
+    _assert_pe_string_obfuscation(tmp_path, "pe_arm64_string_obfuscation.exe")
+
+
+@pytest.mark.integration
+def test_pe_arm32_string_obfuscation_mutates_only_unreferenced_data(tmp_path: Path) -> None:
+    _assert_pe_string_obfuscation(tmp_path, "pe_arm32_string_obfuscation.exe")

@@ -1,12 +1,11 @@
 ## Avance — 2026-12-05
 
-`StringObfuscation` añade evidencia PE ARM64 con un fixture PE32+ ARM64
-reproducible y una prueba estructural que exige una mutación real de `.rdata`,
-cabecera PE y código `.text` intactos, tamaño constante y reapertura por
-radare2. La prueba pasó en Python 3.15.2/macOS ARM. La celda está limitada a un
-string no referenciado; no hay ejecución nativa Windows ARM64. La matriz sube a
-99/242 celdas no oficiales con evidencia (40,9 %), quedan 143 sin evidencia y
-el gate general de paridad continúa abierto.
+`StringObfuscation` añade evidencia PE ARM64 y ARMNT Thumb con fixtures ARM
+reproducibles. Las pruebas estructurales exigen mutar un `.rdata` no referenciado,
+conservar cabecera, código `.text` y tamaño, y reabrir el binario con radare2.
+Ambas pasaron en Python 3.15.2/macOS ARM. No afirman ejecución nativa Windows
+ARM. La matriz sube a 100/242 celdas no oficiales con evidencia (41,32 %),
+quedan 142 sin evidencia y el gate general de paridad continúa abierto.
 
 ## Avance — 2026-12-05
 
