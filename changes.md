@@ -9,9 +9,10 @@ ejecutar pytest si falla antes la instalación de dependencias. Los cuatro jobs
 de Python 3.15 de la ejecución exact-main
 [`47528985104`](https://github.com/seifreed/r2morph/actions/runs/47528985104)
 pasaron en Ubuntu 24.04, Windows, macOS ARM y macOS Intel; también pasaron los
-unit tests, el smoke de wheel, lint y typecheck. Al documentar este avance, dos
-jobs de otras versiones seguían ejecutándose. La integración completa local en
-Python 3.15 está en curso; estos resultados no afirman aún esa cobertura.
+unit tests, el smoke de wheel, lint y typecheck. En macOS ARM con Python 3.15.2,
+la integración no lenta terminó con 1.512 aprobadas, 237 omitidas y 2
+deseleccionadas. Dos jobs de otras versiones de esa ejecución se cancelaron
+cuando el avance documental siguiente se publicó; no eran jobs de Python 3.15.
 
 ## Avance — 2026-12-05
 
