@@ -520,7 +520,16 @@
         "docs/maturity-evidence-merged-47548016561.json.gz",
         "docs/public-compatibility-merged-47548016561.json.gz",
         "docs/vm-semantic-contracts-merged-47548016561.json.gz",
-        "tests/unit/test_published_differential_run_47548016561.py"
+        "tests/unit/test_published_differential_run_47548016561.py",
+        "docs/platform-differential-run-2026-12-05-47548016561.json",
+        "docs/platform-evidence-summary-47548016561.json.gz",
+        "docs/platform-elf-arm32-47548016561.xml.gz",
+        "docs/platform-elf-arm64-47548016561.xml.gz",
+        "docs/platform-elf-x86-32-47548016561.xml.gz",
+        "docs/platform-macos-arm64-47548016561.xml.gz",
+        "docs/platform-macos-x86-64-47548016561.xml.gz",
+        "docs/platform-windows-pe-47548016561.xml.gz",
+        "tests/unit/test_published_platform_run_47548016561.py"
       ]
     },
     "documented_resistance_scope": {
@@ -681,7 +690,16 @@
         "docs/maturity-evidence-merged-47548016561.json.gz",
         "docs/public-compatibility-merged-47548016561.json.gz",
         "docs/vm-semantic-contracts-merged-47548016561.json.gz",
-        "tests/unit/test_published_differential_run_47548016561.py"
+        "tests/unit/test_published_differential_run_47548016561.py",
+        "docs/platform-differential-run-2026-12-05-47548016561.json",
+        "docs/platform-evidence-summary-47548016561.json.gz",
+        "docs/platform-elf-arm32-47548016561.xml.gz",
+        "docs/platform-elf-arm64-47548016561.xml.gz",
+        "docs/platform-elf-x86-32-47548016561.xml.gz",
+        "docs/platform-macos-arm64-47548016561.xml.gz",
+        "docs/platform-macos-x86-64-47548016561.xml.gz",
+        "docs/platform-windows-pe-47548016561.xml.gz",
+        "tests/unit/test_published_platform_run_47548016561.py"
       ]
     },
     "published_resistance_results": {

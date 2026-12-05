@@ -44,6 +44,16 @@ pin the results and source. These matrices cover Linux ELF x86-64; the
 22-pass maturity report still has 22 decompiler-comparability blockers, and
 cross-platform parity and published resistance remain open.
 
+The same campaign ran 138 platform-specific smoke cases across six targets:
+ELF ARM32, ARM64 and x86-32; macOS ARM64 and x86-64; and Windows PE. All six
+aggregates are complete with zero failures, errors or skips. The
+[platform manifest](docs/platform-differential-run-2026-12-05-47548016561.json),
+[aggregate summary](docs/platform-evidence-summary-47548016561.json.gz), and
+[integrity test](tests/unit/test_published_platform_run_47548016561.py) pin the
+case counts and results. These are bounded platform previews: the support
+matrix remains 104/242 non-official cells with evidence, and the cross-platform
+parity gate remains open.
+
 The engine VM's shared `vpush` and `vpop` handlers now use a seeded virtual
 stack-pointer update form (`lea` or `add`/`sub`). The alternate changes pointer
 update dataflow and preserves the dispatch contract. This is structural

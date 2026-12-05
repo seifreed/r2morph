@@ -1,5 +1,17 @@
 ## Avance — 2026-12-05
 
+La misma ejecución exacta validó 138 casos de preview en seis objetivos:
+ELF ARM32, ARM64 y x86-32; macOS ARM64 y x86-64; y Windows PE. Los seis
+agregados están completos, sin fallos, errores, skips ni casos requeridos
+ausentes. El [manifiesto](docs/platform-differential-run-2026-12-05-47548016561.json),
+el resumen agregado, los seis JUnit comprimidos y su
+[prueba de integridad](tests/unit/test_published_platform_run_47548016561.py)
+fijan conteos, hashes y código fuente. Son previews acotados, no paridad general:
+la matriz sigue en 104/242 celdas no oficiales con evidencia y el gate de
+paridad continúa abierto.
+
+## Avance — 2026-12-05
+
 La campaña diferencial exacta [`47548016561`](https://github.com/seifreed/r2morph/actions/runs/47548016561)
 pasó 86/86 jobs sobre `9aadde615bc1a5bf71c6365b576ee10055c371d8`. Las matrices
 Linux ELF x86-64 clasificaron 10.860 ejecuciones de los diez pases principales

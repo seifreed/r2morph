@@ -27,6 +27,21 @@ x86-64 only; the maturity artifact retains 22 decompiler-comparability
 blockers. Full `cross_platform_parity` and `published_resistance_results` stay
 open.
 
+## Exact-source platform smoke aggregates — 2026-12-05
+
+The six platform jobs in run [`47548016561`](https://github.com/seifreed/r2morph/actions/runs/47548016561)
+completed 138 JUnit cases: ELF ARM32 (8), ELF ARM64 (9), ELF x86-32 (22),
+macOS ARM64 (37), macOS x86-64 (18), and Windows PE (44). Each platform
+aggregate is complete with zero failures, errors, skipped tests, or missing
+required cases. The [manifest](platform-differential-run-2026-12-05-47548016561.json),
+[aggregate summary](platform-evidence-summary-47548016561.json.gz), six
+[compressed JUnit reports](platform-elf-arm32-47548016561.xml.gz), and
+[integrity test](../tests/unit/test_published_platform_run_47548016561.py)
+preserve source and result hashes. These are scoped smoke tests; they do not
+mean every pass/platform matrix cell has evidence. The support matrix remains
+104/242 non-official cells, so full `cross_platform_parity` and
+`published_resistance_results` stay open.
+
 ## PE ARM32 Thumb NOP structural preview — 2026-12-05
 
 The new ARMNT Thumb fixture contains a redundant 16-bit `mov r3, r3`. Its

@@ -1,0 +1,158 @@
+{
+  "aggregate_artifact": {
+    "id": 15944898348,
+    "name": "differential-platform-aggregate-47548016561-1",
+    "sha256": "2f8883670efab817cf56594bf2db4b15bf97d058dcf6e47e8ba2ebc1e7bd6fa0",
+    "size_bytes": 7542
+  },
+  "case_count": 138,
+  "complete_platform_count": 6,
+  "conclusion": "success",
+  "error_count": 0,
+  "failure_count": 0,
+  "jobs": {
+    "cancelled": 0,
+    "failed": 0,
+    "passed": 86,
+    "total": 86
+  },
+  "platform_count": 6,
+  "platforms": {
+    "elf-arm-32": {
+      "case_count": 8,
+      "error_count": 0,
+      "failure_count": 0,
+      "missing_required_case_count": 0,
+      "pass_evidence_count": 8,
+      "required_case_present": true,
+      "skipped_count": 0,
+      "status": "complete"
+    },
+    "elf-arm64": {
+      "case_count": 9,
+      "error_count": 0,
+      "failure_count": 0,
+      "missing_required_case_count": 0,
+      "pass_evidence_count": 8,
+      "required_case_present": true,
+      "skipped_count": 0,
+      "status": "complete"
+    },
+    "elf-x86-32": {
+      "case_count": 22,
+      "error_count": 0,
+      "failure_count": 0,
+      "missing_required_case_count": 0,
+      "pass_evidence_count": 22,
+      "required_case_present": true,
+      "skipped_count": 0,
+      "status": "complete"
+    },
+    "macos-arm64": {
+      "case_count": 37,
+      "error_count": 0,
+      "failure_count": 0,
+      "missing_required_case_count": 0,
+      "pass_evidence_count": 8,
+      "required_case_present": true,
+      "skipped_count": 0,
+      "status": "complete"
+    },
+    "macos-x86-64": {
+      "case_count": 18,
+      "error_count": 0,
+      "failure_count": 0,
+      "missing_required_case_count": 0,
+      "pass_evidence_count": 18,
+      "required_case_present": true,
+      "skipped_count": 0,
+      "status": "complete"
+    },
+    "windows-pe": {
+      "case_count": 44,
+      "error_count": 0,
+      "failure_count": 0,
+      "missing_required_case_count": 0,
+      "pass_evidence_count": 39,
+      "required_case_present": true,
+      "skipped_count": 0,
+      "status": "complete"
+    }
+  },
+  "readiness_gates": {
+    "cross_platform_parity": "open",
+    "published_resistance_results": "open"
+  },
+  "reports": {
+    "platform-elf-arm32-47548016561.xml.gz": {
+      "path": "docs/platform-elf-arm32-47548016561.xml.gz",
+      "sha256": "241392300911e255e4d79266150760024ae4ba5b920c8e24441a75f3ec4fc836"
+    },
+    "platform-elf-arm64-47548016561.xml.gz": {
+      "path": "docs/platform-elf-arm64-47548016561.xml.gz",
+      "sha256": "f08245ab645aca7591d39147da0109024fd92280d23f8f0c61a83baa7e03ad51"
+    },
+    "platform-elf-x86-32-47548016561.xml.gz": {
+      "path": "docs/platform-elf-x86-32-47548016561.xml.gz",
+      "sha256": "fa5bd1e784164f94fc9fb871207f3d75216f6fb7851107d6b546b10cebc8cbec"
+    },
+    "platform-macos-arm64-47548016561.xml.gz": {
+      "path": "docs/platform-macos-arm64-47548016561.xml.gz",
+      "sha256": "dcfe064bc5d86a6cf35bca779d02999733db6ea370e90b4bd49f6b712f4b6194"
+    },
+    "platform-macos-x86-64-47548016561.xml.gz": {
+      "path": "docs/platform-macos-x86-64-47548016561.xml.gz",
+      "sha256": "46d6150e951dd89890d668f6facdef68fb1378ff77154c0a78bbd8a71fd33ae0"
+    },
+    "platform-windows-pe-47548016561.xml.gz": {
+      "path": "docs/platform-windows-pe-47548016561.xml.gz",
+      "sha256": "3bf536dfb4fe8f629f9f140ad9269b3a93131ced84c4abbb5a73526fb9ad96ce"
+    }
+  },
+  "run_attempt": 1,
+  "run_id": 47548016561,
+  "run_url": "https://github.com/seifreed/r2morph/actions/runs/47548016561",
+  "schema_version": 1,
+  "skipped_count": 0,
+  "source_artifacts": {
+    "cross-platform-differential-macos-arm64-47548016561-1": {
+      "id": 15944038480,
+      "sha256": "d0a1bc4d98c8dddad208c2056a7365ea807f41f997c4c74825ff02f03b8caafe",
+      "size_bytes": 1222
+    },
+    "cross-platform-differential-macos-x86-64-47548016561-1": {
+      "id": 15943849098,
+      "sha256": "5eb7e4f47e13187146d46d326a34f779e9d8ae0921b5e99c78b0e6628d94b7df",
+      "size_bytes": 785
+    },
+    "cross-platform-differential-windows-pe-47548016561-1": {
+      "id": 15944173265,
+      "sha256": "1b860f156673cb984557d47c5c9c5be533d4e951501cd4f9679911799b1a9356",
+      "size_bytes": 1140
+    },
+    "differential-platform-aggregate-47548016561-1": {
+      "id": 15944898348,
+      "sha256": "2f8883670efab817cf56594bf2db4b15bf97d058dcf6e47e8ba2ebc1e7bd6fa0",
+      "size_bytes": 7542
+    },
+    "elf-arm-32-native-47548016561-1": {
+      "id": 15944203077,
+      "sha256": "549c9833cece817d2ddc6aaa38a4e1c2d23a8e517cc12b3e4e6343d628ae04b0",
+      "size_bytes": 506
+    },
+    "elf-arm64-native-47548016561-1": {
+      "id": 15943828191,
+      "sha256": "64f44aa93a6a1dc5e73aa989a1e369c3ea73f4858f6c3b22ee408af0da527e08",
+      "size_bytes": 537
+    },
+    "elf-x86-32-native-47548016561-1": {
+      "id": 15944533067,
+      "sha256": "68c76110d714b025499f88a2c791121f2a7288c733a058d6d3e635b51f495a1a",
+      "size_bytes": 751
+    }
+  },
+  "source_commit": "9aadde615bc1a5bf71c6365b576ee10055c371d8",
+  "summary_archive": "docs/platform-evidence-summary-47548016561.json.gz",
+  "summary_sha256": "dc3ed6055dbe11c064fab20a1ae4b41cf820f0e9d9ce876a90ba7155812d4ee8",
+  "support_matrix_evidence_cells": "104/242 (unchanged; test cases are not counted as new matrix cells)"
+}
