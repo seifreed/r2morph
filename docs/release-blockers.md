@@ -6,6 +6,19 @@ The machine-readable [1.0 readiness ledger](one-zero-readiness.json) records
 the evidence requirements and keeps stable-major releases blocked while any
 criterion remains open or in progress.
 
+## Current-main parser and rewriter fuzz campaign — 2026-12-05
+
+Workflow [`47517834043`](https://github.com/seifreed/r2morph/actions/runs/47517834043)
+completed on source `151500003708ba8be391c782530b38c3807afd54` on Ubuntu,
+macOS, and Windows. Each platform ran 5,000 deterministic cases across 11
+targets, totaling 150,471 target executions with zero failures. The
+[hash-pinned summary](continuous-fuzz-2026-12-05-47517834043-summary.json),
+three compressed reports, and
+[integrity test](../tests/unit/test_published_continuous_fuzz_47517834043.py)
+preserve the results. The campaign is bounded robustness evidence; it does not
+prove arbitrary-input semantic equivalence, cross-platform mutation parity, or
+generalized resistance to reverse engineering. Binary Ninja remains optional.
+
 Binary Ninja remains an explicit benchmark result. Binary Ninja is optional for
 release signoff; its unavailable status does not block the analyzer criterion;
 other required analyzer gaps still do. This project does not require or request

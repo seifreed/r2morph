@@ -1,0 +1,57 @@
+{
+  "configuration": {
+    "cases_per_platform": 5000,
+    "max_payload": 4096,
+    "seed": 20260827,
+    "targets": [
+      "assembling",
+      "binary_parsers",
+      "binary_rewriter",
+      "binary_rewriter_output",
+      "elf_header_parser",
+      "macho_load_commands",
+      "pe_header_parser",
+      "relocations",
+      "vm_bytecode",
+      "vm_dispatcher",
+      "vm_instruction_decoder"
+    ]
+  },
+  "execution": {
+    "platforms": {
+      "macos-15": {
+        "archive_sha256": "5160248a80e71ff3c2341a860a357531bdf3067dced4f6702554720b0ff1518c",
+        "failure_count": 0,
+        "report": "docs/continuous-fuzz-2026-12-05-47517834043/macos-15.json.gz",
+        "report_sha256": "b4e9211dc48e4a7825b5c35ef18ae455b93cfbfda16ad19251649316c0ef9761",
+        "target_runs": 50157
+      },
+      "ubuntu-latest": {
+        "archive_sha256": "5160248a80e71ff3c2341a860a357531bdf3067dced4f6702554720b0ff1518c",
+        "failure_count": 0,
+        "report": "docs/continuous-fuzz-2026-12-05-47517834043/ubuntu-latest.json.gz",
+        "report_sha256": "b4e9211dc48e4a7825b5c35ef18ae455b93cfbfda16ad19251649316c0ef9761",
+        "target_runs": 50157
+      },
+      "windows-latest": {
+        "archive_sha256": "c8fe6a80edbe04b9533ab374e605edf00b901fc1383b567667c4da51b263c85f",
+        "failure_count": 0,
+        "report": "docs/continuous-fuzz-2026-12-05-47517834043/windows-latest.json.gz",
+        "report_sha256": "7192900a7b66a1b9bf26a2b3108c9e4e54e1bebf6a02e85334f6809707434fb3",
+        "target_runs": 50157
+      }
+    },
+    "total_failures": 0,
+    "total_target_runs": 150471
+  },
+  "schema_version": 1,
+  "scope_note": "Bounded deterministic robustness evidence only; it does not prove semantic equivalence for arbitrary binaries, cross-platform mutation parity, or generalized resistance to reverse engineering.",
+  "workflow": {
+    "event": "workflow_dispatch",
+    "run_id": 47517834043,
+    "source_commit": "151500003708ba8be391c782530b38c3807afd54",
+    "source_script_sha256": "63b320087dc0acf6fd8bb87c3db8c7b6e4f9359391f45585879a9d6822d50f7c",
+    "status": "success",
+    "url": "https://github.com/seifreed/r2morph/actions/runs/47517834043"
+  }
+}

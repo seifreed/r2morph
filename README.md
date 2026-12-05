@@ -1120,6 +1120,13 @@ establish general varargs or ABI parity.
 
 ## Validation
 
+Current-main fuzz workflow `47517834043` ran 5,000 deterministic cases on
+Ubuntu, macOS, and Windows: 150,471 parser, VM, relocation, assembly, and
+rewriter target runs completed with zero failures. This bounded robustness
+result does not establish arbitrary-input semantic equivalence or generalized
+resistance to reverse engineering; the hash-pinned reports are in
+[`docs/continuous-fuzz-2026-12-05-47517834043-summary.json`](docs/continuous-fuzz-2026-12-05-47517834043-summary.json).
+
 Importing the release-contract checks does not load Keystone; the native
 assembler dependency is loaded only when the independent review runs its fuzz
 campaign. This keeps gate-only checks usable where Keystone's native library is

@@ -662,6 +662,8 @@
     "published_resistance_results": {
       "status": "open",
       "evidence": [
+        "tests/unit/test_published_continuous_fuzz_47517834043.py",
+        "docs/continuous-fuzz-2026-12-05-47517834043-summary.json",
         "docs/maturity-evidence-differential-2026-12-05-47483552811.json",
         "docs/maturity-evidence-adversarial-2026-12-05-47486594794.json",
         "docs/protection-adversarial-idat-replay-2026-12-05-47486594794-all-shards.json",

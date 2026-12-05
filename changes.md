@@ -1,5 +1,14 @@
 ## Avance — 2026-12-05
 
+La campaña [`47517834043`](https://github.com/seifreed/r2morph/actions/runs/47517834043)
+ejecutó 5.000 casos deterministas en Ubuntu, macOS y Windows: 150.471
+ejecuciones de parser, VM, relocations, ensamblado y reescritura, sin fallos.
+Los tres informes comprimidos se verifican por SHA-256 en una prueba publicada
+y la revisión automática usa este resumen. Es evidencia acotada de robustez;
+no demuestra equivalencia para entradas arbitrarias ni resistencia general.
+
+## Avance — 2026-12-05
+
 La importación del contrato de release ya no carga el campaign de fuzzing ni
 Keystone por adelantado. La revisión independiente sigue cargándolo al ejecutar
 los 64 casos, por lo que su cobertura y comportamiento no cambian. Una prueba
