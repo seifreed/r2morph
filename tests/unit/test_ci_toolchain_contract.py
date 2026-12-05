@@ -103,6 +103,8 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
             "pe-control-flow-flattening-x86-64",
             "pe-polymorphic-engine-x86-64",
             "pe-polymorphic-engine-x86",
+            "pe-api-hashing-x86-64",
+            "pe-api-hashing-x86",
             "pe-import-obfuscation-x86-64",
             "pe-import-obfuscation-x86",
         }
@@ -127,6 +129,8 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         "pe-control-flow-flattening-x86-64": "test_control_flow_flattening_pe_x86_64_preserves_native_observables",
         "pe-polymorphic-engine-x86-64": "test_polymorphic_engine_pe_x86_64_preserves_native_execution",
         "pe-polymorphic-engine-x86": "test_polymorphic_engine_pe_x86_preserves_native_execution",
+        "pe-api-hashing-x86-64": "test_api_hashing_pe_x86_64_preserves_native_execution",
+        "pe-api-hashing-x86": "test_api_hashing_pe_x86_preserves_native_execution",
         "pe-import-obfuscation-x86-64": "test_import_obfuscation_pe_x86_64_preserves_native_output",
         "pe-import-obfuscation-x86": "test_import_obfuscation_pe_x86_preserves_native_output",
     }
@@ -146,6 +150,8 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         "CONTROL_FLOW_FLATTENING_X86_64_OUTCOME": "${{ steps.pe-control-flow-flattening-x86-64.outcome }}",
         "POLYMORPHIC_ENGINE_X86_64_OUTCOME": "${{ steps.pe-polymorphic-engine-x86-64.outcome }}",
         "POLYMORPHIC_ENGINE_X86_OUTCOME": "${{ steps.pe-polymorphic-engine-x86.outcome }}",
+        "API_HASHING_X86_64_OUTCOME": "${{ steps.pe-api-hashing-x86-64.outcome }}",
+        "API_HASHING_X86_OUTCOME": "${{ steps.pe-api-hashing-x86.outcome }}",
         "IMPORT_OBFUSCATION_X86_64_OUTCOME": "${{ steps.pe-import-obfuscation-x86-64.outcome }}",
         "IMPORT_OBFUSCATION_X86_OUTCOME": "${{ steps.pe-import-obfuscation-x86.outcome }}",
     }
@@ -201,6 +207,11 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
             "always() && runner.os == 'Windows' && matrix.python-version == '3.12' "
             "&& steps.pe-polymorphic-engine-x86-64.outcome == 'success'"
         ),
+        "pe-api-hashing-x86-64": "runner.os == 'Windows' && matrix.python-version == '3.12'",
+        "pe-api-hashing-x86": (
+            "always() && runner.os == 'Windows' && matrix.python-version == '3.12' "
+            "&& steps.pe-api-hashing-x86-64.outcome == 'success'"
+        ),
         "pe-import-obfuscation-x86-64": "runner.os == 'Windows' && matrix.python-version == '3.12'",
         "pe-import-obfuscation-x86": (
             "always() && runner.os == 'Windows' && matrix.python-version == '3.12' "
@@ -232,6 +243,10 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         and require_all["if"] == "always() && runner.os == 'Windows' && matrix.python-version == '3.12'"
         and require_all["env"] == outcomes
         and all(require_all["run"].count(f"$env:{name}") == 1 for name in outcomes)
+        and all(
+            require_all["run"].split("$outcomes = @(", 1)[1].split(")", 1)[0].count(f"$env:{name}") == 1
+            for name in outcomes
+        )
         and "$failures = @($outcomes | Where-Object { $_ -ne 'success' })" in require_all["run"]
         and report["if"] == "always() && runner.os == 'Windows' && matrix.python-version == '3.12'"
         and report["with"]["path"] == "${{ runner.temp }}/windows-pe-*.xml"

@@ -66,7 +66,7 @@ def test_records_patched_call_sites_in_metadata() -> None:
     expect(sites[0]["patched_bytes"].startswith("e8"))
 
 
-def test_restores_stub_when_import_has_no_patchable_call_sites() -> None:
+def test_restores_stub_and_reports_missing_call_sites(caplog) -> None:
     binary = InMemoryAPIHashingBinary(
         base_addr=BASE,
         contents=bytes(_BUF),
@@ -80,3 +80,33 @@ def test_restores_stub_when_import_has_no_patchable_call_sites() -> None:
     expect(result["imports_hashed"] == 0)
     expect(result["imports_skipped"] == 1)
     expect(binary.read_bytes(BASE + 0x40, STUB_SIZE) == b"\x90" * STUB_SIZE)
+    expect("'xref_count': 0" in caplog.text)
+
+
+def test_reports_xref_lookup_failure_without_exception_text(caplog) -> None:
+    binary = InMemoryAPIHashingBinary(
+        base_addr=BASE,
+        contents=bytes(_BUF),
+        section=SECTION,
+        imports=IMPORTS,
+        xrefs=XREFS,
+    )
+    original_r2 = binary.r2
+
+    class FailingXrefR2:
+        def cmd(self, command: str) -> str:
+            return original_r2.cmd(command)
+
+        def cmdj(self, command: str):
+            if command.startswith("axtj"):
+                raise RuntimeError("Bearer secret-token")
+            return original_r2.cmdj(command)
+
+    binary.r2 = FailingXrefR2()
+    result = APIHashingPass({"api_list": ["MyApi"]}).apply(binary)
+
+    expect(result["imports_hashed"] == 0)
+    expect(result["imports_skipped"] == 1)
+    expect("'xref_lookup': 'failed'" in caplog.text)
+    expect("'xref_error_type': 'RuntimeError'" in caplog.text)
+    expect("secret-token" not in caplog.text)

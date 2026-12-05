@@ -1,3 +1,15 @@
+## Avance — 2026-12-06
+
+El diferencial Windows exact-main `47581465799` encontró imports PE reales,
+pero ningún call site que APIHashing pudiera parchear en x86-64 ni x86. El
+diagnóstico ahora incluye conteo de referencias, resumen de opcodes no
+admitidos y estado del lookup; si radare2 falla, se registra solo el tipo de
+excepción, nunca su texto. Esto distingue una tabla vacía de una consulta
+fallida sin exponer datos de entrada. Los smoke tests nativos de APIHashing para
+ambas arquitecturas quedan incluidos en el gate Windows habitual. La
+validación exact-main de este cambio y la causa del fallo de parcheo siguen
+pendientes; no se afirma paridad PE general.
+
 ## Avance — 2026-12-05
 
 NOP insertion añade una celda experimental Mach-O i386 object-only. La fixture

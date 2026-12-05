@@ -212,24 +212,38 @@ class APIHashingPass(MutationPass):
         return load_hash + b"\xe9" + jump_offset.to_bytes(4, "little", signed=True)
 
     @staticmethod
-    def _find_xrefs(binary: Any, plt_address: int) -> list[dict[str, Any]]:
+    def _find_xrefs(binary: Any, plt_address: int) -> tuple[list[dict[str, Any]], dict[str, str]]:
         if binary.r2 is None:
-            return []
+            return [], {"xref_lookup": "unavailable"}
         try:
-            return binary.r2.cmdj(f"axtj @ {plt_address}") or []
-        except (ValueError, OSError, BrokenPipeError, RuntimeError):
-            return []
+            return binary.r2.cmdj(f"axtj @ {plt_address}") or [], {"xref_lookup": "ok"}
+        except (ValueError, OSError, BrokenPipeError, RuntimeError) as error:
+            return [], {"xref_lookup": "failed", "xref_error_type": type(error).__name__}
 
     @staticmethod
-    def _patch_call_sites(binary: Any, xrefs: list[dict[str, Any]], cave_address: int) -> list[dict[str, str]]:
+    def _patch_call_sites(
+        binary: Any, xrefs: list[dict[str, Any]], cave_address: int
+    ) -> tuple[list[dict[str, str]], dict[str, Any]]:
         patched_sites = []
+        skipped: dict[str, int] = {}
+        first_byte_counts: dict[str, int] = {}
         for xref in xrefs:
             call_site = xref.get("from", 0)
+            if not call_site:
+                skipped["missing_address"] = skipped.get("missing_address", 0) + 1
+                continue
             original_call = binary.read_bytes(call_site, 5) if call_site else b""
-            if not original_call or original_call[0:1] != b"\xe8":
+            if not original_call:
+                skipped["unreadable_call"] = skipped.get("unreadable_call", 0) + 1
+                continue
+            if original_call[0:1] != b"\xe8":
+                skipped["unsupported_opcode"] = skipped.get("unsupported_opcode", 0) + 1
+                opcode = original_call[0:1].hex()
+                first_byte_counts[opcode] = first_byte_counts.get(opcode, 0) + 1
                 continue
             new_offset = cave_address - (call_site + 5)
             if not _SIGNED_32_MIN <= new_offset <= _SIGNED_32_MAX:
+                skipped["out_of_range"] = skipped.get("out_of_range", 0) + 1
                 logger.debug(f"Call-site offset out of range for call at 0x{call_site:x}")
                 continue
             patched_call = b"\xe8" + new_offset.to_bytes(4, "little", signed=True)
@@ -241,7 +255,12 @@ class APIHashingPass(MutationPass):
                         "patched_bytes": patched_call.hex(),
                     }
                 )
-        return patched_sites
+            else:
+                skipped["write_failed"] = skipped.get("write_failed", 0) + 1
+        diagnostics: dict[str, Any] = {"xref_count": len(xrefs), **skipped}
+        if first_byte_counts:
+            diagnostics["unsupported_first_bytes"] = first_byte_counts
+        return patched_sites, diagnostics
 
     def _apply_hashed_import(
         self, binary: Any, imported: dict[str, Any], hash_value: int, caves: list[CodeCave], cave_index: int
@@ -263,11 +282,15 @@ class APIHashingPass(MutationPass):
         if not binary.write_bytes(cave_address, stub_bytes):
             logger.warning("Skipping API hashing for %s: failed to write its resolver stub", api_name)
             return False, cave_index
-        patched_sites = self._patch_call_sites(binary, self._find_xrefs(binary, plt_address), cave_address)
+        xrefs, lookup_diagnostics = self._find_xrefs(binary, plt_address)
+        patched_sites, diagnostics = self._patch_call_sites(binary, xrefs, cave_address)
+        diagnostics.update(lookup_diagnostics)
         if not patched_sites:
             if not binary.write_bytes(cave_address, original_cave):
                 logger.error("Failed to restore unused API hashing stub for %s at 0x%x", api_name, cave_address)
-            logger.warning("Skipping API hashing for %s: no patchable call sites were found", api_name)
+            logger.warning(
+                "Skipping API hashing for %s: no patchable call sites were found (%s)", api_name, diagnostics
+            )
             return False, cave_index
         self._record_mutation(
             function_address=None,

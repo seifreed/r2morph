@@ -567,9 +567,11 @@ call sites; its Wine fixture preserves exit code 42 and is required in Windows
 exact-main CI. PE x86 APIHashing validates the x86 thunk against the PE image base
 and IAT before patching; its MinGW/Wine fixture also preserves exit code 42 and
 is required in Windows exact-main CI. Failed API-hashing attempts warn when no
-code cave or patchable call site is available and restore unused trampoline
-bytes; failed attempts are included in the skipped-import count. These previews
-do not establish general PE parity.
+code cave or patchable call site is available, include xref/opcode summaries in
+the latter warning, distinguish a missing xref backend from a failed lookup,
+and restore unused trampoline bytes; failed attempts are included in the
+skipped-import count. Native Windows exact-main CI requires both PE x86-64 and
+x86 APIHashing smoke tests. These previews do not establish general PE parity.
 ELF x86-32 CodeMobility has one experimental fixture that moves a basic block
 into executable NOP space and preserves exit code 42. The test uses Unicorn on
 non-Linux hosts; it does not establish general ELF x86-32 parity.
