@@ -1,5 +1,20 @@
 ## Avance — 2026-12-05
 
+La fusión del [reporte adversarial con replay de IDA](docs/protection-adversarial-idat-replay-2026-12-05-47486594794-all-shards-merged.json.gz)
+con la [madurez diferencial de origen](docs/maturity-evidence-differential-2026-12-05-47483552811.json)
+reduce de 22 a cero los bloqueos de comparabilidad del decompilador: los 22
+pases tienen mediciones completas de radare2, angr y Ghidra. IDA terminó el
+análisis de los 7.964 pares y aporta comparación de pares aplicados en 21/22
+pases; en `BlockReordering`, nueve de 14 pares aplicados tienen pseudocódigo en
+ambos binarios y cinco no.
+La [salida fusionada](docs/maturity-evidence-adversarial-2026-12-05-47486594794.json)
+incluye hashes de las entradas; la prueba de integridad la recalcula mediante
+el agregador del proyecto. Esto demuestra comparabilidad de los tres analizadores
+requeridos en el corpus medido, no resistencia general. `cross_platform_parity` y
+`published_resistance_results` permanecen abiertos; Binary Ninja es opcional.
+
+## Avance — 2026-12-05
+
 La campaña adversarial [`47486594794`](https://github.com/seifreed/r2morph/actions/runs/47486594794)
 terminó 33/33 jobs sobre el código fuente `30f7925f`, con 362 fixtures y 7.964
 pares de pase. El replay local de IDA Pro 9.5 cubrió los 2.376 binarios únicos

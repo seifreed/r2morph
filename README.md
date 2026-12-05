@@ -48,8 +48,16 @@ with zero analysis or decompiler errors. Thirty-nine first attempts hit the
 [input reports and manifests](docs/protection-adversarial-idat-replay-2026-12-05-47486594794-all-shards-inputs.tar.gz),
 [merged analyzer report](docs/protection-adversarial-idat-replay-2026-12-05-47486594794-all-shards-merged.json.gz),
 and [integrity test](tests/unit/test_published_ida_replay_47486594794_all_shards.py)
-pin the results. Binary Ninja remains optional. These bounded measurements do
-not close generalized resistance or cross-platform parity.
+pin the results. Correlating the adversarial reports with the exact-source
+differential maturity evidence makes all 22 passes comparable across radare2,
+angr, and Ghidra; the decompiler-comparability blocker count falls from 22 to
+zero. IDA analysis completed all 7,964 pairs, with comparable applied-pair
+results for 21/22 passes. For `BlockReordering`, nine of 14 applied pairs had
+pseudocode on both sides; five did not. The [reproducible maturity merge](docs/maturity-evidence-adversarial-2026-12-05-47486594794.json),
+[baseline maturity input](docs/maturity-evidence-differential-2026-12-05-47483552811.json),
+and integrity test pin that result. Binary Ninja remains optional. These
+bounded measurements do not close generalized resistance or cross-platform
+parity.
 
 Exact-main CI run [`47181418466`](https://github.com/seifreed/r2morph/actions/runs/47181418466)
 passed all 19 jobs on source `61bcc71fb7386cb48f26319bde1223f8c26f4744`,

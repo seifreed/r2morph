@@ -28,6 +28,24 @@ pin the evidence. Binary Ninja remains optional. The measurements are bounded
 to this corpus and do not close generalized resistance or cross-platform
 parity; both readiness criteria remain open.
 
+## Decompiler comparability for all measured passes — 2026-12-05
+
+The exact-source differential base reported 22 passes without attached
+decompiler comparison. Merging its hash-pinned maturity file with adversarial
+workflow [`47486594794`](https://github.com/seifreed/r2morph/actions/runs/47486594794)
+and the local IDA replay makes all 22 passes comparable across the three
+required tools: radare2, angr, and Ghidra. The computed
+decompiler-comparability blocker count is now zero. IDA Pro 9.5 analyzed all
+7,964 pairs and had comparable applied-pair results for 21/22 passes; for
+`BlockReordering`, nine of 14 applied pairs had pseudocode for both binaries.
+The [baseline](maturity-evidence-differential-2026-12-05-47483552811.json),
+[recomputed maturity report](maturity-evidence-adversarial-2026-12-05-47486594794.json),
+and [integrity test](../tests/unit/test_published_ida_replay_47486594794_all_shards.py)
+pin and reproduce the merge. Binary Ninja remains optional. This closes only
+the measured decompiler-comparability gap; it does not demonstrate generalized
+resistance or cross-platform parity, and both global readiness criteria remain
+open.
+
 ## Native Linux ELF x86-64 SelfModifyingCode smoke — 2026-12-04
 
 The integration job of exact-main CI run

@@ -22,6 +22,8 @@
         "binary-ninja"
       ],
       "evidence": [
+        "docs/maturity-evidence-differential-2026-12-05-47483552811.json",
+        "docs/maturity-evidence-adversarial-2026-12-05-47486594794.json",
         "docs/protection-adversarial-idat-replay-2026-12-05-47486594794-all-shards.json",
         "docs/protection-adversarial-idat-replay-2026-12-05-47486594794-all-shards-inputs.tar.gz",
         "docs/protection-adversarial-idat-replay-2026-12-05-47486594794-all-shards-merged.json.gz",
@@ -660,6 +662,8 @@
     "published_resistance_results": {
       "status": "open",
       "evidence": [
+        "docs/maturity-evidence-differential-2026-12-05-47483552811.json",
+        "docs/maturity-evidence-adversarial-2026-12-05-47486594794.json",
         "docs/protection-adversarial-idat-replay-2026-12-05-47486594794-all-shards.json",
         "docs/protection-adversarial-idat-replay-2026-12-05-47486594794-all-shards-inputs.tar.gz",
         "docs/protection-adversarial-idat-replay-2026-12-05-47486594794-all-shards-merged.json.gz",
