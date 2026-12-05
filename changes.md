@@ -15,8 +15,10 @@ La misma composición mínima de PolymorphicEngine suma un preview PE x86. El
 fixture MinGW i686 exige una mutación, repara y valida la imagen PE y mantiene
 código de salida y stdout bajo Wine. CI Windows y la evidencia diferencial
 exigen el caso; la matriz pasa a 96/242 celdas no oficiales con evidencia (146
-sin ella). La comprobación local pasó; su smoke Windows exact-main queda
-pendiente. El alcance se limita a ese pase y fixture.
+sin ella). La comprobación local bajo Wine y el smoke Windows nativo pasaron; el
+CI exact-main [`47451029982`](https://github.com/seifreed/r2morph/actions/runs/47451029982)
+terminó 19/19 jobs en `921ac648`, con el gate agregado PE verde. El alcance se
+limita a ese pase y fixture; el criterio general de paridad continúa abierto.
 
 ## Avance — 2026-12-04
 

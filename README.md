@@ -401,8 +401,9 @@ x86 and x86-64 have bounded previews of the same single-stage configuration.
 Windows exact-main CI requires native execution and repaired-image integrity
 checks for both; the x86-64 case passed in run
 [`47447307651`](https://github.com/seifreed/r2morph/actions/runs/47447307651)
-with 19/19 jobs on `cad83f7b`. The x86 case passed locally under Wine and awaits
-its native Windows run. The Mach-O
+with 19/19 jobs on `cad83f7b`; the x86 case passed in exact-main run
+[`47451029982`](https://github.com/seifreed/r2morph/actions/runs/47451029982)
+with 19/19 jobs on `921ac648`. The Mach-O
 x86-64 preview uses a bounded multi-stage profile. These fixtures do not
 establish general PolymorphicEngine or PE parity. The matrix currently classifies
 5 passes as Tier 1 and 17 passes as experimental.
