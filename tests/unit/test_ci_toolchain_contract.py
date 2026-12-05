@@ -103,6 +103,8 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
             "pe-control-flow-flattening-x86-64",
             "pe-polymorphic-engine-x86-64",
             "pe-polymorphic-engine-x86",
+            "pe-import-obfuscation-x86-64",
+            "pe-import-obfuscation-x86",
         }
     }
     require_all = next(step for step in steps if step["name"] == "Require all native PE preview cases")
@@ -125,6 +127,8 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         "pe-control-flow-flattening-x86-64": "test_control_flow_flattening_pe_x86_64_preserves_native_observables",
         "pe-polymorphic-engine-x86-64": "test_polymorphic_engine_pe_x86_64_preserves_native_execution",
         "pe-polymorphic-engine-x86": "test_polymorphic_engine_pe_x86_preserves_native_execution",
+        "pe-import-obfuscation-x86-64": "test_import_obfuscation_pe_x86_64_preserves_native_output",
+        "pe-import-obfuscation-x86": "test_import_obfuscation_pe_x86_preserves_native_output",
     }
     outcomes = {
         "STACKSTRINGS_OUTCOME": "${{ steps.pe-stackstrings-x86.outcome }}",
@@ -142,6 +146,8 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         "CONTROL_FLOW_FLATTENING_X86_64_OUTCOME": "${{ steps.pe-control-flow-flattening-x86-64.outcome }}",
         "POLYMORPHIC_ENGINE_X86_64_OUTCOME": "${{ steps.pe-polymorphic-engine-x86-64.outcome }}",
         "POLYMORPHIC_ENGINE_X86_OUTCOME": "${{ steps.pe-polymorphic-engine-x86.outcome }}",
+        "IMPORT_OBFUSCATION_X86_64_OUTCOME": "${{ steps.pe-import-obfuscation-x86-64.outcome }}",
+        "IMPORT_OBFUSCATION_X86_OUTCOME": "${{ steps.pe-import-obfuscation-x86.outcome }}",
     }
     smoke_conditions = {
         "pe-stackstrings-x86": compiler_setup["if"],
@@ -195,6 +201,11 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
             "always() && runner.os == 'Windows' && matrix.python-version == '3.12' "
             "&& steps.pe-polymorphic-engine-x86-64.outcome == 'success'"
         ),
+        "pe-import-obfuscation-x86-64": "runner.os == 'Windows' && matrix.python-version == '3.12'",
+        "pe-import-obfuscation-x86": (
+            "always() && runner.os == 'Windows' && matrix.python-version == '3.12' "
+            "&& steps.pe-import-obfuscation-x86-64.outcome == 'success'"
+        ),
     }
 
     expect(
@@ -220,7 +231,7 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         )
         and require_all["if"] == "always() && runner.os == 'Windows' && matrix.python-version == '3.12'"
         and require_all["env"] == outcomes
-        and all(f"$env:{name}" in require_all["run"] for name in outcomes)
+        and all(require_all["run"].count(f"$env:{name}") == 1 for name in outcomes)
         and "$failures = @($outcomes | Where-Object { $_ -ne 'success' })" in require_all["run"]
         and report["if"] == "always() && runner.os == 'Windows' && matrix.python-version == '3.12'"
         and report["with"]["path"] == "${{ runner.temp }}/windows-pe-*.xml"
