@@ -1120,6 +1120,11 @@ establish general varargs or ABI parity.
 
 ## Validation
 
+Importing the release-contract checks does not load Keystone; the native
+assembler dependency is loaded only when the independent review runs its fuzz
+campaign. This keeps gate-only checks usable where Keystone's native library is
+not installed.
+
 The cross-platform Python unit-test job writes a JUnit report for each Windows
 runtime and uploads it as a five-day artifact, including when tests fail. This
 keeps runner-specific failures inspectable without relying on the Actions log

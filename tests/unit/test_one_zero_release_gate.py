@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import importlib
+import importlib.abc
 import json
+import multiprocessing
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -28,6 +32,27 @@ _EXPECTED_DECLARED_PASSES = 22
 _EXPECTED_SEED_RUNS = 23892
 _EXPECTED_APPLIED_RUNS = 6939
 _EXPECTED_SUPPORT_MATRIX_CELLS = 264
+
+
+def test_release_gate_import_does_not_require_keystone() -> None:
+    process = multiprocessing.get_context("spawn").Process(target=_import_release_gate_without_keystone)
+    process.start()
+    process.join(timeout=30)
+    if process.is_alive():
+        process.terminate()
+        process.join()
+
+    expect(process.exitcode == 0, "release gate import unexpectedly required Keystone")
+
+
+def _import_release_gate_without_keystone() -> None:
+    class BlockKeystone(importlib.abc.MetaPathFinder):
+        def find_spec(self, fullname: str, path: Any = None, target: Any = None) -> None:
+            if fullname == "keystone":
+                raise ModuleNotFoundError("keystone deliberately unavailable")
+
+    sys.meta_path.insert(0, BlockKeystone())
+    importlib.import_module("scripts.check_release_contract")
 
 
 def test_one_zero_gate_allows_alpha_while_readiness_is_open() -> None:

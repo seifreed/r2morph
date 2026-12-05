@@ -1,5 +1,14 @@
 ## Avance — 2026-12-05
 
+La importación del contrato de release ya no carga el campaign de fuzzing ni
+Keystone por adelantado. La revisión independiente sigue cargándolo al ejecutar
+los 64 casos, por lo que su cobertura y comportamiento no cambian. Una prueba
+en proceso aislado bloquea deliberadamente Keystone y comprueba que el gate se
+puede importar; esto evita que la disponibilidad de la biblioteca nativa rompa
+validaciones que no ejecutan fuzzing.
+
+## Avance — 2026-12-05
+
 La fusión del [reporte adversarial con replay de IDA](docs/protection-adversarial-idat-replay-2026-12-05-47486594794-all-shards-merged.json.gz)
 con la [madurez diferencial de origen](docs/maturity-evidence-differential-2026-12-05-47483552811.json)
 reduce de 22 a cero los bloqueos de comparabilidad del decompilador: los 22

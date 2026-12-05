@@ -24,7 +24,6 @@ from scripts.adversarial_benchmark import (
     _decompiler_evidence_complete,
 )
 from scripts.adversarial_benchmark_constants import _OPTIONAL_TOOLS
-from scripts.continuous_fuzz import run_campaign
 from scripts.protection_maturity_baseline import (
     _DIFFERENTIAL_PLATFORM_GAP_SCOPE,
 )
@@ -778,6 +777,8 @@ def _review_fixtures(root: Path) -> dict[str, object]:
 
 
 def review(root: Path, adversarial_report: Path | None = None) -> dict[str, Any]:
+    from scripts.continuous_fuzz import run_campaign  # noqa: PLC0415 - load native fuzz dependencies only for review
+
     fuzz = run_campaign(cases=64, seed=20260827, max_payload=512)
     human_signoff = _human_review_signoff(root)
     checks = [
