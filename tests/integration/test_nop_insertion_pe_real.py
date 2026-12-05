@@ -19,6 +19,7 @@ from r2morph.mutations.control_flow_flattening import ControlFlowFlatteningPass
 from r2morph.mutations.data_flow_mutation import DataFlowMutationPass
 from r2morph.mutations.dead_code_injection import DeadCodeInjectionPass
 from r2morph.mutations.function_outlining import FunctionOutliningPass
+from r2morph.mutations.import_obfuscation import ImportTableObfuscationPass
 from r2morph.mutations.instruction_expansion import InstructionExpansionPass
 from r2morph.mutations.instruction_substitution import InstructionSubstitutionPass
 from r2morph.mutations.nop_insertion import NopInsertionPass
@@ -1131,6 +1132,52 @@ def test_polymorphic_engine_pe_x86_64_preserves_native_execution(tmp_path: Path)
         (mutated.returncode, mutated.stdout) == (original.returncode, original.stdout),
         f"PE polymorphic engine changed native execution: {original=}, {mutated=}, {result=}",
     )
+
+
+def _assert_import_obfuscation_pe_preserves_native_output(
+    tmp_path: Path,
+    toolchain: Callable[[], tuple[str, str | None]],
+) -> None:
+    compiler, runtime = toolchain()
+    source = tmp_path / "import_obfuscation_sample.c"
+    binary_path = tmp_path / "import_obfuscation_sample.exe"
+    source.write_text(
+        "#include <stdio.h>\n"
+        "__attribute__((naked,noinline,used)) void import_code_cave(void) { "
+        '__asm__ volatile(".rept 4096\\nnop\\n.endr\\n"); }\n'
+        'int main(void) { puts("import-obfuscation"); return 42; }\n',
+        encoding="ascii",
+    )
+    run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
+    _run_pe(binary_path, runtime)  # Warm Wine so host diagnostics do not pollute the compared stderr.
+    original = _run_pe(binary_path, runtime)
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = ImportTableObfuscationPass({"probability": 1.0, "max_imports": 100, "seed": 20261205})
+        result = mutation_pass.apply(binary)
+        records = [record.to_dict()["metadata"] for record in mutation_pass.get_records()]
+        binary.save()
+
+    handler = PEHandler(binary_path)
+    expect(handler.fix_checksum() and handler.validate_integrity()[0])
+    mutated = _run_pe(binary_path, runtime)
+    expect(
+        any(record.get("import_name") == "puts" for record in records)
+        and result["imports_obfuscated"] > 0
+        and result["call_sites_patched"] > 0
+        and (mutated.returncode, mutated.stdout, mutated.stderr)
+        == (original.returncode, original.stdout, original.stderr)
+        == (42, b"import-obfuscation\r\n", b""),
+        f"result={result!r}, records={records!r}, original={original!r}, mutated={mutated!r}",
+    )
+
+
+def test_import_obfuscation_pe_x86_64_preserves_native_output(tmp_path: Path) -> None:
+    _assert_import_obfuscation_pe_preserves_native_output(tmp_path, _pe_toolchain)
+
+
+def test_import_obfuscation_pe_x86_preserves_native_output(tmp_path: Path) -> None:
+    _assert_import_obfuscation_pe_preserves_native_output(tmp_path, _pe_x86_toolchain)
 
 
 def test_polymorphic_engine_pe_x86_preserves_native_execution(tmp_path: Path) -> None:

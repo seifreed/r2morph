@@ -186,14 +186,38 @@ class ImportTableObfuscationPass(MutationPass):
             if r2 is None:
                 return imports
             import_info = r2.cmdj("iij") or []
+            functions: list[dict[str, Any]] | None = None
             for imp in import_info:
                 name = imp.get("name", "")
                 addr = imp.get("plt", 0) or imp.get("vaddr", 0)
                 if name and addr:
+                    xrefs = r2.cmdj(f"axtj @ {addr}") or []
+                    thunk = next(
+                        (
+                            xref.get("from")
+                            for xref in xrefs
+                            if str(xref.get("opcode", "")).lower().startswith("jmp ") and xref.get("from")
+                        ),
+                        0,
+                    )
+                    if not thunk:
+                        import_name = name.lower().lstrip("_")
+                        if functions is None:
+                            functions = binary.get_functions()
+                        thunk = next(
+                            (
+                                function.get("addr")
+                                for function in functions
+                                if str(function.get("name", "")).lower().removeprefix("sym.").lstrip("_") == import_name
+                                and isinstance(function.get("addr"), int)
+                                and binary.read_bytes(function["addr"], 2) == b"\xff\x25"
+                            ),
+                            0,
+                        )
                     imports.append(
                         {
                             "name": name,
-                            "address": addr,
+                            "address": thunk or addr,
                             "dll": imp.get("libname", ""),
                             "type": "import",
                             "ordinal": imp.get("ordinal", 0),

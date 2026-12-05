@@ -389,8 +389,8 @@ mnemonics even when lowering replaces them with internal VM opcodes (for example
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 96/242 evidenced cells for non-official
-targets (39.67% evidence); 146 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 98/242 evidenced cells for non-official
+targets (40.5% evidence); 144 non-official cells remain `not-supported`. The
 PE x86/x86-64 OpaquePredicates and ControlFlowFlattening previews use generated
 MinGW fixtures with six runtime inputs; bounded Mach-O x86-64 OpaquePredicates
 and ControlFlowFlattening fixtures also preserve six outputs locally under
@@ -1056,7 +1056,7 @@ ineligible because it zero-extends into RAX.
 | **Code Mobility** | engine-only; ELF x86/x86-64 experimental; PE x86/x86-64 and Mach-O x86-64 preview | Relocates x86 blocks to code caves with trampolines; unsupported architectures are not declared |
 | **Function Outlining** | engine-only; ELF x86/x86-64 experimental; PE x86/x86-64 and Mach-O x86-64 preview | Distributes x86 function chunks across ELF, PE, and Mach-O code caves |
 | **API Hashing** | engine-only; ELF x86/x86-64 experimental | Hash trampolines patch direct rel32 calls to ELF PLT entries; PE import-table calls are not supported |
-| **Import Obfuscation** | engine-only; ELF x86-32 bounded preview; Linux ELF x86-64 native-import preview | x86-32 redirects one local-function call using supplied metadata; x86-64 discovers `puts` from a real ELF import table, redirects its call through an executable-cave stub, and checks native exit code, stdout, and stderr |
+| **Import Obfuscation** | engine-only; ELF x86-32 bounded preview; Linux ELF x86-64 native-import preview; PE x86/x86-64 bounded previews | ELF x86-32 redirects one local-function call using supplied metadata; ELF x86-64 discovers `puts` from a real import table; PE fixtures discover `puts` thunks from MinGW import metadata on both architectures. Each native preview requires a mutation and preserves exit code and streams; PE execution is covered locally under Wine; exact-main Windows CI now gates both cases |
 | **Self-Modifying Code** | engine-only | XOR-encrypts eligible straight-line bodies on fixed-address Linux ELF x86-64 and bounded x86-32 preview; PIE and other formats are skipped |
 | **Stack Strings** | engine-only | Rebuilds string literals on the stack at runtime |
 | **String Obfuscation** | engine-only | Encodes only unreferenced strings; PE reference checks normalize RVAs with ImageBase; experimental and no runtime decoder |

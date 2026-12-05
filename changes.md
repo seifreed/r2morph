@@ -1,5 +1,14 @@
 ## Avance — 2026-12-05
 
+ImportTableObfuscation corrige el descubrimiento de los thunks de importación PE:
+x86-64 resuelve el salto indirecto hacia la IAT y x86 localiza la función thunk
+`FF 25` cuyo nombre coincide con el símbolo. Dos fixtures MinGW ejecutadas bajo
+Wine exigen una mutación y comparan código de salida, stdout y stderr antes y
+después; ambas pasan localmente. README, madurez, matriz y contratos de evidencia
+registran previews PE acotados, sin afirmar paridad general. Los gates de CI
+Windows nativo y el agregador de plataforma ahora exigen ambos casos; su resultado
+exact-main está pendiente.
+
 PolymorphicEngine suma un preview acotado para PE x86-64. La fixture MinGW
 ejecutada con Wine exige que el perfil de una sola etapa aplique una mutación,
 repara y valida el checksum/estructura PE, y conserva código de salida y stdout.

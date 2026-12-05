@@ -11,14 +11,14 @@ _README = Path(__file__).resolve().parents[2] / "README.md"
 _PASS_MATURITY = Path(__file__).resolve().parents[2] / "docs" / "pass-maturity.md"
 _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
-_EXPECTED_EVIDENCED_CELLS = 118
-_EXPECTED_NOT_SUPPORTED_CELLS = 146
-_EXPECTED_DECLARED_SUPPORT_CELLS = 118
-_EXPECTED_UNCLAIMED_CELLS = 146
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 68, "preview": 45, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 96
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 146
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 146
+_EXPECTED_EVIDENCED_CELLS = 120
+_EXPECTED_NOT_SUPPORTED_CELLS = 144
+_EXPECTED_DECLARED_SUPPORT_CELLS = 120
+_EXPECTED_UNCLAIMED_CELLS = 144
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 68, "preview": 47, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 98
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 144
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 144
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -77,6 +77,28 @@ def test_support_matrix_records_pe_x86_nop_evidence_as_preview() -> None:
         and cell["support_status"] == "preview"
         and cell["evidence"]
         == ["tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_x86_preserves_native_execution"]
+    )
+
+
+def test_support_matrix_records_pe_import_obfuscation_previews() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    matrix = build_matrix(document)
+    cells = {
+        cell["architecture"]: cell
+        for cell in matrix["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"])
+        in {("import-obfuscation", "PE", "x86"), ("import-obfuscation", "PE", "x86-64")}
+    }
+
+    expect(
+        set(cells) == {"x86", "x86-64"}
+        and all(cell["status"] == "evidenced" and cell["support_status"] == "preview" for cell in cells.values())
+        and cells["x86"]["evidence"]
+        == ["tests/integration/test_nop_insertion_pe_real.py::test_import_obfuscation_pe_x86_preserves_native_output"]
+        and cells["x86-64"]["evidence"]
+        == [
+            "tests/integration/test_nop_insertion_pe_real.py::test_import_obfuscation_pe_x86_64_preserves_native_output"
+        ]
     )
 
 
