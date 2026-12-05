@@ -18,6 +18,7 @@ _REQUIRED_CASES = {
         "test_macho_arm64_string_obfuscation_preserves_native_observables",
         "test_macho_arm64_dead_code_injection_preserves_native_observables",
         "test_macho_arm32_nop_insertion_mutates_object_code_without_changing_layout",
+        "test_macho_x86_nop_insertion_mutates_object_code_without_changing_layout",
         "test_nop_insertion_arm64_preserves_native_output",
         "test_instruction_substitution_arm64_preserves_native_output",
         "test_instruction_expansion_arm64_preserves_native_output",
@@ -152,6 +153,7 @@ _REQUIRED_CASES = {
 _PASS_CASES = {
     "macos-arm64": {
         "NopInsertion": "test_nop_insertion_arm64_preserves_native_output",
+        "NopInsertion (x86)": "test_macho_x86_nop_insertion_mutates_object_code_without_changing_layout",
         "InstructionSubstitution": "test_instruction_substitution_arm64_preserves_native_output",
         "InstructionExpansion": "test_instruction_expansion_arm64_preserves_native_output",
         "Composition": "test_nop_then_instruction_substitution_arm64_preserves_native_output",

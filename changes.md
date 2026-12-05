@@ -1,5 +1,17 @@
 ## Avance — 2026-12-05
 
+NOP insertion añade una celda experimental Mach-O i386 object-only. La fixture
+fijada contiene un `mov eax, eax` redundante; el test define explícitamente la
+función que `aa` no descubre, fuerza una sustitución NOP sencilla y comprueba
+una mutación de código, tamaño y cabecera intactos y reapertura como Mach-O
+i386. El test local pasó con radare2 6.2.6 y Python 3.14.10. El caso quedó
+requerido en el job macOS ARM64 y el agregador de evidencia. No afirma imagen
+ejecutable ni comportamiento runtime; la validación exact-main está pendiente.
+La matriz pasa a 110/242 celdas no oficiales con evidencia (45,45 %), con 132
+sin evidencia; el gate de paridad continúa abierto.
+
+## Avance — 2026-12-05
+
 NOP insertion añade una celda experimental Mach-O ARM32 basada en una única
 fixture objeto ARMv7. El test crea explícitamente su función porque `aa` no la
 descubre en este objeto, exige una mutación de código de 4 bytes, conserva

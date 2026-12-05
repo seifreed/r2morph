@@ -12,14 +12,14 @@ _PASS_MATURITY = Path(__file__).resolve().parents[2] / "docs" / "pass-maturity.m
 _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
-_EXPECTED_EVIDENCED_CELLS = 131
-_EXPECTED_NOT_SUPPORTED_CELLS = 133
-_EXPECTED_DECLARED_SUPPORT_CELLS = 131
-_EXPECTED_UNCLAIMED_CELLS = 133
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 77, "preview": 49, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 109
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 133
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 133
+_EXPECTED_EVIDENCED_CELLS = 132
+_EXPECTED_NOT_SUPPORTED_CELLS = 132
+_EXPECTED_DECLARED_SUPPORT_CELLS = 132
+_EXPECTED_UNCLAIMED_CELLS = 132
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 78, "preview": 49, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 110
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 132
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 132
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -96,6 +96,25 @@ def test_support_matrix_records_macho_arm32_nop_object_evidence_as_experimental(
         == [
             "tests/integration/test_macho_arm32_nop_insertion.py::"
             "test_macho_arm32_nop_insertion_mutates_object_code_without_changing_layout"
+        ]
+    )
+
+
+def test_support_matrix_records_macho_x86_nop_object_evidence_as_experimental() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("nop", "Mach-O", "x86")
+    )
+
+    expect(
+        cell["status"] == "evidenced"
+        and cell["support_status"] == "experimental"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_macho_x86_nop_insertion.py::"
+            "test_macho_x86_nop_insertion_mutates_object_code_without_changing_layout"
         ]
     )
 

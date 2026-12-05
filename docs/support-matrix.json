@@ -109,6 +109,13 @@
           "evidence": [
             "tests/integration/test_pe_arm32_nop_insertion.py::test_pe_arm32_nop_insertion_mutates_thumb_code_and_preserves_image"
           ]
+        },
+        {
+          "format": "Mach-O",
+          "architecture": "x86",
+          "evidence": [
+            "tests/integration/test_macho_x86_nop_insertion.py::test_macho_x86_nop_insertion_mutates_object_code_without_changing_layout"
+          ]
         }
       ],
       "evidence": [
@@ -121,7 +128,8 @@
         "tests/integration/test_elf_arm64_native.py",
         "tests/integration/test_mutations_x86_compiled_binary.py",
         "tests/integration/test_protection_maturity_baseline.py",
-        "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_mutates_code_and_preserves_image_structure"
+        "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_mutates_code_and_preserves_image_structure",
+        "tests/integration/test_macho_x86_nop_insertion.py"
       ],
       "target_cells": [
         {
@@ -177,6 +185,11 @@
         {
           "format": "PE",
           "architecture": "ARM",
+          "support_status": "experimental"
+        },
+        {
+          "format": "Mach-O",
+          "architecture": "x86",
           "support_status": "experimental"
         }
       ]
@@ -2534,21 +2547,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 131,
-      "unclaimed_cells": 133,
+      "declared_support_cells": 132,
+      "unclaimed_cells": 132,
       "target_support_status_counts": {
-        "experimental": 77,
+        "experimental": 78,
         "preview": 49,
         "supported": 5
       },
-      "evidenced_cells": 131,
-      "not_supported_cells": 133,
+      "evidenced_cells": 132,
+      "not_supported_cells": 132,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 109,
-      "non_official_not_supported_cells": 133,
-      "non_official_evidence_percent": 45.04,
+      "non_official_evidenced_cells": 110,
+      "non_official_not_supported_cells": 132,
+      "non_official_evidence_percent": 45.45,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -2588,9 +2601,9 @@
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "evidenced_cells": 1,
-          "not_supported_cells": 21,
-          "evidence_percent": 4.55
+          "evidenced_cells": 2,
+          "not_supported_cells": 20,
+          "evidence_percent": 9.09
         },
         {
           "format": "Mach-O",
@@ -2679,9 +2692,9 @@
           {
             "format": "Mach-O",
             "architecture": "x86",
-            "evidenced_cells": 1,
-            "not_supported_cells": 21,
-            "evidence_percent": 4.55
+            "evidenced_cells": 2,
+            "not_supported_cells": 20,
+            "evidence_percent": 9.09
           },
           {
             "format": "Mach-O",
@@ -2761,9 +2774,9 @@
           {
             "format": "Mach-O",
             "architecture": "x86",
-            "evidenced_cells": 1,
-            "not_supported_cells": 21,
-            "evidence_percent": 4.55
+            "evidenced_cells": 2,
+            "not_supported_cells": 20,
+            "evidence_percent": 9.09
           },
           {
             "format": "Mach-O",
@@ -2814,7 +2827,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 133,
+        "non_official_missing_evidence_cells": 132,
         "non_official_gap_targets": 11,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
@@ -3295,7 +3308,8 @@
           "tests/integration/test_elf_arm64_native.py",
           "tests/integration/test_mutations_x86_compiled_binary.py",
           "tests/integration/test_protection_maturity_baseline.py",
-          "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_mutates_code_and_preserves_image_structure"
+          "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_mutates_code_and_preserves_image_structure",
+          "tests/integration/test_macho_x86_nop_insertion.py"
         ]
       },
       {
@@ -3392,10 +3406,12 @@
         "pass": "nop",
         "format": "Mach-O",
         "architecture": "x86",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_macho_x86_nop_insertion.py::test_macho_x86_nop_insertion_mutates_object_code_without_changing_layout"
+        ]
       },
       {
         "pass": "nop",

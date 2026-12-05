@@ -6,6 +6,18 @@ The machine-readable [1.0 readiness ledger](one-zero-readiness.json) records
 the evidence requirements and keeps stable-major releases blocked while any
 criterion remains open or in progress.
 
+## Mach-O i386 object-only NOP insertion preview — 2026-12-05
+
+The pinned i386 Mach-O object contains a redundant `mov eax, eax`; the focused
+test declares its function explicitly because radare2 `aa` does not discover
+object symbols. Locally, Python 3.14.10 with radare2 6.2.6 applied exactly one
+two-byte NOP mutation, preserved the file size and 28-byte Mach-O header, and
+reopened the object as i386 Mach-O. The macOS ARM64 differential job and
+platform evidence aggregator require the object-only case. Exact-main CI is
+pending. This is experimental structural evidence only: it does not establish
+an executable i386 Mach-O or runtime behavior, and cross-platform parity stays
+open.
+
 ## Native Windows ARM64 PE string obfuscation — 2026-12-05
 
 The Windows ARM64 job passed the original and StringObfuscation-mutated PE

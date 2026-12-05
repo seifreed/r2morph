@@ -114,6 +114,9 @@ def test_macos_arm64_evidence_maps_arm64_string_obfuscation() -> None:
         == "test_macho_arm64_dead_code_injection_preserves_native_observables"
         and "test_macho_arm32_nop_insertion_mutates_object_code_without_changing_layout"
         in _REQUIRED_CASES["macos-arm64"]
+        and "test_macho_x86_nop_insertion_mutates_object_code_without_changing_layout" in _REQUIRED_CASES["macos-arm64"]
+        and _PASS_CASES["macos-arm64"]["NopInsertion (x86)"]
+        == "test_macho_x86_nop_insertion_mutates_object_code_without_changing_layout"
     )
 
 

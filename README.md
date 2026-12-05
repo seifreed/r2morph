@@ -50,8 +50,8 @@ aggregates are complete with zero failures, errors or skips. The
 [platform manifest](docs/platform-differential-run-2026-12-05-47548016561.json),
 [aggregate summary](docs/platform-evidence-summary-47548016561.json.gz), and
 [integrity test](tests/unit/test_published_platform_run_47548016561.py) pin the
-case counts and results. These are bounded platform previews: the support
-matrix now has 109/242 non-official cells with evidence, and the cross-platform
+case counts and results. These are bounded platform previews: at the time, the
+support matrix had 104/242 non-official cells with evidence, and the cross-platform
 parity gate remains open.
 
 The engine VM's shared `vpush` and `vpop` handlers now use a seeded virtual
@@ -480,10 +480,10 @@ mnemonics even when lowering replaces them with internal VM opcodes (for example
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 109/242 evidenced cells for non-official
-targets (45.04% evidence); 133 non-official cells remain `not-supported`. The
-Mach-O ARM NOP cell has one object-only experimental fixture; it does not claim
-an executable image or runtime behavior. The PE ARMNT Thumb NOP cell has one
+ELF x86-64 target (100.0% evidence) and 110/242 evidenced cells for non-official
+targets (45.45% evidence); 132 non-official cells remain `not-supported`. The
+Mach-O ARM and i386 NOP cells each have one object-only experimental fixture;
+they do not claim executable images or runtime behavior. The PE ARMNT Thumb NOP cell has one
 structural preview with a pinned real PE fixture; it does not claim native
 Windows ARM32 execution. Structural NOP tests
 check the pass mutation record and reread the mutated instruction bytes, so
@@ -538,6 +538,10 @@ passed the original/mutated NOP smoke with exit code 42 in run
 Mach-O i386 and armv7 have object-file-only structural fixtures for the same
 unreferenced-data mutation. The available linker cannot produce 32-bit Mach-O
 executables, so these cases do not claim executable-image or runtime support.
+NOP insertion also has an experimental i386 Mach-O object-only fixture: it
+replaces one redundant `mov eax, eax` with two NOP bytes, preserves the file
+size and header, and reopens the object. Its required macOS ARM64 CI run is
+pending; it makes no executable-image or runtime claim.
 PE x86 PatternSubstitution now has a preview fixture that rewrites an `and`
 zeroing idiom while preserving status flags; its native result and PE checksum
 passed locally under Wine. Windows CI is configured to run and require this
