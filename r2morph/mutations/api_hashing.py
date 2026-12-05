@@ -251,6 +251,7 @@ class APIHashingPass(MutationPass):
         plt_address = imported.get("address", 0)
         cave_address, cave_index = self._allocate_stub(caves, cave_index, stub_size)
         if cave_address is None:
+            logger.warning("Skipping API hashing for %s: no executable code cave is available", api_name)
             return False, cave_index
         stub_bytes = self._build_stub(api_name, hash_value, plt_address, cave_address)
         if stub_bytes is None:
@@ -260,9 +261,13 @@ class APIHashingPass(MutationPass):
             logger.debug(f"Skipping API hashing for {api_name}: cannot read cave bytes at 0x{cave_address:x}")
             return False, cave_index
         if not binary.write_bytes(cave_address, stub_bytes):
+            logger.warning("Skipping API hashing for %s: failed to write its resolver stub", api_name)
             return False, cave_index
         patched_sites = self._patch_call_sites(binary, self._find_xrefs(binary, plt_address), cave_address)
         if not patched_sites:
+            if not binary.write_bytes(cave_address, original_cave):
+                logger.error("Failed to restore unused API hashing stub for %s at 0x%x", api_name, cave_address)
+            logger.warning("Skipping API hashing for %s: no patchable call sites were found", api_name)
             return False, cave_index
         self._record_mutation(
             function_address=None,

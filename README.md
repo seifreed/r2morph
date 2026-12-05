@@ -566,8 +566,9 @@ PE x86-64 APIHashing now follows MinGW import thunks to real `malloc` and `free`
 call sites; its Wine fixture preserves exit code 42 and is required in Windows
 exact-main CI. PE x86 APIHashing validates the x86 thunk against the PE image base
 and IAT before patching; its MinGW/Wine fixture also preserves exit code 42 and
-is required in Windows exact-main CI. These previews do not establish
-general PE parity.
+is required in Windows exact-main CI. Failed API-hashing attempts warn when no
+code cave or patchable call site is available and restore unused trampoline
+bytes. These previews do not establish general PE parity.
 ELF x86-32 CodeMobility has one experimental fixture that moves a basic block
 into executable NOP space and preserves exit code 42. The test uses Unicorn on
 non-Linux hosts; it does not establish general ELF x86-32 parity.

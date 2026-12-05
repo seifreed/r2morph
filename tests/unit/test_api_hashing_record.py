@@ -64,3 +64,17 @@ def test_records_patched_call_sites_in_metadata() -> None:
     expect(sites[0]["address"] == hex(CALL_SITE))
     expect(sites[0]["original_bytes"] == "e800000000")
     expect(sites[0]["patched_bytes"].startswith("e8"))
+
+
+def test_restores_stub_when_import_has_no_patchable_call_sites() -> None:
+    binary = InMemoryAPIHashingBinary(
+        base_addr=BASE,
+        contents=bytes(_BUF),
+        section=SECTION,
+        imports=IMPORTS,
+        xrefs=[],
+    )
+
+    APIHashingPass({"api_list": ["MyApi"]}).apply(binary)
+
+    expect(binary.read_bytes(BASE + 0x40, STUB_SIZE) == b"\x90" * STUB_SIZE)
