@@ -312,6 +312,11 @@
       "evidence": [
         "docs/release-blockers.md",
         "docs/support-matrix.json",
+        "tests/integration/test_macho_arm32_nop_insertion.py",
+        "tests/fixtures/macho_arm32_nop_insertion.o",
+        "tests/fixtures/macho_arm32_nop_insertion.s",
+        "scripts/platform_evidence.py",
+        "tests/unit/test_platform_evidence_contract.py",
         "docs/release-blockers.md",
         ".github/workflows/differential-corpus.yml",
         "tests/integration/test_elf_x86_32_native.py",

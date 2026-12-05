@@ -35,7 +35,7 @@ contract until they have equivalent real-fixture coverage.
 
 | Pass | Status | Target | Current limitation | Evidence |
 |---|---|---|---|---|
-| NOP insertion | Tier 1 | Linux ELF x86-64; PE x86/x86-64 and Mach-O x86-64/AArch64 preview; PE ARM64 structural preview with native Windows ARM64 smoke configured | The single PE ARM64 runtime case is pending exact-main CI and does not establish general parity | `tests/product_smoke`, `tests/integration`, `tests/integration/test_nop_insertion_pe_real.py`, `tests/integration/test_pe_arm64_nop_insertion.py`, `tests/integration/test_mutation_nop_insertion_arm64.py`, `tests/integration/test_mutations_x86_compiled_binary.py`, `.github/workflows/ci.yml` |
+| NOP insertion | Tier 1 | Linux ELF x86-64; PE x86/x86-64 and Mach-O x86-64/AArch64 preview; PE ARM64 structural preview; Mach-O ARM32 object-only experimental preview | One native Windows ARM64 fixture passed in run `47574651833`; this does not establish general PE parity. Mach-O ARM32 evidence is one 12-byte ARMv7 object mutation with unchanged layout; it makes no executable-image or runtime claim | `tests/product_smoke`, `tests/integration`, `tests/integration/test_nop_insertion_pe_real.py`, `tests/integration/test_pe_arm64_nop_insertion.py`, `tests/integration/test_macho_arm32_nop_insertion.py`, `tests/integration/test_mutation_nop_insertion_arm64.py`, `tests/integration/test_mutations_x86_compiled_binary.py`, `.github/workflows/differential-corpus.yml` |
 | Instruction substitution | Tier 1 | Linux ELF x86-64; ELF ARM32, x86-32, AArch64, PE x86/x86-64, and Mach-O AArch64/x86-64 preview | Rule coverage is ISA-specific; preview evidence is limited to focused real fixtures and does not imply format parity | `tests/product_smoke`, `tests/integration`, `tests/integration/test_mutation_nop_insertion_arm64.py`, `tests/integration/test_nop_insertion_pe_real.py`, `tests/integration/test_elf_arm32_native.py`, `tests/integration/test_elf_arm64_native.py`, `tests/integration/test_elf_x86_32_native.py`, `tests/integration/test_mutations_x86_compiled_binary.py` |
 | Register substitution | Tier 1 | Linux ELF x86-64; ELF ARM32, x86-32, AArch64, PE x86/x86-64, and Mach-O AArch64/x86-64 preview | Requires proven liveness and ABI preservation; preview evidence is limited to focused real fixtures | `tests/product_smoke`, `tests/integration`, `tests/integration/test_nop_insertion_pe_real.py`, `tests/integration/test_mutation_register_substitution_arm64.py`, `tests/integration/test_elf_arm32_native.py`, `tests/integration/test_elf_arm64_native.py`, `tests/integration/test_elf_x86_32_native.py`, `tests/integration/test_mutations_x86_compiled_binary.py` |
 | Instruction expansion | Tier 1 | Linux ELF x86-64; ELF ARM32, x86-32, AArch64, PE x86/x86-64, and Mach-O AArch64/x86-64 preview | Official only on Linux ELF x86-64; unsupported instruction families fail closed and preview evidence does not imply target parity | `tests/product_smoke/test_stable_mutations.py`, `tests/unit/test_instruction_expansion_helpers_contract.py`, `tests/integration/test_mutation_instruction_expansion_unsupported.py`, `tests/integration/test_nop_insertion_pe_real.py`, `docs/compatibility-corpus.md` |
@@ -335,9 +335,9 @@ divergence, and progressive blob growth. Its `human_adversarial_review` field
 remains pending by contract, so the report is continuous automated evidence
 rather than a human signoff. The independent human signoff is recorded separately.
 
-The current matrix records 44.63% non-official evidence (108/242 cells) and 134
-not-supported cells after adding PE x86 APIHashing evidence, PE x86-64 APIHashing
-evidence, Mach-O x86-64 APIHashing evidence, PE
+The current matrix records 45.04% non-official evidence (109/242 cells) and 133
+not-supported cells after adding Mach-O ARM32 object-only NOP evidence, PE x86
+APIHashing evidence, PE x86-64 APIHashing evidence, Mach-O x86-64 APIHashing evidence, PE
 x86/x86-64 and Mach-O x86-64 ImportObfuscation previews,
 bounded PE ARM32/ARM64 StringObfuscation structural fixtures, object-only
 Mach-O i386/ARMv7 StringObfuscation fixtures, and a PE ARM64 NOP structural

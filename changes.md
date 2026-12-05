@@ -1,3 +1,13 @@
+## Avance — 2026-12-05
+
+NOP insertion añade una celda experimental Mach-O ARM32 basada en una única
+fixture objeto ARMv7. El test crea explícitamente su función porque `aa` no la
+descubre en este objeto, exige una mutación de código de 4 bytes, conserva
+tamaño y cabecera, y vuelve a abrir el Mach-O. No afirma imagen ejecutable ni
+comportamiento en runtime. El caso quedó requerido en el job y agregador de
+macOS ARM64; su ejecución exact-main está pendiente. La matriz pasa a 109/242
+celdas no oficiales con evidencia y el gate de paridad continúa abierto.
+
 ## Validación — 2026-12-05
 
 Se añadió una regresión para llamadas directas cuyo contrato ABI no está

@@ -17,6 +17,7 @@ _REQUIRED_CASES = {
         "test_macho_handler_repair_and_codesign",
         "test_macho_arm64_string_obfuscation_preserves_native_observables",
         "test_macho_arm64_dead_code_injection_preserves_native_observables",
+        "test_macho_arm32_nop_insertion_mutates_object_code_without_changing_layout",
         "test_nop_insertion_arm64_preserves_native_output",
         "test_instruction_substitution_arm64_preserves_native_output",
         "test_instruction_expansion_arm64_preserves_native_output",

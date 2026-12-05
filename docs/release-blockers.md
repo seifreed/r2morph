@@ -3196,3 +3196,14 @@ passed the native Linux StackStrings fixture with radare2 6.2.2. The integration
 suite finished with 1585 passed, 137 skipped, and two deselected tests. This
 run passed all 19 CI jobs. This bounded case does not close cross-platform
 parity.
+
+## Mach-O ARMv7 object-only NOP insertion preview — 2026-12-05
+
+The focused local test passed for one ARMv7 Mach-O object. Radare2 does not
+discover a function from this object with `aa`, so the test defines the single
+fixture function explicitly before invoking the existing NOP insertion pass.
+It verifies one 4-byte code mutation, unchanged file size and Mach-O header,
+and successful reopen as ARMv7 Mach-O. This is object-only experimental
+evidence; it makes no executable-image or runtime claim. The macOS ARM64
+differential job and platform evidence aggregator now require this case, but
+exact-main execution is pending. Cross-platform parity remains open.

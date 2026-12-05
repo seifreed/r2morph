@@ -51,7 +51,7 @@ aggregates are complete with zero failures, errors or skips. The
 [aggregate summary](docs/platform-evidence-summary-47548016561.json.gz), and
 [integrity test](tests/unit/test_published_platform_run_47548016561.py) pin the
 case counts and results. These are bounded platform previews: the support
-matrix now has 108/242 non-official cells with evidence, and the cross-platform
+matrix now has 109/242 non-official cells with evidence, and the cross-platform
 parity gate remains open.
 
 The engine VM's shared `vpush` and `vpop` handlers now use a seeded virtual
@@ -480,10 +480,12 @@ mnemonics even when lowering replaces them with internal VM opcodes (for example
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 108/242 evidenced cells for non-official
-targets (44.63% evidence); 134 non-official cells remain `not-supported`. The
-PE ARMNT Thumb NOP cell now has one structural preview with a pinned real PE
-fixture; it does not claim native Windows ARM32 execution. Structural NOP tests
+ELF x86-64 target (100.0% evidence) and 109/242 evidenced cells for non-official
+targets (45.04% evidence); 133 non-official cells remain `not-supported`. The
+Mach-O ARM NOP cell has one object-only experimental fixture; it does not claim
+an executable image or runtime behavior. The PE ARMNT Thumb NOP cell has one
+structural preview with a pinned real PE fixture; it does not claim native
+Windows ARM32 execution. Structural NOP tests
 check the pass mutation record and reread the mutated instruction bytes, so
 their assertions do not depend on host-specific PE load addresses or disassembly
 formatting. The
