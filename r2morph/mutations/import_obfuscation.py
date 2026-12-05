@@ -26,6 +26,7 @@ _RELATIVE_CALL_SIZE_BYTES = 5
 _SIGNED_32_MIN = -(1 << 31)
 _SIGNED_32_MAX = (1 << 31) - 1
 _MIN_EXECUTABLE_CAVE_SIZE_BYTES = 8
+_X86_64_BITS = 64
 
 
 class ImportTableObfuscationPass(MutationPass):
@@ -53,7 +54,7 @@ class ImportTableObfuscationPass(MutationPass):
         self.create_new_section = self.config.get("create_new_section", True)
         self.section_name = self.config.get("section_name", ".jmtab")
         self.set_support(
-            formats=("ELF", "PE"),
+            formats=("ELF", "PE", "Mach-O"),
             architectures=("x86_64", "x86"),
             validators=("structural",),
             stability="experimental",
@@ -99,7 +100,23 @@ class ImportTableObfuscationPass(MutationPass):
             return self._get_imports_elf(binary)
         elif binary_format == "PE":
             return self._get_imports_pe(binary)
+        elif binary_format == "Mach-O":
+            return self._get_imports_macho(binary)
         return []
+
+    @staticmethod
+    def _is_x86_64_macho(binary: Any) -> bool:
+        """Return whether the selected Mach-O slice is x86-64."""
+        try:
+            arch_info = binary.get_arch_info()
+        except (AttributeError, RuntimeError, TypeError):
+            return False
+        if not isinstance(arch_info, dict):
+            return False
+        arch = str(arch_info.get("arch", "")).lower()
+        machine = str(arch_info.get("machine", "")).lower()
+        bits = arch_info.get("bits")
+        return bits == _X86_64_BITS and (arch in {"x86", "x86_64", "amd64"} or "x86 64" in machine)
 
     @staticmethod
     def _normalise_import_entries(
@@ -227,6 +244,18 @@ class ImportTableObfuscationPass(MutationPass):
             logger.debug(f"Failed to get PE imports: {e}")
 
         return imports
+
+    def _get_imports_macho(self, binary: Any) -> list[dict[str, Any]]:
+        """Get Mach-O imports by their executable stub addresses."""
+        try:
+            r2 = binary.r2
+            if r2 is None:
+                return []
+            entries = r2.cmdj("iij") or []
+            return self._normalise_import_entries(entries, ("plt", "vaddr", "addr"), "import")
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError) as error:
+            logger.debug("Failed to get Mach-O imports: %s", error)
+            return []
 
     def _generate_jump_stub_x86_64(self, binary: Any, target_addr: int, stub_addr: int) -> bytes | None:
         """
@@ -424,9 +453,13 @@ class ImportTableObfuscationPass(MutationPass):
 
         binary_format = self._get_binary_format(binary)
 
-        if binary_format not in ("ELF", "PE"):
+        if binary_format not in ("ELF", "PE", "Mach-O"):
             logger.warning(f"Import obfuscation not supported for {binary_format}")
             return {"mutations_applied": 0, "skipped": True, "reason": "unsupported format"}
+
+        if binary_format == "Mach-O" and not self._is_x86_64_macho(binary):
+            logger.warning("Import obfuscation supports only x86-64 Mach-O slices")
+            return {"mutations_applied": 0, "skipped": True, "reason": "unsupported architecture"}
 
         imports = self._get_imports(binary, binary_format)
 

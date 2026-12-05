@@ -12,14 +12,14 @@ _PASS_MATURITY = Path(__file__).resolve().parents[2] / "docs" / "pass-maturity.m
 _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
-_EXPECTED_EVIDENCED_CELLS = 129
-_EXPECTED_NOT_SUPPORTED_CELLS = 135
-_EXPECTED_DECLARED_SUPPORT_CELLS = 129
-_EXPECTED_UNCLAIMED_CELLS = 135
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 76, "preview": 48, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 107
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 135
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 135
+_EXPECTED_EVIDENCED_CELLS = 130
+_EXPECTED_NOT_SUPPORTED_CELLS = 134
+_EXPECTED_DECLARED_SUPPORT_CELLS = 130
+_EXPECTED_UNCLAIMED_CELLS = 134
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 76, "preview": 49, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 108
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 134
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 134
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -141,6 +141,25 @@ def test_support_matrix_records_pe_import_obfuscation_previews() -> None:
         and cells["x86-64"]["evidence"]
         == [
             "tests/integration/test_nop_insertion_pe_real.py::test_import_obfuscation_pe_x86_64_preserves_native_output"
+        ]
+    )
+
+
+def test_support_matrix_records_macho_x86_64_import_obfuscation_preview() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("import-obfuscation", "Mach-O", "x86-64")
+    )
+
+    expect(
+        cell["status"] == "evidenced"
+        and cell["support_status"] == "preview"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_macho_x86_64_import_obfuscation.py::"
+            "test_macho_x86_64_import_obfuscation_preserves_rosetta_observables"
         ]
     )
 

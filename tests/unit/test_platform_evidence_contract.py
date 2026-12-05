@@ -129,6 +129,12 @@ def test_macos_x86_64_evidence_requires_native_api_hashing() -> None:
     expect(_PASS_CASES["macos-x86-64"]["APIHashing"] == case_name)
 
 
+def test_macos_x86_64_evidence_requires_native_import_obfuscation() -> None:
+    case_name = "test_macho_x86_64_import_obfuscation_preserves_rosetta_observables"
+    expect(case_name in _REQUIRED_CASES["macos-x86-64"])
+    expect(_PASS_CASES["macos-x86-64"]["ImportObfuscation"] == case_name)
+
+
 def test_windows_pe_evidence_requires_native_api_hashing() -> None:
     case_name = "test_api_hashing_pe_x86_64_preserves_native_execution"
     x86_case_name = "test_api_hashing_pe_x86_preserves_native_execution"
@@ -217,6 +223,7 @@ def test_macos_x86_64_pass_evidence_covers_every_declared_experimental_pass() ->
         set(_PASS_CASES["macos-x86-64"])
         == {
             "APIHashing",
+            "ImportObfuscation",
             "DataFlowMutation",
             "InstructionSubstitution",
             "RegisterSubstitution",

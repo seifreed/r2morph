@@ -51,7 +51,7 @@ aggregates are complete with zero failures, errors or skips. The
 [aggregate summary](docs/platform-evidence-summary-47548016561.json.gz), and
 [integrity test](tests/unit/test_published_platform_run_47548016561.py) pin the
 case counts and results. These are bounded platform previews: the support
-matrix now has 107/242 non-official cells with evidence, and the cross-platform
+matrix now has 108/242 non-official cells with evidence, and the cross-platform
 parity gate remains open.
 
 The engine VM's shared `vpush` and `vpop` handlers now use a seeded virtual
@@ -480,8 +480,8 @@ mnemonics even when lowering replaces them with internal VM opcodes (for example
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 107/242 evidenced cells for non-official
-targets (44.21% evidence); 135 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 108/242 evidenced cells for non-official
+targets (44.63% evidence); 134 non-official cells remain `not-supported`. The
 PE ARMNT Thumb NOP cell now has one structural preview with a pinned real PE
 fixture; it does not claim native Windows ARM32 execution. Structural NOP tests
 check the pass mutation record and reread the mutated instruction bytes, so
@@ -597,6 +597,10 @@ substitution.
 ELF x86-32 ImportTableObfuscation has a bounded preview that redirects a call
 through an executable-cave stub and preserves exit code 42. The fixture supplies
 known import metadata and does not validate dynamic-loader import discovery.
+Mach-O x86-64 ImportTableObfuscation has a bounded `puts` preview: it discovers
+the dyld stub, redirects one call through an executable cave, and preserves
+stdout, stderr, and exit status under Rosetta. It does not establish support for
+other Mach-O architectures or general cross-platform parity.
 Dead-code injection also has bounded native cells for Mach-O ARM64 and ELF
 AArch64, plus ELF ARM32/QEMU and ELF x86-32 native cells: it replaces executable
 NOP padding with same-register moves, preserving exit behavior and, for Mach-O,
@@ -1175,7 +1179,7 @@ ineligible because it zero-extends into RAX.
 | **Code Mobility** | engine-only; ELF x86/x86-64 experimental; PE x86/x86-64 and Mach-O x86-64 preview | Relocates x86 blocks to code caves with trampolines; unsupported architectures are not declared |
 | **Function Outlining** | engine-only; ELF x86/x86-64 experimental; PE x86/x86-64 and Mach-O x86-64 preview | Distributes x86 function chunks across ELF, PE, and Mach-O code caves |
 | **API Hashing** | engine-only; ELF x86/x86-64 experimental | Hash trampolines patch direct rel32 calls to ELF PLT entries; PE import-table calls are not supported |
-| **Import Obfuscation** | engine-only; ELF x86-32 bounded preview; Linux ELF x86-64 native-import preview; PE x86/x86-64 bounded previews | ELF x86-32 redirects one local-function call using supplied metadata; ELF x86-64 discovers `puts` from a real import table; PE fixtures discover `puts` thunks from MinGW import metadata on both architectures. Each native preview requires a mutation and preserves exit code and streams; PE execution is covered locally under Wine and both architecture fixtures passed exact-main Windows CI run `47461588512`; these bounded results do not establish general PE parity |
+| **Import Obfuscation** | engine-only; ELF x86-32 bounded preview; Linux ELF x86-64 and Mach-O x86-64 native-import previews; PE x86/x86-64 bounded previews | ELF x86-32 uses supplied local-function metadata; ELF x86-64 and Mach-O x86-64 discover `puts` from real import tables; PE fixtures discover `puts` thunks on both architectures. The Mach-O preview preserves stdout, stderr, and exit status under Rosetta; none of these bounded results establish general format parity |
 | **Self-Modifying Code** | engine-only | XOR-encrypts eligible straight-line bodies on fixed-address Linux ELF x86-64 and bounded x86-32 preview; PIE and other formats are skipped |
 | **Stack Strings** | engine-only | Rebuilds string literals on the stack at runtime |
 | **String Obfuscation** | engine-only | Encodes only unreferenced strings; PE reference checks normalize RVAs with ImageBase; experimental and no runtime decoder |

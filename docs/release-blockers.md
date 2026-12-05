@@ -6,6 +6,14 @@ The machine-readable [1.0 readiness ledger](one-zero-readiness.json) records
 the evidence requirements and keeps stable-major releases blocked while any
 criterion remains open or in progress.
 
+## Mach-O x86-64 import obfuscation preview — 2026-12-05
+
+The generated fixture discovers the dyld `puts` stub, redirects one call
+through an executable cave, and preserves stdout, stderr, and exit status under
+Rosetta. The integration case is now required by the Intel macOS evidence
+workflow and platform aggregator; exact-main CI evidence is pending. This adds
+one bounded cell to the support matrix and does not close cross-platform parity.
+
 ## Exact-source differential campaign — 2026-12-05
 
 Differential run [`47548016561`](https://github.com/seifreed/r2morph/actions/runs/47548016561)

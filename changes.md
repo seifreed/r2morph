@@ -1,5 +1,13 @@
 ## Avance — 2026-12-05
 
+`ImportTableObfuscation` añade un preview Mach-O x86-64 que descubre el stub
+dyld de `puts`, redirige una llamada a través de una cave ejecutable y conserva
+stdout, stderr y código de salida bajo Rosetta. El gate de macOS x86-64 y el
+agregador de evidencia exigen el caso. La matriz registra una celda más, 108/242
+(44,63 %); no afirma soporte para otras arquitecturas Mach-O ni paridad general.
+
+## Avance — 2026-12-05
+
 APIHashing añade un preview PE x86 con imports reales `malloc/free`. En PE32,
 radare2 entrega la RVA de la IAT pero no referencias directas; el pase localiza
 el thunk `_malloc`/`_free` y exige que su salto indirecto apunte a
