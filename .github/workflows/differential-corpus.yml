@@ -1629,6 +1629,7 @@ jobs:
             --junitxml="$GITHUB_WORKSPACE/macos-x86-64-differential.xml" \
             tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_instruction_substitution_preserves_native_observables \
             tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_data_flow_mutation_preserves_native_observables \
+            tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_api_hashing_preserves_native_observables \
             tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_register_substitution_preserves_native_observables \
             tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_string_obfuscation_preserves_native_observables \
             tests/integration/test_macho_x86_64_constant_unfolding.py::test_macho_x86_64_constant_unfolding_preserves_native_observables \
@@ -1658,6 +1659,7 @@ jobs:
           required = {
               "test_macho_x86_64_instruction_substitution_preserves_native_observables",
               "test_macho_x86_64_data_flow_mutation_preserves_native_observables",
+              "test_macho_x86_64_api_hashing_preserves_native_observables",
               "test_macho_x86_64_register_substitution_preserves_native_observables",
               "test_macho_x86_64_string_obfuscation_preserves_native_observables",
               "test_macho_x86_64_constant_unfolding_preserves_native_observables",

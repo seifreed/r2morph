@@ -1443,7 +1443,8 @@
       "name": "api-hashing",
       "stability": "experimental",
       "formats": [
-        "ELF"
+        "ELF",
+        "Mach-O"
       ],
       "architectures": [
         "x86-64",
@@ -1460,6 +1461,13 @@
           "evidence": [
             "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_api_hashing_trampoline_preserves_native_exit_code"
           ]
+        },
+        {
+          "format": "Mach-O",
+          "architecture": "x86-64",
+          "evidence": [
+            "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_api_hashing_preserves_native_observables"
+          ]
         }
       ],
       "evidence": [
@@ -1475,6 +1483,11 @@
         {
           "format": "ELF",
           "architecture": "x86",
+          "support_status": "experimental"
+        },
+        {
+          "format": "Mach-O",
+          "architecture": "x86-64",
           "support_status": "experimental"
         }
       ]
@@ -2467,21 +2480,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 126,
-      "unclaimed_cells": 138,
+      "declared_support_cells": 127,
+      "unclaimed_cells": 137,
       "target_support_status_counts": {
-        "experimental": 73,
+        "experimental": 74,
         "preview": 48,
         "supported": 5
       },
-      "evidenced_cells": 126,
-      "not_supported_cells": 138,
+      "evidenced_cells": 127,
+      "not_supported_cells": 137,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 104,
-      "non_official_not_supported_cells": 138,
-      "non_official_evidence_percent": 42.98,
+      "non_official_evidenced_cells": 105,
+      "non_official_not_supported_cells": 137,
+      "non_official_evidence_percent": 43.39,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -2528,9 +2541,9 @@
         {
           "format": "Mach-O",
           "architecture": "x86-64",
-          "evidenced_cells": 18,
-          "not_supported_cells": 4,
-          "evidence_percent": 81.82
+          "evidenced_cells": 19,
+          "not_supported_cells": 3,
+          "evidence_percent": 86.36
         },
         {
           "format": "PE",
@@ -2619,9 +2632,9 @@
           {
             "format": "Mach-O",
             "architecture": "x86-64",
-            "evidenced_cells": 18,
-            "not_supported_cells": 4,
-            "evidence_percent": 81.82
+            "evidenced_cells": 19,
+            "not_supported_cells": 3,
+            "evidence_percent": 86.36
           },
           {
             "format": "PE",
@@ -2701,9 +2714,9 @@
           {
             "format": "Mach-O",
             "architecture": "x86-64",
-            "evidenced_cells": 18,
-            "not_supported_cells": 4,
-            "evidence_percent": 81.82
+            "evidenced_cells": 19,
+            "not_supported_cells": 3,
+            "evidence_percent": 86.36
           },
           {
             "format": "PE",
@@ -2747,7 +2760,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 138,
+        "non_official_missing_evidence_cells": 137,
         "non_official_gap_targets": 11,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
@@ -5158,10 +5171,12 @@
         "pass": "api-hashing",
         "format": "Mach-O",
         "architecture": "x86-64",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_api_hashing_preserves_native_observables"
+        ]
       },
       {
         "pass": "api-hashing",

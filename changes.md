@@ -1,5 +1,16 @@
 ## Avance — 2026-12-05
 
+APIHashing ahora declara el preview Mach-O x86-64, limitado a esa arquitectura.
+Una fixture generada enlaza llamadas reales a `malloc` y `free`, verifica que
+radare2 descubre los imports de dyld y sus referencias, exige ambos call sites
+parcheados y compara el código de salida del binario original y el mutado. La
+prueba completa pasó localmente bajo Rosetta en Apple Silicon; el gate exact-main
+Intel macOS la ejecutará como evidencia de CI. No demuestra soporte Mach-O x86 ni
+paridad general. La matriz registra 105/242 celdas no oficiales con evidencia
+(43,39 %), una más que antes; el gate de paridad permanece abierto.
+
+## Avance — 2026-12-05
+
 El workflow adversarial limita el tiempo de conexión y descarga de Ghidra y
 reintenta fallos transitorios de red. Conserva la verificación SHA-256 del
 archivo fijado; una prueba de contrato verifica límites, reintentos y checksum.

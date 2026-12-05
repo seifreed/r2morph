@@ -12,6 +12,7 @@ from r2morph.core import randomness
 from r2morph.core.binary import Binary
 from r2morph.core.engine import MorphEngine
 from r2morph.mutations.anti_disassembly import AntiDisassemblyPass
+from r2morph.mutations.api_hashing import APIHashingPass
 from r2morph.mutations.code_mobility import CodeMobilityPass
 from r2morph.mutations.control_flow_flattening import ControlFlowFlatteningPass
 from r2morph.mutations.data_flow_mutation import DataFlowMutationPass
@@ -46,6 +47,29 @@ def _build_x86_64_macho(tmp_path: Path) -> Path:
         encoding="utf-8",
     )
     binary = tmp_path / "macho_x86_64"
+    run_command(
+        [clang, "-arch", "x86_64", "-O0", "-fno-inline", "-o", binary, source],
+        check=True,
+        text=True,
+        timeout=30,
+    )
+    return binary
+
+
+def _build_x86_64_macho_with_api_hashing_cave(tmp_path: Path) -> Path:
+    clang = shutil.which("clang")
+    if clang is None:
+        raise FileNotFoundError("clang is required for the native Mach-O integration test")
+    source = tmp_path / "macho_x86_64_api_hashing.c"
+    source.write_text(
+        "#include <stdlib.h>\n"
+        '__asm__(".section __TEXT,__text,regular,pure_instructions\\n"'
+        '        "L_api_hashing_cave:\\n"'
+        '        ".rept 32\\n nop\\n .endr\\n");\n'
+        "int main(void) { void *p = malloc(16); free(p); return p == 0; }\n",
+        encoding="utf-8",
+    )
+    binary = tmp_path / "macho_x86_64_api_hashing"
     run_command(
         [clang, "-arch", "x86_64", "-O0", "-fno-inline", "-o", binary, source],
         check=True,
@@ -225,6 +249,34 @@ def test_macho_x86_64_instruction_substitution_preserves_native_observables(tmp_
     original_result = _execute_x86_64_macho(original)
     substituted_result = _execute_x86_64_macho(protected)
     expect(result["mutations_applied"] > 0 and original_result == substituted_result == (0, "hello\n", ""))
+
+
+@pytest.mark.integration
+def test_macho_x86_64_api_hashing_preserves_native_observables(tmp_path: Path) -> None:
+    if platform.system() != "Darwin":
+        pytest.skip("x86-64 Mach-O execution requires macOS")
+    if platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native x86-64 Mach-O execution requires an Intel macOS host")
+
+    original = _build_x86_64_macho_with_api_hashing_cave(tmp_path)
+    protected = tmp_path / "macho_x86_64_api_hashing_mutated"
+    shutil.copy2(original, protected)
+    original_result = _execute_x86_64_macho(original)
+    api_names = ("malloc", "free")
+    with Binary(protected, writable=True) as binary:
+        binary.analyze("aaa")
+        result = APIHashingPass(config={"api_list": list(api_names)}).apply(binary)
+        binary.save()
+
+    mutated_result = _execute_x86_64_macho(protected)
+    expect(
+        result["imports_hashed"] == len(api_names),
+        f"Mach-O API hashing did not patch both imports: {result!r}",
+    )
+    expect(
+        original_result == mutated_result == (0, "", ""),
+        f"Mach-O API hashing changed native execution: {original_result=}, {mutated_result=}, {result=}",
+    )
 
 
 @pytest.mark.integration

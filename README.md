@@ -51,7 +51,7 @@ aggregates are complete with zero failures, errors or skips. The
 [aggregate summary](docs/platform-evidence-summary-47548016561.json.gz), and
 [integrity test](tests/unit/test_published_platform_run_47548016561.py) pin the
 case counts and results. These are bounded platform previews: the support
-matrix remains 104/242 non-official cells with evidence, and the cross-platform
+matrix now has 105/242 non-official cells with evidence, and the cross-platform
 parity gate remains open.
 
 The engine VM's shared `vpush` and `vpop` handlers now use a seeded virtual
@@ -480,8 +480,8 @@ mnemonics even when lowering replaces them with internal VM opcodes (for example
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 104/242 evidenced cells for non-official
-targets (42.98% evidence); 138 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 105/242 evidenced cells for non-official
+targets (43.39% evidence); 137 non-official cells remain `not-supported`. The
 PE ARMNT Thumb NOP cell now has one structural preview with a pinned real PE
 fixture; it does not claim native Windows ARM32 execution. Structural NOP tests
 check the pass mutation record and reread the mutated instruction bytes, so
@@ -543,6 +543,11 @@ ELF x86-32 APIHashing has one experimental call-trampoline fixture: the test
 supplies the known API metadata, requires a patched call, and preserves exit
 code 42. The fixture verifies x86 trampoline execution; it does not test dynamic
 loader import discovery or establish general ELF x86-32 parity.
+Mach-O x86-64 APIHashing has one bounded fixture that discovers dyld imports
+for `malloc` and `free`, hashes both, and preserves the executable's exit code.
+The fixture is included in the exact-main Intel macOS gate; its local run passed
+under Rosetta on Apple Silicon. Mach-O x86-32 and broader API coverage remain
+unsupported, and this one fixture does not establish general Mach-O parity.
 ELF x86-32 CodeMobility has one experimental fixture that moves a basic block
 into executable NOP space and preserves exit code 42. The test uses Unicorn on
 non-Linux hosts; it does not establish general ELF x86-32 parity.

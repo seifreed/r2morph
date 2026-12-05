@@ -92,7 +92,7 @@ class APIHashingPass(MutationPass):
         self.api_list = self.config.get("api_list", self.APIS_TO_HASH)
         self.generate_stubs = self.config.get("generate_stubs", True)
         self.set_support(
-            formats=("ELF",),
+            formats=("ELF", "Mach-O"),
             architectures=("x86_64", "x86"),
             validators=("structural",),
             stability="experimental",
@@ -100,6 +100,7 @@ class APIHashingPass(MutationPass):
                 "replaces import table entries with hash resolution",
                 "generates hash lookup stubs",
                 "supports ROR13, ROR7, DJB2, FNV1a, CRC32",
+                "Mach-O support is limited to x86_64; x86 Mach-O is not supported",
             ),
         )
 
