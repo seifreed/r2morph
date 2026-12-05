@@ -282,6 +282,10 @@ pip install "r2morph[enhanced]"      # + angr, lief, z3
 pip install "r2morph[all]"           # + frida, hypothesis
 ```
 
+The optional Triton analyzer dependency is installed on Linux x86-64 with
+Python 3.12–3.14. The current `triton-library` release has no CPython 3.15
+wheel, so Python 3.15 installs and tests the project without that analyzer.
+
 Symbolic analysis uses the Claripy implementation paired with the installed
 angr release, keeping symbolic expressions compatible with angr states. The
 `syntia` extra installs angr on supported platforms instead of an independently

@@ -13,8 +13,13 @@ _ANGR_CONTRACT = (
 )
 _ANGR_BITSTRING_CONTRACT = 'bitstring>=4.4.0,<5; platform_system != "Windows"'
 _ANGR_PYCPARSER_CONTRACT = 'pycparser>=3.11,<3.12; platform_system != "Windows"'
+_TRITON_CONTRACT = (
+    'triton-library>=1.0.0rc4; platform_system == "Linux" '
+    'and platform_machine == "x86_64" and python_version < "3.15"'
+)
 _EXPECTED_ANGR_COMPATIBILITY_MANIFEST_COUNT = 2
 _EXPECTED_ANGR_VERSION_MANIFEST_COUNT = 3
+_EXPECTED_TRITON_VERSION_MANIFEST_COUNT = 2
 
 
 def test_supported_dependency_manifests_include_required_analyzer_packages() -> None:
@@ -25,9 +30,9 @@ def test_supported_dependency_manifests_include_required_analyzer_packages() -> 
 
     expect(
         requirements.count(_ANGR_CONTRACT) == 1
-        and 'triton-library>=1.0.0rc4; platform_system == "Linux" and platform_machine == "x86_64"' in requirements
+        and requirements.count(_TRITON_CONTRACT) == 1
         and optional_text.count(_ANGR_CONTRACT) == _EXPECTED_ANGR_VERSION_MANIFEST_COUNT
-        and 'triton-library>=1.0.0rc4; platform_system == "Linux" and platform_machine == "x86_64"' in optional_text
+        and optional_text.count(_TRITON_CONTRACT) == _EXPECTED_TRITON_VERSION_MANIFEST_COUNT
     )
 
 

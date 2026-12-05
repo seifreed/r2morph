@@ -3,7 +3,10 @@
 Amplío el contrato de Python a `>=3.12,<3.16`, añado el classifier 3.15 y
 extiendo la matriz cross-platform de CI a Python 3.15. En Python 3.15.2 pasan
 la instalación editable, el build e instalación de wheel, el CLI y los 6.157
-tests unitarios. La ejecución de la matriz remota queda pendiente.
+tests unitarios. El primer CI detectó que Triton no ofrece wheel cp315; los
+extras de desarrollo lo omiten explícitamente en Python 3.15. También evito
+ejecutar pytest si falla antes la instalación de dependencias. La nueva matriz
+remota queda pendiente.
 
 ## Avance — 2026-12-05
 

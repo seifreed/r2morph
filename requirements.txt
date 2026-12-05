@@ -38,7 +38,8 @@ unicorn>=2.0.0
 angr>=10.0.7; platform_system != "Windows" and (platform_system != "Darwin" or platform_machine != "x86_64")
 bitstring>=4.4.0,<5; platform_system != "Windows"
 pycparser>=3.11,<3.12; platform_system != "Windows"
-triton-library>=1.0.0rc4; platform_system == "Linux" and platform_machine == "x86_64"
+# shortcut: Triton publishes wheels only through CPython 3.14; restore this extra when cp315 is available.
+triton-library>=1.0.0rc4; platform_system == "Linux" and platform_machine == "x86_64" and python_version < "3.15"
 z3-solver>=4.12.0
 frida>=16.0.0; platform_system != "Windows"
 frida-tools>=12.0.0; platform_system != "Windows"
