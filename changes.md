@@ -13,10 +13,15 @@ El smoke nativo Windows ARM64 pasó en el job
 [`47537082350`](https://github.com/seifreed/r2morph/actions/runs/47537082350/job/145726939565)
 para el source `055961c7`: Python 3.15 x64, radare2 y el paquete se instalaron,
 y el binario original y el mutado conservaron el código de salida 42. El job
-ahora publica JUnit para poder fijar el resultado y verificar que se ejecutó
-una prueba, incluso si falla. La ejecución global detectó además un fallo de
-formato Black en un test de contrato; se corrigió y la CI exact-main está
-pendiente. El resultado acotado no cierra paridad.
+añadió publicación JUnit y volvió a pasar en source `21249cae` en la ejecución
+[`47538242193`](https://github.com/seifreed/r2morph/actions/runs/47538242193/job/145730523501).
+El artefacto registra una prueba, cero fallos, cero errores y cero skips; su
+hash y el del XML están fijados en
+[`protection-platform-windows-arm64-nop-2026-12-05-47538242193.json`](docs/protection-platform-windows-arm64-nop-2026-12-05-47538242193.json).
+La primera ejecución global detectó un fallo de formato Black en un test de
+contrato; se corrigió en `21249cae`. La CI global de ese commit se canceló al
+publicar este manifiesto, por lo que la validación completa del estado actual
+queda pendiente. El resultado acotado no cierra paridad.
 
 ## Validación — 2026-12-05
 

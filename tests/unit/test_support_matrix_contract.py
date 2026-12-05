@@ -98,6 +98,8 @@ def test_support_matrix_records_pe_arm64_nop_evidence_as_preview() -> None:
             "test_pe_arm64_nop_insertion_mutates_code_and_preserves_image_structure",
             "tests/integration/test_pe_arm64_nop_insertion.py::"
             "test_pe_arm64_nop_insertion_preserves_native_exit_code",
+            "tests/unit/test_published_windows_arm64_pe_nop_47538242193.py::"
+            "test_windows_arm64_nop_junit_records_one_passing_native_case",
         ]
     )
 

@@ -13,13 +13,17 @@ substitution. The structural integration case verifies one applied mutation,
 changed code, unchanged header and image size, preserved `.rdata`, and
 successful radare2 reopen. It passed locally on macOS ARM with Python 3.15.2.
 The native `windows-11-arm` job
-[`47537082350`](https://github.com/seifreed/r2morph/actions/runs/47537082350/job/145726939565)
-also passed on source `055961c7`; the original and mutated image both returned
-42. The job now emits JUnit evidence for its native test. The enclosing CI run
-still failed its Black check on a test file; the formatting fix is included in
-the follow-up and needs exact-main validation. This is one fixture and one pass:
-the matrix has 103/242 non-official cells with evidence (139 without evidence),
-so `cross_platform_parity` remains open.
+[`47538242193`](https://github.com/seifreed/r2morph/actions/runs/47538242193/job/145730523501)
+passed on source `21249cae`; the original and mutated images both returned 42.
+The [hash-pinned manifest](protection-platform-windows-arm64-nop-2026-12-05-47538242193.json)
+and [JUnit report](protection-platform-windows-arm64-nop-2026-12-05-47538242193.xml)
+record one test, zero failures, zero errors, and zero skips. The first enclosing
+CI run found a Black-format issue in a test contract; it was corrected in the
+current source. The workflow for `21249cae` was cancelled when this evidence
+manifest was published; exact-main CI for the current evidence commit is still
+required. This is one fixture and one pass: the matrix has 103/242 non-official
+cells with evidence (139 without evidence), so `cross_platform_parity` remains
+open.
 
 ## PE ARM32/ARM64 StringObfuscation structural previews — 2026-12-05
 
