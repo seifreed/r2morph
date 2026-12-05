@@ -1,5 +1,15 @@
 ## Avance — 2026-12-05
 
+APIHashing ahora resuelve el thunk de importación PE x86-64 desde la referencia
+de la IAT y parchea las llamadas a ese thunk. La fixture MinGW usa imports reales
+`malloc/free`, exige ambas transformaciones y conserva el código de salida 42
+bajo Wine. El smoke Windows exact-main y el agregador de evidencia de plataforma
+exigen el caso. PE x86 permanece fuera del soporte; la matriz sube a 106/242
+celdas no oficiales con evidencia (43,80 %), con 136 sin evidencia. La paridad
+general sigue abierta.
+
+## Avance — 2026-12-05
+
 APIHashing ahora declara el preview Mach-O x86-64, limitado a esa arquitectura.
 Una fixture generada enlaza llamadas reales a `malloc` y `free`, verifica que
 radare2 descubre los imports de dyld y sus referencias, exige ambos call sites

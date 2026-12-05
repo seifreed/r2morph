@@ -92,7 +92,7 @@ class APIHashingPass(MutationPass):
         self.api_list = self.config.get("api_list", self.APIS_TO_HASH)
         self.generate_stubs = self.config.get("generate_stubs", True)
         self.set_support(
-            formats=("ELF", "Mach-O"),
+            formats=("ELF", "Mach-O", "PE"),
             architectures=("x86_64", "x86"),
             validators=("structural",),
             stability="experimental",
@@ -101,6 +101,7 @@ class APIHashingPass(MutationPass):
                 "generates hash lookup stubs",
                 "supports ROR13, ROR7, DJB2, FNV1a, CRC32",
                 "Mach-O support is limited to x86_64; x86 Mach-O is not supported",
+                "PE support is limited to x86_64; x86 PE is not supported",
             ),
         )
 
@@ -118,11 +119,27 @@ class APIHashingPass(MutationPass):
             if r2 is None:
                 return imports
 
+            binary_type = (r2.cmdj("ij") or {}).get("bin", {}).get("bintype")
             import_data = r2.cmdj("iij") or []
 
             for imp in import_data:
                 name = imp.get("name", "")
                 addr = imp.get("plt", imp.get("addr", 0))
+                if binary_type == "pe" and addr and self._hash_known_api(name) is not None:
+                    xrefs = r2.cmdj(f"axtj @ {addr}") or []
+                    thunk = next(
+                        (
+                            xref
+                            for xref in xrefs
+                            if xref.get("type") == "DATA"
+                            and xref.get("from")
+                            and xref.get("opcode", "").lower().startswith("jmp ")
+                            and "sym.imp." in xref.get("opcode", "").lower()
+                        ),
+                        None,
+                    )
+                    if thunk is not None:
+                        addr = thunk["from"]
                 if name and addr:
                     imports.append(
                         {
