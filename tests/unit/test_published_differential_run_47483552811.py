@@ -41,9 +41,7 @@ def test_differential_campaign_manifest_binds_completed_workflow_artifacts() -> 
         report["source_commit"] == _SOURCE_COMMIT
         and report["workflow"]["run_id"] == _RUN_ID
         and report["workflow"]["conclusion"] == "success"
-        and report["workflow"]["completed_jobs"]
-        == report["workflow"]["total_jobs"]
-        == _COMPLETED_JOBS
+        and report["workflow"]["completed_jobs"] == report["workflow"]["total_jobs"] == _COMPLETED_JOBS
         and artifacts["differential_corpus"]["conclusion"] == "success"
         and artifacts["differential_corpus"]["artifact_digest"]
         == "sha256:867e5f956e5bbeb6bb7e1afc55d7c8672561a7c76b6aa2edb3d5119266c5d276"
@@ -78,10 +76,7 @@ def test_completed_campaign_reports_complete_error_free_bounded_evidence() -> No
         and extended["complete_evidence_percent"] == _EVIDENCE_PERCENT
         and platforms["complete_platforms"] == platforms["platform_count"] == _PLATFORM_COUNT
         and platforms["preview_case_count"] == _PLATFORM_CASES
-        and platforms["failure_count"]
-        == platforms["error_count"]
-        == platforms["skipped_count"]
-        == 0
+        and platforms["failure_count"] == platforms["error_count"] == platforms["skipped_count"] == 0
         and sum(platforms["platforms"].values()) == _PLATFORM_CASES
         and public["sample_count"] == _PUBLIC_SAMPLES
         and public["static_recovery_measurements"] == _STATIC_RECOVERY_MEASUREMENTS
@@ -99,9 +94,7 @@ def test_bounded_campaign_keeps_global_parity_and_resistance_open() -> None:
     expect(
         report["exact_main_ci"]["source_commit"] == _SOURCE_COMMIT
         and report["exact_main_ci"]["conclusion"] == "success"
-        and report["exact_main_ci"]["passed_jobs"]
-        == report["exact_main_ci"]["total_jobs"]
-        == _EXACT_MAIN_CI_JOBS
+        and report["exact_main_ci"]["passed_jobs"] == report["exact_main_ci"]["total_jobs"] == _EXACT_MAIN_CI_JOBS
         and report["readiness_at_capture"]["cross_platform_parity"] == "open"
         and report["readiness_at_capture"]["published_resistance_results"] == "open"
         and len(report["limitations"]) >= _LIMITATION_COUNT
