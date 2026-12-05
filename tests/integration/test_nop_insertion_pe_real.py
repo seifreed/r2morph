@@ -98,6 +98,40 @@ def test_api_hashing_pe_x86_64_preserves_native_execution(tmp_path: Path) -> Non
     )
 
 
+def test_api_hashing_pe_x86_preserves_native_execution(tmp_path: Path) -> None:
+    compiler, runtime = _pe_x86_toolchain()
+    api_names = ("malloc", "free")
+    source = tmp_path / "api_hashing_x86.c"
+    source.write_text(
+        "#include <stdlib.h>\n"
+        '__asm__(".section .text\\n.Lapi_hashing_cave:\\n.rept 32\\n nop\\n.endr\\n");\n'
+        "int main(void) { void *p = malloc(16); int failed = p == 0; free(p); return failed ? 1 : 42; }\n",
+        encoding="ascii",
+    )
+    binary_path = tmp_path / "api_hashing_x86.exe"
+    run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
+    original = _run_pe(binary_path, runtime)
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = APIHashingPass(config={"api_list": list(api_names)}).apply(binary)
+        binary.save()
+
+    handler = PEHandler(binary_path)
+    expect(handler.fix_checksum(), "failed to repair the PE checksum after API hashing")
+    expect(handler.validate_integrity()[0], "PE integrity validation failed after API hashing")
+    mutated = _run_pe(binary_path, runtime)
+
+    expect(
+        result["imports_hashed"] == len(api_names),
+        f"PE x86 API hashing did not patch malloc and free: {result!r}",
+    )
+    expect(
+        (mutated.returncode, mutated.stdout) == (original.returncode, original.stdout) == (42, b""),
+        "PE x86 API hashing changed native execution",
+    )
+
+
 def _assert_pe_info_command_completes(binary_path: Path) -> None:
     radare2 = shutil.which("radare2")
     if radare2 is None:

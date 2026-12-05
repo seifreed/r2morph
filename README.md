@@ -51,7 +51,7 @@ aggregates are complete with zero failures, errors or skips. The
 [aggregate summary](docs/platform-evidence-summary-47548016561.json.gz), and
 [integrity test](tests/unit/test_published_platform_run_47548016561.py) pin the
 case counts and results. These are bounded platform previews: the support
-matrix now has 106/242 non-official cells with evidence, and the cross-platform
+matrix now has 107/242 non-official cells with evidence, and the cross-platform
 parity gate remains open.
 
 The engine VM's shared `vpush` and `vpop` handlers now use a seeded virtual
@@ -480,8 +480,8 @@ mnemonics even when lowering replaces them with internal VM opcodes (for example
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 106/242 evidenced cells for non-official
-targets (43.8% evidence); 136 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 107/242 evidenced cells for non-official
+targets (44.21% evidence); 135 non-official cells remain `not-supported`. The
 PE ARMNT Thumb NOP cell now has one structural preview with a pinned real PE
 fixture; it does not claim native Windows ARM32 execution. Structural NOP tests
 check the pass mutation record and reread the mutated instruction bytes, so
@@ -551,7 +551,10 @@ x86-32 and broader API coverage remain unsupported, and this one fixture does
 not establish general Mach-O parity.
 PE x86-64 APIHashing now follows MinGW import thunks to real `malloc` and `free`
 call sites; its Wine fixture preserves exit code 42 and is required in Windows
-exact-main CI. PE x86 and general PE parity remain unsupported.
+exact-main CI. PE x86 APIHashing validates the x86 thunk against the PE image base
+and IAT before patching; its MinGW/Wine fixture also preserves exit code 42 and
+is required in Windows exact-main CI. These previews do not establish
+general PE parity.
 ELF x86-32 CodeMobility has one experimental fixture that moves a basic block
 into executable NOP space and preserves exit code 42. The test uses Unicorn on
 non-Linux hosts; it does not establish general ELF x86-32 parity.

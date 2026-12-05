@@ -1476,6 +1476,13 @@
           "evidence": [
             "tests/integration/test_nop_insertion_pe_real.py::test_api_hashing_pe_x86_64_preserves_native_execution"
           ]
+        },
+        {
+          "format": "PE",
+          "architecture": "x86",
+          "evidence": [
+            "tests/integration/test_nop_insertion_pe_real.py::test_api_hashing_pe_x86_preserves_native_execution"
+          ]
         }
       ],
       "evidence": [
@@ -1501,6 +1508,11 @@
         {
           "format": "PE",
           "architecture": "x86-64",
+          "support_status": "experimental"
+        },
+        {
+          "format": "PE",
+          "architecture": "x86",
           "support_status": "experimental"
         }
       ]
@@ -2493,21 +2505,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 128,
-      "unclaimed_cells": 136,
+      "declared_support_cells": 129,
+      "unclaimed_cells": 135,
       "target_support_status_counts": {
-        "experimental": 75,
+        "experimental": 76,
         "preview": 48,
         "supported": 5
       },
-      "evidenced_cells": 128,
-      "not_supported_cells": 136,
+      "evidenced_cells": 129,
+      "not_supported_cells": 135,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 106,
-      "non_official_not_supported_cells": 136,
-      "non_official_evidence_percent": 43.8,
+      "non_official_evidenced_cells": 107,
+      "non_official_not_supported_cells": 135,
+      "non_official_evidence_percent": 44.21,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -2575,9 +2587,9 @@
         {
           "format": "PE",
           "architecture": "x86",
-          "evidenced_cells": 19,
-          "not_supported_cells": 3,
-          "evidence_percent": 86.36
+          "evidenced_cells": 20,
+          "not_supported_cells": 2,
+          "evidence_percent": 90.91
         },
         {
           "format": "PE",
@@ -2666,9 +2678,9 @@
           {
             "format": "PE",
             "architecture": "x86",
-            "evidenced_cells": 19,
-            "not_supported_cells": 3,
-            "evidence_percent": 86.36
+            "evidenced_cells": 20,
+            "not_supported_cells": 2,
+            "evidence_percent": 90.91
           },
           {
             "format": "PE",
@@ -2748,9 +2760,9 @@
           {
             "format": "PE",
             "architecture": "x86",
-            "evidenced_cells": 19,
-            "not_supported_cells": 3,
-            "evidence_percent": 86.36
+            "evidenced_cells": 20,
+            "not_supported_cells": 2,
+            "evidence_percent": 90.91
           },
           {
             "format": "PE",
@@ -2773,7 +2785,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 136,
+        "non_official_missing_evidence_cells": 135,
         "non_official_gap_targets": 11,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
@@ -5159,10 +5171,12 @@
         "pass": "api-hashing",
         "format": "PE",
         "architecture": "x86",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_nop_insertion_pe_real.py::test_api_hashing_pe_x86_preserves_native_execution"
+        ]
       },
       {
         "pass": "api-hashing",

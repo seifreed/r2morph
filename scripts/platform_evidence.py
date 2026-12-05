@@ -59,6 +59,7 @@ _REQUIRED_CASES = {
         "test_pe_handler_real_binary",
         "test_nop_insertion_pe_x86_64_preserves_repaired_integrity",
         "test_api_hashing_pe_x86_64_preserves_native_execution",
+        "test_api_hashing_pe_x86_preserves_native_execution",
         "test_nop_insertion_pe_x86_preserves_native_execution",
         "test_tier1_pe_x86_pass_preserves_native_observables[instruction-substitution]",
         "test_tier1_pe_x86_pass_preserves_native_observables[register-substitution]",
@@ -179,6 +180,7 @@ _PASS_CASES = {
     "windows-pe": {
         "NopInsertion": "test_nop_insertion_pe_x86_64_preserves_repaired_integrity",
         "APIHashing": "test_api_hashing_pe_x86_64_preserves_native_execution",
+        "APIHashing (x86)": "test_api_hashing_pe_x86_preserves_native_execution",
         "NopInsertion (x86)": "test_nop_insertion_pe_x86_preserves_native_execution",
         "InstructionSubstitution (x86)": (
             "test_tier1_pe_x86_pass_preserves_native_observables[instruction-substitution]"

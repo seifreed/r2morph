@@ -36,12 +36,14 @@ from r2morph.mutations.api_hashing_resolvers import (
     generate_resolver_x86 as _generate_resolver_x86,
 )
 from r2morph.mutations.base import MutationPass
+from r2morph.platform.pe_handler_parsing import read_pe_header
 from r2morph.relocations.cave_finder import CaveFinder, CodeCave
 
 logger = logging.getLogger(__name__)
 
 _SIGNED_32_MIN = -(1 << 31)
 _SIGNED_32_MAX = (1 << 31) - 1
+_PE32_BITS = 32
 
 COMMON_WINDOWS_APIS = _hashes.COMMON_WINDOWS_APIS
 COMMON_LINUX_APIS = _hashes.COMMON_LINUX_APIS
@@ -101,7 +103,7 @@ class APIHashingPass(MutationPass):
                 "generates hash lookup stubs",
                 "supports ROR13, ROR7, DJB2, FNV1a, CRC32",
                 "Mach-O support is limited to x86_64; x86 Mach-O is not supported",
-                "PE support is limited to x86_64; x86 PE is not supported",
+                "PE x86/x86_64 support requires a verified import jump thunk",
             ),
         )
 
@@ -119,27 +121,48 @@ class APIHashingPass(MutationPass):
             if r2 is None:
                 return imports
 
-            binary_type = (r2.cmdj("ij") or {}).get("bin", {}).get("bintype")
+            binary_info = (r2.cmdj("ij") or {}).get("bin") or {}
+            binary_type = binary_info.get("bintype")
+            pe32_image_base = None
+            pe32_functions: dict[str, dict[str, Any]] = {}
+            if binary_type == "pe" and binary_info.get("bits") == _PE32_BITS:
+                pe_header = read_pe_header(binary.path)
+                pe32_image_base = (pe_header or {}).get("image_base")
+                pe32_functions = {
+                    function.get("name"): function
+                    for function in r2.cmdj("aflj") or []
+                    if function.get("name") and function.get("addr")
+                }
             import_data = r2.cmdj("iij") or []
 
             for imp in import_data:
                 name = imp.get("name", "")
                 addr = imp.get("plt", imp.get("addr", 0))
                 if binary_type == "pe" and addr and self._hash_known_api(name) is not None:
-                    xrefs = r2.cmdj(f"axtj @ {addr}") or []
-                    thunk = next(
-                        (
-                            xref
-                            for xref in xrefs
-                            if xref.get("type") == "DATA"
-                            and xref.get("from")
-                            and xref.get("opcode", "").lower().startswith("jmp ")
-                            and "sym.imp." in xref.get("opcode", "").lower()
-                        ),
-                        None,
-                    )
-                    if thunk is not None:
-                        addr = thunk["from"]
+                    if binary_info.get("bits") == _PE32_BITS and pe32_image_base:
+                        thunk = pe32_functions.get(f"sym._{name}")
+                        instructions = r2.cmdj(f"pdj 1 @ 0x{thunk['addr']:x}") if thunk is not None else []
+                        if (
+                            instructions
+                            and instructions[0].get("type") == "mjmp"
+                            and instructions[0].get("ptr") == pe32_image_base + addr
+                        ):
+                            addr = thunk["addr"]
+                    else:
+                        xrefs = r2.cmdj(f"axtj @ {addr}") or []
+                        thunk = next(
+                            (
+                                xref
+                                for xref in xrefs
+                                if xref.get("type") == "DATA"
+                                and xref.get("from")
+                                and xref.get("opcode", "").lower().startswith("jmp ")
+                                and "sym.imp." in xref.get("opcode", "").lower()
+                            ),
+                            None,
+                        )
+                        if thunk is not None:
+                            addr = thunk["from"]
                 if name and addr:
                     imports.append(
                         {

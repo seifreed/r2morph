@@ -131,8 +131,25 @@ def test_macos_x86_64_evidence_requires_native_api_hashing() -> None:
 
 def test_windows_pe_evidence_requires_native_api_hashing() -> None:
     case_name = "test_api_hashing_pe_x86_64_preserves_native_execution"
-    expect(case_name in _REQUIRED_CASES["windows-pe"])
-    expect(_PASS_CASES["windows-pe"]["APIHashing"] == case_name)
+    x86_case_name = "test_api_hashing_pe_x86_preserves_native_execution"
+    expect(case_name in _REQUIRED_CASES["windows-pe"] and x86_case_name in _REQUIRED_CASES["windows-pe"])
+    expect(
+        _PASS_CASES["windows-pe"]["APIHashing"] == case_name
+        and _PASS_CASES["windows-pe"]["APIHashing (x86)"] == x86_case_name
+    )
+
+
+def test_windows_pe_smoke_requires_each_api_hashing_architecture_once() -> None:
+    workflow = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "differential-corpus.yml"
+    text = workflow.read_text(encoding="utf-8")
+    windows_pe = text.split("Validate Windows PE format differential evidence", maxsplit=1)[1]
+    required_block = windows_pe.split("$required = @(", maxsplit=1)[1].split("\n          )", maxsplit=1)[0]
+    api_cases = (
+        "test_api_hashing_pe_x86_64_preserves_native_execution",
+        "test_api_hashing_pe_x86_preserves_native_execution",
+    )
+    for case_name in api_cases:
+        expect(required_block.count(f'"{case_name}"') == 1)
 
 
 def test_macos_x86_64_evidence_requires_native_macho_register_substitution() -> None:

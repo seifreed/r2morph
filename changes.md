@@ -1,12 +1,23 @@
 ## Avance — 2026-12-05
 
+APIHashing añade un preview PE x86 con imports reales `malloc/free`. En PE32,
+radare2 entrega la RVA de la IAT pero no referencias directas; el pase localiza
+el thunk `_malloc`/`_free` y exige que su salto indirecto apunte a
+`ImageBase + IAT_RVA` antes de modificarlo. La fixture MinGW/Wine conserva el
+código de salida 42 y valida checksum e integridad. El smoke Windows exact-main y
+el agregador de evidencia exigen el caso. PE x86-64 sigue limitado a su fixture;
+no se afirma paridad PE general. La matriz sube a 107/242 celdas no oficiales
+(44,21 %), con 135 sin evidencia.
+
+## Avance — 2026-12-05
+
 APIHashing ahora resuelve el thunk de importación PE x86-64 desde la referencia
 de la IAT y parchea las llamadas a ese thunk. La fixture MinGW usa imports reales
 `malloc/free`, exige ambas transformaciones y conserva el código de salida 42
 bajo Wine. El smoke Windows exact-main y el agregador de evidencia de plataforma
-exigen el caso. PE x86 permanece fuera del soporte; la matriz sube a 106/242
-celdas no oficiales con evidencia (43,8 %), con 136 sin evidencia. La paridad
-general sigue abierta.
+exigen el caso. No demuestra soporte para PE x86 ni paridad general. La matriz
+sube a 106/242 celdas no oficiales con evidencia (43,8 %), con 136 sin evidencia;
+la paridad general sigue abierta.
 
 ## Avance — 2026-12-05
 

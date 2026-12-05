@@ -108,12 +108,12 @@ class TestCrossFormatPassContracts:
         expect(support.formats == ("ELF",))
         expect(support.architectures == ("x86_64", "x86"))
 
-    def test_api_hashing_declares_elf_and_x86_64_format_trampolines(self):
+    def test_api_hashing_declares_elf_and_verified_format_trampolines(self):
         support = APIHashingPass().get_support()
         expect(support.formats == ("ELF", "Mach-O", "PE"))
         expect(support.architectures == ("x86_64", "x86"))
         expect("Mach-O support is limited to x86_64" in support.notes[-2])
-        expect("PE support is limited to x86_64" in support.notes[-1])
+        expect("PE x86/x86_64 support requires a verified import jump thunk" in support.notes[-1])
 
     def test_code_mobility_declares_tested_x86_formats(self):
         support = CodeMobilityPass().get_support()
