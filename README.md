@@ -1532,6 +1532,23 @@ exact-main CI run [`47267580653`](https://github.com/seifreed/r2morph/actions/ru
 passed 19/19 jobs on `50296708` after a retry of the Ubuntu package-install job.
 The matching [CI run](https://github.com/seifreed/r2morph/actions/runs/45718344391)
 also passed all 19 jobs on that source commit.
+
+The exact-source differential campaign
+[`47483552811`](https://github.com/seifreed/r2morph/actions/runs/47483552811)
+completed 86/86 jobs on `30f7925f`. Its Linux ELF x86-64 core and extended
+matrices covered 10,860 and 13,032 classified runs with complete evidence and
+no errors or semantic failures (6,919 applied transformations; omissions are
+not successful transformations). Six bounded platform previews passed 138
+cases, and the public compatibility corpus passed 370 samples plus 2,220 static
+recovery measurements. Exact-main CI run
+[`47467099240`](https://github.com/seifreed/r2morph/actions/runs/47467099240)
+passed 19/19 jobs on the same commit. The [hash-bound manifest](docs/differential-run-2026-12-05-47483552811.json)
+and [integrity test](tests/unit/test_published_differential_run_47483552811.py)
+pin the reports and workflow artifacts. The core matrices cover Linux ELF
+x86-64 only; the other targets remain bounded previews, 22 decompiler maturity
+blockers remain, and these results do not establish full platform parity or
+generalized resistance.
+
 The same source passed two three-platform continuous-fuzz runs with seeds
 `20260827` and `20261125`: 5,000 inputs for each of ten targets on Ubuntu,
 macOS, and Windows, totaling 300,000 target runs with zero failures. The

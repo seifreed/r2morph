@@ -45,6 +45,22 @@ composición wheel-gated exige la prueba y la matriz/madurez delimitan la celda
 como evidencia de un solo fixture. La validación nativa queda pendiente del
 CI exact-main; no demuestra cobertura de otros imports ni paridad general.
 
+La campaña diferencial exacta del commit `30f7925f` completó 86/86 jobs en
+[`47483552811`](https://github.com/seifreed/r2morph/actions/runs/47483552811).
+Las matrices core y extendida de Linux ELF x86-64 registraron evidencia completa
+para 10.860 y 13.032 ejecuciones, sin errores ni fallos semánticos; 6.919
+transformaciones se aplicaron y las demás fueron omitidas. Seis previews de
+plataforma completaron 138 casos sin fallos, errores ni skips; el corpus público
+completó 370 muestras y 2.220 mediciones de recuperación estática sin fallos.
+El CI exact-main del mismo commit pasó 19/19 jobs en
+[`47467099240`](https://github.com/seifreed/r2morph/actions/runs/47467099240).
+El [manifiesto con hashes](docs/differential-run-2026-12-05-47483552811.json)
+y su [prueba de integridad](tests/unit/test_published_differential_run_47483552811.py)
+fijan los artefactos. Las matrices principales cubren Linux ELF x86-64; los
+otros destinos son previews acotados, hay 22 bloqueos de madurez de decompilador
+y las omisiones no cuentan como transformaciones. Esta campaña no cierra
+paridad multiplataforma ni resistencia general.
+
 ## Avance — 2026-12-04
 
 Los cuatro manifests hash-pinned de auditorías históricas se conservan ahora

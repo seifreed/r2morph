@@ -494,7 +494,9 @@
         "docs/protection-platform-windows-pe-2026-12-04-47258246671.xml",
         "tests/unit/test_published_windows_pe_preview_47258246671.py",
         "docs/differential-run-2026-12-04-47260193614.json",
-        "tests/unit/test_published_differential_run_47260193614.py"
+        "tests/unit/test_published_differential_run_47260193614.py",
+        "docs/differential-run-2026-12-05-47483552811.json",
+        "tests/unit/test_published_differential_run_47483552811.py"
       ]
     },
     "documented_resistance_scope": {
@@ -804,7 +806,9 @@
         "tests/unit/test_published_differential_run_47260193614.py",
         "docs/protection-adversarial-idat-replay-2026-12-04-47372144101-all-shards.json",
         "docs/protection-adversarial-idat-replay-2026-12-04-47372144101-all-shards-inputs.tar.gz",
-        "tests/unit/test_published_ida_replay_47372144101_all_shards.py"
+        "tests/unit/test_published_ida_replay_47372144101_all_shards.py",
+        "docs/differential-run-2026-12-05-47483552811.json",
+        "tests/unit/test_published_differential_run_47483552811.py"
       ]
     },
     "stable_api_cli": {

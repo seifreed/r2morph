@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "source_commit": "30f7925fbc50ff51b0736b9fa7f145001db57c7b",
+  "workflow": {
+    "run_id": 47483552811,
+    "run_attempt": 1,
+    "conclusion": "success",
+    "completed_jobs": 86,
+    "total_jobs": 86
+  },
+  "aggregate_jobs": {
+    "differential_corpus": {
+      "job_id": 145569184756,
+      "conclusion": "success",
+      "artifact_id": 15918990135,
+      "artifact_name": "differential-corpus-merged-47483552811-1",
+      "artifact_digest": "sha256:867e5f956e5bbeb6bb7e1afc55d7c8672561a7c76b6aa2edb3d5119266c5d276",
+      "report_sha256": "7b8469ca875dc15f3f9cdfc1c69633ffa64a49b1d9fccde268a68d7ca0ec4cdd",
+      "extended_maturity_report_sha256": "3489e36a879ddec8065a7ff4086fcf7c792fff59bf79d83847c412cc2ac23ee4",
+      "maturity_blocker_totals": {
+        "affected_instructions": 0,
+        "behavioral_false_positive": 0,
+        "composition": 0,
+        "decompiler": 22,
+        "performance": 0
+      }
+    },
+    "platforms": {
+      "job_id": 145562201536,
+      "conclusion": "success",
+      "artifact_id": 15918675225,
+      "artifact_name": "differential-platform-aggregate-47483552811-1",
+      "artifact_digest": "sha256:69658215e2b7923bd2e85fcb80e220f9a74818bd52c79047296e1f3294e57ae8",
+      "report_sha256": "dc3ed6055dbe11c064fab20a1ae4b41cf820f0e9d9ce876a90ba7155812d4ee8",
+      "platform_count": 6,
+      "complete_platforms": 6,
+      "preview_case_count": 138,
+      "failure_count": 0,
+      "error_count": 0,
+      "skipped_count": 0,
+      "platforms": {
+        "elf-arm-32": 8,
+        "elf-arm64": 9,
+        "elf-x86-32": 22,
+        "macos-arm64": 37,
+        "macos-x86-64": 18,
+        "windows-pe": 44
+      }
+    },
+    "public_compatibility": {
+      "job_id": 145567082357,
+      "conclusion": "success",
+      "artifact_id": 15918492090,
+      "artifact_name": "public-compatibility-corpus-aggregate-47483552811-1",
+      "artifact_digest": "sha256:3a339503fdacc638366026db5c09ec6ad7bca139ccde8786c20cd0894b8b078",
+      "report_sha256": "005cb955ff08fb81a11a3f259dfda829db63bc7b7be64705ffca2382314315df",
+      "sample_count": 370,
+      "static_recovery_measurements": 2220,
+      "failure_count": 0
+    },
+    "vm_semantic_contracts": {
+      "job_id": 145562352101,
+      "conclusion": "success",
+      "shard_count": 1,
+      "report_sha256": "c33bbe548a96c91d92b1cea5420179c75a5872f803c0cbd11758e1a511861fcf"
+    }
+  },
+  "core_matrix": {
+    "format_architecture": "Linux ELF x86-64",
+    "passes": 10,
+    "expected_passes": 10,
+    "classified_runs": 10860,
+    "applied_runs": 3510,
+    "omitted_runs": 7350,
+    "error_runs": 0,
+    "failed_seed_runs": 0,
+    "complete_evidence_percent": 100.0
+  },
+  "extended_matrix": {
+    "format_architecture": "Linux ELF x86-64",
+    "passes": 12,
+    "expected_passes": 12,
+    "classified_runs": 13032,
+    "applied_runs": 3409,
+    "omitted_runs": 9623,
+    "error_runs": 0,
+    "failed_seed_runs": 0,
+    "complete_evidence_percent": 100.0
+  },
+  "exact_main_ci": {
+    "run_id": 47467099240,
+    "source_commit": "30f7925fbc50ff51b0736b9fa7f145001db57c7b",
+    "conclusion": "success",
+    "passed_jobs": 19,
+    "total_jobs": 19
+  },
+  "readiness_at_capture": {
+    "cross_platform_parity": "open",
+    "published_resistance_results": "open"
+  },
+  "limitations": [
+    "The core and extended matrices cover Linux ELF x86-64; other platforms have bounded previews, not full pass-by-platform parity.",
+    "Omitted transformations are not successful transformations.",
+    "The campaign does not establish generalized adversarial resistance.",
+    "The maturity report records 22 decompiler blockers."
+  ]
+}

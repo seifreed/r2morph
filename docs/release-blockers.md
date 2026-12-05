@@ -103,6 +103,23 @@ full `cross_platform_parity` and `published_resistance_results` remain open.
 The adversarial campaign runs separately and is required before resistance can
 be assessed.
 
+## Exact-source differential campaign — 2026-12-05
+
+Differential run [`47483552811`](https://github.com/seifreed/r2morph/actions/runs/47483552811)
+completed all 86 jobs on source `30f7925fbc50ff51b0736b9fa7f145001db57c7b`.
+The core and extended Linux ELF x86-64 matrices classified 10,860 and 13,032
+runs with complete evidence and no errors or semantic failures. Six bounded
+platform previews completed 138 cases; the public compatibility corpus covered
+370 samples and 2,220 static-recovery measurements, all without reported
+failures. Exact-main CI run
+[`47467099240`](https://github.com/seifreed/r2morph/actions/runs/47467099240)
+passed 19/19 jobs on the same source. The [manifest](differential-run-2026-12-05-47483552811.json)
+and [integrity test](../tests/unit/test_published_differential_run_47483552811.py)
+pin these results. The core matrices do not cover other platform/format pairs;
+the six previews do not establish complete parity. The maturity artifact still
+records 22 decompiler blockers, and the campaign does not establish generalized
+resistance. Both global readiness criteria remain open.
+
 ## Exact-main CI for the full-shard replay evidence — 2026-12-04
 
 Commit `d8eae289` passed all 19 jobs in exact-main CI run
