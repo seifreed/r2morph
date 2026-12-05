@@ -79,6 +79,10 @@ def test_platform_evidence_publishes_pass_level_status(tmp_path: Path) -> None:
         and report["platforms"]["windows-pe"]["pass_evidence"]["ControlFlowFlattening"]["status"] == "complete"
         and report["platforms"]["windows-pe"]["pass_evidence"]["PolymorphicEngine"]["status"] == "complete"
         and report["platforms"]["windows-pe"]["pass_evidence"]["PolymorphicEngine (x86)"]["status"] == "complete"
+        and report["platforms"]["windows-pe"]["pass_evidence"]["ImportObfuscation"]["required_case"]
+        == "test_import_obfuscation_pe_x86_64_preserves_native_output"
+        and report["platforms"]["windows-pe"]["pass_evidence"]["ImportObfuscation (x86)"]["required_case"]
+        == "test_import_obfuscation_pe_x86_preserves_native_output"
         and all(
             report["platforms"]["windows-pe"]["pass_evidence"][f"{name} (x86)"]["status"] == "complete"
             for name in ("InstructionSubstitution", "RegisterSubstitution", "InstructionExpansion", "ConstantUnfolding")
