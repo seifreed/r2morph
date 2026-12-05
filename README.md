@@ -248,6 +248,18 @@ cases, including the required PE CodeMobility x86/x86-64 previews.
 
 - Python 3.12, 3.13, or 3.14
 - radare2 installed
+- On macOS, the Keystone shared library must be discoverable for virtualization,
+  extended assembly, and rewrite operations:
+
+  ```bash
+  brew install keystone
+  export DYLD_LIBRARY_PATH="$(brew --prefix keystone)/lib${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}"
+  ```
+
+The Python `keystone-engine` package alone does not provide the macOS shared
+library lookup path. Without it, editable installation can succeed while
+Keystone-dependent operations fail to import the native library. CI configures
+the same Homebrew library path.
 
 #### Install radare2
 

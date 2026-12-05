@@ -1,5 +1,14 @@
 ## Avance — 2026-12-05
 
+Reproduje la instalación editable en Python 3.14.10/macOS ARM64. El wheel
+editable se instala correctamente; el fallo posterior al importar Keystone era
+la ruta de `libkeystone.dylib`, no incompatibilidad con Python 3.14. Con
+`DYLD_LIBRARY_PATH=/opt/homebrew/opt/keystone/lib` importan `r2morph` y
+Keystone 0.9.2, y `r2morph --help` termina correctamente. README ahora explica
+la dependencia nativa y el mismo ajuste que ya realiza CI en macOS.
+
+## Avance — 2026-12-05
+
 La revisión automática [`47519049794`](https://github.com/seifreed/r2morph/actions/runs/47519049794)
 pasó 27/27 comprobaciones sobre `09070fbe`, incluida la campaña fuzz de 64
 casos. El reporte queda fijado por SHA-256 y actualizado como revisión vigente.
