@@ -19,7 +19,6 @@ _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_arm64_string_o
 _FIXTURE_SHA256 = "cda9907103821bcb204e76660517d0511176c5241d2a2198f78b9ba1342e85cc"
 _ARM64_BITS = 64
 _EXPECTED_EXIT_CODE = 42
-_REDUNDANT_INSTRUCTION_ADDRESS = 0x100C
 
 
 @pytest.mark.integration
@@ -32,13 +31,20 @@ def test_pe_arm64_nop_insertion_mutates_code_and_preserves_image_structure(tmp_p
         binary.analyze("aa")
         architecture = binary.get_arch_info()
         text = next(section for section in binary.get_sections() if section["name"] == ".text")
-        result = NopInsertionPass({"max_nops_per_function": 2, "probability": 1.0, "seed": 1337}).apply(binary)
+        mutation_pass = NopInsertionPass({"max_nops_per_function": 2, "probability": 1.0, "seed": 1337})
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+        mutation = records[0] if records else None
 
     mutated = target.read_bytes()
     with Binary(target) as reopened:
         reopened.analyze("aa")
         reopened_architecture = reopened.get_arch_info()
-        instructions = reopened.r2.cmdj("pdj 5 @ 0x1000") or []
+        persisted_mutation = (
+            reopened.read_bytes(mutation.start_address, len(bytes.fromhex(mutation.mutated_bytes)))
+            if mutation is not None
+            else b""
+        )
 
     text_start = text["paddr"]
     text_end = text_start + text["size"]
@@ -54,10 +60,10 @@ def test_pe_arm64_nop_insertion_mutates_code_and_preserves_image_structure(tmp_p
         "data string preserved": b"pe-arm64-string-evidence\0" in mutated,
         "PE remains parseable": reopened_architecture["format"] == "PE32+"
         and reopened_architecture["machine"] == "ARM64",
-        "rewritten instruction is visible": any(
-            instruction.get("addr") == _REDUNDANT_INSTRUCTION_ADDRESS and instruction.get("disasm") == "add w3, w3, 0"
-            for instruction in instructions
-        ),
+        "redundant instruction rewritten": mutation is not None
+        and mutation.original_disasm == "mov w3, w3"
+        and mutation.mutated_disasm == "add w3, w3, #0",
+        "rewritten bytes persisted": mutation is not None and persisted_mutation.hex() == mutation.mutated_bytes,
     }
     expect(all(checks.values()), checks)
 

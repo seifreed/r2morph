@@ -8,6 +8,12 @@ intactos, cadena de datos preservada y reapertura con radare2. Pasó en Python
 evidencia (42,98 %), quedan 138 sin evidencia. No afirma ejecución nativa ARM32;
 el gate general de paridad continúa abierto.
 
+El CI exact-main de `05cc863a` detectó diferencias de base virtual de PE entre
+macOS y Linux y de representación del desensamblado. Los tests ahora verifican
+el registro de mutación y vuelven a leer los bytes escritos desde la dirección
+registrada. Pasan localmente en Python 3.14 y 3.15; queda pendiente repetir el
+CI exact-main con esta corrección.
+
 ## Avance — 2026-12-05
 
 El pase NOP ahora tiene un preview estructural PE ARM64 sobre la fixture ARM64

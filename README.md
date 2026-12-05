@@ -453,7 +453,10 @@ the generated matrix currently records 22/22 evidenced cells for the official
 ELF x86-64 target (100.0% evidence) and 104/242 evidenced cells for non-official
 targets (42.98% evidence); 138 non-official cells remain `not-supported`. The
 PE ARMNT Thumb NOP cell now has one structural preview with a pinned real PE
-fixture; it does not claim native Windows ARM32 execution. The
+fixture; it does not claim native Windows ARM32 execution. Structural NOP tests
+check the pass mutation record and reread the mutated instruction bytes, so
+their assertions do not depend on host-specific PE load addresses or disassembly
+formatting. The
 PE x86/x86-64 OpaquePredicates and ControlFlowFlattening previews use generated
 MinGW fixtures with six runtime inputs; bounded Mach-O x86-64 OpaquePredicates
 and ControlFlowFlattening fixtures also preserve six outputs locally under
