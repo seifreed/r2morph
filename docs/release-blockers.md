@@ -11,6 +11,23 @@ release signoff; its unavailable status does not block the analyzer criterion;
 other required analyzer gaps still do. This project does not require or request
 a Binary Ninja license.
 
+## Current-source 32-shard adversarial campaign — 2026-12-05
+
+Adversarial workflow
+[`47486594794`](https://github.com/seifreed/r2morph/actions/runs/47486594794)
+completed all 33 jobs for source `30f7925fbc50ff51b0736b9fa7f145001db57c7b`.
+It covered 362 fixtures and 7,964 pass pairs. Local IDA Pro 9.5 replay analyzed
+2,376 unique binaries whose hashes matched the replay manifests. All analyses
+completed; 2,367 binaries produced pseudocode and nine did not, with no
+analysis or decompiler errors. Thirty-nine first attempts reached the 60-second
+limit and completed under a 180-second retry limit. The [hash-bound report](protection-adversarial-idat-replay-2026-12-05-47486594794-all-shards.json),
+[input reports and manifests](protection-adversarial-idat-replay-2026-12-05-47486594794-all-shards-inputs.tar.gz),
+[merged analyzer report](protection-adversarial-idat-replay-2026-12-05-47486594794-all-shards-merged.json.gz),
+and [integrity test](../tests/unit/test_published_ida_replay_47486594794_all_shards.py)
+pin the evidence. Binary Ninja remains optional. The measurements are bounded
+to this corpus and do not close generalized resistance or cross-platform
+parity; both readiness criteria remain open.
+
 ## Native Linux ELF x86-64 SelfModifyingCode smoke — 2026-12-04
 
 The integration job of exact-main CI run

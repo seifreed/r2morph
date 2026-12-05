@@ -39,6 +39,18 @@ preview outcomes passed. These focused fixtures do not establish general PE
 parity. The support matrix records 98/242 non-official cells with evidence;
 144 remain without evidence.
 
+Adversarial workflow [`47486594794`](https://github.com/seifreed/r2morph/actions/runs/47486594794)
+completed 33/33 jobs for source `30f7925f`. It covered 362 fixtures and 7,964
+pass pairs. IDA Pro 9.5 replayed every pair after analyzing 2,376 unique
+SHA-256-verified binaries: 2,367 yielded pseudocode and nine had no pseudocode,
+with zero analysis or decompiler errors. Thirty-nine first attempts hit the
+60-second timeout and completed on a 180-second retry. The [hash-bound replay](docs/protection-adversarial-idat-replay-2026-12-05-47486594794-all-shards.json),
+[input reports and manifests](docs/protection-adversarial-idat-replay-2026-12-05-47486594794-all-shards-inputs.tar.gz),
+[merged analyzer report](docs/protection-adversarial-idat-replay-2026-12-05-47486594794-all-shards-merged.json.gz),
+and [integrity test](tests/unit/test_published_ida_replay_47486594794_all_shards.py)
+pin the results. Binary Ninja remains optional. These bounded measurements do
+not close generalized resistance or cross-platform parity.
+
 Exact-main CI run [`47181418466`](https://github.com/seifreed/r2morph/actions/runs/47181418466)
 passed all 19 jobs on source `61bcc71fb7386cb48f26319bde1223f8c26f4744`,
 including Linux, Windows, macOS, Python 3.12–3.14, installed-wheel smoke,

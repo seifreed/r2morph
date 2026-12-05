@@ -1,5 +1,19 @@
 ## Avance — 2026-12-05
 
+La campaña adversarial [`47486594794`](https://github.com/seifreed/r2morph/actions/runs/47486594794)
+terminó 33/33 jobs sobre el código fuente `30f7925f`, con 362 fixtures y 7.964
+pares de pase. El replay local de IDA Pro 9.5 cubrió los 2.376 binarios únicos
+verificados por SHA-256: 2.367 produjeron pseudocódigo y nueve no, sin errores
+de análisis ni decompilación. Treinta y nueve primeros intentos alcanzaron el
+límite de 60 s y terminaron al reintentar con 180 s. El [reporte](docs/protection-adversarial-idat-replay-2026-12-05-47486594794-all-shards.json),
+[bundle de informes y manifests](docs/protection-adversarial-idat-replay-2026-12-05-47486594794-all-shards-inputs.tar.gz),
+[reporte consolidado](docs/protection-adversarial-idat-replay-2026-12-05-47486594794-all-shards-merged.json.gz)
+y [prueba de integridad](tests/unit/test_published_ida_replay_47486594794_all_shards.py)
+fijan el alcance y los hashes. Binary Ninja es opcional. Esta evidencia acotada
+no cierra resistencia general ni paridad multiplataforma.
+
+## Avance — 2026-12-05
+
 ImportTableObfuscation corrige el descubrimiento de los thunks de importación PE:
 x86-64 resuelve el salto indirecto hacia la IAT y x86 localiza la función thunk
 `FF 25` cuyo nombre coincide con el símbolo. Dos fixtures MinGW ejecutadas bajo

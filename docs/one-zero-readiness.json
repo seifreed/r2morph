@@ -22,6 +22,10 @@
         "binary-ninja"
       ],
       "evidence": [
+        "docs/protection-adversarial-idat-replay-2026-12-05-47486594794-all-shards.json",
+        "docs/protection-adversarial-idat-replay-2026-12-05-47486594794-all-shards-inputs.tar.gz",
+        "docs/protection-adversarial-idat-replay-2026-12-05-47486594794-all-shards-merged.json.gz",
+        "tests/unit/test_published_ida_replay_47486594794_all_shards.py",
         "docs/compatibility-corpus.md",
         "docs/protection-ida-targeted-2026-11-11-c70a113b.json",
         "docs/protection-adversarial-campaign-2026-11-11-4749bca3.json",
@@ -656,6 +660,10 @@
     "published_resistance_results": {
       "status": "open",
       "evidence": [
+        "docs/protection-adversarial-idat-replay-2026-12-05-47486594794-all-shards.json",
+        "docs/protection-adversarial-idat-replay-2026-12-05-47486594794-all-shards-inputs.tar.gz",
+        "docs/protection-adversarial-idat-replay-2026-12-05-47486594794-all-shards-merged.json.gz",
+        "tests/unit/test_published_ida_replay_47486594794_all_shards.py",
         "docs/protection-adversarial-idat-replay-2026-12-04-47275215587.json.gz",
         "docs/protection-adversarial-idat-replay-2026-12-04-47275215587-input-manifests.tar.gz",
         "docs/protection-adversarial-idat-replay-2026-12-04-47275215587-summary.json",
