@@ -7,11 +7,16 @@ Wine exigen una mutación y comparan código de salida, stdout y stderr antes y
 después; ambas pasan localmente. README, madurez, matriz y contratos de evidencia
 registran previews PE acotados, sin afirmar paridad general. Los gates de CI
 Windows nativo y el agregador de plataforma ahora exigen ambos casos; su resultado
-exact-main está pendiente. La CI [`47459838040`](https://github.com/seifreed/r2morph/actions/runs/47459838040)
-ejecutó con éxito ambos smokes nativos, pero detectó una lista cerrada obsoleta
-en el contrato unitario del workflow. Al actualizarla también se halló que el gate
-omitía el resultado de PolymorphicEngine x86-64 y duplicaba el de ImportObfuscation
-x86; el contrato ahora exige exactamente una referencia por resultado.
+La primera ejecución, [`47459838040`](https://github.com/seifreed/r2morph/actions/runs/47459838040),
+ejecutó ambos smokes nativos, pero detectó una lista cerrada obsoleta en el
+contrato unitario y un gate que omitía PolymorphicEngine x86-64 y duplicaba
+ImportObfuscation x86. Corregí el contrato para exigir cada resultado una sola vez
+y el gate para comprobar las cuatro salidas. El commit `6beecab2` pasó los 19 jobs
+de CI exact-main [`47461588512`](https://github.com/seifreed/r2morph/actions/runs/47461588512),
+incluidos los dos smokes PE nativos y el gate agregado; la integración terminó con
+1.602 pruebas aprobadas, 147 omitidas y 2 deseleccionadas. La matriz queda en
+98/242 celdas no oficiales con evidencia y 144 sin evidencia; la paridad general
+multiplataforma y los resultados de resistencia siguen abiertos.
 
 PolymorphicEngine suma un preview acotado para PE x86-64. La fixture MinGW
 ejecutada con Wine exige que el perfil de una sola etapa aplique una mutación,

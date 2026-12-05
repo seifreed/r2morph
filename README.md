@@ -28,7 +28,16 @@
 
 **r2morph** is a metamorphic mutation engine that applies tracked binary transformations with validation, rollback, and machine-readable reports. The `0.4.0-alpha.3` support contract is intentionally narrow: Linux ELF x86-64 is the official target. Other formats and architectures remain preview or experimental.
 
-### Current validation — 2026-12-04
+### Current validation — 2026-12-05
+
+Main commit `6beecab2` passed exact-main CI run
+[`47461588512`](https://github.com/seifreed/r2morph/actions/runs/47461588512)
+with all 19 jobs successful. The integration suite completed 1,602 passed,
+147 skipped, and two deselected tests. Windows Python 3.12 passed the native
+PE ImportObfuscation preview on x86 and x86-64, and the gate requiring all PE
+preview outcomes passed. These focused fixtures do not establish general PE
+parity. The support matrix records 98/242 non-official cells with evidence;
+144 remain without evidence.
 
 Exact-main CI run [`47181418466`](https://github.com/seifreed/r2morph/actions/runs/47181418466)
 passed all 19 jobs on source `61bcc71fb7386cb48f26319bde1223f8c26f4744`,
@@ -1056,7 +1065,7 @@ ineligible because it zero-extends into RAX.
 | **Code Mobility** | engine-only; ELF x86/x86-64 experimental; PE x86/x86-64 and Mach-O x86-64 preview | Relocates x86 blocks to code caves with trampolines; unsupported architectures are not declared |
 | **Function Outlining** | engine-only; ELF x86/x86-64 experimental; PE x86/x86-64 and Mach-O x86-64 preview | Distributes x86 function chunks across ELF, PE, and Mach-O code caves |
 | **API Hashing** | engine-only; ELF x86/x86-64 experimental | Hash trampolines patch direct rel32 calls to ELF PLT entries; PE import-table calls are not supported |
-| **Import Obfuscation** | engine-only; ELF x86-32 bounded preview; Linux ELF x86-64 native-import preview; PE x86/x86-64 bounded previews | ELF x86-32 redirects one local-function call using supplied metadata; ELF x86-64 discovers `puts` from a real import table; PE fixtures discover `puts` thunks from MinGW import metadata on both architectures. Each native preview requires a mutation and preserves exit code and streams; PE execution is covered locally under Wine; exact-main Windows CI now gates both cases |
+| **Import Obfuscation** | engine-only; ELF x86-32 bounded preview; Linux ELF x86-64 native-import preview; PE x86/x86-64 bounded previews | ELF x86-32 redirects one local-function call using supplied metadata; ELF x86-64 discovers `puts` from a real import table; PE fixtures discover `puts` thunks from MinGW import metadata on both architectures. Each native preview requires a mutation and preserves exit code and streams; PE execution is covered locally under Wine and both architecture fixtures passed exact-main Windows CI run `47461588512`; these bounded results do not establish general PE parity |
 | **Self-Modifying Code** | engine-only | XOR-encrypts eligible straight-line bodies on fixed-address Linux ELF x86-64 and bounded x86-32 preview; PIE and other formats are skipped |
 | **Stack Strings** | engine-only | Rebuilds string literals on the stack at runtime |
 | **String Obfuscation** | engine-only | Encodes only unreferenced strings; PE reference checks normalize RVAs with ImageBase; experimental and no runtime decoder |
