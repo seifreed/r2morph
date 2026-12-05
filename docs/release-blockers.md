@@ -6,6 +6,16 @@ The machine-readable [1.0 readiness ledger](one-zero-readiness.json) records
 the evidence requirements and keeps stable-major releases blocked while any
 criterion remains open or in progress.
 
+## PE ARM64 NOP insertion structural preview — 2026-12-05
+
+The ARM64 PE fixture now has a function large enough to exercise one safe NOP
+substitution. The integration case verifies one applied mutation, changed code,
+unchanged header and image size, preserved `.rdata`, and successful radare2
+reopen. It passed locally on macOS ARM with Python 3.15.2. The case is
+structural evidence only; no native Windows ARM execution is claimed. The
+matrix now has 103/242 non-official cells with evidence (139 without evidence),
+so `cross_platform_parity` remains open; exact-main CI is pending.
+
 ## PE ARM32/ARM64 StringObfuscation structural previews — 2026-12-05
 
 Added 2 KiB PE32 ARMNT/Thumb and PE32+ ARM64 fixtures with entry routines and

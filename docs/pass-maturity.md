@@ -35,7 +35,7 @@ contract until they have equivalent real-fixture coverage.
 
 | Pass | Status | Target | Current limitation | Evidence |
 |---|---|---|---|---|
-| NOP insertion | Tier 1 | Linux ELF x86-64; PE x86/x86-64 and Mach-O x86-64/AArch64 preview | Preview targets require real structural validation and checksum/signature handling; no official cross-platform contract | `tests/product_smoke`, `tests/integration`, `tests/integration/test_nop_insertion_pe_real.py`, `tests/integration/test_mutation_nop_insertion_arm64.py`, `tests/integration/test_mutations_x86_compiled_binary.py` |
+| NOP insertion | Tier 1 | Linux ELF x86-64; PE x86/x86-64 and Mach-O x86-64/AArch64 preview; PE ARM64 structural preview | Preview targets require real structural validation and checksum/signature handling; the PE ARM64 fixture does not establish native execution or parity | `tests/product_smoke`, `tests/integration`, `tests/integration/test_nop_insertion_pe_real.py`, `tests/integration/test_pe_arm64_nop_insertion.py`, `tests/integration/test_mutation_nop_insertion_arm64.py`, `tests/integration/test_mutations_x86_compiled_binary.py` |
 | Instruction substitution | Tier 1 | Linux ELF x86-64; ELF ARM32, x86-32, AArch64, PE x86/x86-64, and Mach-O AArch64/x86-64 preview | Rule coverage is ISA-specific; preview evidence is limited to focused real fixtures and does not imply format parity | `tests/product_smoke`, `tests/integration`, `tests/integration/test_mutation_nop_insertion_arm64.py`, `tests/integration/test_nop_insertion_pe_real.py`, `tests/integration/test_elf_arm32_native.py`, `tests/integration/test_elf_arm64_native.py`, `tests/integration/test_elf_x86_32_native.py`, `tests/integration/test_mutations_x86_compiled_binary.py` |
 | Register substitution | Tier 1 | Linux ELF x86-64; ELF ARM32, x86-32, AArch64, PE x86/x86-64, and Mach-O AArch64/x86-64 preview | Requires proven liveness and ABI preservation; preview evidence is limited to focused real fixtures | `tests/product_smoke`, `tests/integration`, `tests/integration/test_nop_insertion_pe_real.py`, `tests/integration/test_mutation_register_substitution_arm64.py`, `tests/integration/test_elf_arm32_native.py`, `tests/integration/test_elf_arm64_native.py`, `tests/integration/test_elf_x86_32_native.py`, `tests/integration/test_mutations_x86_compiled_binary.py` |
 | Instruction expansion | Tier 1 | Linux ELF x86-64; ELF ARM32, x86-32, AArch64, PE x86/x86-64, and Mach-O AArch64/x86-64 preview | Official only on Linux ELF x86-64; unsupported instruction families fail closed and preview evidence does not imply target parity | `tests/product_smoke/test_stable_mutations.py`, `tests/unit/test_instruction_expansion_helpers_contract.py`, `tests/integration/test_mutation_instruction_expansion_unsupported.py`, `tests/integration/test_nop_insertion_pe_real.py`, `docs/compatibility-corpus.md` |
@@ -335,10 +335,10 @@ divergence, and progressive blob growth. Its `human_adversarial_review` field
 remains pending by contract, so the report is continuous automated evidence
 rather than a human signoff. The independent human signoff is recorded separately.
 
-The current matrix records 42.15% non-official evidence (102/242 cells) and 140
+The current matrix records 42.56% non-official evidence (103/242 cells) and 139
 not-supported cells after adding PE x86/x86-64 ImportObfuscation previews,
-bounded PE ARM32/ARM64 StringObfuscation structural fixtures, and object-only
-Mach-O i386/ARMv7 StringObfuscation fixtures. The ARM target tests passed locally;
-the PE cases do not claim native Windows ARM execution, and the Mach-O objects do
-not claim executable-image or runtime support. Exact-main CI for this evidence
-update is pending.
+bounded PE ARM32/ARM64 StringObfuscation structural fixtures, object-only
+Mach-O i386/ARMv7 StringObfuscation fixtures, and a PE ARM64 NOP structural
+preview. The ARM target tests passed locally; the PE cases do not claim native
+Windows ARM execution, and the Mach-O objects do not claim executable-image or
+runtime support. Exact-main CI for this evidence update is pending.

@@ -444,8 +444,8 @@ mnemonics even when lowering replaces them with internal VM opcodes (for example
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 102/242 evidenced cells for non-official
-targets (42.15% evidence); 140 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 103/242 evidenced cells for non-official
+targets (42.56% evidence); 139 non-official cells remain `not-supported`. The
 PE x86/x86-64 OpaquePredicates and ControlFlowFlattening previews use generated
 MinGW fixtures with six runtime inputs; bounded Mach-O x86-64 OpaquePredicates
 and ControlFlowFlattening fixtures also preserve six outputs locally under
@@ -482,6 +482,9 @@ normalize section RVAs with the PE ImageBase and preserve already absolute VAs.
 PE ARM64 and ARMNT Thumb have one structural fixture each for obfuscating an
 unreferenced `.rdata` string; both confirm the PE header and code section remain
 unchanged, but neither claims native Windows ARM execution.
+The PE ARM64 fixture also validates a bounded NOP substitution: code changes,
+the image size and header remain intact, and radare2 reopens the image. This is
+structural evidence only; native Windows ARM execution is not claimed.
 Mach-O i386 and armv7 have object-file-only structural fixtures for the same
 unreferenced-data mutation. The available linker cannot produce 32-bit Mach-O
 executables, so these cases do not claim executable-image or runtime support.

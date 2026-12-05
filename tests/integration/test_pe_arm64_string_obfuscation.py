@@ -16,7 +16,7 @@ from tests.utils.assertions import expect
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_arm64_string_obfuscation.exe"
 _PE_ARM64_MACHINE = 0xAA64
 _PE_ARMNT_MACHINE = 0x1C4
-_PE_ARM64_SHA256 = "1e94f69047b6980c247511d493800e4bfde8490620c2f1c8899a4a966ca1207e"
+_PE_ARM64_SHA256 = "63c16e1ec7e69d4ae3b64d0e26539be6b7e480b5a95cd0cfc47236773985bec9"
 _PE_ARMNT_SHA256 = "3005792a3bf86e72b51cf5d62b980510d48042cbd63562f59a7056f3223ecb3b"
 _FIXTURE_CASES = {
     "pe_arm64_string_obfuscation.exe": {
