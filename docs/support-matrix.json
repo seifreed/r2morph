@@ -1465,7 +1465,10 @@
       "evidence_cells": [
         {
           "format": "ELF",
-          "architecture": "x86-64"
+          "architecture": "x86-64",
+          "evidence": [
+            "tests/integration/test_polymorphic_engine_real.py::test_elf_x86_64_import_obfuscation_preserves_native_output"
+          ]
         },
         {
           "format": "ELF",
@@ -5087,8 +5090,7 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "README.md",
-          "tests/integration"
+          "tests/integration/test_polymorphic_engine_real.py::test_elf_x86_64_import_obfuscation_preserves_native_output"
         ]
       },
       {

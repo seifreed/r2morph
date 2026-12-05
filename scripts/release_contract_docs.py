@@ -121,7 +121,10 @@ def _check_readme_pass_surface(matrix: dict[str, object]) -> None:
             "engine-only; ELF x86/x86-64 experimental; PE x86/x86-64 and Mach-O x86-64 preview",
         ),
         "api-hashing": ("API Hashing", "engine-only; ELF x86/x86-64 experimental"),
-        "import-obfuscation": ("Import Obfuscation", "engine-only; ELF x86-32 bounded preview"),
+        "import-obfuscation": (
+            "Import Obfuscation",
+            "engine-only; ELF x86-32 bounded preview; Linux ELF x86-64 native-import preview",
+        ),
         "self-modifying-code": ("Self-Modifying Code", "engine-only"),
         "stack-strings": ("Stack Strings", "engine-only"),
         "string-obfuscation": ("String Obfuscation", "engine-only"),

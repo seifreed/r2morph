@@ -20,6 +20,13 @@ CI exact-main [`47451029982`](https://github.com/seifreed/r2morph/actions/runs/4
 terminó 19/19 jobs en `921ac648`, con el gate agregado PE verde. El alcance se
 limita a ese pase y fixture; el criterio general de paridad continúa abierto.
 
+ImportTableObfuscation añade un preview ELF x86-64 que usa un binario dinámico
+real: descubre `puts`, redirige su llamada mediante un stub en una cueva
+ejecutable y compara código de salida, stdout y stderr. El contrato de
+composición wheel-gated exige la prueba y la matriz/madurez delimitan la celda
+como evidencia de un solo fixture. La validación nativa queda pendiente del
+CI exact-main; no demuestra cobertura de otros imports ni paridad general.
+
 ## Avance — 2026-12-04
 
 Los cuatro manifests hash-pinned de auditorías históricas se conservan ahora

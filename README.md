@@ -1056,7 +1056,7 @@ ineligible because it zero-extends into RAX.
 | **Code Mobility** | engine-only; ELF x86/x86-64 experimental; PE x86/x86-64 and Mach-O x86-64 preview | Relocates x86 blocks to code caves with trampolines; unsupported architectures are not declared |
 | **Function Outlining** | engine-only; ELF x86/x86-64 experimental; PE x86/x86-64 and Mach-O x86-64 preview | Distributes x86 function chunks across ELF, PE, and Mach-O code caves |
 | **API Hashing** | engine-only; ELF x86/x86-64 experimental | Hash trampolines patch direct rel32 calls to ELF PLT entries; PE import-table calls are not supported |
-| **Import Obfuscation** | engine-only; ELF x86-32 bounded preview | Adds one local-function jump stub using supplied import metadata, preserves exit code 42, and passed native Linux CI in run `47095563354`; dynamic-loader import discovery remains unverified |
+| **Import Obfuscation** | engine-only; ELF x86-32 bounded preview; Linux ELF x86-64 native-import preview | x86-32 redirects one local-function call using supplied metadata; x86-64 discovers `puts` from a real ELF import table, redirects its call through an executable-cave stub, and checks native exit code, stdout, and stderr |
 | **Self-Modifying Code** | engine-only | XOR-encrypts eligible straight-line bodies on fixed-address Linux ELF x86-64 and bounded x86-32 preview; PIE and other formats are skipped |
 | **Stack Strings** | engine-only | Rebuilds string literals on the stack at runtime |
 | **String Obfuscation** | engine-only | Encodes only unreferenced strings; PE reference checks normalize RVAs with ImageBase; experimental and no runtime decoder |

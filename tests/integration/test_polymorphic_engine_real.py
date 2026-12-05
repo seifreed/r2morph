@@ -222,6 +222,44 @@ def test_polymorphic_engine_reports_composed_mutations_and_preserves_exit_code(t
     )
 
 
+def test_elf_x86_64_import_obfuscation_preserves_native_output(tmp_path: Path) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native import-obfuscation preview requires Linux x86-64")
+
+    source = tmp_path / "import_obfuscation.c"
+    original = tmp_path / "import_obfuscation"
+    source.write_text(
+        "#include <stdio.h>\n"
+        'int main(void) { puts("import-obfuscation"); return 42; }\n'
+        '__asm__(".section .text.import_cave,\\"ax\\",@progbits\\n"'
+        '       ".p2align 4\\n.fill 4096,1,0x90\\n.text");\n',
+        encoding="utf-8",
+    )
+    run_command(["gcc", "-O0", "-fno-pie", "-no-pie", "-o", original, source], check=True, timeout=30)
+    mutated = tmp_path / "import_obfuscation.mutated"
+    shutil.copyfile(original, mutated)
+    mutated.chmod(original.stat().st_mode)
+    baseline = run_command([original], capture_output=True, text=True, timeout=30)
+
+    with Binary(mutated, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = ImportTableObfuscationPass(config={"probability": 1.0, "max_imports": 100, "seed": _SEED})
+        result = mutation_pass.apply(binary)
+        records = [record.to_dict() for record in mutation_pass.get_records()]
+        binary.save()
+
+    transformed = run_command([mutated], capture_output=True, text=True, timeout=30)
+    expect(
+        any(record["metadata"].get("import_name") == "puts" for record in records)
+        and result["imports_obfuscated"] > 0
+        and result["call_sites_patched"] > 0
+        and baseline.returncode == transformed.returncode == 42
+        and baseline.stdout == transformed.stdout == "import-obfuscation\n"
+        and baseline.stderr == transformed.stderr,
+        f"result={result!r}, baseline={baseline!r}, transformed={transformed!r}",
+    )
+
+
 def test_stack_strings_rewrites_unique_call_argument_and_preserves_exit_code(tmp_path: Path) -> None:
     if platform.machine().lower() not in {"x86_64", "amd64"}:
         pytest.skip("native stack-string regression requires an x86-64 ELF runner")

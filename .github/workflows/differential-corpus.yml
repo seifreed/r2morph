@@ -317,13 +317,14 @@ jobs:
 
           suite = ET.parse("composition-differential.xml").getroot()
           cases = suite.findall(".//testcase")
-          if len(cases) < 46:
+          if len(cases) < 47:
               raise SystemExit(f"composition smoke ran too few cases: {len(cases)}")
           if suite.findall(".//failure") or suite.findall(".//error") or suite.findall(".//skipped"):
               raise SystemExit("composition smoke contains failures, errors, or skipped cases")
           names = {case.attrib.get("name", "") for case in cases}
           required = {
               "test_polymorphic_engine_reports_composed_mutations_and_preserves_exit_code",
+              "test_elf_x86_64_import_obfuscation_preserves_native_output",
               "test_composed_real_passes_preserve_exit_code[nop_then_substitution]",
               "test_composed_real_passes_preserve_exit_code[constant_then_substitution]",
               "test_composed_real_passes_preserve_exit_code[nop_then_constant]",
@@ -1206,7 +1207,7 @@ jobs:
               expected_count=1,
           )
           vm_semantic_reports = validate_junit_reports("vm-semantic-reports", 56, expected_count=1)
-          validate_junit_reports("composition-reports", 46, expected_count=1)
+          validate_junit_reports("composition-reports", 47, expected_count=1)
 
           required_vm_contracts = {
               "memory": (
