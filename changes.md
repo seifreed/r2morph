@@ -1,5 +1,13 @@
 ## Avance — 2026-12-05
 
+Los handlers compartidos `vpush` y `vpop` ahora admiten una segunda forma de
+actualizar el puntero de la pila virtual (`lea` frente a `add`/`sub`), elegida
+por la personalidad del handler. La prueba unitaria fija ambas formas y el
+dispatch común. Es diversidad estructural de implementación; no demuestra por
+sí sola resistencia general ni cierra el gate de resultados publicables.
+
+## Avance — 2026-12-05
+
 El scheme del intérprete ahora elige cuatro formas de dispatch combinando
 decodificación threaded o central con transferencia `jmp` o stack-return. La
 prueba estructural recorre 64 seeds y verifica las cuatro formas; el reporte

@@ -46,7 +46,7 @@ def encode_bytecode(
 
 
 def _handler_body_variant(body_seed: int, index: int, duplicate_variant: int | None) -> int:
-    variant = random.Random(body_seed ^ (index << 1)).randrange(8) if body_seed else 0
+    variant = random.Random(body_seed ^ (index << 1)).randrange(16) if body_seed else 0
     return variant | duplicate_variant if duplicate_variant is not None else variant
 
 

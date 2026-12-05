@@ -30,6 +30,11 @@
 
 ### Current validation — 2026-12-05
 
+The engine VM's shared `vpush` and `vpop` handlers now use a seeded virtual
+stack-pointer update form (`lea` or `add`/`sub`). The alternate changes pointer
+update dataflow and preserves the dispatch contract. This is structural
+diversity evidence only; it does not establish generalized resistance.
+
 Main commit `6beecab2` passed exact-main CI run
 [`47461588512`](https://github.com/seifreed/r2morph/actions/runs/47461588512)
 with all 19 jobs successful. The integration suite completed 1,602 passed,

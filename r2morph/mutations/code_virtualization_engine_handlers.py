@@ -97,6 +97,7 @@ class EngineHandlerGenerator:
                     arith_variant,
                     self.record_padding,
                     self.advance_variant,
+                    body_variant & 8,
                 ),
             )
         else:

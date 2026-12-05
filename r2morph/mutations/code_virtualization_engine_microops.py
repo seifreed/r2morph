@@ -54,6 +54,7 @@ class MicroopHandlerConfig:
     arith_variant: int = 0
     record_padding: int = 0
     advance_variant: int = 0
+    stack_variant: int = 0
 
 
 def _advance_asm(amount: int, variant: int) -> str:
@@ -85,23 +86,25 @@ def microop_handler_body(kind: str, width: int, config: MicroopHandlerConfig) ->
     vstack_base_hex = hex(config.vstack_base)
     if kind == "vpush":
         # Read src slot -> r8, push its value onto the vstack, bump the pointer.
+        pointer_update = "  lea r9, [r9 + 8]\n" if config.stack_variant else "  add r9, 8\n"
         return (
             f"  movzx r8d, byte ptr [rsi+1]\n  xor r8b, {config.key}\n  xor r8b, r13b\n"
             "  mov rax, qword ptr [rsp + r8*8]\n"
             f"  mov r9, qword ptr [rsp + {vsp_hex}]\n"
             f"  mov qword ptr [rsp + r9 + {vstack_base_hex}], rax\n"
-            "  add r9, 8\n"
-            f"  mov qword ptr [rsp + {vsp_hex}], r9\n"
+            + pointer_update
+            + f"  mov qword ptr [rsp + {vsp_hex}], r9\n"
             + _advance_asm(2 + config.record_padding, config.advance_variant)
             + "  jmp vm_dispatch\n"
         )
     if kind == "vpop":
         # Pop the top cell into the dst slot, drop the pointer.
+        pointer_update = "  lea r9, [r9 - 8]\n" if config.stack_variant else "  sub r9, 8\n"
         return (
             f"  movzx r8d, byte ptr [rsi+1]\n  xor r8b, {config.key}\n  xor r8b, r13b\n"
             f"  mov r9, qword ptr [rsp + {vsp_hex}]\n"
-            "  sub r9, 8\n"
-            f"  mov rax, qword ptr [rsp + r9 + {vstack_base_hex}]\n"
+            + pointer_update
+            + f"  mov rax, qword ptr [rsp + r9 + {vstack_base_hex}]\n"
             "  mov qword ptr [rsp + r8*8], rax\n"
             f"  mov qword ptr [rsp + {vsp_hex}], r9\n"
             + _advance_asm(2 + config.record_padding, config.advance_variant)
