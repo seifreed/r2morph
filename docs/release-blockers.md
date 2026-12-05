@@ -6,6 +6,14 @@ The machine-readable [1.0 readiness ledger](one-zero-readiness.json) records
 the evidence requirements and keeps stable-major releases blocked while any
 criterion remains open or in progress.
 
+## ELF x86-32 import obfuscation with a real PLT import — 2026-12-05
+
+The new fixture confirms existing `iij` discovery on a dynamic ELF32 binary
+with `puts@PLT`, then verifies the redirected call and executable-cave stub.
+Original and mutated executions record the same imported call and exit code
+under Unicorn. The exact-main ELF x86-32 aggregate now requires this proof. It
+strengthens one existing cell and does not close platform parity.
+
 ## ELF x86-32 API hashing with a real PLT import — 2026-12-05
 
 The new fixture contains a real `puts@PLT` call and `R_386_JMP_SLOT` relocation.

@@ -252,7 +252,9 @@ def test_support_matrix_records_bounded_elf_x86_32_import_obfuscation_evidence()
         and cell["evidence"]
         == [
             "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_import_obfuscation_preserves_native_exit_code"
+            "test_elf_x86_32_import_obfuscation_preserves_native_exit_code",
+            "tests/integration/test_import_obfuscation_elf_x86_32.py::"
+            "test_elf_x86_32_import_obfuscation_preserves_real_plt_import_observables",
         ]
     )
 

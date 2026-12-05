@@ -1,5 +1,13 @@
 ## Avance — 2026-12-05
 
+ImportTableObfuscation en ELF x86-32 ya tenía descubrimiento `iij`, pero su
+fixture anterior no lo ejercitaba. Una prueba nueva usa `puts@PLT` real, verifica
+el stub y la llamada redirigida y compara original/mutado en Unicorn; ambos
+registran `(42, ("puts",))`. La evidencia mejora la celda existente, sin sumar
+una nueva ni afirmar paridad general ELF32.
+
+## Avance — 2026-12-05
+
 APIHashing para ELF x86-32 ahora descubre `puts@PLT` y su relocation
 `R_386_JMP_SLOT` desde un ELF32 dinámico, sin metadatos de import simulados. La
 prueba emula original y mutado en Unicorn, verifica la llamada importada y
