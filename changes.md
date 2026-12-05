@@ -5,9 +5,11 @@ Una fixture generada enlaza llamadas reales a `malloc` y `free`, verifica que
 radare2 descubre los imports de dyld y sus referencias, exige ambos call sites
 parcheados y compara el código de salida del binario original y el mutado. La
 prueba completa pasó localmente bajo Rosetta en Apple Silicon; el gate exact-main
-Intel macOS la ejecutará como evidencia de CI. No demuestra soporte Mach-O x86 ni
-paridad general. La matriz registra 105/242 celdas no oficiales con evidencia
-(43,39 %), una más que antes; el gate de paridad permanece abierto.
+Intel macOS y el agregador de evidencia de plataforma exigen este caso. La CI
+exact-main detectó que faltaba su correspondencia en el agregador; ya quedó
+actualizada y probada localmente. No demuestra soporte Mach-O x86 ni paridad
+general. La matriz registra 105/242 celdas no oficiales con evidencia (43,39 %),
+una más que antes; el gate de paridad permanece abierto.
 
 ## Avance — 2026-12-05
 

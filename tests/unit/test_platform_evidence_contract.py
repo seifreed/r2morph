@@ -123,6 +123,12 @@ def test_macos_x86_64_evidence_requires_native_macho_substitution() -> None:
     )
 
 
+def test_macos_x86_64_evidence_requires_native_api_hashing() -> None:
+    case_name = "test_macho_x86_64_api_hashing_preserves_native_observables"
+    expect(case_name in _REQUIRED_CASES["macos-x86-64"])
+    expect(_PASS_CASES["macos-x86-64"]["APIHashing"] == case_name)
+
+
 def test_macos_x86_64_evidence_requires_native_macho_register_substitution() -> None:
     case_name = "test_macho_x86_64_register_substitution_preserves_native_observables"
     expect(
@@ -187,6 +193,7 @@ def test_macos_x86_64_pass_evidence_covers_every_declared_experimental_pass() ->
     expect(
         set(_PASS_CASES["macos-x86-64"])
         == {
+            "APIHashing",
             "DataFlowMutation",
             "InstructionSubstitution",
             "RegisterSubstitution",

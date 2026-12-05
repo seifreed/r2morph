@@ -545,9 +545,10 @@ code 42. The fixture verifies x86 trampoline execution; it does not test dynamic
 loader import discovery or establish general ELF x86-32 parity.
 Mach-O x86-64 APIHashing has one bounded fixture that discovers dyld imports
 for `malloc` and `free`, hashes both, and preserves the executable's exit code.
-The fixture is included in the exact-main Intel macOS gate; its local run passed
-under Rosetta on Apple Silicon. Mach-O x86-32 and broader API coverage remain
-unsupported, and this one fixture does not establish general Mach-O parity.
+The fixture is required by both the exact-main Intel macOS gate and the platform
+evidence aggregate; its local run passed under Rosetta on Apple Silicon. Mach-O
+x86-32 and broader API coverage remain unsupported, and this one fixture does
+not establish general Mach-O parity.
 ELF x86-32 CodeMobility has one experimental fixture that moves a basic block
 into executable NOP space and preserves exit code 42. The test uses Unicorn on
 non-Linux hosts; it does not establish general ELF x86-32 parity.

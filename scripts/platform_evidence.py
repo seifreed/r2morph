@@ -34,6 +34,7 @@ _REQUIRED_CASES = {
     "macos-x86-64": (
         "test_macho_x86_64_instruction_substitution_preserves_native_observables",
         "test_macho_x86_64_data_flow_mutation_preserves_native_observables",
+        "test_macho_x86_64_api_hashing_preserves_native_observables",
         "test_macho_x86_64_register_substitution_preserves_native_observables",
         "test_macho_x86_64_string_obfuscation_preserves_native_observables",
         "test_macho_x86_64_constant_unfolding_preserves_native_observables",
@@ -156,6 +157,7 @@ _PASS_CASES = {
     "macos-x86-64": {
         "InstructionSubstitution": "test_macho_x86_64_instruction_substitution_preserves_native_observables",
         "DataFlowMutation": "test_macho_x86_64_data_flow_mutation_preserves_native_observables",
+        "APIHashing": "test_macho_x86_64_api_hashing_preserves_native_observables",
         "RegisterSubstitution": "test_macho_x86_64_register_substitution_preserves_native_observables",
         "StringObfuscation": "test_macho_x86_64_string_obfuscation_preserves_native_observables",
         "ConstantUnfolding": "test_macho_x86_64_constant_unfolding_preserves_native_observables",
