@@ -935,7 +935,11 @@ def test_support_matrix_classifies_non_official_parity_evidence() -> None:
             ("ELF", "AArch64"),
             ("ELF", "x86"),
             ("Mach-O", "AArch64"),
+            ("Mach-O", "ARM"),
+            ("Mach-O", "x86"),
             ("Mach-O", "x86-64"),
+            ("PE", "AArch64"),
+            ("PE", "ARM"),
             ("PE", "x86"),
             ("PE", "x86-64"),
         }
@@ -995,7 +999,7 @@ def test_release_contract_accepts_complete_non_official_parity() -> None:
 
 def test_release_contract_rejects_missing_parity_gap_evidence() -> None:
     matrix = json.loads((_ROOT / "docs" / "support-matrix.json").read_text(encoding="utf-8"))
-    matrix["matrix"]["summary"]["parity_gap_evidence"]["zero_evidence_targets"].pop()
+    matrix["matrix"]["summary"]["parity_gap_evidence"]["preview_evidence_targets"].pop()
 
     rejected = False
     try:

@@ -1,3 +1,11 @@
+## Validación — 2026-12-05
+
+La CI de `bab74cf2` detectó dos tests de contrato desactualizados: PE ARM y
+Mach-O ARM/x86 ya no son targets con cero evidencia. El contrato ahora enumera
+los once targets con previews y prueba el rechazo eliminando una evidencia
+existente. Las tres pruebas afectadas pasan localmente en Python 3.15.2; queda
+pendiente la nueva CI exact-main.
+
 ## Avance — 2026-12-05
 
 `StringObfuscation` añade dos previews estructurales Mach-O de 32 bits: i386 y
