@@ -728,6 +728,49 @@ jobs:
           name: coverage-cross-platform
           path: coverage.xml
 
+  windows-arm64-pe-nop-smoke:
+    name: Native Windows ARM64 PE NOP smoke
+    runs-on: windows-11-arm
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.15 x64
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.15"
+          architecture: x64
+          cache: pip
+
+      - name: Install radare2
+        shell: pwsh
+        run: |
+          $version = "6.2.2"
+          $archiveName = "radare2-$version-w64.zip"
+          $archive = Join-Path $env:RUNNER_TEMP $archiveName
+          $url = "https://github.com/radareorg/radare2/releases/download/$version/$archiveName"
+          $expectedSha256 = "913e7d95e7458226a5e783240877f2c1d405398ab38ba176ce9b12e046e31f34"
+          & ".github/scripts/download_verified_artifact.ps1" -Url $url -Output $archive -Sha256 $expectedSha256
+          $destination = Join-Path $env:RUNNER_TEMP "radare2-$version"
+          Expand-Archive -Path $archive -DestinationPath $destination -Force
+          $bin = Join-Path $destination "radare2-$version-w64\bin"
+          $bin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          & (Join-Path $bin "r2.bat") -v
+
+      - name: Install package and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . pytest
+
+      - name: Run native ARM64 PE NOP smoke
+        env:
+          R2MORPH_EXPECT_PE_ARM64_NATIVE: "1"
+          R2MORPH_RUNNER_ARCH: ${{ runner.arch }}
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_preserves_native_exit_code
+
   package-smoke:
     name: Installed Wheel Smoke Tests
     runs-on: ubuntu-latest

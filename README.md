@@ -484,7 +484,9 @@ unreferenced `.rdata` string; both confirm the PE header and code section remain
 unchanged, but neither claims native Windows ARM execution.
 The PE ARM64 fixture also validates a bounded NOP substitution: code changes,
 the image size and header remain intact, and radare2 reopens the image. This is
-structural evidence only; native Windows ARM execution is not claimed.
+one structural case, not general parity. A dedicated Windows ARM64 CI job now
+requires the original and mutated image to return the same exit code (42); its
+native result is pending.
 Mach-O i386 and armv7 have object-file-only structural fixtures for the same
 unreferenced-data mutation. The available linker cannot produce 32-bit Mach-O
 executables, so these cases do not claim executable-image or runtime support.

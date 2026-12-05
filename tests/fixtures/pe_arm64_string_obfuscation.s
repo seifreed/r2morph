@@ -4,9 +4,10 @@
 .text
 .globl entry
 entry:
-  mov w0, #0
+  mov w0, #42
   mov w1, #1
   mov w2, #2
+  mov w3, w3
   ret
 .section .rdata,"dr"
 .globl evidence

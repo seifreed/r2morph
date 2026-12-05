@@ -12,6 +12,7 @@ _DEPENDENCY_WORKFLOWS = (
 )
 _EXPECTED_CROSS_PLATFORM_TIMEOUT_MINUTES = 30
 _EXPECTED_NATIVE_MACHO_SMOKE_TIMEOUT_MINUTES = 5
+_EXPECTED_WINDOWS_ARM64_SMOKE_TIMEOUT_MINUTES = 30
 _EXPECTED_ADVERSARIAL_MAX_PARALLEL = 8
 
 
@@ -125,6 +126,23 @@ def test_arm64_macho_smoke_is_bounded_and_uploads_junit_evidence() -> None:
         and "macho-arm64-string.xml" in smoke["run"]
         and "always()" in upload["if"]
         and upload["with"]["path"] == "${{ runner.temp }}/macho-arm64-string.xml"
+    )
+
+
+def test_native_windows_arm64_pe_smoke_uses_arm_runner_and_python_315() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    job = workflow["jobs"]["windows-arm64-pe-nop-smoke"]
+    setup_python = next(step for step in job["steps"] if step.get("name") == "Set up Python 3.15 x64")
+    smoke = next(step for step in job["steps"] if step.get("name") == "Run native ARM64 PE NOP smoke")
+
+    expect(
+        job["runs-on"] == "windows-11-arm"
+        and job["timeout-minutes"] == _EXPECTED_WINDOWS_ARM64_SMOKE_TIMEOUT_MINUTES
+        and setup_python["with"]["python-version"] == "3.15"
+        and setup_python["with"]["architecture"] == "x64"
+        and smoke["env"]["R2MORPH_EXPECT_PE_ARM64_NATIVE"] == "1"
+        and smoke["env"]["R2MORPH_RUNNER_ARCH"] == "${{ runner.arch }}"
+        and "test_pe_arm64_nop_insertion_preserves_native_exit_code" in smoke["run"]
     )
 
 

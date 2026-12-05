@@ -3,10 +3,11 @@
 El pase NOP ahora tiene un preview estructural PE ARM64 sobre la fixture ARM64
 reproducible: sustituye una instrucción ARM64 de forma semánticamente neutra,
 conserva cabecera y tamaño, cambia `.text` y radare2 vuelve a abrir la imagen.
-Pasó localmente en Python 3.15.2/macOS ARM. La fixture también conserva la prueba
-de ofuscación de string; no se afirma ejecución nativa Windows ARM. La matriz
-sube a 103/242 celdas no oficiales (42,56 %), con 139 sin evidencia; paridad
-continúa abierta.
+Pasó localmente en Python 3.15.2/macOS ARM. La fixture está diseñada para
+devolver 42; un job
+dedicado Windows ARM64 exige el mismo código de salida tras mutar. Hasta que CI
+lo ejecute, la evidencia sigue siendo estructural. La matriz sube a 103/242
+celdas no oficiales (42,56 %), con 139 sin evidencia; paridad continúa abierta.
 
 ## Validación — 2026-12-05
 

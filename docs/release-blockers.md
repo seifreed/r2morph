@@ -12,9 +12,11 @@ The ARM64 PE fixture now has a function large enough to exercise one safe NOP
 substitution. The integration case verifies one applied mutation, changed code,
 unchanged header and image size, preserved `.rdata`, and successful radare2
 reopen. It passed locally on macOS ARM with Python 3.15.2. The case is
-structural evidence only; no native Windows ARM execution is claimed. The
-matrix now has 103/242 non-official cells with evidence (139 without evidence),
-so `cross_platform_parity` remains open; exact-main CI is pending.
+structural evidence on this host. A dedicated `windows-11-arm` CI job executes
+the original and mutated fixture and requires exit code 42 from both; until
+that exact-main job passes, native runtime evidence is pending. The matrix has
+103/242 non-official cells with evidence (139 without evidence), so
+`cross_platform_parity` remains open.
 
 ## PE ARM32/ARM64 StringObfuscation structural previews — 2026-12-05
 
