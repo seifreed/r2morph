@@ -335,10 +335,10 @@ divergence, and progressive blob growth. Its `human_adversarial_review` field
 remains pending by contract, so the report is continuous automated evidence
 rather than a human signoff. The independent human signoff is recorded separately.
 
-The current matrix records 42.56% non-official evidence (103/242 cells) and 139
+The current matrix records 42.98% non-official evidence (104/242 cells) and 138
 not-supported cells after adding PE x86/x86-64 ImportObfuscation previews,
 bounded PE ARM32/ARM64 StringObfuscation structural fixtures, object-only
 Mach-O i386/ARMv7 StringObfuscation fixtures, and a PE ARM64 NOP structural
-preview. The ARM target tests passed locally; the PE cases do not claim native
-Windows ARM execution, and the Mach-O objects do not claim executable-image or
-runtime support. Exact-main CI for this evidence update is pending.
+preview. The PE ARM32 Thumb fixture adds structural NOP evidence; it does not
+claim native Windows ARM32 execution. The Mach-O objects do not claim executable
+images or runtime support. Exact-main CI for this evidence update is pending.

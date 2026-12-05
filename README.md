@@ -450,8 +450,10 @@ mnemonics even when lowering replaces them with internal VM opcodes (for example
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 103/242 evidenced cells for non-official
-targets (42.56% evidence); 139 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 104/242 evidenced cells for non-official
+targets (42.98% evidence); 138 non-official cells remain `not-supported`. The
+PE ARMNT Thumb NOP cell now has one structural preview with a pinned real PE
+fixture; it does not claim native Windows ARM32 execution. The
 PE x86/x86-64 OpaquePredicates and ControlFlowFlattening previews use generated
 MinGW fixtures with six runtime inputs; bounded Mach-O x86-64 OpaquePredicates
 and ControlFlowFlattening fixtures also preserve six outputs locally under

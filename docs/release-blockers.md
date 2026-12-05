@@ -6,6 +6,17 @@ The machine-readable [1.0 readiness ledger](one-zero-readiness.json) records
 the evidence requirements and keeps stable-major releases blocked while any
 criterion remains open or in progress.
 
+## PE ARM32 Thumb NOP structural preview — 2026-12-05
+
+The new ARMNT Thumb fixture contains a redundant 16-bit `mov r3, r3`. Its
+structural test requires one semantics-neutral self-move replacement, changed
+`.text`, unchanged PE header and file size, preserved `.rdata`, and successful
+radare2 reopen. It passed locally on macOS ARM with Python 3.15.2. The support
+matrix adds this as experimental evidence only; no native Windows ARM32 runtime
+claim is made. Non-official evidence is now 104/242 cells (42.98%), with 138
+cells unclaimed. Exact-main CI is required, and full `cross_platform_parity`
+remains open.
+
 ## PE ARM64 NOP insertion structural preview — 2026-12-05
 
 The ARM64 PE fixture has a function large enough to exercise one safe NOP
@@ -21,9 +32,9 @@ record one test, zero failures, zero errors, and zero skips. The first enclosing
 CI run found a Black-format issue in a test contract; it was corrected in the
 current source. The workflow for `21249cae` was cancelled when this evidence
 manifest was published; exact-main CI for the current evidence commit is still
-required. This is one fixture and one pass: the matrix has 103/242 non-official
-cells with evidence (139 without evidence), so `cross_platform_parity` remains
-open.
+required. This is one fixture and one pass: the matrix now has 104/242
+non-official cells with evidence (138 without evidence), so
+`cross_platform_parity` remains open.
 
 ## PE ARM32/ARM64 StringObfuscation structural previews — 2026-12-05
 

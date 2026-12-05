@@ -1,13 +1,24 @@
 ## Avance — 2026-12-05
 
+`NopInsertion` ahora tiene un preview estructural PE ARMNT Thumb con una
+instrucción redundante real (`mov r3, r3`). La prueba exige una única mutación,
+un self-move como reemplazo, cambios limitados al código, cabecera y tamaño
+intactos, cadena de datos preservada y reapertura con radare2. Pasó en Python
+3.15.2/macOS ARM; la matriz sube de 103/242 a 104/242 celdas no oficiales con
+evidencia (42,98 %), quedan 138 sin evidencia. No afirma ejecución nativa ARM32;
+el gate general de paridad continúa abierto.
+
+## Avance — 2026-12-05
+
 El pase NOP ahora tiene un preview estructural PE ARM64 sobre la fixture ARM64
 reproducible: sustituye una instrucción ARM64 de forma semánticamente neutra,
 conserva cabecera y tamaño, cambia `.text` y radare2 vuelve a abrir la imagen.
 Pasó localmente en Python 3.15.2/macOS ARM. La fixture está diseñada para
 devolver 42; un job
 dedicado Windows ARM64 exige el mismo código de salida tras mutar. Hasta que CI
-lo ejecute, la evidencia sigue siendo estructural. La matriz sube a 103/242
-celdas no oficiales (42,56 %), con 139 sin evidencia; paridad continúa abierta.
+lo ejecute, la evidencia sigue siendo estructural. En ese avance la matriz subió
+a 103/242 celdas no oficiales (42,56 %), con 139 sin evidencia; paridad continuó
+abierta.
 
 El smoke nativo Windows ARM64 pasó en el job
 [`47537082350`](https://github.com/seifreed/r2morph/actions/runs/47537082350/job/145726939565)

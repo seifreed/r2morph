@@ -19,6 +19,7 @@ _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_arm64_string_o
 _FIXTURE_SHA256 = "cda9907103821bcb204e76660517d0511176c5241d2a2198f78b9ba1342e85cc"
 _ARM64_BITS = 64
 _EXPECTED_EXIT_CODE = 42
+_REDUNDANT_INSTRUCTION_ADDRESS = 0x100C
 
 
 @pytest.mark.integration
@@ -37,7 +38,7 @@ def test_pe_arm64_nop_insertion_mutates_code_and_preserves_image_structure(tmp_p
     with Binary(target) as reopened:
         reopened.analyze("aa")
         reopened_architecture = reopened.get_arch_info()
-        instructions = reopened.get_function_disasm(0x1000)
+        instructions = reopened.r2.cmdj("pdj 5 @ 0x1000") or []
 
     text_start = text["paddr"]
     text_end = text_start + text["size"]
@@ -53,7 +54,10 @@ def test_pe_arm64_nop_insertion_mutates_code_and_preserves_image_structure(tmp_p
         "data string preserved": b"pe-arm64-string-evidence\0" in mutated,
         "PE remains parseable": reopened_architecture["format"] == "PE32+"
         and reopened_architecture["machine"] == "ARM64",
-        "rewritten instruction is visible": instructions[3]["disasm"] == "add w3, w3, 0",
+        "rewritten instruction is visible": any(
+            instruction.get("addr") == _REDUNDANT_INSTRUCTION_ADDRESS and instruction.get("disasm") == "add w3, w3, 0"
+            for instruction in instructions
+        ),
     }
     expect(all(checks.values()), checks)
 

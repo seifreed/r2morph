@@ -11,14 +11,14 @@ _README = Path(__file__).resolve().parents[2] / "README.md"
 _PASS_MATURITY = Path(__file__).resolve().parents[2] / "docs" / "pass-maturity.md"
 _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
-_EXPECTED_EVIDENCED_CELLS = 125
-_EXPECTED_NOT_SUPPORTED_CELLS = 139
-_EXPECTED_DECLARED_SUPPORT_CELLS = 125
-_EXPECTED_UNCLAIMED_CELLS = 139
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 72, "preview": 48, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 103
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 139
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 139
+_EXPECTED_EVIDENCED_CELLS = 126
+_EXPECTED_NOT_SUPPORTED_CELLS = 138
+_EXPECTED_DECLARED_SUPPORT_CELLS = 126
+_EXPECTED_UNCLAIMED_CELLS = 138
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 73, "preview": 48, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 104
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 138
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 138
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -100,6 +100,24 @@ def test_support_matrix_records_pe_arm64_nop_evidence_as_preview() -> None:
             "test_pe_arm64_nop_insertion_preserves_native_exit_code",
             "tests/unit/test_published_windows_arm64_pe_nop_47538242193.py::"
             "test_windows_arm64_nop_junit_records_one_passing_native_case",
+        ]
+    )
+
+
+def test_support_matrix_records_pe_arm32_thumb_nop_evidence_as_experimental() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    matrix = build_matrix(document)
+    cell = next(
+        cell for cell in matrix["cells"] if (cell["pass"], cell["format"], cell["architecture"]) == ("nop", "PE", "ARM")
+    )
+
+    expect(
+        cell["status"] == "evidenced"
+        and cell["support_status"] == "experimental"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_pe_arm32_nop_insertion.py::"
+            "test_pe_arm32_nop_insertion_mutates_thumb_code_and_preserves_image"
         ]
     )
 

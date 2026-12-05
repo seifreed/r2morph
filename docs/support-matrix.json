@@ -95,6 +95,13 @@
             "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_preserves_native_exit_code",
             "tests/unit/test_published_windows_arm64_pe_nop_47538242193.py::test_windows_arm64_nop_junit_records_one_passing_native_case"
           ]
+        },
+        {
+          "format": "PE",
+          "architecture": "ARM",
+          "evidence": [
+            "tests/integration/test_pe_arm32_nop_insertion.py::test_pe_arm32_nop_insertion_mutates_thumb_code_and_preserves_image"
+          ]
         }
       ],
       "evidence": [
@@ -154,6 +161,11 @@
           "format": "PE",
           "architecture": "AArch64",
           "support_status": "preview"
+        },
+        {
+          "format": "PE",
+          "architecture": "ARM",
+          "support_status": "experimental"
         }
       ]
     },
@@ -2455,21 +2467,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 125,
-      "unclaimed_cells": 139,
+      "declared_support_cells": 126,
+      "unclaimed_cells": 138,
       "target_support_status_counts": {
-        "experimental": 72,
+        "experimental": 73,
         "preview": 48,
         "supported": 5
       },
-      "evidenced_cells": 125,
-      "not_supported_cells": 139,
+      "evidenced_cells": 126,
+      "not_supported_cells": 138,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 103,
-      "non_official_not_supported_cells": 139,
-      "non_official_evidence_percent": 42.56,
+      "non_official_evidenced_cells": 104,
+      "non_official_not_supported_cells": 138,
+      "non_official_evidence_percent": 42.98,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -2530,9 +2542,9 @@
         {
           "format": "PE",
           "architecture": "ARM",
-          "evidenced_cells": 1,
-          "not_supported_cells": 21,
-          "evidence_percent": 4.55
+          "evidenced_cells": 2,
+          "not_supported_cells": 20,
+          "evidence_percent": 9.09
         },
         {
           "format": "PE",
@@ -2621,9 +2633,9 @@
           {
             "format": "PE",
             "architecture": "ARM",
-            "evidenced_cells": 1,
-            "not_supported_cells": 21,
-            "evidence_percent": 4.55
+            "evidenced_cells": 2,
+            "not_supported_cells": 20,
+            "evidence_percent": 9.09
           },
           {
             "format": "PE",
@@ -2703,9 +2715,9 @@
           {
             "format": "PE",
             "architecture": "ARM",
-            "evidenced_cells": 1,
-            "not_supported_cells": 21,
-            "evidence_percent": 4.55
+            "evidenced_cells": 2,
+            "not_supported_cells": 20,
+            "evidence_percent": 9.09
           },
           {
             "format": "PE",
@@ -2735,7 +2747,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 139,
+        "non_official_missing_evidence_cells": 138,
         "non_official_gap_targets": 11,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
@@ -3291,10 +3303,12 @@
         "pass": "nop",
         "format": "PE",
         "architecture": "ARM",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_pe_arm32_nop_insertion.py::test_pe_arm32_nop_insertion_mutates_thumb_code_and_preserves_image"
+        ]
       },
       {
         "pass": "nop",
