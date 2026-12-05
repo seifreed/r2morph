@@ -662,6 +662,9 @@
     "published_resistance_results": {
       "status": "open",
       "evidence": [
+        "tests/unit/test_published_independent_review_47519049794.py",
+        "docs/independent-review-run-2026-12-05-47519049794.json",
+        "docs/independent-review-2026-12-05-47519049794.json",
         "tests/unit/test_published_continuous_fuzz_47517834043.py",
         "docs/continuous-fuzz-2026-12-05-47517834043-summary.json",
         "docs/maturity-evidence-differential-2026-12-05-47483552811.json",

@@ -1,5 +1,13 @@
 ## Avance — 2026-12-05
 
+La revisión automática [`47519049794`](https://github.com/seifreed/r2morph/actions/runs/47519049794)
+pasó 27/27 comprobaciones sobre `09070fbe`, incluida la campaña fuzz de 64
+casos. El reporte queda fijado por SHA-256 y actualizado como revisión vigente.
+Conserva `human_signoff: not-attested`: la aprobación humana del commit anterior
+no cubre los cambios de VM posteriores y la decisión de release sigue bloqueada.
+
+## Avance — 2026-12-05
+
 La campaña [`47517834043`](https://github.com/seifreed/r2morph/actions/runs/47517834043)
 ejecutó 5.000 casos deterministas en Ubuntu, macOS y Windows: 150.471
 ejecuciones de parser, VM, relocations, ensamblado y reescritura, sin fallos.

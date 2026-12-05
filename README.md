@@ -1126,6 +1126,11 @@ rewriter target runs completed with zero failures. This bounded robustness
 result does not establish arbitrary-input semantic equivalence or generalized
 resistance to reverse engineering; the hash-pinned reports are in
 [`docs/continuous-fuzz-2026-12-05-47517834043-summary.json`](docs/continuous-fuzz-2026-12-05-47517834043-summary.json).
+The independent validation workflow `47519049794` passed all 27 automated
+checks on that source revision. It records no matching human signoff for the
+subsequently changed tree, so the VM release decision remains blocked; the
+[review report](docs/independent-review-2026-12-05-47519049794.json) preserves
+that distinction.
 
 Importing the release-contract checks does not load Keystone; the native
 assembler dependency is loaded only when the independent review runs its fuzz

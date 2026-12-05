@@ -24,6 +24,19 @@ release signoff; its unavailable status does not block the analyzer criterion;
 other required analyzer gaps still do. This project does not require or request
 a Binary Ninja license.
 
+## Current-source automated independent review — 2026-12-05
+
+Workflow [`47519049794`](https://github.com/seifreed/r2morph/actions/runs/47519049794)
+passed all 27 automated checks on source
+`09070fbefa4e1002a92bf464de6396122c42e99a`, including 150,471 archived
+cross-platform fuzz target runs and a 64-case independent fuzz recheck. The
+[report](independent-review-2026-12-05-47519049794.json),
+[hash manifest](independent-review-run-2026-12-05-47519049794.json), and
+[integrity test](../tests/unit/test_published_independent_review_47519049794.py)
+preserve the result. The report correctly records `human_signoff:
+not-attested`: the existing approval applies to an older commit, so the VM
+release decision remains blocked pending matching independent human review.
+
 ## Current-source 32-shard adversarial campaign — 2026-12-05
 
 Adversarial workflow

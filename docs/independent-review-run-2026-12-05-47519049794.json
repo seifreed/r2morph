@@ -1,0 +1,21 @@
+{
+  "report": {
+    "check_count": 27,
+    "human_signoff": "not-attested",
+    "passed": true,
+    "path": "docs/independent-review-2026-12-05-47519049794.json",
+    "release_decision": {
+      "reason": "current production tree lacks a matching independent human review",
+      "status": "block-vm-milestone"
+    },
+    "sha256": "0cf1b09f91df338ddb0d63c4b2c573f9d36e3fde46839d13d39bef25dd7b1cec"
+  },
+  "schema_version": 1,
+  "workflow": {
+    "event": "workflow_dispatch",
+    "run_id": 47519049794,
+    "source_commit": "09070fbefa4e1002a92bf464de6396122c42e99a",
+    "status": "success",
+    "url": "https://github.com/seifreed/r2morph/actions/runs/47519049794"
+  }
+}
