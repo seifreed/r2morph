@@ -1796,7 +1796,9 @@
           "format": "PE",
           "architecture": "AArch64",
           "evidence": [
-            "tests/integration/test_pe_arm64_string_obfuscation.py::test_pe_arm64_string_obfuscation_mutates_only_unreferenced_data"
+            "tests/integration/test_pe_arm64_string_obfuscation.py::test_pe_arm64_string_obfuscation_mutates_only_unreferenced_data",
+            "tests/integration/test_pe_arm64_string_obfuscation.py::test_pe_arm64_string_obfuscation_preserves_native_exit_code",
+            "tests/unit/test_published_windows_arm64_pe_mutations_47574651833.py::test_windows_arm64_pe_mutation_junit_records_both_passing_native_cases"
           ]
         },
         {
@@ -1828,6 +1830,7 @@
         "tests/integration/test_nop_insertion_pe_real.py",
         "tests/integration/test_macho_arm64_string_obfuscation.py",
         "tests/integration/test_pe_arm64_string_obfuscation.py",
+        "tests/unit/test_published_windows_arm64_pe_mutations_47574651833.py",
         "tests/integration/test_macho_32bit_string_obfuscation.py"
       ],
       "target_cells": [
@@ -5614,6 +5617,7 @@
           "tests/integration/test_nop_insertion_pe_real.py",
           "tests/integration/test_macho_arm64_string_obfuscation.py",
           "tests/integration/test_pe_arm64_string_obfuscation.py",
+          "tests/unit/test_published_windows_arm64_pe_mutations_47574651833.py",
           "tests/integration/test_macho_32bit_string_obfuscation.py"
         ]
       },
@@ -5680,7 +5684,9 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_pe_arm64_string_obfuscation.py::test_pe_arm64_string_obfuscation_mutates_only_unreferenced_data"
+          "tests/integration/test_pe_arm64_string_obfuscation.py::test_pe_arm64_string_obfuscation_mutates_only_unreferenced_data",
+          "tests/integration/test_pe_arm64_string_obfuscation.py::test_pe_arm64_string_obfuscation_preserves_native_exit_code",
+          "tests/unit/test_published_windows_arm64_pe_mutations_47574651833.py::test_windows_arm64_pe_mutation_junit_records_both_passing_native_cases"
         ]
       },
       {

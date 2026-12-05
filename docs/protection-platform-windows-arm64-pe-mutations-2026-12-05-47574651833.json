@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "measurement": "bounded-windows-arm64-pe-native-mutation-smokes",
+  "source_commit": "fefa351c95ee383529d43f825a5da24933618537",
+  "workflow": {
+    "run_id": 47574651833,
+    "run_attempt": 1,
+    "url": "https://github.com/seifreed/r2morph/actions/runs/47574651833",
+    "aggregate_conclusion_at_capture": null
+  },
+  "job": {
+    "name": "Native Windows ARM64 PE NOP smoke",
+    "job_id": 145845199838,
+    "url": "https://github.com/seifreed/r2morph/actions/runs/47574651833/job/145845199838",
+    "conclusion": "success",
+    "runner": "windows-11-arm",
+    "architecture": "ARM64",
+    "python": "3.15 x64",
+    "radare2": "6.2.2"
+  },
+  "artifact": {
+    "id": 15955407888,
+    "name": "windows-arm64-pe-nop-47574651833-1",
+    "size_bytes": 421,
+    "expires_at": "2026-12-12T22:08:45Z"
+  },
+  "junit": {
+    "path": "docs/protection-platform-windows-arm64-pe-mutations-2026-12-05-47574651833.xml",
+    "sha256": "b8b72094af2908cc6e531849336c08f15830abf18bb0dd5e4e8a776b1f71a85e",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "cases": [
+      "test_pe_arm64_nop_insertion_preserves_native_exit_code",
+      "test_pe_arm64_string_obfuscation_preserves_native_exit_code"
+    ]
+  },
+  "limitations": [
+    "This is one native Windows ARM64 PE fixture per mutation case.",
+    "The enclosing workflow was still in progress when this job evidence was captured.",
+    "These bounded results do not establish full pass-by-platform parity."
+  ]
+}

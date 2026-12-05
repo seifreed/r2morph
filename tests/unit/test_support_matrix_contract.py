@@ -1278,7 +1278,11 @@ def test_support_matrix_records_native_string_obfuscation_evidence() -> None:
         and cells[("PE", "AArch64")]["evidence"]
         == [
             "tests/integration/test_pe_arm64_string_obfuscation.py::"
-            "test_pe_arm64_string_obfuscation_mutates_only_unreferenced_data"
+            "test_pe_arm64_string_obfuscation_mutates_only_unreferenced_data",
+            "tests/integration/test_pe_arm64_string_obfuscation.py::"
+            "test_pe_arm64_string_obfuscation_preserves_native_exit_code",
+            "tests/unit/test_published_windows_arm64_pe_mutations_47574651833.py::"
+            "test_windows_arm64_pe_mutation_junit_records_both_passing_native_cases",
         ]
         and cells[("PE", "ARM")]["evidence"]
         == [

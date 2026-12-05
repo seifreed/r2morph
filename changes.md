@@ -10,9 +10,14 @@ rechazo seguro; no añade soporte para llamadas al virtualizador.
 El job de Windows ARM64 ahora ejecuta la fixture PE ARM64 de StringObfuscation
 además de NOP insertion. El test compara código de salida, stdout y stderr,
 exige una mutación y la eliminación de la cadena; el workflow requiere ambos
-casos en JUnit sin errores ni skips. La validación local confirma el caso
-estructural; el resultado nativo de StringObfuscation queda pendiente del
-próximo CI exact-main, así que la matriz no cambia todavía.
+casos en JUnit sin errores ni skips. El job nativo pasó en Windows ARM64 con
+Python 3.15: dos casos, cero fallos, errores o skips. El
+[manifiesto](docs/protection-platform-windows-arm64-pe-mutations-2026-12-05-47574651833.json)
+y el [JUnit](docs/protection-platform-windows-arm64-pe-mutations-2026-12-05-47574651833.xml)
+fijan run, commit, job y hash del artefacto. La matriz conserva el mismo número
+de celdas y agrega evidencia de ejecución para PE ARM64; el workflow global
+seguía en curso al capturar este job. ARMNT y la paridad general siguen sin
+validación nativa.
 
 ## Avance — 2026-12-05
 

@@ -6,6 +6,18 @@ The machine-readable [1.0 readiness ledger](one-zero-readiness.json) records
 the evidence requirements and keeps stable-major releases blocked while any
 criterion remains open or in progress.
 
+## Native Windows ARM64 PE string obfuscation — 2026-12-05
+
+The Windows ARM64 job passed the original and StringObfuscation-mutated PE
+fixture with matching exit code 42, stdout, and stderr. Its two required JUnit
+cases (NOP insertion and StringObfuscation) passed with zero failures, errors,
+or skips. The [manifest](protection-platform-windows-arm64-pe-mutations-2026-12-05-47574651833.json),
+[JUnit](protection-platform-windows-arm64-pe-mutations-2026-12-05-47574651833.xml),
+and [integrity test](../tests/unit/test_published_windows_arm64_pe_mutations_47574651833.py)
+bind the result to source `fefa351c`. This adds native evidence to one PE ARM64
+StringObfuscation cell; it does not establish full platform parity. The
+enclosing workflow was in progress when the job result was captured.
+
 ## ELF x86-32 import obfuscation with a real PLT import — 2026-12-05
 
 The new fixture confirms existing `iij` discovery on a dynamic ELF32 binary
