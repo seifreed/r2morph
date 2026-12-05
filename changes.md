@@ -1,3 +1,10 @@
+## Validación — 2026-12-05
+
+Se añadió una regresión para llamadas directas cuyo contrato ABI no está
+probado: el preflight registra dirección, tipo, capability y causa, informa un
+error y no escribe bytes ni produce virtualización parcial. Es una garantía de
+rechazo seguro; no añade soporte para llamadas al virtualizador.
+
 ## Avance — 2026-12-05
 
 ImportTableObfuscation en ELF x86-32 ya tenía descubrimiento `iij`, pero su

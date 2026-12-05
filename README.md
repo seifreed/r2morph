@@ -911,7 +911,14 @@ lifting also gathers resolved case blocks in the same executable section,
 bounded by the next known function start; unresolved and out-of-range targets
 remain rejected. A masked switch index bounds table reading only when the mask
 and indirect jump share a basic block and no intervening instruction changes
-that index. Linux integration coverage compiles a dense 16-case Clang `-O2`
+that index.
+Direct calls whose ABI contract is unproven are rejected before writes when
+partial virtualization is disabled (the default). The diagnostic identifies
+the call address and `calls` capability; a regression test confirms zero
+output bytes and no partially virtualized function. This validates safe
+rejection and does not add direct-call virtualization support.
+
+Linux integration coverage compiles a dense 16-case Clang `-O2`
 switch with in-function arithmetic destinations, asserts that the analyzer
 resolves exactly 16 table entries, and requires full VM virtualization with
 native output parity.
