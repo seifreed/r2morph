@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import hashlib
+import os
+import platform
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -16,6 +19,7 @@ from tests.utils.assertions import expect
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_arm64_string_obfuscation.exe"
 _PE_ARM64_MACHINE = 0xAA64
 _PE_ARMNT_MACHINE = 0x1C4
+_EXPECTED_EXIT_CODE = 42
 _PE_ARM64_SHA256 = "cda9907103821bcb204e76660517d0511176c5241d2a2198f78b9ba1342e85cc"
 _PE_ARMNT_SHA256 = "3005792a3bf86e72b51cf5d62b980510d48042cbd63562f59a7056f3223ecb3b"
 _FIXTURE_CASES = {
@@ -89,3 +93,35 @@ def test_pe_arm64_string_obfuscation_mutates_only_unreferenced_data(tmp_path: Pa
 @pytest.mark.integration
 def test_pe_arm32_string_obfuscation_mutates_only_unreferenced_data(tmp_path: Path) -> None:
     _assert_pe_string_obfuscation(tmp_path, "pe_arm32_string_obfuscation.exe")
+
+
+@pytest.mark.integration
+def test_pe_arm64_string_obfuscation_preserves_native_exit_code(tmp_path: Path) -> None:
+    if os.environ.get("R2MORPH_EXPECT_PE_ARM64_NATIVE") != "1":
+        pytest.skip("requires the dedicated native Windows ARM64 runner")
+
+    expect(platform.system() == "Windows" and os.environ.get("R2MORPH_RUNNER_ARCH") == "ARM64")
+    expect(hashlib.sha256(_FIXTURE.read_bytes()).hexdigest() == _PE_ARM64_SHA256)
+    original = subprocess.run([str(_FIXTURE)], capture_output=True, timeout=10, check=False)  # noqa: S603
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aa")
+        result = StringObfuscationPass(
+            {"probability": 1.0, "encoding": "xor", "max_strings_per_section": 100, "seed": 1337}
+        ).apply(binary)
+    mutated_image = target.read_bytes()
+    mutated = subprocess.run([str(target)], capture_output=True, timeout=10, check=False)  # noqa: S603
+
+    expect(
+        result["mutations_applied"] == 1
+        and _FIXTURE_CASES["pe_arm64_string_obfuscation.exe"]["target_string"] not in mutated_image
+        and original.returncode == mutated.returncode == _EXPECTED_EXIT_CODE
+        and original.stdout == mutated.stdout
+        and original.stderr == mutated.stderr,
+        {
+            "mutations_applied": result["mutations_applied"],
+            "original_exit_code": original.returncode,
+            "mutated_exit_code": mutated.returncode,
+        },
+    )

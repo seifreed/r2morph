@@ -522,12 +522,14 @@ obfuscation in the Windows PE differential smoke; its reference checks
 normalize section RVAs with the PE ImageBase and preserve already absolute VAs.
 PE ARM64 and ARMNT Thumb have one structural fixture each for obfuscating an
 unreferenced `.rdata` string; both confirm the PE header and code section remain
-unchanged, but neither claims native Windows ARM execution.
+unchanged. A native ARM64 StringObfuscation case is now included in the dedicated
+Windows ARM64 smoke with an exact-result gate; its run is pending. ARMNT still
+has structural evidence only and does not claim native Windows ARM execution.
 The PE ARM64 fixture also validates a bounded NOP substitution: code changes,
 the image size and header remain intact, and radare2 reopens the image. This is
-one structural case, not general parity. A dedicated Windows ARM64 CI job now
-requires the original and mutated image to return the same exit code (42); its
-native result is pending.
+one structural case, not general parity. The dedicated Windows ARM64 CI job
+passed the original/mutated NOP smoke with exit code 42 in run
+[`47538242193`](https://github.com/seifreed/r2morph/actions/runs/47538242193/job/145730523501).
 Mach-O i386 and armv7 have object-file-only structural fixtures for the same
 unreferenced-data mutation. The available linker cannot produce 32-bit Mach-O
 executables, so these cases do not claim executable-image or runtime support.

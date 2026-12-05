@@ -5,6 +5,15 @@ probado: el preflight registra dirección, tipo, capability y causa, informa un
 error y no escribe bytes ni produce virtualización parcial. Es una garantía de
 rechazo seguro; no añade soporte para llamadas al virtualizador.
 
+## Validación — 2026-12-05
+
+El job de Windows ARM64 ahora ejecuta la fixture PE ARM64 de StringObfuscation
+además de NOP insertion. El test compara código de salida, stdout y stderr,
+exige una mutación y la eliminación de la cadena; el workflow requiere ambos
+casos en JUnit sin errores ni skips. La validación local confirma el caso
+estructural; el resultado nativo de StringObfuscation queda pendiente del
+próximo CI exact-main, así que la matriz no cambia todavía.
+
 ## Avance — 2026-12-05
 
 ImportTableObfuscation en ELF x86-32 ya tenía descubrimiento `iij`, pero su
