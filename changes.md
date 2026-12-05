@@ -1,5 +1,13 @@
 ## Avance — 2026-12-05
 
+El workflow adversarial limita el tiempo de conexión y descarga de Ghidra y
+reintenta fallos transitorios de red. Conserva la verificación SHA-256 del
+archivo fijado; una prueba de contrato verifica límites, reintentos y checksum.
+Esto mejora la tolerancia del CI a resets de conexión, pero aún no valida una
+nueva descarga ni cambia los resultados de la campaña en curso.
+
+## Avance — 2026-12-05
+
 La misma ejecución exacta validó 138 casos de preview en seis objetivos:
 ELF ARM32, ARM64 y x86-32; macOS ARM64 y x86-64; y Windows PE. Los seis
 agregados están completos, sin fallos, errores, skips ni casos requeridos

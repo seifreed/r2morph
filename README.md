@@ -343,6 +343,8 @@ installs the pinned radare2 6.2.2 Debian package after verifying its SHA-256;
 other hosts retain the source-build path.
 The 32-shard adversarial analyzer campaign runs at most eight shards at once
 and serializes campaigns by ref, leaving runner capacity for commit validation.
+Its Ghidra release download uses bounded timeouts and retries and still verifies
+the pinned archive checksum before installation.
 Its Linux benchmark installs the dynamic binary-analysis library
 `triton-library==1.0.0rc4` with a SHA-256 pin and exercises an x86-64 instruction
 before measurement. This analyzer-only prerequisite is not part of the r2morph

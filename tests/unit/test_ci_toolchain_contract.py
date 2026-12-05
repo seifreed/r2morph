@@ -359,3 +359,16 @@ def test_long_campaign_workflows_use_distinct_intended_concurrency() -> None:
         and adversarial["cancel-in-progress"] is False
         and adversarial["group"] == "adversarial-benchmark-${{ github.ref }}"
     )
+
+
+def test_adversarial_workflow_retries_bounded_ghidra_download_failures() -> None:
+    workflow = (_ROOT / ".github" / "workflows" / "adversarial-benchmark.yml").read_text(encoding="utf-8")
+    download = workflow.split("- name: Install Ghidra headless analyzer", 1)[1].split(
+        "- name: Install system dependencies", 1
+    )[0]
+
+    expect(
+        "curl --fail --location --connect-timeout 30 --max-time 900" in download
+        and "--retry 5 --retry-all-errors --retry-delay 5" in download
+        and "sha256sum --check" in download
+    )
