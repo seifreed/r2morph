@@ -1,0 +1,83 @@
+{
+  "aggregate_artifact": {
+    "id": 15946140832,
+    "name": "differential-corpus-merged-47548016561-1",
+    "reports": {
+      "differential-corpus-merged-47548016561.json.gz": "01381be617ecfff05308285087e65a3e6bca481d576db977593e7fcfc9eb81be",
+      "extended-maturity-merged-47548016561.json.gz": "225c5ad4395f481fc72a84d55457d18963ed6bddda34e412b53dae315d88685b",
+      "maturity-evidence-merged-47548016561.json.gz": "395ed2522b9cb823758ff8db92d47f6b2ace9519e3c54969517a658cbac37442",
+      "public-compatibility-merged-47548016561.json.gz": "431d8540ece23f825c9efbb0c5177e292abd3d98156b7677c94cbf7248a7bf27",
+      "vm-semantic-contracts-merged-47548016561.json.gz": "c33bbe548a96c91d92b1cea5420179c75a5872f803c0cbd11758e1a511861fcf"
+    },
+    "sha256": "f1a86de2c73d4e3856e49a50e16206d73c505e4ee73ffc06d66458f9d7958b88",
+    "size_bytes": 17626667
+  },
+  "conclusion": "success",
+  "core_differential": {
+    "applied_runs": 3510,
+    "classified_seed_runs": 10860,
+    "complete_evidence_runs": 10860,
+    "error_runs": 0,
+    "failed_seed_runs": 0,
+    "missing_evidence_runs": 0,
+    "omitted_runs": 7350,
+    "pass_count": 10,
+    "scope": "Linux ELF x86-64",
+    "semantic_failure_percent": 0.0,
+    "semantic_success_percent": 100.0
+  },
+  "event": "workflow_dispatch",
+  "extended_differential": {
+    "applied_runs": 3409,
+    "classified_seed_runs": 13032,
+    "complete_evidence_runs": 13032,
+    "error_runs": 0,
+    "failed_seed_runs": 0,
+    "missing_evidence_runs": 0,
+    "omitted_runs": 9623,
+    "pass_count": 12,
+    "scope": "Linux ELF x86-64",
+    "semantic_failure_percent": 0.0,
+    "semantic_success_percent": 100.0
+  },
+  "jobs": {
+    "cancelled": 0,
+    "failed": 0,
+    "passed": 86,
+    "total": 86
+  },
+  "maturity_evidence": {
+    "blocker_totals": {
+      "affected_instructions": 0,
+      "behavioral_false_positive": 0,
+      "composition": 0,
+      "decompiler": 22,
+      "performance": 0
+    },
+    "composition_cases": 47,
+    "composition_errors": 0,
+    "composition_failures": 0,
+    "pass_count": 22
+  },
+  "public_compatibility": {
+    "failed_samples": 0,
+    "sample_count": 370,
+    "static_recovery_failures": 0,
+    "static_recovery_measurements": 2220,
+    "status": "passed"
+  },
+  "run_attempt": 1,
+  "run_id": 47548016561,
+  "run_url": "https://github.com/seifreed/r2morph/actions/runs/47548016561",
+  "schema_version": 1,
+  "scope_limits": [
+    "Core and extended differential matrices measure Linux ELF x86-64 only.",
+    "The campaign leaves cross-platform parity and published resistance open.",
+    "Omitted runs are classified as no eligible function; they are not transformations."
+  ],
+  "source_commit": "9aadde615bc1a5bf71c6365b576ee10055c371d8",
+  "vm_semantic_contracts": {
+    "capability_count": 9,
+    "shard_count": 1
+  }
+}

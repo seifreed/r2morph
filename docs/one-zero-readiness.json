@@ -513,7 +513,14 @@
         "tests/unit/test_published_windows_arm64_pe_nop_47538242193.py",
         "tests/integration/test_pe_arm32_nop_insertion.py",
         "tests/fixtures/pe_arm32_nop_insertion.exe",
-        "tests/fixtures/pe_arm32_nop_insertion.s"
+        "tests/fixtures/pe_arm32_nop_insertion.s",
+        "docs/differential-run-2026-12-05-47548016561.json",
+        "docs/differential-corpus-merged-47548016561.json.gz",
+        "docs/extended-maturity-merged-47548016561.json.gz",
+        "docs/maturity-evidence-merged-47548016561.json.gz",
+        "docs/public-compatibility-merged-47548016561.json.gz",
+        "docs/vm-semantic-contracts-merged-47548016561.json.gz",
+        "tests/unit/test_published_differential_run_47548016561.py"
       ]
     },
     "documented_resistance_scope": {
@@ -667,7 +674,14 @@
         "tests/unit/test_published_continuous_fuzz_a1e00995.py",
         "docs/differential-run-2026-12-02-46784779797.json",
         "tests/unit/test_published_differential_run_46784779797.py",
-        "docs/vm-semantic-campaign-merged-46784779797.json.gz"
+        "docs/vm-semantic-campaign-merged-46784779797.json.gz",
+        "docs/differential-run-2026-12-05-47548016561.json",
+        "docs/differential-corpus-merged-47548016561.json.gz",
+        "docs/extended-maturity-merged-47548016561.json.gz",
+        "docs/maturity-evidence-merged-47548016561.json.gz",
+        "docs/public-compatibility-merged-47548016561.json.gz",
+        "docs/vm-semantic-contracts-merged-47548016561.json.gz",
+        "tests/unit/test_published_differential_run_47548016561.py"
       ]
     },
     "published_resistance_results": {

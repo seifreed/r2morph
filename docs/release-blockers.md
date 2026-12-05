@@ -6,6 +6,27 @@ The machine-readable [1.0 readiness ledger](one-zero-readiness.json) records
 the evidence requirements and keeps stable-major releases blocked while any
 criterion remains open or in progress.
 
+## Exact-source differential campaign — 2026-12-05
+
+Differential run [`47548016561`](https://github.com/seifreed/r2morph/actions/runs/47548016561)
+completed 86/86 jobs on source `9aadde615bc1a5bf71c6365b576ee10055c371d8`.
+The Linux ELF x86-64 core and extended matrices classified 10,860 and 13,032
+pass/seed runs, with complete evidence and zero errors or semantic failures.
+They applied 3,510 and 3,409 transformations; 7,350 and 9,623 runs were
+omitted because no eligible function was available. The public compatibility
+corpus passed 370 samples and 2,220 radare2 static-recovery measurements. The
+[manifest](differential-run-2026-12-05-47548016561.json),
+[core report](differential-corpus-merged-47548016561.json.gz),
+[extended report](extended-maturity-merged-47548016561.json.gz),
+[maturity report](maturity-evidence-merged-47548016561.json.gz),
+[public compatibility report](public-compatibility-merged-47548016561.json.gz),
+[VM semantic contracts](vm-semantic-contracts-merged-47548016561.json.gz), and
+[integrity test](../tests/unit/test_published_differential_run_47548016561.py)
+bind the evidence to the exact run and source. The matrices cover Linux ELF
+x86-64 only; the maturity artifact retains 22 decompiler-comparability
+blockers. Full `cross_platform_parity` and `published_resistance_results` stay
+open.
+
 ## PE ARM32 Thumb NOP structural preview — 2026-12-05
 
 The new ARMNT Thumb fixture contains a redundant 16-bit `mov r3, r3`. Its

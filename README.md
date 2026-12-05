@@ -30,6 +30,20 @@
 
 ### Current validation — 2026-12-05
 
+The exact-source differential workflow [`47548016561`](https://github.com/seifreed/r2morph/actions/runs/47548016561)
+passed all 86 jobs on source `9aadde615bc1a5bf71c6365b576ee10055c371d8`. Its
+Linux ELF x86-64 core and extended matrices classified 10,860 and 13,032
+pass/seed runs with complete evidence and zero errors or semantic failures;
+3,510 and 3,409 runs applied a transformation, while the rest were explicitly
+omitted because no eligible function was available. The public compatibility
+corpus passed 370 samples and 2,220 radare2 static-recovery measurements. The
+[manifest](docs/differential-run-2026-12-05-47548016561.json),
+[archived reports](docs/differential-corpus-merged-47548016561.json.gz), and
+[integrity test](tests/unit/test_published_differential_run_47548016561.py)
+pin the results and source. These matrices cover Linux ELF x86-64; the
+22-pass maturity report still has 22 decompiler-comparability blockers, and
+cross-platform parity and published resistance remain open.
+
 The engine VM's shared `vpush` and `vpop` handlers now use a seeded virtual
 stack-pointer update form (`lea` or `add`/`sub`). The alternate changes pointer
 update dataflow and preserves the dispatch contract. This is structural

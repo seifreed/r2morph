@@ -1,5 +1,20 @@
 ## Avance — 2026-12-05
 
+La campaña diferencial exacta [`47548016561`](https://github.com/seifreed/r2morph/actions/runs/47548016561)
+pasó 86/86 jobs sobre `9aadde615bc1a5bf71c6365b576ee10055c371d8`. Las matrices
+Linux ELF x86-64 clasificaron 10.860 ejecuciones de los diez pases principales
+y 13.032 de los doce extendidos, todas con evidencia completa y cero errores o
+fallos semánticos; se aplicaron 3.510 y 3.409 mutaciones respectivamente. Las
+omisiones (7.350 y 9.623) se registraron porque no había una función elegible.
+El corpus de compatibilidad pasó 370 muestras y 2.220 mediciones de recuperación
+estática con radare2. El [manifiesto](docs/differential-run-2026-12-05-47548016561.json),
+los informes comprimidos y su [prueba de integridad](tests/unit/test_published_differential_run_47548016561.py)
+fijan los hashes y el alcance. La madurez mantiene 22 bloqueos de comparabilidad
+de decompiladores; la paridad multiplataforma y la resistencia publicable siguen
+abiertas.
+
+## Avance — 2026-12-05
+
 `NopInsertion` ahora tiene un preview estructural PE ARMNT Thumb con una
 instrucción redundante real (`mov r3, r3`). La prueba exige una única mutación,
 un self-move como reemplazo, cambios limitados al código, cabecera y tamaño
