@@ -91,7 +91,8 @@
           "format": "PE",
           "architecture": "AArch64",
           "evidence": [
-            "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_mutates_code_and_preserves_image_structure"
+            "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_mutates_code_and_preserves_image_structure",
+            "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_preserves_native_exit_code"
           ]
         }
       ],
@@ -3280,7 +3281,8 @@
         "support_status": "preview",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_mutates_code_and_preserves_image_structure"
+          "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_mutates_code_and_preserves_image_structure",
+          "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_preserves_native_exit_code"
         ]
       },
       {

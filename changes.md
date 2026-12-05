@@ -9,11 +9,14 @@ dedicado Windows ARM64 exige el mismo código de salida tras mutar. Hasta que CI
 lo ejecute, la evidencia sigue siendo estructural. La matriz sube a 103/242
 celdas no oficiales (42,56 %), con 139 sin evidencia; paridad continúa abierta.
 
-La primera ejecución del smoke Windows ARM64 comprobó que Python 3.15 x64,
-radare2 y el paquete se instalan en `windows-11-arm`, pero pytest no arrancó: el
-job no instalaba `pytest-cov`, requerido por las opciones predeterminadas de
-`pyproject.toml`. El job ahora instala el plugin; el test de contrato exige esa
-dependencia. La ejecución nativa queda pendiente de la nueva CI.
+El smoke nativo Windows ARM64 pasó en el job
+[`47537082350`](https://github.com/seifreed/r2morph/actions/runs/47537082350/job/145726939565)
+para el source `055961c7`: Python 3.15 x64, radare2 y el paquete se instalaron,
+y el binario original y el mutado conservaron el código de salida 42. El job
+ahora publica JUnit para poder fijar el resultado y verificar que se ejecutó
+una prueba, incluso si falla. La ejecución global detectó además un fallo de
+formato Black en un test de contrato; se corrigió y la CI exact-main está
+pendiente. El resultado acotado no cierra paridad.
 
 ## Validación — 2026-12-05
 

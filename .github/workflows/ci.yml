@@ -769,7 +769,17 @@ jobs:
           R2MORPH_RUNNER_ARCH: ${{ runner.arch }}
         run: >-
           python -W error -m pytest -q --no-cov --tb=short
+          --junitxml=windows-arm64-pe-nop.xml
           tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_preserves_native_exit_code
+
+      - name: Upload native ARM64 PE NOP evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-arm64-pe-nop-${{ github.run_id }}-${{ github.run_attempt }}
+          path: windows-arm64-pe-nop.xml
+          if-no-files-found: ignore
+          retention-days: 7
 
   package-smoke:
     name: Installed Wheel Smoke Tests

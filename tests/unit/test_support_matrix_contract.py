@@ -95,9 +95,12 @@ def test_support_matrix_records_pe_arm64_nop_evidence_as_preview() -> None:
         and cell["evidence"]
         == [
             "tests/integration/test_pe_arm64_nop_insertion.py::"
-            "test_pe_arm64_nop_insertion_mutates_code_and_preserves_image_structure"
+            "test_pe_arm64_nop_insertion_mutates_code_and_preserves_image_structure",
+            "tests/integration/test_pe_arm64_nop_insertion.py::"
+            "test_pe_arm64_nop_insertion_preserves_native_exit_code",
         ]
     )
+
 
 def test_support_matrix_records_pe_import_obfuscation_previews() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))

@@ -8,15 +8,18 @@ criterion remains open or in progress.
 
 ## PE ARM64 NOP insertion structural preview — 2026-12-05
 
-The ARM64 PE fixture now has a function large enough to exercise one safe NOP
-substitution. The integration case verifies one applied mutation, changed code,
-unchanged header and image size, preserved `.rdata`, and successful radare2
-reopen. It passed locally on macOS ARM with Python 3.15.2. The case is
-structural evidence on this host. A dedicated `windows-11-arm` CI job executes
-the original and mutated fixture and requires exit code 42 from both; until
-that exact-main job passes, native runtime evidence is pending. The matrix has
-103/242 non-official cells with evidence (139 without evidence), so
-`cross_platform_parity` remains open.
+The ARM64 PE fixture has a function large enough to exercise one safe NOP
+substitution. The structural integration case verifies one applied mutation,
+changed code, unchanged header and image size, preserved `.rdata`, and
+successful radare2 reopen. It passed locally on macOS ARM with Python 3.15.2.
+The native `windows-11-arm` job
+[`47537082350`](https://github.com/seifreed/r2morph/actions/runs/47537082350/job/145726939565)
+also passed on source `055961c7`; the original and mutated image both returned
+42. The job now emits JUnit evidence for its native test. The enclosing CI run
+still failed its Black check on a test file; the formatting fix is included in
+the follow-up and needs exact-main validation. This is one fixture and one pass:
+the matrix has 103/242 non-official cells with evidence (139 without evidence),
+so `cross_platform_parity` remains open.
 
 ## PE ARM32/ARM64 StringObfuscation structural previews — 2026-12-05
 

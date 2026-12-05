@@ -361,6 +361,11 @@ cases with no failures, errors, or skips; its JUnit and artifact hashes are
 pinned in [the evidence manifest](docs/protection-platform-windows-pe-2026-12-03-47077676577.json).
 The enclosing differential campaign was still running when captured, and this
 bounded slice does not establish full pass-by-platform parity.
+The dedicated Windows ARM64/Python 3.15 PE NOP job in run
+[`47537082350`](https://github.com/seifreed/r2morph/actions/runs/47537082350/job/145726939565)
+passed its native exit-code smoke on source `055961c7`. The job now publishes a
+JUnit artifact so the result can be hash-pinned; this one fixture does not close
+the remaining cross-platform parity gap.
 On macOS, subprocess tests pin `PYTHONHOME` to the base interpreter and
 `DYLD_LIBRARY_PATH` to its runtime library directory so copied-interpreter tests
 can still find the standard library.
