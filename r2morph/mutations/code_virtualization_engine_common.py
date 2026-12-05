@@ -663,7 +663,7 @@ def build_vm_scheme(rng: random.Random) -> VMScheme:
     # handler/junk draws must remain stable when this field is added.
     checksum_bytewise = bool((field_perm ^ xor_key) & 1)
     checksum_reverse = bool((field_perm ^ table_key) & 2)
-    dispatch_variant = rng.randrange(2)
+    dispatch_variant = rng.randrange(4)
     return VMScheme(
         dup,
         exit_opcode,

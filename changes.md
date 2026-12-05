@@ -1,5 +1,15 @@
 ## Avance — 2026-12-05
 
+El scheme del intérprete ahora elige cuatro formas de dispatch combinando
+decodificación threaded o central con transferencia `jmp` o stack-return. La
+prueba estructural recorre 64 seeds y verifica las cuatro formas; el reporte
+reproducible de diez seeds registra las cuatro, cero handlers idénticos
+normalizados y similitud media 0,653 (328/2.295 comparaciones sobre 0,8). Esta
+diversificación acotada no demuestra resistencia general: el gate de resistencia
+publicable permanece abierto.
+
+## Avance — 2026-12-05
+
 Reproduje la instalación editable en Python 3.14.10/macOS ARM64. El wheel
 editable se instala correctamente; el fallo posterior al importar Keystone era
 la ruta de `libkeystone.dylib`, no incompatibilidad con Python 3.14. Con

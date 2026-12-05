@@ -57,9 +57,10 @@ def bytecode_position_mask(position: int) -> int:
     return (position * _STREAM_MULTIPLIER + _STREAM_INCREMENT) & 0xFF
 
 
-def _indirect_transfer_tail(rng: random.Random) -> str:
+def _indirect_transfer_tail(rng: random.Random, stack_transfer: bool | None = None) -> str:
     """Choose an equivalent indirect transfer for one generated dispatch copy."""
-    return _STACK_TRANSFER_TAIL if rng.getrandbits(1) else _DECODE_TAIL
+    use_stack = bool(rng.getrandbits(1)) if stack_transfer is None else stack_transfer
+    return _STACK_TRANSFER_TAIL if use_stack else _DECODE_TAIL
 
 
 def offset_jump_block(
@@ -80,22 +81,28 @@ def offset_jump_block(
     )
 
 
-def decode_block(
+def decode_block(  # noqa: PLR0913 — keeps existing decode inputs explicit while selecting its equivalent tail
     *,
     opcode_xors: list[str],
     bounds: str,
     table_load: str,
     table_xors: list[str],
     rng: random.Random,
+    stack_transfer: bool | None = None,
 ) -> str:
     """Assemble one polymorphic decode copy with its two XOR groups shuffled."""
-    return offset_jump_block(
+    block = offset_jump_block(
         index_setup=_DECODE_HEAD + "".join(rng.sample(opcode_xors, len(opcode_xors))),
         bounds=bounds,
         table_load=table_load,
         table_xors=table_xors,
         rng=rng,
     )
+    if stack_transfer is None:
+        return block
+    current_tail = _STACK_TRANSFER_TAIL if block.endswith(_STACK_TRANSFER_TAIL) else _DECODE_TAIL
+    selected_tail = _STACK_TRANSFER_TAIL if stack_transfer else _DECODE_TAIL
+    return block.removesuffix(current_tail) + selected_tail
 
 
 def thread_back_jumps(interpreter: str, make_decode: Callable[[], str]) -> str:

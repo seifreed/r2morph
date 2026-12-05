@@ -12,10 +12,11 @@ no binary); the exit-code integration suite proves the threading stays correct,
 but those pass with or without threading, so the structural property needs its
 own assertion.
 
-The build may select a central decoder as a second personality, but it never
-emits a compare/branch ladder: a decompiler rebuilds such a ladder into a plain
-``switch`` and recovers the opcode mapping, while the offset table here remains
-XOR-encrypted at runtime. The ladder-absence tests below pin that floor.
+The engine combines inline or central decoding with an indirect jump or an
+equivalent stack-return transfer. It never emits a compare/branch ladder: a
+decompiler rebuilds such a ladder into a plain ``switch`` and recovers the
+opcode mapping, while the offset table here remains XOR-encrypted at runtime.
+The ladder-absence tests below pin that floor.
 """
 
 from __future__ import annotations
@@ -180,8 +181,35 @@ def test_engine_interpreter_inlines_the_decode_per_handler() -> None:
 
 
 def test_engine_interpreter_supports_central_dispatch_personality() -> None:
-    asm = _engine_asm(3)
+    seed = next(seed for seed in _SEED_SWEEP if build_vm_scheme(randomness.Random(seed)).dispatch_variant & 2)
+    asm = _engine_asm(seed)
     expect(asm.count("vm_dispatch:") == 1 and "jmp vm_dispatch" in asm)
+
+
+def test_engine_dispatch_schemes_cover_four_equivalent_shapes() -> None:
+    shapes: dict[int, bool] = {}
+    for seed in range(64):
+        scheme = build_vm_scheme(randomness.Random(seed))
+        asm = _engine_asm(seed)
+        shapes[scheme.dispatch_variant] = "vm_dispatch:" in asm
+
+    expect(shapes == {0: False, 1: False, 2: True, 3: True})
+
+
+def test_dispatch_transfer_form_can_be_selected() -> None:
+    forms = {
+        stack_transfer: decode_block(
+            opcode_xors=_OPCODE_XORS,
+            bounds="  cmp al, 0xd\n  jae vm_exit\n",
+            table_load="  lea r14, [rip+vm_table]\n  mov eax, dword ptr [r14+rax*4]\n",
+            table_xors=_TABLE_XORS,
+            rng=randomness.Random(0),
+            stack_transfer=stack_transfer,
+        )
+        for stack_transfer in (False, True)
+    }
+
+    expect("  jmp rax\n" in forms[False] and "  push rax\n  ret\n" in forms[True])
 
 
 def test_engine_integrity_defers_full_checksum_until_bootstrap_ready() -> None:
