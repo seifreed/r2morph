@@ -349,6 +349,10 @@ passed in [exact-main run 47528985104](https://github.com/seifreed/r2morph/actio
 the broader CI integration suite runs on Ubuntu/Python 3.12. A local macOS ARM
 Python 3.15.2 run of `tests/integration -m 'not slow'` passed 1,512 tests,
 skipped 237, and deselected 2.
+The newer [exact-main run 47542246742](https://github.com/seifreed/r2morph/actions/runs/47542246742)
+passed all 24 jobs on `9bdaa53a`, including 1,607 integration tests, the
+Python 3.15 matrix, and the native Windows ARM64 NOP smoke. This bounded run
+does not close the remaining pass-by-platform parity gap.
 The first pinned-runner CI reached tests in every matrix job but found two
 workflow assertions that still expected the old Ubuntu label and a uniform
 15-minute apt-install bound. Those checks now match Ubuntu 24.04 and the

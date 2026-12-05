@@ -14,8 +14,11 @@ structural test requires one semantics-neutral self-move replacement, changed
 radare2 reopen. It passed locally on macOS ARM with Python 3.15.2. The support
 matrix adds this as experimental evidence only; no native Windows ARM32 runtime
 claim is made. Non-official evidence is now 104/242 cells (42.98%), with 138
-cells unclaimed. Exact-main CI is required, and full `cross_platform_parity`
-remains open.
+cells unclaimed. Exact-main CI run
+[`47542246742`](https://github.com/seifreed/r2morph/actions/runs/47542246742)
+passed 24/24 jobs on source `9bdaa53a`; the integration suite passed 1,607,
+skipped 149, and deselected two tests. Full `cross_platform_parity` remains
+open, and this preview makes no native Windows ARM32 claim.
 
 ## PE ARM64 NOP insertion structural preview — 2026-12-05
 

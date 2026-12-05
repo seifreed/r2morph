@@ -11,8 +11,11 @@ el gate general de paridad continúa abierto.
 El CI exact-main de `05cc863a` detectó diferencias de base virtual de PE entre
 macOS y Linux y de representación del desensamblado. Los tests ahora verifican
 el registro de mutación y vuelven a leer los bytes escritos desde la dirección
-registrada. Pasan localmente en Python 3.14 y 3.15; queda pendiente repetir el
-CI exact-main con esta corrección.
+registrada. Pasan localmente en Python 3.14 y 3.15. El CI exact-main para
+`9bdaa53a` terminó 24/24 jobs: integración 1.607 passed, 149 skipped y 2
+deselected; Python 3.15 y el smoke nativo Windows ARM64 pasaron. El gate general
+de paridad sigue abierto (104/242); la ausencia de pruebas nativas ARM32 limita
+la evidencia a estructura.
 
 ## Avance — 2026-12-05
 
