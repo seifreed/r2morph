@@ -2409,7 +2409,8 @@ jobs:
         run: |
           pytest -W error -q --no-cov --tb=short \
             --junitxml=elf-x86-32-native.xml \
-            tests/integration/test_elf_x86_32_native.py
+            tests/integration/test_elf_x86_32_native.py \
+            tests/integration/test_api_hashing_elf_x86_32.py
 
       - name: Validate native ELF x86 32-bit evidence
         run: |
@@ -2442,6 +2443,7 @@ jobs:
               "test_elf_x86_32_stack_strings_preserves_exit_code",
               "test_elf_x86_32_opaque_predicates_preserve_exit_code",
               "test_elf_x86_32_api_hashing_trampoline_preserves_native_exit_code",
+              "test_elf_x86_32_api_hashing_preserves_real_plt_import_observables",
               "test_elf_x86_32_code_mobility_preserves_execution",
               "test_elf_x86_32_function_outlining_preserves_execution",
               "test_elf_x86_32_polymorphic_engine_preserves_execution",

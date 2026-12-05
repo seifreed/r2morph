@@ -1460,7 +1460,7 @@
           "format": "ELF",
           "architecture": "x86",
           "evidence": [
-            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_api_hashing_trampoline_preserves_native_exit_code"
+            "tests/integration/test_api_hashing_elf_x86_32.py::test_elf_x86_32_api_hashing_preserves_real_plt_import_observables"
           ]
         },
         {
@@ -5148,7 +5148,7 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_api_hashing_trampoline_preserves_native_exit_code"
+          "tests/integration/test_api_hashing_elf_x86_32.py::test_elf_x86_32_api_hashing_preserves_real_plt_import_observables"
         ]
       },
       {

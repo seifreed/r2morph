@@ -854,8 +854,8 @@ def test_support_matrix_records_elf_x86_api_hashing_as_experimental() -> None:
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_api_hashing_trampoline_preserves_native_exit_code"
+            "tests/integration/test_api_hashing_elf_x86_32.py::"
+            "test_elf_x86_32_api_hashing_preserves_real_plt_import_observables"
         ]
     )
 

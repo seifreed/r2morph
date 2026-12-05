@@ -1,5 +1,13 @@
 ## Avance — 2026-12-05
 
+APIHashing para ELF x86-32 ahora descubre `puts@PLT` y su relocation
+`R_386_JMP_SLOT` desde un ELF32 dinámico, sin metadatos de import simulados. La
+prueba emula original y mutado en Unicorn, verifica la llamada importada y
+conserva código de salida 42. El workflow exact-main de Linux x86-64 exige el
+caso; es evidencia de una fixture, no paridad general ELF32.
+
+## Avance — 2026-12-05
+
 `ImportTableObfuscation` añade un preview Mach-O x86-64 que descubre el stub
 dyld de `puts`, redirige una llamada a través de una cave ejecutable y conserva
 stdout, stderr y código de salida bajo Rosetta. El gate de macOS x86-64 y el

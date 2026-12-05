@@ -539,10 +539,12 @@ ELF x86-32 PatternSubstitution also has a bounded fixture for the `and reg, 0`
 idiom. Linux x86-64 CI executes the ELF32 binary natively; other hosts use
 Unicorn. The case requires an applied substitution and preserves exit code 42,
 but it does not establish general ELF x86-32 parity.
-ELF x86-32 APIHashing has one experimental call-trampoline fixture: the test
-supplies the known API metadata, requires a patched call, and preserves exit
-code 42. The fixture verifies x86 trampoline execution; it does not test dynamic
-loader import discovery or establish general ELF x86-32 parity.
+ELF x86-32 APIHashing now has a fixture with a real `puts@PLT` import and
+`R_386_JMP_SLOT` relocation. The pass discovers the import through radare2 and
+patches its call; an original/mutated Unicorn comparison records the imported
+call and preserves exit code 42. The exact-main Linux x86-32 evidence workflow
+requires this case. This single fixture does not establish general ELF x86-32
+parity.
 Mach-O x86-64 APIHashing has one bounded fixture that discovers dyld imports
 for `malloc` and `free`, hashes both, and preserves the executable's exit code.
 The fixture is required by both the exact-main Intel macOS gate and the platform
@@ -1178,7 +1180,7 @@ ineligible because it zero-extends into RAX.
 | **Constant Unfolding** | engine-only | Unfolds constant expressions into multi-instruction equivalents |
 | **Code Mobility** | engine-only; ELF x86/x86-64 experimental; PE x86/x86-64 and Mach-O x86-64 preview | Relocates x86 blocks to code caves with trampolines; unsupported architectures are not declared |
 | **Function Outlining** | engine-only; ELF x86/x86-64 experimental; PE x86/x86-64 and Mach-O x86-64 preview | Distributes x86 function chunks across ELF, PE, and Mach-O code caves |
-| **API Hashing** | engine-only; ELF x86/x86-64 experimental | Hash trampolines patch direct rel32 calls to ELF PLT entries; PE import-table calls are not supported |
+| **API Hashing** | engine-only; ELF x86/x86-64 experimental; Mach-O x86-64 and PE x86/x86-64 bounded previews | Hash trampolines patch verified real imports on these bounded fixtures; ELF x86-32 is compared under Unicorn, Mach-O under Rosetta, and PE under Wine/Windows |
 | **Import Obfuscation** | engine-only; ELF x86-32 bounded preview; Linux ELF x86-64 and Mach-O x86-64 native-import previews; PE x86/x86-64 bounded previews | ELF x86-32 uses supplied local-function metadata; ELF x86-64 and Mach-O x86-64 discover `puts` from real import tables; PE fixtures discover `puts` thunks on both architectures. The Mach-O preview preserves stdout, stderr, and exit status under Rosetta; none of these bounded results establish general format parity |
 | **Self-Modifying Code** | engine-only | XOR-encrypts eligible straight-line bodies on fixed-address Linux ELF x86-64 and bounded x86-32 preview; PIE and other formats are skipped |
 | **Stack Strings** | engine-only | Rebuilds string literals on the stack at runtime |

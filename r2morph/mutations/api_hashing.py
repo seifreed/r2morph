@@ -143,7 +143,8 @@ class APIHashingPass(MutationPass):
                         thunk = pe32_functions.get(f"sym._{name}")
                         instructions = r2.cmdj(f"pdj 1 @ 0x{thunk['addr']:x}") if thunk is not None else []
                         if (
-                            instructions
+                            thunk is not None
+                            and instructions
                             and instructions[0].get("type") == "mjmp"
                             and instructions[0].get("ptr") == pe32_image_base + addr
                         ):

@@ -129,6 +129,12 @@ def test_macos_x86_64_evidence_requires_native_api_hashing() -> None:
     expect(_PASS_CASES["macos-x86-64"]["APIHashing"] == case_name)
 
 
+def test_elf_x86_32_evidence_requires_real_api_hashing_import() -> None:
+    case_name = "test_elf_x86_32_api_hashing_preserves_real_plt_import_observables"
+    expect(case_name in _REQUIRED_CASES["elf-x86-32"])
+    expect(_PASS_CASES["elf-x86-32"]["APIHashing"] == case_name)
+
+
 def test_macos_x86_64_evidence_requires_native_import_obfuscation() -> None:
     case_name = "test_macho_x86_64_import_obfuscation_preserves_rosetta_observables"
     expect(case_name in _REQUIRED_CASES["macos-x86-64"])
