@@ -481,7 +481,7 @@ mnemonics even when lowering replaces them with internal VM opcodes (for example
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
 ELF x86-64 target (100.0% evidence) and 106/242 evidenced cells for non-official
-targets (43.80% evidence); 136 non-official cells remain `not-supported`. The
+targets (43.8% evidence); 136 non-official cells remain `not-supported`. The
 PE ARMNT Thumb NOP cell now has one structural preview with a pinned real PE
 fixture; it does not claim native Windows ARM32 execution. Structural NOP tests
 check the pass mutation record and reread the mutated instruction bytes, so

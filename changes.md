@@ -5,7 +5,7 @@ de la IAT y parchea las llamadas a ese thunk. La fixture MinGW usa imports reale
 `malloc/free`, exige ambas transformaciones y conserva el código de salida 42
 bajo Wine. El smoke Windows exact-main y el agregador de evidencia de plataforma
 exigen el caso. PE x86 permanece fuera del soporte; la matriz sube a 106/242
-celdas no oficiales con evidencia (43,80 %), con 136 sin evidencia. La paridad
+celdas no oficiales con evidencia (43,8 %), con 136 sin evidencia. La paridad
 general sigue abierta.
 
 ## Avance — 2026-12-05
