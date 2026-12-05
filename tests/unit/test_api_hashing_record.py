@@ -75,6 +75,8 @@ def test_restores_stub_when_import_has_no_patchable_call_sites() -> None:
         xrefs=[],
     )
 
-    APIHashingPass({"api_list": ["MyApi"]}).apply(binary)
+    result = APIHashingPass({"api_list": ["MyApi"]}).apply(binary)
 
+    expect(result["imports_hashed"] == 0)
+    expect(result["imports_skipped"] == 1)
     expect(binary.read_bytes(BASE + 0x40, STUB_SIZE) == b"\x90" * STUB_SIZE)

@@ -319,6 +319,8 @@ class APIHashingPass(MutationPass):
             applied, cave_idx = self._apply_hashed_import(binary, imp, hash_value, caves, cave_idx)
             if applied:
                 hashed_count += 1
+            else:
+                skipped_count += 1
 
         return {
             "imports_found": len(imports),
