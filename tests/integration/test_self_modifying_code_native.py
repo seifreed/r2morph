@@ -146,6 +146,7 @@ def test_pe_x86_self_modifying_code_preserves_native_result(tmp_path: Path) -> N
         "--disable-reloc-section",
         "--image-base,0x400000",
     )
+    runtime_info = PEHandler(binary_path).get_fixed_x86_virtual_protect_iat()
     original = _run_pe_x86(binary_path, runtime)
 
     mutation_pass = SelfModifyingCodePass(config={"max_functions": 1, "probability": 1.0, "seed": 1337})
@@ -164,7 +165,9 @@ def test_pe_x86_self_modifying_code_preserves_native_result(tmp_path: Path) -> N
     )
     expect(
         original.returncode == mutated.returncode == _EXPECTED_PE_RESULT,
-        f"PE x86 self-modifying-code stub changed native execution: {original!r} {mutated!r}",
+        "PE x86 self-modifying-code stub changed native execution: "
+        f"original={original!r}, mutated={mutated!r}, runtime={runtime_info!r}, "
+        f"target={compute['addr']:#x}, record={mutation_pass.get_records()[0]!r}",
     )
 
 

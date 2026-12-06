@@ -13,9 +13,11 @@ change and restoration failures. The local MinGW/Wine test preserves exit code
 shows the original returns 42 on native Windows but the mutated image reaches
 the initial `VirtualProtect` failure trap. The native fixture now probes that
 page directly through the C ABI before exercising the generated stub, to
-distinguish page/OS denial from a generated-call setup error. PE x86 runtime
-support remains unverified until the native smoke passes; this does not
-establish general PE x86 parity.
+distinguish page/OS denial from a generated-call setup error. The C probe
+passes but the stub call still fails; the JUnit failure now includes the IAT,
+function, and cave addresses to diagnose PE RVA/VA interpretation. PE x86
+runtime support remains unverified until the native smoke passes; this does
+not establish general PE x86 parity.
 
 ## Mach-O i386 InstructionExpansion object/emulation experiment — 2026-12-06
 
