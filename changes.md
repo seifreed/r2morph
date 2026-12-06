@@ -1,5 +1,18 @@
 ## Avance — 2026-12-06
 
+`OpaquePredicates × Mach-O × x86` suma una celda experimental object-only y
+emulada. La fixture está fijada por SHA-256
+`ef41e789f64ef8d943617d9ee7b0602d7cf75f2398b8e1468603ed1eb1588c10`; el pase
+inserta un predicado siempre falso y reubica un bloque mediante trampoline
+`rel32`. El test comprueba los resultados 207/107, ESP y flags definidos bajo
+Unicorn para tres valores, además de radare2 reopen y cabecera/tamaño
+inalterados. No afirma ejecución nativa. La prueba focalizada pasa en Python
+3.15.2; falta CI exact-main. La matriz pasa de 135/242 a 136/242 celdas no
+oficiales con evidencia y de 107 a 106 `not-supported`. Los gates globales
+siguen abiertos.
+
+## Avance — 2026-12-06
+
 `DataFlowMutation × Mach-O × x86` suma una celda experimental object-only y
 emulada. La fixture dedicada está fijada por SHA-256
 `15ee23ce24f5cb33de76806811c2a5b1ccb42ad5914e799b5916655ad51c5e70`; el pase

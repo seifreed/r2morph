@@ -1,5 +1,15 @@
 # Release Blockers
 
+## Mach-O i386 OpaquePredicates object/emulation experiment — 2026-12-06
+
+The hash-pinned object applies one deterministic always-false predicate and
+relocates a block through an `rel32` trampoline. The test verifies both
+emulated return values (207 and 107), stack pointer, and defined flags for
+three ECX inputs, plus radare2 reopen and unchanged object layout. This is
+object-only/emulated evidence, not native i386 execution. The focused test
+passed locally on Python 3.15.2; exact-main CI is pending. It adds one
+experimental support cell without closing cross-platform parity.
+
 ## Mach-O i386 DataFlowMutation object/emulation experiment — 2026-12-06
 
 The hash-pinned object applies one dead-register substitution, `mov ecx, 123`

@@ -48,6 +48,12 @@ layout, radare2 reopen, and matching EAX, ESP, and defined flags under Unicorn
 for three inputs. This does not claim native i386 execution or broader
 instruction coverage.
 
+`OpaquePredicates` adds an experimental Mach-O i386 object/emulation cell. Its
+hash-pinned fixture checks a deterministic always-false predicate with a
+relocated block trampoline, unchanged object layout, radare2 reopen, and
+matching emulated results, stack, and defined flags for three inputs. It does
+not claim native i386 execution.
+
 `AntiDisassembly` now declares six evidenced cells: ELF and PE x86/x86-64,
 Mach-O x86-64, and Mach-O i386. The i386 cell is limited to object-only
 structural mutation of NOP padding. The focused test passed locally and in
@@ -74,13 +80,14 @@ seven false-positive Mach-O i386 runtime declarations in `APIHashing`,
 `CodeMobility`, `DataFlowMutation`, `FunctionOutlining`,
 `ImportTableObfuscation`, `PolymorphicEngine`, and `StackStrings`. These passes
 now report only their five evidenced cells; mutation behavior is unchanged.
-The bounded AntiDisassembly, PatternSubstitution, ShortJumpPatching, and
-DataFlowMutation Mach-O i386 cells bring the matrix to 135/242 (55.79%) evidenced
-non-official cells, with 107 marked `not-supported`; global gates remain open.
+The bounded AntiDisassembly, PatternSubstitution, ShortJumpPatching,
+DataFlowMutation, and OpaquePredicates Mach-O i386 cells bring the matrix to
+136/242 (56.2%) evidenced non-official cells, with 106 marked `not-supported`;
+global gates remain open.
 
 ### Current validation — 2026-12-06
 
-The full non-slow unit suite passed locally on Python 3.15.2: 6,234 passed and
+The full non-slow unit suite passed locally on Python 3.15.2: 6,235 passed and
 7 skipped. This includes the all-pass support-matrix contract test. Exact-main
 CI run [`47663753048`](https://github.com/seifreed/r2morph/actions/runs/47663753048)
 passed all 24 jobs on source `a56da86`. The matrix covers Python 3.12–3.15 on
@@ -670,8 +677,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 135/242 evidenced cells for non-official
-targets (55.79% evidence); 107 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 136/242 evidenced cells for non-official
+targets (56.2% evidence); 106 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's
