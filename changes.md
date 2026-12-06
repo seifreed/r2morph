@@ -1,13 +1,27 @@
 ## Avance — 2026-12-06
 
+`InstructionSubstitution` añade el preview estructural PE ARM64 sobre la fixture
+ARM64 existente. Con seed fijo, dos `mov` inmediatos se reescriben como alias ORR
+equivalentes, sin cambiar tamaño; la rutina principal y el retorno 42 permanecen
+intactos. El job Windows ARM64 ejecutará y exigirá el smoke nativo por JUnit.
+Pasaron 81 pruebas focalizadas; una quedó omitida localmente porque requiere el
+runner Windows ARM64. La matriz sube de 111/242 a 112/242 celdas no oficiales
+con evidencia. Exact-main aún debe validar el runtime; no se afirma paridad PE
+general.
+
+## Avance — 2026-12-06
+
 `RegisterSubstitution` incorpora un preview estructural PE ARM64 sobre una
 fixture existente: una instrucción `mov w3, w3` se transforma en `mov w12, w12`
-y se conserva la estructura de imagen. El smoke ahora se exige en el job y JUnit
-nativos de Windows ARM64. Pasaron cuatro pruebas focalizadas; una quinta quedó
-omitida en macOS ARM porque requiere ese runner nativo. Ruff, Black, mypy del
-test, el contrato de la matriz y `support_matrix.py --check` pasaron. La matriz
-sube de 110/242 a 111/242 celdas no oficiales con evidencia. La ejecución nativa
-y la CI exact-main de este avance siguen pendientes; no se afirma paridad PE
+y se conserva la estructura de imagen. El job Windows ARM64 lo exige en JUnit;
+el run exact-main [`47593988252`](https://github.com/seifreed/r2morph/actions/runs/47593988252)
+pasó los tres casos requeridos (NOP, StringObfuscation y RegisterSubstitution),
+con cero fallos, errores u omisiones. El SHA-256 del JUnit es
+`1a6e0ee72cbebb856a3fbd63a8cae4a02958b1dfae9ac67c4ee36758bcdf877c`. Pasaron
+cuatro pruebas focalizadas locales; una quinta quedó omitida en macOS ARM porque
+requiere ese runner nativo. Ruff, Black, mypy del test, el contrato de la matriz
+y `support_matrix.py --check` pasaron. La matriz subió de 110/242 a 111/242
+celdas no oficiales con evidencia. Esto acredita ese fixture, no paridad PE
 general.
 
 ## Corrección — 2026-12-06

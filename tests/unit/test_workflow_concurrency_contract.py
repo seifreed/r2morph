@@ -135,6 +135,7 @@ def test_native_windows_arm64_pe_smoke_uses_arm_runner_and_python_315() -> None:
     setup_python = next(step for step in job["steps"] if step.get("name") == "Set up Python 3.15 x64")
     install = next(step for step in job["steps"] if step.get("name") == "Install package and test dependencies")
     smoke = next(step for step in job["steps"] if step.get("name") == "Run native ARM64 PE NOP smoke")
+    gate = next(step for step in job["steps"] if step.get("name") == "Require native ARM64 PE mutation cases")
     upload = next(step for step in job["steps"] if step.get("name") == "Upload native ARM64 PE NOP evidence")
 
     expect(
@@ -149,7 +150,8 @@ def test_native_windows_arm64_pe_smoke_uses_arm_runner_and_python_315() -> None:
         and "test_pe_arm64_nop_insertion_preserves_native_exit_code" in smoke["run"]
         and "test_pe_arm64_string_obfuscation_preserves_native_exit_code" in smoke["run"]
         and "test_pe_arm64_register_substitution_preserves_native_exit_code" in smoke["run"]
-        and any(step.get("name") == "Require native ARM64 PE mutation cases" for step in job["steps"])
+        and "test_pe_arm64_instruction_substitution_preserves_native_exit_code" in smoke["run"]
+        and '"test_pe_arm64_instruction_substitution_preserves_native_exit_code"' in gate["run"]
         and "always()" in upload["if"]
         and upload["with"]["path"] == "windows-arm64-pe-nop.xml"
     )
