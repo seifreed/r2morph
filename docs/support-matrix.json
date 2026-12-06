@@ -1999,6 +1999,13 @@
           "evidence": [
             "tests/integration/test_self_modifying_code_native.py::test_pe_x86_self_modifying_code_preserves_native_result"
           ]
+        },
+        {
+          "format": "PE",
+          "architecture": "x86-64",
+          "evidence": [
+            "tests/integration/test_self_modifying_code_native.py::test_pe_x64_self_modifying_code_preserves_native_result_and_text_bounds"
+          ]
         }
       ],
       "evidence": [
@@ -2006,7 +2013,8 @@
         "tests/integration",
         "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_self_modifying_code_preserves_native_exit_code",
         "tests/integration/test_self_modifying_code_native.py::test_elf_x86_64_self_modifying_code_preserves_native_exit_code",
-        "tests/integration/test_self_modifying_code_native.py::test_pe_x86_self_modifying_code_preserves_native_result"
+        "tests/integration/test_self_modifying_code_native.py::test_pe_x86_self_modifying_code_preserves_native_result",
+        "tests/integration/test_self_modifying_code_native.py::test_pe_x64_self_modifying_code_preserves_native_result_and_text_bounds"
       ],
       "target_cells": [
         {
@@ -2022,6 +2030,11 @@
         {
           "format": "PE",
           "architecture": "x86",
+          "support_status": "experimental"
+        },
+        {
+          "format": "PE",
+          "architecture": "x86-64",
           "support_status": "experimental"
         }
       ]
@@ -2940,21 +2953,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 164,
-      "unclaimed_cells": 100,
+      "declared_support_cells": 165,
+      "unclaimed_cells": 99,
       "target_support_status_counts": {
-        "experimental": 102,
+        "experimental": 103,
         "preview": 57,
         "supported": 5
       },
-      "evidenced_cells": 164,
-      "not_supported_cells": 100,
+      "evidenced_cells": 165,
+      "not_supported_cells": 99,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 142,
-      "non_official_not_supported_cells": 100,
-      "non_official_evidence_percent": 58.68,
+      "non_official_evidenced_cells": 143,
+      "non_official_not_supported_cells": 99,
+      "non_official_evidence_percent": 59.09,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -3029,9 +3042,9 @@
         {
           "format": "PE",
           "architecture": "x86-64",
-          "evidenced_cells": 20,
-          "not_supported_cells": 2,
-          "evidence_percent": 90.91
+          "evidenced_cells": 21,
+          "not_supported_cells": 1,
+          "evidence_percent": 95.45
         }
       ],
       "parity_gap_scope": {
@@ -3120,9 +3133,9 @@
           {
             "format": "PE",
             "architecture": "x86-64",
-            "evidenced_cells": 20,
-            "not_supported_cells": 2,
-            "evidence_percent": 90.91
+            "evidenced_cells": 21,
+            "not_supported_cells": 1,
+            "evidence_percent": 95.45
           }
         ],
         "zero_evidence_targets": []
@@ -3202,9 +3215,9 @@
           {
             "format": "PE",
             "architecture": "x86-64",
-            "evidenced_cells": 20,
-            "not_supported_cells": 2,
-            "evidence_percent": 90.91
+            "evidenced_cells": 21,
+            "not_supported_cells": 1,
+            "evidence_percent": 95.45
           }
         ],
         "parity_gap_scope": {
@@ -3220,7 +3233,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 100,
+        "non_official_missing_evidence_cells": 99,
         "non_official_gap_targets": 11,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
@@ -5900,10 +5913,12 @@
         "pass": "self-modifying-code",
         "format": "PE",
         "architecture": "x86-64",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_self_modifying_code_native.py::test_pe_x64_self_modifying_code_preserves_native_result_and_text_bounds"
+        ]
       },
       {
         "pass": "self-modifying-code",

@@ -1,5 +1,19 @@
 ## Avance — 2026-12-06
 
+`SelfModifyingCode × PE × x86-64` añade soporte experimental para PE32+ fijo
+con ASLR desactivado, relocaciones ausentes e import `KERNEL32!VirtualProtect`
+validado en un IAT de 8 bytes. El stub Win64 preserva registros, flags y estado
+FX/XMM, respeta la ABI/shadow space, restaura la protección de página y falla
+con traps distintos si alguna llamada falla. El fixture bajo Wine conserva el
+código de salida 42, `GetLastError`, layout y protección; las escrituras quedan
+dentro de `.text`. Pasan 50 tests unitarios, 7 tests de integración (1 skip
+Linux-only), Ruff, Black y el chequeo del contrato/matriz. El smoke nativo
+Windows x64 ya es obligatorio en CI, aún pendiente en este commit. La matriz
+sube de 142/242 a 143/242 celdas no oficiales con evidencia y deja 99
+`not-supported`. Los gates globales siguen abiertos.
+
+## Avance — 2026-12-06
+
 `PolymorphicEngine × Mach-O × x86` suma una celda experimental limitada a un
 perfil de `InstructionSubstitution` únicamente. La prueba pública fija el
 fixture existente `macho_x86_nop_insertion.o` (SHA-256

@@ -68,6 +68,8 @@ _SIGNED_32_MIN = -(1 << 31)
 _SIGNED_32_MAX = (1 << 31) - 1
 _MAX_U32 = (1 << ARCH_BITS_32) - 1
 _U32_ADDRESS_LIMIT = 1 << ARCH_BITS_32
+_MAX_U64 = (1 << ARCH_BITS_64) - 1
+_U64_ADDRESS_LIMIT = 1 << ARCH_BITS_64
 _MAX_U8 = (1 << 8) - 1
 _WINDOWS_PAGE_SIZE = 0x1000
 
@@ -111,12 +113,19 @@ class SelfModifyingCodePass(MutationPass):
             architectures=("x86_64", "x86"),
             validators=("structural", "runtime"),
             stability="experimental",
-            target_cells=(("ELF", "x86_64"), ("ELF", "x86"), ("PE", "x86")),
+            target_cells=(
+                ("ELF", "x86_64"),
+                ("ELF", "x86"),
+                ("PE", "x86"),
+                ("PE", "x86_64"),
+            ),
             notes=(
                 "encrypts code sections at rest",
                 "generates polymorphic decrypt stubs",
                 "runtime decryption before execution",
                 "PE x86 requires fixed-base non-ASLR PE32, stripped relocations, and imported KERNEL32 VirtualProtect",
+                "PE x86-64 requires fixed-base non-ASLR PE32+, stripped relocations, and imported "
+                "KERNEL32 VirtualProtect",
             ),
         )
 
@@ -184,6 +193,12 @@ class SelfModifyingCodePass(MutationPass):
                 and SelfModifyingCodePass._pe_x86_runtime_info(binary) is not None
             ):
                 return ARCH_BITS_32
+            if (
+                arch in {"x86", "x86_64"}
+                and bits == ARCH_BITS_64
+                and SelfModifyingCodePass._pe_x64_runtime_info(binary) is not None
+            ):
+                return ARCH_BITS_64
             return None
 
         image_type = str(core_info.get("type", "")).upper()
@@ -206,6 +221,22 @@ class SelfModifyingCodePass(MutationPass):
         """Return the fixed PE image bounds and verified VirtualProtect IAT VA."""
         try:
             pe_info = PEHandler(binary.path).get_fixed_x86_virtual_protect_iat()
+            if pe_info is None:
+                return None
+            image_base, image_size, virtual_protect_iat = pe_info
+            image_info = binary.r2.cmdj("ij") or {}
+            address_base = int((image_info.get("bin") or {}).get("baddr", 0))
+            if address_base not in (0, image_base):
+                return None
+            return image_base, image_size, virtual_protect_iat, address_base
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+
+    @staticmethod
+    def _pe_x64_runtime_info(binary: Any) -> tuple[int, int, int, int] | None:
+        """Return fixed PE32+ bounds and the verified VirtualProtect IAT VA."""
+        try:
+            pe_info = PEHandler(binary.path).get_fixed_x64_virtual_protect_iat()
             if pe_info is None:
                 return None
             image_base, image_size, virtual_protect_iat = pe_info
@@ -554,6 +585,115 @@ class SelfModifyingCodePass(MutationPass):
         return bytes(stub)
 
     @staticmethod
+    def _build_xor_decrypt_stub_pe_x64(  # noqa: PLR0911, PLR0912, PLR0913, PLR0915
+        cave_addr: int,
+        func_addr: int,
+        func_size: int,
+        key_byte: int,
+        saved_prologue: bytes,
+        *,
+        image_base: int,
+        image_size: int,
+        virtual_protect_iat: int,
+        address_base: int,
+    ) -> bytes | None:
+        """Build a Win64 decryptor that preserves entry state and restores page protection."""
+        if not (
+            0 < image_base <= _MAX_U64
+            and 0 < image_size <= _U64_ADDRESS_LIMIT - image_base
+            and 0 < virtual_protect_iat <= _MAX_U64
+            and address_base in (0, image_base)
+        ):
+            return None
+        if not (0 <= key_byte <= _MAX_U8 and len(saved_prologue) == _RELATIVE_JUMP_SIZE_BYTES):
+            return None
+        if not (0 < func_size <= _WINDOWS_PAGE_SIZE and func_size > _RELATIVE_JUMP_SIZE_BYTES):
+            return None
+
+        image_end = image_base + image_size
+        if address_base == image_base:
+            func_va, cave_va = func_addr, cave_addr
+        else:
+            if not (0 <= func_addr < image_size and 0 <= cave_addr < image_size):
+                return None
+            func_va, cave_va = image_base + func_addr, image_base + cave_addr
+        if not (image_base <= func_va < image_end and func_va + func_size <= image_end):
+            return None
+        if not (image_base <= cave_va < image_end):
+            return None
+        if (func_va & (_WINDOWS_PAGE_SIZE - 1)) + func_size > _WINDOWS_PAGE_SIZE:
+            return None
+
+        decrypt_start = func_va + _RELATIVE_JUMP_SIZE_BYTES
+        decrypt_size = func_size - _RELATIVE_JUMP_SIZE_BYTES
+        page_address = func_va & ~(_WINDOWS_PAGE_SIZE - 1)
+        stub = bytearray(b"\x9c")  # pushfq
+        stub += b"\x50\x51\x52\x57\x56\x55"  # save rax, rcx, rdx, rdi, rsi, rbp
+        stub += b"\x41\x50\x41\x51\x41\x52\x41\x53"  # save r8-r11
+        stub += b"\x48\x81\xec" + struct.pack("<I", 576)  # aligned locals and Win64 shadow space
+        stub += b"\x48\x0f\xae\x44\x24\x20"  # fxsave64 [rsp + 32]
+
+        def reserve_failure_branch() -> int:
+            stub.extend(b"\x0f\x84\x00\x00\x00\x00")  # jz fail
+            return len(stub) - 4
+
+        def append_virtual_protect_call() -> bool:
+            call_offset = len(stub)
+            stub.extend(b"\xff\x15\x00\x00\x00\x00")  # call qword ptr [rip + disp32]
+            displacement = virtual_protect_iat - (cave_va + call_offset + 6)
+            if not _SIGNED_32_MIN <= displacement <= _SIGNED_32_MAX:
+                return False
+            struct.pack_into("<i", stub, call_offset + 2, displacement)
+            return True
+
+        failure_branches: list[int] = []
+        stub += b"\xc7\x84\x24\x20\x02\x00\x00\x00\x00\x00\x00"  # old protection = 0
+        stub += b"\x48\xb9" + struct.pack("<Q", page_address)  # rcx = page
+        stub += b"\xba" + struct.pack("<I", func_size)  # edx = region size
+        stub += b"\x41\xb8\x40\x00\x00\x00"  # r8d = PAGE_EXECUTE_READWRITE
+        stub += b"\x4c\x8d\x8c\x24\x20\x02\x00\x00"  # r9 = &old protection
+        if not append_virtual_protect_call():
+            return None
+        stub += b"\x85\xc0\x0f\x84\x00\x00\x00\x00"  # test eax,eax; jz fail
+        failure_branches.append(len(stub) - 4)
+
+        stub += b"\x48\xbf" + struct.pack("<Q", func_va)  # rdi = function
+        for byte_val in saved_prologue:
+            stub += b"\xc6\x07" + struct.pack("B", byte_val)  # restore original prologue
+            stub += b"\x48\xff\xc7"  # inc rdi
+
+        stub += b"\x48\xbe" + struct.pack("<Q", decrypt_start)  # rsi = encrypted body
+        stub += b"\xb9" + struct.pack("<I", decrypt_size)  # ecx = byte count
+        stub += b"\x80\x36" + struct.pack("B", key_byte) + b"\x48\xff\xc6\xff\xc9\x75\xf6"
+
+        stub += b"\x8b\x84\x24\x20\x02\x00\x00"  # eax = original protection
+        stub += b"\xc7\x84\x24\x24\x02\x00\x00\x00\x00\x00\x00"  # zero output
+        stub += b"\x4c\x8d\x8c\x24\x24\x02\x00\x00"  # r9 = &restore output
+        stub += b"\x48\xb9" + struct.pack("<Q", page_address)  # rcx = page
+        stub += b"\xba" + struct.pack("<I", func_size)  # edx = region size
+        stub += b"\x41\x89\xc0"  # r8d = original protection
+        if not append_virtual_protect_call():
+            return None
+        stub += b"\x85\xc0\x0f\x84\x00\x00\x00\x00"  # test eax,eax; jz fail
+        failure_branches.append(len(stub) - 4)
+
+        stub += b"\x48\x0f\xae\x4c\x24\x20"  # fxrstor64 [rsp + 32]
+        stub += b"\x48\x81\xc4" + struct.pack("<I", 576)  # release locals and shadow space
+        stub += b"\x41\x5b\x41\x5a\x41\x59\x41\x58"  # restore r11-r8
+        stub += b"\x5d\x5e\x5f\x5a\x59\x58\x9d"  # restore rbp,rsi,rdi,rdx,rcx,rax,flags
+        rel_offset = func_va - (cave_va + len(stub) + _RELATIVE_JUMP_SIZE_BYTES)
+        if not _SIGNED_32_MIN <= rel_offset <= _SIGNED_32_MAX:
+            return None
+        stub += b"\xe9" + struct.pack("<i", rel_offset)
+
+        failure_addresses = (len(stub), len(stub) + 3)
+        stub += b"\xcc\xeb\xfd"  # first protection change failed
+        stub += b"\x0f\x0b\xeb\xfc"  # protection restoration failed
+        for displacement_offset, failure_address in zip(failure_branches, failure_addresses, strict=True):
+            struct.pack_into("<i", stub, displacement_offset, failure_address - (displacement_offset + 4))
+        return bytes(stub)
+
+    @staticmethod
     def _write_transformation(
         binary: Any,
         func_addr: int,
@@ -603,11 +743,21 @@ class SelfModifyingCodePass(MutationPass):
             image_info = {}
         image_format = str((image_info.get("core") or {}).get("format", "")).lower()
         pe_x86_runtime_info = self._pe_x86_runtime_info(binary) if image_format.startswith("pe") else None
+        pe_x64_runtime_info = self._pe_x64_runtime_info(binary) if image_format.startswith("pe") else None
         build_stub: Any
         if image_format.startswith("pe") and pe_x86_runtime_info is not None:
             image_base, image_size, virtual_protect_iat, address_base = pe_x86_runtime_info
             build_stub = partial(
                 self._build_xor_decrypt_stub_pe_x86,
+                image_base=image_base,
+                image_size=image_size,
+                virtual_protect_iat=virtual_protect_iat,
+                address_base=address_base,
+            )
+        elif image_format.startswith("pe") and pe_x64_runtime_info is not None:
+            image_base, image_size, virtual_protect_iat, address_base = pe_x64_runtime_info
+            build_stub = partial(
+                self._build_xor_decrypt_stub_pe_x64,
                 image_base=image_base,
                 image_size=image_size,
                 virtual_protect_iat=virtual_protect_iat,

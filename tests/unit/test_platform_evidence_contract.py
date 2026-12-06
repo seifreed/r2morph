@@ -85,6 +85,8 @@ def test_platform_evidence_publishes_pass_level_status(tmp_path: Path) -> None:
         == "test_import_obfuscation_pe_x86_preserves_native_output"
         and report["platforms"]["windows-pe"]["pass_evidence"]["SelfModifyingCode (x86)"]["required_case"]
         == "test_pe_x86_self_modifying_code_preserves_native_result"
+        and report["platforms"]["windows-pe"]["pass_evidence"]["SelfModifyingCode"]["required_case"]
+        == "test_pe_x64_self_modifying_code_preserves_native_result_and_text_bounds"
         and all(
             report["platforms"]["windows-pe"]["pass_evidence"][f"{name} (x86)"]["status"] == "complete"
             for name in ("InstructionSubstitution", "RegisterSubstitution", "InstructionExpansion", "ConstantUnfolding")
@@ -162,6 +164,14 @@ def test_windows_pe_evidence_requires_native_api_hashing() -> None:
         _PASS_CASES["windows-pe"]["APIHashing"] == case_name
         and _PASS_CASES["windows-pe"]["APIHashing (x86)"] == x86_case_name
     )
+
+
+def test_windows_pe_evidence_requires_native_self_modifying_code_for_both_architectures() -> None:
+    x64 = "test_pe_x64_self_modifying_code_preserves_native_result_and_text_bounds"
+    x86 = "test_pe_x86_self_modifying_code_preserves_native_result"
+    expect(x64 in _REQUIRED_CASES["windows-pe"] and x86 in _REQUIRED_CASES["windows-pe"])
+    expect(_PASS_CASES["windows-pe"]["SelfModifyingCode"] == x64)
+    expect(_PASS_CASES["windows-pe"]["SelfModifyingCode (x86)"] == x86)
 
 
 def test_windows_pe_smoke_requires_each_api_hashing_architecture_once() -> None:
@@ -324,6 +334,8 @@ def test_platform_pass_evidence_maps_remaining_declared_cells() -> None:
         == "test_polymorphic_engine_pe_x86_preserves_native_execution"
         and _PASS_CASES["windows-pe"]["SelfModifyingCode (x86)"]
         == "test_pe_x86_self_modifying_code_preserves_native_result"
+        and _PASS_CASES["windows-pe"]["SelfModifyingCode"]
+        == "test_pe_x64_self_modifying_code_preserves_native_result_and_text_bounds"
     )
 
 

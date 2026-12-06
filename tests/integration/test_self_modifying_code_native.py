@@ -79,7 +79,41 @@ int main(void) {
     return result == 42 && last_error == 0x1234 && before_page.Protect == after_page.Protect ? 42 : 43;
 }
 """
+_PE_X64_SOURCE = """
+#include <windows.h>
+#include <stdint.h>
+
+__asm__(".section .text\\n.Lself_modifying_code_cave:\\n.rept 4096\\n nop\\n.endr\\n.text\\n");
+
+__attribute__((noinline, naked)) int encrypted_target(int value) {
+    __asm__ volatile(
+        "movl %ecx, %eax\\n"
+        "addl $14, %eax\\n"
+        ".rept 20\\n"
+        "nop\\n"
+        ".endr\\n"
+        "ret\\n"
+    );
+}
+
+int main(void) {
+    DWORD probe_old_protection = 0;
+    DWORD probe_restored_protection = 0;
+    LPVOID target_page = (LPVOID)((uintptr_t)encrypted_target & ~(uintptr_t)0xfff);
+    if (!VirtualProtect(target_page, 31, PAGE_EXECUTE_READWRITE, &probe_old_protection)) return 50;
+    if (!VirtualProtect(target_page, 31, probe_old_protection, &probe_restored_protection)) return 51;
+    MEMORY_BASIC_INFORMATION before_page = {0};
+    MEMORY_BASIC_INFORMATION after_page = {0};
+    VirtualQuery((LPCVOID)encrypted_target, &before_page, sizeof(before_page));
+    SetLastError(0x1234);
+    int result = encrypted_target(28);
+    DWORD last_error = GetLastError();
+    VirtualQuery((LPCVOID)encrypted_target, &after_page, sizeof(after_page));
+    return result == 42 && last_error == 0x1234 && before_page.Protect == after_page.Protect ? 42 : 43;
+}
+"""
 _EXPECTED_PE_RESULT = 42
+_MAX_PE32_ADDRESS = (1 << 32) - 1
 
 
 def _pe_x86_toolchain() -> tuple[str, str | None]:
@@ -111,7 +145,41 @@ def _compile_pe_x86(tmp_path: Path, name: str, *linker_flags: str) -> Path:
     return binary_path
 
 
+def _pe_x64_toolchain() -> tuple[str, str | None]:
+    is_windows = platform.system() == "Windows"
+    compiler = shutil.which("x86_64-w64-mingw32-gcc")
+    runtime = None if is_windows else shutil.which("wine")
+    if compiler is None or (not is_windows and runtime is None):
+        pytest.skip("a 64-bit PE compiler and a native Windows or Wine runtime are required")
+    return compiler, runtime
+
+
+def _compile_pe_x64(tmp_path: Path, name: str, *linker_flags: str) -> Path:
+    compiler, _runtime = _pe_x64_toolchain()
+    source_path = tmp_path / f"{name}.c"
+    binary_path = tmp_path / f"{name}.exe"
+    source_path.write_text(_PE_X64_SOURCE, encoding="ascii")
+    run_command(
+        [
+            compiler,
+            "-O0",
+            "-fno-stack-protector",
+            *[f"-Wl,{flag}" for flag in linker_flags],
+            str(source_path),
+            "-o",
+            str(binary_path),
+        ],
+        check=True,
+    )
+    return binary_path
+
+
 def _run_pe_x86(binary_path: Path, runtime: str | None):
+    command = [str(binary_path)] if runtime is None else [runtime, str(binary_path)]
+    return run_command(command, timeout=30)
+
+
+def _run_pe_x64(binary_path: Path, runtime: str | None):
     command = [str(binary_path)] if runtime is None else [runtime, str(binary_path)]
     return run_command(command, timeout=30)
 
@@ -170,6 +238,65 @@ def test_pe_x86_self_modifying_code_preserves_native_result(tmp_path: Path) -> N
         f"original={original!r}, mutated={mutated!r}, runtime={runtime_info!r}, "
         f"r2_baddr={r2_image_base!r}, target={compute['addr']:#x}, "
         f"record={mutation_pass.get_records()[0]!r}",
+    )
+
+
+def test_pe_x64_self_modifying_code_preserves_native_result_and_text_bounds(tmp_path: Path) -> None:
+    _compiler, runtime = _pe_x64_toolchain()
+    binary_path = _compile_pe_x64(
+        tmp_path,
+        "pe_x64_self_modifying",
+        "--disable-dynamicbase",
+        "--disable-reloc-section",
+        "--image-base,0x140000000",
+    )
+    handler = PEHandler(binary_path)
+    runtime_info = handler.get_fixed_x64_virtual_protect_iat()
+    original = _run_pe_x64(binary_path, runtime)
+    original_bytes = binary_path.read_bytes()
+    original_sections = handler.get_sections()
+    text_section = next(section for section in original_sections if section["name"] == ".text")
+    mutation_pass = SelfModifyingCodePass(config={"max_functions": 1, "probability": 1.0, "seed": 1337})
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        target = next(function for function in binary.get_functions() if function.get("name") == "sym.encrypted_target")
+        result = mutation_pass.apply(binary)
+
+    mutated_bytes = binary_path.read_bytes()
+    mutated = _run_pe_x64(binary_path, runtime)
+    changed_offsets = [
+        index
+        for index, (before, after) in enumerate(zip(original_bytes, mutated_bytes, strict=True))
+        if before != after
+    ]
+    text_start = text_section["offset"]
+    text_end = text_start + text_section["raw_size"]
+    expect(
+        runtime_info is not None and runtime_info[0] > _MAX_PE32_ADDRESS,
+        f"PE32+ IAT was not parsed at 64 bits: {runtime_info!r}",
+    )
+    expect(result["functions_encrypted"] == 1, f"PE x64 function was not encrypted: {result!r}")
+    expect(
+        len(mutation_pass.get_records()) == 1
+        and mutation_pass.get_records()[0].function_address == target["addr"]
+        and text_section["virtual_address"]
+        <= mutation_pass.get_records()[0].metadata["cave_address"]
+        < text_section["virtual_address"] + text_section["virtual_size"],
+        "PE x64 self-modifying code encrypted an unexpected function or failed to place the stub in a cave: "
+        f"target={target!r}, records={mutation_pass.get_records()!r}, result={result!r}",
+    )
+    expect(
+        len(original_bytes) == len(mutated_bytes)
+        and changed_offsets
+        and all(text_start <= offset < text_end for offset in changed_offsets)
+        and PEHandler(binary_path).get_sections() == original_sections,
+        "PE x64 self-modifying code changed bytes outside the existing .text section",
+    )
+    expect(
+        original.returncode == mutated.returncode == _EXPECTED_PE_RESULT,
+        "PE x64 decryptor changed the result, last-error state, or page protection: "
+        f"original={original!r}, mutated={mutated!r}, runtime={runtime_info!r}, target={target!r}",
     )
 
 
@@ -238,7 +365,7 @@ def test_pe_x86_self_modifying_code_fails_closed_without_verified_virtual_protec
     expect(binary_path.read_bytes() == original_bytes, "PE without a verified VirtualProtect IAT was modified")
 
 
-def test_self_modifying_code_fails_closed_for_pe32_plus(tmp_path: Path) -> None:
+def test_self_modifying_code_fails_closed_for_relocatable_pe32_plus(tmp_path: Path) -> None:
     _compiler = shutil.which("x86_64-w64-mingw32-gcc")
     if _compiler is None:
         pytest.skip("a PE32+ compiler is required to validate the unsupported format guard")

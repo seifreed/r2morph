@@ -1,5 +1,18 @@
 # Release Blockers
 
+## PE x86-64 SelfModifyingCode bounded preview — 2026-12-06
+
+The fixed-base PE32+ path requires AMD64, no ASLR or relocations, a bounded
+image, and a verified 8-byte `KERNEL32!VirtualProtect` IAT entry. Its Win64
+decryptor preserves GPRs, flags, and FPU/XMM state, uses aligned shadow space,
+and stops in distinct traps if page protection cannot be changed or restored.
+The MinGW fixture ran under Wine: original and transformed programs both
+returned 42, preserved `GetLastError` and page protection, kept section layout
+and file size, and changed bytes only inside `.text`. Fifty focused unit tests,
+seven integration tests, Ruff, Black, and the support-matrix check passed
+locally. The required native Windows x64 smoke is now part of CI but has not yet
+run; this remains bounded experimental evidence, not general PE parity.
+
 ## Mach-O i386 PolymorphicEngine substitution-only preview — 2026-12-06
 
 The hash-pinned test configures the public engine with `InstructionSubstitution`

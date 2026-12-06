@@ -118,9 +118,10 @@ unchanged.
 The bounded AntiDisassembly, PatternSubstitution, ShortJumpPatching,
 DataFlowMutation, OpaquePredicates, StackStrings, BlockReordering,
 FunctionOutlining, ControlFlowFlattening, and CodeMobility Mach-O i386 cells
-and the substitution-only PolymorphicEngine cell bring the matrix to 142/242
-(58.68%) evidenced non-official cells, with 100 marked `not-supported`;
-global gates remain open.
+and the substitution-only PolymorphicEngine cell, together with the bounded
+PE x86-64 SelfModifyingCode preview, bring the matrix to 143/242 (59.09%)
+evidenced non-official cells, with 99 marked `not-supported`; global gates
+remain open.
 
 ### Current validation — 2026-12-06
 
@@ -149,13 +150,22 @@ Mach-O i386 additions, including integration and cross-platform jobs. Their
 claims remain bounded to the documented fixtures and do not close either
 global release gate.
 
-`SelfModifyingCode` adds one experimental `PE × x86` cell. It requires PE32
-with a fixed image base, ASLR disabled, stripped relocations, and a verified
-`KERNEL32!VirtualProtect` IAT entry; PE32+ and images that fail those checks
-are rejected without mutation. The MinGW/Wine native smoke returns exit code 42
-before and after mutation, checks that the code page protection is restored,
+`SelfModifyingCode × PE × x86-64` now has a fixed-image PE32+ preview requiring
+ASLR disabled, stripped relocations, and a verified 8-byte
+`KERNEL32!VirtualProtect` IAT entry. Its Win64 stub preserves entry state,
+restores page protection, and has distinct failure traps. The MinGW fixture
+passed under Wine locally with return code 42 before and after mutation,
+preserved `GetLastError`, page protection, layout, and file size, and limited
+writes to `.text`. The Windows-native x64 smoke is now required in CI; until
+that exact-main run passes, the cell remains bounded experimental evidence.
+
+`SelfModifyingCode × PE × x86` requires fixed-base PE32, ASLR disabled, stripped
+relocations, and a verified `KERNEL32!VirtualProtect` IAT entry. The x86-64
+preview adds the corresponding PE32+ checks with an 8-byte IAT. Images that
+fail these checks are rejected without mutation. The MinGW/Wine native smoke
+returns exit code 42 before and after mutation, checks code-page protection,
 and confirms `GetLastError` is preserved. The bounded local suite passed on
-Python 3.14.10. A follow-up maps this test into both the native Windows smoke
+Python 3.14.10. A follow-up maps the x86 test into both the native Windows smoke
 and cross-platform evidence aggregate; the complete unit suite passes locally
 (`6223 passed`). Exact-main CI run [`47648224964`](https://github.com/seifreed/r2morph/actions/runs/47648224964)
 passed the native smoke step but its JUnit recorded a Windows-only runtime
@@ -730,8 +740,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 142/242 evidenced cells for non-official
-targets (58.68% evidence); 100 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 143/242 evidenced cells for non-official
+targets (59.09% evidence); 99 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's
@@ -1514,7 +1524,7 @@ ineligible because it zero-extends into RAX.
 | **Function Outlining** | engine-only; ELF x86/x86-64 experimental; PE x86/x86-64 and Mach-O x86-64 preview | Distributes x86 function chunks across ELF, PE, and Mach-O code caves |
 | **API Hashing** | engine-only; ELF x86/x86-64 experimental; Mach-O x86-64 and PE x86/x86-64 bounded previews | Hash trampolines patch verified real imports on these bounded fixtures; ELF x86-32 is compared under Unicorn, Mach-O under Rosetta, and PE under Wine/Windows |
 | **Import Obfuscation** | engine-only; ELF x86-32/x86-64 and Mach-O x86-64 native-import previews; PE x86/x86-64 bounded previews | ELF x86-32, ELF x86-64, and Mach-O x86-64 discover `puts` from real import tables; PE fixtures discover `puts` thunks on both architectures. ELF32 preserves the imported call and exit status under Unicorn; Mach-O preserves stdout, stderr, and exit status under Rosetta. These bounded results do not establish general format parity |
-| **Self-Modifying Code** | engine-only | XOR-encrypts eligible straight-line bodies on fixed-address Linux ELF x86-64 and bounded x86-32 preview; PIE and other formats are skipped |
+| **Self-Modifying Code** | engine-only | XOR-encrypts eligible straight-line bodies on fixed-address ELF x86/x86-64 and fixed-base PE x86/x86-64 previews with verified `VirtualProtect` IAT; PE requires no ASLR or relocations |
 | **Stack Strings** | engine-only | Rebuilds string literals on the stack at runtime |
 | **String Obfuscation** | engine-only | Encodes only unreferenced strings; PE reference checks normalize RVAs with ImageBase; experimental and no runtime decoder |
 | **Pattern Substitution** | engine-only | Applies size-preserving byte-pattern substitutions |

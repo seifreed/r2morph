@@ -4,6 +4,7 @@ Unit tests for PE handler module.
 
 import struct
 from pathlib import Path
+from types import SimpleNamespace
 
 from r2morph.platform.pe_handler import PEHandler
 from tests.utils.assertions import expect
@@ -75,6 +76,57 @@ class TestGetChecksumOffset:
         binary_path.write_bytes(b"invalid")
         handler = PEHandler(binary_path)
         expect(not (handler.get_checksum_offset() is not None))
+
+
+class TestFixedX64VirtualProtectIat:
+    def test_accepts_fixed_pe32_plus_and_keeps_full_iat_width(self, tmp_path, monkeypatch):
+        imported_function = SimpleNamespace(name="VirtualProtect", iat_address=0x8298)
+        imported_library = SimpleNamespace(name="KERNEL32.dll", entries=[imported_function])
+        binary = SimpleNamespace(
+            header=SimpleNamespace(machine=0x8664, characteristics=0x0001),
+            optional_header=SimpleNamespace(
+                imagebase=0x140000000,
+                sizeof_image=0x25000,
+                dll_characteristics=0,
+                magic=0x20B,
+            ),
+            has_relocations=False,
+            imports=[imported_library],
+        )
+        monkeypatch.setattr(PEHandler, "_parse_lief", lambda _handler: binary)
+        handler = PEHandler(tmp_path / "pe32plus.exe")
+
+        expect(handler.get_fixed_x64_virtual_protect_iat() == (0x140000000, 0x25000, 0x140008298))
+        expect(handler.get_fixed_x86_virtual_protect_iat() is None)
+
+    def test_rejects_relocated_or_out_of_bounds_pe32_plus_iat(self, tmp_path, monkeypatch):
+        imported_function = SimpleNamespace(name="VirtualProtect", iat_address=0x8298)
+        imported_library = SimpleNamespace(name="KERNEL32.dll", entries=[imported_function])
+        binary = SimpleNamespace(
+            header=SimpleNamespace(machine=0x8664, characteristics=0x0001),
+            optional_header=SimpleNamespace(
+                imagebase=0x140000000,
+                sizeof_image=0x25000,
+                dll_characteristics=0,
+                magic=0x20B,
+            ),
+            has_relocations=False,
+            imports=[imported_library],
+        )
+        monkeypatch.setattr(PEHandler, "_parse_lief", lambda _handler: binary)
+        handler = PEHandler(tmp_path / "pe32plus.exe")
+
+        binary.has_relocations = True
+        expect(handler.get_fixed_x64_virtual_protect_iat() is None)
+        binary.has_relocations = False
+        imported_function.iat_address = binary.optional_header.sizeof_image - 7
+        expect(handler.get_fixed_x64_virtual_protect_iat() is None)
+        imported_function.iat_address = 0x8298
+        binary.imports = []
+        expect(handler.get_fixed_x64_virtual_protect_iat() is None)
+        binary.imports = [imported_library]
+        binary.optional_header.imagebase = (1 << 64) - 0x1000
+        expect(handler.get_fixed_x64_virtual_protect_iat() is None)
 
 
 class TestCalculateChecksum:

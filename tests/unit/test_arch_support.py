@@ -110,7 +110,7 @@ class TestCrossFormatPassContracts:
         expect(support.supports("ELF", "x86_64"))
         expect(support.supports("ELF", "x86"))
         expect(support.supports("PE", "x86"))
-        expect(not support.supports("PE", "x86_64"))
+        expect(support.supports("PE", "x86_64"))
         expect(not support.supports("Mach-O", "x86"))
 
     def test_explicit_support_contract_rejects_duplicate_cells(self):

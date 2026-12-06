@@ -27,6 +27,7 @@ from tests.utils.assertions import expect
 
 _EXPECTED_STUB_5_233 = 0xE9
 _EXPECTED_PE_FAILURE_BRANCHES = 2
+_EXPECTED_PE_X64_PROTECTION_CALLS = 2
 
 
 _PROLOGUE = b"\x90\x90\x90\x90\x90"
@@ -177,6 +178,95 @@ def test_build_pe_x86_stub_distinguishes_protection_failure_stages() -> None:
     expect(len(targets) == _EXPECTED_PE_FAILURE_BRANCHES and targets[0] != targets[1])
     expect(stub[targets[0] : targets[0] + 3] == b"\xcc\xeb\xfd")
     expect(stub[targets[1] : targets[1] + 4] == b"\x0f\x0b\xeb\xfc")
+
+
+def test_build_pe_x64_stub_uses_rip_relative_iat_and_distinct_failure_traps() -> None:
+    image_base = 0x140000000
+    cave_rva = 0x1000
+    function_rva = 0x2000
+    iat_va = image_base + 0x8298
+    stub = SelfModifyingCodePass._build_xor_decrypt_stub_pe_x64(
+        cave_addr=cave_rva,
+        func_addr=function_rva,
+        func_size=32,
+        key_byte=0xAB,
+        saved_prologue=_PROLOGUE,
+        image_base=image_base,
+        image_size=0x25000,
+        virtual_protect_iat=iat_va,
+        address_base=0,
+    )
+    va_stub = SelfModifyingCodePass._build_xor_decrypt_stub_pe_x64(
+        cave_addr=image_base + cave_rva,
+        func_addr=image_base + function_rva,
+        func_size=32,
+        key_byte=0xAB,
+        saved_prologue=_PROLOGUE,
+        image_base=image_base,
+        image_size=0x25000,
+        virtual_protect_iat=iat_va,
+        address_base=image_base,
+    )
+
+    expect(stub is not None and va_stub == stub)
+    expect(stub.startswith(b"\x9c\x50\x51\x52\x57\x56\x55\x41\x50"))
+    expect(b"\x48\x0f\xae\x44\x24\x20" in stub)  # aligned FXSAVE64 outside shadow space
+    expect(b"\x48\x0f\xae\x4c\x24\x20" in stub)  # restore XMM and x87 input state
+    push_count = 11  # pushfq + rax, rcx, rdx, rdi, rsi, rbp, r8-r11
+    shadow_space_size = 32
+    fxsave_area_size = 512
+    old_protection_offset = 544
+    stack_alignment = 16
+    stack_reservation = 576
+    rsp_before_call_mod16 = (8 - push_count * 8 - stack_reservation) % stack_alignment
+    expect(rsp_before_call_mod16 == 0)
+    expect(shadow_space_size <= shadow_space_size + fxsave_area_size <= old_protection_offset <= stack_reservation)
+    expect((rsp_before_call_mod16 + shadow_space_size) % stack_alignment == 0)
+
+    call_positions = []
+    position = 0
+    while (position := stub.find(b"\xff\x15", position)) >= 0:
+        call_positions.append(position)
+        position += 2
+    expect(len(call_positions) == _EXPECTED_PE_X64_PROTECTION_CALLS)
+    expect(
+        [
+            image_base + cave_rva + position + 6 + struct.unpack_from("<i", stub, position + 2)[0]
+            for position in call_positions
+        ]
+        == [iat_va, iat_va]
+    )
+
+    branch_prefix = b"\x85\xc0\x0f\x84"
+    branch_positions = []
+    position = 0
+    while (position := stub.find(branch_prefix, position)) >= 0:
+        branch_positions.append(position)
+        position += len(branch_prefix)
+    targets = [position + 8 + struct.unpack_from("<i", stub, position + 4)[0] for position in branch_positions]
+    expect(len(targets) == _EXPECTED_PE_FAILURE_BRANCHES and targets[0] != targets[1])
+    expect(stub[targets[0] : targets[0] + 3] == b"\xcc\xeb\xfd")
+    expect(stub[targets[1] : targets[1] + 4] == b"\x0f\x0b\xeb\xfc")
+    expect(stub[-12] == _EXPECTED_STUB_5_233)  # rel32 trampoline before the two failure traps
+
+
+def test_build_pe_x64_stub_fails_closed_for_out_of_image_or_far_iat() -> None:
+    args = {
+        "cave_addr": 0x1000,
+        "func_addr": 0x2000,
+        "func_size": 32,
+        "key_byte": 0xAB,
+        "saved_prologue": _PROLOGUE,
+        "image_base": 0x140000000,
+        "image_size": 0x25000,
+        "virtual_protect_iat": 0x140008298,
+        "address_base": 0,
+    }
+    expect(SelfModifyingCodePass._build_xor_decrypt_stub_pe_x64(**{**args, "func_addr": 0x3FF0}) is None)
+    expect(
+        SelfModifyingCodePass._build_xor_decrypt_stub_pe_x64(**{**args, "virtual_protect_iat": 0x140008298 + (1 << 31)})
+        is None
+    )
 
 
 def test_straight_line_body_rejects_calls_and_rip_relative_access() -> None:
