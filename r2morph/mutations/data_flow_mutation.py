@@ -75,12 +75,14 @@ class DataFlowMutationPass(MutationPass):
                 ("Mach-O", "x86"),
                 ("Mach-O", "arm64"),
                 ("ELF", "arm64"),
+                ("PE", "arm64"),
             ),
             notes=(
                 "requires cfg analysis",
                 "uses liveness analysis for safety",
                 "avoids mutating live registers",
-                "ARM64 is limited to branch-free leaf functions with register-only instructions",
+                "ARM64 ELF and Mach-O plus PE32+ support is limited to branch-free leaf functions "
+                "with register-only instructions",
             ),
         )
 
@@ -192,7 +194,7 @@ class DataFlowMutationPass(MutationPass):
         if arch not in {"x86", "x86_64", "arm64"}:
             return "unsupported architecture"
         normalized_format = binary_format.upper()
-        if arch == "arm64" and not any(name in normalized_format for name in ("MACH", "ELF")):
+        if arch == "arm64" and normalized_format not in {"ELF", "ELF64", "MACH064", "MACHO64", "PE32+"}:
             return "unsupported format"
         return None
 

@@ -132,8 +132,10 @@ def test_elf_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics
     expect(rejected_after == rejected_code, "branching or memory-access functions must remain unchanged")
 
 
-def test_arm64_elf_target_is_supported_but_other_formats_are_rejected() -> None:
+def test_arm64_elf_and_pe_targets_are_supported_but_other_formats_are_rejected() -> None:
     expect(DataFlowMutationPass._unsupported_target_reason("arm64", "ELF64") is None)
+    expect(DataFlowMutationPass._unsupported_target_reason("arm64", "PE32+") is None)
     expect(DataFlowMutationPass._unsupported_target_reason("arm64", "PE64") == "unsupported format")
+    expect(DataFlowMutationPass._unsupported_target_reason("arm64", "RAW") == "unsupported format")
     expect(DataFlowMutationPass._has_unsupported_arm64_instruction({"disasm": "str x0, [sp]"}))
     expect(DataFlowMutationPass._has_unsupported_arm64_instruction({"disasm": "cbz x0, 0x1000"}))

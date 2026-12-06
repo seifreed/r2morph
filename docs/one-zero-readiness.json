@@ -568,7 +568,9 @@
         "tests/unit/test_data_flow_mutation_arm64.py",
         "tests/integration/test_macho_arm64_control_flow_flattening.py",
         "tests/unit/test_pattern_substitution_arm64.py",
-        "tests/integration/test_pattern_substitution_elf_arm64.py"
+        "tests/integration/test_pattern_substitution_elf_arm64.py",
+        ".github/workflows/ci.yml",
+        "tests/integration/test_data_flow_mutation_pe_arm64.py"
       ]
     },
     "documented_resistance_scope": {

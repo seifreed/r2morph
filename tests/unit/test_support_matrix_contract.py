@@ -19,14 +19,14 @@ _PASS_MATURITY = Path(__file__).resolve().parents[2] / "docs" / "pass-maturity.m
 _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
-_EXPECTED_EVIDENCED_CELLS = 170
-_EXPECTED_NOT_SUPPORTED_CELLS = 94
-_EXPECTED_DECLARED_SUPPORT_CELLS = 170
-_EXPECTED_UNCLAIMED_CELLS = 94
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 108, "preview": 57, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 148
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 94
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 94
+_EXPECTED_EVIDENCED_CELLS = 171
+_EXPECTED_NOT_SUPPORTED_CELLS = 93
+_EXPECTED_DECLARED_SUPPORT_CELLS = 171
+_EXPECTED_UNCLAIMED_CELLS = 93
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 108, "preview": 58, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 149
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 93
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 93
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -814,6 +814,26 @@ def test_support_matrix_records_elf_arm64_data_flow_mutation_as_experimental() -
         == [
             "tests/integration/test_data_flow_mutation_elf_arm64.py::"
             "test_elf_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics"
+        ]
+    )
+
+
+def test_support_matrix_records_pe_arm64_data_flow_mutation_preview() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("data-flow-mutation", "PE", "AArch64")
+    )
+
+    expect(
+        DataFlowMutationPass().get_support().supports("PE", "arm64")
+        and cell["support_status"] == "preview"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_data_flow_mutation_pe_arm64.py::"
+            "test_pe_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics"
         ]
     )
 

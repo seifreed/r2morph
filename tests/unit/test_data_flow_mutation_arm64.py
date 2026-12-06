@@ -25,7 +25,11 @@ def test_arm64_architecture_and_branch_boundaries_are_conservative() -> None:
     expect(DataFlowMutationPass._normalize_architecture("arm", 32) == "arm")
     expect(DataFlowMutationPass._unsupported_target_reason("arm64", "MACH064") is None)
     expect(DataFlowMutationPass._unsupported_target_reason("arm64", "ELF64") is None)
+    expect(DataFlowMutationPass._unsupported_target_reason("arm64", "PE32+") is None)
+    expect(DataFlowMutationPass().get_support().supports("PE", "arm64"))
     expect(DataFlowMutationPass._unsupported_target_reason("arm64", "PE64") == "unsupported format")
+    expect(DataFlowMutationPass._unsupported_target_reason("arm64", "PE32") == "unsupported format")
+    expect(DataFlowMutationPass._unsupported_target_reason("arm64", "RAW") == "unsupported format")
     expect(DataFlowMutationPass._unsupported_target_reason("arm", "ELF") == "unsupported architecture")
     expect(DataFlowMutationPass._has_external_abi_boundary({"disasm": "bl 0x2000"}, {"addr": 0x1000, "size": 8}))
     expect(

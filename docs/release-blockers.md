@@ -8,6 +8,16 @@ are explicit non-goals; they do not block release readiness. Automated
 resistance reports and the historical human approval remain available as
 informational evidence. Binary Ninja remains optional and unavailable.
 
+## PE32+ ARM64 DataFlowMutation emulation preview — 2026-12-06
+
+This preview accepts only PE32+ ARM64 and reuses the register-only, branch-free
+leaf-function gate. A hash-pinned fixture confirms three real mutations stay
+inside the target function and `.text`, then compares ARM64 registers, SP, LR,
+and flags for three inputs under Unicorn. Six focused tests passed locally.
+This is emulated evidence, not native Windows ARM64 execution. The matrix now
+records 149/242 non-official cells as evidenced and 93 as `not-supported`;
+`cross_platform_parity` remains open while exact-main CI runs.
+
 ## ELF AArch64 PatternSubstitution bounded preview — 2026-12-06
 
 The only enabled rewrite is `mov xN/xzr` or `mov wN/wzr` to same-width

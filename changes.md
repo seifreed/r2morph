@@ -1,5 +1,17 @@
 ## Avance — 2026-12-06
 
+`DataFlowMutation × PE32+ × ARM64` añade soporte preview mediante un gate
+explícito de formato y mantiene el subconjunto de instrucciones de registro en
+funciones hoja sin ramas, llamadas ni memoria. La fixture PE ARM64 fijada por
+SHA-256 demuestra tres mutaciones reales dentro de la función y `.text` y
+compara registros, SP, LR y flags para tres entradas bajo Unicorn. Pasan 6
+pruebas focalizadas; no se afirma ejecución nativa Windows ARM64. La matriz
+sube de 148/242 a 149/242 celdas no oficiales con evidencia y deja 93
+`not-supported`. La paridad global continúa abierta y CI exact-main está
+pendiente.
+
+## Avance — 2026-12-06
+
 `PatternSubstitution × ELF × AArch64` añade una sola equivalencia de tamaño
 fijo: `mov xN/xzr` o `mov wN/wzr` a `eor` del registro del mismo ancho. La
 fixture ELF compilada requiere un cambio real de cuatro bytes y compara tres

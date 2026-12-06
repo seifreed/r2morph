@@ -398,6 +398,18 @@ jobs:
             --junitxml="$RUNNER_TEMP/windows-pe-data-flow-mutation-x86.xml" \
             tests/integration/test_nop_insertion_pe_real.py::test_data_flow_mutation_pe_x86_preserves_native_observables
 
+      - name: Run PE ARM64 DataFlowMutation Unicorn smoke
+        id: pe-data-flow-mutation-arm64
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12' && steps.pe-stackstrings-x86.outcome == 'success'
+        timeout-minutes: 5
+        continue-on-error: true
+        shell: bash
+        run: |
+          python -W error -m pytest -s -vv --no-cov --tb=short -o faulthandler_timeout=60 \
+            --junitxml="$RUNNER_TEMP/windows-pe-data-flow-mutation-arm64.xml" \
+            tests/integration/test_data_flow_mutation_pe_arm64.py::test_pe_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics
+          python scripts/check_critical_skips.py "$RUNNER_TEMP/windows-pe-data-flow-mutation-arm64.xml"
+
       - name: Run native PE x86-64 CodeMobility smoke
         id: pe-code-mobility-x86-64
         if: runner.os == 'Windows' && matrix.python-version == '3.12'
@@ -610,6 +622,7 @@ jobs:
           ANTI_DISASSEMBLY_X86_64_OUTCOME: ${{ steps.pe-anti-disassembly-x86-64.outcome }}
           DATA_FLOW_MUTATION_X86_64_OUTCOME: ${{ steps.pe-data-flow-mutation-x86-64.outcome }}
           DATA_FLOW_MUTATION_X86_OUTCOME: ${{ steps.pe-data-flow-mutation-x86.outcome }}
+          DATA_FLOW_MUTATION_ARM64_OUTCOME: ${{ steps.pe-data-flow-mutation-arm64.outcome }}
           CODE_MOBILITY_X86_64_OUTCOME: ${{ steps.pe-code-mobility-x86-64.outcome }}
           CODE_MOBILITY_X86_OUTCOME: ${{ steps.pe-code-mobility-x86.outcome }}
           FUNCTION_OUTLINING_X86_OUTCOME: ${{ steps.pe-function-outlining-x86.outcome }}
@@ -633,6 +646,7 @@ jobs:
             $env:ANTI_DISASSEMBLY_X86_64_OUTCOME,
             $env:DATA_FLOW_MUTATION_X86_OUTCOME,
             $env:DATA_FLOW_MUTATION_X86_64_OUTCOME,
+            $env:DATA_FLOW_MUTATION_ARM64_OUTCOME,
             $env:CODE_MOBILITY_X86_OUTCOME,
             $env:CODE_MOBILITY_X86_64_OUTCOME,
             $env:FUNCTION_OUTLINING_X86_OUTCOME,

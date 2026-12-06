@@ -134,8 +134,9 @@ FunctionOutlining, ControlFlowFlattening, and CodeMobility Mach-O i386 cells
 and the substitution-only PolymorphicEngine cell, together with the bounded
 PE x86-64 SelfModifyingCode preview, Mach-O ARM64 DataFlowMutation, and
 DataFlowMutation ELF AArch64 leaf-function preview, native CFF Mach-O AArch64,
-and the bounded PatternSubstitution ELF AArch64 preview bring the matrix to
-148/242 (61.16%) evidenced non-official cells, with 94 marked
+the bounded PatternSubstitution ELF AArch64 preview, and DataFlowMutation PE
+ARM64 emulation preview bring the matrix to 149/242 (61.57%) evidenced
+non-official cells, with 93 marked
 `not-supported`; global gates
 remain open.
 
@@ -145,6 +146,12 @@ requires a real byte change, compares three inputs under Unicorn, and verifies
 that branchy and memory-access functions remain unchanged. This bounded
 emulation evidence does not establish native AArch64 process support or general
 data-flow safety.
+
+`DataFlowMutation × PE32+ × ARM64` is limited to branch-free leaf functions
+using register-only instructions. Its hash-pinned PE fixture requires real
+mutations confined to the target function and `.text`, then compares ARM64
+register, stack, link, and flag state under Unicorn for three inputs. This is
+emulated evidence and does not claim native Windows ARM64 execution.
 
 ### Current validation — 2026-12-06
 
@@ -764,8 +771,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 148/242 evidenced cells for non-official
-targets (61.16% evidence); 94 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 149/242 evidenced cells for non-official
+targets (61.57% evidence); 93 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's
