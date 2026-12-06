@@ -21,6 +21,15 @@ objeto se conservan; no se afirma ejecución. La matriz pasa de 118/242 a
 
 ## Avance — 2026-12-06
 
+`InstructionSubstitution` añade una celda experimental Mach-O ARMv7 object-only
+reutilizando la fixture ARM32 existente. La prueba define la función que `aa` no
+descubre; con seed 0, cambia solo `mov r2, r2` (`0220a0e1`) por `bic r2, r2,
+#0` (`0020c2e3`), identidad de cuatro bytes que conserva los flags. El tamaño,
+la cabecera y el resto del objeto se conservan; no se afirma ejecución. La
+matriz pasa de 119/242 a 120/242 celdas no oficiales con evidencia.
+
+## Avance — 2026-12-06
+
 `InstructionSubstitution` añade una celda experimental PE ARMNT Thumb sobre la
 fixture PE fijada existente. Con seed 0, el NOP `00bf` se sustituye por `mov
 r8, r8` (`c046`), sin crecimiento ni cambios fuera de esa instrucción; el

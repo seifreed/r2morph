@@ -32,6 +32,16 @@ InstructionSubstitution changes only the two-byte `mov eax, eax` encoding to
 `90 90`, preserves the object header and size, and reopens the mutated object.
 This evidence is object-only and makes no executable-image or runtime claim.
 
+## Mach-O ARMv7 InstructionSubstitution object experiment — 2026-12-06
+
+The structural integration test reuses the hash-pinned ARMv7 Mach-O object and
+defines its function explicitly because radare2 `aa` does not discover one.
+InstructionSubstitution changes only the four-byte `mov r2, r2` encoding to
+`bic r2, r2, #0`, an identity operation that does not update ARM condition flags.
+The test verifies the architecture, exact changed bytes, unchanged object header
+and size, and successful reopen. This evidence is object-only and makes no
+executable-image or runtime claim.
+
 ## PE ARMNT Thumb DeadCodeInjection structural experiment — 2026-12-06
 
 The pinned PE ARMNT fixture (`machine=0x1c4`) contains one 12-byte Thumb
