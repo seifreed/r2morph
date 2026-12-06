@@ -4,7 +4,9 @@ import ast
 import json
 from pathlib import Path
 
+from r2morph.mutations.code_mobility import CodeMobilityPass
 from r2morph.mutations.constant_unfolding import ConstantUnfoldingPass
+from r2morph.mutations.control_flow_flattening import ControlFlowFlatteningPass
 from r2morph.mutations.function_outlining import FunctionOutliningPass
 from scripts.support_matrix import build_matrix
 from tests.utils.assertions import expect
@@ -14,14 +16,14 @@ _PASS_MATURITY = Path(__file__).resolve().parents[2] / "docs" / "pass-maturity.m
 _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
-_EXPECTED_EVIDENCED_CELLS = 161
-_EXPECTED_NOT_SUPPORTED_CELLS = 103
-_EXPECTED_DECLARED_SUPPORT_CELLS = 161
-_EXPECTED_UNCLAIMED_CELLS = 103
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 99, "preview": 57, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 139
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 103
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 103
+_EXPECTED_EVIDENCED_CELLS = 163
+_EXPECTED_NOT_SUPPORTED_CELLS = 101
+_EXPECTED_DECLARED_SUPPORT_CELLS = 163
+_EXPECTED_UNCLAIMED_CELLS = 101
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 101, "preview": 57, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 141
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 101
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 101
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -1846,4 +1848,44 @@ def test_support_matrix_records_macho_i386_function_outlining_as_experimental() 
             (target["format"], target["architecture"], target["support_status"]) == ("Mach-O", "x86", "experimental")
             for target in entry["target_cells"]
         )
+    )
+
+
+def test_support_matrix_records_macho_i386_control_flow_flattening_as_experimental() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("control-flow-flattening", "Mach-O", "x86")
+    )
+
+    expect(
+        ControlFlowFlatteningPass().get_support().supports("Mach-O", "x86")
+        and cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_macho_x86_control_flow_flattening.py::"
+            "test_macho_x86_control_flow_flattening_preserves_emulated_observables"
+        ]
+    )
+
+
+def test_support_matrix_records_macho_i386_code_mobility_as_experimental() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("code-mobility", "Mach-O", "x86")
+    )
+
+    expect(
+        CodeMobilityPass().get_support().supports("Mach-O", "x86")
+        and cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_macho_x86_code_mobility.py::"
+            "test_macho_x86_code_mobility_preserves_emulated_observables"
+        ]
     )

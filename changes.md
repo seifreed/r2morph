@@ -1,5 +1,19 @@
 ## Avance — 2026-12-06
 
+`ControlFlowFlattening` y `CodeMobility × Mach-O × x86` suman dos celdas
+experimentales object-only/emuladas. CFF transforma NOPs con flags muertos y
+conserva EAX, ESP y flags definidos bajo Unicorn; la fixture está fijada por
+SHA-256 `522ed3ede88d1895c4d8a247e07aa64a7bb7db8c2e05e7700a4af45ad3472663`.
+CodeMobility mueve realmente un bloque a una cave, actualiza el trampolín y
+conserva EAX, EDI, ESP y flags; SHA-256
+`643f5fa6667cec2b2dc8602036277811595fcc00fcf0f78d52269a813c225ff9`. Ambos
+tests focalizados pasan en Python 3.15.2. La suite unitaria completa pasa
+(6.240 passed, 7 skipped); CI exact-main está pendiente. La matriz avanza de
+139/242 a 141/242 celdas no oficiales con
+evidencia y de 103 a 101 `not-supported`. Los gates globales siguen abiertos.
+
+## Avance — 2026-12-06
+
 `FunctionOutlining × Mach-O × x86` suma una celda experimental object-only y
 emulada. La fixture está fijada por SHA-256
 `3c4d0ca66755c123063d48a02f2ce39fdd0d60ca56c33198ef9a7e0ebe55b405`; el pase

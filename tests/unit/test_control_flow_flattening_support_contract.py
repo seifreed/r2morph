@@ -12,4 +12,4 @@ def test_control_flow_flattening_support_matches_matrix_cells() -> None:
     expect(support.supports("PE", "x86_64"))
     expect(support.supports("PE", "x86"))
     expect(support.supports("Mach-O", "x86_64"))
-    expect(not support.supports("Mach-O", "x86"))
+    expect(support.supports("Mach-O", "x86"))

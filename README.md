@@ -71,6 +71,17 @@ section and checks object integrity, radare2 reopen, and EAX, EDI, ESP, and
 defined flags under Unicorn. It does not claim native execution or broad
 function/ABI coverage.
 
+`ControlFlowFlattening` adds an experimental Mach-O i386 object/emulation
+cell. Its fixture transforms flag-dead NOP padding through the public pass and
+checks object integrity, radare2 reopen, and EAX, ESP, and defined flags under
+Unicorn. It does not claim native i386 execution or general CFF coverage.
+
+`CodeMobility` adds an experimental Mach-O i386 object/emulation cell. Its
+fixture moves one block to an executable cave, checks the changed trampoline,
+object integrity and radare2 reopen, and preserves EAX, EDI, ESP, and defined
+flags under Unicorn. It does not claim native execution or general cave
+coverage.
+
 `AntiDisassembly` now declares six evidenced cells: ELF and PE x86/x86-64,
 Mach-O x86-64, and Mach-O i386. The i386 cell is limited to object-only
 structural mutation of NOP padding. The focused test passed locally and in
@@ -99,9 +110,10 @@ seven false-positive Mach-O i386 runtime declarations in `APIHashing`,
 now report only runtime cells backed by matrix evidence; mutation behavior is
 unchanged.
 The bounded AntiDisassembly, PatternSubstitution, ShortJumpPatching,
-DataFlowMutation, OpaquePredicates, StackStrings, BlockReordering, and
-FunctionOutlining Mach-O i386 cells bring the matrix to 139/242 (57.44%)
-evidenced non-official cells, with 103 marked `not-supported`;
+DataFlowMutation, OpaquePredicates, StackStrings, BlockReordering,
+FunctionOutlining, ControlFlowFlattening, and CodeMobility Mach-O i386 cells
+bring the matrix to 141/242 (58.26%) evidenced non-official cells, with 101
+marked `not-supported`;
 global gates remain open.
 
 ### Current validation — 2026-12-06
@@ -134,6 +146,11 @@ exact-main rerun is pending.
 For the FunctionOutlining Mach-O i386 extension, its focused object/emulation
 integration test passed locally and requires one real chunk relocation. The
 full validation and exact-main CI are pending.
+
+For the ControlFlowFlattening and CodeMobility Mach-O i386 extensions, the
+focused object/emulation tests passed locally and each requires a real mutation.
+The full unit suite passed (6,240 passed, 7 skipped) on Python 3.15.2; exact-main
+CI for these two additions is pending.
 
 `SelfModifyingCode` adds one experimental `PE × x86` cell. It requires PE32
 with a fixed image base, ASLR disabled, stripped relocations, and a verified
@@ -716,8 +733,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 139/242 evidenced cells for non-official
-targets (57.44% evidence); 103 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 141/242 evidenced cells for non-official
+targets (58.26% evidence); 101 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's

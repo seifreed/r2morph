@@ -1,5 +1,27 @@
 # Release Blockers
 
+## Mach-O i386 ControlFlowFlattening object/emulation experiment — 2026-12-06
+
+The hash-pinned fixture makes one real CFF mutation by transforming flag-dead
+NOP padding through the public pass. It checks writes remain within the
+function, object integrity, radare2 reopen, and equal EAX, ESP, and defined
+flags under Unicorn. This is object-only/emulated evidence, not native i386
+execution or general CFF coverage. The focused integration passed locally on
+Python 3.15.2; the full unit suite passed locally (6,240 passed, 7 skipped).
+Exact-main CI is pending. It adds one
+experimental support cell without closing cross-platform parity.
+
+## Mach-O i386 CodeMobility object/emulation experiment — 2026-12-06
+
+The hash-pinned fixture proves the public pass moves one block to an executable
+cave and changes its trampoline. It checks object integrity, radare2 reopen,
+and equal EAX, EDI, ESP, and defined flags under Unicorn. This is
+object-only/emulated evidence, not native i386 execution or broad cave
+coverage. The focused integration passed locally on Python 3.15.2; the full
+unit suite passed locally (6,240 passed, 7 skipped). Exact-main CI is pending.
+It adds one experimental support cell
+without closing cross-platform parity.
+
 ## Mach-O i386 FunctionOutlining object/emulation experiment — 2026-12-06
 
 The hash-pinned fixture proves the public pass relocates one chunk within the

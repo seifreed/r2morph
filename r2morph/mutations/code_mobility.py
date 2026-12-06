@@ -169,12 +169,14 @@ class CodeMobilityPass(MutationPass):
                 ("ELF", "x86"),
                 ("PE", "x86_64"),
                 ("PE", "x86"),
+                ("Mach-O", "x86"),
                 ("Mach-O", "x86_64"),
             ),
             notes=(
                 "moves code blocks to different sections",
                 "creates mobile sections at end of binary",
                 "updates jumps between blocks",
+                "Mach-O i386 evidence is limited to object-level emulation.",
             ),
         )
 
