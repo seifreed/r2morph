@@ -72,6 +72,7 @@ class DataFlowMutationPass(MutationPass):
                 ("Mach-O", "x86_64"),
                 ("PE", "x86"),
                 ("ELF", "x86"),
+                ("Mach-O", "x86"),
             ),
             notes=(
                 "requires cfg analysis",

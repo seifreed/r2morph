@@ -1,5 +1,15 @@
 # Release Blockers
 
+## Mach-O i386 DataFlowMutation object/emulation experiment — 2026-12-06
+
+The hash-pinned object applies one dead-register substitution, `mov ecx, 123`
+to `mov eax, 123`. The test verifies radare2 reopen, unchanged object header
+and size, and equal EAX, stack pointer, and defined flags under Unicorn for
+three inputs. This is object-only/emulated evidence and does not claim native
+i386 execution or general instruction coverage. The focused test passed
+locally on Python 3.15.2; exact-main CI is pending. It adds one experimental
+support cell without closing cross-platform parity.
+
 ## Mach-O i386 ShortJumpPatching object/emulation preview — 2026-12-06
 
 The hash-pinned i386 Mach-O object exercises the actual pass on one `jecxz`
