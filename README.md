@@ -30,13 +30,20 @@
 
 ### Current validation — 2026-12-06
 
+Exact-main CI run [`47635852806`](https://github.com/seifreed/r2morph/actions/runs/47635852806)
+passed all 24 jobs on commit `c719ae03`, including the Mach-O i386
+InstructionExpansion cell below. The integration suite recorded 1,636 passed,
+158 skipped, and two deselected tests. Python 3.15 passed on Ubuntu, Windows,
+macOS ARM, and macOS Intel; the CI unit job recorded 6,219 passed and two
+skipped after rerun. Locally, all 6,221 unit tests passed on Python 3.15.2.
+
 `InstructionExpansion` has an experimental Mach-O i386 object-only cell for
 `shl eax, 1` → `add eax, eax` (`d1e0` → `01c0`). A hash-pinned fixture checks
 that only those bytes change, the object reopens with radare2, and Unicorn
 preserves EAX, defined flags, and a following `jz` outcome for six inputs. AF is
 excluded because SHL leaves it undefined; this is not native Mach-O execution.
-The matrix records 129/242 non-official cells with evidence (53.31%); 113
-remain `not-supported`.
+The focused test, Ruff, Black, and support-matrix check pass. The matrix records
+129/242 non-official cells with evidence (53.31%); 113 remain `not-supported`.
 
 `ConstantUnfolding` now has an experimental PE ARMNT Thumb-1 cell limited to
 `movs rN, #0` on low registers. It emits the two-byte `eors rN, rN` encoding;

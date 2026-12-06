@@ -7,10 +7,14 @@ fijada por SHA-256
 verifica una única expansión de dos bytes, objeto reabierto, tamaño/cabecera y
 que no cambian otros bytes. Unicorn compara EAX, CF/PF/ZF/SF/OF y el resultado de
 un `jz` posterior para seis entradas; excluye AF, indefinido tras SHL. Pasaron
-el test focalizado, Ruff y Black localmente. Es evidencia object-only/emulada,
-sin ejecución nativa; CI exact-main queda pendiente. La matriz pasa de 128/242
-a 129/242 celdas no oficiales con evidencia y deja 113 `not-supported`; los
-gates globales siguen abiertos.
+el test focalizado, Ruff, Black y el chequeo de matriz localmente. El CI
+exact-main [`47635852806`](https://github.com/seifreed/r2morph/actions/runs/47635852806)
+pasó 24/24 jobs sobre `c719ae03`: 1.636 integraciones aprobadas, 158 omitidas y
+dos deseleccionadas. Python 3.15 pasó en Ubuntu, Windows, macOS ARM e Intel; el
+job unitario remoto pasó 6.219 y omitió dos, y localmente pasaron los 6.221
+unitarios con Python 3.15.2. Es evidencia object-only/emulada, sin ejecución
+nativa. La matriz pasa de 128/242 a 129/242 celdas no oficiales con evidencia
+y deja 113 `not-supported`; los gates globales siguen abiertos.
 
 ## Avance — 2026-12-06
 

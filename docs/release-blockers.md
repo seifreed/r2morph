@@ -7,8 +7,10 @@ The dedicated hash-pinned i386 fixture applies the existing same-width rule
 exact bytes, unchanged file size and header, and radare2 reopen. Unicorn
 compares EAX, CF/PF/ZF/SF/OF, and a following `jz` outcome across six inputs;
 AF is excluded because SHL leaves it undefined. This is object-only/emulated
-evidence, not native Mach-O runtime support. Focused local checks passed;
-exact-main CI remains pending. It adds one evidenced cell and does not close
+evidence, not native Mach-O runtime support. Exact-main run
+[`47635852806`](https://github.com/seifreed/r2morph/actions/runs/47635852806)
+passed 24/24 jobs on `c719ae03`, including 1,636 integration tests passed,
+158 skipped, and two deselected. It adds one evidenced cell and does not close
 cross-platform parity or resistance.
 
 ## PE ARMNT Thumb-1 ConstantUnfolding experiment — 2026-12-06
@@ -98,7 +100,8 @@ InstructionSubstitution, ConstantUnfolding, and InstructionExpansion. The JUnit
 had zero failures, errors, or skips and SHA-256
 `a3f8a7d3a600da020bbe5bb077f2fda8bf2761b9833cb32cf5cc139de2a17a2a`. This is
 runtime evidence for the pinned fixtures; it does not establish PE ARM64 parity.
-The enclosing CI run remains in progress.
+The enclosing CI run was later cancelled; this completed job and its JUnit
+remain valid evidence for the six pinned fixtures.
 
 ## PE ARM64 DeadCodeInjection structural preview — 2026-12-06
 
