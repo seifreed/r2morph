@@ -1,13 +1,26 @@
 ## Avance — 2026-12-06
 
+`ConstantUnfolding` añade una celda preview estructural PE ARM64. Con límite de
+dos candidatos y seed 0, solo se transforman dos constantes a ORR-immediates
+equivalentes; cada registro de mutación tiene bytes distintos antes y después,
+solo cambian esos ocho bytes y el tamaño no aumenta. El test estructural pasó;
+el smoke nativo queda exigido por el JUnit de Windows ARM64 y pendiente de CI
+exact-main. La matriz sube de 112/242 a 113/242 celdas no oficiales con
+evidencia; no se afirma paridad PE general.
+
+## Avance — 2026-12-06
+
 `InstructionSubstitution` añade el preview estructural PE ARM64 sobre la fixture
 ARM64 existente. Con seed fijo, dos `mov` inmediatos se reescriben como alias ORR
 equivalentes, sin cambiar tamaño; la rutina principal y el retorno 42 permanecen
-intactos. El job Windows ARM64 ejecutará y exigirá el smoke nativo por JUnit.
-Pasaron 81 pruebas focalizadas; una quedó omitida localmente porque requiere el
-runner Windows ARM64. La matriz sube de 111/242 a 112/242 celdas no oficiales
-con evidencia. Exact-main aún debe validar el runtime; no se afirma paridad PE
-general.
+intactos. El job Windows ARM64 ejecuta y exige el smoke nativo por JUnit. El run
+exact-main [`47594551289`](https://github.com/seifreed/r2morph/actions/runs/47594551289)
+pasó los cuatro casos ARM64 requeridos (NOP, StringObfuscation,
+RegisterSubstitution e InstructionSubstitution), con cero fallos, errores u
+omisiones; SHA-256 del JUnit: `645164fdccba3618dba1584bc5ae84fb6d9ad9866f4381e10326a56152adc902`.
+Pasaron 81 pruebas focalizadas locales; una quedó omitida localmente porque
+requiere el runner Windows ARM64. La matriz subió de 111/242 a 112/242 celdas no
+oficiales con evidencia. Esto acredita la fixture, no paridad PE general.
 
 ## Avance — 2026-12-06
 

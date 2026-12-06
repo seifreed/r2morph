@@ -1280,6 +1280,14 @@
           "evidence": [
             "tests/integration/test_nop_insertion_pe_real.py::test_tier1_pe_x86_pass_preserves_native_observables[constant-unfolding]"
           ]
+        },
+        {
+          "format": "PE",
+          "architecture": "AArch64",
+          "evidence": [
+            "tests/integration/test_pe_arm64_constant_unfolding.py::test_pe_arm64_constant_unfolding_mutates_constants_and_preserves_image_structure",
+            "tests/integration/test_pe_arm64_constant_unfolding.py::test_pe_arm64_constant_unfolding_preserves_native_exit_code"
+          ]
         }
       ],
       "evidence": [
@@ -1330,6 +1338,11 @@
         {
           "format": "PE",
           "architecture": "x86",
+          "support_status": "preview"
+        },
+        {
+          "format": "PE",
+          "architecture": "AArch64",
           "support_status": "preview"
         }
       ]
@@ -2573,21 +2586,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 134,
-      "unclaimed_cells": 130,
+      "declared_support_cells": 135,
+      "unclaimed_cells": 129,
       "target_support_status_counts": {
         "experimental": 78,
-        "preview": 51,
+        "preview": 52,
         "supported": 5
       },
-      "evidenced_cells": 134,
-      "not_supported_cells": 130,
+      "evidenced_cells": 135,
+      "not_supported_cells": 129,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 112,
-      "non_official_not_supported_cells": 130,
-      "non_official_evidence_percent": 46.28,
+      "non_official_evidenced_cells": 113,
+      "non_official_not_supported_cells": 129,
+      "non_official_evidence_percent": 46.69,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -2641,9 +2654,9 @@
         {
           "format": "PE",
           "architecture": "AArch64",
-          "evidenced_cells": 4,
-          "not_supported_cells": 18,
-          "evidence_percent": 18.18
+          "evidenced_cells": 5,
+          "not_supported_cells": 17,
+          "evidence_percent": 22.73
         },
         {
           "format": "PE",
@@ -2732,9 +2745,9 @@
           {
             "format": "PE",
             "architecture": "AArch64",
-            "evidenced_cells": 4,
-            "not_supported_cells": 18,
-            "evidence_percent": 18.18
+            "evidenced_cells": 5,
+            "not_supported_cells": 17,
+            "evidence_percent": 22.73
           },
           {
             "format": "PE",
@@ -2814,9 +2827,9 @@
           {
             "format": "PE",
             "architecture": "AArch64",
-            "evidenced_cells": 4,
-            "not_supported_cells": 18,
-            "evidence_percent": 18.18
+            "evidenced_cells": 5,
+            "not_supported_cells": 17,
+            "evidence_percent": 22.73
           },
           {
             "format": "PE",
@@ -2853,7 +2866,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 130,
+        "non_official_missing_evidence_cells": 129,
         "non_official_gap_targets": 11,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
@@ -4902,10 +4915,13 @@
         "pass": "constant-unfolding",
         "format": "PE",
         "architecture": "AArch64",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "preview",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_pe_arm64_constant_unfolding.py::test_pe_arm64_constant_unfolding_mutates_constants_and_preserves_image_structure",
+          "tests/integration/test_pe_arm64_constant_unfolding.py::test_pe_arm64_constant_unfolding_preserves_native_exit_code"
+        ]
       },
       {
         "pass": "constant-unfolding",
