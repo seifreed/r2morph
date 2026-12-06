@@ -28,7 +28,16 @@
 
 **r2morph** is a metamorphic mutation engine that applies tracked binary transformations with validation, rollback, and machine-readable reports. The `0.4.0-alpha.3` support contract is intentionally narrow: Linux ELF x86-64 is the official target. Other formats and architectures remain preview or experimental.
 
-### Current validation — 2026-12-05
+### Current validation — 2026-12-06
+
+Main commit `8f6d1e89` passed exact-main CI run
+[`47603096668`](https://github.com/seifreed/r2morph/actions/runs/47603096668)
+with all 24 jobs successful. The integration suite completed 1,627 passed,
+158 skipped, and two deselected tests with no failures. Its PE ARM32/ARM64
+fixtures now derive virtual addresses from the parsed `.text` section, so the
+byte-level contracts pass with the CI-pinned radare2 6.2.2 as well as local
+radare2 6.2.6. Python 3.15 passed on Ubuntu, Windows, macOS ARM, and macOS
+Intel. These checks do not close cross-platform parity or published resistance.
 
 The exact-source differential workflow [`47548016561`](https://github.com/seifreed/r2morph/actions/runs/47548016561)
 passed all 86 jobs on source `9aadde615bc1a5bf71c6365b576ee10055c371d8`. Its

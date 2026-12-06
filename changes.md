@@ -1,5 +1,19 @@
 ## Avance — 2026-12-06
 
+Las siete integraciones PE ARM32/ARM64 que fallaban bajo radare2 6.2.2
+consultaban el RVA fijo `0x1000`, mientras el analizador devolvía direcciones
+virtuales con la image base. Ahora las pruebas derivan la dirección desde la
+sección `.text` y mantienen las aserciones exactas sobre función, bytes
+reescritos, cambios en el archivo, tamaño e integridad de la imagen. Las siete
+pruebas pasan localmente con radare2 6.2.6 y el CI exact-main
+[`47603096668`](https://github.com/seifreed/r2morph/actions/runs/47603096668)
+pasó 24/24 jobs con radare2 6.2.2; la integración quedó en 1.627 aprobadas,
+158 omitidas, 2 deseleccionadas y cero fallos. Python 3.15 pasó en Ubuntu,
+Windows, macOS ARM y macOS Intel. Esta corrección no amplía las afirmaciones de
+soporte; la paridad general sigue abierta.
+
+## Avance — 2026-12-06
+
 `CodeVirtualization` ahora transforma instrucciones `not` sobre memoria FS/GS
 cuando el ancho está explícito (byte, word, dword o qword) y la dirección es un
 desplazamiento del segmento o base más desplazamiento. El handler conserva la
