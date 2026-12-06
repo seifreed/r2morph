@@ -135,9 +135,10 @@ and the substitution-only PolymorphicEngine cell, together with the bounded
 PE x86-64 SelfModifyingCode preview, Mach-O ARM64 DataFlowMutation, and
 DataFlowMutation ELF AArch64 leaf-function preview, native CFF Mach-O AArch64,
 the bounded PatternSubstitution ELF AArch64 preview, DataFlowMutation PE
-ARM64 emulation, StackStrings ELF AArch64, and three bounded PE ARM64 previews
+ARM64 emulation, StackStrings ELF AArch64, three bounded PE ARM64 previews,
+and two bounded Mach-O ARM64 string previews
 bring the matrix to
-153/242 (63.22%) evidenced non-official cells, with 89 marked
+155/242 (64.05%) evidenced non-official cells, with 87 marked
 `not-supported`; global gates
 remain open.
 
@@ -180,9 +181,22 @@ encoding. The hash-pinned fixture uses an executable cave, hides the literal,
 and checks result, SP, LR, and flags under Unicorn. Plain and rolling modes
 remain rejected; no native Windows ARM64 execution is claimed.
 
+`PatternSubstitution × Mach-O × AArch64` uses the same-size, flag-neutral
+zero-move rewrite: `mov Wd/Xd, WZR/XZR` becomes same-width `eor`. Its pinned
+Mach-O fixture proves a four-byte change confined to `__TEXT.__text` and
+compares registers, SP, LR, NZCV, and PC for three inputs under Unicorn.
+
+`StackStrings × Mach-O × AArch64` accepts a unique direct `ADR` or `ADRP/ADD`
+reference into `x0` followed by `BL`, and permits only XOR_SINGLE and ADD_SHIFT.
+Its pinned fixture checks literal removal, cave/text bounds, and result, SP,
+LR, and NZCV under Unicorn; plain and rolling modes leave the file unchanged.
+These are emulated previews, not native Apple Silicon execution claims.
+Linux CI requires the three Mach-O preview smoke cases to pass under Unicorn;
+the platform evidence report also includes both bounded ARM64 cases.
+
 ### Current validation — 2026-12-06
 
-The full non-slow unit suite passed locally on Python 3.15.2: 6,263 passed and
+The full non-slow unit suite passed locally on Python 3.15.2: 6,267 passed and
 7 skipped. Exact-main CI for the current ARM64 preview commits is pending; the
 latest fully green exact-main CI run is
 [`47689869941`](https://github.com/seifreed/r2morph/actions/runs/47689869941),
@@ -798,8 +812,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 153/242 evidenced cells for non-official
-targets (63.22% evidence); 89 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 155/242 evidenced cells for non-official
+targets (64.05% evidence); 87 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's

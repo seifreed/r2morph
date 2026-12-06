@@ -1,5 +1,32 @@
 ## Avance — 2026-12-06
 
+El agregador de evidencia multiplataforma incorpora también los dos previews
+Mach-O ARM64 recientes. El contrato de plataforma ahora exige sus casos de
+prueba y Linux CI requiere el smoke emulado de los tres casos nuevos; el
+reporte deja de marcarlos como celdas declaradas sin mapear.
+
+## Avance — 2026-12-06
+
+`StackStrings × Mach-O × AArch64` añade soporte experimental limitado a una
+referencia directa y única `ADR` o `ADRP/ADD` a `x0`, seguida inmediatamente
+por `BL`, en Mach-O ARM64 little-endian. La fixture fijada por SHA-256 prueba
+una mutación real, desaparición del literal, límites de cave/text y preserva
+resultado, SP, LR y NZCV bajo Unicorn; plain y XOR_ROLLING se rechazan sin
+cambios. Pasan 45 pruebas StackStrings focalizadas/regresión. La matriz sube de
+154/242 a 155/242 celdas no oficiales con evidencia y deja 87
+`not-supported`; no se afirma ejecución nativa Apple Silicon.
+
+## Avance — 2026-12-06
+
+`PatternSubstitution × Mach-O × AArch64` añade la equivalencia de cuatro bytes
+`mov Wd/Xd, WZR/XZR` a `eor` del mismo ancho. Una fixture Mach-O fijada por
+SHA-256 verifica cambio únicamente dentro de `__TEXT.__text` y preserva
+registros, SP, LR, NZCV y PC para tres estados bajo Unicorn. Pasan cuatro
+pruebas focalizadas; no se afirma ejecución nativa. La matriz sube de 153/242 a
+154/242 celdas no oficiales con evidencia y deja 88 `not-supported`.
+
+## Avance — 2026-12-06
+
 `StackStrings × PE32+ × AArch64` añade soporte preview para referencias
 directas únicas `ADR` o `ADRP/ADD` a `x0` seguidas de `BL`, con cave ejecutable
 separado y XOR_SINGLE o ADD_SHIFT. La fixture PE ARM64 fijada por SHA-256

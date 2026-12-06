@@ -121,6 +121,12 @@ def test_macos_arm64_evidence_maps_arm64_string_obfuscation() -> None:
         and "test_macho_x86_nop_insertion_mutates_object_code_without_changing_layout" in _REQUIRED_CASES["macos-arm64"]
         and _PASS_CASES["macos-arm64"]["NopInsertion (x86)"]
         == "test_macho_x86_nop_insertion_mutates_object_code_without_changing_layout"
+        and _PASS_CASES["macos-arm64"]["PatternSubstitution (AArch64)"]
+        == "test_macho_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state"
+        and _PASS_CASES["macos-arm64"]["StackStrings (AArch64)"]
+        == "test_macho_arm64_stack_strings_mutates_literal_and_preserves_emulated_result"
+        and _PASS_CASES["macos-arm64"]["PatternSubstitution (AArch64)"] in _REQUIRED_CASES["macos-arm64"]
+        and _PASS_CASES["macos-arm64"]["StackStrings (AArch64)"] in _REQUIRED_CASES["macos-arm64"]
     )
 
 

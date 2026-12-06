@@ -325,9 +325,10 @@ def _find_string_reference(binary: Any, string_address: int) -> _StringReference
     binary_format = str(arch_info.get("format", "")).lower()
     architecture = str(arch_info.get("arch", "")).lower()
     is_arm64 = (
-        (binary_format.startswith("elf") or binary_format == "pe32+")
+        (binary_format.startswith("elf") or binary_format in {"pe32+", "mach064"})
         and architecture in {"arm", "arm64", "aarch64"}
         and arch_info.get("bits") == _ARM64_BITS
+        and (binary_format != "mach064" or str(arch_info.get("endian", "")).lower() == "little")
     )
     if is_arm64:
         return _find_arm64_string_reference(binary, string_address)
@@ -568,6 +569,7 @@ class StackStringsPass(MutationPass):
                 ("Mach-O", "x86"),
                 ("ELF", "arm64"),
                 ("PE", "arm64"),
+                ("Mach-O", "arm64"),
             ),
             notes=(
                 "rewrites unique RIP-relative call arguments on ELF, Mach-O, and PE x86-64",
@@ -575,6 +577,7 @@ class StackStringsPass(MutationPass):
                 "supports plain and bytewise encoded stack construction",
                 "ELF AArch64 support is limited to direct x0 ADRP/ADD/BL references",
                 "PE AArch64 support requires a little-endian PE32+ ARM64 image and a direct x0 call reference",
+                "Mach-O AArch64 support requires little-endian 64-bit and one direct x0 ADR/ADRP-ADD call reference",
                 "rejects unsupported references without changing bytes",
             ),
         )
@@ -669,7 +672,13 @@ class StackStringsPass(MutationPass):
             and str(arch_info.get("machine", "")).upper() in {"ARM64", "AA64"}
             and str(arch_info.get("endian", "")).lower() == "little"
         )
-        return x86_64_target or elf_x86 or pe_x86 or macho_x86 or elf_arm64 or pe_arm64
+        macho_arm64 = (
+            binary_format == "mach064"
+            and architecture in {"arm", "arm64", "aarch64"}
+            and bits == _ARM64_BITS
+            and str(arch_info.get("endian", "")).lower() == "little"
+        )
+        return x86_64_target or elf_x86 or pe_x86 or macho_x86 or elf_arm64 or pe_arm64 or macho_arm64
 
     @staticmethod
     def _has_safe_stack_layout(binary: Any, reference: _StringReference) -> bool:
@@ -952,7 +961,7 @@ class StackStringsPass(MutationPass):
                 "transformation_status": "unsupported-target",
                 "transformation_reason": (
                     "runtime rewriting supports ELF, Mach-O, and PE x86-64 plus direct caller-cleanup "
-                    "cdecl calls on ELF and PE x86 and bounded ELF/PE AArch64 stack-string calls"
+                    "cdecl calls on ELF and PE x86 and bounded ELF/PE/Mach-O AArch64 stack-string calls"
                 ),
             }
 

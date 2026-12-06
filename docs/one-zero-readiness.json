@@ -575,7 +575,14 @@
         "tests/unit/test_stack_strings_arm64.py",
         "tests/integration/test_control_flow_flattening_pe_arm64.py",
         "tests/integration/test_pattern_substitution_pe_arm64.py",
-        "tests/integration/test_stack_strings_pe_arm64.py"
+        "tests/integration/test_stack_strings_pe_arm64.py",
+        "tests/integration/test_pattern_substitution_macho_arm64.py",
+        "tests/fixtures/macho_arm64_pattern_substitution",
+        "tests/fixtures/macho_arm64_pattern_substitution.s",
+        "tests/integration/test_stack_strings_macho_arm64.py",
+        "tests/unit/test_stack_strings_macho_arm64.py",
+        "tests/fixtures/macho_arm64_stack_strings",
+        "tests/fixtures/macho_arm64_stack_strings.s"
       ]
     },
     "documented_resistance_scope": {

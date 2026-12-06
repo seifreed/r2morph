@@ -20,14 +20,14 @@ _PASS_MATURITY = Path(__file__).resolve().parents[2] / "docs" / "pass-maturity.m
 _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
-_EXPECTED_EVIDENCED_CELLS = 175
-_EXPECTED_NOT_SUPPORTED_CELLS = 89
-_EXPECTED_DECLARED_SUPPORT_CELLS = 175
-_EXPECTED_UNCLAIMED_CELLS = 89
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 109, "preview": 61, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 153
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 89
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 89
+_EXPECTED_EVIDENCED_CELLS = 177
+_EXPECTED_NOT_SUPPORTED_CELLS = 87
+_EXPECTED_DECLARED_SUPPORT_CELLS = 177
+_EXPECTED_UNCLAIMED_CELLS = 87
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 111, "preview": 61, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 155
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 87
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 87
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -984,6 +984,26 @@ def test_support_matrix_records_pe_arm64_bounded_preview_cells() -> None:
             cells[(pass_name, "PE", "AArch64")]["support_status"] == "preview"
             and cells[(pass_name, "PE", "AArch64")]["status"] == "evidenced"
             and evidence[pass_name] in cells[(pass_name, "PE", "AArch64")]["evidence"]
+            for pass_name in evidence
+        )
+    )
+
+
+def test_support_matrix_records_macho_arm64_pattern_and_stack_string_cells() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cells = {(cell["pass"], cell["format"], cell["architecture"]): cell for cell in build_matrix(document)["cells"]}
+    evidence = {
+        "pattern-substitution": "tests/integration/test_pattern_substitution_macho_arm64.py::"
+        "test_macho_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state",
+        "stack-strings": "tests/integration/test_stack_strings_macho_arm64.py::"
+        "test_macho_arm64_stack_strings_mutates_literal_and_preserves_emulated_result",
+    }
+
+    expect(
+        all(
+            cells[(pass_name, "Mach-O", "AArch64")]["support_status"] == "experimental"
+            and cells[(pass_name, "Mach-O", "AArch64")]["status"] == "evidenced"
+            and evidence[pass_name] in cells[(pass_name, "Mach-O", "AArch64")]["evidence"]
             for pass_name in evidence
         )
     )

@@ -8,6 +8,25 @@ are explicit non-goals; they do not block release readiness. Automated
 resistance reports and the historical human approval remain available as
 informational evidence. Binary Ninja remains optional and unavailable.
 
+## Mach-O ARM64 StackStrings bounded preview — 2026-12-06
+
+This preview accepts only one direct `ADR` or `ADRP/ADD` reference into `x0`
+followed by `BL`, and only XOR_SINGLE or ADD_SHIFT encoding. Its hash-pinned
+fixture checks a real mutation, literal removal, cave/text bounds, and equal
+result, SP, LR, and NZCV under Unicorn; unsupported plain and rolling modes
+leave the file unchanged. Forty-five focused StackStrings tests passed. This
+is emulated evidence, not native Apple Silicon execution. The matrix now
+records 155/242 non-official cells as evidenced and 87 as `not-supported`.
+
+## Mach-O ARM64 PatternSubstitution bounded preview — 2026-12-06
+
+The preview only rewrites `mov Wd/Xd, WZR/XZR` to same-width `eor`. A pinned
+Mach-O fixture proves one four-byte rewrite confined to `__TEXT.__text` and
+compares registers, SP, LR, NZCV, and PC for three inputs under Unicorn. Four
+focused tests passed. This is emulated evidence, not native Apple Silicon
+execution. The matrix now records 155/242 non-official cells as evidenced and
+87 as `not-supported`.
+
 ## PE ARM64 StackStrings bounded preview — 2026-12-06
 
 This preview accepts a unique direct `ADR` or `ADRP/ADD` reference into `x0`

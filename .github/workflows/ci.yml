@@ -610,6 +610,38 @@ jobs:
           if-no-files-found: ignore
           retention-days: 5
 
+      - name: Run Mach-O ARM64 parity preview smoke (Unicorn)
+        id: macho-arm64-parity-previews
+        if: always() && runner.os == 'Linux' && matrix.python-version == '3.12'
+        timeout-minutes: 5
+        continue-on-error: true
+        run: |
+          python -W error -m pytest -s -vv --no-cov --tb=short -o faulthandler_timeout=60 \
+            --junitxml="${RUNNER_TEMP}/macho-arm64-parity-previews.xml" \
+            tests/integration/test_pattern_substitution_macho_arm64.py::test_macho_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state \
+            tests/integration/test_stack_strings_macho_arm64.py::test_macho_arm64_stack_strings_mutates_literal_and_preserves_emulated_result \
+            tests/integration/test_stack_strings_macho_arm64.py::test_macho_arm64_unsupported_encodings_leave_image_unchanged
+          python scripts/check_critical_skips.py "${RUNNER_TEMP}/macho-arm64-parity-previews.xml"
+
+      - name: Require Mach-O ARM64 parity preview evidence
+        if: always() && runner.os == 'Linux' && matrix.python-version == '3.12'
+        env:
+          PREVIEW_SMOKE_OUTCOME: ${{ steps.macho-arm64-parity-previews.outcome }}
+        run: |
+          if [ "$PREVIEW_SMOKE_OUTCOME" != "success" ]; then
+            echo "Mach-O ARM64 parity preview evidence is $PREVIEW_SMOKE_OUTCOME"
+            exit 1
+          fi
+
+      - name: Upload Mach-O ARM64 parity preview evidence
+        if: always() && runner.os == 'Linux' && matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v7
+        with:
+          name: macho-arm64-parity-previews-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-arm64-parity-previews.xml
+          if-no-files-found: ignore
+          retention-days: 5
+
       - name: Run cross-platform unit tests
         if: ${{ success() && (runner.os != 'Linux' || matrix.python-version != '3.12') }}
         timeout-minutes: 30

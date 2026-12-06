@@ -284,6 +284,34 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
     )
 
 
+def test_linux_ci_requires_macho_arm64_emulated_parity_preview_evidence() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["cross-platform-tests"]["steps"]
+    smoke = next(step for step in steps if step.get("id") == "macho-arm64-parity-previews")
+    require = next(step for step in steps if step["name"] == "Require Mach-O ARM64 parity preview evidence")
+    upload = next(step for step in steps if step["name"] == "Upload Mach-O ARM64 parity preview evidence")
+    cases = (
+        "test_macho_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state",
+        "test_macho_arm64_stack_strings_mutates_literal_and_preserves_emulated_result",
+        "test_macho_arm64_unsupported_encodings_leave_image_unchanged",
+    )
+
+    expect(
+        smoke["if"] == "always() && runner.os == 'Linux' && matrix.python-version == '3.12'"
+        and smoke["timeout-minutes"] == _NATIVE_PE_SMOKE_STEP_TIMEOUT_MINUTES
+        and smoke["continue-on-error"] is True
+        and "pytest -s -vv" in smoke["run"]
+        and all(case in smoke["run"] for case in cases)
+        and "check_critical_skips.py" in smoke["run"]
+        and "${RUNNER_TEMP}/macho-arm64-parity-previews.xml" in smoke["run"]
+        and require["if"] == "always() && runner.os == 'Linux' && matrix.python-version == '3.12'"
+        and require["env"]["PREVIEW_SMOKE_OUTCOME"] == "${{ steps.macho-arm64-parity-previews.outcome }}"
+        and "PREVIEW_SMOKE_OUTCOME" in require["run"]
+        and upload["if"] == "always() && runner.os == 'Linux' && matrix.python-version == '3.12'"
+        and upload["with"]["path"] == "${{ runner.temp }}/macho-arm64-parity-previews.xml"
+    )
+
+
 def test_python_315_is_declared_and_runs_cross_platform_ci() -> None:
     project = tomllib.loads((_ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))

@@ -69,6 +69,7 @@ class PatternSubstitutionPass(MutationPass):
                 ("Mach-O", "x86"),
                 ("ELF", "arm64"),
                 ("PE", "arm64"),
+                ("Mach-O", "arm64"),
             ),
             notes=(
                 "pattern-pool equivalence substitution on evidenced x86 cells",
@@ -185,7 +186,11 @@ class PatternSubstitutionPass(MutationPass):
 
     @staticmethod
     def _supports_arm64_format(binary_format: str, machine: str) -> bool:
-        return binary_format.startswith("ELF") or (binary_format == "PE32+" and machine == "ARM64")
+        return (
+            binary_format.startswith("ELF")
+            or (binary_format == "PE32+" and machine == "ARM64")
+            or (binary_format == "MACH064" and machine in {"ALL", "ARM64"})
+        )
 
     @staticmethod
     def _arm64_zero_move_replacement(instruction: dict[str, Any]) -> str | None:

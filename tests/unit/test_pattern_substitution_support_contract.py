@@ -15,5 +15,5 @@ def test_pattern_substitution_support_matches_evidenced_cells() -> None:
     expect(support.supports("Mach-O", "x86"))
     expect(support.supports("ELF", "arm64"))
     expect(support.supports("PE", "arm64"))
-    expect(not support.supports("Mach-O", "arm64"))
+    expect(support.supports("Mach-O", "arm64"))
     expect(not support.supports("PE", "AArch64"))

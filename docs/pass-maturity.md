@@ -314,7 +314,7 @@ divergence, and progressive blob growth. Its `human_adversarial_review` field
 remains pending by contract, so the report is continuous automated evidence
 rather than a human signoff. The independent human signoff is recorded separately.
 
-The current matrix records 63.22% non-official evidence (153/242 cells) and 89
+The current matrix records 64.05% non-official evidence (155/242 cells) and 87
 not-supported cells after adding the Mach-O i386 BlockReordering, CodeMobility,
 ControlFlowFlattening, FunctionOutlining, PolymorphicEngine, DataFlowMutation,
 OpaquePredicates, PatternSubstitution, ShortJumpPatching, AntiDisassembly, and
@@ -329,7 +329,9 @@ StackStrings on ELF AArch64 has one unique `ADR` or `ADRP/ADD` to `x0` followed
 immediately by `BL`; XOR_SINGLE and ADD_SHIFT are verified, while plain and
 rolling modes are rejected. PE ARM64 adds bounded CFF NOP-sled, zero-move
 PatternSubstitution, and StackStrings call-reference previews; all three have
-Unicorn evidence and make no native Windows ARM64 claim. PE x86 and x86-64
+Unicorn evidence and make no native Windows ARM64 claim. Mach-O ARM64 also has
+bounded zero-move PatternSubstitution and StackStrings call-reference previews
+under Unicorn, without a native Apple Silicon claim. PE x86 and x86-64
 SelfModifyingCode runtime evidence,
 Mach-O ARM32 and i386 object-only NOP evidence,
 PE x86 APIHashing evidence, PE x86-64 APIHashing evidence, Mach-O x86-64 APIHashing evidence, PE
