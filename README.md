@@ -35,8 +35,10 @@ lists.
 
 `AntiDisassembly` now declares six evidenced cells: ELF and PE x86/x86-64,
 Mach-O x86-64, and Mach-O i386. The i386 cell is limited to object-only
-structural mutation of NOP padding; its focused local test passes, but exact-main
-CI evidence is pending. No native i386 execution is claimed.
+structural mutation of NOP padding. The focused test passed locally and in
+exact-main CI run [`47663753048`](https://github.com/seifreed/r2morph/actions/runs/47663753048),
+whose integration job runs the complete non-slow `tests/integration` suite. No
+native i386 execution is claimed.
 
 `BlockReordering` uses the same five evidenced cells. It does not report
 support for Mach-O i386, although the pass supports x86 architectures elsewhere.
@@ -65,8 +67,8 @@ gates still open.
 
 The full non-slow unit suite passed locally on Python 3.15.2: 6,232 passed and
 7 skipped. This includes the all-pass support-matrix contract test. Exact-main
-CI run [`47658513274`](https://github.com/seifreed/r2morph/actions/runs/47658513274)
-passed all 24 jobs on source `6484b920`. The matrix covers Python 3.12–3.15 on
+CI run [`47663753048`](https://github.com/seifreed/r2morph/actions/runs/47663753048)
+passed all 24 jobs on source `a56da86`. The matrix covers Python 3.12–3.15 on
 Linux, Windows, macOS Intel, and macOS ARM, alongside integration, product
 smoke, installed-wheel, lint, typecheck, and property/fuzz jobs. The two global
 release gates, cross-platform parity and published resistance results, remain
