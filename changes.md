@@ -1,5 +1,17 @@
 ## Avance — 2026-12-06
 
+`ShortJumpPatching × Mach-O × x86` suma una celda preview con evidencia
+object-only/emulada limitada a `jecxz`. La fixture i386 fijada por SHA-256
+`a4b4bbb4bfd4f7c6acac36b98f293a62f8dadcb70bc907e48f7eb26d54e74ee6` comprueba
+el salto local y el trampolín near, reapertura con radare2, cabecera/tamaño
+inalterados y equivalencia de rama, ESP y flags definidos bajo Unicorn para
+tres valores de ECX. No afirma ejecución nativa ni cubre otros mnemonics
+`loop*`. La prueba focalizada pasa en Python 3.15.2; falta CI exact-main. La
+matriz pasa de 133/242 a 134/242 celdas no oficiales con evidencia y de 109 a
+108 `not-supported`. Los gates globales siguen abiertos.
+
+## Avance — 2026-12-06
+
 La medición de resistencia de la VM clasifica ahora el crecimiento por fixture
 como `observed`, `not-exercised` o `failed`, y publica contadores separados.
 Una fixture sin regiones anidadas ya no se considera evidencia positiva; el

@@ -1,5 +1,16 @@
 # Release Blockers
 
+## Mach-O i386 ShortJumpPatching object/emulation preview — 2026-12-06
+
+The hash-pinned i386 Mach-O object exercises the actual pass on one `jecxz`
+count-zero branch with seven bytes of NOP slack. The test verifies the local
+guard/near-jump bytes, unchanged object layout, radare2 reopen, and matching
+branch, stack pointer, and defined flags under Unicorn for three ECX values.
+This evidence does not cover other `loop*` instructions or native i386
+execution. The focused test passed locally on Python 3.15.2; exact-main CI is
+pending. It adds one evidenced support cell without closing cross-platform
+parity.
+
 ## Progressive bytecode evidence classification — 2026-12-06
 
 The VM resistance report now distinguishes per-fixture growth observed,

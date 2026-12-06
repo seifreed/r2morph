@@ -36,6 +36,12 @@ fixture checks `and eax, 0` → `sub eax, eax` plus NOP padding, layout
 preservation, radare2 reopen, and emulated registers/defined flags for five
 inputs. It does not claim an executable Mach-O image or native i386 runtime.
 
+`ShortJumpPatching` includes a bounded Mach-O i386 object/emulation preview for
+the `jecxz` count-zero branch. Its hash-pinned fixture checks the local guard
+and near-jump bytes, layout preservation, radare2 reopen, and emulated branch,
+stack, and defined flags for three ECX values. It does not establish support
+for other loop mnemonics or native i386 execution.
+
 `AntiDisassembly` now declares six evidenced cells: ELF and PE x86/x86-64,
 Mach-O x86-64, and Mach-O i386. The i386 cell is limited to object-only
 structural mutation of NOP padding. The focused test passed locally and in
@@ -62,9 +68,9 @@ seven false-positive Mach-O i386 runtime declarations in `APIHashing`,
 `CodeMobility`, `DataFlowMutation`, `FunctionOutlining`,
 `ImportTableObfuscation`, `PolymorphicEngine`, and `StackStrings`. These passes
 now report only their five evidenced cells; mutation behavior is unchanged.
-The bounded AntiDisassembly and PatternSubstitution Mach-O i386 cells bring the
-matrix to 133/242 (54.96%) evidenced non-official cells, with 109 marked
-`not-supported`; global gates remain open.
+The bounded AntiDisassembly, PatternSubstitution, and ShortJumpPatching Mach-O
+i386 cells bring the matrix to 134/242 (55.37%) evidenced non-official cells,
+with 108 marked `not-supported`; global gates remain open.
 
 ### Current validation — 2026-12-06
 
@@ -658,8 +664,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 133/242 evidenced cells for non-official
-targets (54.96% evidence); 109 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 134/242 evidenced cells for non-official
+targets (55.37% evidence); 108 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's

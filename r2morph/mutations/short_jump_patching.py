@@ -82,6 +82,7 @@ class ShortJumpPatchingPass(MutationPass):
                 ("PE", "x86_64"),
                 ("PE", "x86"),
                 ("Mach-O", "x86_64"),
+                ("Mach-O", "x86"),
             ),
         )
 
