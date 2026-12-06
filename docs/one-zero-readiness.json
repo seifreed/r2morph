@@ -595,7 +595,12 @@
         "tests/integration/test_pe_arm64_opaque_predicates.py",
         "tests/fixtures/pe_arm64_opaque_predicates.exe",
         "tests/fixtures/pe_arm64_opaque_predicates.s",
-        "tests/unit/test_opaque_predicates_support_contract.py"
+        "tests/unit/test_opaque_predicates_support_contract.py",
+        "r2morph/mutations/pattern_substitution.py",
+        "tests/integration/test_pattern_substitution_macho_arm32.py",
+        "tests/fixtures/macho_arm32_pattern_substitution.o",
+        "tests/fixtures/macho_arm32_pattern_substitution.s",
+        "tests/unit/test_pattern_substitution_macho_arm32.py"
       ]
     },
     "documented_resistance_scope": {

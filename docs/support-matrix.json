@@ -2533,6 +2533,13 @@
           "evidence": [
             "tests/integration/test_pattern_substitution_pe_armnt_thumb.py::test_pe_armnt_thumb_pattern_substitution_preserves_flags_and_execution"
           ]
+        },
+        {
+          "format": "Mach-O",
+          "architecture": "ARM",
+          "evidence": [
+            "tests/integration/test_pattern_substitution_macho_arm32.py::test_macho_arm32_a32_pattern_substitution_preserves_flags_and_execution"
+          ]
         }
       ],
       "evidence": [
@@ -2541,7 +2548,8 @@
         "tests/integration/test_pattern_substitution_elf_arm64.py::test_elf_arm64_pattern_substitution_rewrites_zero_move_and_preserves_results",
         "tests/integration/test_pattern_substitution_pe_arm64.py::test_pe_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state",
         "tests/integration/test_pattern_substitution_macho_arm64.py::test_macho_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state",
-        "tests/integration/test_pattern_substitution_pe_armnt_thumb.py::test_pe_armnt_thumb_pattern_substitution_preserves_flags_and_execution"
+        "tests/integration/test_pattern_substitution_pe_armnt_thumb.py::test_pe_armnt_thumb_pattern_substitution_preserves_flags_and_execution",
+        "tests/integration/test_pattern_substitution_macho_arm32.py::test_macho_arm32_a32_pattern_substitution_preserves_flags_and_execution"
       ],
       "target_cells": [
         {
@@ -2593,12 +2601,18 @@
           "format": "PE",
           "architecture": "ARM",
           "support_status": "preview"
+        },
+        {
+          "format": "Mach-O",
+          "architecture": "ARM",
+          "support_status": "experimental"
         }
       ],
       "notes": [
         "pattern-pool equivalence substitution on x86; 32-bit ELF and PE cells use focused fixtures",
         "size-preserving substitutions only",
-        "PE ARMNT preview only rewrites four-byte non-flag-setting Thumb MOV.W zero immediates to EOR.W."
+        "PE ARMNT preview only rewrites four-byte non-flag-setting Thumb MOV.W zero immediates to EOR.W.",
+        "Mach-O ARM32 A32 support only rewrites unconditional, flag-neutral MOV zero immediates to EOR."
       ]
     },
     {
@@ -3157,21 +3171,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 180,
-      "unclaimed_cells": 84,
+      "declared_support_cells": 181,
+      "unclaimed_cells": 83,
       "target_support_status_counts": {
-        "experimental": 113,
+        "experimental": 114,
         "preview": 62,
         "supported": 5
       },
-      "evidenced_cells": 180,
-      "not_supported_cells": 84,
+      "evidenced_cells": 181,
+      "not_supported_cells": 83,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 158,
-      "non_official_not_supported_cells": 84,
-      "non_official_evidence_percent": 65.29,
+      "non_official_evidenced_cells": 159,
+      "non_official_not_supported_cells": 83,
+      "non_official_evidence_percent": 65.7,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -3204,9 +3218,9 @@
         {
           "format": "Mach-O",
           "architecture": "ARM",
-          "evidenced_cells": 7,
-          "not_supported_cells": 15,
-          "evidence_percent": 31.82
+          "evidenced_cells": 8,
+          "not_supported_cells": 14,
+          "evidence_percent": 36.36
         },
         {
           "format": "Mach-O",
@@ -3295,9 +3309,9 @@
           {
             "format": "Mach-O",
             "architecture": "ARM",
-            "evidenced_cells": 7,
-            "not_supported_cells": 15,
-            "evidence_percent": 31.82
+            "evidenced_cells": 8,
+            "not_supported_cells": 14,
+            "evidence_percent": 36.36
           },
           {
             "format": "Mach-O",
@@ -3377,9 +3391,9 @@
           {
             "format": "Mach-O",
             "architecture": "ARM",
-            "evidenced_cells": 7,
-            "not_supported_cells": 15,
-            "evidence_percent": 31.82
+            "evidenced_cells": 8,
+            "not_supported_cells": 14,
+            "evidence_percent": 36.36
           },
           {
             "format": "Mach-O",
@@ -3437,7 +3451,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 84,
+        "non_official_missing_evidence_cells": 83,
         "non_official_gap_targets": 11,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
@@ -6501,7 +6515,8 @@
           "tests/integration/test_pattern_substitution_elf_arm64.py::test_elf_arm64_pattern_substitution_rewrites_zero_move_and_preserves_results",
           "tests/integration/test_pattern_substitution_pe_arm64.py::test_pe_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state",
           "tests/integration/test_pattern_substitution_macho_arm64.py::test_macho_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state",
-          "tests/integration/test_pattern_substitution_pe_armnt_thumb.py::test_pe_armnt_thumb_pattern_substitution_preserves_flags_and_execution"
+          "tests/integration/test_pattern_substitution_pe_armnt_thumb.py::test_pe_armnt_thumb_pattern_substitution_preserves_flags_and_execution",
+          "tests/integration/test_pattern_substitution_macho_arm32.py::test_macho_arm32_a32_pattern_substitution_preserves_flags_and_execution"
         ]
       },
       {
@@ -6616,10 +6631,12 @@
         "pass": "pattern-substitution",
         "format": "Mach-O",
         "architecture": "ARM",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_pattern_substitution_macho_arm32.py::test_macho_arm32_a32_pattern_substitution_preserves_flags_and_execution"
+        ]
       },
       {
         "pass": "polymorphic-engine",

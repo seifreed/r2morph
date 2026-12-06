@@ -1,5 +1,15 @@
 ## Avance — 2026-12-06
 
+`PatternSubstitution × Mach-O × ARM32` añade una celda experimental A32: solo
+reescribe `MOV r0-r12,#0` incondicional y sin `S` como `EOR Rd,Rd,Rd`. La
+fixture fija compara los 16 estados NZCV, registros, SP, LR, retorno y
+límites de escritura bajo Unicorn; `MOVS` se rechaza sin cambios. CI Linux
+ejecuta el smoke emulado; no se afirma ejecución ARM nativa. La matriz sube
+de 158/242 a 159/242 celdas no oficiales con evidencia y deja 83
+`not-supported`. Pasaron 26 pruebas focalizadas; no hay medición en hardware ARM.
+
+## Avance — 2026-12-06
+
 `OpaquePredicates × PE × AArch64` amplía el trampoline con un gate de PE32+
 ARM64 little-endian y exige que NOP y cave estén dentro de `.text` ejecutable.
 La fixture SHA-256 prueba ambos predicados, dos funciones, estado ARM64, límites

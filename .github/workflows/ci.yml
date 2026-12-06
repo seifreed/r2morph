@@ -675,6 +675,37 @@ jobs:
           if-no-files-found: ignore
           retention-days: 5
 
+      - name: Run Mach-O ARM32 A32 parity preview smoke (Unicorn)
+        id: macho-arm32-a32-pattern-preview
+        if: always() && runner.os == 'Linux' && matrix.python-version == '3.12'
+        timeout-minutes: 5
+        continue-on-error: true
+        run: |
+          python -W error -m pytest -s -vv --no-cov --tb=short -o faulthandler_timeout=60 \
+            --junitxml="${RUNNER_TEMP}/macho-arm32-a32-pattern-preview.xml" \
+            tests/integration/test_pattern_substitution_macho_arm32.py::test_macho_arm32_a32_pattern_substitution_preserves_flags_and_execution \
+            tests/unit/test_pattern_substitution_macho_arm32.py
+          python scripts/check_critical_skips.py "${RUNNER_TEMP}/macho-arm32-a32-pattern-preview.xml"
+
+      - name: Require Mach-O ARM32 A32 parity preview evidence
+        if: always() && runner.os == 'Linux' && matrix.python-version == '3.12'
+        env:
+          PREVIEW_SMOKE_OUTCOME: ${{ steps.macho-arm32-a32-pattern-preview.outcome }}
+        run: |
+          if [ "$PREVIEW_SMOKE_OUTCOME" != "success" ]; then
+            echo "Mach-O ARM32 A32 parity preview evidence is $PREVIEW_SMOKE_OUTCOME"
+            exit 1
+          fi
+
+      - name: Upload Mach-O ARM32 A32 parity preview evidence
+        if: always() && runner.os == 'Linux' && matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v7
+        with:
+          name: macho-arm32-a32-pattern-preview-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-arm32-a32-pattern-preview.xml
+          if-no-files-found: ignore
+          retention-days: 5
+
       - name: Run cross-platform unit tests
         if: ${{ success() && (runner.os != 'Linux' || matrix.python-version != '3.12') }}
         timeout-minutes: 30

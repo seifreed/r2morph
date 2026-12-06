@@ -40,6 +40,8 @@ logger = logging.getLogger(__name__)
 MINIMUM_FUNCTION_SIZE = 16
 _ARM64_ZERO_MOVE_OPERANDS = re.compile(r"^([xw](?:[0-9]|[12][0-9]|30)),\s*([xw])zr$")
 _ARM64_INSTRUCTION_SIZE_BYTES = 4
+_A32_ZERO_MOVE_OPERANDS = re.compile(r"^mov\s+(r(?:[0-9]|1[0-2])),\s*#?0(?:x0)?$")
+_A32_INSTRUCTION_SIZE_BYTES = 4
 _PE_ARMNT_MACHINE = 0x1C4
 _THUMB_ARCH_BITS = 16
 _THUMB2_INSTRUCTION_SIZE_BYTES = 4
@@ -76,12 +78,14 @@ class PatternSubstitutionPass(MutationPass):
                 ("PE", "arm64"),
                 ("PE", "arm"),
                 ("Mach-O", "arm64"),
+                ("Mach-O", "arm"),
             ),
             notes=(
                 "pattern-pool equivalence substitution on evidenced x86 cells",
                 "size-preserving substitutions only",
                 "AArch64 support only rewrites mov GPR, matching-width zero-register to eor GPR, GPR, GPR",
                 "PE ARMNT Thumb support only rewrites non-flag-setting MOV.W zero immediates to EOR.W",
+                "Mach-O ARM32 A32 support only rewrites non-condition-setting MOV zero immediates to EOR",
             ),
         )
 
@@ -92,20 +96,7 @@ class PatternSubstitutionPass(MutationPass):
 
         arch_family, bits = binary.get_arch_family()
         if arch_family == "arm":
-            arch_info = binary.get_arch_info()
-            binary_format = str(arch_info.get("format", "")).upper()
-            machine = str(arch_info.get("machine", "")).upper()
-            if bits == ARCH_BITS_64 and self._supports_arm64_format(binary_format, machine):
-                return self._apply_arm64_zero_moves(binary)
-            if bits == _THUMB_ARCH_BITS:
-                header = read_pe_header(binary.path)
-                if self._supports_armnt_thumb_format(
-                    binary_format,
-                    int(arch_info.get("bits", 0)),
-                    header.get("machine") if header else None,
-                ):
-                    return self._apply_thumb2_zero_moves(binary)
-            return {"mutations_applied": 0, "skipped": True, "reason": "unsupported format"}
+            return self._apply_arm_previews(binary, bits)
         if arch_family != "x86" or bits not in {ARCH_BITS_32, ARCH_BITS_64}:
             logger.warning(f"Pattern substitution supports x86 only, got: {arch_family}/{bits}")
             return {"mutations_applied": 0, "skipped": True, "reason": "unsupported architecture"}
@@ -149,6 +140,30 @@ class PatternSubstitutionPass(MutationPass):
             "mutations_applied": mutations_applied,
             "functions_mutated": functions_mutated,
         }
+
+    def _apply_arm_previews(self, binary: Any, bits: int) -> dict[str, Any]:
+        arch_info = binary.get_arch_info()
+        binary_format = str(arch_info.get("format", "")).upper()
+        if bits == ARCH_BITS_64 and self._supports_arm64_format(
+            binary_format,
+            str(arch_info.get("machine", "")).upper(),
+        ):
+            return self._apply_arm64_zero_moves(binary)
+        if bits == _THUMB_ARCH_BITS:
+            header = read_pe_header(binary.path)
+            if self._supports_armnt_thumb_format(
+                binary_format,
+                int(arch_info.get("bits", 0)),
+                header.get("machine") if header else None,
+            ):
+                return self._apply_thumb2_zero_moves(binary)
+        if bits == ARCH_BITS_32 and self._supports_macho_arm32_a32(
+            binary_format,
+            int(arch_info.get("bits", 0)),
+            str(arch_info.get("endian", "")).lower(),
+        ):
+            return self._apply_a32_zero_moves(binary)
+        return {"mutations_applied": 0, "skipped": True, "reason": "unsupported format"}
 
     def _apply_arm64_zero_moves(self, binary: Any) -> dict[str, Any]:
         """Apply the one proven, flag-neutral AArch64 zeroing substitution."""
@@ -244,6 +259,51 @@ class PatternSubstitutionPass(MutationPass):
             functions_mutated += int(mutated)
         return {"mutations_applied": mutations_applied, "functions_mutated": functions_mutated}
 
+    def _apply_a32_zero_moves(self, binary: Any) -> dict[str, Any]:
+        """Apply the one proven, non-condition-setting A32 zeroing substitution."""
+        mutations_applied = 0
+        functions_mutated = 0
+        functions = binary.get_functions()
+        if len(functions) > MAX_FUNCTION_ANALYSIS_COUNT:
+            return {
+                "mutations_applied": 0,
+                "functions_mutated": 0,
+                "functions_skipped": len(functions),
+                "analysis_budget": MAX_FUNCTION_ANALYSIS_COUNT,
+                "reason": "function population exceeds the pattern substitution analysis budget",
+            }
+        for function in functions:
+            if function.get("size", 0) < MINIMUM_FUNCTION_SIZE:
+                continue
+            func_addr = function.get("offset", function.get("addr", 0))
+            try:
+                instructions = binary.get_function_disasm(func_addr)
+            except (ValueError, OSError, BrokenPipeError, RuntimeError) as error:
+                logger.debug("Failed to get A32 disassembly for %s: %s", function.get("name"), error)
+                continue
+            mutated = False
+            function_mutations = 0
+            for original in instructions:
+                if function_mutations >= self.max_substitutions:
+                    break
+                register = self._a32_zero_move_replacement(original)
+                if register is None or random.random() > self.probability:
+                    continue
+                replacement = Instruction(
+                    mnemonic="eor",
+                    operand_1=register,
+                    operand_2=register,
+                    operand_3=register,
+                    opcode=f"eor {register}, {register}, {register}",
+                )
+                edit = {"replacement": [replacement], "pool": "a32-zero-immediate"}
+                if self._apply_edit(binary, func_addr, original, edit):
+                    mutations_applied += 1
+                    function_mutations += 1
+                    mutated = True
+            functions_mutated += int(mutated)
+        return {"mutations_applied": mutations_applied, "functions_mutated": functions_mutated}
+
     @staticmethod
     def _supports_arm64_format(binary_format: str, machine: str) -> bool:
         return (
@@ -255,6 +315,10 @@ class PatternSubstitutionPass(MutationPass):
     @staticmethod
     def _supports_armnt_thumb_format(binary_format: str, bits: int, machine: int | None) -> bool:
         return binary_format == "PE32" and bits == _THUMB_ARCH_BITS and machine == _PE_ARMNT_MACHINE
+
+    @staticmethod
+    def _supports_macho_arm32_a32(binary_format: str, bits: int, endian: str) -> bool:
+        return binary_format == "MACH0" and bits == ARCH_BITS_32 and endian == "little"
 
     @staticmethod
     def _arm64_zero_move_replacement(instruction: dict[str, Any]) -> str | None:
@@ -277,6 +341,14 @@ class PatternSubstitutionPass(MutationPass):
         if instruction.get("size") != _THUMB2_INSTRUCTION_SIZE_BYTES:
             return None
         match = _THUMB2_ZERO_MOVE_OPERANDS.fullmatch(str(instruction.get("disasm", "")).lower().strip())
+        return match.group(1) if match else None
+
+    @staticmethod
+    def _a32_zero_move_replacement(instruction: dict[str, Any]) -> str | None:
+        """Return a GPR only for a four-byte, unconditional, flag-neutral MOV zero."""
+        if instruction.get("size") != _A32_INSTRUCTION_SIZE_BYTES:
+            return None
+        match = _A32_ZERO_MOVE_OPERANDS.fullmatch(str(instruction.get("disasm", "")).lower().strip())
         return match.group(1) if match else None
 
     def _mutate_function(self, binary: Any, func_addr: int, instructions: list[dict[str, Any]]) -> int:
@@ -321,9 +393,9 @@ class PatternSubstitutionPass(MutationPass):
         edit: dict[str, Any],
     ) -> bool:
         """Assemble and write one size-preserving substitution. Returns True on success."""
-        addr = original.get("addr", 0)
-        orig_size = original.get("size", 0)
-        if addr == 0 or orig_size == 0:
+        addr = original.get("addr")
+        orig_size = original.get("size")
+        if addr is None or orig_size is None or orig_size == 0:
             return False
 
         assembled = self._assemble_replacement(binary, func_addr, edit["replacement"])
