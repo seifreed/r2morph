@@ -208,10 +208,7 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
             "&& steps.pe-polymorphic-engine-x86-64.outcome == 'success'"
         ),
         "pe-api-hashing-x86-64": "runner.os == 'Windows' && matrix.python-version == '3.12'",
-        "pe-api-hashing-x86": (
-            "always() && runner.os == 'Windows' && matrix.python-version == '3.12' "
-            "&& steps.pe-api-hashing-x86-64.outcome == 'success'"
-        ),
+        "pe-api-hashing-x86": "always() && runner.os == 'Windows' && matrix.python-version == '3.12'",
         "pe-import-obfuscation-x86-64": "runner.os == 'Windows' && matrix.python-version == '3.12'",
         "pe-import-obfuscation-x86": (
             "always() && runner.os == 'Windows' && matrix.python-version == '3.12' "

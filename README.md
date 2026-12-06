@@ -576,7 +576,9 @@ instruction size and return address). PE smoke tests inspect the rewritten
 call-site bytes and target, and on Windows require an indirect IAT call in the
 fixture. Other tests cover empty and failed xref lookups and unsupported opcode-prefix
 summaries without emitting instruction bytes. Native
-Windows exact-main CI requires both PE x86-64 and x86 APIHashing smoke tests.
+Windows exact-main CI runs and requires both PE x86-64 and x86 APIHashing smoke
+tests independently, so a failure in one architecture does not suppress the
+other result.
 These previews do not establish general PE parity.
 ELF x86-32 CodeMobility has one experimental fixture that moves a basic block
 into executable NOP space and preserves exit code 42. The test uses Unicorn on

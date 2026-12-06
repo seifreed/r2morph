@@ -19,6 +19,10 @@ lo que permite distinguir una llamada IAT de un salto indirecto sin registrar
 la instrucción completa. La siguiente ejecución Windows debe confirmar por qué
 el smoke todavía no parchea `malloc/free`.
 
+El gate Windows ejecuta APIHashing x86 y x86-64 independientemente; un fallo en
+una arquitectura ya no omite la otra prueba. El agregador sigue exigiendo que
+ambas terminen correctamente.
+
 ## Avance — 2026-12-06
 
 El diferencial Windows exact-main `47581465799` encontró imports PE reales,

@@ -521,7 +521,7 @@ jobs:
 
       - name: Run native PE x86 APIHashing smoke
         id: pe-api-hashing-x86
-        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12' && steps.pe-api-hashing-x86-64.outcome == 'success'
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
         timeout-minutes: 5
         continue-on-error: true
         shell: bash
