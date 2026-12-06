@@ -38,8 +38,12 @@ before and after mutation, checks that the code page protection is restored,
 and confirms `GetLastError` is preserved. The bounded local suite passed on
 Python 3.14.10. A follow-up maps this test into both the native Windows smoke
 and cross-platform evidence aggregate; the complete unit suite passes locally
-(`6223 passed`). Native Windows CI for the exact follow-up commit is pending.
-The matrix now records 130/242 non-official cells with evidence (53.72%); 112
+(`6223 passed`). Exact-main CI run [`47648224964`](https://github.com/seifreed/r2morph/actions/runs/47648224964)
+passed the native smoke step but its JUnit recorded a Windows-only runtime
+failure: the original returned 42 and the mutated image hit the stub's
+`VirtualProtect` failure trap (`0x80000003`). The trap now distinguishes the
+initial protection change from restoration; native Windows validation remains
+open. The matrix records 130/242 non-official cells with evidence (53.72%); 112
 remain `not-supported`.
 
 Exact-main CI run [`47635852806`](https://github.com/seifreed/r2morph/actions/runs/47635852806)

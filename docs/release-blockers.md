@@ -6,11 +6,13 @@ The new experimental cell is limited to fixed-base PE32 x86 executables with
 ASLR disabled, stripped relocations, and a verified `KERNEL32!VirtualProtect`
 IAT entry. PE32+, relocatable images, and binaries without a verifiable import
 fail closed before writes. The decryptor saves GPRs, flags, and x87/SSE state,
-restores the original page protection, and traps with `int3` if either
-`VirtualProtect` call fails. The local MinGW/Wine test preserves exit code 42,
-`GetLastError`, and code-page protection. Focused tests, Ruff, Black, mypy,
-actionlint, and the support-matrix contract passed locally. Native Windows CI
-for this cell is pending; this result does not establish general PE x86 parity.
+restores the original page protection, and uses distinct traps for protection
+change and restoration failures. The local MinGW/Wine test preserves exit code
+42, `GetLastError`, and code-page protection. Exact-main CI run
+[`47648224964`](https://github.com/seifreed/r2morph/actions/runs/47648224964)
+shows the original returns 42 on native Windows but the mutated image reaches
+the `VirtualProtect` failure trap. PE x86 runtime support remains unverified
+until the native smoke passes; this does not establish general PE x86 parity.
 
 ## Mach-O i386 InstructionExpansion object/emulation experiment — 2026-12-06
 

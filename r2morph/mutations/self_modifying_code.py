@@ -525,9 +525,11 @@ class SelfModifyingCodePass(MutationPass):
             return None
         stub += b"\xe9" + struct.pack("<i", rel_offset)
 
-        failure_address = len(stub)
-        stub += b"\xcc\xeb\xfd"  # break; loop if execution is resumed after failure
-        for displacement_offset in failure_branches:
+        # Distinct traps identify whether changing or restoring page protection failed.
+        failure_addresses = (len(stub), len(stub) + 3)
+        stub += b"\xcc\xeb\xfd"  # breakpoint; loop if execution resumes
+        stub += b"\x0f\x0b\xeb\xfc"  # invalid opcode; loop if execution resumes
+        for displacement_offset, failure_address in zip(failure_branches, failure_addresses, strict=True):
             struct.pack_into("<i", stub, displacement_offset, failure_address - (displacement_offset + 4))
         return bytes(stub)
 

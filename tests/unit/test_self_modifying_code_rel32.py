@@ -26,6 +26,7 @@ from r2morph.mutations.self_modifying_code import SelfModifyingCodePass
 from tests.utils.assertions import expect
 
 _EXPECTED_STUB_5_233 = 0xE9
+_EXPECTED_PE_FAILURE_BRANCHES = 2
 
 
 _PROLOGUE = b"\x90\x90\x90\x90\x90"
@@ -127,6 +128,31 @@ def test_build_xor_decrypt_stub_x86_uses_linux_i386_syscalls_and_preserves_state
     expect(b"\x80\x36\xab\x46\x49\x75\xf9" in stub)
     expect(stub[-7:-5] == b"\x61\x9d")  # popad; popfd before the trampoline
     expect(stub[-5] == _EXPECTED_STUB_5_233)
+
+
+def test_build_pe_x86_stub_distinguishes_protection_failure_stages() -> None:
+    stub = SelfModifyingCodePass._build_xor_decrypt_stub_pe_x86(
+        cave_addr=0x1000,
+        func_addr=0x2000,
+        func_size=32,
+        key_byte=0xAB,
+        saved_prologue=_PROLOGUE,
+        image_base=0x400000,
+        virtual_protect_iat=0x4071B4,
+    )
+
+    expect(stub is not None)
+    branch_prefix = b"\x85\xc0\x0f\x84"
+    branch_positions = []
+    position = 0
+    while (position := stub.find(branch_prefix, position)) >= 0:
+        branch_positions.append(position)
+        position += len(branch_prefix)
+    targets = [position + 8 + struct.unpack_from("<i", stub, position + 4)[0] for position in branch_positions]
+
+    expect(len(targets) == _EXPECTED_PE_FAILURE_BRANCHES and targets[0] != targets[1])
+    expect(stub[targets[0] : targets[0] + 3] == b"\xcc\xeb\xfd")
+    expect(stub[targets[1] : targets[1] + 4] == b"\x0f\x0b\xeb\xfc")
 
 
 def test_straight_line_body_rejects_calls_and_rip_relative_access() -> None:
