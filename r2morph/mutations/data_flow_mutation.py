@@ -8,20 +8,21 @@ by understanding register and value flow through basic blocks.
 from __future__ import annotations
 
 import logging
+import re
+from pathlib import Path
 from typing import Any
 
 import r2morph.core.randomness as random
 from r2morph.core.constants import ARCH_BITS_64, MINIMUM_FUNCTION_SIZE
 from r2morph.mutations.base import MutationPass
-from r2morph.mutations.data_flow_mutation_helpers import (
-    SAFE_INSTRUCTIONS as DATA_FLOW_SAFE_INSTRUCTIONS,
-)
+from r2morph.mutations.data_flow_mutation_helpers import SAFE_INSTRUCTIONS as DATA_FLOW_SAFE_INSTRUCTIONS
 from r2morph.mutations.data_flow_mutation_helpers import (
     analyze_function_liveness,
     find_safe_substitution_candidates,
     is_register_safe_to_use,
     substitute_destination_register,
 )
+from r2morph.platform.pe_handler_parsing import read_pe_header
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +36,17 @@ _IMPLICIT_MEMORY_INSTRUCTION_PREFIXES = (
     "stos",
     "xlat",
 )
+_PE_ARMNT_MACHINE = 0x1C4
+_ARM32_THUMB_BITS = 16
+_ARM32_THUMB_INSTRUCTION_SIZE = 2
+
+
+def _is_pe_armnt_thumb_target(binary: Any, arch: str, binary_format: str) -> bool:
+    return (
+        arch == "arm32_thumb"
+        and binary_format.upper() == "PE32"
+        and (read_pe_header(Path(binary.path)) or {}).get("machine") == _PE_ARMNT_MACHINE
+    )
 
 
 class DataFlowMutationPass(MutationPass):
@@ -63,7 +75,7 @@ class DataFlowMutationPass(MutationPass):
         self.use_reaching_defs = self.config.get("use_reaching_defs", True)
         self.set_support(
             formats=("ELF", "PE", "Mach-O"),
-            architectures=("x86", "x86_64", "arm64"),
+            architectures=("x86", "x86_64", "arm64", "arm"),
             validators=("structural", "runtime"),
             stability="experimental",
             target_cells=(
@@ -76,6 +88,7 @@ class DataFlowMutationPass(MutationPass):
                 ("Mach-O", "arm64"),
                 ("ELF", "arm64"),
                 ("PE", "arm64"),
+                ("PE", "arm"),
             ),
             notes=(
                 "requires cfg analysis",
@@ -83,6 +96,7 @@ class DataFlowMutationPass(MutationPass):
                 "avoids mutating live registers",
                 "ARM64 ELF and Mach-O plus PE32+ support is limited to branch-free leaf functions "
                 "with register-only instructions",
+                "PE ARMNT Thumb support is limited to low-register MOV-only leaf functions",
             ),
         )
 
@@ -132,6 +146,12 @@ class DataFlowMutationPass(MutationPass):
             self._has_unsupported_arm64_instruction(instruction) for instruction in instructions
         )
         if has_unsupported_arm64_instruction:
+            return []
+        if arch == "arm32_thumb" and (
+            not instructions
+            or str(instructions[-1].get("disasm", "")).lower().strip() != "bx lr"
+            or any(self._has_unsupported_arm32_thumb_instruction(instruction) for instruction in instructions)
+        ):
             return []
         if any(
             self._has_external_abi_boundary(instruction, function) or self._has_implicit_memory_boundary(instruction)
@@ -187,16 +207,30 @@ class DataFlowMutationPass(MutationPass):
             return "x86_64"
         if raw_arch in {"arm", "arm64", "aarch64"} and bits == ARCH_BITS_64:
             return "arm64"
+        if raw_arch == "arm" and bits == _ARM32_THUMB_BITS:
+            return "arm32_thumb"
         return raw_arch
 
     @staticmethod
-    def _unsupported_target_reason(arch: str, binary_format: str) -> str | None:
-        if arch not in {"x86", "x86_64", "arm64"}:
+    def _unsupported_target_reason(arch: str, binary_format: str, *, is_armnt_thumb: bool = False) -> str | None:
+        if arch not in {"x86", "x86_64", "arm64", "arm32_thumb"}:
             return "unsupported architecture"
         normalized_format = binary_format.upper()
         if arch == "arm64" and normalized_format not in {"ELF", "ELF64", "MACH064", "MACHO64", "PE32+"}:
             return "unsupported format"
+        if arch == "arm32_thumb" and (normalized_format != "PE32" or not is_armnt_thumb):
+            return "unsupported format"
         return None
+
+    @staticmethod
+    def _has_unsupported_arm32_thumb_instruction(instruction: dict[str, Any]) -> bool:
+        """Permit only flag-neutral low-register MOV and the Thumb return."""
+        disasm = str(instruction.get("disasm", "")).lower().strip()
+        if instruction.get("size") != _ARM32_THUMB_INSTRUCTION_SIZE:
+            return True
+        if disasm == "bx lr":
+            return False
+        return re.fullmatch(r"mov r[0-7], r[0-7]", disasm) is None
 
     @staticmethod
     def _has_unsupported_arm64_instruction(instruction: dict[str, Any]) -> bool:
@@ -287,7 +321,9 @@ class DataFlowMutationPass(MutationPass):
         bits = arch_info.get("bits", 64)
         arch = self._normalize_architecture(raw_arch, bits)
 
-        unsupported_reason = self._unsupported_target_reason(arch, str(arch_info.get("format", "")))
+        binary_format = str(arch_info.get("format", ""))
+        is_armnt_thumb = _is_pe_armnt_thumb_target(binary, arch, binary_format)
+        unsupported_reason = self._unsupported_target_reason(arch, binary_format, is_armnt_thumb=is_armnt_thumb)
         if unsupported_reason:
             logger.warning("Data flow mutation skipped: %s (%s)", unsupported_reason, arch)
             return {"mutations_applied": 0, "skipped": True, "reason": unsupported_reason}

@@ -155,6 +155,20 @@ def test_windows_pe_differential_smoke_requires_arm64_preview_evidence() -> None
     )
 
 
+def test_windows_pe_differential_smoke_requires_armnt_thumb_data_flow_evidence() -> None:
+    workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
+    smoke = _workflow_step(workflow, "Run Windows PE format differential smoke")
+    validator = _workflow_step(workflow, "Validate Windows PE format differential evidence")
+    case = "test_pe_armnt_thumb_data_flow_mutates_only_supported_leaf_and_preserves_abi"
+
+    expect(
+        f"test_data_flow_mutation_pe_arm32_thumb.py::{case}" in smoke
+        and case.removeprefix("test_") in smoke.split("-k ", maxsplit=1)[1]
+        and f'"{case}"' in validator
+        and "$cases.Count -ne $required.Count" in validator
+    )
+
+
 def test_elf_arm_evidence_validators_require_declared_string_obfuscation() -> None:
     workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
     arm64 = _workflow_step(workflow, "Validate native ELF ARM64 evidence")

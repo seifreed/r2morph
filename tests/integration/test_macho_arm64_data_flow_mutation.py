@@ -31,7 +31,7 @@ def _build_macho(tmp_path: Path) -> Path:
     )
     binary = tmp_path / "macho_arm64_data_flow"
     run_command(
-        [clang, "-arch", "arm64", "-O0", "-fno-inline", "-o", binary, source], check=True, text=True, timeout=30
+        [clang, "-arch", "arm64", "-O2", "-fno-inline", "-o", binary, source], check=True, text=True, timeout=30
     )
     return binary
 

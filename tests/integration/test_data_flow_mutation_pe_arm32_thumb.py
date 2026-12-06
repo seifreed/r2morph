@@ -1,0 +1,189 @@
+"""Bounded emulated data-flow evidence for PE ARMNT Thumb leaf functions."""
+
+from __future__ import annotations
+
+import hashlib
+import shutil
+from pathlib import Path
+from typing import Any
+
+import pytest
+import unicorn
+from unicorn.arm_const import (
+    UC_ARM_REG_CPSR,
+    UC_ARM_REG_LR,
+    UC_ARM_REG_PC,
+    UC_ARM_REG_R0,
+    UC_ARM_REG_R1,
+    UC_ARM_REG_R4,
+    UC_ARM_REG_R5,
+    UC_ARM_REG_R6,
+    UC_ARM_REG_R7,
+    UC_ARM_REG_R8,
+    UC_ARM_REG_R9,
+    UC_ARM_REG_R10,
+    UC_ARM_REG_R11,
+    UC_ARM_REG_SP,
+)
+
+from r2morph.core.binary import Binary
+from r2morph.mutations.data_flow_mutation import DataFlowMutationPass
+from r2morph.platform.pe_handler_parsing import read_pe_header
+from tests.utils.assertions import expect
+
+_FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_arm32_data_flow_thumb.exe"
+_FIXTURE_SOURCE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_arm32_data_flow_thumb.s"
+_FIXTURE_SHA256 = "41bfd8c51ab049523cd2cbf2833181a296cb1d352d9eaa6978e6909fee3e7bd8"
+_PE_ARMNT_MACHINE = 0x1C4
+_PE_ARM_MACHINE = 0x1C0
+_BRANCH_FUNCTION_ADDRESS = 0x100A
+_MEMORY_FUNCTION_ADDRESS = 0x1018
+_THUMB_INSTRUCTION_SIZE = 2
+_PAGE_SIZE = 0x1000
+_CALLEE_SAVED = (
+    UC_ARM_REG_R4,
+    UC_ARM_REG_R5,
+    UC_ARM_REG_R6,
+    UC_ARM_REG_R7,
+    UC_ARM_REG_R8,
+    UC_ARM_REG_R9,
+    UC_ARM_REG_R10,
+    UC_ARM_REG_R11,
+)
+_EXECUTABLE_REGISTERS = (UC_ARM_REG_R0, *_CALLEE_SAVED, UC_ARM_REG_SP, UC_ARM_REG_LR)
+
+
+def _emulate_function(code: bytes, address: int, state: dict[int, int], flags: int) -> tuple[int, ...]:
+    base = address & ~(_PAGE_SIZE - 1)
+    stop = base + 3 * _PAGE_SIZE
+    emulator: Any = unicorn.Uc(  # type: ignore[attr-defined, no-untyped-call]
+        unicorn.UC_ARCH_ARM,
+        unicorn.UC_MODE_THUMB | unicorn.UC_MODE_LITTLE_ENDIAN,
+    )
+    emulator.mem_map(base, 4 * _PAGE_SIZE)
+    emulator.mem_write(address, code)
+    emulator.reg_write(UC_ARM_REG_CPSR, flags | 0x10)
+    emulator.reg_write(UC_ARM_REG_SP, base + 2 * _PAGE_SIZE)
+    emulator.reg_write(UC_ARM_REG_LR, stop | 1)
+    for register, value in state.items():
+        emulator.reg_write(register, value)
+
+    def stop_after_return(machine: Any, current_address: int, _size: int, _user_data: object) -> None:
+        if current_address == stop:
+            machine.emu_stop()
+
+    emulator.hook_add(unicorn.UC_HOOK_CODE, stop_after_return)
+    emulator.emu_start(address | 1, stop + 2, count=128)
+    return (
+        *(emulator.reg_read(register) for register in _EXECUTABLE_REGISTERS),
+        emulator.reg_read(UC_ARM_REG_CPSR) & 0xF0000030,
+        emulator.reg_read(UC_ARM_REG_PC),
+    )
+
+
+@pytest.mark.integration
+def test_pe_armnt_thumb_data_flow_mutates_only_supported_leaf_and_preserves_abi(tmp_path: Path) -> None:
+    original = _FIXTURE.read_bytes()
+    expect(hashlib.sha256(original).hexdigest() == _FIXTURE_SHA256)
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    header_before = read_pe_header(target) or {}
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        architecture = binary.get_arch_info()
+        sections = binary.get_sections()
+        text = next(section for section in sections if section.get("name") == ".text")
+        functions = binary.get_functions()
+        function = next(function for function in functions if function.get("name") == "entry0")
+        branch_function = next(function for function in functions if function.get("addr") == _BRANCH_FUNCTION_ADDRESS)
+        memory_function = next(function for function in functions if function.get("addr") == _MEMORY_FUNCTION_ADDRESS)
+        address, size = int(function["addr"]), int(function["size"])
+        branch_bytes = binary.read_bytes(branch_function["addr"], branch_function["size"])
+        memory_bytes = binary.read_bytes(memory_function["addr"], memory_function["size"])
+        original_code = binary.read_bytes(address, size)
+        states = (
+            ({UC_ARM_REG_R1: 11, UC_ARM_REG_R4: 44, UC_ARM_REG_R5: 55, UC_ARM_REG_R6: 66}, 0x00000000),
+            ({UC_ARM_REG_R1: 0x1234, UC_ARM_REG_R4: 7, UC_ARM_REG_R5: 8, UC_ARM_REG_R6: 9}, 0x30000000),
+            ({UC_ARM_REG_R1: 0xFFFFFFFF, UC_ARM_REG_R4: 17, UC_ARM_REG_R5: 23, UC_ARM_REG_R6: 42}, 0x90000000),
+        )
+        before = [_emulate_function(original_code, address, state, flags) for state, flags in states]
+        mutation_pass = DataFlowMutationPass({"probability": 1.0, "max_mutations_per_function": 5, "seed": 0})
+        branch_candidates = mutation_pass._analyze_candidates(binary, branch_function, "arm32_thumb")
+        memory_candidates = mutation_pass._analyze_candidates(binary, memory_function, "arm32_thumb")
+        result = mutation_pass.apply(binary)
+        mutated_code = binary.read_bytes(address, size)
+        after = [_emulate_function(mutated_code, address, state, flags) for state, flags in states]
+        binary.save()
+
+    mutated = target.read_bytes()
+    changed_offsets = {
+        offset
+        for offset, (before_byte, after_byte) in enumerate(zip(original, mutated, strict=True))
+        if before_byte != after_byte
+    }
+    function_file_start = int(text["paddr"]) + address - int(text["vaddr"])
+    function_file_end = function_file_start + size
+    text_file_start = int(text["paddr"])
+    text_file_end = text_file_start + int(text["size"])
+
+    with Binary(target) as reopened:
+        reopened.analyze("aa")
+        reopened_architecture = reopened.get_arch_info()
+
+    checks = {
+        "pinned ARMNT Thumb fixture and source": _FIXTURE_SOURCE.is_file()
+        and hashlib.sha256(original).hexdigest() == _FIXTURE_SHA256,
+        "machine and Thumb PE identity": header_before.get("machine") == _PE_ARMNT_MACHINE
+        and (architecture["arch"], architecture["bits"], architecture["format"]) == ("arm", 16, "PE32")
+        and (reopened_architecture["arch"], reopened_architecture["bits"], reopened_architecture["format"])
+        == ("arm", 16, "PE32"),
+        "real same-width data-flow mutations": result["mutations_applied"] > 0 and mutated_code != original_code,
+        "branch and memory cases are rejected at the analysis gate": branch_function["size"] >= size
+        and memory_function["size"] >= size
+        and branch_candidates == memory_candidates == [],
+        "every rewrite remains 16-bit Thumb": all(
+            record.to_dict()["size"] == _THUMB_INSTRUCTION_SIZE for record in mutation_pass.get_records()
+        ),
+        "only supported entry bytes changed": bool(changed_offsets)
+        and changed_offsets <= set(range(function_file_start, function_file_end))
+        and changed_offsets <= set(range(text_file_start, text_file_end)),
+        "branch and memory functions were rejected unchanged": branch_bytes
+        == _read_function_bytes(_FIXTURE, int(branch_function["addr"]), int(branch_function["size"]))
+        and memory_bytes == _read_function_bytes(_FIXTURE, int(memory_function["addr"]), int(memory_function["size"]))
+        and all(record.function_address == address for record in mutation_pass.get_records()),
+        "return value, callee-saved registers, SP, LR, flags and return PC match": before == after
+        and all(state[0] == inputs[UC_ARM_REG_R6] for state, (inputs, _flags) in zip(before, states, strict=True)),
+        "PE headers and image size preserved": read_pe_header(target) == header_before
+        and len(mutated) == len(original),
+    }
+    expect(all(checks.values()), {"checks": checks, "result": result, "before": before, "after": after})
+
+
+@pytest.mark.integration
+def test_data_flow_mutation_rejects_non_armnt_pe_machine_unchanged(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    image = bytearray(_FIXTURE.read_bytes())
+    pe_header = read_pe_header(_FIXTURE) or {}
+    machine_offset = int(pe_header["pe_offset"]) + 4
+    image[machine_offset : machine_offset + 2] = _PE_ARM_MACHINE.to_bytes(2, "little")
+    target.write_bytes(image)
+    original = target.read_bytes()
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = DataFlowMutationPass({"probability": 1.0, "seed": 0})
+        result = mutation_pass.apply(binary)
+
+    expect(
+        (read_pe_header(target) or {}).get("machine") == _PE_ARM_MACHINE
+        and result["skipped"]
+        and result["reason"] == "unsupported format"
+        and target.read_bytes() == original
+        and not mutation_pass.get_records()
+    )
+
+
+def _read_function_bytes(path: Path, address: int, size: int) -> bytes:
+    with Binary(path) as binary:
+        return binary.read_bytes(address, size)

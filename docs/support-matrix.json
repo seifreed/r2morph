@@ -1349,7 +1349,8 @@
       "architectures": [
         "x86",
         "x86-64",
-        "AArch64"
+        "AArch64",
+        "ARM"
       ],
       "evidence_cells": [
         {
@@ -1411,6 +1412,13 @@
           "evidence": [
             "tests/integration/test_data_flow_mutation_pe_arm64.py::test_pe_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics"
           ]
+        },
+        {
+          "format": "PE",
+          "architecture": "ARM",
+          "evidence": [
+            "tests/integration/test_data_flow_mutation_pe_arm32_thumb.py::test_pe_armnt_thumb_data_flow_mutates_only_supported_leaf_and_preserves_abi"
+          ]
         }
       ],
       "evidence": [
@@ -1421,7 +1429,8 @@
         "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_data_flow_mutation_preserves_emulated_exit_code",
         "tests/integration/test_macho_arm64_data_flow_mutation.py::test_macho_arm64_data_flow_mutation_preserves_native_observables",
         "tests/integration/test_data_flow_mutation_elf_arm64.py::test_elf_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics",
-        "tests/integration/test_data_flow_mutation_pe_arm64.py::test_pe_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics"
+        "tests/integration/test_data_flow_mutation_pe_arm64.py::test_pe_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics",
+        "tests/integration/test_data_flow_mutation_pe_arm32_thumb.py::test_pe_armnt_thumb_data_flow_mutates_only_supported_leaf_and_preserves_abi"
       ],
       "target_cells": [
         {
@@ -1468,7 +1477,15 @@
           "format": "PE",
           "architecture": "AArch64",
           "support_status": "preview"
+        },
+        {
+          "format": "PE",
+          "architecture": "ARM",
+          "support_status": "experimental"
         }
+      ],
+      "notes": [
+        "PE ARMNT Thumb support is limited to low-register MOV-only leaf functions."
       ]
     },
     {
@@ -3171,21 +3188,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 181,
-      "unclaimed_cells": 83,
+      "declared_support_cells": 182,
+      "unclaimed_cells": 82,
       "target_support_status_counts": {
-        "experimental": 114,
+        "experimental": 115,
         "preview": 62,
         "supported": 5
       },
-      "evidenced_cells": 181,
-      "not_supported_cells": 83,
+      "evidenced_cells": 182,
+      "not_supported_cells": 82,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 159,
-      "non_official_not_supported_cells": 83,
-      "non_official_evidence_percent": 65.7,
+      "non_official_evidenced_cells": 160,
+      "non_official_not_supported_cells": 82,
+      "non_official_evidence_percent": 66.12,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -3246,9 +3263,9 @@
         {
           "format": "PE",
           "architecture": "ARM",
-          "evidenced_cells": 8,
-          "not_supported_cells": 14,
-          "evidence_percent": 36.36
+          "evidenced_cells": 9,
+          "not_supported_cells": 13,
+          "evidence_percent": 40.91
         },
         {
           "format": "PE",
@@ -3337,9 +3354,9 @@
           {
             "format": "PE",
             "architecture": "ARM",
-            "evidenced_cells": 8,
-            "not_supported_cells": 14,
-            "evidence_percent": 36.36
+            "evidenced_cells": 9,
+            "not_supported_cells": 13,
+            "evidence_percent": 40.91
           },
           {
             "format": "PE",
@@ -3419,9 +3436,9 @@
           {
             "format": "PE",
             "architecture": "ARM",
-            "evidenced_cells": 8,
-            "not_supported_cells": 14,
-            "evidence_percent": 36.36
+            "evidenced_cells": 9,
+            "not_supported_cells": 13,
+            "evidence_percent": 40.91
           },
           {
             "format": "PE",
@@ -3451,7 +3468,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 83,
+        "non_official_missing_evidence_cells": 82,
         "non_official_gap_targets": 11,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
@@ -5250,7 +5267,8 @@
           "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_data_flow_mutation_preserves_emulated_exit_code",
           "tests/integration/test_macho_arm64_data_flow_mutation.py::test_macho_arm64_data_flow_mutation_preserves_native_observables",
           "tests/integration/test_data_flow_mutation_elf_arm64.py::test_elf_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics",
-          "tests/integration/test_data_flow_mutation_pe_arm64.py::test_pe_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics"
+          "tests/integration/test_data_flow_mutation_pe_arm64.py::test_pe_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics",
+          "tests/integration/test_data_flow_mutation_pe_arm32_thumb.py::test_pe_armnt_thumb_data_flow_mutates_only_supported_leaf_and_preserves_abi"
         ]
       },
       {
@@ -5321,10 +5339,12 @@
         "pass": "data-flow-mutation",
         "format": "PE",
         "architecture": "ARM",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_data_flow_mutation_pe_arm32_thumb.py::test_pe_armnt_thumb_data_flow_mutates_only_supported_leaf_and_preserves_abi"
+        ]
       },
       {
         "pass": "data-flow-mutation",

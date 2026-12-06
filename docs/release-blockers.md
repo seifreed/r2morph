@@ -3,12 +3,21 @@
 ## Active 1.0 scope — 2026-12-06
 
 The current readiness ledger has one active blocker: `cross_platform_parity`.
-That scope currently contains 53 unsupported cells across PE/Mach-O x86, ARM,
+That scope currently contains 52 unsupported cells across PE/Mach-O x86, ARM,
 and AArch64.
 Published resistance results and a current-tree human review of those results
 are explicit non-goals; they do not block release readiness. Automated
 resistance reports and the historical human approval remain available as
 informational evidence. Binary Ninja remains optional and unavailable.
+
+## PE ARMNT Thumb DataFlowMutation bounded preview — 2026-12-06
+
+This pass accepts only PE32 ARMNT and leaf functions with 16-bit low-register
+`MOV` instructions ending in `bx lr`. The fixed fixture proves an actual
+mutation, ABI state under Unicorn, unchanged rejection for branch/memory
+functions, and rejection of other PE machines. Linux CI runs the emulation;
+no native Windows ARM32 execution is claimed. The matrix now records 160/242
+non-official cells as evidenced and 82 as `not-supported`.
 
 ## Mach-O ARM32 PatternSubstitution bounded preview — 2026-12-06
 
@@ -27,7 +36,7 @@ that section. The pinned fixture checks both predicate types, register/SP/LR/
 NZCV/PC equivalence for two functions under Unicorn, PE layout, write bounds,
 and safe rejection without a NOP candidate. Thirty-four related tests passed; two platform-conditional tests were skipped.
 This is emulated evidence, not native Windows ARM64 execution. The matrix now
-records 159/242 non-official cells as evidenced and 83 as `not-supported`.
+records 160/242 non-official cells as evidenced and 82 as `not-supported`.
 
 ## Mach-O ARM64 OpaquePredicates bounded preview — 2026-12-06
 

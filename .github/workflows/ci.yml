@@ -675,6 +675,38 @@ jobs:
           if-no-files-found: ignore
           retention-days: 5
 
+      - name: Run PE ARMNT Thumb DataFlowMutation preview smoke (Unicorn)
+        id: pe-armnt-thumb-data-flow-preview
+        if: always() && runner.os == 'Linux' && matrix.python-version == '3.12'
+        timeout-minutes: 5
+        continue-on-error: true
+        run: |
+          python -W error -m pytest -s -vv --no-cov --tb=short -o faulthandler_timeout=60 \
+            --junitxml="${RUNNER_TEMP}/pe-armnt-thumb-data-flow-preview.xml" \
+            tests/integration/test_data_flow_mutation_pe_arm32_thumb.py::test_pe_armnt_thumb_data_flow_mutates_only_supported_leaf_and_preserves_abi \
+            tests/integration/test_data_flow_mutation_pe_arm32_thumb.py::test_data_flow_mutation_rejects_non_armnt_pe_machine_unchanged \
+            tests/unit/test_data_flow_mutation_arm32.py
+          python scripts/check_critical_skips.py "${RUNNER_TEMP}/pe-armnt-thumb-data-flow-preview.xml"
+
+      - name: Require PE ARMNT Thumb DataFlowMutation preview evidence
+        if: always() && runner.os == 'Linux' && matrix.python-version == '3.12'
+        env:
+          PREVIEW_SMOKE_OUTCOME: ${{ steps.pe-armnt-thumb-data-flow-preview.outcome }}
+        run: |
+          if [ "$PREVIEW_SMOKE_OUTCOME" != "success" ]; then
+            echo "PE ARMNT Thumb DataFlowMutation preview evidence is $PREVIEW_SMOKE_OUTCOME"
+            exit 1
+          fi
+
+      - name: Upload PE ARMNT Thumb DataFlowMutation preview evidence
+        if: always() && runner.os == 'Linux' && matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v7
+        with:
+          name: pe-armnt-thumb-data-flow-preview-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pe-armnt-thumb-data-flow-preview.xml
+          if-no-files-found: ignore
+          retention-days: 5
+
       - name: Run Mach-O ARM32 A32 parity preview smoke (Unicorn)
         id: macho-arm32-a32-pattern-preview
         if: always() && runner.os == 'Linux' && matrix.python-version == '3.12'

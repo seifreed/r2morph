@@ -1,5 +1,18 @@
 ## Avance — 2026-12-06
 
+`DataFlowMutation × PE × ARMNT Thumb` suma una celda experimental limitada
+a hojas formadas por `MOV` de 16 bits entre registros bajos y `bx lr`. El
+gate valida la máquina ARMNT; rama, memoria, otras instrucciones y máquinas
+se rechazan. La fixture demuestra mutación real y preservación de ABI/flags
+bajo Unicorn. CI Linux y el smoke PE exigen la evidencia; no se afirma
+ejecución Windows ARM32 nativa. También se ajusta a `-O2` la fixture Mach-O
+ARM64 para que genere la forma register-only que el pase declara soportar.
+Pasan 5 pruebas directas de la celda y 23 de su scope ampliado; la matriz
+sube de 159/242 a 160/242 celdas no oficiales con evidencia y deja 82
+`not-supported`.
+
+## Avance — 2026-12-06
+
 `PatternSubstitution × Mach-O × ARM32` añade una celda experimental A32: solo
 reescribe `MOV r0-r12,#0` incondicional y sin `S` como `EOR Rd,Rd,Rd`. La
 fixture fija compara los 16 estados NZCV, registros, SP, LR, retorno y

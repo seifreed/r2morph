@@ -600,7 +600,15 @@
         "tests/integration/test_pattern_substitution_macho_arm32.py",
         "tests/fixtures/macho_arm32_pattern_substitution.o",
         "tests/fixtures/macho_arm32_pattern_substitution.s",
-        "tests/unit/test_pattern_substitution_macho_arm32.py"
+        "tests/unit/test_pattern_substitution_macho_arm32.py",
+        "r2morph/mutations/data_flow_mutation.py",
+        "r2morph/mutations/data_flow_mutation_helpers.py",
+        "tests/integration/test_data_flow_mutation_pe_arm32_thumb.py",
+        "tests/fixtures/pe_arm32_data_flow_thumb.exe",
+        "tests/fixtures/pe_arm32_data_flow_thumb.s",
+        "tests/unit/test_data_flow_mutation_arm32.py",
+        "tests/unit/test_differential_workflow_contract.py",
+        "tests/unit/test_pass_support_target_cells_contract.py"
       ]
     },
     "documented_resistance_scope": {
