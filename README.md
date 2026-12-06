@@ -141,9 +141,10 @@ PatternSubstitution preview, a bounded Mach-O ARM64 OpaquePredicates preview,
 a Mach-O ARM32 A32 PatternSubstitution preview, a PE ARMNT Thumb
 DataFlowMutation preview, PE ARM64 ShortJumpPatching, Mach-O ARM32 A32
 OpaquePredicates, PE ARMNT Thumb StackStrings, Mach-O ARM32 A32 DataFlowMutation,
-Mach-O AArch64 APIHashing, PE ARM64 BlockReordering, and Mach-O ARM32 A32
-StackStrings previews bring the matrix to 167/242 (69.01%) evidenced
-non-official cells, with 75 marked `not-supported`; 45 of those remain in
+Mach-O AArch64 APIHashing, PE ARM64 BlockReordering, Mach-O ARM32 A32
+StackStrings, and Mach-O ARM64 ShortJumpPatching previews bring the matrix to
+168/242 (69.42%) evidenced non-official cells, with 74 marked
+`not-supported`; 44 of those remain in
 the active PE/Mach-O parity scope for
 x86, ARM, and AArch64. Global gates remain open.
 
@@ -225,6 +226,14 @@ with a matching target, no relocation, an in-range executable `.text`
 destination, and exactly four adjacent NOP bytes. Its fixture checks all
 four forms, full register/SP/NZCV state and no-slack rejection under
 Unicorn. This is emulated evidence, not native Windows ARM64 execution.
+
+`ShortJumpPatching × Mach-O × AArch64` widens only aligned `CBZ/CBNZ/TBZ/TBNZ`
+instructions in little-endian `MACH064` `__text` when the decoded target agrees
+with the instruction and an adjacent NOP provides eight-byte patch space. It
+rejects relocations, mismatched encodings, out-of-range branches, and missing
+slack unchanged. The pinned object fixture compares all general registers,
+SP, NZCV, PC, and stack under Unicorn across four branch forms and five paths;
+this is emulated evidence, not native Apple Silicon execution.
 
 `DataFlowMutation × PE × ARMNT Thumb` is limited to leaf functions made only
 of 16-bit low-register `MOV` instructions and a final `bx lr`. Its pinned
@@ -904,8 +913,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 167/242 evidenced cells for non-official
-targets (69.01% evidence); 75 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 168/242 evidenced cells for non-official
+targets (69.42% evidence); 74 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's

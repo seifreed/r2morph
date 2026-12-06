@@ -92,6 +92,7 @@ class ShortJumpPatchingPass(MutationPass):
                 ("PE", "arm64"),
                 ("Mach-O", "x86_64"),
                 ("Mach-O", "x86"),
+                ("Mach-O", "arm64"),
             ),
         )
 
@@ -146,33 +147,39 @@ class ShortJumpPatchingPass(MutationPass):
         return self._assemble_standard_patch(binary, instruction_address, instruction, mnemonic)
 
     @staticmethod
-    def _is_pe_arm64(binary: Any) -> bool:
+    def _is_arm64_target(binary: Any) -> bool:
         try:
             architecture = binary.get_arch_info()
         except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
             return False
-        return bool(
-            architecture.get("format") == "PE32+"
-            and architecture.get("machine") == "ARM64"
-            and architecture.get("bits") == _ARM64_BITS
+        is_pe_arm64 = architecture.get("format") == "PE32+" and architecture.get("machine") == "ARM64"
+        is_macho_arm64 = (
+            architecture.get("format") == "MACH064"
+            and architecture.get("arch") in {"arm", "arm64"}
+            and architecture.get("endian") == "little"
         )
+        return bool((is_pe_arm64 or is_macho_arm64) and architecture.get("bits") == _ARM64_BITS)
 
     @staticmethod
     def _assemble_pe_arm64_patch(
         binary: Any, address: int, instruction: dict[str, Any], mnemonic: str
     ) -> tuple[bytes, str, str, str] | None:
-        """Widen a PE ARM64 conditional branch through its adjacent NOP slack."""
+        """Widen a supported ARM64 conditional branch through adjacent NOP slack."""
         if (
             mnemonic not in _ARM64_BRANCHES
             or instruction.get("size") != _ARM64_INSTRUCTION_SIZE
-            or instruction.get("reloc")
+            or instruction.get("reloc") is not False
         ):
             return None
         try:
             target_value = instruction["jump"]
             target = int(target_value, 0) if isinstance(target_value, str) else int(target_value)
             sections = binary.get_sections()
-            text = next(section for section in sections if section.get("name") == ".text")
+            text = next(
+                section
+                for section in sections
+                if section.get("name") == ".text" or str(section.get("name", "")).endswith("__text")
+            )
             text_start = int(text["vaddr"])
             text_end = text_start + int(text.get("vsize") or text.get("size", 0))
             word = int.from_bytes(binary.read_bytes(address, 4), "little")
@@ -191,6 +198,7 @@ class ShortJumpPatchingPass(MutationPass):
             or not text_start <= address < address + _ARM64_PATCH_SIZE <= text_end
             or not text_start <= target < text_end
             or target != encoded_target
+            or bool(word & (1 << 24)) != (mnemonic in {"cbnz", "tbnz"})
             or (mnemonic in {"cbz", "cbnz"} and branch_class != _ARM64_CB_BRANCH_CLASS)
             or (mnemonic in {"tbz", "tbnz"} and branch_class != _ARM64_TB_BRANCH_CLASS)
         ):
@@ -408,7 +416,7 @@ class ShortJumpPatchingPass(MutationPass):
         self._ensure_analyzed(binary)
 
         functions = binary.get_functions()
-        pe_arm64 = self._is_pe_arm64(binary)
+        arm64_target = self._is_arm64_target(binary)
         total_patched = 0
         functions_patched = 0
 
@@ -419,7 +427,7 @@ class ShortJumpPatchingPass(MutationPass):
             for block in self._get_blocks(binary, func):
                 for insn in self._disassemble_block(binary, block):
                     mnemonic = self._instruction_mnemonic(insn)
-                    is_arm64_branch = pe_arm64 and mnemonic in _ARM64_BRANCHES
+                    is_arm64_branch = arm64_target and mnemonic in _ARM64_BRANCHES
                     if (
                         (mnemonic not in SHORT_JUMP_EXCLUSIVE and not is_arm64_branch)
                         or random.random() > self.patch_probability

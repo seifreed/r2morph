@@ -1,5 +1,17 @@
 ## Avance — 2026-12-07
 
+`ShortJumpPatching × Mach-O × AArch64` añade evidencia experimental limitada a
+MACH064 little-endian: amplía `CBZ/CBNZ/TBZ/TBNZ` con target coincidente,
+sin relocación y con NOP inmediato como espacio. La fixture compara todos los
+registros, SP, NZCV, PC y stack bajo Unicorn para cuatro formas y cinco rutas;
+verifica rechazo byte-invariante sin espacio. Pasan 3 pruebas focalizadas en
+Python 3.14; Ruff, Black y `git diff --check` pasan. No se afirma ejecución
+nativa Apple Silicon. La matriz sube de 167/242 a 168/242 celdas no oficiales
+con evidencia y deja 74 `not-supported`; la paridad activa baja de 45 a 44.
+CI exact-main queda pendiente del push.
+
+## Avance — 2026-12-07
+
 `StackStrings × Mach-O × ARM32 A32` añade una celda experimental limitada a
 imágenes ARMv7 little-endian `MH_PRELOAD` fijas, sin relocaciones ni comandos
 de enlace dinámico. Requiere una referencia literal `LDR r0` seguida de `BL`,

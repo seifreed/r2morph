@@ -3,12 +3,21 @@
 ## Active 1.0 scope — 2026-12-07
 
 The current readiness ledger has one active blocker: `cross_platform_parity`.
-That scope currently contains 45 unsupported cells across PE/Mach-O x86, ARM,
+That scope currently contains 44 unsupported cells across PE/Mach-O x86, ARM,
 and AArch64.
 Published resistance results and a current-tree human review of those results
 are explicit non-goals; they do not block release readiness. Automated
 resistance reports and the historical human approval remain available as
 informational evidence. Binary Ninja remains optional and unavailable.
+
+## Mach-O AArch64 ShortJumpPatching bounded preview — 2026-12-07
+
+The pinned Mach-O object fixture widens four conditional branch forms only
+when they have no relocation, agree with their encoded targets, and have
+adjacent NOP space. Unicorn compares full general-register, stack, NZCV, and PC
+state across five paths. This is emulated preview evidence, not native Apple
+Silicon support. The matrix now records 168/242 evidenced non-official cells
+and 74 as `not-supported`; 44 parity cells remain.
 
 ## Mach-O AArch64 APIHashing bounded preview — 2026-12-07
 
