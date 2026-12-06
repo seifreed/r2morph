@@ -20,14 +20,14 @@ _PASS_MATURITY = Path(__file__).resolve().parents[2] / "docs" / "pass-maturity.m
 _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
-_EXPECTED_EVIDENCED_CELLS = 177
-_EXPECTED_NOT_SUPPORTED_CELLS = 87
-_EXPECTED_DECLARED_SUPPORT_CELLS = 177
-_EXPECTED_UNCLAIMED_CELLS = 87
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 111, "preview": 61, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 155
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 87
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 87
+_EXPECTED_EVIDENCED_CELLS = 178
+_EXPECTED_NOT_SUPPORTED_CELLS = 86
+_EXPECTED_DECLARED_SUPPORT_CELLS = 178
+_EXPECTED_UNCLAIMED_CELLS = 86
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 111, "preview": 62, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 156
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 86
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 86
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -986,6 +986,25 @@ def test_support_matrix_records_pe_arm64_bounded_preview_cells() -> None:
             and evidence[pass_name] in cells[(pass_name, "PE", "AArch64")]["evidence"]
             for pass_name in evidence
         )
+    )
+
+
+def test_support_matrix_records_pe_armnt_thumb_pattern_substitution() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("pattern-substitution", "PE", "ARM")
+    )
+
+    expect(
+        cell["support_status"] == "preview"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_pattern_substitution_pe_armnt_thumb.py::"
+            "test_pe_armnt_thumb_pattern_substitution_preserves_flags_and_execution"
+        ]
     )
 
 

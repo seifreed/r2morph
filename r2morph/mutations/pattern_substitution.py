@@ -33,12 +33,17 @@ from r2morph.mutations.instruction_substitution_helpers import (
 )
 from r2morph.mutations.pattern_integration import PatternMatchIntegration
 from r2morph.mutations.pattern_types import Instruction
+from r2morph.platform.pe_handler_parsing import read_pe_header
 
 logger = logging.getLogger(__name__)
 
 MINIMUM_FUNCTION_SIZE = 16
 _ARM64_ZERO_MOVE_OPERANDS = re.compile(r"^([xw](?:[0-9]|[12][0-9]|30)),\s*([xw])zr$")
 _ARM64_INSTRUCTION_SIZE_BYTES = 4
+_PE_ARMNT_MACHINE = 0x1C4
+_THUMB_ARCH_BITS = 16
+_THUMB2_INSTRUCTION_SIZE_BYTES = 4
+_THUMB2_ZERO_MOVE_OPERANDS = re.compile(r"^mov\.w\s+(r(?:[0-9]|1[0-2])),\s*#?0(?:x0)?$")
 _MOV_OPERAND_COUNT = 2
 
 
@@ -57,7 +62,7 @@ class PatternSubstitutionPass(MutationPass):
         self._integration = PatternMatchIntegration()
         self.set_support(
             formats=("ELF", "PE", "Mach-O"),
-            architectures=("x86_64", "x86", "arm64"),
+            architectures=("x86_64", "x86", "arm", "arm64"),
             validators=("structural", "runtime"),
             stability="experimental",
             target_cells=(
@@ -69,12 +74,14 @@ class PatternSubstitutionPass(MutationPass):
                 ("Mach-O", "x86"),
                 ("ELF", "arm64"),
                 ("PE", "arm64"),
+                ("PE", "arm"),
                 ("Mach-O", "arm64"),
             ),
             notes=(
                 "pattern-pool equivalence substitution on evidenced x86 cells",
                 "size-preserving substitutions only",
                 "AArch64 support only rewrites mov GPR, matching-width zero-register to eor GPR, GPR, GPR",
+                "PE ARMNT Thumb support only rewrites non-flag-setting MOV.W zero immediates to EOR.W",
             ),
         )
 
@@ -84,12 +91,20 @@ class PatternSubstitutionPass(MutationPass):
         self._ensure_analyzed(binary)
 
         arch_family, bits = binary.get_arch_family()
-        if arch_family == "arm" and bits == ARCH_BITS_64:
+        if arch_family == "arm":
             arch_info = binary.get_arch_info()
             binary_format = str(arch_info.get("format", "")).upper()
             machine = str(arch_info.get("machine", "")).upper()
-            if self._supports_arm64_format(binary_format, machine):
+            if bits == ARCH_BITS_64 and self._supports_arm64_format(binary_format, machine):
                 return self._apply_arm64_zero_moves(binary)
+            if bits == _THUMB_ARCH_BITS:
+                header = read_pe_header(binary.path)
+                if self._supports_armnt_thumb_format(
+                    binary_format,
+                    int(arch_info.get("bits", 0)),
+                    header.get("machine") if header else None,
+                ):
+                    return self._apply_thumb2_zero_moves(binary)
             return {"mutations_applied": 0, "skipped": True, "reason": "unsupported format"}
         if arch_family != "x86" or bits not in {ARCH_BITS_32, ARCH_BITS_64}:
             logger.warning(f"Pattern substitution supports x86 only, got: {arch_family}/{bits}")
@@ -184,6 +199,51 @@ class PatternSubstitutionPass(MutationPass):
             functions_mutated += int(mutated)
         return {"mutations_applied": mutations_applied, "functions_mutated": functions_mutated}
 
+    def _apply_thumb2_zero_moves(self, binary: Any) -> dict[str, Any]:
+        """Apply the one proven, non-flag-setting Thumb-2 zeroing substitution."""
+        mutations_applied = 0
+        functions_mutated = 0
+        functions = binary.get_functions()
+        if len(functions) > MAX_FUNCTION_ANALYSIS_COUNT:
+            return {
+                "mutations_applied": 0,
+                "functions_mutated": 0,
+                "functions_skipped": len(functions),
+                "analysis_budget": MAX_FUNCTION_ANALYSIS_COUNT,
+                "reason": "function population exceeds the pattern substitution analysis budget",
+            }
+        for function in functions:
+            if function.get("size", 0) < MINIMUM_FUNCTION_SIZE:
+                continue
+            func_addr = function.get("offset", function.get("addr", 0))
+            try:
+                instructions = binary.get_function_disasm(func_addr)
+            except (ValueError, OSError, BrokenPipeError, RuntimeError) as error:
+                logger.debug("Failed to get Thumb-2 disassembly for %s: %s", function.get("name"), error)
+                continue
+            mutated = False
+            function_mutations = 0
+            for original in instructions:
+                if function_mutations >= self.max_substitutions:
+                    break
+                register = self._thumb2_zero_move_replacement(original)
+                if register is None or random.random() > self.probability:
+                    continue
+                replacement = Instruction(
+                    mnemonic="eor",
+                    operand_1=register,
+                    operand_2=register,
+                    operand_3=register,
+                    opcode=f"eor.w {register}, {register}, {register}",
+                )
+                edit = {"replacement": [replacement], "pool": "thumb2-zero-immediate"}
+                if self._apply_edit(binary, func_addr, original, edit):
+                    mutations_applied += 1
+                    function_mutations += 1
+                    mutated = True
+            functions_mutated += int(mutated)
+        return {"mutations_applied": mutations_applied, "functions_mutated": functions_mutated}
+
     @staticmethod
     def _supports_arm64_format(binary_format: str, machine: str) -> bool:
         return (
@@ -191,6 +251,10 @@ class PatternSubstitutionPass(MutationPass):
             or (binary_format == "PE32+" and machine == "ARM64")
             or (binary_format == "MACH064" and machine in {"ALL", "ARM64"})
         )
+
+    @staticmethod
+    def _supports_armnt_thumb_format(binary_format: str, bits: int, machine: int | None) -> bool:
+        return binary_format == "PE32" and bits == _THUMB_ARCH_BITS and machine == _PE_ARMNT_MACHINE
 
     @staticmethod
     def _arm64_zero_move_replacement(instruction: dict[str, Any]) -> str | None:
@@ -206,6 +270,14 @@ class PatternSubstitutionPass(MutationPass):
         if instruction.get("size") != _ARM64_INSTRUCTION_SIZE_BYTES:
             return None
         return match.group(1)
+
+    @staticmethod
+    def _thumb2_zero_move_replacement(instruction: dict[str, Any]) -> str | None:
+        """Return a low/high GPR only for a four-byte, flag-neutral MOV.W zero."""
+        if instruction.get("size") != _THUMB2_INSTRUCTION_SIZE_BYTES:
+            return None
+        match = _THUMB2_ZERO_MOVE_OPERANDS.fullmatch(str(instruction.get("disasm", "")).lower().strip())
+        return match.group(1) if match else None
 
     def _mutate_function(self, binary: Any, func_addr: int, instructions: list[dict[str, Any]]) -> int:
         """Apply size-preserving substitutions within a single function."""

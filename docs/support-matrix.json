@@ -2436,7 +2436,8 @@
       "architectures": [
         "x86-64",
         "x86",
-        "AArch64"
+        "AArch64",
+        "ARM"
       ],
       "evidence_cells": [
         {
@@ -2498,6 +2499,13 @@
           "evidence": [
             "tests/integration/test_pattern_substitution_macho_arm64.py::test_macho_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state"
           ]
+        },
+        {
+          "format": "PE",
+          "architecture": "ARM",
+          "evidence": [
+            "tests/integration/test_pattern_substitution_pe_armnt_thumb.py::test_pe_armnt_thumb_pattern_substitution_preserves_flags_and_execution"
+          ]
         }
       ],
       "evidence": [
@@ -2505,7 +2513,8 @@
         "tests/integration",
         "tests/integration/test_pattern_substitution_elf_arm64.py::test_elf_arm64_pattern_substitution_rewrites_zero_move_and_preserves_results",
         "tests/integration/test_pattern_substitution_pe_arm64.py::test_pe_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state",
-        "tests/integration/test_pattern_substitution_macho_arm64.py::test_macho_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state"
+        "tests/integration/test_pattern_substitution_macho_arm64.py::test_macho_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state",
+        "tests/integration/test_pattern_substitution_pe_armnt_thumb.py::test_pe_armnt_thumb_pattern_substitution_preserves_flags_and_execution"
       ],
       "target_cells": [
         {
@@ -2552,11 +2561,17 @@
           "format": "Mach-O",
           "architecture": "AArch64",
           "support_status": "experimental"
+        },
+        {
+          "format": "PE",
+          "architecture": "ARM",
+          "support_status": "preview"
         }
       ],
       "notes": [
         "pattern-pool equivalence substitution on x86; 32-bit ELF and PE cells use focused fixtures",
-        "size-preserving substitutions only"
+        "size-preserving substitutions only",
+        "PE ARMNT preview only rewrites four-byte non-flag-setting Thumb MOV.W zero immediates to EOR.W."
       ]
     },
     {
@@ -3115,21 +3130,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 177,
-      "unclaimed_cells": 87,
+      "declared_support_cells": 178,
+      "unclaimed_cells": 86,
       "target_support_status_counts": {
         "experimental": 111,
-        "preview": 61,
+        "preview": 62,
         "supported": 5
       },
-      "evidenced_cells": 177,
-      "not_supported_cells": 87,
+      "evidenced_cells": 178,
+      "not_supported_cells": 86,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 155,
-      "non_official_not_supported_cells": 87,
-      "non_official_evidence_percent": 64.05,
+      "non_official_evidenced_cells": 156,
+      "non_official_not_supported_cells": 86,
+      "non_official_evidence_percent": 64.46,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -3190,9 +3205,9 @@
         {
           "format": "PE",
           "architecture": "ARM",
-          "evidenced_cells": 7,
-          "not_supported_cells": 15,
-          "evidence_percent": 31.82
+          "evidenced_cells": 8,
+          "not_supported_cells": 14,
+          "evidence_percent": 36.36
         },
         {
           "format": "PE",
@@ -3281,9 +3296,9 @@
           {
             "format": "PE",
             "architecture": "ARM",
-            "evidenced_cells": 7,
-            "not_supported_cells": 15,
-            "evidence_percent": 31.82
+            "evidenced_cells": 8,
+            "not_supported_cells": 14,
+            "evidence_percent": 36.36
           },
           {
             "format": "PE",
@@ -3363,9 +3378,9 @@
           {
             "format": "PE",
             "architecture": "ARM",
-            "evidenced_cells": 7,
-            "not_supported_cells": 15,
-            "evidence_percent": 31.82
+            "evidenced_cells": 8,
+            "not_supported_cells": 14,
+            "evidence_percent": 36.36
           },
           {
             "format": "PE",
@@ -3395,7 +3410,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 87,
+        "non_official_missing_evidence_cells": 86,
         "non_official_gap_targets": 11,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
@@ -6452,7 +6467,8 @@
           "tests/integration",
           "tests/integration/test_pattern_substitution_elf_arm64.py::test_elf_arm64_pattern_substitution_rewrites_zero_move_and_preserves_results",
           "tests/integration/test_pattern_substitution_pe_arm64.py::test_pe_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state",
-          "tests/integration/test_pattern_substitution_macho_arm64.py::test_macho_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state"
+          "tests/integration/test_pattern_substitution_macho_arm64.py::test_macho_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state",
+          "tests/integration/test_pattern_substitution_pe_armnt_thumb.py::test_pe_armnt_thumb_pattern_substitution_preserves_flags_and_execution"
         ]
       },
       {
@@ -6523,10 +6539,12 @@
         "pass": "pattern-substitution",
         "format": "PE",
         "architecture": "ARM",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "preview",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_pattern_substitution_pe_armnt_thumb.py::test_pe_armnt_thumb_pattern_substitution_preserves_flags_and_execution"
+        ]
       },
       {
         "pass": "pattern-substitution",

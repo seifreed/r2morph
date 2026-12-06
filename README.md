@@ -136,9 +136,10 @@ PE x86-64 SelfModifyingCode preview, Mach-O ARM64 DataFlowMutation, and
 DataFlowMutation ELF AArch64 leaf-function preview, native CFF Mach-O AArch64,
 the bounded PatternSubstitution ELF AArch64 preview, DataFlowMutation PE
 ARM64 emulation, StackStrings ELF AArch64, three bounded PE ARM64 previews,
-and two bounded Mach-O ARM64 string previews
+two bounded Mach-O ARM64 string previews, and a PE ARMNT Thumb
+PatternSubstitution preview
 bring the matrix to
-155/242 (64.05%) evidenced non-official cells, with 87 marked
+156/242 (64.46%) evidenced non-official cells, with 86 marked
 `not-supported`; global gates
 remain open.
 
@@ -194,13 +195,23 @@ These are emulated previews, not native Apple Silicon execution claims.
 Linux CI requires the three Mach-O preview smoke cases to pass under Unicorn;
 the platform evidence report also includes both bounded ARM64 cases.
 
+`PatternSubstitution × PE × ARMNT/Thumb` rewrites only the four-byte,
+non-flag-setting `mov.w r0-r12, 0` form to same-width `eor.w`. Its pinned PE32
+fixture proves the edit is confined to the target instruction, preserves
+flags, stack, and execution under Unicorn, and rejects flag-setting Thumb
+moves without writes. This is emulated preview evidence, not native Windows
+ARM32 execution. Linux CI requires both preview cases to pass.
+
 ### Current validation — 2026-12-06
 
-The full non-slow unit suite passed locally on Python 3.15.2: 6,267 passed and
-7 skipped. Exact-main CI run [`47706639824`](https://github.com/seifreed/r2morph/actions/runs/47706639824)
-for the ARM64 preview found a mypy issue in the ELF header probe; this fix
-rejects truncated headers and passes local mypy. The latest fully green
-exact-main CI run is
+The full non-slow unit suite on source `d716bd39` passed locally on Python
+3.15.2: 6,267 passed and 7 skipped. Exact-main CI run
+[`47706639824`](https://github.com/seifreed/r2morph/actions/runs/47706639824)
+found a mypy issue in the ELF header probe; commit `4f719f15` fixes it by
+rejecting truncated headers. Its 18 focused tests and mypy over 606 source
+files pass locally. For the PE ARMNT Thumb preview, two integration tests, two
+unit tests, and 108 selected matrix/CI contract tests pass locally. The
+latest fully green exact-main CI run is
 [`47689869941`](https://github.com/seifreed/r2morph/actions/runs/47689869941),
 which passed on source `063ca7ae`. The matrix covers Python 3.12–3.15 on
 Linux, Windows, macOS Intel, and macOS ARM, alongside integration, product
@@ -816,8 +827,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 155/242 evidenced cells for non-official
-targets (64.05% evidence); 87 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 156/242 evidenced cells for non-official
+targets (64.46% evidence); 86 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's

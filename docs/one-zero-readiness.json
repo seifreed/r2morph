@@ -582,7 +582,11 @@
         "tests/integration/test_stack_strings_macho_arm64.py",
         "tests/unit/test_stack_strings_macho_arm64.py",
         "tests/fixtures/macho_arm64_stack_strings",
-        "tests/fixtures/macho_arm64_stack_strings.s"
+        "tests/fixtures/macho_arm64_stack_strings.s",
+        "tests/integration/test_pattern_substitution_pe_armnt_thumb.py",
+        "tests/fixtures/pe_armnt_pattern_substitution_thumb.exe",
+        "tests/fixtures/pe_armnt_pattern_substitution_thumb.s",
+        "tests/unit/test_pattern_substitution_thumb.py"
       ]
     },
     "documented_resistance_scope": {

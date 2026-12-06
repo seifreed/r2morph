@@ -1,5 +1,14 @@
 ## Avance — 2026-12-06
 
+`PatternSubstitution × PE × ARMNT/Thumb` añade un preview que solo reescribe
+`mov.w r0-r12, 0` sin actualizar flags a `eor.w` de cuatro bytes. La fixture
+PE32 fijada por SHA-256 verifica los bytes, flags y ejecución bajo Unicorn, y
+el rechazo sin escrituras de `movs`. Pasan siete pruebas focalizadas. La matriz
+sube de 155/242 a 156/242 celdas no oficiales con evidencia y deja 86
+`not-supported`; no se afirma ejecución nativa Windows ARM32.
+
+## Avance — 2026-12-06
+
 La comprobación de endianess ELF de StackStrings ahora rechaza cabeceras
 truncadas sin indexarlas fuera de rango y conserva un resultado booleano
 explícito. Pasan 18 pruebas focalizadas y mypy sobre los 606 módulos.

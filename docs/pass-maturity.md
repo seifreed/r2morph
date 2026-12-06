@@ -314,7 +314,7 @@ divergence, and progressive blob growth. Its `human_adversarial_review` field
 remains pending by contract, so the report is continuous automated evidence
 rather than a human signoff. The independent human signoff is recorded separately.
 
-The current matrix records 64.05% non-official evidence (155/242 cells) and 87
+The current matrix records 64.46% non-official evidence (156/242 cells) and 86
 not-supported cells after adding the Mach-O i386 BlockReordering, CodeMobility,
 ControlFlowFlattening, FunctionOutlining, PolymorphicEngine, DataFlowMutation,
 OpaquePredicates, PatternSubstitution, ShortJumpPatching, AntiDisassembly, and
@@ -343,6 +343,8 @@ and PE ARM64 RegisterSubstitution, InstructionSubstitution, ConstantUnfolding,
 InstructionExpansion, and DeadCodeInjection structural previews. A PE ARMNT
 Thumb DeadCodeInjection, RegisterSubstitution, and InstructionSubstitution
 fixtures add experimental cells, without a native Windows ARM32 runtime claim.
+PE ARMNT Thumb PatternSubstitution adds a pinned emulation preview for a single
+flag-neutral `MOV.W`-to-`EOR.W` zeroing form; flag-setting forms are rejected.
 PE ARMNT Thumb InstructionExpansion adds a bounded four-byte non-S rewrite
 with Unicorn register/CPSR comparisons, without a native Windows ARM32 claim.
 PE ARMNT Thumb ConstantUnfolding is limited to zeroing low registers with a

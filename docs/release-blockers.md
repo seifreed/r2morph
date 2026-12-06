@@ -8,6 +8,15 @@ are explicit non-goals; they do not block release readiness. Automated
 resistance reports and the historical human approval remain available as
 informational evidence. Binary Ninja remains optional and unavailable.
 
+## PE ARMNT Thumb PatternSubstitution bounded preview — 2026-12-06
+
+This preview rewrites only the four-byte non-flag-setting `MOV.W r0-r12, 0`
+form to `EOR.W`. Its SHA-256-pinned PE32 fixture checks an exact instruction
+edit and matching flags, SP, LR, and execution under Unicorn; flag-setting
+`MOVS` is rejected without writes. Seven focused tests passed locally. This is
+emulated evidence, not native Windows ARM32 execution. The matrix now records
+156/242 non-official cells as evidenced and 86 as `not-supported`.
+
 ## Mach-O ARM64 StackStrings bounded preview — 2026-12-06
 
 This preview accepts only one direct `ADR` or `ADRP/ADD` reference into `x0`
