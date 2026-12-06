@@ -286,8 +286,11 @@ bounded cell evidence and does not close cross-platform parity.
 The generated fixture discovers the dyld `puts` stub, redirects one call
 through an executable cave, and preserves stdout, stderr, and exit status under
 Rosetta. The integration case is now required by the Intel macOS evidence
-workflow and platform aggregator; exact-main CI evidence is pending. This adds
-one bounded cell to the support matrix and does not close cross-platform parity.
+workflow and platform aggregator. The exact-source platform run
+[`47604409770`](https://github.com/seifreed/r2morph/actions/runs/47604409770)
+passed its macOS x86-64 differential job, including the Rosetta import
+obfuscation test. This adds one bounded cell to the support matrix and does not
+close cross-platform parity.
 
 ## Exact-source differential campaign — 2026-12-05
 
@@ -352,11 +355,12 @@ The [hash-pinned manifest](protection-platform-windows-arm64-nop-2026-12-05-4753
 and [JUnit report](protection-platform-windows-arm64-nop-2026-12-05-47538242193.xml)
 record one test, zero failures, zero errors, and zero skips. The first enclosing
 CI run found a Black-format issue in a test contract; it was corrected in the
-current source. The workflow for `21249cae` was cancelled when this evidence
-manifest was published; exact-main CI for the current evidence commit is still
-required. This is one fixture and one pass: the matrix now has 104/242
-non-official cells with evidence (138 without evidence), so
-`cross_platform_parity` remains open.
+current source. Exact-main CI run
+[`47635852806`](https://github.com/seifreed/r2morph/actions/runs/47635852806)
+passed the structural integration case on descendant source `c719ae03`; its
+native Windows ARM64 evidence remains the bounded run above. This is one
+fixture and one pass: the matrix then had 104/242 non-official cells with
+evidence (138 without evidence), so `cross_platform_parity` remains open.
 
 ## PE ARM32/ARM64 StringObfuscation structural previews — 2026-12-05
 

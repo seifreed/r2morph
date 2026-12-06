@@ -1,5 +1,23 @@
 ## Avance — 2026-12-06
 
+Reemplacé dos pendientes obsoletos del ledger. El aggregate exact-source
+[`47604409770`](https://github.com/seifreed/r2morph/actions/runs/47604409770)
+pasó la fixture Mach-O x86-64 ImportObfuscation bajo Rosetta. CI exact-main
+[`47635852806`](https://github.com/seifreed/r2morph/actions/runs/47635852806)
+pasó el test estructural de NOP PE ARM64; el runtime nativo sigue respaldado
+solo por el smoke Windows ARM64 de una fixture. La paridad multiplataforma
+continúa abierta.
+
+## Avance — 2026-12-06
+
+Validé localmente el código publicado con Python 3.15.2: la suite unitaria
+completa no lenta terminó con 6.232 pruebas pasadas y 7 omitidas en 152,65 s.
+Incluye el contrato de soporte de los 22 pases. Ruff, Black, el chequeo de la
+matriz y `git diff --check` también pasaron. El CI exact-main del commit actual
+seguía en cola al registrar este resultado.
+
+## Avance — 2026-12-06
+
 Reconcilié el ledger con el CI exact-main `47635852806`: sus logs pasan los
 smokes nativos Linux ELF x86-32 de API hashing, CodeMobility, FunctionOutlining
 y el perfil acotado de PolymorphicEngine, además de los casos AntiDisassembly,

@@ -61,6 +61,10 @@ evidence, with 111 marked `not-supported` and global gates still open.
 
 ### Current validation — 2026-12-06
 
+The full non-slow unit suite passed locally on Python 3.15.2: 6,232 passed and
+7 skipped. This includes the all-pass support-matrix contract test. Exact-main
+CI for the current source is still pending.
+
 `SelfModifyingCode` adds one experimental `PE × x86` cell. It requires PE32
 with a fixed image base, ASLR disabled, stripped relocations, and a verified
 `KERNEL32!VirtualProtect` IAT entry; PE32+ and images that fail those checks
@@ -101,7 +105,10 @@ skipped after rerun. The same integration log confirms native Linux ELF x86-32
 smokes for API hashing, AntiDisassembly, CodeMobility, FunctionOutlining,
 ShortJumpPatching, StackStrings, and the bounded polymorphic engine;
 DataFlowMutation remains emulator-only. Locally, all 6,221 unit tests passed on
-Python 3.15.2.
+Python 3.15.2. The exact-source platform aggregate also passed the bounded
+Mach-O x86-64 Rosetta import-obfuscation case; exact-main CI passed the PE ARM64
+NOP structural case, with native Windows ARM64 evidence limited to its one
+hash-pinned fixture.
 
 `InstructionExpansion` has an experimental Mach-O i386 object-only cell for
 `shl eax, 1` → `add eax, eax` (`d1e0` → `01c0`). A hash-pinned fixture checks
