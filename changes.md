@@ -4,10 +4,20 @@ El artefacto Windows exact-main `47584496761` confirmó referencias válidas
 (`xref_lookup: ok`) para `malloc/free`, pero el primer byte del call site era
 `FF` y APIHashing solo aceptaba llamadas directas `E8`. El pase ahora reconoce
 la forma x86/x86-64 `FF 15 disp32` y la sustituye por `E8 rel32; NOP`, ocupando
-los mismos seis bytes; los opcodes distintos siguen rechazándose. La prueba
-unitaria verifica el destino relativo y el tamaño conservado. Queda pendiente
-ejecutar de nuevo los dos smoke tests Windows nativos; el run citado falló en
-x86-64 y dejó x86 omitido por dependencia. No se afirma paridad PE general.
+los mismos seis bytes. La revisión de la dirección de retorno detectó que ese
+encoding habría cambiado el valor observado por la API; ahora usa un prefijo
+CS seguido de `E8 rel32`, conservando también la dirección de retorno original.
+Los opcodes distintos siguen rechazándose. Las pruebas unitarias verifican el
+destino relativo y el tamaño conservado; los smoke PE ahora inspeccionan el
+opcode y destino resultante y, en Windows, exigen que la fixture ejercite una
+llamada IAT indirecta. Queda pendiente ejecutar de nuevo los dos smoke tests
+Windows nativos; el run citado falló en x86-64 y dejó x86 omitido por
+dependencia. No se afirma paridad PE general.
+
+El resumen de opcodes rechazados ahora conserva dos bytes para el grupo `FF`,
+lo que permite distinguir una llamada IAT de un salto indirecto sin registrar
+la instrucción completa. La siguiente ejecución Windows debe confirmar por qué
+el smoke todavía no parchea `malloc/free`.
 
 ## Avance — 2026-12-06
 

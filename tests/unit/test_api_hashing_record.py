@@ -127,7 +127,7 @@ def test_reports_unsupported_call_opcode_without_logging_instruction_bytes(caplo
     expect(result["imports_skipped"] == 1)
     expect("'xref_count': 1" in caplog.text)
     expect("'unsupported_opcode': 1" in caplog.text)
-    expect("'unsupported_first_bytes': {'ff': 1}" in caplog.text)
+    expect("'unsupported_opcode_prefixes': {'ff25': 1}" in caplog.text)
     expect("ff2500000000" not in caplog.text)
 
 
@@ -148,9 +148,8 @@ def test_patches_six_byte_indirect_iat_call_and_preserves_instruction_size() -> 
     expect(result["imports_hashed"] == 1)
     patched_call = binary.read_bytes(CALL_SITE, 6)
     expect(len(patched_call) == len(original_call))
-    expect(patched_call[:1] == b"\xe8")
-    expect(int.from_bytes(patched_call[1:5], "little", signed=True) == BASE + 0x40 - (CALL_SITE + 5))
-    expect(patched_call[-1:] == b"\x90")
+    expect(patched_call[:2] == b"\x2e\xe8")
+    expect(int.from_bytes(patched_call[2:6], "little", signed=True) == BASE + 0x40 - (CALL_SITE + 6))
     sites = api_hashing.get_records()[0].metadata["patched_call_sites"]
     expect(sites[0]["original_bytes"] == original_call.hex())
     expect(sites[0]["patched_bytes"] == patched_call.hex())

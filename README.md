@@ -571,9 +571,11 @@ code cave or patchable call site is available, include xref/opcode summaries in
 the latter warning, distinguish a missing xref backend from a failed lookup,
 and restore unused trampoline bytes; failed attempts are included in the
 skipped-import count. It patches direct `E8` calls and six-byte `FF 15`
-IAT-indirect calls (the latter become `E8 rel32; NOP`, preserving instruction
-size). Tests cover empty and failed xref lookups, indirect-call patching, and
-unsupported opcode summaries without emitting instruction bytes. Native
+IAT-indirect calls (the latter become a six-byte `CS E8 rel32`, preserving the
+instruction size and return address). PE smoke tests inspect the rewritten
+call-site bytes and target, and on Windows require an indirect IAT call in the
+fixture. Other tests cover empty and failed xref lookups and unsupported opcode-prefix
+summaries without emitting instruction bytes. Native
 Windows exact-main CI requires both PE x86-64 and x86 APIHashing smoke tests.
 These previews do not establish general PE parity.
 ELF x86-32 CodeMobility has one experimental fixture that moves a basic block

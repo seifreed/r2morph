@@ -64,6 +64,27 @@ def _run_pe(binary_path: Path, runtime: str | None) -> subprocess.CompletedProce
     return run_command(command, timeout=30)
 
 
+def _assert_api_hashing_callsite_records(api_hashing: APIHashingPass) -> None:
+    indirect_call_found = False
+    for record in api_hashing.get_records():
+        for site in record.metadata["patched_call_sites"]:
+            address = int(site["address"], 16)
+            original = bytes.fromhex(site["original_bytes"])
+            patched = bytes.fromhex(site["patched_bytes"])
+            indirect_call = original.startswith(b"\xff\x15")
+            indirect_call_found |= indirect_call
+            instruction_size = 6 if indirect_call else 5
+            opcode_size = 2 if indirect_call else 1
+
+            expect(len(patched) == instruction_size)
+            expect(patched[:opcode_size] == (b"\x2e\xe8" if indirect_call else b"\xe8"))
+            displacement = int.from_bytes(patched[opcode_size:], "little", signed=True)
+            expect(address + instruction_size + displacement == record.start_address)
+
+    if platform.system() == "Windows":
+        expect(indirect_call_found, "Windows PE fixture did not exercise an indirect IAT call")
+
+
 def test_api_hashing_pe_x86_64_preserves_native_execution(tmp_path: Path) -> None:
     compiler, runtime = _pe_toolchain()
     api_names = ("malloc", "free")
@@ -78,9 +99,10 @@ def test_api_hashing_pe_x86_64_preserves_native_execution(tmp_path: Path) -> Non
     run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
     original = _run_pe(binary_path, runtime)
 
+    api_hashing = APIHashingPass(config={"api_list": list(api_names)})
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aaa")
-        result = APIHashingPass(config={"api_list": list(api_names)}).apply(binary)
+        result = api_hashing.apply(binary)
         binary.save()
 
     handler = PEHandler(binary_path)
@@ -92,6 +114,7 @@ def test_api_hashing_pe_x86_64_preserves_native_execution(tmp_path: Path) -> Non
         result["imports_hashed"] == len(api_names),
         f"PE API hashing did not patch malloc and free: {result!r}",
     )
+    _assert_api_hashing_callsite_records(api_hashing)
     expect(
         (mutated.returncode, mutated.stdout) == (original.returncode, original.stdout) == (42, b""),
         "PE x86-64 API hashing changed native execution",
@@ -112,9 +135,10 @@ def test_api_hashing_pe_x86_preserves_native_execution(tmp_path: Path) -> None:
     run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
     original = _run_pe(binary_path, runtime)
 
+    api_hashing = APIHashingPass(config={"api_list": list(api_names)})
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aaa")
-        result = APIHashingPass(config={"api_list": list(api_names)}).apply(binary)
+        result = api_hashing.apply(binary)
         binary.save()
 
     handler = PEHandler(binary_path)
@@ -126,6 +150,7 @@ def test_api_hashing_pe_x86_preserves_native_execution(tmp_path: Path) -> None:
         result["imports_hashed"] == len(api_names),
         f"PE x86 API hashing did not patch malloc and free: {result!r}",
     )
+    _assert_api_hashing_callsite_records(api_hashing)
     expect(
         (mutated.returncode, mutated.stdout) == (original.returncode, original.stdout) == (42, b""),
         "PE x86 API hashing changed native execution",

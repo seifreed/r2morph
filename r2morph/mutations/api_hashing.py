@@ -235,7 +235,7 @@ class APIHashingPass(MutationPass):
     ) -> tuple[list[dict[str, str]], dict[str, Any]]:
         patched_sites = []
         skipped: dict[str, int] = {}
-        first_byte_counts: dict[str, int] = {}
+        opcode_prefix_counts: dict[str, int] = {}
         for xref in xrefs:
             call_site = xref.get("from", 0)
             if not call_site:
@@ -249,16 +249,17 @@ class APIHashingPass(MutationPass):
             if call_size is None:
                 skipped[diagnostic] = skipped.get(diagnostic, 0) + 1
                 if diagnostic == "unsupported_opcode":
-                    opcode = original_call[0:1].hex()
-                    first_byte_counts[opcode] = first_byte_counts.get(opcode, 0) + 1
+                    opcode_prefix = original_call[:2] if original_call.startswith(b"\xff") else original_call[:1]
+                    prefix = opcode_prefix.hex()
+                    opcode_prefix_counts[prefix] = opcode_prefix_counts.get(prefix, 0) + 1
                 continue
-            new_offset = cave_address - (call_site + _RELATIVE_CALL_SIZE)
+            call_opcode = b"\xe8" if call_size == _RELATIVE_CALL_SIZE else b"\x2e\xe8"
+            new_offset = cave_address - (call_site + call_size)
             if not _SIGNED_32_MIN <= new_offset <= _SIGNED_32_MAX:
                 skipped["out_of_range"] = skipped.get("out_of_range", 0) + 1
                 logger.debug(f"Call-site offset out of range for call at 0x{call_site:x}")
                 continue
-            patched_call = b"\xe8" + new_offset.to_bytes(4, "little", signed=True)
-            patched_call += b"\x90" * (call_size - _RELATIVE_CALL_SIZE)
+            patched_call = call_opcode + new_offset.to_bytes(4, "little", signed=True)
             if binary.write_bytes(call_site, patched_call):
                 patched_sites.append(
                     {
@@ -270,8 +271,8 @@ class APIHashingPass(MutationPass):
             else:
                 skipped["write_failed"] = skipped.get("write_failed", 0) + 1
         diagnostics: dict[str, Any] = {"xref_count": len(xrefs), **skipped}
-        if first_byte_counts:
-            diagnostics["unsupported_first_bytes"] = first_byte_counts
+        if opcode_prefix_counts:
+            diagnostics["unsupported_opcode_prefixes"] = opcode_prefix_counts
         return patched_sites, diagnostics
 
     def _apply_hashed_import(
