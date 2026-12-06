@@ -135,7 +135,7 @@ def test_api_hashing_pe_x86_preserves_native_execution(tmp_path: Path) -> None:
     run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
     original = _run_pe(binary_path, runtime)
 
-    api_hashing = APIHashingPass(config={"api_list": list(api_names)})
+    api_hashing = APIHashingPass(config={"api_list": list(api_names), "arch": "x86"})
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aaa")
         result = api_hashing.apply(binary)

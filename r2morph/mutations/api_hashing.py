@@ -43,7 +43,6 @@ logger = logging.getLogger(__name__)
 
 _SIGNED_32_MIN = -(1 << 31)
 _SIGNED_32_MAX = (1 << 31) - 1
-_PE32_BITS = 32
 _RELATIVE_CALL_SIZE = 5
 _INDIRECT_IAT_CALL_SIZE = 6
 
@@ -125,47 +124,14 @@ class APIHashingPass(MutationPass):
 
             binary_info = (r2.cmdj("ij") or {}).get("bin") or {}
             binary_type = binary_info.get("bintype")
-            pe32_image_base = None
-            pe32_functions: dict[str, dict[str, Any]] = {}
-            if binary_type == "pe" and binary_info.get("bits") == _PE32_BITS:
-                pe_header = read_pe_header(binary.path)
-                pe32_image_base = (pe_header or {}).get("image_base")
-                pe32_functions = {
-                    function.get("name"): function
-                    for function in r2.cmdj("aflj") or []
-                    if function.get("name") and function.get("addr")
-                }
+            pe_header = read_pe_header(binary.path) if binary_type == "pe" else None
             import_data = r2.cmdj("iij") or []
 
             for imp in import_data:
                 name = imp.get("name", "")
                 addr = imp.get("plt", imp.get("addr", 0))
                 if binary_type == "pe" and addr and self._hash_known_api(name) is not None:
-                    if binary_info.get("bits") == _PE32_BITS and pe32_image_base:
-                        thunk = pe32_functions.get(f"sym._{name}")
-                        instructions = r2.cmdj(f"pdj 1 @ 0x{thunk['addr']:x}") if thunk is not None else []
-                        if (
-                            thunk is not None
-                            and instructions
-                            and instructions[0].get("type") == "mjmp"
-                            and instructions[0].get("ptr") == pe32_image_base + addr
-                        ):
-                            addr = thunk["addr"]
-                    else:
-                        xrefs = r2.cmdj(f"axtj @ {addr}") or []
-                        thunk = next(
-                            (
-                                xref
-                                for xref in xrefs
-                                if xref.get("type") == "DATA"
-                                and xref.get("from")
-                                and xref.get("opcode", "").lower().startswith("jmp ")
-                                and "sym.imp." in xref.get("opcode", "").lower()
-                            ),
-                            None,
-                        )
-                        if thunk is not None:
-                            addr = thunk["from"]
+                    addr = self._resolve_pe_import_thunk(r2, name, addr, pe_header)
                 if name and addr:
                     imports.append(
                         {
@@ -188,6 +154,48 @@ class APIHashingPass(MutationPass):
             if known.lower() == api_lower:
                 return self._hash_api(known)
         return None
+
+    @staticmethod
+    def _indirect_jump_target(instructions: list[dict[str, Any]]) -> int | None:
+        if not instructions or instructions[0].get("type") not in {"mjmp", "irjmp"}:
+            return None
+        pointer = instructions[0].get("ptr")
+        try:
+            return int(pointer, 0) if isinstance(pointer, str) else int(pointer)
+        except (TypeError, ValueError):
+            return None
+
+    @staticmethod
+    def _resolve_pe_import_thunk(r2: Any, name: str, iat_address: int, pe_header: dict[str, Any] | None) -> int:
+        image_base = (pe_header or {}).get("image_base")
+        iat_addresses = {iat_address}
+        if image_base:
+            iat_addresses.add(image_base + iat_address)
+        if pe_header is not None and not pe_header.get("is_pe32_plus") and image_base:
+            functions = {
+                function.get("name"): function
+                for function in r2.cmdj("aflj") or []
+                if function.get("name") and function.get("addr")
+            }
+            thunk = functions.get(f"sym._{name}")
+            if thunk is None:
+                return iat_address
+            thunk_address = thunk["addr"]
+            instructions = r2.cmdj(f"pdj 1 @ 0x{thunk_address:x}") or []
+            return thunk_address if APIHashingPass._indirect_jump_target(instructions) in iat_addresses else iat_address
+
+        for xref in r2.cmdj(f"axtj @ {iat_address}") or []:
+            thunk_address = xref.get("from")
+            if not thunk_address:
+                continue
+            try:
+                thunk_address = int(thunk_address, 0) if isinstance(thunk_address, str) else int(thunk_address)
+            except (TypeError, ValueError):
+                continue
+            instructions = r2.cmdj(f"pdj 1 @ 0x{thunk_address:x}") or []
+            if APIHashingPass._indirect_jump_target(instructions) in iat_addresses:
+                return thunk_address
+        return iat_address
 
     @staticmethod
     def _allocate_stub(caves: list[CodeCave], cave_index: int, stub_size: int) -> tuple[int | None, int]:

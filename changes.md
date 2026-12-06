@@ -1,5 +1,20 @@
 ## Avance — 2026-12-06
 
+El artefacto `windows-pe-preview-smoke-47587473803-1` mostró que los dos
+smokes nativos PE APIHashing fallaban antes de mutar: radare2 devolvía un xref
+`FF 25` al thunk indirecto, no una llamada parcheable (`FF 15` o `E8`). El x86
+también conservaba el RVA de la IAT, cuyo destino requiere sumar la base de
+imagen. El pase ahora reconoce thunks solo después de comprobar el destino del
+salto indirecto; PE32+ acepta el tipo `irjmp` de radare2 y PE32 valida el thunk
+analizado contra la dirección IAT absoluta. La prueba unitaria fija ambos
+contratos y los smokes ajustan `arch=x86` para etiquetar correctamente sus
+estadísticas. Pasaron 14 pruebas locales en Python 3.14, incluidos los dos
+smokes MinGW/Wine con código de salida 42. Aún falta repetir el workflow en
+Windows nativo; no se afirma que la corrección esté validada en Windows ni
+paridad PE general.
+
+## Avance — 2026-12-06
+
 El artefacto Windows exact-main `47584496761` confirmó referencias válidas
 (`xref_lookup: ok`) para `malloc/free`, pero el primer byte del call site era
 `FF` y APIHashing solo aceptaba llamadas directas `E8`. El pase ahora reconoce

@@ -562,24 +562,23 @@ The fixture is required by both the exact-main Intel macOS gate and the platform
 evidence aggregate; its local run passed under Rosetta on Apple Silicon. Mach-O
 x86-32 and broader API coverage remain unsupported, and this one fixture does
 not establish general Mach-O parity.
-PE x86-64 APIHashing now follows MinGW import thunks to real `malloc` and `free`
-call sites; its Wine fixture preserves exit code 42 and is required in Windows
-exact-main CI. PE x86 APIHashing validates the x86 thunk against the PE image base
-and IAT before patching; its MinGW/Wine fixture also preserves exit code 42 and
-is required in Windows exact-main CI. Failed API-hashing attempts warn when no
-code cave or patchable call site is available, include xref/opcode summaries in
-the latter warning, distinguish a missing xref backend from a failed lookup,
-and restore unused trampoline bytes; failed attempts are included in the
-skipped-import count. It patches direct `E8` calls and six-byte `FF 15`
-IAT-indirect calls (the latter become a six-byte `CS E8 rel32`, preserving the
-instruction size and return address). PE smoke tests inspect the rewritten
-call-site bytes and target, and on Windows require an indirect IAT call in the
-fixture. Other tests cover empty and failed xref lookups and unsupported opcode-prefix
-summaries without emitting instruction bytes. Native
-Windows exact-main CI runs and requires both PE x86-64 and x86 APIHashing smoke
-tests independently, so a failure in one architecture does not suppress the
-other result.
-These previews do not establish general PE parity.
+PE x86-64 and x86 APIHashing fixtures use MinGW imports for `malloc` and `free`
+and preserve exit code 42 under Wine. Exact-main Windows run
+[`47587473803`](https://github.com/seifreed/r2morph/actions/runs/47587473803)
+revealed that radare2 exposes import thunks as indirect jumps (`FF 25`), not
+call sites; both native APIHashing smokes failed before patching an import. The
+pass now resolves a thunk only after verifying that its indirect-jump operand
+targets the corresponding IAT entry, then patches callers to that thunk. The
+PE32 path validates its RVA-derived pointer against the image base; PE32+ also
+accepts radare2's `irjmp` classification. The focused 14-test suite, including
+both MinGW/Wine executions, passes locally on Python 3.14. A new native Windows
+exact-main run is still required to validate this correction. Failed attempts
+warn when no code cave or patchable call site is available, include xref/opcode
+summaries, distinguish a missing xref backend from a failed lookup, and restore
+unused trampoline bytes. Direct `E8` calls and six-byte `FF 15` calls are
+patched; the latter become `CS E8 rel32`, preserving instruction size and the
+return address. Other opcodes remain unsupported. These previews do not
+establish general PE parity.
 ELF x86-32 CodeMobility has one experimental fixture that moves a basic block
 into executable NOP space and preserves exit code 42. The test uses Unicorn on
 non-Linux hosts; it does not establish general ELF x86-32 parity.
