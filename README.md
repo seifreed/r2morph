@@ -65,6 +65,12 @@ hash-pinned fixture reorders four blocks in one function and checks radare2
 reopen, unchanged object layout, and EAX, EDI, ESP, and defined flags under
 Unicorn. It does not claim native i386 execution or broad binary coverage.
 
+`FunctionOutlining` adds an experimental Mach-O i386 object/emulation cell.
+Its hash-pinned fixture requires one chunk to move within the existing text
+section and checks object integrity, radare2 reopen, and EAX, EDI, ESP, and
+defined flags under Unicorn. It does not claim native execution or broad
+function/ABI coverage.
+
 `AntiDisassembly` now declares six evidenced cells: ELF and PE x86/x86-64,
 Mach-O x86-64, and Mach-O i386. The i386 cell is limited to object-only
 structural mutation of NOP padding. The focused test passed locally and in
@@ -93,9 +99,9 @@ seven false-positive Mach-O i386 runtime declarations in `APIHashing`,
 now report only runtime cells backed by matrix evidence; mutation behavior is
 unchanged.
 The bounded AntiDisassembly, PatternSubstitution, ShortJumpPatching,
-DataFlowMutation, OpaquePredicates, StackStrings, and BlockReordering Mach-O
-i386 cells bring the matrix to 138/242 (57.02%) evidenced non-official cells,
-with 104 marked `not-supported`;
+DataFlowMutation, OpaquePredicates, StackStrings, BlockReordering, and
+FunctionOutlining Mach-O i386 cells bring the matrix to 139/242 (57.44%)
+evidenced non-official cells, with 103 marked `not-supported`;
 global gates remain open.
 
 ### Current validation — 2026-12-06
@@ -120,7 +126,14 @@ open.
 
 For the BlockReordering Mach-O i386 extension, the unit suite passed locally
 (6,237 passed, 7 skipped) and all five focused Mach-O i386 integration tests
-passed. Exact-main CI for this source is pending.
+passed. Exact-main CI run [`47681049559`](https://github.com/seifreed/r2morph/actions/runs/47681049559)
+found one stale integration contract assertion that omitted its new support
+note; the behavior and fixture tests passed. The assertion is updated here and
+exact-main rerun is pending.
+
+For the FunctionOutlining Mach-O i386 extension, its focused object/emulation
+integration test passed locally and requires one real chunk relocation. The
+full validation and exact-main CI are pending.
 
 `SelfModifyingCode` adds one experimental `PE × x86` cell. It requires PE32
 with a fixed image base, ASLR disabled, stripped relocations, and a verified
@@ -703,8 +716,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 138/242 evidenced cells for non-official
-targets (57.02% evidence); 104 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 139/242 evidenced cells for non-official
+targets (57.44% evidence); 103 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's

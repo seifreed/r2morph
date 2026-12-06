@@ -49,7 +49,7 @@ contract until they have equivalent real-fixture coverage.
 | Short-jump patching | Experimental | ELF x86-64/x86; PE x86/x86-64 and Mach-O x86-64 preview | Needs more relocation coverage; ELF x86-32 evidence is one Unicorn-emulated `jecxz` flag-preservation fixture and native Linux CI is pending | `README.md`, `tests/integration/test_elf_x86_32_native.py` |
 | Constant unfolding | Experimental | ELF x86-64; ELF ARM32, x86-32, AArch64, PE x86/x86-64, and Mach-O AArch64 preview | Selected by the compatibility corpus; x86 add/sub rules and analyzer-effectiveness evidence remain incomplete; non-official evidence covers focused real fixtures only | `tests/integration/test_protection_maturity_baseline.py`, `tests/integration/test_nop_insertion_pe_real.py`, `tests/integration/test_mutation_nop_insertion_arm64.py`, `tests/integration/test_elf_arm32_native.py`, `tests/integration/test_elf_arm64_native.py`, `tests/integration/test_elf_x86_32_native.py`, `fixtures/dataset/elf_constant_unfold_x86_64.S`, `docs/compatibility-corpus.md` |
 | Code mobility | Experimental | ELF x86-64; ELF x86-32 and PE x86/x86-64 bounded previews | Uses x86 rel32 trampolines; code-cave geometry is input-dependent. ELF x86-32 has one Unicorn-backed fixture; PE fixtures require file-backed executable NOP caves and compare native behavior under Wine/Windows | `README.md`, `tests/integration/test_elf_x86_32_native.py`, `tests/integration/test_nop_insertion_pe_real.py` |
-| Function outlining | Experimental | ELF x86-64; ELF x86-32 bounded preview; PE x86/x86-64 bounded previews | ABI and exception edges need more evidence; x86-32 and PE fixtures relocate non-entry chunks into executable NOP padding and compare runtime outputs, but do not establish general parity | `README.md`, `tests/integration/test_elf_x86_32_native.py`, `tests/integration/test_nop_insertion_pe_real.py` |
+| Function outlining | Experimental | ELF x86-64; ELF x86-32 bounded preview; PE x86/x86-64 bounded previews; Mach-O i386 object/emulation experimental and x86-64 bounded preview | ABI and exception edges need more evidence; x86-32 and PE fixtures relocate non-entry chunks into executable NOP padding and compare runtime outputs; the Mach-O i386 fixture moves one chunk inside `__text` and checks EAX, EDI, ESP, and defined flags under Unicorn; these bounded cases do not establish general parity | `README.md`, `tests/integration/test_elf_x86_32_native.py`, `tests/integration/test_macho_x86_function_outlining.py`, `tests/integration/test_macho_x86_64_native.py`, `tests/integration/test_nop_insertion_pe_real.py` |
 | API hashing | Experimental | ELF x86-64; ELF x86-32, Mach-O x86-64, and PE x86/x86-64 bounded trampoline previews | ELF x86-32 discovers a real `puts@PLT` import and `R_386_JMP_SLOT` relocation; the result is compared in Unicorn. Mach-O and PE fixtures discover actual imports. PE32 resolves only verified import jump thunks. Mach-O passed under Rosetta and PE under Wine; exact-main platform gates require them. These bounded previews do not establish general format parity | `README.md`, integration fixtures |
 | Import obfuscation | Experimental | ELF x86-32/x86-64 and Mach-O x86-64 native-import previews; PE x86/x86-64 bounded previews | ELF x86-32/x86-64 and Mach-O x86-64 discover `puts` from real import tables; PE fixtures discover import thunks for both architectures. ELF32 execution is compared under Unicorn; Mach-O x86-64 preserves stdout/stderr and exit status under Rosetta. These focused fixtures do not establish general format parity | `README.md`, `tests/integration/test_polymorphic_engine_real.py::test_elf_x86_64_import_obfuscation_preserves_native_output`, `tests/integration/test_import_obfuscation_elf_x86_32.py`, `tests/integration/test_macho_x86_64_import_obfuscation.py`, `tests/integration/test_nop_insertion_pe_real.py` |
 | Self-modifying code | Experimental | ELF x86-64 | Runtime validation is mandatory and limited | `README.md` |
@@ -67,13 +67,13 @@ and PE, Mach-O, ARM, and AArch64 parity gaps are visible without expanding every
 cell. It also records evidence percentages for official and non-official targets
 so preview coverage cannot look equivalent to the supported baseline. The
 official Linux ELF x86-64 target records 100.0% official evidence. The current
-matrix records 57.02% non-official evidence (138/242 cells) and 104
+matrix records 57.44% non-official evidence (139/242 cells) and 103
 `not-supported` cells. The 11 non-official target pairs with remaining gaps
 have these evidenced-cell counts: ELF x86 21; PE x86 21 and x86-64 20;
-Mach-O x86 14 and x86-64 20; and ELF, Mach-O, and PE ARM and AArch64 7 each.
+Mach-O x86 15 and x86-64 20; and ELF, Mach-O, and PE ARM and AArch64 7 each.
 Those 11 target pairs account for 16 total parity blockers across two formats
-and three architectures. Mach-O i386 BlockReordering and StackStrings evidence
-is object-only and emulated; other preview evidence is bounded to the fixtures listed in the
+and three architectures. Mach-O i386 BlockReordering, FunctionOutlining, and
+StackStrings evidence is object-only and emulated; other preview evidence is bounded to the fixtures listed in the
 pass table and does not imply full format/architecture parity.
 The generated summary also counts passes per declared stability and maturity
 profile so Tier 1, corpus-selected,
@@ -314,8 +314,8 @@ divergence, and progressive blob growth. Its `human_adversarial_review` field
 remains pending by contract, so the report is continuous automated evidence
 rather than a human signoff. The independent human signoff is recorded separately.
 
-The current matrix records 57.02% non-official evidence (138/242 cells) and 104
-not-supported cells after adding the Mach-O i386 BlockReordering, DataFlowMutation,
+The current matrix records 57.44% non-official evidence (139/242 cells) and 103
+not-supported cells after adding the Mach-O i386 BlockReordering, FunctionOutlining, DataFlowMutation,
 OpaquePredicates, PatternSubstitution, ShortJumpPatching, AntiDisassembly, and
 StackStrings object/emulation fixtures alongside PE
 x86 SelfModifyingCode runtime evidence,

@@ -1737,6 +1737,13 @@
           "evidence": [
             "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_function_outlining_preserves_native_observables"
           ]
+        },
+        {
+          "format": "Mach-O",
+          "architecture": "x86",
+          "evidence": [
+            "tests/integration/test_macho_x86_function_outlining.py::test_macho_x86_function_outlining_preserves_emulated_observables"
+          ]
         }
       ],
       "evidence": [
@@ -1768,6 +1775,11 @@
           "format": "Mach-O",
           "architecture": "x86-64",
           "support_status": "preview"
+        },
+        {
+          "format": "Mach-O",
+          "architecture": "x86",
+          "support_status": "experimental"
         }
       ]
     },
@@ -2892,21 +2904,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 160,
-      "unclaimed_cells": 104,
+      "declared_support_cells": 161,
+      "unclaimed_cells": 103,
       "target_support_status_counts": {
-        "experimental": 98,
+        "experimental": 99,
         "preview": 57,
         "supported": 5
       },
-      "evidenced_cells": 160,
-      "not_supported_cells": 104,
+      "evidenced_cells": 161,
+      "not_supported_cells": 103,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 138,
-      "non_official_not_supported_cells": 104,
-      "non_official_evidence_percent": 57.02,
+      "non_official_evidenced_cells": 139,
+      "non_official_not_supported_cells": 103,
+      "non_official_evidence_percent": 57.44,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -2946,9 +2958,9 @@
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "evidenced_cells": 14,
-          "not_supported_cells": 8,
-          "evidence_percent": 63.64
+          "evidenced_cells": 15,
+          "not_supported_cells": 7,
+          "evidence_percent": 68.18
         },
         {
           "format": "Mach-O",
@@ -3037,9 +3049,9 @@
           {
             "format": "Mach-O",
             "architecture": "x86",
-            "evidenced_cells": 14,
-            "not_supported_cells": 8,
-            "evidence_percent": 63.64
+            "evidenced_cells": 15,
+            "not_supported_cells": 7,
+            "evidence_percent": 68.18
           },
           {
             "format": "Mach-O",
@@ -3119,9 +3131,9 @@
           {
             "format": "Mach-O",
             "architecture": "x86",
-            "evidenced_cells": 14,
-            "not_supported_cells": 8,
-            "evidence_percent": 63.64
+            "evidenced_cells": 15,
+            "not_supported_cells": 7,
+            "evidence_percent": 68.18
           },
           {
             "format": "Mach-O",
@@ -3172,7 +3184,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 104,
+        "non_official_missing_evidence_cells": 103,
         "non_official_gap_targets": 11,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
@@ -5541,10 +5553,12 @@
         "pass": "function-outlining",
         "format": "Mach-O",
         "architecture": "x86",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_macho_x86_function_outlining.py::test_macho_x86_function_outlining_preserves_emulated_observables"
+        ]
       },
       {
         "pass": "function-outlining",

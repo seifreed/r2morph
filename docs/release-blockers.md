@@ -1,5 +1,15 @@
 # Release Blockers
 
+## Mach-O i386 FunctionOutlining object/emulation experiment — 2026-12-06
+
+The hash-pinned fixture proves the public pass relocates one chunk within the
+existing `__text` section (`functions_outlined=1`, `chunks_relocated=1`). It
+checks object integrity, radare2 reopen, and equal EAX, EDI, ESP, and defined
+flags under Unicorn. This is object-only/emulated evidence, not native i386
+execution or broad function/ABI coverage. The focused integration passed
+locally on Python 3.15.2; the full suite and exact-main CI are pending. It adds
+one experimental support cell without closing cross-platform parity.
+
 ## Mach-O i386 BlockReordering object/emulation experiment — 2026-12-06
 
 The hash-pinned object reorders four blocks in one function through the public
@@ -7,8 +17,11 @@ pass. The test verifies radare2 reopen, unchanged object layout, and equal EAX,
 EDI, ESP, and defined flags under Unicorn. This is object-only/emulated
 evidence, not native i386 execution or broad binary coverage. The full unit
 suite passed locally (6,237 passed, 7 skipped), along with all five focused
-Mach-O i386 integration tests, on Python 3.15.2; exact-main CI is pending. It
-adds one experimental support cell without closing cross-platform parity.
+Mach-O i386 integration tests, on Python 3.15.2. Exact-main CI run
+[`47681049559`](https://github.com/seifreed/r2morph/actions/runs/47681049559)
+found one stale support-note assertion; the fixture and behavior integrations
+passed. The assertion is corrected and exact-main rerun is pending. It adds one
+experimental support cell without closing cross-platform parity.
 
 ## Mach-O i386 StackStrings object/emulation experiment — 2026-12-06
 

@@ -200,12 +200,14 @@ class FunctionOutliningPass(MutationPass):
                 ("ELF", "x86"),
                 ("PE", "x86"),
                 ("PE", "x86_64"),
+                ("Mach-O", "x86"),
                 ("Mach-O", "x86_64"),
             ),
             notes=(
                 "splits functions into distributed chunks",
                 "creates new section for outlined code",
                 "can interleave chunks from different functions",
+                "Mach-O i386 evidence is limited to object-level emulation.",
             ),
         )
 

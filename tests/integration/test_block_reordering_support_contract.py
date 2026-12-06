@@ -15,6 +15,7 @@ def test_block_reordering_keeps_non_elf_targets_as_previews() -> None:
         == (
             "ELF x86-32 remains preview pending broader native corpus evidence.",
             "Mach-O x86_64 remains preview pending broader native corpus evidence.",
+            "Mach-O i386 evidence is limited to object-level emulation.",
             "PE x86_64 remains preview pending broader native corpus evidence.",
             "PE x86-32 remains preview pending broader native corpus evidence.",
         )
