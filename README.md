@@ -137,11 +137,11 @@ DataFlowMutation ELF AArch64 leaf-function preview, native CFF Mach-O AArch64,
 the bounded PatternSubstitution ELF AArch64 preview, DataFlowMutation PE
 ARM64 emulation, StackStrings ELF AArch64, three bounded PE ARM64 previews,
 two bounded Mach-O ARM64 string previews, and a PE ARMNT Thumb
-PatternSubstitution preview
+PatternSubstitution preview, and a bounded Mach-O ARM64 OpaquePredicates preview
 bring the matrix to
-156/242 (64.46%) evidenced non-official cells, with 86 marked
-`not-supported`; global gates
-remain open.
+157/242 (64.88%) evidenced non-official cells, with 85 marked
+`not-supported`; 55 of those remain in the active PE/Mach-O parity scope for
+x86, ARM, and AArch64. Global gates remain open.
 
 `DataFlowMutation × ELF × AArch64` is limited to static-linked, branch-free
 leaf code with a register-only instruction subset. The integration fixture
@@ -192,8 +192,16 @@ reference into `x0` followed by `BL`, and permits only XOR_SINGLE and ADD_SHIFT.
 Its pinned fixture checks literal removal, cave/text bounds, and result, SP,
 LR, and NZCV under Unicorn; plain and rolling modes leave the file unchanged.
 These are emulated previews, not native Apple Silicon execution claims.
-Linux CI requires the three Mach-O preview smoke cases to pass under Unicorn;
-the platform evidence report also includes both bounded ARM64 cases.
+Linux CI requires all four Mach-O ARM64 smoke tests across these three previews
+to pass under Unicorn;
+the platform evidence report also includes all three bounded ARM64 cases.
+
+`OpaquePredicates × Mach-O × AArch64` replaces only an aligned NOP at a basic
+block entry in executable `__TEXT.__text`. It branches to a bounded 24-byte
+cave containing a CBZ/CBNZ-on-XZR trampoline and returns to the next original
+instruction; the pinned fixture compares registers, SP, LR, NZCV, and PC for
+two functions under Unicorn and checks all writes stay in text. This is
+emulated evidence, not native Apple Silicon execution.
 
 `PatternSubstitution × PE × ARMNT/Thumb` rewrites only the four-byte,
 non-flag-setting `mov.w r0-r12, 0` form to same-width `eor.w`. Its pinned PE32
@@ -209,8 +217,10 @@ The full non-slow unit suite on source `d716bd39` passed locally on Python
 [`47706639824`](https://github.com/seifreed/r2morph/actions/runs/47706639824)
 found a mypy issue in the ELF header probe; commit `4f719f15` fixes it by
 rejecting truncated headers. Its 18 focused tests and mypy over 606 source
-files pass locally. For the PE ARMNT Thumb preview, two integration tests, two
-unit tests, and 108 selected matrix/CI contract tests pass locally. The
+files pass locally. For the current bounded previews, 179 selected
+matrix/platform/CI contract tests and 30 OpaquePredicates-related tests pass;
+the OpaquePredicates selection had 7 skipped cases. Direct PE ARMNT Thumb and
+Mach-O ARM64 integration/unit tests also pass locally. The
 latest fully green exact-main CI run is
 [`47689869941`](https://github.com/seifreed/r2morph/actions/runs/47689869941),
 which passed on source `063ca7ae`. The matrix covers Python 3.12–3.15 on
@@ -827,8 +837,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 156/242 evidenced cells for non-official
-targets (64.46% evidence); 86 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 157/242 evidenced cells for non-official
+targets (64.88% evidence); 85 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's

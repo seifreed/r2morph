@@ -1546,6 +1546,7 @@ jobs:
             tests/integration/test_mutation_register_substitution_arm64.py \
             tests/integration/test_macho_arm64_string_obfuscation.py \
             tests/integration/test_macho_arm64_dead_code.py \
+            tests/integration/test_macho_arm64_opaque_predicates.py \
             tests/integration/test_macho_arm32_nop_insertion.py \
             tests/integration/test_macho_x86_nop_insertion.py \
             tests/integration/test_mutations_x86_compiled_binary.py \
@@ -1575,6 +1576,7 @@ jobs:
               "test_constant_unfolding_arm64_preserves_native_output",
               "test_macho_arm64_string_obfuscation_preserves_native_observables",
               "test_macho_arm64_dead_code_injection_preserves_native_observables",
+              "test_macho_arm64_opaque_predicates_preserve_emulated_observables",
               "test_macho_arm32_nop_insertion_mutates_object_code_without_changing_layout",
               "test_macho_x86_nop_insertion_mutates_object_code_without_changing_layout",
               "test_x86_string_obfuscation_preserves_native_exit_code",

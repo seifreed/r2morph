@@ -127,6 +127,20 @@ def test_macos_arm64_evidence_maps_arm64_string_obfuscation() -> None:
         == "test_macho_arm64_stack_strings_mutates_literal_and_preserves_emulated_result"
         and _PASS_CASES["macos-arm64"]["PatternSubstitution (AArch64)"] in _REQUIRED_CASES["macos-arm64"]
         and _PASS_CASES["macos-arm64"]["StackStrings (AArch64)"] in _REQUIRED_CASES["macos-arm64"]
+        and _PASS_CASES["macos-arm64"]["OpaquePredicates (AArch64)"]
+        == "test_macho_arm64_opaque_predicates_preserve_emulated_observables"
+        and _PASS_CASES["macos-arm64"]["OpaquePredicates (AArch64)"] in _REQUIRED_CASES["macos-arm64"]
+    )
+
+
+def test_macho_arm64_opaque_predicate_is_required_by_platform_workflow() -> None:
+    workflow = Path(".github/workflows/differential-corpus.yml").read_text(encoding="utf-8")
+    smoke = workflow.split("  cross-platform-differential:\n", maxsplit=1)[1].split(
+        "  cross-platform-differential-macos-x86-64:", maxsplit=1
+    )[0]
+    expect(
+        "tests/integration/test_macho_arm64_opaque_predicates.py" in smoke
+        and "test_macho_arm64_opaque_predicates_preserve_emulated_observables" in smoke
     )
 
 

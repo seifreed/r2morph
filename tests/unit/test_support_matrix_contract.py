@@ -20,14 +20,14 @@ _PASS_MATURITY = Path(__file__).resolve().parents[2] / "docs" / "pass-maturity.m
 _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
-_EXPECTED_EVIDENCED_CELLS = 178
-_EXPECTED_NOT_SUPPORTED_CELLS = 86
-_EXPECTED_DECLARED_SUPPORT_CELLS = 178
-_EXPECTED_UNCLAIMED_CELLS = 86
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 111, "preview": 62, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 156
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 86
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 86
+_EXPECTED_EVIDENCED_CELLS = 179
+_EXPECTED_NOT_SUPPORTED_CELLS = 85
+_EXPECTED_DECLARED_SUPPORT_CELLS = 179
+_EXPECTED_UNCLAIMED_CELLS = 85
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 112, "preview": 62, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 157
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 85
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 85
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -1025,6 +1025,25 @@ def test_support_matrix_records_macho_arm64_pattern_and_stack_string_cells() -> 
             and evidence[pass_name] in cells[(pass_name, "Mach-O", "AArch64")]["evidence"]
             for pass_name in evidence
         )
+    )
+
+
+def test_support_matrix_records_macho_arm64_opaque_predicates_preview() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("opaque-predicates", "Mach-O", "AArch64")
+    )
+
+    expect(
+        cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_macho_arm64_opaque_predicates.py::"
+            "test_macho_arm64_opaque_predicates_preserve_emulated_observables"
+        ]
     )
 
 

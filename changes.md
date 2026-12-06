@@ -1,5 +1,17 @@
 ## Avance — 2026-12-06
 
+`OpaquePredicates × Mach-O × AArch64` reemplaza únicamente NOPs alineados al
+inicio de bloques en `__TEXT.__text` por ramas de cuatro bytes a una cave
+acotada de 24 bytes. Predicados CBZ/CBNZ sobre XZR conservan registros y NZCV;
+la fixture SHA-256 verifica dos funciones, ambos resultados, límites de
+escritura y rechazo sin NOP candidato bajo Unicorn. Pasan 30 pruebas
+relacionadas y 7 se omiten; no se afirma ejecución nativa Apple Silicon. La
+matriz sube de
+156/242 a 157/242 celdas no oficiales con evidencia y deja 85
+`not-supported`.
+
+## Avance — 2026-12-06
+
 `PatternSubstitution × PE × ARMNT/Thumb` añade un preview que solo reescribe
 `mov.w r0-r12, 0` sin actualizar flags a `eor.w` de cuatro bytes. La fixture
 PE32 fijada por SHA-256 verifica los bytes, flags y ejecución bajo Unicorn, y

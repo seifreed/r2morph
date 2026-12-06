@@ -3,10 +3,23 @@
 ## Active 1.0 scope — 2026-12-06
 
 The current readiness ledger has one active blocker: `cross_platform_parity`.
+That scope currently contains 55 unsupported cells across PE/Mach-O x86, ARM,
+and AArch64.
 Published resistance results and a current-tree human review of those results
 are explicit non-goals; they do not block release readiness. Automated
 resistance reports and the historical human approval remain available as
 informational evidence. Binary Ninja remains optional and unavailable.
+
+## Mach-O ARM64 OpaquePredicates bounded preview — 2026-12-06
+
+This preview replaces only aligned block-entry NOPs in executable
+`__TEXT.__text` with a four-byte branch to a bounded 24-byte CBZ/CBNZ-on-XZR
+trampoline cave. Its pinned fixture checks both predicate outcomes, two
+functions, register/SP/LR/NZCV/PC equivalence under Unicorn, write bounds, and
+safe rejection without a NOP candidate. Thirty related tests passed and seven
+were skipped.
+This is emulated evidence, not native Apple Silicon execution. The matrix now
+records 157/242 non-official cells as evidenced and 85 as `not-supported`.
 
 ## PE ARMNT Thumb PatternSubstitution bounded preview — 2026-12-06
 

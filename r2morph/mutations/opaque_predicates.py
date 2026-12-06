@@ -34,6 +34,9 @@ from r2morph.mutations.relocation_safety import (
 from r2morph.relocations.cave_injector import CodeCaveInjector
 
 logger = logging.getLogger(__name__)
+_ARM64_INSTRUCTION_SIZE_BYTES = 4
+_ARM64_PREDICATE_CAVE_SIZE_BYTES = 6 * _ARM64_INSTRUCTION_SIZE_BYTES
+_ARM64_NOP_BYTES = bytes.fromhex("1f2003d5")
 
 
 class OpaquePredicatePass(MutationPass):
@@ -61,7 +64,7 @@ class OpaquePredicatePass(MutationPass):
         self.probability = self.config.get("probability", 0.3)
         self.set_support(
             formats=("ELF", "PE", "Mach-O"),
-            architectures=("x86_64", "x86"),
+            architectures=("x86_64", "x86", "arm64"),
             validators=("structural", "runtime"),
             stability="experimental",
             target_cells=(
@@ -71,6 +74,7 @@ class OpaquePredicatePass(MutationPass):
                 ("PE", "x86"),
                 ("Mach-O", "x86_64"),
                 ("Mach-O", "x86"),
+                ("Mach-O", "arm64"),
             ),
         )
 
@@ -128,7 +132,9 @@ class OpaquePredicatePass(MutationPass):
         )
         return selected
 
-    def _insert_opaque_predicates(self, binary: Any, func: dict[str, Any], injector: CodeCaveInjector) -> int:
+    def _insert_opaque_predicates(  # noqa: PLR0911, PLR0912
+        self, binary: Any, func: dict[str, Any], injector: CodeCaveInjector
+    ) -> int:
         """
         Insert opaque predicates in a function.
 
@@ -154,7 +160,17 @@ class OpaquePredicatePass(MutationPass):
             return 0
 
         arch_info = binary.get_arch_info()
-        if str(arch_info.get("arch", "")).lower() not in {"x86", "x86_64", "amd64"}:
+        architecture = str(arch_info.get("arch", "")).lower()
+        binary_format = str(arch_info.get("format", "")).upper()
+        is_macho_arm64 = (
+            binary_format == "MACH064"
+            and architecture in {"arm", "arm64", "aarch64"}
+            and arch_info.get("bits") == ARCH_BITS_64
+            and str(arch_info.get("endian", "")).lower() == "little"
+        )
+        if is_macho_arm64:
+            return self._insert_macho_arm64_predicate(binary, func_addr, basic_blocks, injector, num_predicates)
+        if architecture not in {"x86", "x86_64", "amd64"}:
             logger.debug("Skipping opaque predicates: rel32 relocation is only implemented for x86")
             return 0
         safe_registers = self._safe_predicate_registers(binary, func_addr, basic_blocks)
@@ -218,6 +234,143 @@ class OpaquePredicatePass(MutationPass):
                 return 0
 
         return mutations
+
+    def _insert_macho_arm64_predicate(
+        self,
+        binary: Any,
+        function_address: int,
+        basic_blocks: list[dict[str, Any]],
+        injector: CodeCaveInjector,
+        num_predicates: int,
+    ) -> int:
+        """Replace a dead-register-safe NOP with a bounded ARM64 predicate trampoline."""
+        safe_blocks = self._safe_macho_arm64_predicate_blocks(binary, basic_blocks)
+        if not safe_blocks:
+            return 0
+
+        mutation_checkpoint = self._create_mutation_checkpoint("opaque_predicate")
+        baseline = {}
+        if self._validation_manager is not None:
+            baseline = self._validation_manager.capture_structural_baseline(binary, function_address)
+        mutations = 0
+        for _ in range(num_predicates):
+            if random.random() > self.probability or not safe_blocks:
+                continue
+            block_address = random.choice(safe_blocks)
+            predicate_type = random.choice(("always_true", "always_false"))
+            relocation = self._relocate_macho_arm64_predicate(binary, injector, block_address, predicate_type)
+            if relocation is None:
+                continue
+            cave_address, original_bytes, mutated_bytes = relocation
+            self._record_mutation(
+                function_address=function_address,
+                start_address=block_address,
+                end_address=block_address + _ARM64_INSTRUCTION_SIZE_BYTES - 1,
+                original_bytes=original_bytes,
+                mutated_bytes=mutated_bytes,
+                original_disasm="nop",
+                mutated_disasm=f"opaque {predicate_type} predicate trampoline",
+                mutation_kind="opaque_predicate",
+                metadata={
+                    "cave_address": cave_address,
+                    "predicate_type": predicate_type,
+                    "structural_baseline": baseline,
+                },
+            )
+            safe_blocks.remove(block_address)
+            mutations += 1
+
+        if mutations > 0 and self._validation_manager is not None and mutation_checkpoint is not None and self._records:
+            outcome = self._validation_manager.validate_mutation(binary, self._records[-1].to_dict())
+            if not outcome.passed:
+                self._rollback_mutation(binary, mutation_checkpoint)
+                return 0
+        return mutations
+
+    @staticmethod
+    def _safe_macho_arm64_predicate_blocks(binary: Any, basic_blocks: list[dict[str, Any]]) -> list[int]:
+        """Return block entries whose first instruction is a fixed-width NOP."""
+        text_ranges = [
+            (int(section.get("vaddr", 0)), int(section.get("vaddr", 0)) + int(section.get("size", 0)))
+            for section in binary.get_sections()
+            if str(section.get("name", "")).endswith("__TEXT.__text") and "x" in str(section.get("perm", ""))
+        ]
+        safe: list[int] = []
+        for block in basic_blocks:
+            address = block.get("addr")
+            if (
+                not isinstance(address, int)
+                or block.get("size", 0) < _ARM64_INSTRUCTION_SIZE_BYTES
+                or not any(
+                    start <= address and address + _ARM64_INSTRUCTION_SIZE_BYTES <= end for start, end in text_ranges
+                )
+            ):
+                continue
+            try:
+                instructions = binary.r2.cmdj(f"pdj 1 @ {address}") or []
+            except (AttributeError, OSError, RuntimeError, ValueError):
+                continue
+            if (
+                len(instructions) == 1
+                and instructions[0].get("offset", instructions[0].get("addr")) == address
+                and instructions[0].get("size") == _ARM64_INSTRUCTION_SIZE_BYTES
+                and str(instructions[0].get("disasm", "")).split(maxsplit=1)[0].lower() == "nop"
+                and len(binary.read_bytes(address, _ARM64_INSTRUCTION_SIZE_BYTES)) == _ARM64_INSTRUCTION_SIZE_BYTES
+            ):
+                safe.append(address)
+        return safe
+
+    def _assemble_macho_arm64_predicate(self, address: int, return_address: int, predicate_type: str) -> bytes | None:
+        """Encode a fixed-width predicate around one relocated NOP."""
+        conditional = self._arm64_compare_branch_zero(address + 16, address, nonzero=predicate_type == "always_false")
+        skip_fake_path = self._arm64_branch(address + 16, address + 8)
+        return_branch = self._arm64_branch(return_address, address + 20)
+        if conditional is None or skip_fake_path is None or return_branch is None:
+            return None
+        nop = _ARM64_NOP_BYTES
+        return conditional + nop + skip_fake_path + nop + nop + return_branch
+
+    @staticmethod
+    def _arm64_branch(target: int, source: int) -> bytes | None:
+        """Encode an aligned AArch64 B immediate when it fits imm26."""
+        delta = target - source
+        if delta % 4 or not -(1 << 27) <= delta < (1 << 27):
+            return None
+        instruction = 0x14000000 | ((delta >> 2) & 0x03FFFFFF)
+        return instruction.to_bytes(4, "little")
+
+    @staticmethod
+    def _arm64_compare_branch_zero(target: int, source: int, *, nonzero: bool) -> bytes | None:
+        """Encode CBZ/CBNZ XZR with an aligned imm19 target."""
+        delta = target - source
+        if delta % 4 or not -(1 << 20) <= delta < (1 << 20):
+            return None
+        opcode = 0xB5000000 if nonzero else 0xB4000000
+        instruction = opcode | (((delta >> 2) & 0x7FFFF) << 5) | 0x1F
+        return instruction.to_bytes(4, "little")
+
+    def _relocate_macho_arm64_predicate(
+        self, binary: Any, injector: CodeCaveInjector, block_address: int, predicate_type: str
+    ) -> tuple[int, bytes, bytes] | None:
+        """Write a 24-byte cave trampoline and a single-instruction branch transactionally."""
+        original_bytes = binary.read_bytes(block_address, _ARM64_INSTRUCTION_SIZE_BYTES)
+        if original_bytes != _ARM64_NOP_BYTES:
+            return None
+        cave = injector.find_cave_for_code(_ARM64_PREDICATE_CAVE_SIZE_BYTES, require_executable=True)
+        if cave is None:
+            return None
+        allocation = injector.allocate_from_cave(cave, _ARM64_PREDICATE_CAVE_SIZE_BYTES, alignment=4)
+        payload = self._assemble_macho_arm64_predicate(allocation.address, block_address + 4, predicate_type)
+        trampoline = self._arm64_branch(allocation.address, block_address)
+        if payload is None or trampoline is None:
+            return None
+        cave_before = binary.read_bytes(allocation.address, len(payload))
+        if len(cave_before) != len(payload) or not binary.write_bytes(allocation.address, payload):
+            return None
+        if not binary.write_bytes(block_address, trampoline):
+            binary.write_bytes(allocation.address, cave_before)
+            return None
+        return allocation.address, original_bytes, bytes(trampoline)
 
     @staticmethod
     def _safe_predicate_registers(

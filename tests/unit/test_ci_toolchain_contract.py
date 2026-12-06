@@ -294,6 +294,7 @@ def test_linux_ci_requires_macho_arm64_emulated_parity_preview_evidence() -> Non
         "test_macho_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state",
         "test_macho_arm64_stack_strings_mutates_literal_and_preserves_emulated_result",
         "test_macho_arm64_unsupported_encodings_leave_image_unchanged",
+        "test_macho_arm64_opaque_predicates_preserve_emulated_observables",
     )
 
     expect(

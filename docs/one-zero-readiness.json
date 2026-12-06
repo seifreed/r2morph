@@ -586,7 +586,11 @@
         "tests/integration/test_pattern_substitution_pe_armnt_thumb.py",
         "tests/fixtures/pe_armnt_pattern_substitution_thumb.exe",
         "tests/fixtures/pe_armnt_pattern_substitution_thumb.s",
-        "tests/unit/test_pattern_substitution_thumb.py"
+        "tests/unit/test_pattern_substitution_thumb.py",
+        "tests/integration/test_macho_arm64_opaque_predicates.py",
+        "tests/fixtures/macho_arm64_opaque_predicates",
+        "tests/fixtures/macho_arm64_opaque_predicates.s",
+        "tests/unit/test_ci_toolchain_contract.py"
       ]
     },
     "documented_resistance_scope": {
