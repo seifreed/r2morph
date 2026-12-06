@@ -1991,7 +1991,8 @@
       ],
       "architectures": [
         "x86-64",
-        "x86"
+        "x86",
+        "AArch64"
       ],
       "evidence_cells": [
         {
@@ -2025,11 +2026,21 @@
           "evidence": [
             "tests/integration/test_nop_insertion_pe_real.py::test_api_hashing_pe_x86_preserves_native_execution"
           ]
+        },
+        {
+          "format": "Mach-O",
+          "architecture": "AArch64",
+          "evidence": [
+            "tests/integration/test_macho_arm64_api_hashing.py::test_macho_arm64_api_hashing_preserves_native_observables"
+          ]
         }
       ],
       "evidence": [
         "README.md",
-        "tests/integration"
+        "tests/integration",
+        "tests/integration/test_macho_arm64_api_hashing.py::test_macho_arm64_api_hashing_preserves_native_observables",
+        "tests/integration/test_macho_arm64_api_hashing.py",
+        "tests/unit/test_arch_support.py"
       ],
       "target_cells": [
         {
@@ -2056,7 +2067,15 @@
           "format": "PE",
           "architecture": "x86",
           "support_status": "experimental"
+        },
+        {
+          "format": "Mach-O",
+          "architecture": "AArch64",
+          "support_status": "experimental"
         }
+      ],
+      "notes": [
+        "Mach-O AArch64 support is limited to fixed, unreferenced __text NOP sleds that are skipped by a branch and terminate in RET; API names remain in the import table."
       ]
     },
     {
@@ -3257,21 +3276,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 186,
-      "unclaimed_cells": 78,
+      "declared_support_cells": 187,
+      "unclaimed_cells": 77,
       "target_support_status_counts": {
-        "experimental": 119,
+        "experimental": 120,
         "preview": 62,
         "supported": 5
       },
-      "evidenced_cells": 186,
-      "not_supported_cells": 78,
+      "evidenced_cells": 187,
+      "not_supported_cells": 77,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 164,
-      "non_official_not_supported_cells": 78,
-      "non_official_evidence_percent": 67.77,
+      "non_official_evidenced_cells": 165,
+      "non_official_not_supported_cells": 77,
+      "non_official_evidence_percent": 68.18,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -3297,9 +3316,9 @@
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "evidenced_cells": 12,
-          "not_supported_cells": 10,
-          "evidence_percent": 54.55
+          "evidenced_cells": 13,
+          "not_supported_cells": 9,
+          "evidence_percent": 59.09
         },
         {
           "format": "Mach-O",
@@ -3388,9 +3407,9 @@
           {
             "format": "Mach-O",
             "architecture": "AArch64",
-            "evidenced_cells": 12,
-            "not_supported_cells": 10,
-            "evidence_percent": 54.55
+            "evidenced_cells": 13,
+            "not_supported_cells": 9,
+            "evidence_percent": 59.09
           },
           {
             "format": "Mach-O",
@@ -3470,9 +3489,9 @@
           {
             "format": "Mach-O",
             "architecture": "AArch64",
-            "evidenced_cells": 12,
-            "not_supported_cells": 10,
-            "evidence_percent": 54.55
+            "evidenced_cells": 13,
+            "not_supported_cells": 9,
+            "evidence_percent": 59.09
           },
           {
             "format": "Mach-O",
@@ -3537,7 +3556,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 78,
+        "non_official_missing_evidence_cells": 77,
         "non_official_gap_targets": 11,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
@@ -5982,7 +6001,10 @@
         "status": "evidenced",
         "evidence": [
           "README.md",
-          "tests/integration"
+          "tests/integration",
+          "tests/integration/test_macho_arm64_api_hashing.py::test_macho_arm64_api_hashing_preserves_native_observables",
+          "tests/integration/test_macho_arm64_api_hashing.py",
+          "tests/unit/test_arch_support.py"
         ]
       },
       {
@@ -6078,10 +6100,12 @@
         "pass": "api-hashing",
         "format": "Mach-O",
         "architecture": "AArch64",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_macho_arm64_api_hashing.py::test_macho_arm64_api_hashing_preserves_native_observables"
+        ]
       },
       {
         "pass": "api-hashing",

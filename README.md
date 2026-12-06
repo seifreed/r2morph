@@ -141,9 +141,9 @@ PatternSubstitution preview, a bounded Mach-O ARM64 OpaquePredicates preview,
 a Mach-O ARM32 A32 PatternSubstitution preview, a PE ARMNT Thumb
 DataFlowMutation preview, a PE ARM64 ShortJumpPatching preview, and a Mach-O
 ARM32 A32 OpaquePredicates preview, a PE ARMNT Thumb StackStrings preview,
-and a Mach-O ARM32 A32 DataFlowMutation preview bring the matrix to 164/242
-(67.77%) evidenced non-official cells, with 78 marked
-`not-supported`; 48 of those remain in the active PE/Mach-O parity scope for
+and a Mach-O ARM32 A32 DataFlowMutation preview, and a Mach-O AArch64 APIHashing
+preview bring the matrix to 165/242 (68.18%) evidenced non-official cells,
+with 77 marked `not-supported`; 47 of those remain in the active PE/Mach-O parity scope for
 x86, ARM, and AArch64. Global gates remain open.
 
 `DataFlowMutation × ELF × AArch64` is limited to static-linked, branch-free
@@ -229,6 +229,13 @@ leaf functions containing register-to-register MOV instructions and one final
 `bx lr`. Its object fixture checks a real register substitution and ABI state
 under Unicorn, and rejects branches, memory operations, and unsupported
 formats unchanged. This is emulated evidence, not native ARM execution.
+
+`APIHashing × Mach-O × AArch64` patches verified `BL` imports to fixed
+`__text` NOP sleds that are skipped by a branch and end at `RET`. Native Apple
+Silicon tests check `malloc`/`free`, output, exit status, text-only changes,
+and ad-hoc signature verification. It loads the identifier into scratch `w16`
+and calls the original import; it does not hide import names or claim hash-based
+runtime resolution.
 
 `PatternSubstitution × Mach-O × ARM32` only rewrites unconditional, flag-neutral
 A32 `mov r0-r12, #0` instructions to same-width `eor`. Its fixture checks all
@@ -882,8 +889,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 164/242 evidenced cells for non-official
-targets (67.77% evidence); 78 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 165/242 evidenced cells for non-official
+targets (68.18% evidence); 77 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's
@@ -1664,7 +1671,7 @@ ineligible because it zero-extends into RAX.
 | **Constant Unfolding** | engine-only | Unfolds constant expressions into multi-instruction equivalents |
 | **Code Mobility** | engine-only; ELF x86/x86-64 experimental; PE x86/x86-64 and Mach-O x86-64 preview | Relocates x86 blocks to code caves with trampolines; unsupported architectures are not declared |
 | **Function Outlining** | engine-only; ELF x86/x86-64 experimental; PE x86/x86-64 and Mach-O x86-64 preview | Distributes x86 function chunks across ELF, PE, and Mach-O code caves |
-| **API Hashing** | engine-only; ELF x86/x86-64 experimental; Mach-O x86-64 and PE x86/x86-64 bounded previews | Hash trampolines patch verified real imports on these bounded fixtures; ELF x86-32 is compared under Unicorn, Mach-O under Rosetta, and PE under Wine/Windows |
+| **API Hashing** | engine-only; ELF x86/x86-64 experimental; Mach-O x86-64 and PE x86/x86-64 bounded previews; Mach-O AArch64 bounded preview | Hash trampolines patch verified real imports on these bounded fixtures; ELF x86-32 is compared under Unicorn, Mach-O x86-64 under Rosetta, PE under Wine/Windows, and Mach-O AArch64 natively on Apple Silicon |
 | **Import Obfuscation** | engine-only; ELF x86-32/x86-64 and Mach-O x86-64 native-import previews; PE x86/x86-64 bounded previews | ELF x86-32, ELF x86-64, and Mach-O x86-64 discover `puts` from real import tables; PE fixtures discover `puts` thunks on both architectures. ELF32 preserves the imported call and exit status under Unicorn; Mach-O preserves stdout, stderr, and exit status under Rosetta. These bounded results do not establish general format parity |
 | **Self-Modifying Code** | engine-only | XOR-encrypts eligible straight-line bodies on fixed-address ELF x86/x86-64 and fixed-base PE x86/x86-64 previews with verified `VirtualProtect` IAT; PE requires no ASLR or relocations |
 | **Stack Strings** | engine-only; bounded PE ARMNT Thumb preview | Rebuilds supported literals on the stack at runtime; ARMNT accepts only a direct r0 literal reference followed by BL with XOR_SINGLE or ADD_SHIFT |

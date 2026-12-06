@@ -907,15 +907,16 @@ jobs:
         timeout-minutes: 5
         run: >-
           python -W error -m pytest -q --no-cov --tb=short
-          --junitxml="${RUNNER_TEMP}/macho-arm64-string.xml"
+          --junitxml="${RUNNER_TEMP}/macho-arm64-native-previews.xml"
           tests/integration/test_macho_arm64_string_obfuscation.py
+          tests/integration/test_macho_arm64_api_hashing.py
 
       - name: Upload native ARM64 Mach-O string evidence
         if: always() && runner.os == 'macOS' && runner.arch == 'ARM64' && matrix.python-version == '3.12'
         uses: actions/upload-artifact@v7
         with:
-          name: native-macho-arm64-string-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/macho-arm64-string.xml
+          name: native-macho-arm64-previews-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-arm64-native-previews.xml
           if-no-files-found: ignore
 
       - name: Install build backend for cross-platform wheel smoke

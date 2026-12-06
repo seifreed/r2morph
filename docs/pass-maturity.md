@@ -314,11 +314,12 @@ divergence, and progressive blob growth. Its `human_adversarial_review` field
 remains pending by contract, so the report is continuous automated evidence
 rather than a human signoff. The independent human signoff is recorded separately.
 
-The current matrix records 67.77% non-official evidence (164/242 cells) and 78
+The current matrix records 68.18% non-official evidence (165/242 cells) and 77
 not-supported cells after adding the Mach-O i386 BlockReordering, CodeMobility,
 ControlFlowFlattening, FunctionOutlining, PolymorphicEngine, DataFlowMutation,
 OpaquePredicates, PatternSubstitution, ShortJumpPatching, AntiDisassembly, and
-StackStrings object/emulation fixtures, plus native Mach-O ARM64 DataFlowMutation,
+StackStrings object/emulation fixtures, plus native Mach-O ARM64 DataFlowMutation
+and APIHashing,
 ELF AArch64 DataFlowMutation is bounded to static-linked, branch-free
 register-only leaf code and three-input Unicorn comparison. CFF on Mach-O
 AArch64 has one native Apple Silicon NOP-sled fixture. ELF AArch64
@@ -333,6 +334,9 @@ Unicorn evidence and make no native Windows ARM64 claim. Mach-O ARM64 also has
 bounded zero-move PatternSubstitution and StackStrings call-reference previews
 under Unicorn, without a native Apple Silicon claim. PE x86 and x86-64
 SelfModifyingCode runtime evidence,
+Mach-O AArch64 APIHashing is checked natively for two imports through
+branch-over NOP sleds in `__text`; the identifier is loaded into scratch `w16`
+before calling the original import, so the import name remains visible.
 Mach-O ARM32 and i386 object-only NOP evidence,
 PE x86 APIHashing evidence, PE x86-64 APIHashing evidence, Mach-O x86-64 APIHashing evidence, PE
 x86/x86-64 and Mach-O x86-64 ImportObfuscation previews, Mach-O i386

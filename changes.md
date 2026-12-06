@@ -1,3 +1,15 @@
+## Avance — 2026-12-07
+
+`APIHashing × Mach-O × AArch64` añade soporte experimental para llamadas
+`BL` a imports reales, con stubs en sleds NOP no referenciados de `__text`
+precedidos por rama y terminados en `RET`. La prueba nativa de Apple Silicon
+comprueba `malloc`/`free`, salida, código de retorno, cambios solo en `__text`
+y firma ad hoc; el rechazo de un `B` donde se requiere `BL` conserva el fichero
+sin cambios. El identificador se carga en `w16` antes de llamar al import
+original: no se oculta el nombre ni se implementa resolución en runtime por
+hash. Pasan dos pruebas nativas focalizadas; la matriz sube de 164/242 a
+165/242 y deja 77 `not-supported`.
+
 ## Avance — 2026-12-06
 
 `DataFlowMutation × Mach-O × ARM32 (A32)` añade una celda experimental para

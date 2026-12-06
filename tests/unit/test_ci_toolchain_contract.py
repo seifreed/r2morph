@@ -499,6 +499,24 @@ def test_macos_native_macho_smoke_uses_intel_runner_without_rosetta() -> None:
     )
 
 
+def test_native_arm64_macho_smoke_runs_api_hashing_evidence() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["cross-platform-tests"]["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run native ARM64 Mach-O string smoke")
+    upload = next(step for step in steps if step["name"] == "Upload native ARM64 Mach-O string evidence")
+
+    expect(
+        smoke["if"] == "runner.os == 'macOS' && runner.arch == 'ARM64' && matrix.python-version == '3.12'"
+        and "test_macho_arm64_string_obfuscation.py" in smoke["run"]
+        and "test_macho_arm64_api_hashing.py" in smoke["run"]
+        and "macho-arm64-native-previews.xml" in smoke["run"]
+        and upload["if"].startswith("always() && runner.os == 'macOS'")
+        and "runner.arch == 'ARM64'" in upload["if"]
+        and "matrix.python-version == '3.12'" in upload["if"]
+        and upload["with"]["path"] == "${{ runner.temp }}/macho-arm64-native-previews.xml"
+    )
+
+
 def test_angr_optional_dependencies_skip_intel_macos_until_native_build_is_supported() -> None:
     requirements = (_ROOT / "requirements.txt").read_text(encoding="utf-8").splitlines()
     project = tomllib.loads((_ROOT / "pyproject.toml").read_text(encoding="utf-8"))

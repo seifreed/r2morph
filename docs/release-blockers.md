@@ -1,14 +1,24 @@
 # Release Blockers
 
-## Active 1.0 scope — 2026-12-06
+## Active 1.0 scope — 2026-12-07
 
 The current readiness ledger has one active blocker: `cross_platform_parity`.
-That scope currently contains 48 unsupported cells across PE/Mach-O x86, ARM,
+That scope currently contains 47 unsupported cells across PE/Mach-O x86, ARM,
 and AArch64.
 Published resistance results and a current-tree human review of those results
 are explicit non-goals; they do not block release readiness. Automated
 resistance reports and the historical human approval remain available as
 informational evidence. Binary Ninja remains optional and unavailable.
+
+## Mach-O AArch64 APIHashing bounded preview — 2026-12-07
+
+Native Apple Silicon evidence patches real `malloc` and `free` `BL` call sites
+to stubs in a fixed, unreferenced `__TEXT,__text` NOP sled that is skipped by a
+branch and ends at `RET`. It verifies output, exit status, text-only changes,
+and the ad-hoc Mach-O signature. The stub loads the API identifier into
+scratch `w16` and branches to the original import; it does not hide the import
+name or provide hash-based runtime resolution. The matrix now records 165/242
+evidenced non-official cells and 77 as `not-supported`.
 
 ## Mach-O ARM32 A32 OpaquePredicates bounded preview — 2026-12-06
 
