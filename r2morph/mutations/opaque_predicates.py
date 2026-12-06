@@ -37,6 +37,12 @@ logger = logging.getLogger(__name__)
 _ARM64_INSTRUCTION_SIZE_BYTES = 4
 _ARM64_PREDICATE_CAVE_SIZE_BYTES = 6 * _ARM64_INSTRUCTION_SIZE_BYTES
 _ARM64_NOP_BYTES = bytes.fromhex("1f2003d5")
+_ARM32_INSTRUCTION_SIZE_BYTES = 4
+_ARM32_PREDICATE_INSTRUCTION_COUNT = 3
+_ARM32_BITS = 32
+_ARM32_OPAQUE_PREDICATE_SIZE_BYTES = _ARM32_PREDICATE_INSTRUCTION_COUNT * _ARM32_INSTRUCTION_SIZE_BYTES
+_ARM32_NOP_BYTES = bytes.fromhex("00f020e3")
+_ARM32_UNREACHABLE_INSTRUCTION = bytes.fromhex("0cc0a0e1")  # mov r12, r12
 
 
 class OpaquePredicatePass(MutationPass):
@@ -64,7 +70,7 @@ class OpaquePredicatePass(MutationPass):
         self.probability = self.config.get("probability", 0.3)
         self.set_support(
             formats=("ELF", "PE", "Mach-O"),
-            architectures=("x86_64", "x86", "arm64"),
+            architectures=("x86_64", "x86", "arm64", "arm"),
             validators=("structural", "runtime"),
             stability="experimental",
             target_cells=(
@@ -76,6 +82,7 @@ class OpaquePredicatePass(MutationPass):
                 ("Mach-O", "x86_64"),
                 ("Mach-O", "x86"),
                 ("Mach-O", "arm64"),
+                ("Mach-O", "arm"),
             ),
         )
 
@@ -133,7 +140,7 @@ class OpaquePredicatePass(MutationPass):
         )
         return selected
 
-    def _insert_opaque_predicates(  # noqa: PLR0911, PLR0912
+    def _insert_opaque_predicates(  # noqa: PLR0911, PLR0912, PLR0915
         self, binary: Any, func: dict[str, Any], injector: CodeCaveInjector
     ) -> int:
         """
@@ -169,6 +176,13 @@ class OpaquePredicatePass(MutationPass):
             and arch_info.get("bits") == ARCH_BITS_64
             and str(arch_info.get("endian", "")).lower() == "little"
         )
+        is_macho_arm32_a32 = (
+            binary_format in {"MACH0", "MACH0-32"}
+            and architecture == "arm"
+            and arch_info.get("bits") == _ARM32_BITS
+            and str(arch_info.get("machine", "")).lower() == "v7"
+            and str(arch_info.get("endian", "")).lower() == "little"
+        )
         is_pe_arm64 = (
             binary_format == "PE32+"
             and architecture in {"arm", "arm64", "aarch64"}
@@ -176,6 +190,8 @@ class OpaquePredicatePass(MutationPass):
             and str(arch_info.get("machine", "")).upper() == "ARM64"
             and str(arch_info.get("endian", "")).lower() == "little"
         )
+        if is_macho_arm32_a32:
+            return self._insert_macho_arm32_a32_predicate(binary, func_addr, basic_blocks, num_predicates)
         if is_macho_arm64:
             return self._insert_macho_arm64_predicate(binary, func_addr, basic_blocks, injector, num_predicates)
         if is_pe_arm64:
@@ -244,6 +260,125 @@ class OpaquePredicatePass(MutationPass):
                 return 0
 
         return mutations
+
+    def _insert_macho_arm32_a32_predicate(
+        self,
+        binary: Any,
+        function_address: int,
+        basic_blocks: list[dict[str, Any]],
+        num_predicates: int,
+    ) -> int:
+        """Replace three A32 NOPs with complementary branches over unreachable code."""
+        safe_blocks = self._safe_macho_arm32_a32_predicate_blocks(binary, basic_blocks)
+        if not safe_blocks:
+            return 0
+
+        mutation_checkpoint = self._create_mutation_checkpoint("opaque_predicate")
+        baseline = {}
+        if self._validation_manager is not None:
+            baseline = self._validation_manager.capture_structural_baseline(binary, function_address)
+        mutations = 0
+        for _ in range(num_predicates):
+            if random.random() > self.probability or not safe_blocks:
+                continue
+            block_address = random.choice(safe_blocks)
+            original_bytes = binary.read_bytes(block_address, _ARM32_OPAQUE_PREDICATE_SIZE_BYTES)
+            mutated_bytes = self._assemble_arm32_complementary_predicate(block_address)
+            if original_bytes != _ARM32_NOP_BYTES * _ARM32_PREDICATE_INSTRUCTION_COUNT or mutated_bytes is None:
+                safe_blocks.remove(block_address)
+                continue
+            if (
+                not binary.write_bytes(block_address, mutated_bytes)
+                or binary.read_bytes(block_address, len(mutated_bytes)) != mutated_bytes
+            ):
+                binary.write_bytes(block_address, original_bytes)
+                safe_blocks.remove(block_address)
+                continue
+            self._record_mutation(
+                function_address=function_address,
+                start_address=block_address,
+                end_address=block_address + len(original_bytes) - 1,
+                original_bytes=original_bytes,
+                mutated_bytes=mutated_bytes,
+                original_disasm="three A32 nops",
+                mutated_disasm="BEQ/BNE opaque predicate over unreachable MOV",
+                mutation_kind="opaque_predicate",
+                metadata={
+                    "predicate_type": "always_true",
+                    "architecture_mode": "A32",
+                    "structural_baseline": baseline,
+                },
+            )
+            safe_blocks.remove(block_address)
+            mutations += 1
+
+        if mutations > 0 and self._validation_manager is not None and mutation_checkpoint is not None and self._records:
+            outcome = self._validation_manager.validate_mutation(binary, self._records[-1].to_dict())
+            if not outcome.passed:
+                self._rollback_mutation(binary, mutation_checkpoint)
+                return 0
+        return mutations
+
+    @staticmethod
+    def _safe_macho_arm32_a32_predicate_blocks(binary: Any, basic_blocks: list[dict[str, Any]]) -> list[int]:
+        """Select only executable block entries containing three exact-width A32 NOPs."""
+        text_ranges = [
+            (int(section.get("vaddr", 0)), int(section.get("vaddr", 0)) + int(section.get("size", 0)))
+            for section in binary.get_sections()
+            if str(section.get("name", "")).endswith("__text") and "x" in str(section.get("perm", ""))
+        ]
+        safe: list[int] = []
+        for block in basic_blocks:
+            address = block.get("addr")
+            if (
+                not isinstance(address, int)
+                or address % _ARM32_INSTRUCTION_SIZE_BYTES
+                or block.get("size", 0) < _ARM32_OPAQUE_PREDICATE_SIZE_BYTES
+                or not any(
+                    start <= address and address + _ARM32_OPAQUE_PREDICATE_SIZE_BYTES <= end
+                    for start, end in text_ranges
+                )
+            ):
+                continue
+            try:
+                instructions = binary.r2.cmdj(f"pdj 3 @ {address}") or []
+                original = binary.read_bytes(address, _ARM32_OPAQUE_PREDICATE_SIZE_BYTES)
+            except (AttributeError, OSError, RuntimeError, ValueError):
+                continue
+            if (
+                original == _ARM32_NOP_BYTES * _ARM32_PREDICATE_INSTRUCTION_COUNT
+                and len(instructions) == _ARM32_PREDICATE_INSTRUCTION_COUNT
+                and all(
+                    instructions[index].get("offset", instructions[index].get("addr"))
+                    == address + index * _ARM32_INSTRUCTION_SIZE_BYTES
+                    and instructions[index].get("size") == _ARM32_INSTRUCTION_SIZE_BYTES
+                    and str(instructions[index].get("disasm", "")).split(maxsplit=1)[0].lower() == "nop"
+                    for index in range(3)
+                )
+            ):
+                safe.append(address)
+        return safe
+
+    @classmethod
+    def _assemble_arm32_complementary_predicate(cls, address: int) -> bytes | None:
+        """Encode BEQ and BNE branches to the same continuation, then unreachable MOV."""
+        continuation = address + _ARM32_OPAQUE_PREDICATE_SIZE_BYTES
+        beq = cls._arm32_branch(continuation, address, condition=0x0)
+        bne = cls._arm32_branch(continuation, address + _ARM32_INSTRUCTION_SIZE_BYTES, condition=0x1)
+        if beq is None or bne is None:
+            return None
+        return beq + bne + _ARM32_UNREACHABLE_INSTRUCTION
+
+    @staticmethod
+    def _arm32_branch(target: int, source: int, *, condition: int) -> bytes | None:
+        """Encode an aligned A32 B conditional branch with a checked signed imm24."""
+        delta = target - (source + 8)
+        if condition not in {0x0, 0x1} or target % 4 or source % 4 or delta % 4:
+            return None
+        if not -(1 << 25) <= delta <= (1 << 25) - 4:
+            return None
+        instruction = (condition << 28) | 0x0A000000 | ((delta >> 2) & 0x00FFFFFF)
+        return instruction.to_bytes(_ARM32_INSTRUCTION_SIZE_BYTES, "little")
 
     def _insert_macho_arm64_predicate(
         self,

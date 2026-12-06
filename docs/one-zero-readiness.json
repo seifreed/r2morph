@@ -614,7 +614,10 @@
         "tests/unit/test_short_jump_patching_pe_arm64.py",
         "tests/fixtures/short_jump_patching_pe_arm64.exe",
         "tests/fixtures/short_jump_patching_pe_arm64.s",
-        "tests/fixtures/short_jump_patching_pe_arm64.lib"
+        "tests/fixtures/short_jump_patching_pe_arm64.lib",
+        "tests/integration/test_macho_arm32_opaque_predicates.py",
+        "tests/fixtures/macho_arm32_opaque_predicates.o",
+        "tests/fixtures/macho_arm32_opaque_predicates.s"
       ]
     },
     "documented_resistance_scope": {

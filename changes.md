@@ -1,5 +1,16 @@
 ## Avance — 2026-12-06
 
+`OpaquePredicates × Mach-O × ARM32 (A32)` añade una celda experimental que
+solo acepta tres NOP A32 alineados al inicio de un bloque ejecutable
+`__text`. Ramas BEQ/BNE complementarias convergen después de un MOV
+inalcanzable. La fixture compara GPR, CPSR, SP, LR y retorno para cuatro
+valores R0 y 16 estados NZCV, y rechaza el patrón no soportado sin cambios.
+Pasan 3 pruebas nuevas; no se afirma ejecución ARM nativa. La matriz sube
+de 161/242 a 162/242 celdas no oficiales con evidencia y deja 80
+`not-supported`.
+
+## Avance — 2026-12-06
+
 `ShortJumpPatching × PE32+ × AArch64` añade soporte experimental para
 `CBZ/CBNZ/TBZ/TBNZ` solo cuando el target codificado coincide, no hay
 relocación y existe un NOP AArch64 contiguo en `.text`. La fixture verifica

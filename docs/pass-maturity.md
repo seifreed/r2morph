@@ -314,7 +314,7 @@ divergence, and progressive blob growth. Its `human_adversarial_review` field
 remains pending by contract, so the report is continuous automated evidence
 rather than a human signoff. The independent human signoff is recorded separately.
 
-The current matrix records 66.53% non-official evidence (161/242 cells) and 81
+The current matrix records 66.94% non-official evidence (162/242 cells) and 80
 not-supported cells after adding the Mach-O i386 BlockReordering, CodeMobility,
 ControlFlowFlattening, FunctionOutlining, PolymorphicEngine, DataFlowMutation,
 OpaquePredicates, PatternSubstitution, ShortJumpPatching, AntiDisassembly, and
@@ -348,6 +348,9 @@ flag-neutral `MOV.W`-to-`EOR.W` zeroing form; flag-setting forms are rejected.
 Mach-O AArch64 OpaquePredicates replaces only aligned block-entry NOPs with
 fixed-width branches to a bounded XZR-based trampoline cave; Unicorn checks
 registers, stack, link register, flags, and control flow for two functions.
+Mach-O ARM32 A32 OpaquePredicates replaces only three aligned executable-text
+NOPs with complementary branches over one unreachable MOV; Unicorn compares
+registers, CPSR, SP, LR and control flow.
 PE AArch64 uses the same trampoline with a stricter `.text` cave gate and checks
 the PE image layout and ARM64 state under Unicorn; neither target claims native
 Windows execution.

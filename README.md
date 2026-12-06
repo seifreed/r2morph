@@ -139,10 +139,11 @@ ARM64 emulation, StackStrings ELF AArch64, three bounded PE ARM64 previews,
 two bounded Mach-O ARM64 string previews, and a PE ARMNT Thumb
 PatternSubstitution preview, a bounded Mach-O ARM64 OpaquePredicates preview,
 a Mach-O ARM32 A32 PatternSubstitution preview, a PE ARMNT Thumb
-DataFlowMutation preview, and a PE ARM64 ShortJumpPatching preview bring the
+DataFlowMutation preview, a PE ARM64 ShortJumpPatching preview, and a Mach-O
+ARM32 A32 OpaquePredicates preview bring the
 matrix to
-161/242 (66.53%) evidenced non-official cells, with 81 marked
-`not-supported`; 51 of those remain in the active PE/Mach-O parity scope for
+162/242 (66.94%) evidenced non-official cells, with 80 marked
+`not-supported`; 50 of those remain in the active PE/Mach-O parity scope for
 x86, ARM, and AArch64. Global gates remain open.
 
 `DataFlowMutation × ELF × AArch64` is limited to static-linked, branch-free
@@ -221,6 +222,12 @@ This is emulated evidence, not native Windows ARM32 support.
 A32 `mov r0-r12, #0` instructions to same-width `eor`. Its fixture checks all
 initial NZCV states, registers, SP, LR, return flow, and four-byte write bounds
 under Unicorn. This is object-file evidence, not native ARM execution.
+
+`OpaquePredicates × Mach-O × ARM32 (A32)` accepts exactly three aligned
+NOP instructions at a block entry in executable `__text`. Complementary
+BEQ/BNE branches converge beyond one unreachable MOV; the pinned fixture
+compares all GPRs, CPSR, SP, LR, and returns under Unicorn. No native ARM
+execution is claimed.
 
 `OpaquePredicates × PE32+ × AArch64` uses the same fixed-width trampoline but
 only patches block-entry NOPs in executable `.text` and places its cave in that
@@ -863,8 +870,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 161/242 evidenced cells for non-official
-targets (66.53% evidence); 81 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 162/242 evidenced cells for non-official
+targets (66.94% evidence); 80 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's
