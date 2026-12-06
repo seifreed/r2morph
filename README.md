@@ -480,23 +480,21 @@ mnemonics even when lowering replaces them with internal VM opcodes (for example
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 113/242 evidenced cells for non-official
-targets (46.69% evidence); 129 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 114/242 evidenced cells for non-official
+targets (47.11% evidence); 128 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's
 actual displacement width. Register substitution, instruction substitution,
-and constant unfolding now have structural PE ARM64 previews and are required
-in the Windows ARM64 native smoke. RegisterSubstitution's native case passed in exact-main run
-[`47593988252`](https://github.com/seifreed/r2morph/actions/runs/47593988252);
-the JUnit recorded three cases with zero failures, errors, or skips. Its SHA-256
-is `1a6e0ee72cbebb856a3fbd63a8cae4a02958b1dfae9ac67c4ee36758bcdf877c`.
-InstructionSubstitution's native case also passed in exact-main run
-[`47594551289`](https://github.com/seifreed/r2morph/actions/runs/47594551289):
-its Windows ARM64 JUnit recorded four cases with zero failures, errors, or
+constant unfolding, and instruction expansion now have structural PE ARM64
+previews and are required in the Windows ARM64 native smoke. The first three
+passed in exact-main run
+[`47594986425`](https://github.com/seifreed/r2morph/actions/runs/47594986425):
+its JUnit recorded five cases (NOP, StringObfuscation, RegisterSubstitution,
+InstructionSubstitution, ConstantUnfolding) with zero failures, errors, or
 skips. JUnit SHA-256:
-`645164fdccba3618dba1584bc5ae84fb6d9ad9866f4381e10326a56152adc902`.
-ConstantUnfolding's native case remains pending exact-main validation. The
+`eda604debb1ba00946f4d9e078acf7d0bbe71a21e04714e79c619960600dffe6`.
+InstructionExpansion's native case remains pending exact-main validation. The
 Mach-O ARM and i386 NOP cells each have one object-only experimental fixture;
 they do not claim executable images or runtime behavior. The PE ARMNT Thumb NOP cell has one
 structural preview with a pinned real PE fixture; it does not claim native

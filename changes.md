@@ -1,12 +1,26 @@
 ## Avance — 2026-12-06
 
+`InstructionExpansion` añade un preview PE ARM64 con fixture propia. Un `mov`
+self no-op mantiene la función por encima del mínimo de 20 bytes del pase; el
+único cambio real es `lsl w3, w3, #1` → `add w3, w3, w3`, ambos de cuatro bytes,
+con salida equivalente y sin crecimiento. Pasó el test estructural local; el
+smoke nativo queda exigido por el JUnit Windows ARM64 y pendiente de exact-main.
+La matriz pasa de 113/242 a 114/242 celdas no oficiales con evidencia. Este caso
+acotado no afirma paridad PE general.
+
+## Avance — 2026-12-06
+
 `ConstantUnfolding` añade una celda preview estructural PE ARM64. Con límite de
 dos candidatos y seed 0, solo se transforman dos constantes a ORR-immediates
 equivalentes; cada registro de mutación tiene bytes distintos antes y después,
 solo cambian esos ocho bytes y el tamaño no aumenta. El test estructural pasó;
 el smoke nativo queda exigido por el JUnit de Windows ARM64 y pendiente de CI
 exact-main. La matriz sube de 112/242 a 113/242 celdas no oficiales con
-evidencia; no se afirma paridad PE general.
+evidencia; no se afirma paridad PE general. El job Windows ARM64 del run
+exact-main [`47594986425`](https://github.com/seifreed/r2morph/actions/runs/47594986425)
+pasó los cinco casos exigidos (NOP, StringObfuscation, RegisterSubstitution,
+InstructionSubstitution y ConstantUnfolding), con cero fallos, errores u
+omisiones; SHA-256 del JUnit: `eda604debb1ba00946f4d9e078acf7d0bbe71a21e04714e79c619960600dffe6`.
 
 ## Avance — 2026-12-06
 

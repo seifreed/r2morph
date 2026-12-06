@@ -154,6 +154,8 @@ def test_native_windows_arm64_pe_smoke_uses_arm_runner_and_python_315() -> None:
         and '"test_pe_arm64_instruction_substitution_preserves_native_exit_code"' in gate["run"]
         and "test_pe_arm64_constant_unfolding_preserves_native_exit_code" in smoke["run"]
         and '"test_pe_arm64_constant_unfolding_preserves_native_exit_code"' in gate["run"]
+        and "test_pe_arm64_instruction_expansion_preserves_native_exit_code" in smoke["run"]
+        and '"test_pe_arm64_instruction_expansion_preserves_native_exit_code"' in gate["run"]
         and "always()" in upload["if"]
         and upload["with"]["path"] == "windows-arm64-pe-nop.xml"
     )
