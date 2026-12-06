@@ -736,6 +736,13 @@
           ]
         },
         {
+          "format": "Mach-O",
+          "architecture": "x86",
+          "evidence": [
+            "tests/integration/test_macho_x86_block_reordering.py::test_macho_x86_block_reordering_preserves_emulated_observables"
+          ]
+        },
+        {
           "format": "PE",
           "architecture": "x86-64",
           "evidence": [
@@ -772,6 +779,11 @@
         {
           "format": "Mach-O",
           "architecture": "x86-64",
+          "support_status": "experimental"
+        },
+        {
+          "format": "Mach-O",
+          "architecture": "x86",
           "support_status": "experimental"
         },
         {
@@ -2880,21 +2892,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 159,
-      "unclaimed_cells": 105,
+      "declared_support_cells": 160,
+      "unclaimed_cells": 104,
       "target_support_status_counts": {
-        "experimental": 97,
+        "experimental": 98,
         "preview": 57,
         "supported": 5
       },
-      "evidenced_cells": 159,
-      "not_supported_cells": 105,
+      "evidenced_cells": 160,
+      "not_supported_cells": 104,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 137,
-      "non_official_not_supported_cells": 105,
-      "non_official_evidence_percent": 56.61,
+      "non_official_evidenced_cells": 138,
+      "non_official_not_supported_cells": 104,
+      "non_official_evidence_percent": 57.02,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -2934,9 +2946,9 @@
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "evidenced_cells": 13,
-          "not_supported_cells": 9,
-          "evidence_percent": 59.09
+          "evidenced_cells": 14,
+          "not_supported_cells": 8,
+          "evidence_percent": 63.64
         },
         {
           "format": "Mach-O",
@@ -3025,9 +3037,9 @@
           {
             "format": "Mach-O",
             "architecture": "x86",
-            "evidenced_cells": 13,
-            "not_supported_cells": 9,
-            "evidence_percent": 59.09
+            "evidenced_cells": 14,
+            "not_supported_cells": 8,
+            "evidence_percent": 63.64
           },
           {
             "format": "Mach-O",
@@ -3107,9 +3119,9 @@
           {
             "format": "Mach-O",
             "architecture": "x86",
-            "evidenced_cells": 13,
-            "not_supported_cells": 9,
-            "evidence_percent": 59.09
+            "evidenced_cells": 14,
+            "not_supported_cells": 8,
+            "evidence_percent": 63.64
           },
           {
             "format": "Mach-O",
@@ -3160,7 +3172,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 105,
+        "non_official_missing_evidence_cells": 104,
         "non_official_gap_targets": 11,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
@@ -4285,10 +4297,12 @@
         "pass": "block-reordering",
         "format": "Mach-O",
         "architecture": "x86",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_macho_x86_block_reordering.py::test_macho_x86_block_reordering_preserves_emulated_observables"
+        ]
       },
       {
         "pass": "block-reordering",

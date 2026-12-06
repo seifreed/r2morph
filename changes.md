@@ -1,5 +1,19 @@
 ## Avance — 2026-12-06
 
+`BlockReordering × Mach-O × x86` suma una celda experimental object-only y
+emulada. La fixture está fijada por SHA-256
+`8c79f51ac10f2a50157a6e909e0b2f252dfa6d7cf39443b57eba4748eb37e906`; el test
+reordena cuatro bloques de una función y verifica reapertura/layout Mach-O y
+EAX, EDI, ESP y flags definidos bajo Unicorn. No afirma ejecución nativa ni
+cobertura general de binarios. La suite unitaria pasó (6.237 passed, 7 skipped)
+y los cinco tests de integración Mach-O i386 para BlockReordering, StackStrings,
+ShortJumpPatching, DataFlowMutation y OpaquePredicates pasan en Python 3.15.2;
+CI exact-main está pendiente. La matriz pasa de 137/242 a 138/242 celdas no
+oficiales con evidencia y de 105 a 104 `not-supported`. Los gates globales
+siguen abiertos.
+
+## Avance — 2026-12-06
+
 `StackStrings × Mach-O × x86` suma una celda experimental object-only y
 emulada para una referencia cdecl directa `push`/`call`. La fixture dedicada
 está fijada por SHA-256

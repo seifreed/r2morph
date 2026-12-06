@@ -60,6 +60,11 @@ public pass removes the literal, preserves EAX, ESP, and defined flags under
 Unicorn, and keeps the Mach-O object layout intact. It does not claim native
 i386 execution or broader call/reference coverage.
 
+`BlockReordering` adds an experimental Mach-O i386 object/emulation cell. Its
+hash-pinned fixture reorders four blocks in one function and checks radare2
+reopen, unchanged object layout, and EAX, EDI, ESP, and defined flags under
+Unicorn. It does not claim native i386 execution or broad binary coverage.
+
 `AntiDisassembly` now declares six evidenced cells: ELF and PE x86/x86-64,
 Mach-O x86-64, and Mach-O i386. The i386 cell is limited to object-only
 structural mutation of NOP padding. The focused test passed locally and in
@@ -67,8 +72,8 @@ exact-main CI run [`47663753048`](https://github.com/seifreed/r2morph/actions/ru
 whose integration job runs the complete non-slow `tests/integration` suite. No
 native i386 execution is claimed.
 
-`BlockReordering` uses the same five evidenced cells. It does not report
-support for Mach-O i386, although the pass supports x86 architectures elsewhere.
+`BlockReordering` adds Mach-O i386 as a sixth evidenced cell, limited to
+object-level mutation and emulation as described above.
 
 `ControlFlowFlattening` now reports those same five evidence-backed cells; its
 previous metadata default omitted the four non-ELF x86/x86-64 cases.
@@ -88,14 +93,14 @@ seven false-positive Mach-O i386 runtime declarations in `APIHashing`,
 now report only runtime cells backed by matrix evidence; mutation behavior is
 unchanged.
 The bounded AntiDisassembly, PatternSubstitution, ShortJumpPatching,
-DataFlowMutation, OpaquePredicates, and StackStrings Mach-O i386 cells bring
-the matrix to
-137/242 (56.61%) evidenced non-official cells, with 105 marked `not-supported`;
+DataFlowMutation, OpaquePredicates, StackStrings, and BlockReordering Mach-O
+i386 cells bring the matrix to 138/242 (57.02%) evidenced non-official cells,
+with 104 marked `not-supported`;
 global gates remain open.
 
 ### Current validation — 2026-12-06
 
-The full non-slow unit suite passed locally on Python 3.15.2: 6,236 passed and
+The full non-slow unit suite passed locally on Python 3.15.2: 6,237 passed and
 7 skipped. This includes the all-pass support-matrix contract test. Exact-main
 CI run [`47663753048`](https://github.com/seifreed/r2morph/actions/runs/47663753048)
 passed all 24 jobs on source `a56da86`. The matrix covers Python 3.12–3.15 on
@@ -112,6 +117,10 @@ passed. Exact-main CI run
 passed all 24 jobs on source `9ab05e90`, including Python 3.12–3.15 across
 Linux, Windows, macOS Intel, and macOS ARM. The two global release gates remain
 open.
+
+For the BlockReordering Mach-O i386 extension, the unit suite passed locally
+(6,237 passed, 7 skipped) and all five focused Mach-O i386 integration tests
+passed. Exact-main CI for this source is pending.
 
 `SelfModifyingCode` adds one experimental `PE × x86` cell. It requires PE32
 with a fixed image base, ASLR disabled, stripped relocations, and a verified
@@ -694,8 +703,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 137/242 evidenced cells for non-official
-targets (56.61% evidence); 105 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 138/242 evidenced cells for non-official
+targets (57.02% evidence); 104 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's

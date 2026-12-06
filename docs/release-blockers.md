@@ -1,5 +1,15 @@
 # Release Blockers
 
+## Mach-O i386 BlockReordering object/emulation experiment — 2026-12-06
+
+The hash-pinned object reorders four blocks in one function through the public
+pass. The test verifies radare2 reopen, unchanged object layout, and equal EAX,
+EDI, ESP, and defined flags under Unicorn. This is object-only/emulated
+evidence, not native i386 execution or broad binary coverage. The full unit
+suite passed locally (6,237 passed, 7 skipped), along with all five focused
+Mach-O i386 integration tests, on Python 3.15.2; exact-main CI is pending. It
+adds one experimental support cell without closing cross-platform parity.
+
 ## Mach-O i386 StackStrings object/emulation experiment — 2026-12-06
 
 The hash-pinned object applies the public StackStrings pass to one direct cdecl
