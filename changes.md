@@ -1,5 +1,13 @@
 ## Avance — 2026-12-06
 
+Corregí el último pendiente obsoleto encontrado en README para APIHashing PE:
+el aggregate exact-source [`47604409770`](https://github.com/seifreed/r2morph/actions/runs/47604409770)
+ejecutó y pasó ambos smokes nativos Windows, x86 y x86-64, dentro de 46 tests
+pasados (11 deseleccionados). La evidencia queda limitada a esas fixtures y no
+afirma paridad general de PE.
+
+## Avance — 2026-12-06
+
 Concluí la revisión de pendientes exact-main que tenían evidencia posterior.
 Windows PE run [`47095563354`](https://github.com/seifreed/r2morph/actions/runs/47095563354)
 pasó 32/32 casos, incluidos BlockReordering PE x86 y x86-64. El aggregate Intel

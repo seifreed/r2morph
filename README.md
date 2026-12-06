@@ -770,8 +770,11 @@ exercise a direct `FF 15` IAT call; its JUnit failed at that fixture assertion
 after both imports had been hashed. The x64 fixture now forces `FF 15` calls,
 and the pass collects references to both the verified thunk and IAT. The x86
 fixture continues to test calls to its verified thunk. Sixteen focused tests,
-including both MinGW/Wine executions, pass locally on Python 3.14. Native
-Windows exact-main verification of this fixture correction is pending. Failed attempts
+including both MinGW/Wine executions, pass locally on Python 3.14. Exact-source
+platform run [`47604409770`](https://github.com/seifreed/r2morph/actions/runs/47604409770)
+passed the native Windows PE x86 and x86-64 APIHashing cases as part of 46
+passed tests (11 deselected). This verifies those bounded fixtures only; it
+does not establish general PE parity. Failed attempts
 warn when no code cave or patchable call site is available, include xref/opcode
 summaries, distinguish a missing xref backend from a failed lookup, and restore
 unused trampoline bytes. Missing or malformed indirect-jump operands are
