@@ -7,8 +7,9 @@ fixture existente `macho_x86_nop_insertion.o` (SHA-256
 4; exige una sustitución real, escritura dentro de `__text`, reapertura del
 objeto y preservación de EAX, ECX, EDX, EBP, ESP y flags definidos bajo
 Unicorn. No acredita el perfil multi-stage predeterminado. El test focalizado
-pasó y la suite unitaria completa pasó (6.241 passed, 7 skipped); CI exact-main
-pendiente. La matriz avanza de 141/242 a
+pasó y la suite unitaria completa pasó (6.241 passed, 7 skipped). CI exact-main
+[`47685956455`](https://github.com/seifreed/r2morph/actions/runs/47685956455)
+pasó los 24 jobs sobre `c00c7dc3`. La matriz avanza de 141/242 a
 142/242 celdas no oficiales con evidencia y de 101 a 100 `not-supported`.
 Los gates globales siguen abiertos.
 
@@ -22,8 +23,10 @@ CodeMobility mueve realmente un bloque a una cave, actualiza el trampolín y
 conserva EAX, EDI, ESP y flags; SHA-256
 `643f5fa6667cec2b2dc8602036277811595fcc00fcf0f78d52269a813c225ff9`. Ambos
 tests focalizados pasan en Python 3.15.2. La suite unitaria completa pasa
-(6.240 passed, 7 skipped); CI exact-main está pendiente. La matriz avanza de
-139/242 a 141/242 celdas no oficiales con
+(6.240 passed, 7 skipped). CI exact-main
+[`47685956455`](https://github.com/seifreed/r2morph/actions/runs/47685956455)
+pasó los 24 jobs sobre `c00c7dc3`. La matriz avanza de 139/242 a 141/242
+celdas no oficiales con
 evidencia y de 103 a 101 `not-supported`. Los gates globales siguen abiertos.
 
 ## Avance — 2026-12-06
@@ -34,8 +37,9 @@ emulada. La fixture está fijada por SHA-256
 público reubica un chunk (`functions_outlined=1`, `chunks_relocated=1`) y el test
 verifica reapertura, integridad Mach-O, escrituras dentro de `__text` y EAX,
 EDI, ESP y flags definidos bajo Unicorn. No afirma ejecución nativa ni cobertura
-general de funciones/ABI. El test focalizado pasa en Python 3.15.2; falta la
-suite completa y CI exact-main. La matriz pasa de 138/242 a 139/242 celdas no
+general de funciones/ABI. El test focalizado pasa en Python 3.15.2; la suite y
+CI exact-main [`47685956455`](https://github.com/seifreed/r2morph/actions/runs/47685956455)
+pasaron (24 jobs). La matriz pasa de 138/242 a 139/242 celdas no
 oficiales con evidencia y de 104 a 103 `not-supported`. Los gates globales
 siguen abiertos.
 
@@ -49,9 +53,9 @@ EAX, EDI, ESP y flags definidos bajo Unicorn. No afirma ejecución nativa ni
 cobertura general de binarios. La suite unitaria pasó (6.237 passed, 7 skipped)
 y los cinco tests de integración Mach-O i386 para BlockReordering, StackStrings,
 ShortJumpPatching, DataFlowMutation y OpaquePredicates pasan en Python 3.15.2.
-CI exact-main `47681049559` encontró una aserción de integración obsoleta en el
-contrato de notas del pase; los tests de comportamiento y fixture pasaron. Esta
-aserción quedó actualizada y el nuevo CI exact-main está pendiente. La matriz
+CI exact-main [`47685956455`](https://github.com/seifreed/r2morph/actions/runs/47685956455)
+pasó los 24 jobs; el run anterior había encontrado una aserción obsoleta, ya
+corregida. La matriz
 pasa de 137/242 a 138/242 celdas no
 oficiales con evidencia y de 105 a 104 `not-supported`. Los gates globales
 siguen abiertos.

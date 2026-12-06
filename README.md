@@ -126,10 +126,9 @@ global gates remain open.
 
 The latest full non-slow unit suite passed locally on Python 3.15.2: 6,241
 passed and 7 skipped. This includes the all-pass support-matrix contract test.
-The latest fully green exact-main CI run remains
-[`47676302644`](https://github.com/seifreed/r2morph/actions/runs/47676302644),
-which passed all 24 jobs on source `9ab05e90`; newer evidence additions still
-need a green exact-main run. The matrix covers Python 3.12–3.15 on
+The latest fully green exact-main CI run is
+[`47685956455`](https://github.com/seifreed/r2morph/actions/runs/47685956455),
+which passed all 24 jobs on source `c00c7dc3`. The matrix covers Python 3.12–3.15 on
 Linux, Windows, macOS Intel, and macOS ARM, alongside integration, product
 smoke, installed-wheel, lint, typecheck, and property/fuzz jobs. The two global
 release gates, cross-platform parity and published resistance results, remain
@@ -144,25 +143,11 @@ passed all 24 jobs on source `9ab05e90`, including Python 3.12–3.15 across
 Linux, Windows, macOS Intel, and macOS ARM. The two global release gates remain
 open.
 
-For the BlockReordering Mach-O i386 extension, the unit suite passed locally
-(6,237 passed, 7 skipped) and all five focused Mach-O i386 integration tests
-passed. Exact-main CI run [`47681049559`](https://github.com/seifreed/r2morph/actions/runs/47681049559)
-found one stale integration contract assertion that omitted its new support
-note; the behavior and fixture tests passed. The assertion is updated here and
-exact-main rerun is pending.
-
-For the FunctionOutlining Mach-O i386 extension, its focused object/emulation
-integration test passed locally and requires one real chunk relocation. The
-full validation and exact-main CI are pending.
-
-For the ControlFlowFlattening and CodeMobility Mach-O i386 extensions, the
-focused object/emulation tests passed locally and each requires a real mutation.
-The full unit suite passed (6,240 passed, 7 skipped) on Python 3.15.2; exact-main
-CI for these additions is pending.
-
-For the Mach-O i386 PolymorphicEngine cell, the focused substitution-only test
-and the full unit suite passed locally (6,241 passed, 7 skipped) on Python
-3.15.2; exact-main CI for this extension is pending.
+The exact-main run above also validates the BlockReordering, FunctionOutlining,
+ControlFlowFlattening, CodeMobility, and substitution-only PolymorphicEngine
+Mach-O i386 additions, including integration and cross-platform jobs. Their
+claims remain bounded to the documented fixtures and do not close either
+global release gate.
 
 `SelfModifyingCode` adds one experimental `PE × x86` cell. It requires PE32
 with a fixed image base, ASLR disabled, stripped relocations, and a verified

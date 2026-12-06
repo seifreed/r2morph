@@ -9,7 +9,8 @@ compares EAX, ECX, EDX, EBP, ESP, and defined flags under Unicorn. This
 experimental cell does not establish the default multi-stage profile, native
 execution, or general Mach-O support. The focused integration passed locally
 on Python 3.15.2; the full unit suite passed locally (6,241 passed, 7 skipped).
-Exact-main CI is pending.
+Exact-main CI run [`47685956455`](https://github.com/seifreed/r2morph/actions/runs/47685956455)
+passed all 24 jobs on source `c00c7dc3`.
 
 ## Mach-O i386 ControlFlowFlattening object/emulation experiment — 2026-12-06
 
@@ -19,7 +20,8 @@ function, object integrity, radare2 reopen, and equal EAX, ESP, and defined
 flags under Unicorn. This is object-only/emulated evidence, not native i386
 execution or general CFF coverage. The focused integration passed locally on
 Python 3.15.2; the full unit suite passed locally (6,240 passed, 7 skipped).
-Exact-main CI is pending. It adds one
+Exact-main CI run [`47685956455`](https://github.com/seifreed/r2morph/actions/runs/47685956455)
+passed all 24 jobs. It adds one
 experimental support cell without closing cross-platform parity.
 
 ## Mach-O i386 CodeMobility object/emulation experiment — 2026-12-06
@@ -29,7 +31,9 @@ cave and changes its trampoline. It checks object integrity, radare2 reopen,
 and equal EAX, EDI, ESP, and defined flags under Unicorn. This is
 object-only/emulated evidence, not native i386 execution or broad cave
 coverage. The focused integration passed locally on Python 3.15.2; the full
-unit suite passed locally (6,240 passed, 7 skipped). Exact-main CI is pending.
+unit suite passed locally (6,240 passed, 7 skipped). Exact-main CI run
+[`47685956455`](https://github.com/seifreed/r2morph/actions/runs/47685956455)
+passed all 24 jobs.
 It adds one experimental support cell
 without closing cross-platform parity.
 
@@ -40,7 +44,9 @@ existing `__text` section (`functions_outlined=1`, `chunks_relocated=1`). It
 checks object integrity, radare2 reopen, and equal EAX, EDI, ESP, and defined
 flags under Unicorn. This is object-only/emulated evidence, not native i386
 execution or broad function/ABI coverage. The focused integration passed
-locally on Python 3.15.2; the full suite and exact-main CI are pending. It adds
+locally on Python 3.15.2; exact-main CI run
+[`47685956455`](https://github.com/seifreed/r2morph/actions/runs/47685956455)
+passed all 24 jobs. It adds
 one experimental support cell without closing cross-platform parity.
 
 ## Mach-O i386 BlockReordering object/emulation experiment — 2026-12-06
@@ -65,7 +71,10 @@ layout unchanged. This is object-only/emulated evidence, not native i386
 execution or general call-reference coverage. The full unit suite passed
 locally (6,236 passed, 7 skipped), along with all four focused Mach-O i386
 integration tests, on Python 3.15.2. Exact-main CI run `47676302644` passed all
-24 jobs on source `9ab05e90`. It adds one experimental support cell without
+24 jobs on source `9ab05e90`. The latest run
+[`47685956455`](https://github.com/seifreed/r2morph/actions/runs/47685956455)
+also passed all 24 jobs after correcting the stale support-note assertion. It
+adds one experimental support cell without
 closing cross-platform parity.
 
 ## Mach-O i386 OpaquePredicates object/emulation experiment — 2026-12-06
