@@ -1,5 +1,16 @@
 ## Avance — 2026-12-06
 
+Reconcilié el ledger con el CI exact-main `47635852806`: sus logs pasan los
+smokes nativos Linux ELF x86-32 de API hashing, CodeMobility, FunctionOutlining
+y el perfil acotado de PolymorphicEngine, además de los casos AntiDisassembly,
+ShortJumpPatching y StackStrings. El caso DataFlowMutation solo emula con
+Unicorn, así que sigue sin evidencia nativa. También pasó el test estructural
+de NOP insertion Mach-O ARMv7. Actualicé `docs/release-blockers.md` y el resumen
+del README sin ampliar los claims de soporte; las limitaciones de fixtures y el
+gate de paridad permanecen.
+
+## Avance — 2026-12-06
+
 Corregí una nota obsoleta en `docs/release-blockers.md`: el smoke object-only
 de NOP insertion para Mach-O i386 ya estaba cubierto por CI exact-main
 [`47635852806`](https://github.com/seifreed/r2morph/actions/runs/47635852806),

@@ -97,7 +97,10 @@ evidence cells, and the object-only Mach-O i386 NOP insertion smoke. The
 integration suite recorded 1,636 passed,
 158 skipped, and two deselected tests. Python 3.15 passed on Ubuntu, Windows,
 macOS ARM, and macOS Intel; the CI unit job recorded 6,219 passed and two
-skipped after rerun. Locally, all 6,221 unit tests passed on Python 3.15.2.
+skipped after rerun. The same integration log confirms native Linux ELF x86-32
+smokes for API hashing, code mobility, function outlining, and the bounded
+polymorphic engine; DataFlowMutation remains emulator-only. Locally, all 6,221
+unit tests passed on Python 3.15.2.
 
 `InstructionExpansion` has an experimental Mach-O i386 object-only cell for
 `shl eax, 1` → `add eax, eax` (`d1e0` → `01c0`). A hash-pinned fixture checks

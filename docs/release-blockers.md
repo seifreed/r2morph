@@ -745,31 +745,39 @@ platform parity.
 APIHashing now has a bounded ELF x86-32 fixture that patches a known API
 call-through trampoline and preserves exit code 42 under Unicorn locally. The
 fixture supplies import metadata and does not verify dynamic-loader import
-discovery. The next exact-main Linux differential run must execute this test
-natively; this one cell does not establish general ELF x86-32 or cross-platform
-parity.
+discovery. Exact-main CI run
+[`47635852806`](https://github.com/seifreed/r2morph/actions/runs/47635852806)
+passed its native Linux x86-32 integration case. This bounded fixture still
+does not validate dynamic-loader import discovery or establish general ELF
+x86-32 or cross-platform parity.
 
 ## ELF x86-32 CodeMobility preview — 2026-12-03
 
 CodeMobility now moves one relocatable ELF x86-32 basic block into executable
-NOP padding and preserves exit code 42 under Unicorn locally. The next
-exact-main Linux differential job must verify native execution; one bounded
-block fixture does not establish general ELF x86-32 or cross-platform parity.
+NOP padding and preserves exit code 42 under Unicorn locally. Exact-main CI run
+[`47635852806`](https://github.com/seifreed/r2morph/actions/runs/47635852806)
+passed the native Linux x86-32 integration case. One bounded block fixture
+does not establish general ELF x86-32 or cross-platform parity.
 
 ## ELF x86-32 FunctionOutlining preview — 2026-12-03
 
 FunctionOutlining now relocates non-entry chunks from one conditional ELF
 x86-32 fixture to executable NOP padding and preserves exit code 42 under
-Unicorn locally. Exact-main Linux native validation remains pending; one
-fixture does not establish general ELF x86-32 or cross-platform parity.
+Unicorn locally. Exact-main CI run
+[`47635852806`](https://github.com/seifreed/r2morph/actions/runs/47635852806)
+passed the native Linux x86-32 integration case. One fixture does not establish
+general ELF x86-32 or cross-platform parity.
 
 ## ELF x86-32 PolymorphicEngine bounded preview — 2026-12-03
 
 The engine applies instruction substitution to one complex ELF x86-32 fixture
 and preserves exit code 42 under Unicorn locally. Other stages are disabled in
 this fixture, so it does not validate the default multi-stage engine profile.
-Exact-main Linux native validation remains pending; this one cell does not
-establish general ELF x86-32 or cross-platform parity.
+Exact-main CI run
+[`47635852806`](https://github.com/seifreed/r2morph/actions/runs/47635852806)
+passed the native Linux x86-32 integration case. Other stages remain
+unvalidated; this one fixture does not establish general ELF x86-32 or
+cross-platform parity.
 
 ## ELF x86-32 ImportTableObfuscation bounded preview — 2026-12-03
 
@@ -3397,10 +3405,11 @@ This bounded case does not close general PE or cross-platform parity.
 
 The working tree adds one experimental ELF x86-32 support-matrix cell. Its
 assembly fixture requires a liveness-guided dead-register substitution and
-Unicorn preserves the emulated exit code 42. The Linux exact-main workflow is
-configured to require the case, but its result has not yet been published; the
-fixture is emulator-backed and does not establish native-host or general ELF
-x86-32 parity. The cross-platform parity release criterion remains open.
+Unicorn preserves the emulated exit code 42. Exact-main CI run
+[`47635852806`](https://github.com/seifreed/r2morph/actions/runs/47635852806)
+passed this test, whose implementation remains Unicorn-only; it is not native
+execution evidence. The fixture does not establish general ELF x86-32 parity,
+and the cross-platform parity release criterion remains open.
 
 ## ELF x86-32 AntiDisassembly experimental cell — 2026-12-03
 
@@ -3452,5 +3461,7 @@ fixture function explicitly before invoking the existing NOP insertion pass.
 It verifies one 4-byte code mutation, unchanged file size and Mach-O header,
 and successful reopen as ARMv7 Mach-O. This is object-only experimental
 evidence; it makes no executable-image or runtime claim. The macOS ARM64
-differential job and platform evidence aggregator now require this case, but
-exact-main execution is pending. Cross-platform parity remains open.
+differential job and platform evidence aggregator require this case. Exact-main
+CI run [`47635852806`](https://github.com/seifreed/r2morph/actions/runs/47635852806)
+passed the structural test; this remains object-only, with no executable-image
+or runtime claim. Cross-platform parity remains open.
