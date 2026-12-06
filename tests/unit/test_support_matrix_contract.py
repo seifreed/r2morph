@@ -20,14 +20,14 @@ _PASS_MATURITY = Path(__file__).resolve().parents[2] / "docs" / "pass-maturity.m
 _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
-_EXPECTED_EVIDENCED_CELLS = 187
-_EXPECTED_NOT_SUPPORTED_CELLS = 77
-_EXPECTED_DECLARED_SUPPORT_CELLS = 187
-_EXPECTED_UNCLAIMED_CELLS = 77
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 120, "preview": 62, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 165
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 77
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 77
+_EXPECTED_EVIDENCED_CELLS = 188
+_EXPECTED_NOT_SUPPORTED_CELLS = 76
+_EXPECTED_DECLARED_SUPPORT_CELLS = 188
+_EXPECTED_UNCLAIMED_CELLS = 76
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 120, "preview": 63, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 166
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 76
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 76
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -2156,6 +2156,25 @@ def test_support_matrix_records_pe_block_reordering_as_preview_evidence() -> Non
         and cell["evidence"]
         == [
             "tests/integration/test_block_reordering_pe_real.py::test_pe_x86_64_block_reordering_preserves_native_observables"
+        ]
+    )
+
+
+def test_support_matrix_records_pe_arm64_block_reordering_preview() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("block-reordering", "PE", "AArch64")
+    )
+
+    expect(
+        cell["support_status"] == "preview"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_block_reordering_pe_arm64.py::"
+            "test_pe_arm64_block_reordering_preserves_full_observables"
         ]
     )
 

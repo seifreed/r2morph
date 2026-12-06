@@ -9,6 +9,7 @@ affecting program semantics.
 from __future__ import annotations
 
 import logging
+import struct
 from typing import Any
 
 import r2morph.core.randomness as random
@@ -27,6 +28,241 @@ from r2morph.platform.pe_handler import LIEF_AVAILABLE, PEHandler
 logger = logging.getLogger(__name__)
 _X86_64_BITS = 64
 _X86_BITS = 32
+_ARM64_INSTRUCTION_SIZE_BYTES = 4
+_ARM64_MIN_REORDER_BLOCKS = 3
+_MAX_ARM64_FUNCTION_BYTES = 256
+_MAX_REORDER_BLOCKS = 50
+_MIN_REORDER_GROUPS = 2
+_ARM64_B_MASK = 0xFC000000
+_ARM64_B_OPCODE = 0x14000000
+_ARM64_COND_BRANCH_MASK = 0xFF000010
+_ARM64_COND_BRANCH_OPCODE = 0x54000000
+_ARM64_BLOCK_PLAN = tuple[list[tuple[bytes, int | None]], int | None]
+_ARM64_SAFE_MNEMONICS = frozenset(
+    {"add", "and", "cmp", "eor", "mov", "movk", "movn", "movz", "nop", "ret", "sub", "tst"}
+)
+
+
+class _Arm64ReorderRejectedError(Exception):
+    """The bounded PE ARM64 block profile cannot relocate this function safely."""
+
+
+def _arm64_encode_branch(instruction: bytes, address: int, target: int) -> bytes:
+    if len(instruction) != _ARM64_INSTRUCTION_SIZE_BYTES:
+        raise _Arm64ReorderRejectedError("ARM64 instruction is not four bytes")
+    word = int.from_bytes(instruction, "little")
+    displacement = target - address
+    if displacement & 3:
+        raise _Arm64ReorderRejectedError("unaligned ARM64 branch target")
+    immediate = displacement // 4
+
+    if word & _ARM64_B_MASK == _ARM64_B_OPCODE:
+        if not -(1 << 25) <= immediate < (1 << 25):
+            raise _Arm64ReorderRejectedError("ARM64 B target is out of range")
+        word = _ARM64_B_OPCODE | (immediate & 0x03FFFFFF)
+    elif word & _ARM64_COND_BRANCH_MASK == _ARM64_COND_BRANCH_OPCODE:
+        if not -(1 << 18) <= immediate < (1 << 18):
+            raise _Arm64ReorderRejectedError("ARM64 conditional branch target is out of range")
+        word = (word & ~0x00FFFFE0) | ((immediate & 0x7FFFF) << 5)
+    else:
+        raise _Arm64ReorderRejectedError("unsupported ARM64 control-transfer encoding")
+    return struct.pack("<I", word)
+
+
+def _classify_pe_arm64_instruction(instruction: dict[str, Any]) -> tuple[bytes, int | None]:
+    raw_hex = instruction.get("bytes")
+    disasm = str(instruction.get("disasm", "")).strip().lower()
+    mnemonic = disasm.split(None, 1)[0] if disasm else ""
+    try:
+        raw = bytes.fromhex(raw_hex) if isinstance(raw_hex, str) else b""
+    except ValueError as exc:
+        raise _Arm64ReorderRejectedError("invalid instruction bytes") from exc
+    if (
+        len(raw) != _ARM64_INSTRUCTION_SIZE_BYTES
+        or instruction.get("reloc")
+        or instruction.get("ptr")
+        or instruction.get("refptr")
+    ):
+        raise _Arm64ReorderRejectedError("instruction contains a relocation or PC-relative reference")
+
+    instruction_type = instruction.get("type")
+    if instruction_type == "call":
+        raise _Arm64ReorderRejectedError("calls are outside the leaf-function profile")
+    if instruction_type in {"jmp", "cjmp"}:
+        word = int.from_bytes(raw, "little")
+        branch_mask, branch_opcode = (
+            (_ARM64_B_MASK, _ARM64_B_OPCODE)
+            if instruction_type == "jmp"
+            else (_ARM64_COND_BRANCH_MASK, _ARM64_COND_BRANCH_OPCODE)
+        )
+        if word & branch_mask != branch_opcode:
+            raise _Arm64ReorderRejectedError("indirect or unsupported ARM64 branch")
+        target = instruction.get("jump")
+        instruction_address = instruction.get("addr")
+        if not isinstance(target, int) or not isinstance(instruction_address, int):
+            raise _Arm64ReorderRejectedError("branch destination is unavailable")
+        if instruction_address + _ARM64_INSTRUCTION_SIZE_BYTES * _arm64_branch_immediate(raw) != target:
+            raise _Arm64ReorderRejectedError("decoded and encoded branch destinations disagree")
+        return raw, target
+    if mnemonic not in _ARM64_SAFE_MNEMONICS:
+        raise _Arm64ReorderRejectedError(f"unsupported ARM64 instruction: {mnemonic}")
+    return raw, None
+
+
+def _plan_pe_arm64_block(
+    binary: Any,
+    block: dict[str, Any],
+    next_address: int | None,
+) -> _ARM64_BLOCK_PLAN:
+    address = int(block["addr"])
+    size = int(block["size"])
+    if address & 3 or size <= 0 or size & 3:
+        raise _Arm64ReorderRejectedError("unaligned or empty basic block")
+    instructions = binary.r2.cmdj(f"pdbj @ 0x{address:x}")
+    if (
+        not isinstance(instructions, list)
+        or not instructions
+        or any(item.get("size") != _ARM64_INSTRUCTION_SIZE_BYTES for item in instructions)
+        or sum(item["size"] for item in instructions) != size
+    ):
+        raise _Arm64ReorderRejectedError("basic-block instruction layout is incomplete")
+
+    items = [_classify_pe_arm64_instruction(instruction) for instruction in instructions]
+    last_type = instructions[-1].get("type", "")
+    if last_type in {"jmp", "ret"}:
+        fallthrough = None
+    elif last_type == "cjmp":
+        fallthrough = instructions[-1].get("fail")
+        if not isinstance(fallthrough, int) or fallthrough != next_address:
+            raise _Arm64ReorderRejectedError("conditional fallthrough is not the next block")
+    elif next_address is not None:
+        fallthrough = next_address
+    else:
+        raise _Arm64ReorderRejectedError("final block falls through outside the function")
+    return items, fallthrough
+
+
+def _plan_pe_arm64_function(
+    binary: Any,
+    func: dict[str, Any],
+    ordered: list[dict[str, Any]],
+    start: int,
+) -> tuple[dict[int, _ARM64_BLOCK_PLAN], int]:
+    plans: dict[int, _ARM64_BLOCK_PLAN] = {}
+    expected_address = start
+    for index, block in enumerate(ordered):
+        address = int(block["addr"])
+        if address != expected_address:
+            raise _Arm64ReorderRejectedError("function blocks are not contiguous")
+        next_address = int(ordered[index + 1]["addr"]) if index + 1 < len(ordered) else None
+        plans[address] = _plan_pe_arm64_block(binary, block, next_address)
+        expected_address += int(block["size"])
+
+    budget = expected_address - start
+    if int(func.get("size", 0)) != budget:
+        raise _Arm64ReorderRejectedError("function size differs from the decoded block span")
+    if budget > _MAX_ARM64_FUNCTION_BYTES:
+        raise _Arm64ReorderRejectedError("function exceeds the bounded PE ARM64 code span")
+    for target in range(start + _ARM64_INSTRUCTION_SIZE_BYTES, expected_address, _ARM64_INSTRUCTION_SIZE_BYTES):
+        try:
+            xrefs = binary.r2.cmdj(f"axtj @ 0x{target:x}")
+        except (OSError, RuntimeError, ValueError) as exc:
+            raise _Arm64ReorderRejectedError("block references could not be inspected") from exc
+        if not isinstance(xrefs, list) or any(
+            not isinstance(xref.get("from"), int) or not start <= xref["from"] < expected_address for xref in xrefs
+        ):
+            raise _Arm64ReorderRejectedError("block has an external reference")
+    return plans, budget
+
+
+def _group_pe_arm64_blocks(
+    ordered: list[dict[str, Any]], plans: dict[int, _ARM64_BLOCK_PLAN]
+) -> list[list[dict[str, Any]]]:
+    groups: list[list[dict[str, Any]]] = []
+    group: list[dict[str, Any]] = []
+    for index, block in enumerate(ordered):
+        group.append(block)
+        next_address = int(ordered[index + 1]["addr"]) if index + 1 < len(ordered) else None
+        if next_address is None or plans[int(block["addr"])][1] != next_address:
+            groups.append(group)
+            group = []
+    if group or len(groups) < _MIN_REORDER_GROUPS:
+        raise _Arm64ReorderRejectedError("no independent fallthrough groups can be reordered")
+    return groups
+
+
+def _encode_pe_arm64_layout(
+    new_order: list[dict[str, Any]],
+    plans: dict[int, _ARM64_BLOCK_PLAN],
+    start: int,
+    budget: int,
+) -> bytes:
+    address_map: dict[int, int] = {}
+    cursor = start
+    for block in new_order:
+        address_map[int(block["addr"])] = cursor
+        cursor += int(block["size"])
+
+    output = bytearray()
+    function_end = start + budget
+    for block in new_order:
+        old_block_address = int(block["addr"])
+        cursor = address_map[old_block_address]
+        for raw, old_target in plans[old_block_address][0]:
+            if old_target is None:
+                output.extend(raw)
+            else:
+                target = old_target
+                if start <= target < function_end:
+                    if target not in address_map:
+                        raise _Arm64ReorderRejectedError("branch targets the middle of a basic block")
+                    target = address_map[target]
+                output.extend(_arm64_encode_branch(raw, cursor, target))
+            cursor += _ARM64_INSTRUCTION_SIZE_BYTES
+    if len(output) != budget:
+        raise _Arm64ReorderRejectedError("reordered code exceeds the original byte span")
+    return bytes(output)
+
+
+def _reorder_pe_arm64_function(binary: Any, func: dict[str, Any], blocks: list[dict[str, Any]], rng: Any) -> int:
+    """Reorder a closed, leaf ARM64 CFG whose instructions have bounded encodings."""
+    if not _ARM64_MIN_REORDER_BLOCKS <= len(blocks) <= _MAX_REORDER_BLOCKS:
+        return 0
+    ordered = sorted(blocks, key=lambda block: int(block["addr"]))
+    start = int(func["addr"])
+    if int(ordered[0]["addr"]) != start or start & 3:
+        return 0
+
+    try:
+        plans, budget = _plan_pe_arm64_function(binary, func, ordered, start)
+        groups = _group_pe_arm64_blocks(ordered, plans)
+        tail = groups[1:]
+        shuffled = list(tail)
+        rng.shuffle(shuffled)
+        if shuffled == tail:
+            return 0
+        new_order = [block for run in (groups[0], *shuffled) for block in run]
+        encoded = _encode_pe_arm64_layout(new_order, plans, start, budget)
+    except _Arm64ReorderRejectedError as exc:
+        logger.debug("Skipping ARM64 PE block reordering for %s: %s", func.get("name"), exc)
+        return 0
+
+    return len(new_order) if binary.write_bytes(start, encoded) else 0
+
+
+def _arm64_branch_immediate(instruction: bytes) -> int:
+    """Decode the signed PC-relative immediate of the supported ARM64 branches."""
+    if len(instruction) != _ARM64_INSTRUCTION_SIZE_BYTES:
+        raise _Arm64ReorderRejectedError("ARM64 instruction is not four bytes")
+    word = int.from_bytes(instruction, "little")
+    if word & _ARM64_B_MASK in {_ARM64_B_OPCODE, 0x94000000}:
+        immediate, bits = word & 0x03FFFFFF, 26
+    elif word & _ARM64_COND_BRANCH_MASK == _ARM64_COND_BRANCH_OPCODE:
+        immediate, bits = (word >> 5) & 0x7FFFF, 19
+    else:
+        raise _Arm64ReorderRejectedError("unsupported ARM64 control-transfer encoding")
+    sign = 1 << (bits - 1)
+    return immediate - (1 << bits) if immediate & sign else immediate
 
 
 def _contains_pe_base_relocation(start: int, size: int, addresses: set[int]) -> bool:
@@ -57,6 +293,62 @@ def _read_exception_frames(binary: Any) -> tuple[dict[int, Any] | None, str | No
     except (AttributeError, OSError, RuntimeError, TypeError, ValueError) as exc:
         logger.debug("Failed to read exception metadata before block reordering: %s", exc)
         return None, "failed to read exception metadata"
+
+
+def _is_supported_target(arch_info: dict[str, Any]) -> tuple[bool, bool]:
+    binary_format = str(arch_info.get("format", "")).upper()
+    architecture = str(arch_info.get("arch", "")).lower()
+    bits = arch_info.get("bits")
+    supported_format = (
+        binary_format.startswith("ELF")
+        or binary_format.startswith("MACH")
+        or (binary_format.startswith("PE") and bits in {_X86_BITS, _X86_64_BITS})
+    )
+    return (
+        supported_format and architecture == "x86" and bits in {_X86_BITS, _X86_64_BITS},
+        binary_format.startswith("PE")
+        and arch_info.get("machine") == "ARM64"
+        and architecture in {"arm", "arm64", "aarch64"}
+        and bits == _X86_64_BITS,
+    )
+
+
+def _pe_arm64_unwind_sections_present(binary: Any) -> bool | None:
+    try:
+        sections = binary.get_sections()
+    except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+        return None
+    return any(
+        str(section.get("name", "")).lower() in {".pdata", ".xdata"} and int(section.get("size", 0)) > 0
+        for section in sections
+    )
+
+
+def _empty_result(function_count: int) -> dict[str, int]:
+    return {
+        "mutations_applied": 0,
+        "functions_mutated": 0,
+        "total_blocks_reordered": 0,
+        "total_functions": function_count,
+        "functions_processed": 0,
+    }
+
+
+def _read_reordering_metadata(
+    binary: Any, binary_format: str, is_arm64_pe: bool
+) -> tuple[set[int], dict[int, Any] | None] | None:
+    if is_arm64_pe and _pe_arm64_unwind_sections_present(binary) is not False:
+        logger.warning("Block reordering skipped because PE ARM64 unwind sections cannot be relocated")
+        return None
+    relocation_addresses = _read_pe_relocation_addresses(binary, binary_format)
+    if relocation_addresses is None:
+        logger.warning("Block reordering skipped because PE relocations could not be inspected")
+        return None
+    exception_frames, exception_read_error = _read_exception_frames(binary)
+    if exception_read_error is not None:
+        logger.warning("Block reordering skipped because exception metadata is unavailable: %s", exception_read_error)
+        return None
+    return relocation_addresses, exception_frames
 
 
 class BlockReorderingPass(MutationPass):
@@ -93,7 +385,7 @@ class BlockReorderingPass(MutationPass):
         self.preserve_fallthrough = self.config.get("preserve_fallthrough", True)
         self.set_support(
             formats=("ELF", "Mach-O", "PE"),
-            architectures=("x86_64", "x86"),
+            architectures=("x86_64", "x86", "arm64"),
             validators=("structural", "runtime"),
             stability="stable",
             target_cells=(
@@ -103,6 +395,7 @@ class BlockReorderingPass(MutationPass):
                 ("Mach-O", "x86"),
                 ("PE", "x86_64"),
                 ("PE", "x86"),
+                ("PE", "arm64"),
             ),
             notes=(
                 "ELF x86-32 remains preview pending broader native corpus evidence.",
@@ -110,6 +403,7 @@ class BlockReorderingPass(MutationPass):
                 "Mach-O i386 evidence is limited to object-level emulation.",
                 "PE x86_64 remains preview pending broader native corpus evidence.",
                 "PE x86-32 remains preview pending broader native corpus evidence.",
+                "PE ARM64 is limited to closed leaf functions with direct in-range branches and no unwind metadata.",
             ),
         )
 
@@ -173,56 +467,25 @@ class BlockReorderingPass(MutationPass):
         binary_format = str(arch_info.get("format", "")).upper()
         architecture = str(arch_info.get("arch", "")).lower()
         bits = arch_info.get("bits")
-        supported_format = (
-            binary_format.startswith("ELF")
-            or binary_format.startswith("MACH")
-            or (binary_format.startswith("PE") and bits in {_X86_BITS, _X86_64_BITS})
-        )
-        if not (supported_format and architecture == "x86" and bits in {_X86_BITS, _X86_64_BITS}):
+        is_x86_target, is_arm64_pe = _is_supported_target(arch_info)
+        if not (is_x86_target or is_arm64_pe):
             logger.warning(
                 "Block reordering skipped for unsupported target: format=%s arch=%s bits=%s",
                 binary_format,
                 architecture,
                 bits,
             )
-            return {
-                "mutations_applied": 0,
-                "functions_mutated": 0,
-                "total_blocks_reordered": 0,
-                "total_functions": len(functions),
-                "functions_processed": 0,
-            }
+            return _empty_result(len(functions))
 
-        pe_relocation_addresses = _read_pe_relocation_addresses(binary, binary_format)
-        if pe_relocation_addresses is None:
-            logger.warning("Block reordering skipped because PE relocations could not be inspected")
-            return {
-                "mutations_applied": 0,
-                "functions_mutated": 0,
-                "total_blocks_reordered": 0,
-                "total_functions": len(functions),
-                "functions_processed": 0,
-            }
-
-        exception_frames, exception_read_error = _read_exception_frames(binary)
+        metadata = _read_reordering_metadata(binary, binary_format, is_arm64_pe)
+        if metadata is None:
+            return _empty_result(len(functions))
+        pe_relocation_addresses, exception_frames = metadata
         functions_mutated = 0
         total_blocks_reordered = 0
         functions_processed = 0
 
         logger.info(f"Block reordering: processing {len(functions)} functions")
-
-        if exception_read_error is not None:
-            logger.warning(
-                "Block reordering skipped because exception metadata is unavailable: %s",
-                exception_read_error,
-            )
-            return {
-                "mutations_applied": 0,
-                "functions_mutated": 0,
-                "total_blocks_reordered": 0,
-                "total_functions": len(functions),
-                "functions_processed": 0,
-            }
 
         for func in functions:
             if functions_processed >= self.max_functions:
@@ -258,7 +521,11 @@ class BlockReorderingPass(MutationPass):
                 continue
 
             evidence = self._representative_instruction(binary, blocks)
-            blocks_reordered = reorder_function_blocks(binary, func, blocks, random)
+            blocks_reordered = (
+                _reorder_pe_arm64_function(binary, func, blocks, random)
+                if is_arm64_pe
+                else reorder_function_blocks(binary, func, blocks, random)
+            )
             if blocks_reordered:
                 functions_mutated += 1
                 total_blocks_reordered += blocks_reordered

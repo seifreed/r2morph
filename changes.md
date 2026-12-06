@@ -1,5 +1,16 @@
 ## Avance — 2026-12-07
 
+`BlockReordering × PE32+ × AArch64` añade soporte preview para funciones leaf
+contiguas de hasta 256 bytes, sin relocaciones ni unwind, con instrucciones
+register-only y ramas directas `B`/`B.cond` dentro de rango. La fixture compara
+registros generales/vectoriales, flags, estado FP y memoria para cinco inputs
+bajo Unicorn, verifica integridad PE y rechaza `ADRP` sin mutar. Pasan dos
+pruebas nuevas; el grupo de regresión pasa 50 y omite 2 por plataforma. La
+matriz sube de 165/242 a 166/242 y deja 76 `not-supported`; no se afirma
+ejecución nativa Windows ARM64.
+
+## Avance — 2026-12-07
+
 `APIHashing × Mach-O × AArch64` añade soporte experimental para llamadas
 `BL` a imports reales, con stubs en sleds NOP no referenciados de `__text`
 precedidos por rama y terminados en `RET`. La prueba nativa de Apple Silicon

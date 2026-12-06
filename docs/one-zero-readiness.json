@@ -630,7 +630,11 @@
         "tests/fixtures/macho_arm32_data_flow_a32.s",
         "r2morph/mutations/api_hashing.py",
         "tests/integration/test_macho_arm64_api_hashing.py",
-        "tests/unit/test_arch_support.py"
+        "tests/unit/test_arch_support.py",
+        "r2morph/mutations/block_reordering.py",
+        "tests/integration/test_block_reordering_pe_arm64.py",
+        "tests/integration/test_block_reordering_support_contract.py",
+        "tests/unit/test_block_reordering_support_contract.py"
       ]
     },
     "documented_resistance_scope": {

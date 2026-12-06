@@ -3,7 +3,7 @@
 ## Active 1.0 scope — 2026-12-07
 
 The current readiness ledger has one active blocker: `cross_platform_parity`.
-That scope currently contains 47 unsupported cells across PE/Mach-O x86, ARM,
+That scope currently contains 46 unsupported cells across PE/Mach-O x86, ARM,
 and AArch64.
 Published resistance results and a current-tree human review of those results
 are explicit non-goals; they do not block release readiness. Automated
@@ -19,6 +19,16 @@ and the ad-hoc Mach-O signature. The stub loads the API identifier into
 scratch `w16` and branches to the original import; it does not hide the import
 name or provide hash-based runtime resolution. The matrix now records 165/242
 evidenced non-official cells and 77 as `not-supported`.
+
+## PE AArch64 BlockReordering bounded preview — 2026-12-07
+
+This preview reorders contiguous leaf functions up to 256 bytes using a
+register-only instruction whitelist and direct, in-range `B`/`B.cond` branches.
+It rejects relocations, unwind records, PC-relative data, calls, and outside
+references. The pinned fixture compares all GPR/vector state, FP state, flags,
+and memory under Unicorn and validates the PE checksum/integrity. No native
+Windows ARM64 execution is claimed. The matrix now records 166/242 evidenced
+non-official cells and 76 as `not-supported`.
 
 ## Mach-O ARM32 A32 OpaquePredicates bounded preview — 2026-12-06
 

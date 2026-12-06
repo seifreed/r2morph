@@ -314,7 +314,7 @@ divergence, and progressive blob growth. Its `human_adversarial_review` field
 remains pending by contract, so the report is continuous automated evidence
 rather than a human signoff. The independent human signoff is recorded separately.
 
-The current matrix records 68.18% non-official evidence (165/242 cells) and 77
+The current matrix records 68.6% non-official evidence (166/242 cells) and 76
 not-supported cells after adding the Mach-O i386 BlockReordering, CodeMobility,
 ControlFlowFlattening, FunctionOutlining, PolymorphicEngine, DataFlowMutation,
 OpaquePredicates, PatternSubstitution, ShortJumpPatching, AntiDisassembly, and
@@ -337,6 +337,9 @@ SelfModifyingCode runtime evidence,
 Mach-O AArch64 APIHashing is checked natively for two imports through
 branch-over NOP sleds in `__text`; the identifier is loaded into scratch `w16`
 before calling the original import, so the import name remains visible.
+PE AArch64 BlockReordering is limited to contiguous leaf functions up to 256
+bytes, a register-only instruction whitelist, and in-range direct branches;
+Unicorn checks register, vector, flag, FP, and memory observables.
 Mach-O ARM32 and i386 object-only NOP evidence,
 PE x86 APIHashing evidence, PE x86-64 APIHashing evidence, Mach-O x86-64 APIHashing evidence, PE
 x86/x86-64 and Mach-O x86-64 ImportObfuscation previews, Mach-O i386

@@ -142,8 +142,9 @@ a Mach-O ARM32 A32 PatternSubstitution preview, a PE ARMNT Thumb
 DataFlowMutation preview, a PE ARM64 ShortJumpPatching preview, and a Mach-O
 ARM32 A32 OpaquePredicates preview, a PE ARMNT Thumb StackStrings preview,
 and a Mach-O ARM32 A32 DataFlowMutation preview, and a Mach-O AArch64 APIHashing
-preview bring the matrix to 165/242 (68.18%) evidenced non-official cells,
-with 77 marked `not-supported`; 47 of those remain in the active PE/Mach-O parity scope for
+preview, and a PE ARM64 BlockReordering preview bring the matrix to 166/242
+(68.6%) evidenced non-official cells, with 76 marked `not-supported`; 46 of
+those remain in the active PE/Mach-O parity scope for
 x86, ARM, and AArch64. Global gates remain open.
 
 `DataFlowMutation × ELF × AArch64` is limited to static-linked, branch-free
@@ -236,6 +237,13 @@ Silicon tests check `malloc`/`free`, output, exit status, text-only changes,
 and ad-hoc signature verification. It loads the identifier into scratch `w16`
 and calls the original import; it does not hide import names or claim hash-based
 runtime resolution.
+
+`BlockReordering × PE32+ × AArch64` reorders contiguous leaf functions up to
+256 bytes when they use only a bounded register instruction set and direct
+in-range `B`/`B.cond` branches. Relocations, unwind metadata, PC-relative data,
+calls, and outside references are rejected. The pinned fixture compares all
+general and vector registers, flags, FP state, and memory under Unicorn and
+checks PE integrity; this is emulated evidence, not native Windows ARM64.
 
 `PatternSubstitution × Mach-O × ARM32` only rewrites unconditional, flag-neutral
 A32 `mov r0-r12, #0` instructions to same-width `eor`. Its fixture checks all
@@ -889,8 +897,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 165/242 evidenced cells for non-official
-targets (68.18% evidence); 77 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 166/242 evidenced cells for non-official
+targets (68.6% evidence); 76 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's
@@ -1651,7 +1659,7 @@ That earlier run is not completion evidence; a run on the fix is still needed.
 | **Instruction Substitution** | `-m substitute` | Replaces instructions with semantically equivalent alternatives |
 | **Register Substitution** | `-m register` | Substitutes registers via liveness analysis |
 | **Instruction Expansion** | `-m expand` | Expands supported instructions into validated equivalent sequences |
-| **Block Reordering** | `-m block` | Reorders eligible basic blocks with validated jump repair |
+| **Block Reordering** | `-m block` | Reorders eligible basic blocks with validated jump repair; the PE ARM64 preview is limited to closed leaf functions with direct in-range branches and no unwind metadata |
 
 The x86-64 ELF and native macOS Mach-O NOP smoke fixtures use `mov rax, rax`
 for a redundant self-move candidate; `mov eax, eax` is intentionally
