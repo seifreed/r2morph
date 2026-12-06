@@ -1,5 +1,14 @@
 # Release Blockers
 
+## Mach-O i386 DeadCodeInjection object experiment — 2026-12-06
+
+The dedicated hash-pinned 20-byte i386 Mach-O fixture contains one two-byte
+NOP padding run. DeadCodeInjection replaces only that run with `mov esi, esi`
+(`89f6`), preserves the file size and header, and the mutated object reopens
+with radare2. Focused local test, Ruff, and Black passed. This is object-only
+evidence, not native runtime support; exact-main CI remains pending. It adds
+one evidenced cell and does not close cross-platform parity or resistance.
+
 ## PE ARMNT Thumb-2 InstructionExpansion experiment — 2026-12-06
 
 The hash-pinned PE ARMNT fixture has a 20-byte function and changes only the

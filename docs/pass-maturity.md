@@ -335,7 +335,7 @@ divergence, and progressive blob growth. Its `human_adversarial_review` field
 remains pending by contract, so the report is continuous automated evidence
 rather than a human signoff. The independent human signoff is recorded separately.
 
-The current matrix records 52.07% non-official evidence (126/242 cells) and 116
+The current matrix records 52.48% non-official evidence (127/242 cells) and 115
 not-supported cells after adding Mach-O ARM32 and i386 object-only NOP evidence,
 PE x86 APIHashing evidence, PE x86-64 APIHashing evidence, Mach-O x86-64 APIHashing evidence, PE
 x86/x86-64 and Mach-O x86-64 ImportObfuscation previews,
@@ -350,9 +350,11 @@ with Unicorn register/CPSR comparisons, without a native Windows ARM32 claim.
 Object-only Mach-O i386 InstructionSubstitution and ARMv7 InstructionSubstitution,
 RegisterSubstitution, InstructionExpansion, ConstantUnfolding, and
 DeadCodeInjection experiments add six experimental cells without claiming
-executable images or native runtime behavior. Mach-O i386 RegisterSubstitution
-adds one object-only cell without claiming executable-image or native-runtime
-support. The ARMv7 InstructionExpansion,
+executable images or native runtime behavior. Mach-O i386
+DeadCodeInjection replaces one two-byte NOP run with a self-MOV in an object;
+this adds no native-runtime claim. Mach-O i386 RegisterSubstitution adds one
+object-only cell without claiming executable-image or native-runtime support.
+The ARMv7 InstructionExpansion,
 ConstantUnfolding, and DeadCodeInjection objects also have bounded Unicorn body
 comparisons that stop before `bx lr`.
 The PE ARM32 Thumb fixture adds

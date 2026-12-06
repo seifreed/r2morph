@@ -30,20 +30,27 @@
 
 ### Current validation — 2026-12-06
 
+`DeadCodeInjection` now has an experimental Mach-O i386 object-only cell. A
+dedicated, hash-pinned fixture replaces only two consecutive NOP bytes with
+`mov esi, esi`, preserving object size and header; radare2 reopens the result.
+This does not demonstrate native Mach-O execution. The matrix now records
+127/242 non-official cells with evidence (52.48%); 115 remain `not-supported`.
+
 `InstructionExpansion` now has an experimental PE ARMNT Thumb-2 cell. A
 hash-pinned 20-byte function rewrites only `lsl.w r1, r1, #1` to the same-width
 non-S `add.w r1, r1, r1`; Unicorn confirms R0–R6 and CPSR remain equal across
 four initial C/V states. The test also checks the PE machine, headers, file
 size, exact bytes, and radare2 reopen. This is bounded structural/emulated
 evidence, not native Windows ARM32 support. The matrix now records 126/242
-non-official cells with evidence (52.07%); 116 remain `not-supported`.
+non-official cells with evidence (52.07%) at that stage; later entries below
+update the current total.
 
 `RegisterSubstitution` now has an experimental Mach-O i386 object-only cell.
 Its hash-pinned fixture changes only `mov ecx, ecx` to `mov edx, edx`; the
 structural test checks the changed instruction byte, preserved object size and
 header, and radare2 reopen. The local test passes, but this does not demonstrate
-native Mach-O execution. The support matrix now records 125/242 non-official
-cells with evidence (51.65%); 117 remain `not-supported`.
+native Mach-O execution. That cell brought the matrix to 125/242 evidenced
+non-official cells (51.65%); later entries update the current total.
 
 Adversarial workflow [`47607326376`](https://github.com/seifreed/r2morph/actions/runs/47607326376)
 completed all 33 jobs for source `8f6d1e89872f697a4a44b9067c759ee2839edd9b`.
@@ -533,8 +540,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 126/242 evidenced cells for non-official
-targets (52.07% evidence); 116 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 127/242 evidenced cells for non-official
+targets (52.48% evidence); 115 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's

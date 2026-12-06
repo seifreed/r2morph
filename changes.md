@@ -1,5 +1,18 @@
 ## Avance — 2026-12-06
 
+`DeadCodeInjection` añade una celda experimental Mach-O i386 object-only. La
+fixture de 20 bytes, compilada de forma reproducible con Clang y fijada por
+SHA-256 `383bbabf2d95794efa293d0466d620a4ee9faccbaee480d1980cbeb71121860c`,
+reemplaza únicamente dos NOP (`9090`) por el self-MOV de dos bytes `mov esi,
+esi` (`89f6`). La prueba comprueba una sola inyección, bytes exactos, resto del
+objeto intacto, cabecera/tamaño y reapertura con radare2. Pasaron el test
+focalizado, Ruff y Black localmente. Es evidencia object-only, sin ejecución
+nativa; CI exact-main queda pendiente. La matriz pasa de 126/242 a 127/242
+celdas no oficiales con evidencia y deja 115 `not-supported`; los gates
+globales siguen abiertos.
+
+## Avance — 2026-12-06
+
 `InstructionExpansion` añade una celda experimental PE ARMNT Thumb-2. Una
 fixture de 20 bytes, compilada con Clang y `lld-link` y fijada por SHA-256
 `ff45c3a48c242d98e09c73eed278956b5a7da4afc1a1b1098f7defb0f62dc9f6`, cambia
