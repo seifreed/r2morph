@@ -246,10 +246,12 @@ test declares its function explicitly because radare2 `aa` does not discover
 object symbols. Locally, Python 3.14.10 with radare2 6.2.6 applied exactly one
 two-byte NOP mutation, preserved the file size and 28-byte Mach-O header, and
 reopened the object as i386 Mach-O. The macOS ARM64 differential job and
-platform evidence aggregator require the object-only case. Exact-main CI is
-pending. This is experimental structural evidence only: it does not establish
-an executable i386 Mach-O or runtime behavior, and cross-platform parity stays
-open.
+platform evidence aggregator require the object-only case. The exact-main CI
+run [`47635852806`](https://github.com/seifreed/r2morph/actions/runs/47635852806)
+passed all 24 jobs on source `c719ae03`; its integration log records this test
+as passed. This is experimental structural evidence only: it does not
+establish an executable i386 Mach-O or runtime behavior, and cross-platform
+parity stays open.
 
 ## Native Windows ARM64 PE string obfuscation — 2026-12-05
 

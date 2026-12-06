@@ -92,8 +92,9 @@ and emulated function observables, without claiming native executable support.
 
 Exact-main CI run [`47635852806`](https://github.com/seifreed/r2morph/actions/runs/47635852806)
 passed all 24 jobs on commit `c719ae03`, including the Mach-O i386
-InstructionExpansion cell below and the four preceding PE ARMNT/Mach-O i386
-evidence cells. The integration suite recorded 1,636 passed,
+InstructionExpansion cell below, the four preceding PE ARMNT/Mach-O i386
+evidence cells, and the object-only Mach-O i386 NOP insertion smoke. The
+integration suite recorded 1,636 passed,
 158 skipped, and two deselected tests. Python 3.15 passed on Ubuntu, Windows,
 macOS ARM, and macOS Intel; the CI unit job recorded 6,219 passed and two
 skipped after rerun. Locally, all 6,221 unit tests passed on Python 3.15.2.

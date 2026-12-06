@@ -1,5 +1,14 @@
 ## Avance — 2026-12-06
 
+Corregí una nota obsoleta en `docs/release-blockers.md`: el smoke object-only
+de NOP insertion para Mach-O i386 ya estaba cubierto por CI exact-main
+[`47635852806`](https://github.com/seifreed/r2morph/actions/runs/47635852806),
+24/24 jobs. El log del job registra el test específico como pasado. La nota
+ahora conserva el límite estructural/object-only y el gate de paridad abierto;
+no afirma ejecución nativa.
+
+## Avance — 2026-12-06
+
 La prueba contractual de soporte ahora cubre los 22 pases de la matriz y sus
 12 combinaciones de formato/arquitectura. Detectó siete declaraciones runtime
 que aceptaban Mach-O x86 sin evidencia publicada: `APIHashing`,
