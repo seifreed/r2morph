@@ -1,5 +1,18 @@
 ## Avance — 2026-12-06
 
+El diferencial exact-source [`47604409770`](https://github.com/seifreed/r2morph/actions/runs/47604409770)
+terminó 86/86 jobs sobre el código `8f6d1e89`. El agregador cubrió 146 casos
+en seis plataformas sin fallos, errores ni omisiones. En ELF x86-32 quedaron
+incluidos ShortJumpPatching, StackStrings, APIHashing con un import PLT real,
+ImportObfuscation con un import real, FunctionOutlining y PolymorphicEngine.
+El agregado Windows PE completó 46 casos, incluidos APIHashing x86 y x86-64;
+macOS x86-64 incluyó ImportObfuscation bajo Rosetta.
+Se publica el resumen comprimido y una prueba que fija hashes, casos requeridos
+y estado de los gates. Esta evidencia acotada corrige estados pendientes de esos
+casos; no cierra `cross_platform_parity` ni resistencia general.
+
+## Avance — 2026-12-06
+
 Las siete integraciones PE ARM32/ARM64 que fallaban bajo radare2 6.2.2
 consultaban el RVA fijo `0x1000`, mientras el analizador devolvía direcciones
 virtuales con la image base. Ahora las pruebas derivan la dirección desde la
@@ -11,6 +24,12 @@ pasó 24/24 jobs con radare2 6.2.2; la integración quedó en 1.627 aprobadas,
 158 omitidas, 2 deseleccionadas y cero fallos. Python 3.15 pasó en Ubuntu,
 Windows, macOS ARM y macOS Intel. Esta corrección no amplía las afirmaciones de
 soporte; la paridad general sigue abierta.
+
+El mismo CI exact-main confirmó en Linux x86-64 la integración nativa que
+virtualiza `not` sobre una variable TLS `fs:` y comprueba la rama condicional
+posterior. El test no se omitió; el resultado mantiene el límite a esa fixture
+y no extiende las garantías del virtualizador a excepciones, unwind u otros
+targets.
 
 ## Avance — 2026-12-06
 

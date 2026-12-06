@@ -63,6 +63,17 @@ case counts and results. These are bounded platform previews: at the time, the
 support matrix had 104/242 non-official cells with evidence, and the cross-platform
 parity gate remains open.
 
+The subsequent exact-source differential run [`47604409770`](https://github.com/seifreed/r2morph/actions/runs/47604409770)
+completed 146 platform cases across the same six targets with zero failures,
+errors, or skips. The ELF x86-32 and Windows PE required sets include the
+bounded FunctionOutlining, PolymorphicEngine, StackStrings, and APIHashing
+cases described in [the platform manifest](docs/platform-differential-run-2026-12-06-47604409770.json).
+The macOS x86-64 aggregate also passed the Rosetta import-obfuscation case.
+Its [aggregate summary](docs/platform-evidence-summary-47604409770.json.gz)
+and [integrity test](tests/unit/test_published_platform_run_47604409770.py)
+pin the results. This updates evidence for those cases; it does not close
+cross-platform parity or published resistance.
+
 The engine VM's shared `vpush` and `vpop` handlers now use a seeded virtual
 stack-pointer update form (`lea` or `add`/`sub`). The alternate changes pointer
 update dataflow and preserves the dispatch contract. This is structural

@@ -1,0 +1,32 @@
+{
+  "aggregate_artifact": {
+    "id": 15969686151,
+    "name": "differential-platform-aggregate-47604409770-1",
+    "sha256": "744473e41f160561513fe8fff209f8b7aea9be127e3f6f8560b450d2453b23ab",
+    "size_bytes": 7829
+  },
+  "case_count": 146,
+  "complete_platform_count": 6,
+  "conclusion": "success",
+  "error_count": 0,
+  "failure_count": 0,
+  "jobs": {
+    "cancelled": 0,
+    "failed": 0,
+    "passed": 86,
+    "total": 86
+  },
+  "platform_count": 6,
+  "readiness_gates": {
+    "cross_platform_parity": "open",
+    "published_resistance_results": "open"
+  },
+  "run_attempt": 1,
+  "run_id": 47604409770,
+  "run_url": "https://github.com/seifreed/r2morph/actions/runs/47604409770",
+  "schema_version": 1,
+  "skipped_count": 0,
+  "source_commit": "8f6d1e89872f697a4a44b9067c759ee2839edd9b",
+  "summary_archive": "docs/platform-evidence-summary-47604409770.json.gz",
+  "summary_sha256": "8d318b474cb25c0bbe1ebf2cadf45fb62ad6da9c789fb28da3e46bff71516dc4"
+}

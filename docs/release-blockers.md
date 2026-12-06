@@ -1,5 +1,25 @@
 # Release Blockers
 
+## Exact-source platform aggregate — 2026-12-06
+
+Differential run
+[`47604409770`](https://github.com/seifreed/r2morph/actions/runs/47604409770)
+completed 86/86 jobs for source `8f6d1e89872f697a4a44b9067c759ee2839edd9b`.
+The platform aggregate reports 146 cases across six targets with no failures,
+errors, or skips. Its ELF x86-32 required set includes ShortJumpPatching,
+StackStrings, APIHashing and ImportObfuscation with real PLT imports,
+FunctionOutlining, and PolymorphicEngine. The Windows PE set includes native
+APIHashing for x86 and x86-64; the macOS x86-64 set includes Rosetta import
+obfuscation. The [manifest](platform-differential-run-2026-12-06-47604409770.json),
+[compressed aggregate](platform-evidence-summary-47604409770.json.gz), and
+[integrity test](../tests/unit/test_published_platform_run_47604409770.py)
+pin the source, artifact hash, required cases, and results. These bounded
+results supersede older pending exact-run notes for those cases only; they do
+not establish cross-platform parity, and both global readiness gates remain
+open. The Linux x86-64 exact-main CI run [`47603096668`](https://github.com/seifreed/r2morph/actions/runs/47603096668)
+also passed the native TLS `not` / conditional-branch virtualization fixture;
+this corrects its earlier pending note and remains a single bounded case.
+
 ## PE ARM64 InstructionExpansion native smoke — 2026-12-06
 
 Exact-main run
