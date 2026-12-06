@@ -1,5 +1,22 @@
 # Release Blockers
 
+## Exact-source adversarial campaign — 2026-12-06
+
+Campaign [`47607326376`](https://github.com/seifreed/r2morph/actions/runs/47607326376)
+completed 33/33 jobs for source `8f6d1e89872f697a4a44b9067c759ee2839edd9b`:
+362 fixtures, 22 passes, 7,964 pass pairs, 71,676 analyzer rows, zero errors,
+and zero missing rows. The [manifest](protection-adversarial-run-2026-12-06-47607326376.json),
+[merged report](protection-adversarial-campaign-2026-12-06-47607326376.json.gz),
+[maturity report](maturity-evidence-adversarial-2026-12-06-47607326376.json.gz),
+and [integrity test](../tests/unit/test_published_adversarial_run_47607326376.py)
+bind the result to the run, source, artifact hashes, and limits. IDA Pro was
+unavailable in CI because `idat` was missing (7,964 unavailable rows); the
+optional Binary Ninja slot was also unavailable and is not a release blocker.
+The VM smoke passed 10 automated checks across 15 fixtures and 10 seeds, but
+the report explicitly keeps human adversarial review pending. These results do
+not establish generalized resistance or cross-platform parity; both readiness
+gates remain open.
+
 ## Exact-source platform aggregate — 2026-12-06
 
 Differential run

@@ -7,6 +7,23 @@ changed since that review. The current automated report lists
 sign-off. Automated checks remain separate evidence and do not replace a
 current human review.
 
+## Current evidence awaiting human review — 2026-12-06
+
+The latest adversarial benchmark is run
+[`47607326376`](https://github.com/seifreed/r2morph/actions/runs/47607326376)
+on production source `8f6d1e89872f697a4a44b9067c759ee2839edd9b`. Its 33 jobs
+completed across 362 fixtures and 7,964 pass pairs. The VM smoke covers 15
+fixtures and 10 seeds, but its own report marks `human_adversarial_review` as
+`pending-human-adversarial-review`. The archived [manifest](protection-adversarial-run-2026-12-06-47607326376.json),
+[campaign report](protection-adversarial-campaign-2026-12-06-47607326376.json.gz),
+[VM report](protection-vm-resistance-adversarial-2026-12-06-47607326376.json),
+and [integrity test](../tests/unit/test_published_adversarial_run_47607326376.py)
+provide the current bounded evidence for that review. The CI report marks IDA
+Pro unavailable because `idat` was not installed on the runner; Binary Ninja
+is optional and remains unavailable. The historical human approval below
+still covers only `a111f923df43a66826b71ab70db8a484532fbf3b`; it does not attest
+to this newer campaign or current source.
+
 ## Target
 
 - Reviewed commit: `a111f923df43a66826b71ab70db8a484532fbf3b`. The approval

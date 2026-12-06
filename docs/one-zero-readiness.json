@@ -719,6 +719,14 @@
     "published_resistance_results": {
       "status": "open",
       "evidence": [
+        "docs/protection-adversarial-run-2026-12-06-47607326376.json",
+        "docs/protection-adversarial-campaign-2026-12-06-47607326376.json.gz",
+        "docs/maturity-evidence-adversarial-2026-12-06-47607326376.json.gz",
+        "docs/protection-vm-resistance-adversarial-2026-12-06-47607326376.json",
+        "docs/protection-vm-resistance-adversarial-2026-12-06-47607326376.xml.gz",
+        "docs/protection-vm-resistance-bytecode-grammar-2026-12-06-47607326376.json",
+        "docs/protection-vm-resistance-seed-diversity-2026-12-06-47607326376.json",
+        "tests/unit/test_published_adversarial_run_47607326376.py",
         "tests/unit/test_published_independent_review_47519049794.py",
         "docs/independent-review-run-2026-12-05-47519049794.json",
         "docs/independent-review-2026-12-05-47519049794.json",

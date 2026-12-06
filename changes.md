@@ -1,5 +1,19 @@
 ## Avance — 2026-12-06
 
+La campaña adversarial exact-source [`47607326376`](https://github.com/seifreed/r2morph/actions/runs/47607326376)
+terminó 33/33 jobs sobre el código `8f6d1e89`: 362 fixtures, 22 pases,
+7.964 pares y 71.676 ejecuciones de analizadores; no hubo errores ni filas
+ausentes. Se publican el agregado hash-bound y tres evidencias VM: paridad
+semántica en 15 fixtures y 10 seeds, diversidad de bytecode/handlers y cero
+coincidencias normalizadas exactas entre seeds. La salida marca explícitamente
+IDA Pro no disponible (`idat` ausente en el runner; 7.964 filas) y Binary Ninja
+opcional no disponible. El benchmark VM automatizado pasó, pero su revisión
+adversarial humana sigue pendiente. `cross_platform_parity` y
+`published_resistance_results` siguen abiertos; la evidencia no demuestra
+resistencia general.
+
+## Avance — 2026-12-06
+
 El diferencial exact-source [`47604409770`](https://github.com/seifreed/r2morph/actions/runs/47604409770)
 terminó 86/86 jobs sobre el código `8f6d1e89`. El agregador cubrió 146 casos
 en seis plataformas sin fallos, errores ni omisiones. En ELF x86-32 quedaron

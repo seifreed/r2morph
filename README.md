@@ -30,6 +30,21 @@
 
 ### Current validation — 2026-12-06
 
+Adversarial workflow [`47607326376`](https://github.com/seifreed/r2morph/actions/runs/47607326376)
+completed all 33 jobs for source `8f6d1e89872f697a4a44b9067c759ee2839edd9b`.
+It measured 362 fixtures across 22 passes (7,964 pass pairs and 71,676
+analyzer rows), with zero analyzer errors or missing rows. The merged report
+explicitly records IDA Pro as unavailable because `idat` was absent from the
+runner; Binary Ninja remains optional and unavailable. Three VM reports record
+automated semantic parity for 15 fixtures over 10 seeds, seed/handler diversity,
+and no exact normalized handler matches. Human adversarial review remains
+pending. The [manifest](docs/protection-adversarial-run-2026-12-06-47607326376.json),
+[reports](docs/protection-adversarial-campaign-2026-12-06-47607326376.json.gz),
+[VM evidence](docs/protection-vm-resistance-adversarial-2026-12-06-47607326376.json),
+and [integrity test](tests/unit/test_published_adversarial_run_47607326376.py)
+pin these bounded results. Neither cross-platform parity nor generalized
+resistance is established.
+
 Main commit `8f6d1e89` passed exact-main CI run
 [`47603096668`](https://github.com/seifreed/r2morph/actions/runs/47603096668)
 with all 24 jobs successful. The integration suite completed 1,627 passed,
