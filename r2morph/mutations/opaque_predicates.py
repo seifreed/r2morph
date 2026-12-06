@@ -31,6 +31,7 @@ from r2morph.mutations.relocation_safety import (
     has_pc_relative_memory_operand,
     instructions_are_relocatable,
 )
+from r2morph.platform.pe_handler_parsing import read_pe_header
 from r2morph.relocations.cave_injector import CodeCaveInjector
 
 logger = logging.getLogger(__name__)
@@ -43,6 +44,15 @@ _ARM32_BITS = 32
 _ARM32_OPAQUE_PREDICATE_SIZE_BYTES = _ARM32_PREDICATE_INSTRUCTION_COUNT * _ARM32_INSTRUCTION_SIZE_BYTES
 _ARM32_NOP_BYTES = bytes.fromhex("00f020e3")
 _ARM32_UNREACHABLE_INSTRUCTION = bytes.fromhex("0cc0a0e1")  # mov r12, r12
+_PE_ARMNT_MACHINE = 0x1C4
+_THUMB_BITS = 16
+_THUMB_INSTRUCTION_SIZE_BYTES = 2
+_THUMB_PREDICATE_INSTRUCTION_COUNT = 3
+_THUMB_PREDICATE_SIZE_BYTES = _THUMB_PREDICATE_INSTRUCTION_COUNT * _THUMB_INSTRUCTION_SIZE_BYTES
+_THUMB_NOP_BYTES = bytes.fromhex("00bf")
+_THUMB_UNREACHABLE_INSTRUCTION = bytes.fromhex("e446")  # mov r12, r12; does not update flags
+_THUMB_BRANCH_IMMEDIATE_MIN = -(1 << 7)
+_THUMB_BRANCH_IMMEDIATE_MAX = (1 << 7) - 1
 
 
 class OpaquePredicatePass(MutationPass):
@@ -79,6 +89,7 @@ class OpaquePredicatePass(MutationPass):
                 ("PE", "x86_64"),
                 ("PE", "x86"),
                 ("PE", "arm64"),
+                ("PE", "arm"),
                 ("Mach-O", "x86_64"),
                 ("Mach-O", "x86"),
                 ("Mach-O", "arm64"),
@@ -190,6 +201,15 @@ class OpaquePredicatePass(MutationPass):
             and str(arch_info.get("machine", "")).upper() == "ARM64"
             and str(arch_info.get("endian", "")).lower() == "little"
         )
+        is_pe_armnt_thumb = (
+            binary_format == "PE32"
+            and architecture == "arm"
+            and arch_info.get("bits") == _THUMB_BITS
+            and str(arch_info.get("endian", "")).lower() == "little"
+            and (read_pe_header(binary.path) or {}).get("machine") == _PE_ARMNT_MACHINE
+        )
+        if is_pe_armnt_thumb:
+            return self._insert_pe_armnt_thumb_predicate(binary, func_addr, basic_blocks, num_predicates)
         if is_macho_arm32_a32:
             return self._insert_macho_arm32_a32_predicate(binary, func_addr, basic_blocks, num_predicates)
         if is_macho_arm64:
@@ -379,6 +399,139 @@ class OpaquePredicatePass(MutationPass):
             return None
         instruction = (condition << 28) | 0x0A000000 | ((delta >> 2) & 0x00FFFFFF)
         return instruction.to_bytes(_ARM32_INSTRUCTION_SIZE_BYTES, "little")
+
+    def _insert_pe_armnt_thumb_predicate(
+        self,
+        binary: Any,
+        function_address: int,
+        basic_blocks: list[dict[str, Any]],
+        num_predicates: int,
+    ) -> int:
+        """Replace exactly three Thumb NOPs with complementary local branches."""
+        safe_blocks = self._safe_pe_armnt_thumb_predicate_blocks(binary, basic_blocks)
+        if not safe_blocks:
+            return 0
+
+        mutation_checkpoint = self._create_mutation_checkpoint("opaque_predicate")
+        baseline = {}
+        if self._validation_manager is not None:
+            baseline = self._validation_manager.capture_structural_baseline(binary, function_address)
+        mutations = 0
+        for _ in range(num_predicates):
+            if random.random() > self.probability or not safe_blocks:
+                continue
+            block_address = random.choice(safe_blocks)
+            original_bytes = binary.read_bytes(block_address, _THUMB_PREDICATE_SIZE_BYTES)
+            mutated_bytes = self._assemble_pe_armnt_thumb_complementary_predicate(block_address)
+            if original_bytes != _THUMB_NOP_BYTES * _THUMB_PREDICATE_INSTRUCTION_COUNT or mutated_bytes is None:
+                safe_blocks.remove(block_address)
+                continue
+            if (
+                not binary.write_bytes(block_address, mutated_bytes)
+                or binary.read_bytes(block_address, len(mutated_bytes)) != mutated_bytes
+            ):
+                binary.write_bytes(block_address, original_bytes)
+                safe_blocks.remove(block_address)
+                continue
+            self._record_mutation(
+                function_address=function_address,
+                start_address=block_address,
+                end_address=block_address + len(original_bytes) - 1,
+                original_bytes=original_bytes,
+                mutated_bytes=mutated_bytes,
+                original_disasm="three Thumb nops",
+                mutated_disasm="BEQ/BNE opaque predicate over unreachable MOV",
+                mutation_kind="opaque_predicate",
+                metadata={
+                    "predicate_type": "always_true",
+                    "architecture_mode": "Thumb",
+                    "structural_baseline": baseline,
+                },
+            )
+            safe_blocks.remove(block_address)
+            mutations += 1
+
+        if mutations > 0 and self._validation_manager is not None and mutation_checkpoint is not None and self._records:
+            outcome = self._validation_manager.validate_mutation(binary, self._records[-1].to_dict())
+            if not outcome.passed:
+                self._rollback_mutation(binary, mutation_checkpoint)
+                return 0
+        return mutations
+
+    @staticmethod
+    def _safe_pe_armnt_thumb_predicate_blocks(binary: Any, basic_blocks: list[dict[str, Any]]) -> list[int]:
+        """Select block entries with three exact, unrelocated Thumb NOP halfwords in executable .text."""
+        text_ranges = [
+            (int(section.get("vaddr", 0)), int(section.get("vaddr", 0)) + int(section.get("size", 0)))
+            for section in binary.get_sections()
+            if str(section.get("name", "")) == ".text" and "x" in str(section.get("perm", ""))
+        ]
+        block_starts = {int(block["addr"]) for block in basic_blocks if isinstance(block.get("addr"), int)}
+        safe: list[int] = []
+        for block in basic_blocks:
+            address = block.get("addr")
+            size = block.get("size")
+            if (
+                not isinstance(address, int)
+                or not isinstance(size, int)
+                or address % _THUMB_INSTRUCTION_SIZE_BYTES
+                or size < _THUMB_PREDICATE_SIZE_BYTES
+                or any(address < start < address + _THUMB_PREDICATE_SIZE_BYTES for start in block_starts)
+                or not any(
+                    start <= address and address + _THUMB_PREDICATE_SIZE_BYTES <= end for start, end in text_ranges
+                )
+            ):
+                continue
+            try:
+                instructions = binary.r2.cmdj(f"pdj {_THUMB_PREDICATE_INSTRUCTION_COUNT} @ {address}") or []
+                original = binary.read_bytes(address, _THUMB_PREDICATE_SIZE_BYTES)
+                interior_xrefs = [
+                    binary.r2.cmdj(f"axtj @ {address + offset}") or []
+                    for offset in range(_THUMB_INSTRUCTION_SIZE_BYTES, _THUMB_PREDICATE_SIZE_BYTES, 2)
+                ]
+            except (AttributeError, OSError, RuntimeError, ValueError):
+                continue
+            if (
+                original == _THUMB_NOP_BYTES * _THUMB_PREDICATE_INSTRUCTION_COUNT
+                and len(instructions) == _THUMB_PREDICATE_INSTRUCTION_COUNT
+                and all(not xrefs for xrefs in interior_xrefs)
+                and all(
+                    instructions[index].get("offset", instructions[index].get("addr"))
+                    == address + index * _THUMB_INSTRUCTION_SIZE_BYTES
+                    and instructions[index].get("size") == _THUMB_INSTRUCTION_SIZE_BYTES
+                    and instructions[index].get("reloc") is False
+                    and str(instructions[index].get("disasm", "")).split(maxsplit=1)[0].lower() == "nop"
+                    for index in range(_THUMB_PREDICATE_INSTRUCTION_COUNT)
+                )
+            ):
+                safe.append(address)
+        return safe
+
+    @classmethod
+    def _assemble_pe_armnt_thumb_complementary_predicate(cls, address: int) -> bytes | None:
+        """Encode BEQ/BNE branches to the same continuation followed by unreachable MOV r12, r12."""
+        continuation = address + _THUMB_PREDICATE_SIZE_BYTES
+        beq = cls._thumb_conditional_branch(continuation, address, condition=0)
+        bne = cls._thumb_conditional_branch(
+            continuation,
+            address + _THUMB_INSTRUCTION_SIZE_BYTES,
+            condition=1,
+        )
+        if beq is None or bne is None:
+            return None
+        return beq + bne + _THUMB_UNREACHABLE_INSTRUCTION
+
+    @staticmethod
+    def _thumb_conditional_branch(target: int, source: int, *, condition: int) -> bytes | None:
+        """Encode a Thumb-1 BEQ/BNE with checked halfword alignment and signed imm8 reach."""
+        delta = target - (source + 4)
+        if condition not in {0, 1} or target % 2 or source % 2 or delta % 2:
+            return None
+        immediate = delta // 2
+        if not _THUMB_BRANCH_IMMEDIATE_MIN <= immediate <= _THUMB_BRANCH_IMMEDIATE_MAX:
+            return None
+        instruction = 0xD000 | (condition << 8) | (immediate & 0xFF)
+        return instruction.to_bytes(_THUMB_INSTRUCTION_SIZE_BYTES, "little")
 
     def _insert_macho_arm64_predicate(
         self,

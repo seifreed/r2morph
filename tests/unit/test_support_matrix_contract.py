@@ -20,14 +20,14 @@ _PASS_MATURITY = Path(__file__).resolve().parents[2] / "docs" / "pass-maturity.m
 _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
-_EXPECTED_EVIDENCED_CELLS = 190
-_EXPECTED_NOT_SUPPORTED_CELLS = 74
-_EXPECTED_DECLARED_SUPPORT_CELLS = 190
-_EXPECTED_UNCLAIMED_CELLS = 74
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 122, "preview": 63, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 168
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 74
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 74
+_EXPECTED_EVIDENCED_CELLS = 191
+_EXPECTED_NOT_SUPPORTED_CELLS = 73
+_EXPECTED_DECLARED_SUPPORT_CELLS = 191
+_EXPECTED_UNCLAIMED_CELLS = 73
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 123, "preview": 63, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 169
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 73
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 73
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -1034,7 +1034,6 @@ def test_support_matrix_records_pe_armnt_thumb_stack_strings() -> None:
         for cell in build_matrix(document)["cells"]
         if (cell["pass"], cell["format"], cell["architecture"]) == ("stack-strings", "PE", "ARM")
     )
-
     expect(
         cell["support_status"] == "experimental"
         and cell["status"] == "evidenced"
@@ -1045,6 +1044,25 @@ def test_support_matrix_records_pe_armnt_thumb_stack_strings() -> None:
         ]
     )
 
+
+def test_support_matrix_records_pe_armnt_thumb_opaque_predicates() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"])
+        == ("opaque-predicates", "PE", "ARM")
+    )
+    expect(
+        cell["declared_support"]
+        and cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_pe_armnt_thumb_opaque_predicates.py::"
+            "test_pe_armnt_thumb_opaque_predicate_preserves_emulated_observables"
+        ]
+    )
 
 def test_support_matrix_records_macho_arm32_a32_stack_strings() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))

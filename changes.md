@@ -1,5 +1,18 @@
 ## Avance — 2026-12-07
 
+`OpaquePredicates × PE × ARMNT Thumb` añade una celda experimental limitada a
+PE32 little-endian, con tres NOP de 16 bits en una entrada de bloque `.text`.
+Los reemplaza por ramas BEQ/BNE complementarias y un MOV inalcanzable que no
+cambia flags; rechaza prefijos incompatibles, relocaciones y xrefs interiores
+sin modificar bytes. Unicorn compara R0–R12, SP, LR, CPSR y PC para cuatro
+entradas y las 16 combinaciones NZCV. Pasan 4 pruebas nuevas y 11 de regresión,
+Ruff, formato y `git diff --check`; no se afirma ejecución ARM nativa. La
+matriz sube de 168/242 a 169/242 celdas no oficiales con evidencia y deja 73
+`not-supported`; la paridad activa baja de 44 a 43. CI exact-main queda
+pendiente del push.
+
+## Avance — 2026-12-07
+
 `ShortJumpPatching × Mach-O × AArch64` añade evidencia experimental limitada a
 MACH064 little-endian: amplía `CBZ/CBNZ/TBZ/TBNZ` con target coincidente,
 sin relocación y con NOP inmediato como espacio. La fixture compara todos los

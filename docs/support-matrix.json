@@ -1186,6 +1186,13 @@
           ]
         },
         {
+          "format": "PE",
+          "architecture": "ARM",
+          "evidence": [
+            "tests/integration/test_pe_armnt_thumb_opaque_predicates.py::test_pe_armnt_thumb_opaque_predicate_preserves_emulated_observables"
+          ]
+        },
+        {
           "format": "Mach-O",
           "architecture": "ARM",
           "evidence": [
@@ -1202,7 +1209,8 @@
         "tests/integration/test_macho_x86_opaque_predicates.py::test_macho_x86_opaque_predicates_preserve_emulated_observables",
         "tests/integration/test_macho_arm64_opaque_predicates.py::test_macho_arm64_opaque_predicates_preserve_emulated_observables",
         "tests/integration/test_pe_arm64_opaque_predicates.py::test_pe_arm64_opaque_predicates_preserve_emulated_observables",
-        "tests/integration/test_macho_arm32_opaque_predicates.py::test_macho_arm32_a32_opaque_predicate_preserves_emulated_observables"
+        "tests/integration/test_macho_arm32_opaque_predicates.py::test_macho_arm32_a32_opaque_predicate_preserves_emulated_observables",
+        "tests/integration/test_pe_armnt_thumb_opaque_predicates.py::test_pe_armnt_thumb_opaque_predicate_preserves_emulated_observables"
       ],
       "target_cells": [
         {
@@ -1243,6 +1251,11 @@
         {
           "format": "PE",
           "architecture": "AArch64",
+          "support_status": "experimental"
+        },
+        {
+          "format": "PE",
+          "architecture": "ARM",
           "support_status": "experimental"
         },
         {
@@ -3323,21 +3336,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 190,
-      "unclaimed_cells": 74,
+      "declared_support_cells": 191,
+      "unclaimed_cells": 73,
       "target_support_status_counts": {
-        "experimental": 122,
+        "experimental": 123,
         "preview": 63,
         "supported": 5
       },
-      "evidenced_cells": 190,
-      "not_supported_cells": 74,
+      "evidenced_cells": 191,
+      "not_supported_cells": 73,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 168,
-      "non_official_not_supported_cells": 74,
-      "non_official_evidence_percent": 69.42,
+      "non_official_evidenced_cells": 169,
+      "non_official_not_supported_cells": 73,
+      "non_official_evidence_percent": 69.83,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -3398,9 +3411,9 @@
         {
           "format": "PE",
           "architecture": "ARM",
-          "evidenced_cells": 10,
-          "not_supported_cells": 12,
-          "evidence_percent": 45.45
+          "evidenced_cells": 11,
+          "not_supported_cells": 11,
+          "evidence_percent": 50.0
         },
         {
           "format": "PE",
@@ -3489,9 +3502,9 @@
           {
             "format": "PE",
             "architecture": "ARM",
-            "evidenced_cells": 10,
-            "not_supported_cells": 12,
-            "evidence_percent": 45.45
+            "evidenced_cells": 11,
+            "not_supported_cells": 11,
+            "evidence_percent": 50.0
           },
           {
             "format": "PE",
@@ -3571,9 +3584,9 @@
           {
             "format": "PE",
             "architecture": "ARM",
-            "evidenced_cells": 10,
-            "not_supported_cells": 12,
-            "evidence_percent": 45.45
+            "evidenced_cells": 11,
+            "not_supported_cells": 11,
+            "evidence_percent": 50.0
           },
           {
             "format": "PE",
@@ -3603,7 +3616,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 74,
+        "non_official_missing_evidence_cells": 73,
         "non_official_gap_targets": 11,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
@@ -5043,7 +5056,8 @@
           "tests/integration/test_macho_x86_opaque_predicates.py::test_macho_x86_opaque_predicates_preserve_emulated_observables",
           "tests/integration/test_macho_arm64_opaque_predicates.py::test_macho_arm64_opaque_predicates_preserve_emulated_observables",
           "tests/integration/test_pe_arm64_opaque_predicates.py::test_pe_arm64_opaque_predicates_preserve_emulated_observables",
-          "tests/integration/test_macho_arm32_opaque_predicates.py::test_macho_arm32_a32_opaque_predicate_preserves_emulated_observables"
+          "tests/integration/test_macho_arm32_opaque_predicates.py::test_macho_arm32_a32_opaque_predicate_preserves_emulated_observables",
+          "tests/integration/test_pe_armnt_thumb_opaque_predicates.py::test_pe_armnt_thumb_opaque_predicate_preserves_emulated_observables"
         ]
       },
       {
@@ -5112,10 +5126,12 @@
         "pass": "opaque-predicates",
         "format": "PE",
         "architecture": "ARM",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_pe_armnt_thumb_opaque_predicates.py::test_pe_armnt_thumb_opaque_predicate_preserves_emulated_observables"
+        ]
       },
       {
         "pass": "opaque-predicates",
