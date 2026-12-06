@@ -314,7 +314,7 @@ divergence, and progressive blob growth. Its `human_adversarial_review` field
 remains pending by contract, so the report is continuous automated evidence
 rather than a human signoff. The independent human signoff is recorded separately.
 
-The current matrix records 67.36% non-official evidence (163/242 cells) and 79
+The current matrix records 67.77% non-official evidence (164/242 cells) and 78
 not-supported cells after adding the Mach-O i386 BlockReordering, CodeMobility,
 ControlFlowFlattening, FunctionOutlining, PolymorphicEngine, DataFlowMutation,
 OpaquePredicates, PatternSubstitution, ShortJumpPatching, AntiDisassembly, and
@@ -365,6 +365,8 @@ are rejected. Unicorn checks ABI observables.
 PE ARMNT Thumb StackStrings accepts a single `ldr r0, [pc, #offset]` literal
 reference followed immediately by `BL`; only XOR_SINGLE and ADD_SHIFT are
 accepted, with Unicorn checking the resulting execution and stack alignment.
+Mach-O ARM32 A32 DataFlowMutation is limited to MOV-register-only ARMv7 leaves
+ending in one `bx lr`; its fixture checks ABI observables under Unicorn.
 PE ARMNT Thumb InstructionExpansion adds a bounded four-byte non-S rewrite
 with Unicorn register/CPSR comparisons, without a native Windows ARM32 claim.
 PE ARMNT Thumb ConstantUnfolding is limited to zeroing low registers with a

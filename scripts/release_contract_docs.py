@@ -109,7 +109,7 @@ def _check_readme_pass_surface(matrix: dict[str, object]) -> None:
         ),
         "code-virtualization": ("Code Virtualization", "engine-only"),
         "anti-disassembly": ("Anti-Disassembly", "engine-only; PE x86/x86-64 preview"),
-        "data-flow-mutation": ("Data Flow Mutation", "engine-only"),
+        "data-flow-mutation": ("Data Flow Mutation", "engine-only; bounded Mach-O ARM32 A32 preview"),
         "short-jump-patching": ("Short Jump Patching", "engine-only"),
         "constant-unfolding": ("Constant Unfolding", "engine-only"),
         "code-mobility": (

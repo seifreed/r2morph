@@ -20,14 +20,14 @@ _PASS_MATURITY = Path(__file__).resolve().parents[2] / "docs" / "pass-maturity.m
 _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
-_EXPECTED_EVIDENCED_CELLS = 185
-_EXPECTED_NOT_SUPPORTED_CELLS = 79
-_EXPECTED_DECLARED_SUPPORT_CELLS = 185
-_EXPECTED_UNCLAIMED_CELLS = 79
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 118, "preview": 62, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 163
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 79
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 79
+_EXPECTED_EVIDENCED_CELLS = 186
+_EXPECTED_NOT_SUPPORTED_CELLS = 78
+_EXPECTED_DECLARED_SUPPORT_CELLS = 186
+_EXPECTED_UNCLAIMED_CELLS = 78
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 119, "preview": 62, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 164
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 78
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 78
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -1119,6 +1119,25 @@ def test_support_matrix_records_macho_arm32_a32_opaque_predicates() -> None:
         == [
             "tests/integration/test_macho_arm32_opaque_predicates.py::"
             "test_macho_arm32_a32_opaque_predicate_preserves_emulated_observables"
+        ]
+    )
+
+
+def test_support_matrix_records_macho_arm32_a32_data_flow_mutation() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("data-flow-mutation", "Mach-O", "ARM")
+    )
+
+    expect(
+        cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_data_flow_mutation_macho_arm32_a32.py::"
+            "test_macho_arm32_a32_data_flow_mutates_supported_leaf_and_preserves_abi"
         ]
     )
 

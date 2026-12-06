@@ -1,5 +1,14 @@
 ## Avance — 2026-12-06
 
+`DataFlowMutation × Mach-O × ARM32 (A32)` añade una celda experimental para
+hojas ARMv7 little-endian con MOV entre registros y un único `bx lr` final.
+La fixture de objeto verifica la sustitución, observables ABI y rechazo de
+ramas, memoria y formatos no compatibles bajo Unicorn. No se afirma ejecución
+ARM nativa. Pasan 32 pruebas focalizadas; la matriz sube de 163/242 a 164/242
+celdas no oficiales con evidencia y deja 78 `not-supported`.
+
+## Avance — 2026-12-06
+
 `StackStrings × PE × ARMNT Thumb` añade un preview que acepta una referencia
 literal directa única en `r0` seguida de `BL`, y solo `XOR_SINGLE` o
 `ADD_SHIFT`. La fixture PE ARMNT fijada comprueba la eliminación del literal,

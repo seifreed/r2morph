@@ -140,10 +140,10 @@ two bounded Mach-O ARM64 string previews, and a PE ARMNT Thumb
 PatternSubstitution preview, a bounded Mach-O ARM64 OpaquePredicates preview,
 a Mach-O ARM32 A32 PatternSubstitution preview, a PE ARMNT Thumb
 DataFlowMutation preview, a PE ARM64 ShortJumpPatching preview, and a Mach-O
-ARM32 A32 OpaquePredicates preview, and a PE ARMNT Thumb StackStrings preview bring the
-matrix to
-163/242 (67.36%) evidenced non-official cells, with 79 marked
-`not-supported`; 49 of those remain in the active PE/Mach-O parity scope for
+ARM32 A32 OpaquePredicates preview, a PE ARMNT Thumb StackStrings preview,
+and a Mach-O ARM32 A32 DataFlowMutation preview bring the matrix to 164/242
+(67.77%) evidenced non-official cells, with 78 marked
+`not-supported`; 48 of those remain in the active PE/Mach-O parity scope for
 x86, ARM, and AArch64. Global gates remain open.
 
 `DataFlowMutation × ELF × AArch64` is limited to static-linked, branch-free
@@ -223,6 +223,12 @@ of 16-bit low-register `MOV` instructions and a final `bx lr`. Its pinned
 fixture compares return value, live registers, SP, LR, flags, and PC under
 Unicorn and verifies branch, memory, and non-ARMNT inputs stay unchanged.
 This is emulated evidence, not native Windows ARM32 support.
+
+`DataFlowMutation × Mach-O × ARM32 (A32)` accepts only little-endian ARMv7
+leaf functions containing register-to-register MOV instructions and one final
+`bx lr`. Its object fixture checks a real register substitution and ABI state
+under Unicorn, and rejects branches, memory operations, and unsupported
+formats unchanged. This is emulated evidence, not native ARM execution.
 
 `PatternSubstitution × Mach-O × ARM32` only rewrites unconditional, flag-neutral
 A32 `mov r0-r12, #0` instructions to same-width `eor`. Its fixture checks all
@@ -876,8 +882,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 163/242 evidenced cells for non-official
-targets (67.36% evidence); 79 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 164/242 evidenced cells for non-official
+targets (67.77% evidence); 78 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's
@@ -1653,7 +1659,7 @@ ineligible because it zero-extends into RAX.
 | **Opaque Predicates** | engine-only; ELF x86-32 experimental, PE x86/x86-64, and Mach-O x86-64 bounded previews | Writes liveness-safe opaque predicates into basic blocks; PE fixtures preserve six runtime inputs under Wine and the Mach-O fixture preserves six outputs under Rosetta |
 | **Code Virtualization** | engine-only | Translates instructions to VM bytecode with dispatcher |
 | **Anti-Disassembly** | engine-only; PE x86/x86-64 preview | Replaces executable NOP padding with a four-byte overlapping decoy that preserves fall-through behavior |
-| **Data Flow Mutation** | engine-only | Data flow analysis-driven safe substitutions |
+| **Data Flow Mutation** | engine-only; bounded Mach-O ARM32 A32 preview | Data flow analysis-driven safe substitutions; ARM32 accepts only MOV-register leaves ending in `bx lr` |
 | **Short Jump Patching** | engine-only | Expands short-only branches with flag-preserving local guards; experimental on ELF x86-64 and preview on PE x86/x86-64 and Mach-O x86-64 |
 | **Constant Unfolding** | engine-only | Unfolds constant expressions into multi-instruction equivalents |
 | **Code Mobility** | engine-only; ELF x86/x86-64 experimental; PE x86/x86-64 and Mach-O x86-64 preview | Relocates x86 blocks to code caves with trampolines; unsupported architectures are not declared |

@@ -3,7 +3,7 @@
 ## Active 1.0 scope — 2026-12-06
 
 The current readiness ledger has one active blocker: `cross_platform_parity`.
-That scope currently contains 49 unsupported cells across PE/Mach-O x86, ARM,
+That scope currently contains 48 unsupported cells across PE/Mach-O x86, ARM,
 and AArch64.
 Published resistance results and a current-tree human review of those results
 are explicit non-goals; they do not block release readiness. Automated
@@ -29,6 +29,15 @@ under Unicorn, and rejects unsupported encodings and misaligned callers
 without changing the image. This is emulated evidence, not native Windows
 ARM32 execution. The matrix now records 163/242 evidenced non-official cells
 and 79 as `not-supported`.
+
+## Mach-O ARM32 A32 DataFlowMutation bounded preview — 2026-12-06
+
+This pass accepts little-endian ARMv7 leaves containing only register-to-
+register MOV instructions and one final `bx lr`. Its object fixture verifies
+the mutation and ABI observables under Unicorn, and rejects branches, memory
+operations, and unsupported formats. This is emulated evidence, not native ARM
+execution. The matrix now records 164/242 evidenced non-official cells and 78
+as `not-supported`.
 
 ## PE ARM64 ShortJumpPatching bounded preview — 2026-12-06
 

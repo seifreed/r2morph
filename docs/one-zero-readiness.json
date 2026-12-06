@@ -622,7 +622,12 @@
         "tests/integration/test_stack_strings_pe_armnt_thumb.py",
         "tests/fixtures/pe_armnt_stack_strings_thumb.exe",
         "tests/fixtures/pe_armnt_stack_strings_thumb.s",
-        "tests/unit/test_ci_toolchain_contract.py"
+        "tests/unit/test_ci_toolchain_contract.py",
+        "r2morph/mutations/data_flow_mutation.py",
+        "r2morph/mutations/data_flow_mutation_helpers.py",
+        "tests/integration/test_data_flow_mutation_macho_arm32_a32.py",
+        "tests/fixtures/macho_arm32_data_flow_a32.o",
+        "tests/fixtures/macho_arm32_data_flow_a32.s"
       ]
     },
     "documented_resistance_scope": {

@@ -34,6 +34,7 @@ _CALLER_SAVED_REGISTERS = {
     "x86_64": frozenset({"rax", "rcx", "rdx", "rsi", "rdi", "r8", "r9", "r10", "r11"}),
     "x86": frozenset({"eax", "ecx", "edx"}),
     "arm32_thumb": frozenset({"r0", "r1", "r2", "r3", "r12"}),
+    "arm32_a32": frozenset({"r0", "r1", "r2", "r3", "r12"}),
     # x18 is reserved by the Darwin ARM64 ABI; x19-x29 are callee-saved.
     "arm64": frozenset(f"{width}{register}" for width in ("x", "w") for register in range(18)),
 }
@@ -226,7 +227,9 @@ def analyze_function_liveness(instructions: list[dict[str, Any]], arch: str = "x
     }
     arm64_regs = {f"{width}{register}" for width in ("x", "w") for register in range(31)} | {"sp", "wsp", "lr"}
     arm32_regs = {f"r{register}" for register in range(16)} | {"sp", "lr", "pc", "fp", "ip", "sb", "sl"}
-    active_registers = arm64_regs if arch == "arm64" else arm32_regs if arch == "arm32_thumb" else x86_regs
+    active_registers = (
+        arm64_regs if arch == "arm64" else arm32_regs if arch in {"arm32_thumb", "arm32_a32"} else x86_regs
+    )
 
     ordered_addresses = [insn.get("addr", 0) for insn in instructions if isinstance(insn.get("addr"), int)]
     use_def: dict[int, tuple[set[str], set[str]]] = {}
@@ -237,7 +240,7 @@ def analyze_function_liveness(instructions: list[dict[str, Any]], arch: str = "x
 
         if arch == "arm64":
             used, defined = _arm64_instruction_effects(disasm, arm64_regs)
-        elif arch == "arm32_thumb":
+        elif arch in {"arm32_thumb", "arm32_a32"}:
             used, defined = _arm32_instruction_effects(disasm, arm32_regs)
         else:
             used, defined = _x86_instruction_effects(disasm, x86_regs)

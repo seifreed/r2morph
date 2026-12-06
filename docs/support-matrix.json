@@ -1436,6 +1436,13 @@
           "evidence": [
             "tests/integration/test_data_flow_mutation_pe_arm32_thumb.py::test_pe_armnt_thumb_data_flow_mutates_only_supported_leaf_and_preserves_abi"
           ]
+        },
+        {
+          "format": "Mach-O",
+          "architecture": "ARM",
+          "evidence": [
+            "tests/integration/test_data_flow_mutation_macho_arm32_a32.py::test_macho_arm32_a32_data_flow_mutates_supported_leaf_and_preserves_abi"
+          ]
         }
       ],
       "evidence": [
@@ -1447,7 +1454,10 @@
         "tests/integration/test_macho_arm64_data_flow_mutation.py::test_macho_arm64_data_flow_mutation_preserves_native_observables",
         "tests/integration/test_data_flow_mutation_elf_arm64.py::test_elf_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics",
         "tests/integration/test_data_flow_mutation_pe_arm64.py::test_pe_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics",
-        "tests/integration/test_data_flow_mutation_pe_arm32_thumb.py::test_pe_armnt_thumb_data_flow_mutates_only_supported_leaf_and_preserves_abi"
+        "tests/integration/test_data_flow_mutation_pe_arm32_thumb.py::test_pe_armnt_thumb_data_flow_mutates_only_supported_leaf_and_preserves_abi",
+        "tests/integration/test_data_flow_mutation_macho_arm32_a32.py::test_macho_arm32_a32_data_flow_mutates_supported_leaf_and_preserves_abi",
+        "tests/fixtures/macho_arm32_data_flow_a32.o",
+        "tests/fixtures/macho_arm32_data_flow_a32.s"
       ],
       "target_cells": [
         {
@@ -1499,10 +1509,16 @@
           "format": "PE",
           "architecture": "ARM",
           "support_status": "experimental"
+        },
+        {
+          "format": "Mach-O",
+          "architecture": "ARM",
+          "support_status": "experimental"
         }
       ],
       "notes": [
-        "PE ARMNT Thumb support is limited to low-register MOV-only leaf functions."
+        "PE ARMNT Thumb support is limited to low-register MOV-only leaf functions.",
+        "Mach-O ARMv7 A32 support is limited to MOV-register leaves ending in one BX LR; other instructions are rejected."
       ]
     },
     {
@@ -3241,21 +3257,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 185,
-      "unclaimed_cells": 79,
+      "declared_support_cells": 186,
+      "unclaimed_cells": 78,
       "target_support_status_counts": {
-        "experimental": 118,
+        "experimental": 119,
         "preview": 62,
         "supported": 5
       },
-      "evidenced_cells": 185,
-      "not_supported_cells": 79,
+      "evidenced_cells": 186,
+      "not_supported_cells": 78,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 163,
-      "non_official_not_supported_cells": 79,
-      "non_official_evidence_percent": 67.36,
+      "non_official_evidenced_cells": 164,
+      "non_official_not_supported_cells": 78,
+      "non_official_evidence_percent": 67.77,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -3288,9 +3304,9 @@
         {
           "format": "Mach-O",
           "architecture": "ARM",
-          "evidenced_cells": 9,
-          "not_supported_cells": 13,
-          "evidence_percent": 40.91
+          "evidenced_cells": 10,
+          "not_supported_cells": 12,
+          "evidence_percent": 45.45
         },
         {
           "format": "Mach-O",
@@ -3379,9 +3395,9 @@
           {
             "format": "Mach-O",
             "architecture": "ARM",
-            "evidenced_cells": 9,
-            "not_supported_cells": 13,
-            "evidence_percent": 40.91
+            "evidenced_cells": 10,
+            "not_supported_cells": 12,
+            "evidence_percent": 45.45
           },
           {
             "format": "Mach-O",
@@ -3461,9 +3477,9 @@
           {
             "format": "Mach-O",
             "architecture": "ARM",
-            "evidenced_cells": 9,
-            "not_supported_cells": 13,
-            "evidence_percent": 40.91
+            "evidenced_cells": 10,
+            "not_supported_cells": 12,
+            "evidence_percent": 45.45
           },
           {
             "format": "Mach-O",
@@ -3521,7 +3537,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 79,
+        "non_official_missing_evidence_cells": 78,
         "non_official_gap_targets": 11,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
@@ -5324,7 +5340,10 @@
           "tests/integration/test_macho_arm64_data_flow_mutation.py::test_macho_arm64_data_flow_mutation_preserves_native_observables",
           "tests/integration/test_data_flow_mutation_elf_arm64.py::test_elf_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics",
           "tests/integration/test_data_flow_mutation_pe_arm64.py::test_pe_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics",
-          "tests/integration/test_data_flow_mutation_pe_arm32_thumb.py::test_pe_armnt_thumb_data_flow_mutates_only_supported_leaf_and_preserves_abi"
+          "tests/integration/test_data_flow_mutation_pe_arm32_thumb.py::test_pe_armnt_thumb_data_flow_mutates_only_supported_leaf_and_preserves_abi",
+          "tests/integration/test_data_flow_mutation_macho_arm32_a32.py::test_macho_arm32_a32_data_flow_mutates_supported_leaf_and_preserves_abi",
+          "tests/fixtures/macho_arm32_data_flow_a32.o",
+          "tests/fixtures/macho_arm32_data_flow_a32.s"
         ]
       },
       {
@@ -5439,10 +5458,12 @@
         "pass": "data-flow-mutation",
         "format": "Mach-O",
         "architecture": "ARM",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_data_flow_mutation_macho_arm32_a32.py::test_macho_arm32_a32_data_flow_mutates_supported_leaf_and_preserves_abi"
+        ]
       },
       {
         "pass": "short-jump-patching",
