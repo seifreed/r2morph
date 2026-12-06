@@ -1,5 +1,15 @@
 ## Avance — 2026-12-06
 
+Concluí la revisión de pendientes exact-main que tenían evidencia posterior.
+Windows PE run [`47095563354`](https://github.com/seifreed/r2morph/actions/runs/47095563354)
+pasó 32/32 casos, incluidos BlockReordering PE x86 y x86-64. El aggregate Intel
+macOS [`47604409770`](https://github.com/seifreed/r2morph/actions/runs/47604409770)
+pasó los casos StackStrings e ImportObfuscation Mach-O x86-64 bajo Rosetta.
+Actualicé README y ledger; las afirmaciones siguen acotadas por fixture y no
+declaran paridad global.
+
+## Avance — 2026-12-06
+
 Reemplacé dos pendientes obsoletos del ledger. El aggregate exact-source
 [`47604409770`](https://github.com/seifreed/r2morph/actions/runs/47604409770)
 pasó la fixture Mach-O x86-64 ImportObfuscation bajo Rosetta. CI exact-main

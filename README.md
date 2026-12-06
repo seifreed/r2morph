@@ -805,12 +805,13 @@ passed all 40 required PE cases with zero failures, errors, or skips, including
 both FunctionOutlining targets; this remains bounded preview evidence.
 PE x86 BlockReordering now has a preview fixture that reorders a branching
 function and preserves its outputs across nine inputs under Wine. The test
-validates PE integrity and requires an actual mutation; the Windows CI
-differential job is configured to run and require this case. This bounded
-fixture does not establish general PE x86 parity. Functions containing PE base
-relocations are skipped because moving their relocation targets without
-rewriting the relocation directory can break ASLR; PE reordering also fails
-closed if LIEF cannot inspect the image.
+validates PE integrity and requires an actual mutation. Exact-main Windows PE
+run [`47095563354`](https://github.com/seifreed/r2morph/actions/runs/47095563354)
+passed its native x86 and x86-64 cases as part of 32 required tests. This
+bounded fixture does not establish general PE x86 parity. Functions containing
+PE base relocations are skipped because moving their relocation targets
+without rewriting the relocation directory can break ASLR; PE reordering also
+fails closed if LIEF cannot inspect the image.
 The Windows differential smoke requires every case named by its PE evidence
 contract and checks the JUnit count against that list. Its pytest filter selects
 the x86 and x86-64 ShortJumpPatching cases separately so the platform evidence

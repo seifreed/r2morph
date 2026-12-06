@@ -903,9 +903,11 @@ establish general Mach-O parity.
 BlockReordering now accepts PE x86 in addition to PE x86-64. The native fixture
 reorders a branching function, requires a real mutation, repairs and checks PE
 integrity, and compares return code and stdout across nine inputs. It passed
-locally under Wine. The Windows exact-main differential job now requires the
-case; CI evidence for the commit containing this change is pending. This is a
-bounded preview and does not establish general PE x86 parity.
+locally under Wine. Exact-main Windows PE run
+[`47095563354`](https://github.com/seifreed/r2morph/actions/runs/47095563354)
+passed 32 required cases with no failures, errors, or skips, including x86 and
+x86-64 BlockReordering. This is a bounded preview and does not establish
+general PE x86 parity.
 
 ## StackStrings Mach-O x86-64 preview — 2026-12-02
 
@@ -914,9 +916,11 @@ and `__cstring` sections. A native fixture provides a 512-byte executable NOP
 cave, transforms a unique RIP-relative call argument using XOR stack construction,
 checks that the literal is absent, verifies ad-hoc signing, and compares exit
 status, stdout, and stderr. The exact case passed locally under Rosetta on an
-Apple Silicon host. The Intel macOS workflow now runs and requires this case;
-its runner result is pending. The support-matrix cell is preview evidence for
-this single fixture and does not establish general Mach-O parity.
+Apple Silicon host. Exact-source platform run
+[`47604409770`](https://github.com/seifreed/r2morph/actions/runs/47604409770)
+passed the Intel macOS differential job with this case included. The
+support-matrix cell is preview evidence for this single fixture and does not
+establish general Mach-O parity.
 
 ## StackStrings PE x86-64 preview — 2026-12-02
 
