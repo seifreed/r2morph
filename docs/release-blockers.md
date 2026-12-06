@@ -1,5 +1,15 @@
 # Release Blockers
 
+## Progressive bytecode evidence classification — 2026-12-06
+
+The VM resistance report now distinguishes per-fixture growth observed,
+not exercised, and failed. The aggregate publishes exercised, unexercised, and
+failed fixture counts and requires at least one exercised fixture with no
+failures before reporting growth as observed. This prevents a fixture that
+never creates nested regions from being counted as positive evidence. Focused
+local checks pass; the existing published resistance campaign is unchanged,
+and the human review and overall resistance gates remain open.
+
 ## Mach-O i386 PatternSubstitution object/emulation preview — 2026-12-06
 
 The hash-pinned i386 Mach-O object replaces `and eax, 0` (`83e000`) with

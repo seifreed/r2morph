@@ -384,6 +384,12 @@ def _opcode_assignment_report(first_seed: int, count: int) -> dict[str, object]:
     }
 
 
+def _progressive_growth_status(depth_1_nested_regions: int, depth_2_nested_regions: int) -> str:
+    if depth_1_nested_regions == depth_2_nested_regions == 0:
+        return "not-exercised"
+    return "observed" if depth_2_nested_regions > depth_1_nested_regions else "failed"
+
+
 def measure(source: Path, first_seed: int = _DEFAULT_SEED, count: int = _DEFAULT_COUNT) -> dict[str, object]:
     """Measure seed diversity, tamper response, and progressive VM growth."""
     if count < _MIN_SEEDS or count > _MAX_SEEDS:
@@ -399,14 +405,18 @@ def measure(source: Path, first_seed: int = _DEFAULT_SEED, count: int = _DEFAULT
         deep = workdir / "depth-2"
         shallow_stats = _virtualize_fixture(source, shallow, first_seed, depth=1)
         deep_stats = _virtualize_fixture(source, deep, first_seed, depth=2)
+        depth_1_nested_regions = _required_nested_region_count(shallow_stats)
+        depth_2_nested_regions = _required_nested_region_count(deep_stats)
+        growth_observed = depth_2_nested_regions > depth_1_nested_regions
         progressive = {
             "depth_1_bytes": shallow.stat().st_size,
             "depth_2_bytes": deep.stat().st_size,
             "depth_1_bytecode_bytes": _required_bytecode_size(shallow_stats),
             "depth_2_bytecode_bytes": _required_bytecode_size(deep_stats),
-            "depth_1_nested_regions": _required_nested_region_count(shallow_stats),
-            "depth_2_nested_regions": _required_nested_region_count(deep_stats),
-            "growth_observed": _required_nested_region_count(deep_stats) > _required_nested_region_count(shallow_stats),
+            "depth_1_nested_regions": depth_1_nested_regions,
+            "depth_2_nested_regions": depth_2_nested_regions,
+            "growth_observed": growth_observed,
+            "growth_status": _progressive_growth_status(depth_1_nested_regions, depth_2_nested_regions),
             "bytecode_size_growth_observed": (
                 _required_bytecode_size(deep_stats) > _required_bytecode_size(shallow_stats)
             ),
@@ -447,7 +457,7 @@ def measure(source: Path, first_seed: int = _DEFAULT_SEED, count: int = _DEFAULT
     }
 
 
-def _corpus_validation_flags(report: dict[str, object]) -> tuple[bool, bool, bool, bool, bool, bool, bool, bool]:
+def _corpus_validation_flags(report: dict[str, object]) -> tuple[bool, bool, bool, bool, bool, bool, bool]:
     campaign = report.get("seed_campaign")
     tamper = report.get("anti_tamper")
     progressive = report.get("progressive_bytecode")
@@ -468,8 +478,13 @@ def _corpus_validation_flags(report: dict[str, object]) -> tuple[bool, bool, boo
     grammar = diversity.get("bytecode_grammar_report")
     if not isinstance(opcode, dict) or not isinstance(handlers, dict) or not isinstance(grammar, dict):
         raise ValueError("VM resistance report is missing diversity sections")
-    nested_regions = progressive.get("depth_2_nested_regions")
-    progressive_passed = progressive.get("growth_observed") is True or nested_regions == 0
+    depth_1_nested_regions = progressive.get("depth_1_nested_regions")
+    depth_2_nested_regions = progressive.get("depth_2_nested_regions")
+    if not isinstance(depth_1_nested_regions, int) or not isinstance(depth_2_nested_regions, int):
+        raise ValueError("VM resistance report is missing progressive nesting counts")
+    expected_growth_status = _progressive_growth_status(depth_1_nested_regions, depth_2_nested_regions)
+    if progressive.get("growth_status") != expected_growth_status:
+        raise ValueError("VM resistance report has an inconsistent progressive growth status")
     adversarial_probe_passed = all(
         isinstance(layer_report := tamper.get(layer), dict)
         and isinstance(probe := layer_report.get("adversarial_recovery"), dict)
@@ -479,7 +494,6 @@ def _corpus_validation_flags(report: dict[str, object]) -> tuple[bool, bool, boo
     return (
         campaign.get("semantic_parity") is True,
         tamper_diverged,
-        progressive_passed,
         diversity.get("dispatcher_unique_count") == report.get("seed_count"),
         opcode.get("all_assignments_unique") is True,
         handlers.get("cross_seed_has_exact_normalised_matches") is False
@@ -508,6 +522,24 @@ def measure_corpus(
         seed_builds.extend(build for build in builds if isinstance(build, dict))
     artifact_hashes = [digest for build in seed_builds if isinstance(digest := build.get("sha256"), str)]
     validation_flags = [_corpus_validation_flags(report) for report in reports]
+    progressive_reports = [
+        cast(dict[str, object], report["progressive_bytecode"])
+        for report in reports
+        if isinstance(report.get("progressive_bytecode"), dict)
+    ]
+    progressive_growth_supported_fixture_count = sum(
+        isinstance(progressive.get("depth_2_nested_regions"), int) and progressive.get("depth_2_nested_regions", 0) > 0
+        for progressive in progressive_reports
+    )
+    progressive_growth_exercised_fixture_count = sum(
+        progressive.get("growth_status") != "not-exercised" for progressive in progressive_reports
+    )
+    progressive_growth_not_exercised_fixture_count = sum(
+        progressive.get("growth_status") == "not-exercised" for progressive in progressive_reports
+    )
+    progressive_growth_failed_fixture_count = sum(
+        progressive.get("growth_status") == "failed" for progressive in progressive_reports
+    )
     tamper_statuses: set[str] = set()
     for report in reports:
         anti_tamper = report.get("anti_tamper")
@@ -527,18 +559,18 @@ def measure_corpus(
         "semantic_parity": all(flags[0] for flags in validation_flags),
         "all_tamper_probes_diverged": all(flags[1] for flags in validation_flags),
         "tamper_evidence_status": tamper_statuses.pop() if len(tamper_statuses) == 1 else "partial",
-        "progressive_growth_observed": all(flags[2] for flags in validation_flags),
-        "progressive_growth_supported_fixture_count": sum(
-            1
-            for report in reports
-            if isinstance(progressive := report.get("progressive_bytecode"), dict)
-            and progressive.get("depth_2_nested_regions", 0) > 0
-        ),
-        "dispatcher_diversity_observed": all(flags[3] for flags in validation_flags),
-        "opcode_assignment_diversity_observed": all(flags[4] for flags in validation_flags),
-        "handler_diversity_observed": all(flags[5] for flags in validation_flags),
-        "bytecode_grammar_diversity_observed": all(flags[6] for flags in validation_flags),
-        "adversarial_recovery_probe_observed": all(flags[7] for flags in validation_flags),
+        "progressive_growth_observed": progressive_growth_supported_fixture_count > 0
+        and progressive_growth_failed_fixture_count == 0
+        and all(flags[2] for flags in validation_flags),
+        "progressive_growth_supported_fixture_count": progressive_growth_supported_fixture_count,
+        "progressive_growth_exercised_fixture_count": progressive_growth_exercised_fixture_count,
+        "progressive_growth_not_exercised_fixture_count": progressive_growth_not_exercised_fixture_count,
+        "progressive_growth_failed_fixture_count": progressive_growth_failed_fixture_count,
+        "dispatcher_diversity_observed": all(flags[2] for flags in validation_flags),
+        "opcode_assignment_diversity_observed": all(flags[3] for flags in validation_flags),
+        "handler_diversity_observed": all(flags[4] for flags in validation_flags),
+        "bytecode_grammar_diversity_observed": all(flags[5] for flags in validation_flags),
+        "adversarial_recovery_probe_observed": all(flags[6] for flags in validation_flags),
         "automated_validation": {
             "status": "completed",
             "evidence_quality": "automated-adversarial-smoke",

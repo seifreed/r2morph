@@ -7,6 +7,7 @@ from typing import cast
 from scripts.vm_resistance_adversarial import (
     _DEFAULT_COUNT,
     _GENERATED_RESISTANCE_FIXTURE_NAMES,
+    _progressive_growth_status,
     _select_generated_resistance_fixtures,
     measure,
     measure_corpus,
@@ -34,6 +35,15 @@ def test_vm_resistance_generated_fixture_selection_preserves_declared_families(t
     paths = tuple(tmp_path / name for name in _GENERATED_RESISTANCE_FIXTURE_NAMES)
 
     expect(_select_generated_resistance_fixtures(paths) == paths)
+
+
+def test_vm_resistance_progressive_growth_distinguishes_unexercised_and_regressed() -> None:
+    expect(
+        _progressive_growth_status(0, 0) == "not-exercised"
+        and _progressive_growth_status(0, 1) == "observed"
+        and _progressive_growth_status(1, 0) == "failed"
+        and _progressive_growth_status(1, 1) == "failed"
+    )
 
 
 def test_vm_resistance_measurement_records_automated_adversarial_contract() -> None:
@@ -75,6 +85,7 @@ def test_vm_resistance_measurement_records_automated_adversarial_contract() -> N
         and (single_layer["native_execution_available"] is native_available)
         and single_layer["tamper_probe_count"] == nested["tamper_probe_count"] == _EXPECTED_TAMPER_PROBE_COUNT
         and progressive["growth_observed"] is True
+        and progressive["growth_status"] == "observed"
         and progressive["depth_1_exit_code"] == progressive["baseline_exit_code"]
         and progressive["depth_2_exit_code"] == progressive["baseline_exit_code"]
         and human_review["status"] == "pending-human-adversarial-review"
@@ -89,6 +100,12 @@ def test_vm_resistance_corpus_requires_diversity_across_real_fixtures() -> None:
     report = measure_corpus((_FIXTURE, *_CORPUS_FIXTURES), first_seed=20260915, count=3)
     native_available = sys.platform.startswith("linux")
     expected_tamper_status = "completed" if native_available else "unavailable"
+    fixtures = cast(list[dict[str, object]], report["fixtures"])
+    progressive = [cast(dict[str, object], fixture["progressive_bytecode"]) for fixture in fixtures]
+    supported_count = sum(item["depth_2_nested_regions"] > 0 for item in progressive)
+    exercised_count = sum(item["growth_status"] != "not-exercised" for item in progressive)
+    not_exercised_count = sum(item["growth_status"] == "not-exercised" for item in progressive)
+    failed_count = sum(item["growth_status"] == "failed" for item in progressive)
 
     expect(
         report["fixture_count"] == _EXPECTED_CORPUS_FIXTURE_COUNT
@@ -98,6 +115,22 @@ def test_vm_resistance_corpus_requires_diversity_across_real_fixtures() -> None:
         and report["tamper_evidence_status"] == expected_tamper_status
         and report["all_tamper_probes_diverged"] is native_available
         and report["progressive_growth_observed"] is True
+        and supported_count > 0
+        and exercised_count > 0
+        and not_exercised_count > 0
+        and failed_count == 0
+        and report["progressive_growth_supported_fixture_count"] == supported_count
+        and report["progressive_growth_exercised_fixture_count"] == exercised_count
+        and report["progressive_growth_not_exercised_fixture_count"] == not_exercised_count
+        and report["progressive_growth_failed_fixture_count"] == failed_count
+        and all(
+            item["growth_status"]
+            == _progressive_growth_status(
+                cast(int, item["depth_1_nested_regions"]),
+                cast(int, item["depth_2_nested_regions"]),
+            )
+            for item in progressive
+        )
         and report["dispatcher_diversity_observed"] is True
         and report["opcode_assignment_diversity_observed"] is True
         and report["handler_diversity_observed"] is True

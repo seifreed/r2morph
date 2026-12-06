@@ -1,5 +1,15 @@
 ## Avance — 2026-12-06
 
+La medición de resistencia de la VM clasifica ahora el crecimiento por fixture
+como `observed`, `not-exercised` o `failed`, y publica contadores separados.
+Una fixture sin regiones anidadas ya no se considera evidencia positiva; el
+agregado exige al menos una fixture ejercitada y cero fallidas para declarar
+crecimiento observado. Añadí regresiones para la clasificación y la transición
+de profundidad 1 a 2. La suite focalizada pasa; no se modifican los informes
+históricos ni se cierra la revisión humana o el gate de resistencia.
+
+## Avance — 2026-12-06
+
 `PatternSubstitution × Mach-O × x86` suma una celda experimental de evidencia
 object-only/emulada. La fixture dedicada está fijada por SHA-256
 `522ef07461c11cef576db131b35cba9ead0ef1f39026f46097617eedbd4340bf`; con seed

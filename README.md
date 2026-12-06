@@ -175,6 +175,13 @@ and [integrity test](tests/unit/test_published_adversarial_run_47607326376.py)
 pin these bounded results. Neither cross-platform parity nor generalized
 resistance is established.
 
+New VM resistance measurements classify progressive nesting per fixture as
+`observed`, `not-exercised`, or `failed`, and report each count separately. A
+fixture with no nested regions no longer counts as evidence that progressive
+growth succeeded; the aggregate requires at least one exercised fixture and no
+failed fixtures. This validation improvement does not change the published
+campaign above or close the human review gate.
+
 Main commit `8f6d1e89` passed exact-main CI run
 [`47603096668`](https://github.com/seifreed/r2morph/actions/runs/47603096668)
 with all 24 jobs successful. The integration suite completed 1,627 passed,
