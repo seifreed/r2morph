@@ -132,10 +132,18 @@ The bounded AntiDisassembly, PatternSubstitution, ShortJumpPatching,
 DataFlowMutation, OpaquePredicates, StackStrings, BlockReordering,
 FunctionOutlining, ControlFlowFlattening, and CodeMobility Mach-O i386 cells
 and the substitution-only PolymorphicEngine cell, together with the bounded
-PE x86-64 SelfModifyingCode preview and Mach-O ARM64 DataFlowMutation bring the
-matrix to 145/242 (59.92%) evidenced non-official cells, with 97 marked
+PE x86-64 SelfModifyingCode preview, Mach-O ARM64 DataFlowMutation, and
+DataFlowMutation ELF AArch64 leaf-function preview bring the matrix to 146/242
+(60.33%) evidenced non-official cells, with 96 marked
 `not-supported`; global gates
 remain open.
+
+`DataFlowMutation × ELF × AArch64` is limited to static-linked, branch-free
+leaf code with a register-only instruction subset. The integration fixture
+requires a real byte change, compares three inputs under Unicorn, and verifies
+that branchy and memory-access functions remain unchanged. This bounded
+emulation evidence does not establish native AArch64 process support or general
+data-flow safety.
 
 ### Current validation — 2026-12-06
 
@@ -755,8 +763,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 145/242 evidenced cells for non-official
-targets (59.92% evidence); 97 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 146/242 evidenced cells for non-official
+targets (60.33% evidence); 96 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's

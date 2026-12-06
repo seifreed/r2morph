@@ -7,6 +7,7 @@ from pathlib import Path
 from r2morph.mutations.code_mobility import CodeMobilityPass
 from r2morph.mutations.constant_unfolding import ConstantUnfoldingPass
 from r2morph.mutations.control_flow_flattening import ControlFlowFlatteningPass
+from r2morph.mutations.data_flow_mutation import DataFlowMutationPass
 from r2morph.mutations.function_outlining import FunctionOutliningPass
 from r2morph.mutations.polymorphic_engine import PolymorphicEnginePass
 from scripts.support_matrix import build_matrix
@@ -17,14 +18,14 @@ _PASS_MATURITY = Path(__file__).resolve().parents[2] / "docs" / "pass-maturity.m
 _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
-_EXPECTED_EVIDENCED_CELLS = 167
-_EXPECTED_NOT_SUPPORTED_CELLS = 97
-_EXPECTED_DECLARED_SUPPORT_CELLS = 167
-_EXPECTED_UNCLAIMED_CELLS = 97
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 105, "preview": 57, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 145
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 97
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 97
+_EXPECTED_EVIDENCED_CELLS = 168
+_EXPECTED_NOT_SUPPORTED_CELLS = 96
+_EXPECTED_DECLARED_SUPPORT_CELLS = 168
+_EXPECTED_UNCLAIMED_CELLS = 96
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 106, "preview": 57, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 146
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 96
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 96
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -772,6 +773,26 @@ def test_support_matrix_records_macho_i386_data_flow_mutation_as_experimental() 
         == [
             "tests/integration/test_macho_x86_data_flow_mutation.py::"
             "test_macho_x86_data_flow_mutation_preserves_emulated_observables"
+        ]
+    )
+
+
+def test_support_matrix_records_elf_arm64_data_flow_mutation_as_experimental() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("data-flow-mutation", "ELF", "AArch64")
+    )
+
+    expect(
+        DataFlowMutationPass().get_support().supports("ELF", "arm64")
+        and cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_data_flow_mutation_elf_arm64.py::"
+            "test_elf_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics"
         ]
     )
 

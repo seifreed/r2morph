@@ -1344,6 +1344,13 @@
           "evidence": [
             "tests/integration/test_macho_arm64_data_flow_mutation.py::test_macho_arm64_data_flow_mutation_preserves_native_observables"
           ]
+        },
+        {
+          "format": "ELF",
+          "architecture": "AArch64",
+          "evidence": [
+            "tests/integration/test_data_flow_mutation_elf_arm64.py::test_elf_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics"
+          ]
         }
       ],
       "evidence": [
@@ -1352,7 +1359,8 @@
         "tests/integration/test_macho_x86_data_flow_mutation.py::test_macho_x86_data_flow_mutation_preserves_emulated_observables",
         "docs/protection-platform-macho-x86-64-data-flow-2026-12-03-47033979860.json",
         "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_data_flow_mutation_preserves_emulated_exit_code",
-        "tests/integration/test_macho_arm64_data_flow_mutation.py::test_macho_arm64_data_flow_mutation_preserves_native_observables"
+        "tests/integration/test_macho_arm64_data_flow_mutation.py::test_macho_arm64_data_flow_mutation_preserves_native_observables",
+        "tests/integration/test_data_flow_mutation_elf_arm64.py::test_elf_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics"
       ],
       "target_cells": [
         {
@@ -1387,6 +1395,11 @@
         },
         {
           "format": "Mach-O",
+          "architecture": "AArch64",
+          "support_status": "experimental"
+        },
+        {
+          "format": "ELF",
           "architecture": "AArch64",
           "support_status": "experimental"
         }
@@ -2981,28 +2994,28 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 167,
-      "unclaimed_cells": 97,
+      "declared_support_cells": 168,
+      "unclaimed_cells": 96,
       "target_support_status_counts": {
-        "experimental": 105,
+        "experimental": 106,
         "preview": 57,
         "supported": 5
       },
-      "evidenced_cells": 167,
-      "not_supported_cells": 97,
+      "evidenced_cells": 168,
+      "not_supported_cells": 96,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 145,
-      "non_official_not_supported_cells": 97,
-      "non_official_evidence_percent": 59.92,
+      "non_official_evidenced_cells": 146,
+      "non_official_not_supported_cells": 96,
+      "non_official_evidence_percent": 60.33,
       "non_official_gap_targets": [
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "evidenced_cells": 8,
-          "not_supported_cells": 14,
-          "evidence_percent": 36.36
+          "evidenced_cells": 9,
+          "not_supported_cells": 13,
+          "evidence_percent": 40.91
         },
         {
           "format": "ELF",
@@ -3091,9 +3104,9 @@
           {
             "format": "ELF",
             "architecture": "AArch64",
-            "evidenced_cells": 8,
-            "not_supported_cells": 14,
-            "evidence_percent": 36.36
+            "evidenced_cells": 9,
+            "not_supported_cells": 13,
+            "evidence_percent": 40.91
           },
           {
             "format": "ELF",
@@ -3173,9 +3186,9 @@
           {
             "format": "ELF",
             "architecture": "AArch64",
-            "evidenced_cells": 8,
-            "not_supported_cells": 14,
-            "evidence_percent": 36.36
+            "evidenced_cells": 9,
+            "not_supported_cells": 13,
+            "evidence_percent": 40.91
           },
           {
             "format": "ELF",
@@ -3261,7 +3274,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 97,
+        "non_official_missing_evidence_cells": 96,
         "non_official_gap_targets": 11,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
@@ -5046,7 +5059,8 @@
           "tests/integration/test_macho_x86_data_flow_mutation.py::test_macho_x86_data_flow_mutation_preserves_emulated_observables",
           "docs/protection-platform-macho-x86-64-data-flow-2026-12-03-47033979860.json",
           "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_data_flow_mutation_preserves_emulated_exit_code",
-          "tests/integration/test_macho_arm64_data_flow_mutation.py::test_macho_arm64_data_flow_mutation_preserves_native_observables"
+          "tests/integration/test_macho_arm64_data_flow_mutation.py::test_macho_arm64_data_flow_mutation_preserves_native_observables",
+          "tests/integration/test_data_flow_mutation_elf_arm64.py::test_elf_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics"
         ]
       },
       {
@@ -5064,10 +5078,12 @@
         "pass": "data-flow-mutation",
         "format": "ELF",
         "architecture": "AArch64",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_data_flow_mutation_elf_arm64.py::test_elf_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics"
+        ]
       },
       {
         "pass": "data-flow-mutation",

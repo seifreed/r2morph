@@ -1,5 +1,16 @@
 ## Avance — 2026-12-06
 
+`DataFlowMutation × ELF × AArch64` añade soporte experimental limitado a ELF
+estático, funciones hoja lineales y una lista permitida de instrucciones de
+registro. La fixture verifica cambio real de bytes, equivalencia para tres
+entradas bajo Unicorn y rechazo sin mutación de funciones con ramas o acceso a
+memoria. Pasan 5 pruebas focalizadas en Python 3.15.2; la matriz sube de
+145/242 a 146/242 celdas no oficiales con evidencia y deja 96
+`not-supported`. La paridad global continúa abierta y el CI exact-main está
+pendiente.
+
+## Avance — 2026-12-06
+
 `ControlFlowFlattening × ELF × AArch64` añade una estrategia experimental
 limitada a reemplazar tramos NOP alineados con una rama sobre instrucciones
 inalcanzables. El fixture compila ELF AArch64 y compara dos entradas de la

@@ -74,12 +74,13 @@ class DataFlowMutationPass(MutationPass):
                 ("ELF", "x86"),
                 ("Mach-O", "x86"),
                 ("Mach-O", "arm64"),
+                ("ELF", "arm64"),
             ),
             notes=(
                 "requires cfg analysis",
                 "uses liveness analysis for safety",
                 "avoids mutating live registers",
-                "ARM64 is limited to branch-free leaf functions with register moves",
+                "ARM64 is limited to branch-free leaf functions with register-only instructions",
             ),
         )
 
@@ -125,6 +126,11 @@ class DataFlowMutationPass(MutationPass):
                 next_address = next_instruction.get("addr", next_instruction.get("offset")) if next_instruction else 0
                 instruction["next_addr"] = next_address if isinstance(next_address, int) else 0
             instructions.append(instruction)
+        has_unsupported_arm64_instruction = arch == "arm64" and any(
+            self._has_unsupported_arm64_instruction(instruction) for instruction in instructions
+        )
+        if has_unsupported_arm64_instruction:
+            return []
         if any(
             self._has_external_abi_boundary(instruction, function) or self._has_implicit_memory_boundary(instruction)
             for instruction in instructions
@@ -185,9 +191,19 @@ class DataFlowMutationPass(MutationPass):
     def _unsupported_target_reason(arch: str, binary_format: str) -> str | None:
         if arch not in {"x86", "x86_64", "arm64"}:
             return "unsupported architecture"
-        if arch == "arm64" and "MACH" not in binary_format.upper():
+        normalized_format = binary_format.upper()
+        if arch == "arm64" and not any(name in normalized_format for name in ("MACH", "ELF")):
             return "unsupported format"
         return None
+
+    @staticmethod
+    def _has_unsupported_arm64_instruction(instruction: dict[str, Any]) -> bool:
+        """Keep the ARM64 proof model to linear, register-only leaf code."""
+        disasm = str(instruction.get("disasm", "")).lower()
+        mnemonic = disasm.split(maxsplit=1)[0] if disasm else ""
+        if "[" in disasm or "]" in disasm:
+            return True
+        return mnemonic not in {"mov", "add", "sub", "and", "orr", "eor", "nop", "ret"}
 
     def _apply_substitution(
         self,

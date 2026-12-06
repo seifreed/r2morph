@@ -8,6 +8,16 @@ are explicit non-goals; they do not block release readiness. Automated
 resistance reports and the historical human approval remain available as
 informational evidence. Binary Ninja remains optional and unavailable.
 
+## ELF AArch64 DataFlowMutation bounded preview — 2026-12-06
+
+The preview accepts only statically linked, branch-free leaf functions with a
+register-only ARM64 instruction subset. Its fixture requires an actual mutation,
+compares three inputs under Unicorn, and verifies branchy and memory-access
+functions are rejected unchanged. Five focused tests passed locally on Python
+3.15.2. The support matrix now records 146/242 non-official cells as evidenced
+and 96 as `not-supported`; `cross_platform_parity` remains open while exact-main
+CI runs.
+
 ## Mach-O ARM64 DataFlowMutation bounded preview — 2026-12-06
 
 The pass supports only branch-free leaf functions on Mach-O ARM64. It limits
