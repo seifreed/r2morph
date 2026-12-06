@@ -56,10 +56,13 @@ the invalid page `0x8042000`. The stub now normalizes addresses using radare2's
 image base and PE image bounds, with a unit check that RVA and VA inputs
 produce identical bytes. The exact-main Windows JUnit artifact for run
 [`47652213508`](https://github.com/seifreed/r2morph/actions/runs/47652213508)
-reports the native smoke as 1 passed, 0 failed. The wider CI workflow is still
-running, and this single fixture does not establish general PE x86 parity. The
-matrix records 130/242 non-official cells with evidence (53.72%); 112 remain
-`not-supported`.
+reports the native smoke as 1 passed, 0 failed. The wider CI workflow was
+superseded before completion, and this single fixture does not establish
+general PE x86 parity. The matrix records 131/242 non-official cells with
+evidence (54.13%); 111 remain
+`not-supported`. ConstantUnfolding now has experimental Mach-O i386 object-only
+evidence from a hash-pinned fixture; the check validates the bounded byte rewrite
+and emulated function observables, without claiming native executable support.
 
 Exact-main CI run [`47635852806`](https://github.com/seifreed/r2morph/actions/runs/47635852806)
 passed all 24 jobs on commit `c719ae03`, including the Mach-O i386
@@ -598,8 +601,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 130/242 evidenced cells for non-official
-targets (53.72% evidence); 112 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 131/242 evidenced cells for non-official
+targets (54.13% evidence); 111 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's

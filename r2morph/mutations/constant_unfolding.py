@@ -87,11 +87,26 @@ class ConstantUnfoldingPass(MutationPass):
             architectures=("x86_64", "x86", "arm", "arm64"),
             validators=("structural", "runtime"),
             stability="experimental",
+            target_cells=(
+                ("ELF", "x86_64"),
+                ("ELF", "x86"),
+                ("ELF", "arm"),
+                ("ELF", "arm64"),
+                ("Mach-O", "x86_64"),
+                ("Mach-O", "x86"),
+                ("Mach-O", "arm"),
+                ("Mach-O", "arm64"),
+                ("PE", "x86_64"),
+                ("PE", "x86"),
+                ("PE", "arm"),
+                ("PE", "arm64"),
+            ),
             notes=(
                 "unfolds constants into sequences",
                 "may increase code size",
                 "preserves register semantics",
                 "ARM32 and ARM64 cover zeroing and fixed-width constant moves",
+                "Mach-O x86 evidence is object-only and experimental",
             ),
         )
 

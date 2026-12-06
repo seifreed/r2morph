@@ -20,8 +20,9 @@ sumaba la base otra vez y pedía `0x8042000`. Ahora normaliza con el `baddr` de
 radare2 y los límites PE; una prueba exige bytes iguales con entradas VA y RVA.
 El test Wine pasa localmente; el artefacto JUnit del smoke exact-main
 [`47652213508`](https://github.com/seifreed/r2morph/actions/runs/47652213508)
-registra 1 prueba pasada y 0 fallos. El workflow completo sigue ejecutándose.
-La evidencia valida solo esta fixture, no la paridad general de PE x86.
+registra 1 prueba pasada y 0 fallos. El workflow fue sustituido antes de
+completar el resto de jobs. Esta evidencia valida solo la fixture, no la
+paridad general de PE x86.
 
 `SelfModifyingCode` añade únicamente la celda experimental PE32 x86. El pase
 exige image base fija, ASLR desactivado, relocations eliminadas e import IAT
@@ -45,6 +46,19 @@ se reporten como no soportados; el README documenta esos límites. Pasaron 328
 pruebas focalizadas, `support_matrix.py --check`, Ruff, Black y
 `git diff --check`. Este cambio corrige declaraciones de soporte sin ampliar
 las capacidades del pase.
+
+## Avance — 2026-12-06
+
+`ConstantUnfolding` añade una celda experimental Mach-O i386 object-only con
+una fixture fijada por SHA-256
+`c954a48666bf2fc9e5a7cccd26c43201e2944fc1944f073ce373f2462dc945da`. La prueba
+aplica `mov ecx, 0` → `sub ecx, ecx` con relleno NOP, compara bytes, cabecera,
+tamaño, reapertura con radare2 y observables de función emulados con Unicorn.
+EFLAGS queda fuera porque el ABI i386 los considera caller-clobbered; no se
+afirma ejecución nativa. Pasaron la integración focalizada, 232 contratos
+soporte/release, `support_matrix.py --check`, Ruff, Black y `git diff --check`.
+La matriz pasa de 130/242 a 131/242 celdas no oficiales con evidencia y deja
+111 `not-supported`; los gates globales continúan abiertos.
 
 ## Avance — 2026-12-06
 

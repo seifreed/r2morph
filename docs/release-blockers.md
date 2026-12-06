@@ -19,8 +19,9 @@ The stub now normalizes through radare2's `baddr` and the PE image bounds, and
 a unit contract requires identical bytes from RVA and VA inputs. The native
 Windows JUnit artifact for exact-main run
 [`47652213508`](https://github.com/seifreed/r2morph/actions/runs/47652213508)
-reports this fixture as 1 passed, 0 failed. The wider workflow is still in
-progress; this does not establish general PE x86 parity.
+reports this fixture as 1 passed, 0 failed. The wider workflow's remaining
+jobs were superseded before completion. This does not
+establish general PE x86 parity.
 
 ## Mach-O i386 InstructionExpansion object/emulation experiment — 2026-12-06
 
