@@ -1,3 +1,16 @@
+## Avance — 2026-12-06
+
+El JUnit del run Windows `47590859406` mostró que APIHashing ya transformaba
+los dos imports, pero el caller x64 compilado por defecto llamaba al thunk con
+`E8`; por eso el smoke no cubría `FF 15` y fallaba su aserción de fixture. El
+fixture PE x64 ahora declara `dllimport` y usa llamadas ensamblador que generan
+`FF 15`; APIHashing consulta referencias tanto al thunk verificado como a la
+entrada IAT directa. El smoke x86 conserva la llamada `E8` al thunk y ya no
+afirma cubrir la forma indirecta. Pasaron 16 pruebas locales en Python 3.14,
+incluidos ambos smokes MinGW/Wine, con código de salida 42. Aún falta una nueva
+ejecución Windows exact-main para verificar el fixture y la paridad nativa; no
+se afirma paridad PE general.
+
 ## Corrección — 2026-12-06
 
 El job de tipos de `ff4ba896` detectó que un operando indirecto ausente podía

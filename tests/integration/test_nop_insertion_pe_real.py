@@ -64,7 +64,9 @@ def _run_pe(binary_path: Path, runtime: str | None) -> subprocess.CompletedProce
     return run_command(command, timeout=30)
 
 
-def _assert_api_hashing_callsite_records(api_hashing: APIHashingPass) -> None:
+def _assert_api_hashing_callsite_records(
+    api_hashing: APIHashingPass, *, require_indirect_iat_call: bool = True
+) -> None:
     indirect_call_found = False
     for record in api_hashing.get_records():
         for site in record.metadata["patched_call_sites"]:
@@ -81,7 +83,7 @@ def _assert_api_hashing_callsite_records(api_hashing: APIHashingPass) -> None:
             displacement = int.from_bytes(patched[opcode_size:], "little", signed=True)
             expect(address + instruction_size + displacement == record.start_address)
 
-    if platform.system() == "Windows":
+    if platform.system() == "Windows" and require_indirect_iat_call:
         expect(indirect_call_found, "Windows PE fixture did not exercise an indirect IAT call")
 
 
@@ -90,9 +92,18 @@ def test_api_hashing_pe_x86_64_preserves_native_execution(tmp_path: Path) -> Non
     api_names = ("malloc", "free")
     source = tmp_path / "api_hashing.c"
     source.write_text(
-        "#include <stdlib.h>\n"
+        "#include <stddef.h>\n"
+        "__declspec(dllimport) void *malloc(size_t);\n"
+        "__declspec(dllimport) void free(void *);\n"
         '__asm__(".section .text\\n.Lapi_hashing_cave:\\n.rept 32\\n nop\\n.endr\\n");\n'
-        "int main(void) { void *p = malloc(16); int failed = p == 0; free(p); return failed ? 1 : 42; }\n",
+        "static void *direct_malloc(size_t n) { void *p; "
+        '__asm__ volatile("call *__imp_malloc(%%rip)" '
+        ': "=a"(p) : "c"(n) : "memory"); return p; }\n'
+        "static void direct_free(void *p) { "
+        '__asm__ volatile("call *__imp_free(%%rip)" '
+        ': : "c"(p) : "rax", "memory"); }\n'
+        "int main(void) { void *p = direct_malloc(16); int failed = p == 0; "
+        "direct_free(p); return failed ? 1 : 42; }\n",
         encoding="ascii",
     )
     binary_path = tmp_path / "api_hashing.exe"
@@ -150,7 +161,7 @@ def test_api_hashing_pe_x86_preserves_native_execution(tmp_path: Path) -> None:
         result["imports_hashed"] == len(api_names),
         f"PE x86 API hashing did not patch malloc and free: {result!r}",
     )
-    _assert_api_hashing_callsite_records(api_hashing)
+    _assert_api_hashing_callsite_records(api_hashing, require_indirect_iat_call=False)
     expect(
         (mutated.returncode, mutated.stdout) == (original.returncode, original.stdout) == (42, b""),
         "PE x86 API hashing changed native execution",

@@ -566,20 +566,25 @@ PE x86-64 and x86 APIHashing fixtures use MinGW imports for `malloc` and `free`
 and preserve exit code 42 under Wine. Exact-main Windows run
 [`47587473803`](https://github.com/seifreed/r2morph/actions/runs/47587473803)
 revealed that radare2 exposes import thunks as indirect jumps (`FF 25`), not
-call sites; both native APIHashing smokes failed before patching an import. The
-pass now resolves a thunk only after verifying that its indirect-jump operand
-targets the corresponding IAT entry, then patches callers to that thunk. The
-PE32 path validates its RVA-derived pointer against the image base; PE32+ also
-accepts radare2's `irjmp` classification. The focused 14-test suite, including
-both MinGW/Wine executions, passes locally on Python 3.14. A new native Windows
-exact-main run is still required to validate this correction. Failed attempts
+call sites; neither smoke patched an import. The pass now verifies a thunk's
+indirect-jump operand against its IAT entry, then patches callers to the thunk.
+The PE32 path validates its RVA-derived pointer against the image base; PE32+
+also accepts radare2's `irjmp` classification. Run
+[`47590859406`](https://github.com/seifreed/r2morph/actions/runs/47590859406)
+then showed that the Windows fixture called the thunk directly and did not
+exercise a direct `FF 15` IAT call; its JUnit failed at that fixture assertion
+after both imports had been hashed. The x64 fixture now forces `FF 15` calls,
+and the pass collects references to both the verified thunk and IAT. The x86
+fixture continues to test calls to its verified thunk. Sixteen focused tests,
+including both MinGW/Wine executions, pass locally on Python 3.14. Native
+Windows exact-main verification of this fixture correction is pending. Failed attempts
 warn when no code cave or patchable call site is available, include xref/opcode
 summaries, distinguish a missing xref backend from a failed lookup, and restore
 unused trampoline bytes. Missing or malformed indirect-jump operands are
-rejected without resolving that thunk. Direct `E8` calls and six-byte `FF 15` calls are
-patched; the latter become `CS E8 rel32`, preserving instruction size and the
-return address. Other opcodes remain unsupported. These previews do not
-establish general PE parity.
+rejected without resolving that thunk. Direct `E8` calls and six-byte `FF 15`
+calls are patched; the latter become `CS E8 rel32`, preserving instruction
+size and the return address. Other opcodes remain unsupported. These previews do
+not establish general PE parity.
 ELF x86-32 CodeMobility has one experimental fixture that moves a basic block
 into executable NOP space and preserves exit code 42. The test uses Unicorn on
 non-Linux hosts; it does not establish general ELF x86-32 parity.

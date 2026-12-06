@@ -56,8 +56,39 @@ def test_find_imports_resolves_verified_pe_iat_jump_thunks(
 
     imports = APIHashingPass({"api_list": ["malloc"]})._find_imports(binary)
 
-    expect(imports == [{"name": "malloc", "address": thunk, "type": "UNKNOWN", "dll": "unknown"}])
+    expect(
+        imports
+        == [
+            {
+                "name": "malloc",
+                "address": thunk,
+                "type": "UNKNOWN",
+                "dll": "unknown",
+                "xref_addresses": [thunk, iat],
+            }
+        ]
+    )
 
 
 def test_indirect_jump_without_pointer_is_not_a_verified_thunk() -> None:
     expect(APIHashingPass._indirect_jump_target([{"type": "irjmp"}]) is None)
+
+
+def test_find_import_xrefs_combines_thunk_and_direct_iat_references() -> None:
+    class _XrefR2:
+        def cmdj(self, command: str):
+            if command == "axtj @ 100":
+                return [{"from": 1, "type": "CALL"}]
+            if command == "axtj @ 200":
+                return [{"from": 2, "type": "CALL"}]
+            raise AssertionError(f"unexpected radare2 command: {command}")
+
+    binary = type("BinaryDouble", (), {"r2": _XrefR2()})()
+
+    xrefs, diagnostics = APIHashingPass._find_import_xrefs(
+        binary,
+        {"address": 100, "xref_addresses": [100, 200]},
+    )
+
+    expect(xrefs == [{"from": 1, "type": "CALL"}, {"from": 2, "type": "CALL"}])
+    expect(diagnostics == {"xref_lookup": "ok"})

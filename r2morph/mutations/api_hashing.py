@@ -130,17 +130,22 @@ class APIHashingPass(MutationPass):
             for imp in import_data:
                 name = imp.get("name", "")
                 addr = imp.get("plt", imp.get("addr", 0))
+                xref_addresses = [addr]
                 if binary_type == "pe" and addr and self._hash_known_api(name) is not None:
-                    addr = self._resolve_pe_import_thunk(r2, name, addr, pe_header)
+                    iat_address = addr
+                    addr = self._resolve_pe_import_thunk(r2, name, iat_address, pe_header)
+                    if addr != iat_address:
+                        xref_addresses.insert(0, addr)
                 if name and addr:
-                    imports.append(
-                        {
-                            "name": name,
-                            "address": addr,
-                            "type": imp.get("type", "UNKNOWN"),
-                            "dll": imp.get("libname", "unknown"),
-                        }
-                    )
+                    imported = {
+                        "name": name,
+                        "address": addr,
+                        "type": imp.get("type", "UNKNOWN"),
+                        "dll": imp.get("libname", "unknown"),
+                    }
+                    if binary_type == "pe":
+                        imported["xref_addresses"] = xref_addresses
+                    imports.append(imported)
 
         except Exception as e:
             logger.debug(f"Failed to get imports: {e}")
@@ -233,6 +238,19 @@ class APIHashingPass(MutationPass):
             return [], {"xref_lookup": "failed", "xref_error_type": type(error).__name__}
 
     @staticmethod
+    def _find_import_xrefs(binary: Any, imported: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, str]]:
+        xrefs: list[dict[str, Any]] = []
+        lookup_diagnostics = {"xref_lookup": "unavailable"}
+        for address in imported.get("xref_addresses", [imported.get("address", 0)]):
+            current_xrefs, diagnostics = APIHashingPass._find_xrefs(binary, address)
+            xrefs.extend(current_xrefs)
+            if diagnostics.get("xref_lookup") == "ok" or (
+                lookup_diagnostics.get("xref_lookup") != "ok" and diagnostics.get("xref_lookup") == "failed"
+            ):
+                lookup_diagnostics = diagnostics
+        return list({xref.get("from"): xref for xref in xrefs}.values()), lookup_diagnostics
+
+    @staticmethod
     def _patchable_call_size(call: bytes) -> tuple[int | None, str]:
         for opcode, size in ((b"\xe8", _RELATIVE_CALL_SIZE), (b"\xff\x15", _INDIRECT_IAT_CALL_SIZE)):
             if call.startswith(opcode):
@@ -305,7 +323,7 @@ class APIHashingPass(MutationPass):
         if not binary.write_bytes(cave_address, stub_bytes):
             logger.warning("Skipping API hashing for %s: failed to write its resolver stub", api_name)
             return False, cave_index
-        xrefs, lookup_diagnostics = self._find_xrefs(binary, plt_address)
+        xrefs, lookup_diagnostics = self._find_import_xrefs(binary, imported)
         patched_sites, diagnostics = self._patch_call_sites(binary, xrefs, cave_address)
         diagnostics.update(lookup_diagnostics)
         if not patched_sites:
