@@ -41,3 +41,12 @@ def test_add_with_no_reader_before_a_killer_is_flag_dead() -> None:
     # add(0) is overwritten by add(1) with no reader in between -> dead.
     items = [_add("rbx", "rcx"), _add("rbx", "rdx"), ["exit", 0x2000]]
     expect(not (0 not in _flag_dead_op_indices(items)))
+
+
+def test_tls_not_preserves_flags_for_a_following_conditional_branch() -> None:
+    tls_not = _classify({"type": "not", "opcode": "not qword ptr fs:[rdi+8]"})
+    expect(tls_not is not None and tls_not[0] == "tlsnot")
+
+    items = [_add("rbx", "rcx"), tls_not, ["jcc", "je", 0], ["exit", 0x2000]]
+
+    expect(0 not in _flag_dead_op_indices(items))

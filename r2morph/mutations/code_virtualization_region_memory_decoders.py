@@ -825,8 +825,13 @@ def _decode_movx(text: str) -> tuple[Any, ...] | None:
 
 def _decode_not_memory(operand: str, insn_addr: int, insn_size: int) -> tuple[Any, ...] | None:
     result: tuple[Any, ...] | None = None
+    tls = _parse_tls_operand(operand)
+    if tls is not None:
+        segment, base_slot, displacement, width = tls
+        if width in (_BYTE_WIDTH_BITS, _WORD_WIDTH_BITS, _DWORD_WIDTH_BITS, _QWORD_WIDTH_BITS):
+            result = ("tlsnot", 0, segment, base_slot, displacement, width)
     memory = _parse_mem_operand(operand)
-    if memory is not None:
+    if result is None and memory is not None:
         base_slot, displacement, width = memory
         if width in (_BYTE_WIDTH_BITS, _WORD_WIDTH_BITS, _DWORD_WIDTH_BITS, _QWORD_WIDTH_BITS):
             result = ("notmem", base_slot, displacement, width)

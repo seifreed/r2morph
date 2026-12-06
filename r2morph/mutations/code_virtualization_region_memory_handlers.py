@@ -468,6 +468,9 @@ def _tls_memory_handler_asm(
     address = f"{segment}:[r10]"
     if kind.startswith("tlsload"):
         body += _memory_load_slot_asm(width, address)
+    elif kind == "tlsnot":
+        size = {8: "byte", 16: "word", 32: "dword", 64: "qword"}[width]
+        body += f"  not {size} ptr {address}\n"
     else:
         body += _memory_store_slot_asm(width, address)
     return body + f"  add rsi, {advance}\n  jmp vm_dispatch\n"

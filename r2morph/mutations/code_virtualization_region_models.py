@@ -129,6 +129,7 @@ _KEY_FIELD_INDEXES: dict[str, tuple[int, ...]] = {
     "storeiidxnb": (5,),
     "tlsload": (2, 3, 5),
     "tlsstore": (2, 3, 5),
+    "tlsnot": (2, 3, 5),
     "tlsloadidx": (2, 7),
     "tlsloadidxnb": (2, 7),
     "tlsstoreidx": (2, 7),

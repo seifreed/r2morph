@@ -3,7 +3,8 @@
 from r2morph.mutations.code_virtualization_region_classification import _classify
 from r2morph.mutations.code_virtualization_region_codegen_encode import _item_size
 from r2morph.mutations.code_virtualization_region_encoder import RegionEncoder
-from r2morph.mutations.code_virtualization_region_memory_decoders import _decode_tls_memory_mov
+from r2morph.mutations.code_virtualization_region_handler_router import HandlerBodyRouter, HandlerContext
+from r2morph.mutations.code_virtualization_region_memory_decoders import _decode_not, _decode_tls_memory_mov
 from r2morph.mutations.code_virtualization_region_memory_handlers import (
     MemoryOperationConfig,
     _cmp_memory_handler_asm,
@@ -142,3 +143,42 @@ def test_tls_arithmetic_encoder_emits_the_segment_memory_layout() -> None:
     encoded = RegionEncoder(scheme, [0], 0, 0).encode([("tlsopmem", "add", 0, "fs", None, 8, 64)])
 
     expect(len(encoded) == _TLS_NO_BASE_ITEM_SIZE)
+
+
+def test_tls_not_decoder_preserves_segment_width_and_addressing() -> None:
+    expect(_decode_not("not qword ptr fs:[rdi+8]") == ("tlsnot", 0, "fs", 7, 8, 64))
+    expect(_decode_not("not dword ptr gs:[0x20]") == ("tlsnot", 0, "gs", None, 0x20, 32))
+    expect(_decode_not("not byte ptr fs:[rdi-4]") == ("tlsnot", 0, "fs", 7, -4, 8))
+    expect(_decode_not("not word ptr gs:[0xfffffffffffffff8]") == ("tlsnot", 0, "gs", None, -8, 16))
+
+
+def test_tls_not_rejects_an_ambiguous_memory_width() -> None:
+    expect(_decode_not("not fs:[rdi+8]") is None)
+
+
+def test_tls_not_handler_keeps_segment_and_width_without_touching_flags() -> None:
+    width_names = {8: "byte", 16: "word", 32: "dword", 64: "qword"}
+    for segment in ("fs", "gs"):
+        for width, name in width_names.items():
+            key = f"tlsnot_{segment}_None_{width}"
+            context = HandlerContext("r13b", "r13", "r13d", 0, "", "", "", 0, tuple(range(16)))
+            body = HandlerBodyRouter(context).body(key, 0, (0, 0, 0, 0, 0))
+            expect(f"not {name} ptr {segment}:[r10]" in body and "pushfq" not in body)
+
+
+def test_tls_not_handler_forms_base_plus_displacement_address() -> None:
+    context = HandlerContext("r13b", "r13", "r13d", 0, "", "", "", 0, tuple(range(16)))
+    body = HandlerBodyRouter(context).body("tlsnot_gs_7_64", 0, (0, 0, 0, 0, 0))
+
+    expect("mov r10, qword ptr [rsp+r9*8]" in body and "lea r10, [r10+rax]" in body)
+    expect("not qword ptr gs:[r10]" in body and "add rsi, 7" in body)
+
+
+def test_tls_not_key_and_bytecode_size_cover_both_address_forms() -> None:
+    for segment in ("fs", "gs"):
+        for base, displacement, size in ((None, 0x28, 6), (7, -8, 7)):
+            item = ("tlsnot", 0, segment, base, displacement, 64)
+            key = f"tlsnot_{segment}_{base}_64"
+            scheme = RegionScheme({key: (0,)}, 0, 0, tuple(range(16)), 0)
+            encoded = RegionEncoder(scheme, [0], 0, 0).encode([item])
+            expect(_op_key(item) == key and _item_size(item) == size and len(encoded) == size)

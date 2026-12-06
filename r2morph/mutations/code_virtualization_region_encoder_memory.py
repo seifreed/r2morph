@@ -83,7 +83,7 @@ class RegionEncoderMemoryMixin:
         kind = item[0]
         if kind.startswith("notmem"):
             self._emit_not_memory(item)
-        elif kind in ("tlsload", "tlsstore", "tlsloadidx", "tlsloadidxnb", "tlsstoreidx", "tlsstoreidxnb"):
+        elif kind in ("tlsload", "tlsstore", "tlsnot", "tlsloadidx", "tlsloadidxnb", "tlsstoreidx", "tlsstoreidxnb"):
             self._emit_tls_memory(item)
         elif kind in ("tlsopmem", "tlsopmemdst", "tlscmp"):
             self._emit_tls_arithmetic(item)

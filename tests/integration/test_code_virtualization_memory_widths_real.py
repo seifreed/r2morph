@@ -12,6 +12,7 @@ from r2morph.core.binary import Binary
 from r2morph.mutations.code_virtualization import CodeVirtualizationPass
 from tests.integration.elf_emulator import emulate_exit_code
 from tests.utils.assertions import expect
+from tests.utils.platform_binaries import supports_native_elf_x86_64
 from tests.utils.process import run_command
 
 _FIXTURE = Path(__file__).resolve().parents[1].parent / "fixtures" / "dataset" / "elf_vm_memwidth_x86_64"
@@ -365,6 +366,75 @@ int main(void) {
         stats["functions_virtualized"] >= 1
         and original_result.returncode == transformed_result.returncode == _EXPECTED_MEMORY_NOT_EXIT_CODE,
         f"memory not changed the result: {stats=}",
+    )
+
+
+def test_virtualized_tls_not_preserves_flags_for_conditional_branch(tmp_path: Path) -> None:
+    if not supports_native_elf_x86_64():
+        pytest.skip("native ELF TLS not virtualization requires Linux x86-64")
+
+    source = tmp_path / "tls_not.c"
+    original = tmp_path / "original_tls_not"
+    mutated = tmp_path / "mutated_tls_not"
+    source.write_text(r"""
+#include <stdint.h>
+
+static __thread volatile uint64_t tls_slot;
+
+__attribute__((noinline)) static int flip_tls_and_branch(void) {
+    int branch_result;
+    __asm__ volatile(
+        "xorl %%eax, %%eax\n"
+        "notq %%fs:tls_slot@tpoff\n"
+        "jz 1f\n"
+        "movl $1, %%eax\n"
+        "1:\n"
+        : "=a"(branch_result)
+        :
+        : "cc", "memory");
+    return branch_result == 0 && tls_slot == UINT64_MAX ? 42 : 1;
+}
+
+int main(void) { return flip_tls_and_branch(); }
+""")
+    compile_result = run_command(
+        [
+            "gcc",
+            "-O0",
+            "-fno-pie",
+            "-no-pie",
+            "-fno-unwind-tables",
+            "-fno-asynchronous-unwind-tables",
+            "-fno-stack-protector",
+            source,
+            "-o",
+            original,
+        ],
+        timeout=30,
+    )
+    expect(compile_result.returncode == 0, "failed to compile the TLS not fixture")
+    original_result = run_command([original], timeout=30)
+    original.rename(mutated)
+    virtualization_pass = CodeVirtualizationPass(config={"probability": 1.0, "max_functions": 20, "seed": 20261206})
+    binary = Binary(mutated, writable=True)
+    binary.open()
+    try:
+        stats = virtualization_pass.apply(binary)
+        binary.save()
+    finally:
+        binary.close()
+    transformed_result = run_command([mutated], timeout=30)
+    tls_not_virtualized = any(
+        "not" in record.metadata.get("affected_instruction_mnemonics", [])
+        for record in virtualization_pass.get_records()
+    )
+
+    expect(
+        stats["functions_virtualized"] >= 1
+        and tls_not_virtualized
+        and original_result.returncode == transformed_result.returncode == _EXPECTED_MEMORY_NOT_EXIT_CODE,
+        f"TLS not virtualization changed data or preserved flags incorrectly: {stats=}, {tls_not_virtualized=}, "
+        f"{original_result.returncode=}, {transformed_result.returncode=}",
     )
 
 

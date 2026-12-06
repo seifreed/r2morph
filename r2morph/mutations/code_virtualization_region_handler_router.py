@@ -715,7 +715,15 @@ class HandlerBodyRouter(FPHandlerRouterMixin):
 
     def _tls_memory(self, key: str, _index: int, _variants: tuple[int, ...]) -> str | None:
         if not key.startswith(
-            ("tlsload_", "tlsstore_", "tlsloadidx_", "tlsloadidxnb_", "tlsstoreidx_", "tlsstoreidxnb_")
+            (
+                "tlsload_",
+                "tlsstore_",
+                "tlsnot_",
+                "tlsloadidx_",
+                "tlsloadidxnb_",
+                "tlsstoreidx_",
+                "tlsstoreidxnb_",
+            )
         ):
             return None
         return _tls_memory_handler_asm(

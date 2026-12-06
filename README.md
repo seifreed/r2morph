@@ -477,6 +477,9 @@ x86-64 or equivalent CodeVirtualization support.
 Function virtualization mutation records preserve original native instruction
 mnemonics even when lowering replaces them with internal VM opcodes (for example,
 `xlatb` remains `xlatb` in the record rather than the VM handler key `xlat`).
+CodeVirtualization also handles explicitly sized `not` through FS/GS for direct
+segment offsets and base-plus-displacement operands, at byte, word, dword, and
+qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official

@@ -1,5 +1,17 @@
 ## Avance — 2026-12-06
 
+`CodeVirtualization` ahora transforma instrucciones `not` sobre memoria FS/GS
+cuando el ancho está explícito (byte, word, dword o qword) y la dirección es un
+desplazamiento del segmento o base más desplazamiento. El handler conserva la
+operación NOT nativa y, por tanto, el estado lógico de flags usado por ramas
+condicionales de la VM; no se amplía a operandos FS/GS indexados. Las pruebas
+unitarias verifican segmentos, anchos, formas de dirección, clave de handler,
+bytes de bytecode y liveness de flags. Se añadió una integración ELF x86-64 que
+comprueba la mutación y la rama condicional tras NOT; la ejecución nativa queda
+pendiente del CI exact-main porque el host local es macOS ARM64.
+
+## Avance — 2026-12-06
+
 `InstructionSubstitution` añade una celda experimental Mach-O i386 object-only
 reutilizando la fixture NOP existente. El test define explícitamente la función
 que `aa` no descubre; el pase cambia solo `mov eax, eax` (`89c0`) por la
@@ -66,8 +78,9 @@ acotado no afirma paridad PE general.
 dos candidatos y seed 0, solo se transforman dos constantes a ORR-immediates
 equivalentes; cada registro de mutación tiene bytes distintos antes y después,
 solo cambian esos ocho bytes y el tamaño no aumenta. El test estructural pasó;
-el smoke nativo queda exigido por el JUnit de Windows ARM64 y pendiente de CI
-exact-main. La matriz sube de 112/242 a 113/242 celdas no oficiales con
+el smoke nativo quedó exigido por el JUnit de Windows ARM64 y su pendiente
+exact-main se resolvió en la ejecución citada a continuación. La matriz sube de
+112/242 a 113/242 celdas no oficiales con
 evidencia; no se afirma paridad PE general. El job Windows ARM64 del run
 exact-main [`47594986425`](https://github.com/seifreed/r2morph/actions/runs/47594986425)
 pasó los cinco casos exigidos (NOP, StringObfuscation, RegisterSubstitution,
