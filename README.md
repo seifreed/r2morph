@@ -33,6 +33,10 @@ x86/x86-64, PE x86/x86-64, and Mach-O x86-64. Other combinations are reported
 as unsupported instead of being inferred from separate format and architecture
 lists.
 
+`AntiDisassembly` likewise declares only its five evidenced cells: ELF and PE
+x86/x86-64, plus Mach-O x86-64. Mach-O i386 and other undeclared targets remain
+unsupported by that pass.
+
 ### Current validation — 2026-12-06
 
 `SelfModifyingCode` adds one experimental `PE × x86` cell. It requires PE32
