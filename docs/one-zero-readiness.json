@@ -617,7 +617,12 @@
         "tests/fixtures/short_jump_patching_pe_arm64.lib",
         "tests/integration/test_macho_arm32_opaque_predicates.py",
         "tests/fixtures/macho_arm32_opaque_predicates.o",
-        "tests/fixtures/macho_arm32_opaque_predicates.s"
+        "tests/fixtures/macho_arm32_opaque_predicates.s",
+        "r2morph/mutations/stack_strings.py",
+        "tests/integration/test_stack_strings_pe_armnt_thumb.py",
+        "tests/fixtures/pe_armnt_stack_strings_thumb.exe",
+        "tests/fixtures/pe_armnt_stack_strings_thumb.s",
+        "tests/unit/test_ci_toolchain_contract.py"
       ]
     },
     "documented_resistance_scope": {

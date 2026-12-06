@@ -3,7 +3,7 @@
 ## Active 1.0 scope — 2026-12-06
 
 The current readiness ledger has one active blocker: `cross_platform_parity`.
-That scope currently contains 50 unsupported cells across PE/Mach-O x86, ARM,
+That scope currently contains 49 unsupported cells across PE/Mach-O x86, ARM,
 and AArch64.
 Published resistance results and a current-tree human review of those results
 are explicit non-goals; they do not block release readiness. Automated
@@ -19,6 +19,16 @@ for four R0 values and all 16 NZCV combinations under Unicorn, and rejects
 non-NOP inputs unchanged. This is emulated evidence, not native ARM
 execution. The matrix now records 162/242 evidenced non-official cells
 and 80 as `not-supported`.
+
+## PE ARMNT Thumb StackStrings bounded preview — 2026-12-06
+
+This pass accepts a single literal-pointer load into `r0` followed immediately
+by a direct `BL`; only XOR_SINGLE and ADD_SHIFT encodings are supported. The
+pinned PE fixture verifies literal removal, stack alignment, and execution
+under Unicorn, and rejects unsupported encodings and misaligned callers
+without changing the image. This is emulated evidence, not native Windows
+ARM32 execution. The matrix now records 163/242 evidenced non-official cells
+and 79 as `not-supported`.
 
 ## PE ARM64 ShortJumpPatching bounded preview — 2026-12-06
 

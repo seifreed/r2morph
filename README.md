@@ -140,10 +140,10 @@ two bounded Mach-O ARM64 string previews, and a PE ARMNT Thumb
 PatternSubstitution preview, a bounded Mach-O ARM64 OpaquePredicates preview,
 a Mach-O ARM32 A32 PatternSubstitution preview, a PE ARMNT Thumb
 DataFlowMutation preview, a PE ARM64 ShortJumpPatching preview, and a Mach-O
-ARM32 A32 OpaquePredicates preview bring the
+ARM32 A32 OpaquePredicates preview, and a PE ARMNT Thumb StackStrings preview bring the
 matrix to
-162/242 (66.94%) evidenced non-official cells, with 80 marked
-`not-supported`; 50 of those remain in the active PE/Mach-O parity scope for
+163/242 (67.36%) evidenced non-official cells, with 79 marked
+`not-supported`; 49 of those remain in the active PE/Mach-O parity scope for
 x86, ARM, and AArch64. Global gates remain open.
 
 `DataFlowMutation × ELF × AArch64` is limited to static-linked, branch-free
@@ -184,6 +184,12 @@ reference into `x0` followed by `BL`, and only XOR_SINGLE or ADD_SHIFT
 encoding. The hash-pinned fixture uses an executable cave, hides the literal,
 and checks result, SP, LR, and flags under Unicorn. Plain and rolling modes
 remain rejected; no native Windows ARM64 execution is claimed.
+
+`StackStrings × PE × ARMNT Thumb` accepts one direct literal reference into
+`r0` followed immediately by `BL`, and permits only XOR_SINGLE or ADD_SHIFT.
+Its pinned PE fixture checks literal removal, stack alignment, and execution
+under Unicorn. Other reference forms and encodings are rejected without writes;
+this is emulated evidence, not native Windows ARM32 support.
 
 `PatternSubstitution × Mach-O × AArch64` uses the same-size, flag-neutral
 zero-move rewrite: `mov Wd/Xd, WZR/XZR` becomes same-width `eor`. Its pinned
@@ -870,8 +876,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 162/242 evidenced cells for non-official
-targets (66.94% evidence); 80 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 163/242 evidenced cells for non-official
+targets (67.36% evidence); 79 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's
@@ -1655,7 +1661,7 @@ ineligible because it zero-extends into RAX.
 | **API Hashing** | engine-only; ELF x86/x86-64 experimental; Mach-O x86-64 and PE x86/x86-64 bounded previews | Hash trampolines patch verified real imports on these bounded fixtures; ELF x86-32 is compared under Unicorn, Mach-O under Rosetta, and PE under Wine/Windows |
 | **Import Obfuscation** | engine-only; ELF x86-32/x86-64 and Mach-O x86-64 native-import previews; PE x86/x86-64 bounded previews | ELF x86-32, ELF x86-64, and Mach-O x86-64 discover `puts` from real import tables; PE fixtures discover `puts` thunks on both architectures. ELF32 preserves the imported call and exit status under Unicorn; Mach-O preserves stdout, stderr, and exit status under Rosetta. These bounded results do not establish general format parity |
 | **Self-Modifying Code** | engine-only | XOR-encrypts eligible straight-line bodies on fixed-address ELF x86/x86-64 and fixed-base PE x86/x86-64 previews with verified `VirtualProtect` IAT; PE requires no ASLR or relocations |
-| **Stack Strings** | engine-only | Rebuilds string literals on the stack at runtime |
+| **Stack Strings** | engine-only; bounded PE ARMNT Thumb preview | Rebuilds supported literals on the stack at runtime; ARMNT accepts only a direct r0 literal reference followed by BL with XOR_SINGLE or ADD_SHIFT |
 | **String Obfuscation** | engine-only | Encodes only unreferenced strings; PE reference checks normalize RVAs with ImageBase; experimental and no runtime decoder |
 | **Pattern Substitution** | engine-only | Applies size-preserving byte-pattern substitutions |
 | **Polymorphic Engine** | engine-only; Mach-O x86-64 preview | Orchestrates iterative experimental mutation passes; one bounded native fixture exercises a default multi-stage profile |

@@ -130,7 +130,7 @@ def _check_readme_pass_surface(matrix: dict[str, object]) -> None:
             "PE x86/x86-64 bounded previews",
         ),
         "self-modifying-code": ("Self-Modifying Code", "engine-only"),
-        "stack-strings": ("Stack Strings", "engine-only"),
+        "stack-strings": ("Stack Strings", "engine-only; bounded PE ARMNT Thumb preview"),
         "string-obfuscation": ("String Obfuscation", "engine-only"),
         "pattern-substitution": ("Pattern Substitution", "engine-only"),
         "polymorphic-engine": (

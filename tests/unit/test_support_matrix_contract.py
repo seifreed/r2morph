@@ -20,14 +20,14 @@ _PASS_MATURITY = Path(__file__).resolve().parents[2] / "docs" / "pass-maturity.m
 _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
-_EXPECTED_EVIDENCED_CELLS = 184
-_EXPECTED_NOT_SUPPORTED_CELLS = 80
-_EXPECTED_DECLARED_SUPPORT_CELLS = 184
-_EXPECTED_UNCLAIMED_CELLS = 80
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 117, "preview": 62, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 162
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 80
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 80
+_EXPECTED_EVIDENCED_CELLS = 185
+_EXPECTED_NOT_SUPPORTED_CELLS = 79
+_EXPECTED_DECLARED_SUPPORT_CELLS = 185
+_EXPECTED_UNCLAIMED_CELLS = 79
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 118, "preview": 62, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 163
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 79
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 79
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -1023,6 +1023,25 @@ def test_support_matrix_records_pe_armnt_thumb_data_flow_mutation() -> None:
         == [
             "tests/integration/test_data_flow_mutation_pe_arm32_thumb.py::"
             "test_pe_armnt_thumb_data_flow_mutates_only_supported_leaf_and_preserves_abi"
+        ]
+    )
+
+
+def test_support_matrix_records_pe_armnt_thumb_stack_strings() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("stack-strings", "PE", "ARM")
+    )
+
+    expect(
+        cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_stack_strings_pe_armnt_thumb.py::"
+            "test_pe_armnt_thumb_stack_strings_mutates_and_preserves_execution"
         ]
     )
 

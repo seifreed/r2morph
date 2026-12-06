@@ -1,5 +1,16 @@
 ## Avance — 2026-12-06
 
+`StackStrings × PE × ARMNT Thumb` añade un preview que acepta una referencia
+literal directa única en `r0` seguida de `BL`, y solo `XOR_SINGLE` o
+`ADD_SHIFT`. La fixture PE ARMNT fijada comprueba la eliminación del literal,
+la alineación de pila y el resultado bajo Unicorn; rechaza otras codificaciones
+y callers desalineados sin escrituras. No se afirma ejecución Windows ARM32
+nativa. Pasan las tres pruebas de integración nuevas y 18 pruebas focalizadas
+de StackStrings; la matriz sube de 162/242 a 163/242 y deja 79
+`not-supported`.
+
+## Avance — 2026-12-06
+
 `OpaquePredicates × Mach-O × ARM32 (A32)` añade una celda experimental que
 solo acepta tres NOP A32 alineados al inicio de un bloque ejecutable
 `__text`. Ramas BEQ/BNE complementarias convergen después de un MOV

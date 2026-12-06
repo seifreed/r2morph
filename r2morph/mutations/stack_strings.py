@@ -59,6 +59,7 @@ from r2morph.mutations.stack_strings_helpers import (
     xor_bytes,
     xor_rolling,
 )
+from r2morph.platform.pe_handler_parsing import read_pe_header
 from r2morph.relocations.cave_injector import CodeCaveInjector
 
 logger = logging.getLogger(__name__)
@@ -69,6 +70,15 @@ _X86_64_BITS = 64
 _X86_32_BITS = 32
 _ARM64_BITS = 64
 _ARM64_INSTRUCTION_SIZE_BYTES = 4
+_ARMNT_MACHINE = 0x1C4
+_THUMB_BITS = 16
+_THUMB_LITERAL_INSTRUCTION_SIZE_BYTES = 2
+_THUMB_BRANCH_INSTRUCTION_SIZE_BYTES = 4
+_THUMB_NOP = b"\x00\xbf"
+_ARM32_WORD_SIZE_BYTES = 4
+_ARM32_REGISTER_ARGUMENTS = 4
+_ARM32_STACK_ALIGNMENT = 8
+_ARM32_MAX_GENERAL_REGISTER = 12
 _SIGNED_32_MIN = -(1 << 31)
 _SIGNED_32_MAX = (1 << 31) - 1
 _ASCII_SPACE = 0x20
@@ -325,6 +335,15 @@ def _find_string_reference(binary: Any, string_address: int) -> _StringReference
     arch_info = binary.get_arch_info()
     binary_format = str(arch_info.get("format", "")).lower()
     architecture = str(arch_info.get("arch", "")).lower()
+    is_pe_armnt_thumb = (
+        binary_format == "pe32"
+        and architecture == "arm"
+        and arch_info.get("bits") == _THUMB_BITS
+        and str(arch_info.get("endian", "")).lower() == "little"
+        and (read_pe_header(binary.path) or {}).get("machine") == _ARMNT_MACHINE
+    )
+    if is_pe_armnt_thumb:
+        return _find_pe_armnt_thumb_string_reference(binary, string_address)
     is_arm64 = (
         (binary_format.startswith("elf") or binary_format in {"pe32+", "mach064"})
         and architecture in {"arm", "arm64", "aarch64"}
@@ -334,6 +353,95 @@ def _find_string_reference(binary: Any, string_address: int) -> _StringReference
     if is_arm64:
         return _find_arm64_string_reference(binary, string_address)
     return _find_x86_string_reference(binary, string_address, binary_format, architecture, arch_info.get("bits"))
+
+
+def _find_pe_armnt_thumb_string_reference(binary: Any, string_address: int) -> _StringReference | None:
+    image_base = _pe_image_base(binary)
+    if image_base is None:
+        return None
+    candidates: list[_StringReference] = []
+    functions = binary.get_functions()
+    for function in functions:
+        function_address = function.get("addr")
+        if not isinstance(function_address, int):
+            continue
+        instructions = _find_function_instructions(binary, function_address)
+        for index, instruction in enumerate(instructions[:-1]):
+            literal_address = _thumb_literal_pointer_address(instruction)
+            if literal_address is None:
+                continue
+            pointer = binary.read_bytes(literal_address, _ARM32_WORD_SIZE_BYTES)
+            if (
+                len(pointer) != _ARM32_WORD_SIZE_BYTES
+                or int.from_bytes(pointer, "little") != image_base + string_address
+            ):
+                continue
+            reference_address = _instruction_address(instruction)
+            call = instructions[index + 1]
+            call_address = _instruction_address(call)
+            call_target = _direct_call_target(call)
+            call_size = call.get("size")
+            if (
+                reference_address is None
+                or call_address != reference_address + _THUMB_LITERAL_INSTRUCTION_SIZE_BYTES
+                or call_size != _THUMB_BRANCH_INSTRUCTION_SIZE_BYTES
+                or _direct_transfer_kind(call) != "call"
+                or call_target is None
+                or not _pe_arm32_direct_call_has_no_stack_arguments(binary, call_target)
+            ):
+                continue
+            candidates.append(
+                _StringReference(
+                    function_address,
+                    reference_address,
+                    _instruction_text(instruction),
+                    "r0",
+                    call_target,
+                    call_address + _THUMB_BRANCH_INSTRUCTION_SIZE_BYTES,
+                    call_address + _THUMB_BRANCH_INSTRUCTION_SIZE_BYTES - reference_address,
+                    "call",
+                )
+            )
+    return candidates[0] if len(candidates) == 1 else None
+
+
+def _thumb_literal_pointer_address(instruction: dict[str, Any]) -> int | None:
+    text = _instruction_text(instruction)
+    if (
+        instruction.get("type") != "load"
+        or instruction.get("size") != _THUMB_LITERAL_INSTRUCTION_SIZE_BYTES
+        or instruction.get("refptr") != _ARM32_WORD_SIZE_BYTES
+        or re.fullmatch(r"ldr\s+r0\s*,\s*\[\s*pc\s*,\s*(?:#?)(?:0x[0-9a-f]+|[0-9]+)\s*\]", text) is None
+    ):
+        return None
+    pointer = instruction.get("ptr")
+    return pointer if isinstance(pointer, int) else None
+
+
+def _pe_arm32_direct_call_has_no_stack_arguments(binary: Any, call_target: int) -> bool:
+    function = next(
+        (item for item in binary.get_functions() if item.get("addr") == call_target),
+        None,
+    )
+    argument_count = function.get("nargs") if function is not None else None
+    return isinstance(argument_count, int) and 1 <= argument_count <= _ARM32_REGISTER_ARGUMENTS
+
+
+def _thumb_register_list_size(register_list: str) -> int | None:
+    register_count = 0
+    for register in register_list.split(","):
+        value = register.strip()
+        range_match = re.fullmatch(r"r(\d+)-r(\d+)", value)
+        if range_match is not None:
+            start, end = (int(part) for part in range_match.groups())
+            if not 0 <= start <= end <= _ARM32_MAX_GENERAL_REGISTER:
+                return None
+            register_count += end - start + 1
+        elif re.fullmatch(r"(?:r(?:[0-9]|1[0-2])|sp|lr|pc)", value) is not None:
+            register_count += 1
+        else:
+            return None
+    return register_count * _ARM32_WORD_SIZE_BYTES
 
 
 def _find_x86_string_reference(
@@ -506,6 +614,21 @@ def _arm64_branch(from_address: int, to_address: int, *, link: bool = False) -> 
 
 def _affected_instruction_mnemonics(reference: _StringReference, encoding: str) -> list[str]:
     """Describe source and generated instructions recorded by the rewrite."""
+    if reference.register == "r0":
+        mnemonics = {
+            reference.reference_text.split(maxsplit=1)[0],
+            "push",
+            "sub",
+            "mov",
+            "strb",
+            "bl",
+            "add",
+            "ldr",
+            "b",
+        }
+        if encoding == EncodingScheme.XOR_SINGLE:
+            mnemonics.add("eor")
+        return sorted(mnemonics)
     if reference.register == "x0":
         mnemonics = {
             reference.reference_text.split(maxsplit=1)[0],
@@ -558,7 +681,7 @@ class StackStringsPass(MutationPass):
         self.junk_probability = self.config.get("junk_probability", 0.2)
         self.set_support(
             formats=("ELF", "Mach-O", "PE"),
-            architectures=("x86_64", "x86", "arm64"),
+            architectures=("x86_64", "x86", "arm", "arm64"),
             validators=("structural",),
             stability="experimental",
             target_cells=(
@@ -570,6 +693,7 @@ class StackStringsPass(MutationPass):
                 ("Mach-O", "x86"),
                 ("ELF", "arm64"),
                 ("PE", "arm64"),
+                ("PE", "arm"),
                 ("Mach-O", "arm64"),
             ),
             notes=(
@@ -578,6 +702,7 @@ class StackStringsPass(MutationPass):
                 "supports plain and bytewise encoded stack construction",
                 "ELF AArch64 support is limited to direct x0 ADRP/ADD/BL references",
                 "PE AArch64 support requires a little-endian PE32+ ARM64 image and a direct x0 call reference",
+                "PE ARMNT Thumb support requires a unique PC-literal r0 reference, direct BL, and no stack arguments",
                 "Mach-O AArch64 support requires little-endian 64-bit and one direct x0 ADR/ADRP-ADD call reference",
                 "rejects unsupported references without changing bytes",
             ),
@@ -673,13 +798,20 @@ class StackStringsPass(MutationPass):
             and str(arch_info.get("machine", "")).upper() in {"ARM64", "AA64"}
             and str(arch_info.get("endian", "")).lower() == "little"
         )
+        pe_armnt_thumb = (
+            binary_format == "pe32"
+            and architecture == "arm"
+            and bits == _THUMB_BITS
+            and str(arch_info.get("endian", "")).lower() == "little"
+            and (read_pe_header(binary.path) or {}).get("machine") == _ARMNT_MACHINE
+        )
         macho_arm64 = (
             binary_format == "mach064"
             and architecture in {"arm", "arm64", "aarch64"}
             and bits == _ARM64_BITS
             and str(arch_info.get("endian", "")).lower() == "little"
         )
-        return x86_64_target or elf_x86 or pe_x86 or macho_x86 or elf_arm64 or pe_arm64 or macho_arm64
+        return x86_64_target or elf_x86 or pe_x86 or macho_x86 or elf_arm64 or pe_arm64 or pe_armnt_thumb or macho_arm64
 
     @staticmethod
     def _has_safe_stack_layout(binary: Any, reference: _StringReference) -> bool:
@@ -694,6 +826,22 @@ class StackStringsPass(MutationPass):
             mnemonic = text.split(maxsplit=1)[0] if text else ""
             if mnemonic in {"push", "pop", "leave"} or "[rsp" in text:
                 return False
+        return True
+
+    @staticmethod
+    def _has_safe_thumb_stack_layout(binary: Any, reference: _StringReference) -> bool:
+        for instruction in _find_function_instructions(binary, reference.function_address):
+            address = _instruction_address(instruction)
+            if address is None or address >= reference.reference_address:
+                break
+            text = _instruction_text(instruction).lower()
+            if re.search(r"\bsp\b", text) is not None:
+                return False
+            if text.startswith(("push ", "pop ")):
+                match = re.fullmatch(r"(?:push|pop)\s+\{([^}]+)\}", text)
+                size = _thumb_register_list_size(match.group(1)) if match is not None else None
+                if size is None or size % _ARM32_STACK_ALIGNMENT:
+                    return False
         return True
 
     def _x86_cdecl_stack_stub_instructions(
@@ -734,6 +882,8 @@ class StackStringsPass(MutationPass):
     ) -> list[str]:
         if reference.register == "x0":
             return self._arm64_stack_stub_instructions(build, reference)
+        if reference.register == "r0":
+            return self._thumb_stack_stub_instructions(build, reference)
         string_data = build.original_data
         encoded_data = build.encoded_data
         if reference.caller_cleanup_bytes:
@@ -771,6 +921,33 @@ class StackStringsPass(MutationPass):
                 f"call 0x{reference.call_target:x}",
                 f"add rsp, {_stack_allocation_size(len(build.original_data) + reference.stack_buffer_offset)}",
                 "ret" if reference.transfer_kind == "jmp" else f"jmp 0x{reference.continuation:x}",
+            )
+        )
+        return instructions
+
+    def _thumb_stack_stub_instructions(
+        self,
+        build: _StackBuild,
+        reference: _StringReference,
+    ) -> list[str]:
+        allocation = _stack_allocation_size(len(build.original_data))
+        instructions = ["push {r4, lr}", f"sub sp, sp, #{allocation}"]
+        for index, byte in enumerate(build.encoded_data):
+            instructions.append(f"mov.w r4, #0x{byte:02x}")
+            if self.encoding == EncodingScheme.XOR_SINGLE:
+                instructions.append(f"eor.w r4, r4, #0x{build.key:02x}")
+            elif self.encoding == EncodingScheme.ADD_SHIFT:
+                instructions.append(f"sub.w r4, r4, #{build.shift}")
+            instructions.append(f"strb r4, [sp, #{index}]")
+        instructions.extend(
+            (
+                "mov r0, sp",
+                f"bl 0x{reference.call_target:x}",
+                f"add sp, sp, #{allocation}",
+                "ldr r4, [sp, #0]",
+                "ldr lr, [sp, #4]",
+                f"add sp, sp, #{_ARM32_STACK_ALIGNMENT}",
+                f"b.w 0x{reference.continuation:x}",
             )
         )
         return instructions
@@ -829,9 +1006,13 @@ class StackStringsPass(MutationPass):
             original_string == string_info["data"] + b"\x00"
             and reference is not None
             and reference.span >= _RELATIVE_JUMP_SIZE
-            and (reference.register == "x0" or self._has_safe_stack_layout(binary, reference))
+            and (reference.register in {"x0", "r0"} or self._has_safe_stack_layout(binary, reference))
+            and (reference.register != "r0" or self._has_safe_thumb_stack_layout(binary, reference))
             and self.encoding in _SUPPORTED_APPLY_ENCODINGS
-            and (reference.register != "x0" or self.encoding in {EncodingScheme.XOR_SINGLE, EncodingScheme.ADD_SHIFT})
+            and (
+                reference.register not in {"x0", "r0"}
+                or self.encoding in {EncodingScheme.XOR_SINGLE, EncodingScheme.ADD_SHIFT}
+            )
         ):
             key = random.randint(0x10, 0xEF)
             shift = random.randint(1, 50)
@@ -862,18 +1043,27 @@ class StackStringsPass(MutationPass):
         original_cave = binary.read_bytes(allocation.address, allocation.size)
         original_site = binary.read_bytes(prepared.reference.reference_address, prepared.reference.span)
         arm64 = prepared.reference.register == "x0"
+        thumb = prepared.reference.register == "r0"
         trampoline = (
             _arm64_branch(prepared.reference.reference_address, allocation.address)
             if arm64
             else (
-                _relative_call(prepared.reference.reference_address, allocation.address)
-                if prepared.reference.caller_cleanup_bytes
-                else _relative_jump(prepared.reference.reference_address, allocation.address)
+                self._assemble_instructions(
+                    binary,
+                    [f"b.w 0x{allocation.address:x}"],
+                    prepared.reference.reference_address,
+                )
+                if thumb
+                else (
+                    _relative_call(prepared.reference.reference_address, allocation.address)
+                    if prepared.reference.caller_cleanup_bytes
+                    else _relative_jump(prepared.reference.reference_address, allocation.address)
+                )
             )
         )
         if len(original_cave) != allocation.size or len(original_site) != prepared.reference.span or trampoline is None:
             return None
-        padding = b"\x1f\x20\x03\xd5" if arm64 else b"\x90"
+        padding = b"\x1f\x20\x03\xd5" if arm64 else _THUMB_NOP if thumb else b"\x90"
         return _InstalledPayload(
             actual + padding * ((allocation.size - len(actual)) // len(padding)),
             original_cave,
@@ -887,7 +1077,7 @@ class StackStringsPass(MutationPass):
         cave = injector.find_cave_for_code(len(prepared.provisional), require_executable=True)
         if cave is None:
             return False
-        alignment = 4 if prepared.reference.register == "x0" else 1
+        alignment = 4 if prepared.reference.register == "x0" else 2 if prepared.reference.register == "r0" else 1
         allocation = injector.allocate_from_cave(cave, len(prepared.provisional), alignment=alignment)
         payload = self._install_payload(binary, prepared, allocation)
         if payload is None:

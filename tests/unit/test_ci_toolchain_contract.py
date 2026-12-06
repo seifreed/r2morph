@@ -420,6 +420,29 @@ def test_linux_ci_requires_pe_armnt_thumb_data_flow_preview_evidence() -> None:
     )
 
 
+def test_linux_ci_requires_pe_armnt_thumb_stack_strings_preview_evidence() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["cross-platform-tests"]["steps"]
+    smoke = next(step for step in steps if step.get("id") == "pe-armnt-thumb-stack-strings-preview")
+    require = next(step for step in steps if step["name"] == "Require PE ARMNT Thumb StackStrings preview evidence")
+    upload = next(step for step in steps if step["name"] == "Upload PE ARMNT Thumb StackStrings preview evidence")
+
+    expect(
+        smoke["if"] == "always() && runner.os == 'Linux' && matrix.python-version == '3.12'"
+        and smoke["timeout-minutes"] == _NATIVE_PE_SMOKE_STEP_TIMEOUT_MINUTES
+        and smoke["continue-on-error"] is True
+        and "pytest -s -vv" in smoke["run"]
+        and "test_stack_strings_pe_armnt_thumb.py" in smoke["run"]
+        and "check_critical_skips.py" in smoke["run"]
+        and "${RUNNER_TEMP}/pe-armnt-thumb-stack-strings-preview.xml" in smoke["run"]
+        and require["if"] == "always() && runner.os == 'Linux' && matrix.python-version == '3.12'"
+        and require["env"]["PREVIEW_SMOKE_OUTCOME"] == "${{ steps.pe-armnt-thumb-stack-strings-preview.outcome }}"
+        and "PREVIEW_SMOKE_OUTCOME" in require["run"]
+        and upload["if"] == "always() && runner.os == 'Linux' && matrix.python-version == '3.12'"
+        and upload["with"]["path"] == "${{ runner.temp }}/pe-armnt-thumb-stack-strings-preview.xml"
+    )
+
+
 def test_python_315_is_declared_and_runs_cross_platform_ci() -> None:
     project = tomllib.loads((_ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
