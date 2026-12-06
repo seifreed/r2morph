@@ -66,38 +66,17 @@ including official and non-official targets, so the Linux ELF x86-64 baseline
 and PE, Mach-O, ARM, and AArch64 parity gaps are visible without expanding every
 cell. It also records evidence percentages for official and non-official targets
 so preview coverage cannot look equivalent to the supported baseline. The
-previous published matrix recorded 100.0% official evidence, 28.51%
-non-official evidence, 69 non-official evidenced cells, and 173 non-official
-not-supported cells. `main` now records 72/242 cells after the experimental
-ELF x86-32 ShortJumpPatching addition. The prior working tree recorded 30.17%
-non-official evidence (73/242 cells) and 169 not-supported cells after adding
-the experimental ELF x86-32 StackStrings cell. The current working tree records
-39.67% non-official evidence (96/242 cells) and 146 not-supported cells after
-adding bounded ELF x86-32 previews for ImportTableObfuscation and
-ControlFlowFlattening; PE x86/x86-64 CodeMobility previews; PE x86/x86-64
-FunctionOutlining previews; PE x86/x86-64 OpaquePredicates previews; and
-Mach-O x86-64 CodeMobility, OpaquePredicates, ControlFlowFlattening, and
-FunctionOutlining previews; bounded Mach-O x86-64 and PE x86/x86-64 PolymorphicEngine
-profiles; and
-SelfModifyingCode with a native ELF x86-32 smoke. The Mach-O fixtures apply real
-mutations and preserve their outputs under Rosetta; the required exact-main
-Intel macOS differential run remains pending.
-The PE CodeMobility fixtures move executable
-blocks in file-backed caves and preserve exit status and stdout under Wine;
-exact-main Windows CI must verify the native result. The ELF fixtures respectively use supplied import metadata
-and rewrite flag-dead NOP padding; local validation uses Unicorn and exact-main
-Linux must verify native execution. The prior APIHashing and
-OpaquePredicates cell passed in exact-main run `47065478767`; that workflow
-exposed three stale evidence-summary assertions, now updated. It
-also lists 11 non-official format/architecture targets in
-`non_official_gap_targets`; Mach-O AArch64, Mach-O x86-64, PE x86/x86-64, and
-ELF ARM/AArch64/x86 currently have preview evidence. ELF x86 has twenty-one evidenced
-pass cells; PE x86 and x86-64 have eighteen each; Mach-O x86-64 has eighteen,
-including DataFlowMutation, AntiDisassembly, OpaquePredicates, and StackStrings. Mach-O ARM/x86 and PE AArch64/ARM remain
-at 0.0% evidence. The
-generated `total_parity_blockers` count is currently 16 total parity blockers. It
-also counts passes per declared
-stability and maturity profile so Tier 1, corpus-selected,
+The official Linux ELF x86-64 target records 100.0% official evidence. The
+current matrix records 56.61% non-official evidence (137/242 cells) and 105
+`not-supported` cells. The 11 non-official target pairs with remaining gaps
+have these evidenced-cell counts: ELF x86 21; PE x86 21 and x86-64 20;
+Mach-O x86 13 and x86-64 20; and ELF, Mach-O, and PE ARM and AArch64 7 each.
+Those 11 target pairs account for 16 total parity blockers across two formats
+and three architectures. Mach-O i386 StackStrings evidence is object-only and
+emulated; other preview evidence is bounded to the fixtures listed in the
+pass table and does not imply full format/architecture parity.
+The generated summary also counts passes per declared stability and maturity
+profile so Tier 1, corpus-selected,
 anti-disassembly-instruction-catalogued,
 api-hashing-instruction-catalogued,
 code-mobility-instruction-catalogued,

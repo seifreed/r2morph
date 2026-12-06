@@ -9,9 +9,9 @@ flags definidos bajo Unicorn, y valida reapertura/layout Mach-O. No afirma
 ejecución nativa ni cobertura general de referencias. La suite unitaria pasa
 (6.236 passed, 7 skipped) y los cuatro tests de integración Mach-O i386 para
 StackStrings, ShortJumpPatching, DataFlowMutation y OpaquePredicates pasan en
-Python 3.15.2; falta CI exact-main. La matriz pasa de 136/242 a 137/242
-celdas no oficiales con evidencia y de 106 a 105 `not-supported`. Los gates
-globales siguen abiertos.
+Python 3.15.2. CI exact-main run `47676302644` passed all 24 jobs on source
+`9ab05e90`. La matriz pasa de 136/242 a 137/242 celdas no oficiales con
+evidencia y de 106 a 105 `not-supported`. Los gates globales siguen abiertos.
 
 ## Avance — 2026-12-06
 

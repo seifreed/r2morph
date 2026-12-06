@@ -107,9 +107,11 @@ open; this green CI run does not close either gate.
 For the current StackStrings Mach-O i386 change, the full unit suite passed
 locally (6,236 passed, 7 skipped), and all four focused Mach-O i386 integration
 tests for StackStrings, ShortJumpPatching, DataFlowMutation, and OpaquePredicates
-passed. Exact-main run `47675931377` found two Black formatting differences in
-the support-matrix contract test; they are fixed in the follow-up commit, whose
-CI run is pending.
+passed. Exact-main CI run
+[`47676302644`](https://github.com/seifreed/r2morph/actions/runs/47676302644)
+passed all 24 jobs on source `9ab05e90`, including Python 3.12–3.15 across
+Linux, Windows, macOS Intel, and macOS ARM. The two global release gates remain
+open.
 
 `SelfModifyingCode` adds one experimental `PE × x86` cell. It requires PE32
 with a fixed image base, ASLR disabled, stripped relocations, and a verified

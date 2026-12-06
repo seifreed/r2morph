@@ -8,8 +8,9 @@ and defined flags match under Unicorn, and radare2 reopens the object with its
 layout unchanged. This is object-only/emulated evidence, not native i386
 execution or general call-reference coverage. The full unit suite passed
 locally (6,236 passed, 7 skipped), along with all four focused Mach-O i386
-integration tests, on Python 3.15.2; exact-main CI is pending. It adds one
-experimental support cell without closing cross-platform parity.
+integration tests, on Python 3.15.2. Exact-main CI run `47676302644` passed all
+24 jobs on source `9ab05e90`. It adds one experimental support cell without
+closing cross-platform parity.
 
 ## Mach-O i386 OpaquePredicates object/emulation experiment — 2026-12-06
 
