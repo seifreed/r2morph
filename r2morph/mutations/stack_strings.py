@@ -315,8 +315,12 @@ def _find_string_reference(binary: Any, string_address: int) -> _StringReference
     architecture = str(arch_info.get("arch", "")).lower()
     if architecture == "x86" and arch_info.get("bits") == _X86_32_BITS and binary_format == "pe32":
         return _find_pe_x86_string_reference(binary, string_address)
-    if architecture == "x86" and arch_info.get("bits") == _X86_32_BITS and binary_format.startswith("elf"):
-        load_bias = _elf32_load_bias(binary)
+    if (
+        architecture == "x86"
+        and arch_info.get("bits") == _X86_32_BITS
+        and (binary_format.startswith("elf") or binary_format == "mach0")
+    ):
+        load_bias = _elf32_load_bias(binary) if binary_format.startswith("elf") else 0
         if load_bias is None:
             return None
         string_virtual_address = string_address if string_address >= load_bias else string_address + load_bias
@@ -446,6 +450,7 @@ class StackStringsPass(MutationPass):
                 ("PE", "x86_64"),
                 ("PE", "x86"),
                 ("ELF", "x86"),
+                ("Mach-O", "x86"),
             ),
             notes=(
                 "rewrites unique RIP-relative call arguments on ELF, Mach-O, and PE x86-64",
@@ -530,8 +535,9 @@ class StackStringsPass(MutationPass):
         x86_64 = architecture in _X86_64_ARCHITECTURES or (architecture == "x86" and bits == _X86_64_BITS)
         elf_x86 = binary_format.startswith("elf") and architecture == "x86" and bits == _X86_32_BITS
         pe_x86 = binary_format == "pe32" and architecture == "x86" and bits == _X86_32_BITS
+        macho_x86 = binary_format == "mach0" and architecture == "x86" and bits == _X86_32_BITS
         x86_64_target = (binary_format.startswith(("elf", "pe")) or binary_format == "mach064") and x86_64
-        return x86_64_target or elf_x86 or pe_x86
+        return x86_64_target or elf_x86 or pe_x86 or macho_x86
 
     @staticmethod
     def _has_safe_stack_layout(binary: Any, reference: _StringReference) -> bool:

@@ -139,10 +139,10 @@ def test_stack_strings_accepts_radare2_x86_64_macho_metadata() -> None:
     expect(StackStringsPass._supports_apply_target(binary))
 
 
-def test_stack_strings_rejects_non_x86_64_target_metadata() -> None:
-    binary = _ArchitectureBinary("Mach-O", "x86", 32)
+def test_stack_strings_accepts_macho_x86_32_metadata() -> None:
+    binary = _ArchitectureBinary("MACH0", "x86", 32)
 
-    expect(not StackStringsPass._supports_apply_target(binary))
+    expect(StackStringsPass._supports_apply_target(binary))
 
 
 def test_stack_strings_accepts_pe_x86_64_target_metadata() -> None:
