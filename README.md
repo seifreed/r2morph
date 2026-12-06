@@ -36,9 +36,11 @@ with a fixed image base, ASLR disabled, stripped relocations, and a verified
 are rejected without mutation. The MinGW/Wine native smoke returns exit code 42
 before and after mutation, checks that the code page protection is restored,
 and confirms `GetLastError` is preserved. The bounded local suite passed on
-Python 3.14.10; native Windows CI for this change is pending. The matrix now
-records 130/242 non-official cells with evidence (53.72%); 112 remain
-`not-supported`.
+Python 3.14.10. A follow-up maps this test into both the native Windows smoke
+and cross-platform evidence aggregate; the complete unit suite passes locally
+(`6223 passed`). Native Windows CI for the exact follow-up commit is pending.
+The matrix now records 130/242 non-official cells with evidence (53.72%); 112
+remain `not-supported`.
 
 Exact-main CI run [`47635852806`](https://github.com/seifreed/r2morph/actions/runs/47635852806)
 passed all 24 jobs on commit `c719ae03`, including the Mach-O i386

@@ -1,5 +1,14 @@
 ## Avance — 2026-12-06
 
+El contrato de evidencia PE x86 `SelfModifyingCode` ahora exige el caso tanto
+en el smoke nativo de Windows como en el reporte diferencial agregado. La
+primera suite unitaria detectó que el nuevo paso no estaba en dos contratos;
+se añadieron el mapeo de pass/caso y el selector explícito para que CI ejecute
+un solo test. Pasan los 31 contratos relacionados y la suite unitaria completa
+en Python 3.14.10 (`6223 passed`). El CI del commit exacto que incluye este
+ajuste sigue pendiente; no se atribuye todavía evidencia nativa de Windows a
+este commit.
+
 `SelfModifyingCode` añade únicamente la celda experimental PE32 x86. El pase
 exige image base fija, ASLR desactivado, relocations eliminadas e import IAT
 verificada de `KERNEL32!VirtualProtect`; PE32+, imágenes relocalizables y una

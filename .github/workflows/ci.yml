@@ -561,7 +561,7 @@ jobs:
         run: |
           python -W error -m pytest -s -vv --no-cov --tb=short -o faulthandler_timeout=60 \
             --junitxml="$RUNNER_TEMP/windows-pe-self-modifying-code-x86.xml" \
-            tests/integration/test_self_modifying_code_native.py
+            tests/integration/test_self_modifying_code_native.py::test_pe_x86_self_modifying_code_preserves_native_result
 
       - name: Upload native PE mutation smoke report
         if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'

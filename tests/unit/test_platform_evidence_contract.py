@@ -83,6 +83,8 @@ def test_platform_evidence_publishes_pass_level_status(tmp_path: Path) -> None:
         == "test_import_obfuscation_pe_x86_64_preserves_native_output"
         and report["platforms"]["windows-pe"]["pass_evidence"]["ImportObfuscation (x86)"]["required_case"]
         == "test_import_obfuscation_pe_x86_preserves_native_output"
+        and report["platforms"]["windows-pe"]["pass_evidence"]["SelfModifyingCode (x86)"]["required_case"]
+        == "test_pe_x86_self_modifying_code_preserves_native_result"
         and all(
             report["platforms"]["windows-pe"]["pass_evidence"][f"{name} (x86)"]["status"] == "complete"
             for name in ("InstructionSubstitution", "RegisterSubstitution", "InstructionExpansion", "ConstantUnfolding")
@@ -320,6 +322,8 @@ def test_platform_pass_evidence_maps_remaining_declared_cells() -> None:
         == "test_polymorphic_engine_pe_x86_64_preserves_native_execution"
         and _PASS_CASES["windows-pe"]["PolymorphicEngine (x86)"]
         == "test_polymorphic_engine_pe_x86_preserves_native_execution"
+        and _PASS_CASES["windows-pe"]["SelfModifyingCode (x86)"]
+        == "test_pe_x86_self_modifying_code_preserves_native_result"
     )
 
 

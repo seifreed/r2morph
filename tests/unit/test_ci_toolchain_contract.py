@@ -107,6 +107,7 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
             "pe-api-hashing-x86",
             "pe-import-obfuscation-x86-64",
             "pe-import-obfuscation-x86",
+            "pe-self-modifying-code-x86",
         }
     }
     require_all = next(step for step in steps if step["name"] == "Require all native PE preview cases")
@@ -133,6 +134,7 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         "pe-api-hashing-x86": "test_api_hashing_pe_x86_preserves_native_execution",
         "pe-import-obfuscation-x86-64": "test_import_obfuscation_pe_x86_64_preserves_native_output",
         "pe-import-obfuscation-x86": "test_import_obfuscation_pe_x86_preserves_native_output",
+        "pe-self-modifying-code-x86": "test_pe_x86_self_modifying_code_preserves_native_result",
     }
     outcomes = {
         "STACKSTRINGS_OUTCOME": "${{ steps.pe-stackstrings-x86.outcome }}",
@@ -154,6 +156,7 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         "API_HASHING_X86_OUTCOME": "${{ steps.pe-api-hashing-x86.outcome }}",
         "IMPORT_OBFUSCATION_X86_64_OUTCOME": "${{ steps.pe-import-obfuscation-x86-64.outcome }}",
         "IMPORT_OBFUSCATION_X86_OUTCOME": "${{ steps.pe-import-obfuscation-x86.outcome }}",
+        "SELF_MODIFYING_CODE_X86_OUTCOME": "${{ steps.pe-self-modifying-code-x86.outcome }}",
     }
     smoke_conditions = {
         "pe-stackstrings-x86": compiler_setup["if"],
@@ -213,6 +216,10 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         "pe-import-obfuscation-x86": (
             "always() && runner.os == 'Windows' && matrix.python-version == '3.12' "
             "&& steps.pe-import-obfuscation-x86-64.outcome == 'success'"
+        ),
+        "pe-self-modifying-code-x86": (
+            "always() && runner.os == 'Windows' && matrix.python-version == '3.12' "
+            "&& steps.pe-import-obfuscation-x86.outcome == 'success'"
         ),
     }
 
