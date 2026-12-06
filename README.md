@@ -734,8 +734,10 @@ unreferenced-data mutation. The available linker cannot produce 32-bit Mach-O
 executables, so these cases do not claim executable-image or runtime support.
 NOP insertion also has an experimental i386 Mach-O object-only fixture: it
 replaces one redundant `mov eax, eax` with two NOP bytes, preserves the file
-size and header, and reopens the object. Its required macOS ARM64 CI run is
-pending; it makes no executable-image or runtime claim.
+size and header, and reopens the object. Exact-source platform run
+[`47604409770`](https://github.com/seifreed/r2morph/actions/runs/47604409770)
+passed its macOS ARM64 job with this structural test included. It makes no
+executable-image or runtime claim.
 PE x86 PatternSubstitution now has a preview fixture that rewrites an `and`
 zeroing idiom while preserving status flags; its native result and PE checksum
 passed locally under Wine. Windows CI is configured to run and require this
@@ -921,8 +923,10 @@ prefix into an executable cave. The integration case requires a real mutation
 and preserves exit code 42 under Unicorn locally. The native Linux integration
 test passed in exact-main run [`47065478767`](https://github.com/seifreed/r2morph/actions/runs/47065478767),
 job 144111462422. The full CI run exposed three stale evidence-summary
-assertions, now updated; the dedicated platform evidence workflow is pending.
-This bounded case does not establish general ELF x86-32 parity.
+assertions, now updated. Exact-source platform run
+[`47604409770`](https://github.com/seifreed/r2morph/actions/runs/47604409770)
+passed the native ELF x86-32 differential job with this case included. This
+bounded case does not establish general ELF x86-32 parity.
 OpaquePredicates also has one bounded PE x86 preview. Its MinGW fixture
 requires actual predicate insertion, repairs the PE checksum, and compares
 exit status and output for six inputs under Wine; native Windows CI also
@@ -962,7 +966,10 @@ exposing the MinGW paths, before those cases ran. A follow-up fixed that step
 and passed Windows unit tests, but the native fixture step then timed out after
 10 minutes. A verbose retry also timed out after 10 minutes, so CI now runs
 each native fixture in its own bounded step and requires all three outcomes;
-native Windows evidence is still pending.
+exact-source platform run
+[`47604409770`](https://github.com/seifreed/r2morph/actions/runs/47604409770)
+passed both native Windows PE AntiDisassembly cases. These remain bounded
+fixture results, not general PE parity.
 The platform-evidence aggregator maps every currently declared non-official
 support cell to a required pass-specific JUnit case; a unit contract compares
 those mappings with this matrix so new claims cannot silently lack evidence.

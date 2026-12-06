@@ -1,5 +1,14 @@
 ## Avance — 2026-12-06
 
+Actualicé tres pendientes de README con el agregado exact-source
+[`47604409770`](https://github.com/seifreed/r2morph/actions/runs/47604409770):
+NOP Mach-O i386 object-only pasó en el job macOS ARM64 (39 tests); OpaquePredicates
+ELF x86-32 pasó en el job Linux nativo (24 tests); y AntiDisassembly PE x86 y
+x86-64 pasó en Windows (46 tests). Las evidencias son por fixture y no amplían
+las claims de paridad.
+
+## Avance — 2026-12-06
+
 Corregí el último pendiente obsoleto encontrado en README para APIHashing PE:
 el aggregate exact-source [`47604409770`](https://github.com/seifreed/r2morph/actions/runs/47604409770)
 ejecutó y pasó ambos smokes nativos Windows, x86 y x86-64, dentro de 46 tests
