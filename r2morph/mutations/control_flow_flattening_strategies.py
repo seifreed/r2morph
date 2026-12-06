@@ -19,6 +19,8 @@ from r2morph.utils.dead_code import (
 
 _MIN_PRECEDING_INSTRUCTION_COUNT = 2
 _MIN_PREDICATE_SPACE_BYTES = 2
+_AARCH64_INSTRUCTION_SIZE_BYTES = 4
+_AARCH64_MIN_BRANCH_OVER_DEAD_CODE_SIZE_BYTES = 8
 
 
 @dataclass(frozen=True)
@@ -163,6 +165,27 @@ def insert_dead_code_with_predicate(binary: Any, addr: int, size: int, arch: str
         assembled += generate_nop_sequence(arch, bits, size - len(assembled))
 
     return bool(binary.write_bytes(addr, assembled))
+
+
+def insert_arm64_branch_over_dead_code(binary: Any, addr: int, size: int) -> bool:
+    """Replace an aligned AArch64 NOP run with a state-preserving dead branch."""
+    # shortcut: AArch64 only obfuscates aligned NOP runs; upgrade with a flag-preserving predicate strategy.
+    if size < _AARCH64_MIN_BRANCH_OVER_DEAD_CODE_SIZE_BYTES or size % _AARCH64_INSTRUCTION_SIZE_BYTES:
+        return False
+
+    branch = binary.assemble(f"b 0x{addr + size:x}", addr)
+    if branch is None or len(branch) != _AARCH64_INSTRUCTION_SIZE_BYTES:
+        return False
+
+    dead_code = ["add x16, x16, #1"] * ((size - len(branch)) // _AARCH64_INSTRUCTION_SIZE_BYTES)
+    body = assemble_bounded(binary, dead_code, size - len(branch))
+    if body is None:
+        return False
+    if len(body) != size - len(branch):
+        return False
+
+    # The branch skips every register- and flag-clobbering instruction in the replaced NOP run.
+    return bool(binary.write_bytes(addr, branch + body))
 
 
 def is_conditional_jump(mnemonic: str, arch: str) -> bool:

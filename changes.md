@@ -1,5 +1,17 @@
 ## Avance — 2026-12-06
 
+`ControlFlowFlattening × ELF × AArch64` añade una estrategia experimental
+limitada a reemplazar tramos NOP alineados con una rama sobre instrucciones
+inalcanzables. El fixture compila ELF AArch64 y compara dos entradas de la
+función original y mutada bajo Unicorn; no acredita CFF general ni ejecución
+nativa del proceso. Pasan 69 pruebas focalizadas; la suite unitaria local de
+Python 3.15.2 pasa (6.251 passed, 7 skipped). La matriz sube de 144/242 a
+145/242 celdas no oficiales con evidencia y deja 97 `not-supported`.
+`cross_platform_parity` sigue abierto y CI exact-main de este avance está
+pendiente.
+
+## Avance — 2026-12-06
+
 `DataFlowMutation × Mach-O × ARM64` añade soporte experimental acotado a
 funciones hoja sin ramas ni llamadas: la sustitución elige destinos muertos
 solo entre registros caller-saved de Darwin y rechaza formatos, instrucciones

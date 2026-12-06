@@ -20,6 +20,17 @@ Python 3.15.2; the full unit suite passed (6,248 passed, 7 skipped). This bounde
 preview adds one matrix cell and does not close `cross_platform_parity`; exact-
 main CI for the change is pending.
 
+## ELF AArch64 ControlFlowFlattening bounded preview — 2026-12-06
+
+The AArch64 strategy is limited to aligned NOP sleds. It replaces each sled
+with an unconditional branch over unreachable `add x16` instructions, leaving
+the function's live state unchanged. A compiled ELF AArch64 fixture compares
+original and mutated function results for two inputs under Unicorn; this is
+not native process evidence and does not establish general control-flow
+flattening. Sixty-nine focused tests and the full unit suite passed locally on
+Python 3.15.2 (6,251 passed, 7 skipped). This adds one matrix cell and does not
+close `cross_platform_parity`; exact-main CI for the change is pending.
+
 ## PE x86-64 SelfModifyingCode bounded preview — 2026-12-06
 
 The fixed-base PE32+ path requires AMD64, no ASLR or relocations, a bounded

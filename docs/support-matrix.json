@@ -973,7 +973,8 @@
       ],
       "architectures": [
         "x86-64",
-        "x86"
+        "x86",
+        "AArch64"
       ],
       "evidence_cells": [
         {
@@ -1014,6 +1015,13 @@
           "evidence": [
             "tests/integration/test_macho_x86_control_flow_flattening.py::test_macho_x86_control_flow_flattening_preserves_emulated_observables"
           ]
+        },
+        {
+          "format": "ELF",
+          "architecture": "AArch64",
+          "evidence": [
+            "tests/integration/test_control_flow_flattening_elf_arm64.py::test_arm64_cff_nop_sled_preserves_function_semantics"
+          ]
         }
       ],
       "evidence": [
@@ -1024,7 +1032,8 @@
         ".github/workflows/ci.yml",
         ".github/workflows/differential-corpus.yml",
         "tests/integration/test_nop_insertion_pe_real.py::test_control_flow_flattening_pe_x86_64_preserves_native_observables",
-        "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_control_flow_flattening_preserves_native_observables"
+        "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_control_flow_flattening_preserves_native_observables",
+        "tests/integration/test_control_flow_flattening_elf_arm64.py::test_arm64_cff_nop_sled_preserves_function_semantics"
       ],
       "target_cells": [
         {
@@ -1055,6 +1064,11 @@
         {
           "format": "Mach-O",
           "architecture": "x86",
+          "support_status": "experimental"
+        },
+        {
+          "format": "ELF",
+          "architecture": "AArch64",
           "support_status": "experimental"
         }
       ]
@@ -2967,28 +2981,28 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 166,
-      "unclaimed_cells": 98,
+      "declared_support_cells": 167,
+      "unclaimed_cells": 97,
       "target_support_status_counts": {
-        "experimental": 104,
+        "experimental": 105,
         "preview": 57,
         "supported": 5
       },
-      "evidenced_cells": 166,
-      "not_supported_cells": 98,
+      "evidenced_cells": 167,
+      "not_supported_cells": 97,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 144,
-      "non_official_not_supported_cells": 98,
-      "non_official_evidence_percent": 59.5,
+      "non_official_evidenced_cells": 145,
+      "non_official_not_supported_cells": 97,
+      "non_official_evidence_percent": 59.92,
       "non_official_gap_targets": [
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "evidenced_cells": 7,
-          "not_supported_cells": 15,
-          "evidence_percent": 31.82
+          "evidenced_cells": 8,
+          "not_supported_cells": 14,
+          "evidence_percent": 36.36
         },
         {
           "format": "ELF",
@@ -3077,9 +3091,9 @@
           {
             "format": "ELF",
             "architecture": "AArch64",
-            "evidenced_cells": 7,
-            "not_supported_cells": 15,
-            "evidence_percent": 31.82
+            "evidenced_cells": 8,
+            "not_supported_cells": 14,
+            "evidence_percent": 36.36
           },
           {
             "format": "ELF",
@@ -3159,9 +3173,9 @@
           {
             "format": "ELF",
             "architecture": "AArch64",
-            "evidenced_cells": 7,
-            "not_supported_cells": 15,
-            "evidence_percent": 31.82
+            "evidenced_cells": 8,
+            "not_supported_cells": 14,
+            "evidence_percent": 36.36
           },
           {
             "format": "ELF",
@@ -3247,7 +3261,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 98,
+        "non_official_missing_evidence_cells": 97,
         "non_official_gap_targets": 11,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
@@ -4546,7 +4560,8 @@
           ".github/workflows/ci.yml",
           ".github/workflows/differential-corpus.yml",
           "tests/integration/test_nop_insertion_pe_real.py::test_control_flow_flattening_pe_x86_64_preserves_native_observables",
-          "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_control_flow_flattening_preserves_native_observables"
+          "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_control_flow_flattening_preserves_native_observables",
+          "tests/integration/test_control_flow_flattening_elf_arm64.py::test_arm64_cff_nop_sled_preserves_function_semantics"
         ]
       },
       {
@@ -4564,10 +4579,12 @@
         "pass": "control-flow-flattening",
         "format": "ELF",
         "architecture": "AArch64",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_control_flow_flattening_elf_arm64.py::test_arm64_cff_nop_sled_preserves_function_semantics"
+        ]
       },
       {
         "pass": "control-flow-flattening",

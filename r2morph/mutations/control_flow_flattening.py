@@ -74,7 +74,7 @@ import logging
 from typing import Any
 
 import r2morph.core.randomness as random
-from r2morph.core.constants import X86_RELATIVE_BRANCH_SIZE_BYTES
+from r2morph.core.constants import ARCH_BITS_64, X86_RELATIVE_BRANCH_SIZE_BYTES
 from r2morph.mutations.base import MutationPass
 from r2morph.mutations.cff_jump_obfuscator import JumpObfuscator
 from r2morph.mutations.cff_opaque_predicates import OpaquePredicateGenerator
@@ -86,6 +86,7 @@ from r2morph.mutations.control_flow_flattening_helpers import (
 from r2morph.mutations.control_flow_flattening_strategies import (
     BlockStrategyContext,
     apply_block_strategies,
+    insert_arm64_branch_over_dead_code,
     insert_dead_code_with_predicate,
 )
 from r2morph.mutations.instruction_substitution_helpers import flags_live_at
@@ -158,7 +159,7 @@ class ControlFlowFlatteningPass(MutationPass):
         self.opaque_density = self.config.get("opaque_predicate_density", 3)
         self.set_support(
             formats=("ELF", "PE", "Mach-O"),
-            architectures=("x86_64", "x86"),
+            architectures=("x86_64", "x86", "arm64"),
             validators=("structural", "runtime"),
             stability="experimental",
             target_cells=(
@@ -168,8 +169,12 @@ class ControlFlowFlatteningPass(MutationPass):
                 ("PE", "x86"),
                 ("Mach-O", "x86"),
                 ("Mach-O", "x86_64"),
+                ("ELF", "arm64"),
             ),
-            notes=("Mach-O i386 evidence is limited to object-level emulation.",),
+            notes=(
+                "Mach-O i386 evidence is limited to object-level emulation.",
+                "AArch64 ELF support is limited to aligned NOP-sled branch-over-dead-code mutations.",
+            ),
         )
 
     def apply(self, binary: Any) -> dict[str, Any]:
@@ -317,17 +322,20 @@ class ControlFlowFlatteningPass(MutationPass):
             if predicates_added >= predicates_to_add:
                 break
 
-            if nop_size >= X86_RELATIVE_BRANCH_SIZE_BYTES:
-                # The dead-code sequences clobber status flags (e.g. xor reg,reg
-                # sets ZF). Inserting them where flags are live before a
-                # downstream conditional would flip the branch, so only insert
-                # where flags are provably dead.
-                if flags_live_at(all_instrs, nop_start, arch_family):
-                    continue
-                if insert_dead_code_with_predicate(binary, nop_start, nop_size, arch_family, bits):
-                    predicates_added += 1
-                    mutations["opaque_predicates"] += 1
-                    mutations["total"] += 1
+            if arch_family == "arm" and bits == ARCH_BITS_64:
+                inserted = insert_arm64_branch_over_dead_code(binary, nop_start, nop_size)
+                predicates_added += inserted
+                mutations["jump_obfuscations"] += inserted
+                mutations["total"] += inserted
+            # The dead-code sequences clobber status flags, so insert them only when those flags are dead.
+            elif (
+                nop_size >= X86_RELATIVE_BRANCH_SIZE_BYTES
+                and not flags_live_at(all_instrs, nop_start, arch_family)
+                and insert_dead_code_with_predicate(binary, nop_start, nop_size, arch_family, bits)
+            ):
+                predicates_added += 1
+                mutations["opaque_predicates"] += 1
+                mutations["total"] += 1
 
         if mutations["total"] > 0:
             self._record_cff_mutation(func_addr, blocks, mutations, baseline)
