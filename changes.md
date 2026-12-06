@@ -3,7 +3,8 @@
 Reconcilié el ledger con el CI exact-main `47635852806`: sus logs pasan los
 smokes nativos Linux ELF x86-32 de API hashing, CodeMobility, FunctionOutlining
 y el perfil acotado de PolymorphicEngine, además de los casos AntiDisassembly,
-ShortJumpPatching y StackStrings. El caso DataFlowMutation solo emula con
+ShortJumpPatching y StackStrings. Las implementaciones de esos casos usan
+ejecución nativa en Linux x86-64. El caso DataFlowMutation solo emula con
 Unicorn, así que sigue sin evidencia nativa. También pasó el test estructural
 de NOP insertion Mach-O ARMv7. Actualicé `docs/release-blockers.md` y el resumen
 del README sin ampliar los claims de soporte; las limitaciones de fixtures y el
