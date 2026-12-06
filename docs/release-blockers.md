@@ -1,5 +1,16 @@
 # Release Blockers
 
+## Mach-O i386 PatternSubstitution object/emulation preview — 2026-12-06
+
+The hash-pinned i386 Mach-O object replaces `and eax, 0` (`83e000`) with
+`sub eax, eax` plus one NOP (`29c090`). The focused test exercises the actual
+pass with seed 0, verifies only those three bytes change, checks the unchanged
+header and file size, reopens the object with radare2, and compares registers,
+stack pointer, and defined flags under Unicorn for five distinct EAX inputs.
+This is bounded object/emulation evidence, not native i386 execution or
+executable-image support. Focused local checks passed; exact-main CI is pending.
+The cell adds one evidence point and does not close cross-platform parity.
+
 ## Mach-O i386 AntiDisassembly object-only experiment — 2026-12-06
 
 The hash-pinned i386 Mach-O object fixture replaces exactly four NOP padding

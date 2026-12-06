@@ -1,5 +1,18 @@
 ## Avance — 2026-12-06
 
+`PatternSubstitution × Mach-O × x86` suma una celda experimental de evidencia
+object-only/emulada. La fixture dedicada está fijada por SHA-256
+`522ef07461c11cef576db131b35cba9ead0ef1f39026f46097617eedbd4340bf`; con seed
+0, el pase transforma `and eax, 0` (`83e000`) en `sub eax, eax` más NOP
+(`29c090`). La prueba comprueba bytes externos, cabecera, tamaño, reapertura
+con radare2 y registros/ESP/flags definidos con Unicorn para cinco entradas.
+Pasaron las pruebas focalizadas, Ruff, formato y `git diff --check`; falta CI
+exact-main. La matriz pasa de 132/242 a 133/242 celdas no oficiales con
+evidencia y de 110 a 109 `not-supported`. Sin claim de ejecución nativa; los
+gates de paridad global y resistencia siguen abiertos.
+
+## Avance — 2026-12-06
+
 `AntiDisassembly × Mach-O × x86` suma una celda experimental object-only. La
 fixture i386 fijada por SHA-256
 `b8020f78ebfb1a9c2298d4a00647abd42b720d46899bdcd481464891adfabc3f` cambia

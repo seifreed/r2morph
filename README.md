@@ -29,9 +29,12 @@
 **r2morph** is a metamorphic mutation engine that applies tracked binary transformations with validation, rollback, and machine-readable reports. The `0.4.0-alpha.3` support contract is intentionally narrow: Linux ELF x86-64 is the official target. Other formats and architectures remain preview or experimental.
 
 `PatternSubstitution` reports exact format/architecture support cells: ELF
-x86/x86-64, PE x86/x86-64, and Mach-O x86-64. Other combinations are reported
-as unsupported instead of being inferred from separate format and architecture
-lists.
+x86/x86-64, PE x86/x86-64, and Mach-O x86/x86-64/i386. Other combinations are
+reported as unsupported instead of being inferred from separate format and
+architecture lists. Its Mach-O i386 preview is object-only: a hash-pinned
+fixture checks `and eax, 0` → `sub eax, eax` plus NOP padding, layout
+preservation, radare2 reopen, and emulated registers/defined flags for five
+inputs. It does not claim an executable Mach-O image or native i386 runtime.
 
 `AntiDisassembly` now declares six evidenced cells: ELF and PE x86/x86-64,
 Mach-O x86-64, and Mach-O i386. The i386 cell is limited to object-only
@@ -59,9 +62,9 @@ seven false-positive Mach-O i386 runtime declarations in `APIHashing`,
 `CodeMobility`, `DataFlowMutation`, `FunctionOutlining`,
 `ImportTableObfuscation`, `PolymorphicEngine`, and `StackStrings`. These passes
 now report only their five evidenced cells; mutation behavior is unchanged.
-The new bounded AntiDisassembly Mach-O i386 cell brings the matrix to 132/242
-non-official cells with evidence, with 110 marked `not-supported` and global
-gates still open.
+The bounded AntiDisassembly and PatternSubstitution Mach-O i386 cells bring the
+matrix to 133/242 (54.96%) evidenced non-official cells, with 109 marked
+`not-supported`; global gates remain open.
 
 ### Current validation — 2026-12-06
 
@@ -648,8 +651,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 132/242 evidenced cells for non-official
-targets (54.55% evidence); 110 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 133/242 evidenced cells for non-official
+targets (54.96% evidence); 109 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's

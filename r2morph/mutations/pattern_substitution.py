@@ -61,6 +61,7 @@ class PatternSubstitutionPass(MutationPass):
                 ("PE", "x86_64"),
                 ("PE", "x86"),
                 ("Mach-O", "x86_64"),
+                ("Mach-O", "x86"),
             ),
             notes=(
                 "pattern-pool equivalence substitution on evidenced x86 cells",
