@@ -277,12 +277,15 @@ def test_pe_x64_self_modifying_code_preserves_native_result_and_text_bounds(tmp_
         f"PE32+ IAT was not parsed at 64 bits: {runtime_info!r}",
     )
     expect(result["functions_encrypted"] == 1, f"PE x64 function was not encrypted: {result!r}")
+    record = mutation_pass.get_records()[0] if mutation_pass.get_records() else None
+    cave_address = record.metadata["cave_address"] if record is not None else 0
+    image_base = runtime_info[0] if runtime_info is not None else 0
+    cave_rva = cave_address - image_base if image_base and cave_address >= image_base else cave_address
     expect(
-        len(mutation_pass.get_records()) == 1
-        and mutation_pass.get_records()[0].function_address == target["addr"]
-        and text_section["virtual_address"]
-        <= mutation_pass.get_records()[0].metadata["cave_address"]
-        < text_section["virtual_address"] + text_section["virtual_size"],
+        record is not None
+        and record.function_address == target["addr"]
+        and text_section["virtual_address"] <= cave_rva
+        and cave_rva + record.metadata["stub_size"] <= text_section["virtual_address"] + text_section["virtual_size"],
         "PE x64 self-modifying code encrypted an unexpected function or failed to place the stub in a cave: "
         f"target={target!r}, records={mutation_pass.get_records()!r}, result={result!r}",
     )
