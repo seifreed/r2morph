@@ -24,6 +24,14 @@ from r2morph.mutations.instruction_expansion_helpers import (
 logger = logging.getLogger(__name__)
 
 _MIN_EXPANDABLE_FUNCTION_SIZE_BYTES = 20
+_ARM_THUMB_BITS = 16
+
+
+def _get_architecture_family(arch_info: dict[str, Any]) -> str:
+    arch = arch_info.get("arch", "unknown")
+    if arch == "arm" and arch_info.get("bits") == _ARM_THUMB_BITS and arch_info.get("format") == "PE32":
+        return "arm_thumb"
+    return "x86" if arch in {"x86", "x64"} else arch
 
 
 class InstructionExpansionPass(MutationPass):
@@ -198,15 +206,13 @@ class InstructionExpansionPass(MutationPass):
         self._ensure_analyzed(binary)
 
         arch_info = binary.get_arch_info()
-        arch = arch_info.get("arch", "unknown")
-
-        arch_family = "x86" if arch in ["x86", "x64"] else arch
+        arch_family = _get_architecture_family(arch_info)
 
         if arch_family not in self.EXPANSION_RULES:
-            logger.warning(f"No expansion rules for architecture: {arch}")
+            logger.warning(f"No expansion rules for architecture: {arch_info.get('arch', 'unknown')}")
             return {
                 "mutations_applied": 0,
-                "error": f"Unsupported architecture: {arch}",
+                "error": f"Unsupported architecture: {arch_info.get('arch', 'unknown')}",
             }
 
         functions = binary.get_functions()

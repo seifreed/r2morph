@@ -43,6 +43,11 @@ EXPANSION_RULES: dict[str, dict[tuple[str, ...], list[list[tuple[str, ...]]]]] =
             [("subs", "reg", "reg", "#1")],
         ],
     },
+    "arm_thumb": {
+        ("lsl.w", "reg", "reg", "#1"): [
+            [("add.w", "reg", "reg", "reg")],
+        ],
+    },
     "arm64": {
         ("lsl", "reg", "reg", "#1"): [
             [("add", "reg", "reg", "reg")],

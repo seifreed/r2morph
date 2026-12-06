@@ -1,5 +1,15 @@
 # Release Blockers
 
+## PE ARMNT Thumb-2 InstructionExpansion experiment — 2026-12-06
+
+The hash-pinned PE ARMNT fixture has a 20-byte function and changes only the
+four-byte non-S `lsl.w r1, r1, #1` instruction to `add.w r1, r1, r1`. The
+structural test checks the exact bytes, function, PE header, file size, and
+radare2 reopen; Unicorn compares R0–R6 and CPSR for four initial C/V states.
+This is bounded emulated evidence, not native Windows ARM32 execution. Focused
+local checks passed; exact-main CI remains pending. It adds one evidenced cell
+and does not close cross-platform parity or resistance.
+
 ## Mach-O i386 RegisterSubstitution object experiment — 2026-12-06
 
 The dedicated hash-pinned i386 Mach-O fixture exercises the existing x86

@@ -1,5 +1,19 @@
 ## Avance — 2026-12-06
 
+`InstructionExpansion` añade una celda experimental PE ARMNT Thumb-2. Una
+fixture de 20 bytes, compilada con Clang y `lld-link` y fijada por SHA-256
+`ff45c3a48c242d98e09c73eed278956b5a7da4afc1a1b1098f7defb0f62dc9f6`, cambia
+solo `lsl.w r1, r1, #1` (`4fea4101`) por `add.w r1, r1, r1` (`01eb0101`). Ambas
+instrucciones son Thumb-2 non-S de cuatro bytes. El test comprueba los bytes,
+función, cabecera, tamaño y reapertura con radare2; Unicorn compara R0–R6 y CPSR
+con cuatro estados C/V. Pasaron el test nuevo (junto al Mach-O focalizado: 2
+passed), 19 regresiones relacionadas (una omisión preexistente), Ruff y Black.
+No se afirma ejecución nativa de Windows ARM32. CI exact-main de este avance
+queda pendiente. La matriz pasa de 125/242 a 126/242 celdas no oficiales con
+evidencia y deja 116 `not-supported`; los gates globales siguen abiertos.
+
+## Avance — 2026-12-06
+
 `RegisterSubstitution` añade una celda experimental Mach-O i386 object-only.
 La fixture propia está compilada para i386 Mach-O y fijada por SHA-256
 `b21f0047727fa0bad64f8d19e075017b3dd3a46f4af3563effa420fe1d4edf41`. El test
