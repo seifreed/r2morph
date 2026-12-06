@@ -1,0 +1,68 @@
+from __future__ import annotations
+
+from typing import Any
+
+from r2morph.mutations.stack_strings import _arm64_branch, _find_elf_arm64_string_reference
+from tests.utils.assertions import expect
+
+_FUNCTION_ADDRESS = 0x1000
+_STRING_ADDRESS = 0x2020
+_ADRP_ADD_CALL_SPAN_BYTES = 12
+
+
+class _Arm64ReferenceBinary:
+    def __init__(self, instructions: list[dict[str, Any]], reference_address: int = 0x1000) -> None:
+        self.instructions = instructions
+        self.reference_address = reference_address
+
+    def get_xrefs_to(self, _address: int) -> list[dict[str, int]]:
+        return [{"from": self.reference_address, "fcn_addr": 0x1000}]
+
+    def get_function_disasm(self, _address: int) -> list[dict[str, Any]]:
+        return self.instructions
+
+
+def test_arm64_string_reference_accepts_direct_adrp_add_call_sequence() -> None:
+    binary = _Arm64ReferenceBinary(
+        [
+            {"addr": 0x1000, "size": 4, "opcode": "adrp x0, 0x2000"},
+            {"addr": 0x1004, "size": 4, "opcode": "add x0, x0, 0x20"},
+            {"addr": 0x1008, "size": 4, "opcode": "bl 0x1800", "type": "call", "jump": 0x1800},
+        ]
+    )
+
+    reference = _find_elf_arm64_string_reference(
+        _Arm64ReferenceBinary(binary.instructions, _FUNCTION_ADDRESS + 4), _STRING_ADDRESS
+    )
+
+    expect(reference is not None and reference.reference_address == _FUNCTION_ADDRESS)
+    expect(
+        reference is not None
+        and reference.span == _ADRP_ADD_CALL_SPAN_BYTES
+        and reference.continuation == _FUNCTION_ADDRESS + _ADRP_ADD_CALL_SPAN_BYTES
+    )
+
+    reference = _find_elf_arm64_string_reference(binary, _STRING_ADDRESS)
+    expect(reference is not None and reference.reference_address == _FUNCTION_ADDRESS)
+
+
+def test_arm64_string_reference_rejects_non_direct_or_interrupted_sequences() -> None:
+    for instructions in (
+        [
+            {"addr": 0x1000, "size": 4, "opcode": "adrp x1, 0x2000"},
+            {"addr": 0x1004, "size": 4, "opcode": "add x0, x1, 0x20"},
+            {"addr": 0x1008, "size": 4, "opcode": "bl 0x1800", "type": "call", "jump": 0x1800},
+        ],
+        [
+            {"addr": 0x1000, "size": 4, "opcode": "adr x0, 0x2020"},
+            {"addr": 0x1004, "size": 4, "opcode": "mov x1, x0"},
+            {"addr": 0x1008, "size": 4, "opcode": "bl 0x1800", "type": "call", "jump": 0x1800},
+        ],
+    ):
+        expect(_find_elf_arm64_string_reference(_Arm64ReferenceBinary(instructions), _STRING_ADDRESS) is None)
+
+
+def test_arm64_branch_encoder_checks_alignment_and_range() -> None:
+    expect(_arm64_branch(0x1000, 0x1004) == b"\x01\x00\x00\x14")
+    expect(_arm64_branch(0x1000, 0x1002) is None)
+    expect(_arm64_branch(0x1000, 0x09000000) is None)

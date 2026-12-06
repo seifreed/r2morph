@@ -119,6 +119,7 @@ _REQUIRED_CASES = {
         "test_elf_arm64_dead_code_injection_preserves_native_exit_code",
         "test_elf_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics",
         "test_elf_arm64_pattern_substitution_rewrites_zero_move_and_preserves_results",
+        "test_elf_arm64_stack_strings_preserves_exit_code_and_hides_string",
         "test_arm64_cff_nop_sled_preserves_function_semantics",
     ),
     "elf-x86-32": (
@@ -254,6 +255,7 @@ _PASS_CASES = {
         "ControlFlowFlattening": "test_arm64_cff_nop_sled_preserves_function_semantics",
         "DataFlowMutation": "test_elf_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics",
         "PatternSubstitution": "test_elf_arm64_pattern_substitution_rewrites_zero_move_and_preserves_results",
+        "StackStrings": "test_elf_arm64_stack_strings_preserves_exit_code_and_hides_string",
     },
     "elf-x86-32": {
         "NopInsertion": "test_elf_x86_32_nop_insertion_preserves_native_exit_code",

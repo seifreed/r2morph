@@ -134,9 +134,9 @@ FunctionOutlining, ControlFlowFlattening, and CodeMobility Mach-O i386 cells
 and the substitution-only PolymorphicEngine cell, together with the bounded
 PE x86-64 SelfModifyingCode preview, Mach-O ARM64 DataFlowMutation, and
 DataFlowMutation ELF AArch64 leaf-function preview, native CFF Mach-O AArch64,
-the bounded PatternSubstitution ELF AArch64 preview, and DataFlowMutation PE
-ARM64 emulation preview bring the matrix to 149/242 (61.57%) evidenced
-non-official cells, with 93 marked
+the bounded PatternSubstitution ELF AArch64 preview, DataFlowMutation PE
+ARM64 emulation, and StackStrings ELF AArch64 previews bring the matrix to
+150/242 (61.98%) evidenced non-official cells, with 92 marked
 `not-supported`; global gates
 remain open.
 
@@ -153,13 +153,21 @@ mutations confined to the target function and `.text`, then compares ARM64
 register, stack, link, and flag state under Unicorn for three inputs. This is
 emulated evidence and does not claim native Windows ARM64 execution.
 
+`StackStrings × ELF × AArch64` supports little-endian static ELF64 functions
+with one direct `ADR` or `ADRP/ADD` string reference followed by `BL`. It uses
+an aligned code cave to build the string on the stack, saves/restores LR and
+SP, and only enables XOR_SINGLE or ADD_SHIFT encoding. The compiled fixture
+compares the ELF's exit status under Unicorn; plain and rolling encodings are
+rejected without writes. This bounded evidence does not establish general
+AArch64 string-reference support or native execution.
+
 ### Current validation — 2026-12-06
 
-The latest full non-slow unit suite passed locally on Python 3.15.2: 6,251
-passed and 7 skipped. This includes the all-pass support-matrix contract test.
-The latest fully green exact-main CI run is
-[`47685956455`](https://github.com/seifreed/r2morph/actions/runs/47685956455),
-which passed all 24 jobs on source `c00c7dc3`. The matrix covers Python 3.12–3.15 on
+The full non-slow unit suite passed locally on Python 3.15.2: 6,260 passed and
+7 skipped. Exact-main CI for the current ARM64 preview commits is pending; the
+latest fully green exact-main CI run is
+[`47689869941`](https://github.com/seifreed/r2morph/actions/runs/47689869941),
+which passed on source `063ca7ae`. The matrix covers Python 3.12–3.15 on
 Linux, Windows, macOS Intel, and macOS ARM, alongside integration, product
 smoke, installed-wheel, lint, typecheck, and property/fuzz jobs. Cross-platform
 parity remains the active 1.0 blocker. Published resistance results and a
@@ -771,8 +779,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 149/242 evidenced cells for non-official
-targets (61.57% evidence); 93 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 150/242 evidenced cells for non-official
+targets (61.98% evidence); 92 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's

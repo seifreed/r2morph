@@ -67,6 +67,8 @@ _RELATIVE_JUMP_SIZE = 5
 _MAX_STRINGS_PER_BINARY = 32
 _X86_64_BITS = 64
 _X86_32_BITS = 32
+_ARM64_BITS = 64
+_ARM64_INSTRUCTION_SIZE_BYTES = 4
 _SIGNED_32_MIN = -(1 << 31)
 _SIGNED_32_MAX = (1 << 31) - 1
 _ASCII_SPACE = 0x20
@@ -219,6 +221,15 @@ def _pe_image_base(binary: Any) -> int | None:
     return int(match.group(1), 16) if match else None
 
 
+def _elf_is_little_endian(binary: Any) -> bool:
+    try:
+        with binary.path.open("rb") as source:
+            header = source.read(6)
+        return header[:4] == b"\x7fELF" and header[5] == 1
+    except (AttributeError, OSError):
+        return False
+
+
 def _elf32_load_bias(binary: Any) -> int | None:
     try:
         with binary.path.open("rb") as source:
@@ -313,13 +324,22 @@ def _find_string_reference(binary: Any, string_address: int) -> _StringReference
     arch_info = binary.get_arch_info()
     binary_format = str(arch_info.get("format", "")).lower()
     architecture = str(arch_info.get("arch", "")).lower()
-    if architecture == "x86" and arch_info.get("bits") == _X86_32_BITS and binary_format == "pe32":
+    is_elf_arm64 = (
+        binary_format.startswith("elf")
+        and architecture in {"arm", "arm64", "aarch64"}
+        and arch_info.get("bits") == _ARM64_BITS
+    )
+    if is_elf_arm64:
+        return _find_elf_arm64_string_reference(binary, string_address)
+    return _find_x86_string_reference(binary, string_address, binary_format, architecture, arch_info.get("bits"))
+
+
+def _find_x86_string_reference(
+    binary: Any, string_address: int, binary_format: str, architecture: str, bits: Any
+) -> _StringReference | None:
+    if architecture == "x86" and bits == _X86_32_BITS and binary_format == "pe32":
         return _find_pe_x86_string_reference(binary, string_address)
-    if (
-        architecture == "x86"
-        and arch_info.get("bits") == _X86_32_BITS
-        and (binary_format.startswith("elf") or binary_format == "mach0")
-    ):
+    if architecture == "x86" and bits == _X86_32_BITS and (binary_format.startswith("elf") or binary_format == "mach0"):
         load_bias = _elf32_load_bias(binary) if binary_format.startswith("elf") else 0
         if load_bias is None:
             return None
@@ -372,6 +392,75 @@ def _find_string_reference(binary: Any, string_address: int) -> _StringReference
     return None
 
 
+def _find_elf_arm64_string_reference(binary: Any, string_address: int) -> _StringReference | None:
+    references = binary.get_xrefs_to(string_address)
+    if len(references) != 1 or not isinstance(references[0].get("from"), int):
+        return None
+    reference_address = references[0]["from"]
+    function_address = references[0].get("fcn_addr")
+    if not isinstance(function_address, int):
+        return None
+    instructions = _find_function_instructions(binary, function_address)
+    for index, instruction in enumerate(instructions):
+        if _instruction_address(instruction) != reference_address:
+            continue
+        setup = _arm64_string_setup_indices(instructions, index)
+        if setup is None:
+            return None
+        site_index, setup_index = setup
+        argument_setup = instructions[setup_index]
+        call = instructions[setup_index + 1]
+        call_target = _direct_call_target(call)
+        call_address = _instruction_address(call)
+        site_instruction = instructions[site_index]
+        site_address = _instruction_address(site_instruction)
+        setup_address = _instruction_address(argument_setup)
+        if (
+            _direct_transfer_kind(call) != "call"
+            or call_target is None
+            or call_address is None
+            or site_address is None
+            or setup_address is None
+            or site_instruction.get("size") != _ARM64_INSTRUCTION_SIZE_BYTES
+            or argument_setup.get("size") != _ARM64_INSTRUCTION_SIZE_BYTES
+            or call.get("size") != _ARM64_INSTRUCTION_SIZE_BYTES
+            or setup_address != site_address + (_ARM64_INSTRUCTION_SIZE_BYTES if site_index != setup_index else 0)
+            or call_address != setup_address + _ARM64_INSTRUCTION_SIZE_BYTES
+        ):
+            return None
+        return _StringReference(
+            function_address,
+            site_address,
+            _instruction_text(instructions[site_index]),
+            "x0",
+            call_target,
+            call_address + _ARM64_INSTRUCTION_SIZE_BYTES,
+            call_address + _ARM64_INSTRUCTION_SIZE_BYTES - site_address,
+            "call",
+        )
+    return None
+
+
+def _arm64_string_setup_indices(instructions: list[dict[str, Any]], index: int) -> tuple[int, int] | None:
+    text = _instruction_text(instructions[index])
+    add_pattern = r"add\s+x0\s*,\s*x0\s*,\s*#?(?:0x[0-9a-f]+|[0-9]+)"
+    if re.fullmatch(r"adr\s+x0\s*,.*", text):
+        site_index = setup_index = index
+    elif re.fullmatch(r"adrp\s+x0\s*,.*", text):
+        site_index, setup_index = index, index + 1
+    elif re.fullmatch(add_pattern, text):
+        if index == 0 or not re.fullmatch(r"adrp\s+x0\s*,.*", _instruction_text(instructions[index - 1])):
+            return None
+        site_index, setup_index = index - 1, index
+    else:
+        return None
+    if setup_index + 1 >= len(instructions):
+        return None
+    if text.startswith("adrp") and not re.fullmatch(add_pattern, _instruction_text(instructions[setup_index])):
+        return None
+    return site_index, setup_index
+
+
 def _encoded_data(data: bytes, encoding: str, key: int, shift: int) -> bytes | None:
     if encoding == EncodingScheme.PLAIN:
         return data
@@ -402,8 +491,34 @@ def _relative_call(from_address: int, to_address: int) -> bytes | None:
     return b"\xe8" + struct.pack("<i", offset)
 
 
+def _arm64_branch(from_address: int, to_address: int, *, link: bool = False) -> bytes | None:
+    offset = to_address - from_address
+    if offset % 4:
+        return None
+    immediate = offset // 4
+    if not -(1 << 25) <= immediate < (1 << 25):
+        return None
+    opcode = 0x94000000 if link else 0x14000000
+    return struct.pack("<I", opcode | (immediate & 0x03FFFFFF))
+
+
 def _affected_instruction_mnemonics(reference: _StringReference, encoding: str) -> list[str]:
     """Describe source and generated instructions recorded by the rewrite."""
+    if reference.register == "x0":
+        mnemonics = {
+            reference.reference_text.split(maxsplit=1)[0],
+            "sub",
+            "mov",
+            "strb",
+            "str",
+            "bl",
+            "ldr",
+            "add",
+            "b",
+        }
+        if encoding == EncodingScheme.XOR_SINGLE:
+            mnemonics.add("eor")
+        return sorted(mnemonics)
     source_mnemonic = reference.reference_text.split(maxsplit=1)[0]
     mnemonics = {source_mnemonic, "sub", "mov", "lea", "call", "add"}
     if encoding in {EncodingScheme.XOR_SINGLE, EncodingScheme.XOR_ROLLING}:
@@ -441,7 +556,7 @@ class StackStringsPass(MutationPass):
         self.junk_probability = self.config.get("junk_probability", 0.2)
         self.set_support(
             formats=("ELF", "Mach-O", "PE"),
-            architectures=("x86_64", "x86"),
+            architectures=("x86_64", "x86", "arm64"),
             validators=("structural",),
             stability="experimental",
             target_cells=(
@@ -451,11 +566,13 @@ class StackStringsPass(MutationPass):
                 ("PE", "x86"),
                 ("ELF", "x86"),
                 ("Mach-O", "x86"),
+                ("ELF", "arm64"),
             ),
             notes=(
                 "rewrites unique RIP-relative call arguments on ELF, Mach-O, and PE x86-64",
                 "supports ELF and PE x86 direct cdecl push/call references with caller stack cleanup",
                 "supports plain and bytewise encoded stack construction",
+                "ELF AArch64 support is limited to direct x0 ADRP/ADD/BL references",
                 "rejects unsupported references without changing bytes",
             ),
         )
@@ -537,7 +654,13 @@ class StackStringsPass(MutationPass):
         pe_x86 = binary_format == "pe32" and architecture == "x86" and bits == _X86_32_BITS
         macho_x86 = binary_format == "mach0" and architecture == "x86" and bits == _X86_32_BITS
         x86_64_target = (binary_format.startswith(("elf", "pe")) or binary_format == "mach064") and x86_64
-        return x86_64_target or elf_x86 or pe_x86 or macho_x86
+        elf_arm64 = (
+            binary_format.startswith("elf")
+            and architecture in {"arm", "arm64", "aarch64"}
+            and bits == _ARM64_BITS
+            and _elf_is_little_endian(binary)
+        )
+        return x86_64_target or elf_x86 or pe_x86 or macho_x86 or elf_arm64
 
     @staticmethod
     def _has_safe_stack_layout(binary: Any, reference: _StringReference) -> bool:
@@ -590,6 +713,8 @@ class StackStringsPass(MutationPass):
         build: _StackBuild,
         reference: _StringReference,
     ) -> list[str]:
+        if reference.register == "x0":
+            return self._arm64_stack_stub_instructions(build, reference)
         string_data = build.original_data
         encoded_data = build.encoded_data
         if reference.caller_cleanup_bytes:
@@ -631,6 +756,35 @@ class StackStringsPass(MutationPass):
         )
         return instructions
 
+    def _arm64_stack_stub_instructions(
+        self,
+        build: _StackBuild,
+        reference: _StringReference,
+    ) -> list[str]:
+        allocation = _stack_allocation_size(len(build.original_data) + 8)
+        instructions = [f"sub sp, sp, #{allocation}"]
+        if self.encoding == EncodingScheme.XOR_SINGLE:
+            instructions.append(f"mov w10, #{build.key}")
+        for index, byte in enumerate(build.encoded_data):
+            instructions.append(f"mov w9, #{byte}")
+            if self.encoding == EncodingScheme.XOR_SINGLE:
+                instructions.append("eor w9, w9, w10")
+            elif self.encoding == EncodingScheme.ADD_SHIFT:
+                instructions.append(f"sub w9, w9, #{build.shift}")
+            instructions.append(f"strb w9, [sp, #{index}]")
+        instructions.extend(
+            (
+                f"str x30, [sp, #{allocation - 8}]",
+                "mov x0, sp",
+                f"bl 0x{reference.call_target:x}",
+                f"ldr x30, [sp, #{allocation - 8}]",
+                f"add x11, sp, #{allocation}",
+                "mov sp, x11",
+                f"b 0x{reference.continuation:x}",
+            )
+        )
+        return instructions
+
     @staticmethod
     def _assemble_instructions(binary: Any, instructions: list[str], start_address: int) -> bytes | None:
         assembled = bytearray()
@@ -656,8 +810,9 @@ class StackStringsPass(MutationPass):
             original_string == string_info["data"] + b"\x00"
             and reference is not None
             and reference.span >= _RELATIVE_JUMP_SIZE
-            and self._has_safe_stack_layout(binary, reference)
+            and (reference.register == "x0" or self._has_safe_stack_layout(binary, reference))
             and self.encoding in _SUPPORTED_APPLY_ENCODINGS
+            and (reference.register != "x0" or self.encoding in {EncodingScheme.XOR_SINGLE, EncodingScheme.ADD_SHIFT})
         ):
             key = random.randint(0x10, 0xEF)
             shift = random.randint(1, 50)
@@ -687,18 +842,24 @@ class StackStringsPass(MutationPass):
             return None
         original_cave = binary.read_bytes(allocation.address, allocation.size)
         original_site = binary.read_bytes(prepared.reference.reference_address, prepared.reference.span)
+        arm64 = prepared.reference.register == "x0"
         trampoline = (
-            _relative_call(prepared.reference.reference_address, allocation.address)
-            if prepared.reference.caller_cleanup_bytes
-            else _relative_jump(prepared.reference.reference_address, allocation.address)
+            _arm64_branch(prepared.reference.reference_address, allocation.address)
+            if arm64
+            else (
+                _relative_call(prepared.reference.reference_address, allocation.address)
+                if prepared.reference.caller_cleanup_bytes
+                else _relative_jump(prepared.reference.reference_address, allocation.address)
+            )
         )
         if len(original_cave) != allocation.size or len(original_site) != prepared.reference.span or trampoline is None:
             return None
+        padding = b"\x1f\x20\x03\xd5" if arm64 else b"\x90"
         return _InstalledPayload(
-            actual.ljust(allocation.size, b"\x90"),
+            actual + padding * ((allocation.size - len(actual)) // len(padding)),
             original_cave,
             original_site,
-            trampoline.ljust(prepared.reference.span, b"\x90"),
+            trampoline + padding * ((prepared.reference.span - len(trampoline)) // len(padding)),
         )
 
     def _install_rewrite(self, binary: Any, prepared: _PreparedRewrite) -> bool:
@@ -707,7 +868,8 @@ class StackStringsPass(MutationPass):
         cave = injector.find_cave_for_code(len(prepared.provisional), require_executable=True)
         if cave is None:
             return False
-        allocation = injector.allocate_from_cave(cave, len(prepared.provisional), alignment=1)
+        alignment = 4 if prepared.reference.register == "x0" else 1
+        allocation = injector.allocate_from_cave(cave, len(prepared.provisional), alignment=alignment)
         payload = self._install_payload(binary, prepared, allocation)
         if payload is None:
             return False
@@ -734,7 +896,8 @@ class StackStringsPass(MutationPass):
             original_bytes=payload.original_site,
             mutated_bytes=payload.patched_site,
             original_disasm=reference.reference_text,
-            mutated_disasm=f"jmp 0x{allocation.address:x} ; stack string call bridge",
+            mutated_disasm=f"{'b' if prepared.reference.register == 'x0' else 'jmp'} "
+            f"0x{allocation.address:x} ; stack string call bridge",
             mutation_kind="stack_strings",
             metadata={
                 "string_address": prepared.string_address,

@@ -314,7 +314,7 @@ divergence, and progressive blob growth. Its `human_adversarial_review` field
 remains pending by contract, so the report is continuous automated evidence
 rather than a human signoff. The independent human signoff is recorded separately.
 
-The current matrix records 61.57% non-official evidence (149/242 cells) and 93
+The current matrix records 61.98% non-official evidence (150/242 cells) and 92
 not-supported cells after adding the Mach-O i386 BlockReordering, CodeMobility,
 ControlFlowFlattening, FunctionOutlining, PolymorphicEngine, DataFlowMutation,
 OpaquePredicates, PatternSubstitution, ShortJumpPatching, AntiDisassembly, and
@@ -324,9 +324,10 @@ register-only leaf code and three-input Unicorn comparison. CFF on Mach-O
 AArch64 has one native Apple Silicon NOP-sled fixture. ELF AArch64
 PatternSubstitution is limited to one same-size zero-register move rewrite
 (`mov` to `eor`) checked under Unicorn. PE ARM64 DataFlowMutation is emulated
-under Unicorn and stays limited to branch-free register-only leaves. Alongside
-PE x86 and x86-64
-SelfModifyingCode runtime evidence,
+under Unicorn and stays limited to branch-free register-only leaves.
+StackStrings on ELF AArch64 has one unique `ADR` or `ADRP/ADD` to `x0` followed
+immediately by `BL`; XOR_SINGLE and ADD_SHIFT are verified, while plain and
+rolling modes are rejected. PE x86 and x86-64 SelfModifyingCode runtime evidence,
 Mach-O ARM32 and i386 object-only NOP evidence,
 PE x86 APIHashing evidence, PE x86-64 APIHashing evidence, Mach-O x86-64 APIHashing evidence, PE
 x86/x86-64 and Mach-O x86-64 ImportObfuscation previews, Mach-O i386

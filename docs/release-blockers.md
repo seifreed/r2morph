@@ -8,6 +8,17 @@ are explicit non-goals; they do not block release readiness. Automated
 resistance reports and the historical human approval remain available as
 informational evidence. Binary Ninja remains optional and unavailable.
 
+## ELF AArch64 StackStrings bounded preview — 2026-12-06
+
+The preview accepts only little-endian static ELF64 with a unique direct
+`ADR` or `ADRP/ADD` string reference into `x0`, followed immediately by `BL`.
+It uses an aligned cave and restores SP/LR; only XOR_SINGLE and ADD_SHIFT are
+allowed because plain mode leaves the string visible in code. The Unicorn
+fixture checks exit status and verifies plain and rolling modes make no writes.
+Thirty-eight focused/regression tests passed. The matrix now records 150/242
+non-official cells as evidenced and 92 as `not-supported`; `cross_platform_parity`
+remains open while exact-main CI runs.
+
 ## PE32+ ARM64 DataFlowMutation emulation preview — 2026-12-06
 
 This preview accepts only PE32+ ARM64 and reuses the register-only, branch-free

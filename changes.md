@@ -1,5 +1,16 @@
 ## Avance — 2026-12-06
 
+`StackStrings × ELF × AArch64` añade soporte experimental para ELF64 little-
+endian con una referencia directa `ADR` o `ADRP/ADD` a `x0` seguida
+inmediatamente por `BL`. El stub usa un cave alineado, guarda/restaura LR y SP
+y solo permite XOR_SINGLE y ADD_SHIFT; plain y XOR_ROLLING se rechazan sin
+escrituras. La fixture compara el código de salida del ELF bajo Unicorn. Pasan
+38 pruebas focalizadas y de regresión; la matriz sube de 149/242 a 150/242
+celdas no oficiales con evidencia y deja 92 `not-supported`. La paridad global
+continúa abierta y CI exact-main está pendiente.
+
+## Avance — 2026-12-06
+
 `DataFlowMutation × PE32+ × ARM64` añade soporte preview mediante un gate
 explícito de formato y mantiene el subconjunto de instrucciones de registro en
 funciones hoja sin ramas, llamadas ni memoria. La fixture PE ARM64 fijada por

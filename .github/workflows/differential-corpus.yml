@@ -2305,7 +2305,8 @@ jobs:
         run: |
           pytest -W error -q --no-cov --tb=short \
             --junitxml=elf-arm64-native.xml \
-            tests/integration/test_elf_arm64_native.py
+            tests/integration/test_elf_arm64_native.py \
+            tests/integration/test_stack_strings_elf_arm64.py
 
       - name: Validate native ELF ARM64 evidence
         run: |
@@ -2377,6 +2378,13 @@ jobs:
               for case in cases
           ):
               raise SystemExit("native ELF ARM64 dead-code-injection test name is missing")
+          if not any(
+              case.attrib.get("name", "").startswith(
+                  "test_elf_arm64_stack_strings_preserves_exit_code_and_hides_string"
+              )
+              for case in cases
+          ):
+              raise SystemExit("native ELF ARM64 stack-strings test name is missing")
           PY
 
       - name: Upload native ELF ARM64 evidence
