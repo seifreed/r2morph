@@ -78,6 +78,7 @@ _ELF32_PHDR_OFFSET_FIELD = 28
 _ELF32_PHDR_SIZE_FIELD = 14
 _ELF32_PHDR_COUNT_FIELD = 16
 _ELF32_HEADER_TAIL_SIZE = 18
+_ELF_ENDIAN_HEADER_SIZE = 6
 _ELF32_PHDR_FIELDS_SIZE = 12
 _ELF32_PHDR_MIN_SIZE = 32
 # shortcut: keep malformed ELF scans bounded; raise if real toolchains exceed this count.
@@ -224,8 +225,8 @@ def _pe_image_base(binary: Any) -> int | None:
 def _elf_is_little_endian(binary: Any) -> bool:
     try:
         with binary.path.open("rb") as source:
-            header = source.read(6)
-        return header[:4] == b"\x7fELF" and header[5] == 1
+            header = source.read(_ELF_ENDIAN_HEADER_SIZE)
+        return len(header) == _ELF_ENDIAN_HEADER_SIZE and header[:4] == b"\x7fELF" and header[5] == 1
     except (AttributeError, OSError):
         return False
 

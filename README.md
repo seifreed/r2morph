@@ -197,8 +197,10 @@ the platform evidence report also includes both bounded ARM64 cases.
 ### Current validation — 2026-12-06
 
 The full non-slow unit suite passed locally on Python 3.15.2: 6,267 passed and
-7 skipped. Exact-main CI for the current ARM64 preview commits is pending; the
-latest fully green exact-main CI run is
+7 skipped. Exact-main CI run [`47706639824`](https://github.com/seifreed/r2morph/actions/runs/47706639824)
+for the ARM64 preview found a mypy issue in the ELF header probe; this fix
+rejects truncated headers and passes local mypy. The latest fully green
+exact-main CI run is
 [`47689869941`](https://github.com/seifreed/r2morph/actions/runs/47689869941),
 which passed on source `063ca7ae`. The matrix covers Python 3.12–3.15 on
 Linux, Windows, macOS Intel, and macOS ARM, alongside integration, product
@@ -206,6 +208,8 @@ smoke, installed-wheel, lint, typecheck, and property/fuzz jobs. Cross-platform
 parity remains the active 1.0 blocker. Published resistance results and a
 current-tree human resistance review are outside the active 1.0 objectives;
 their reports remain informational and this CI run does not close the parity gap.
+The StackStrings ELF header probe also rejects truncated headers; its 18
+focused tests and mypy over 606 source files pass locally.
 
 For the current StackStrings Mach-O i386 change, the full unit suite passed
 locally (6,236 passed, 7 skipped), and all four focused Mach-O i386 integration

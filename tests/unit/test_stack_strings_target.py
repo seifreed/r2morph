@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import Mock, patch
@@ -12,6 +13,7 @@ from r2morph.mutations.stack_strings import (
     _direct_call_target,
     _direct_transfer_kind,
     _elf32_load_bias,
+    _elf_is_little_endian,
     _find_pe_x86_string_reference,
     _find_string_reference,
     _parse_string_argument,
@@ -220,6 +222,18 @@ def test_stack_strings_elf32_reference_accepts_section_and_virtual_addresses() -
             for reference in references
         )
     )
+
+
+def test_elf_endian_probe_rejects_truncated_headers(tmp_path: Path) -> None:
+    path = tmp_path / "header"
+    binary = SimpleNamespace(path=path)
+
+    path.write_bytes(b"\x7fELF\x02\x01")
+    expect(_elf_is_little_endian(binary))
+    path.write_bytes(b"\x7fELF\x02")
+    expect(not _elf_is_little_endian(binary))
+    path.write_bytes(b"\x7fELF\x02\x02")
+    expect(not _elf_is_little_endian(binary))
 
 
 def test_relative_call_encodes_a_position_independent_bridge() -> None:

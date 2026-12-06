@@ -1,5 +1,11 @@
 ## Avance — 2026-12-06
 
+La comprobación de endianess ELF de StackStrings ahora rechaza cabeceras
+truncadas sin indexarlas fuera de rango y conserva un resultado booleano
+explícito. Pasan 18 pruebas focalizadas y mypy sobre los 606 módulos.
+
+## Avance — 2026-12-06
+
 El agregador de evidencia multiplataforma incorpora también los dos previews
 Mach-O ARM64 recientes. El contrato de plataforma ahora exige sus casos de
 prueba y Linux CI requiere el smoke emulado de los tres casos nuevos; el
