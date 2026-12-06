@@ -24,6 +24,14 @@ Windows ARM64 smoke with zero failures, errors, or skips. JUnit SHA-256:
 `481be59f3a2b84b80455208e61cd4f48089692f5049a850b35dafedf674bf1b2`. This is
 bounded fixture evidence and does not establish PE ARM64 parity.
 
+## Mach-O i386 InstructionSubstitution object experiment — 2026-12-06
+
+The structural integration test reuses the hash-pinned i386 Mach-O object and
+defines its function explicitly because radare2 `aa` does not discover one.
+InstructionSubstitution changes only the two-byte `mov eax, eax` encoding to
+`90 90`, preserves the object header and size, and reopens the mutated object.
+This evidence is object-only and makes no executable-image or runtime claim.
+
 ## PE ARMNT Thumb DeadCodeInjection structural experiment — 2026-12-06
 
 The pinned PE ARMNT fixture (`machine=0x1c4`) contains one 12-byte Thumb

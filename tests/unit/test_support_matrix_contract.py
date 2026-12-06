@@ -12,14 +12,14 @@ _PASS_MATURITY = Path(__file__).resolve().parents[2] / "docs" / "pass-maturity.m
 _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
-_EXPECTED_EVIDENCED_CELLS = 140
-_EXPECTED_NOT_SUPPORTED_CELLS = 124
-_EXPECTED_DECLARED_SUPPORT_CELLS = 140
-_EXPECTED_UNCLAIMED_CELLS = 124
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 81, "preview": 54, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 118
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 124
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 124
+_EXPECTED_EVIDENCED_CELLS = 141
+_EXPECTED_NOT_SUPPORTED_CELLS = 123
+_EXPECTED_DECLARED_SUPPORT_CELLS = 141
+_EXPECTED_UNCLAIMED_CELLS = 123
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 82, "preview": 54, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 119
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 123
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 123
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -227,6 +227,27 @@ def test_support_matrix_records_pe_arm32_thumb_instruction_substitution_as_exper
         == [
             "tests/integration/test_pe_arm32_instruction_substitution_thumb.py::"
             "test_pe_arm32_instruction_substitution_replaces_only_thumb_nop"
+        ]
+    )
+
+
+def test_support_matrix_records_macho_i386_instruction_substitution_as_experimental() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    matrix = build_matrix(document)
+    cell = next(
+        cell
+        for cell in matrix["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("substitute", "Mach-O", "x86")
+    )
+
+    expect(
+        cell["declared_support"]
+        and cell["status"] == "evidenced"
+        and cell["support_status"] == "experimental"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_macho_x86_instruction_substitution.py::"
+            "test_macho_x86_instruction_substitution_mutates_one_object_instruction"
         ]
     )
 

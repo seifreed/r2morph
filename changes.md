@@ -1,5 +1,14 @@
 ## Avance — 2026-12-06
 
+`InstructionSubstitution` añade una celda experimental Mach-O i386 object-only
+reutilizando la fixture NOP existente. El test define explícitamente la función
+que `aa` no descubre; el pase cambia solo `mov eax, eax` (`89c0`) por la
+codificación equivalente de dos bytes `9090`. Tamaño, cabecera y resto del
+objeto se conservan; no se afirma ejecución. La matriz pasa de 118/242 a
+119/242 celdas no oficiales con evidencia.
+
+## Avance — 2026-12-06
+
 `InstructionSubstitution` añade una celda experimental PE ARMNT Thumb sobre la
 fixture PE fijada existente. Con seed 0, el NOP `00bf` se sustituye por `mov
 r8, r8` (`c046`), sin crecimiento ni cambios fuera de esa instrucción; el
