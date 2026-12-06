@@ -39,6 +39,16 @@ nativa. La matriz pasa de 120/242 a 121/242 celdas no oficiales con evidencia.
 
 ## Avance — 2026-12-06
 
+`InstructionExpansion` añade una celda experimental Mach-O ARMv7 con una
+fixture de objeto dedicada, compilada con Clang para `armv7-apple-ios7.0`. El
+pase sustituye solo `lsl r1, r1, #1` (`8110a0e1`) por `add r1, r1, r1`
+(`011081e0`), manteniendo anchura, cabecera y tamaño. Unicorn ejecuta el cuerpo
+antes del retorno y conserva `r0=42`, los registros comprobados y CPSR. Es una
+evidencia estructural y emulada acotada; no se afirma runtime nativo. La matriz
+pasa de 121/242 a 122/242 celdas no oficiales con evidencia.
+
+## Avance — 2026-12-06
+
 `InstructionSubstitution` añade una celda experimental PE ARMNT Thumb sobre la
 fixture PE fijada existente. Con seed 0, el NOP `00bf` se sustituye por `mov
 r8, r8` (`c046`), sin crecimiento ni cambios fuera de esa instrucción; el

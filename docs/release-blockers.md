@@ -53,6 +53,17 @@ the exact changed offsets, architecture, unchanged object header and size, and
 successful reopen. Evidence is object-only; no executable-image or runtime
 claim is made.
 
+## Mach-O ARMv7 InstructionExpansion object experiment — 2026-12-06
+
+The test uses the hash-pinned ARMv7 Mach-O object compiled from the checked-in
+assembly fixture. InstructionExpansion replaces only `lsl r1, r1, #1` with
+`add r1, r1, r1`; both are four-byte ARM instructions without flag-setting
+suffixes. It verifies the changed instruction bytes and offsets, unchanged
+header and file size, and radare2 reopen. Unicorn compares both function bodies
+through the instruction before `bx lr`; `r0`, `r1`, `r2`, `r3`, and CPSR match.
+This is bounded structural/emulated evidence only: it does not exercise a native
+Mach-O ARM32 executable or return path.
+
 ## PE ARMNT Thumb DeadCodeInjection structural experiment — 2026-12-06
 
 The pinned PE ARMNT fixture (`machine=0x1c4`) contains one 12-byte Thumb
