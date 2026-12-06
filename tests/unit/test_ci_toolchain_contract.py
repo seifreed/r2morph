@@ -93,6 +93,7 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
             "pe-anti-disassembly-x86-64",
             "pe-data-flow-mutation-x86-64",
             "pe-data-flow-mutation-x86",
+            "pe-data-flow-mutation-arm64",
             "pe-code-mobility-x86-64",
             "pe-code-mobility-x86",
             "pe-function-outlining-x86",
@@ -121,6 +122,7 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         "pe-anti-disassembly-x86-64": "test_anti_disassembly_pe_x86_64_preserves_native_result",
         "pe-data-flow-mutation-x86-64": "test_data_flow_mutation_pe_x86_64_preserves_native_observables",
         "pe-data-flow-mutation-x86": "test_data_flow_mutation_pe_x86_preserves_native_observables",
+        "pe-data-flow-mutation-arm64": "test_pe_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics",
         "pe-code-mobility-x86-64": "test_code_mobility_pe_x86_64_preserves_native_observables",
         "pe-code-mobility-x86": "test_code_mobility_pe_x86_preserves_native_observables",
         "pe-function-outlining-x86": "test_function_outlining_pe_x86_preserves_native_observables",
@@ -144,6 +146,7 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         "ANTI_DISASSEMBLY_X86_64_OUTCOME": "${{ steps.pe-anti-disassembly-x86-64.outcome }}",
         "DATA_FLOW_MUTATION_X86_64_OUTCOME": "${{ steps.pe-data-flow-mutation-x86-64.outcome }}",
         "DATA_FLOW_MUTATION_X86_OUTCOME": "${{ steps.pe-data-flow-mutation-x86.outcome }}",
+        "DATA_FLOW_MUTATION_ARM64_OUTCOME": "${{ steps.pe-data-flow-mutation-arm64.outcome }}",
         "CODE_MOBILITY_X86_64_OUTCOME": "${{ steps.pe-code-mobility-x86-64.outcome }}",
         "CODE_MOBILITY_X86_OUTCOME": "${{ steps.pe-code-mobility-x86.outcome }}",
         "FUNCTION_OUTLINING_X86_OUTCOME": "${{ steps.pe-function-outlining-x86.outcome }}",
@@ -176,6 +179,10 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
             "&& steps.pe-stackstrings-x86.outcome == 'success'"
         ),
         "pe-data-flow-mutation-x86": (
+            "always() && runner.os == 'Windows' && matrix.python-version == '3.12' "
+            "&& steps.pe-stackstrings-x86.outcome == 'success'"
+        ),
+        "pe-data-flow-mutation-arm64": (
             "always() && runner.os == 'Windows' && matrix.python-version == '3.12' "
             "&& steps.pe-stackstrings-x86.outcome == 'success'"
         ),
