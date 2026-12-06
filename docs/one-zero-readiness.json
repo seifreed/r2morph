@@ -634,7 +634,11 @@
         "r2morph/mutations/block_reordering.py",
         "tests/integration/test_block_reordering_pe_arm64.py",
         "tests/integration/test_block_reordering_support_contract.py",
-        "tests/unit/test_block_reordering_support_contract.py"
+        "tests/unit/test_block_reordering_support_contract.py",
+        "r2morph/mutations/stack_strings.py",
+        "tests/integration/test_stack_strings_macho_arm32_a32.py",
+        "tests/fixtures/macho_arm32_stack_strings",
+        "tests/fixtures/macho_arm32_stack_strings.s"
       ]
     },
     "documented_resistance_scope": {

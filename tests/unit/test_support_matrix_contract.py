@@ -20,14 +20,14 @@ _PASS_MATURITY = Path(__file__).resolve().parents[2] / "docs" / "pass-maturity.m
 _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
-_EXPECTED_EVIDENCED_CELLS = 188
-_EXPECTED_NOT_SUPPORTED_CELLS = 76
-_EXPECTED_DECLARED_SUPPORT_CELLS = 188
-_EXPECTED_UNCLAIMED_CELLS = 76
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 120, "preview": 63, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 166
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 76
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 76
+_EXPECTED_EVIDENCED_CELLS = 189
+_EXPECTED_NOT_SUPPORTED_CELLS = 75
+_EXPECTED_DECLARED_SUPPORT_CELLS = 189
+_EXPECTED_UNCLAIMED_CELLS = 75
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 121, "preview": 63, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 167
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 75
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 75
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -1042,6 +1042,25 @@ def test_support_matrix_records_pe_armnt_thumb_stack_strings() -> None:
         == [
             "tests/integration/test_stack_strings_pe_armnt_thumb.py::"
             "test_pe_armnt_thumb_stack_strings_mutates_and_preserves_execution"
+        ]
+    )
+
+
+def test_support_matrix_records_macho_arm32_a32_stack_strings() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("stack-strings", "Mach-O", "ARM")
+    )
+
+    expect(
+        cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_stack_strings_macho_arm32_a32.py::"
+            "test_macho_arm32_a32_stack_strings_rewrites_and_preserves_abi_observables"
         ]
     )
 

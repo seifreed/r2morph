@@ -79,6 +79,57 @@ _ARM32_WORD_SIZE_BYTES = 4
 _ARM32_REGISTER_ARGUMENTS = 4
 _ARM32_STACK_ALIGNMENT = 8
 _ARM32_MAX_GENERAL_REGISTER = 12
+_ARM32_BITS = 32
+_ARM32_INSTRUCTION_SIZE_BYTES = 4
+_ARM32_NOP = b"\x00\xf0\x20\xe3"
+_ARM32_LITERAL_LDR_MASK = 0xFF7FF000
+_ARM32_LITERAL_LDR_OPCODE = 0xE51F0000
+_ARM32_BL_MASK = 0xFF000000
+_ARM32_BL_OPCODE = 0xEB000000
+_MACH0_HEADER_SIZE = 28
+_MACH0_MAGIC_32 = 0xFEEDFACE
+_MACH0_MAGIC_32_BYTES = b"\xce\xfa\xed\xfe"
+_MACH0_LOAD_COMMAND_HEADER_SIZE = 8
+_MACH0_FILETYPE_PRELOAD = 5
+_MACH0_CPU_TYPE_ARM = 12
+_MACH0_MAX_LOAD_COMMANDS = 4096
+_MACH0_LC_SEGMENT = 1
+_MACH0_LC_DYSYMTAB = 0xB
+_MACH0_LC_DYLD_INFO = 0x22
+_MACH0_LC_DYLD_INFO_ONLY = 0x80000022
+_MACH0_LC_LOAD_DYLIB = 0xC
+_MACH0_LC_ID_DYLIB = 0xD
+_MACH0_LC_LOAD_DYLINKER = 0xE
+_MACH0_LC_ID_DYLINKER = 0xF
+_MACH0_LC_LAZY_LOAD_DYLIB = 0x20
+_MACH0_LC_DYLD_ENVIRONMENT = 0x27
+_MACH0_LC_LOAD_WEAK_DYLIB = 0x80000018
+_MACH0_LC_RPATH = 0x8000001C
+_MACH0_LC_REEXPORT_DYLIB = 0x8000001F
+_MACH0_LC_LOAD_UPWARD_DYLIB = 0x80000023
+_MACH0_LC_DYLD_CHAINED_FIXUPS = 0x80000034
+_MACH0_LC_DYLD_EXPORTS_TRIE = 0x80000033
+_MACH0_DYNAMIC_LINK_COMMANDS = frozenset(
+    {
+        _MACH0_LC_DYLD_INFO,
+        _MACH0_LC_DYLD_INFO_ONLY,
+        _MACH0_LC_DYLD_CHAINED_FIXUPS,
+        _MACH0_LC_DYLD_EXPORTS_TRIE,
+        _MACH0_LC_LOAD_DYLIB,
+        _MACH0_LC_ID_DYLIB,
+        _MACH0_LC_LOAD_DYLINKER,
+        _MACH0_LC_ID_DYLINKER,
+        _MACH0_LC_LAZY_LOAD_DYLIB,
+        _MACH0_LC_DYLD_ENVIRONMENT,
+        _MACH0_LC_LOAD_WEAK_DYLIB,
+        _MACH0_LC_RPATH,
+        _MACH0_LC_REEXPORT_DYLIB,
+        _MACH0_LC_LOAD_UPWARD_DYLIB,
+    }
+)
+_MACH0_SEGMENT_COMMAND_SIZE = 56
+_MACH0_SECTION_SIZE = 68
+_MACH0_DYSYMTAB_COMMAND_SIZE = 80
 _SIGNED_32_MIN = -(1 << 31)
 _SIGNED_32_MAX = (1 << 31) - 1
 _ASCII_SPACE = 0x20
@@ -115,6 +166,81 @@ _SUPPORTED_APPLY_ENCODINGS = frozenset(
         EncodingScheme.ADD_SHIFT,
     }
 )
+
+
+def _macho_arm32_is_fixed_preload_without_relocations(binary: Any) -> bool:
+    """Accept only fixed-address 32-bit Mach-O preload images with no relocation data."""
+    path = getattr(binary, "path", None)
+    if path is None:
+        return False
+    try:
+        file_size = path.stat().st_size
+        with path.open("rb") as source:
+            header = source.read(_MACH0_HEADER_SIZE)
+            if len(header) != _MACH0_HEADER_SIZE or header[:4] != _MACH0_MAGIC_32_BYTES:
+                return False
+            magic, cpu_type, _cpu_subtype, file_type, command_count, command_bytes, _flags = struct.unpack(
+                "<7I", header
+            )
+            if (
+                magic != _MACH0_MAGIC_32
+                or cpu_type != _MACH0_CPU_TYPE_ARM
+                or file_type != _MACH0_FILETYPE_PRELOAD
+                or command_count > _MACH0_MAX_LOAD_COMMANDS
+                or command_bytes > file_size - _MACH0_HEADER_SIZE
+            ):
+                return False
+            return _macho_arm32_load_commands_have_no_relocations(source, command_count, command_bytes)
+    except (AttributeError, OSError, struct.error, ValueError):
+        return False
+
+
+def _macho_arm32_load_commands_have_no_relocations(source: Any, command_count: int, command_bytes: int) -> bool:
+    remaining = command_bytes
+    found_segment = False
+    for _ in range(command_count):
+        command_header = source.read(_MACH0_LOAD_COMMAND_HEADER_SIZE)
+        if len(command_header) != _MACH0_LOAD_COMMAND_HEADER_SIZE:
+            return False
+        command, command_size = struct.unpack("<2I", command_header)
+        if command_size < _MACH0_LOAD_COMMAND_HEADER_SIZE or command_size > remaining:
+            return False
+        body = source.read(command_size - _MACH0_LOAD_COMMAND_HEADER_SIZE)
+        if len(body) != command_size - _MACH0_LOAD_COMMAND_HEADER_SIZE:
+            return False
+        command_data = command_header + body
+        if not _macho_arm32_command_has_no_relocations(command, command_data, command_size):
+            return False
+        found_segment |= command == _MACH0_LC_SEGMENT
+        remaining -= command_size
+    return found_segment and remaining == 0
+
+
+def _macho_arm32_command_has_no_relocations(command: int, command_data: bytes, command_size: int) -> bool:
+    if command == _MACH0_LC_SEGMENT:
+        return _macho_arm32_segment_has_no_relocations(command_data, command_size)
+    if command == _MACH0_LC_DYSYMTAB:
+        if command_size < _MACH0_DYSYMTAB_COMMAND_SIZE:
+            return False
+        external_count = struct.unpack_from("<I", command_data, 68)[0]
+        local_count = struct.unpack_from("<I", command_data, 76)[0]
+        return bool(external_count == 0 and local_count == 0)
+    return command not in _MACH0_DYNAMIC_LINK_COMMANDS
+
+
+def _macho_arm32_segment_has_no_relocations(command_data: bytes, command_size: int) -> bool:
+    if command_size < _MACH0_SEGMENT_COMMAND_SIZE:
+        return False
+    section_count = struct.unpack_from("<I", command_data, 48)[0]
+    section_table_end = _MACH0_SEGMENT_COMMAND_SIZE + section_count * _MACH0_SECTION_SIZE
+    if section_table_end > command_size:
+        return False
+    for index in range(section_count):
+        section_offset = _MACH0_SEGMENT_COMMAND_SIZE + index * _MACH0_SECTION_SIZE
+        relocation_count = struct.unpack_from("<I", command_data, section_offset + 52)[0]
+        if relocation_count:
+            return False
+    return True
 
 
 @dataclass(frozen=True)
@@ -344,6 +470,16 @@ def _find_string_reference(binary: Any, string_address: int) -> _StringReference
     )
     if is_pe_armnt_thumb:
         return _find_pe_armnt_thumb_string_reference(binary, string_address)
+    is_macho_arm32_a32 = (
+        binary_format == "mach0"
+        and architecture == "arm"
+        and arch_info.get("bits") == _ARM32_BITS
+        and str(arch_info.get("endian", "")).lower() == "little"
+        and str(arch_info.get("machine", "")).lower() == "v7"
+        and _macho_arm32_is_fixed_preload_without_relocations(binary)
+    )
+    if is_macho_arm32_a32:
+        return _find_macho_arm32_a32_string_reference(binary, string_address)
     is_arm64 = (
         (binary_format.startswith("elf") or binary_format in {"pe32+", "mach064"})
         and architecture in {"arm", "arm64", "aarch64"}
@@ -387,7 +523,7 @@ def _find_pe_armnt_thumb_string_reference(binary: Any, string_address: int) -> _
                 or call_size != _THUMB_BRANCH_INSTRUCTION_SIZE_BYTES
                 or _direct_transfer_kind(call) != "call"
                 or call_target is None
-                or not _pe_arm32_direct_call_has_no_stack_arguments(binary, call_target)
+                or not _arm32_direct_call_has_no_stack_arguments(binary, call_target)
             ):
                 continue
             candidates.append(
@@ -418,7 +554,7 @@ def _thumb_literal_pointer_address(instruction: dict[str, Any]) -> int | None:
     return pointer if isinstance(pointer, int) else None
 
 
-def _pe_arm32_direct_call_has_no_stack_arguments(binary: Any, call_target: int) -> bool:
+def _arm32_direct_call_has_no_stack_arguments(binary: Any, call_target: int) -> bool:
     function = next(
         (item for item in binary.get_functions() if item.get("addr") == call_target),
         None,
@@ -427,7 +563,84 @@ def _pe_arm32_direct_call_has_no_stack_arguments(binary: Any, call_target: int) 
     return isinstance(argument_count, int) and 1 <= argument_count <= _ARM32_REGISTER_ARGUMENTS
 
 
-def _thumb_register_list_size(register_list: str) -> int | None:
+def _find_macho_arm32_a32_string_reference(binary: Any, string_address: int) -> _StringReference | None:
+    candidates: list[_StringReference] = []
+    for function in binary.get_functions():
+        function_address = function.get("addr")
+        if not isinstance(function_address, int):
+            continue
+        instructions = _find_function_instructions(binary, function_address)
+        for index, instruction in enumerate(instructions[:-1]):
+            literal_address = _arm32_literal_pointer_address(instruction)
+            if literal_address is None:
+                continue
+            pointer = binary.read_bytes(literal_address, _ARM32_WORD_SIZE_BYTES)
+            if len(pointer) != _ARM32_WORD_SIZE_BYTES or int.from_bytes(pointer, "little") != string_address:
+                continue
+            reference_address = _instruction_address(instruction)
+            call = instructions[index + 1]
+            call_address = _instruction_address(call)
+            call_target = _direct_call_target(call)
+            if (
+                reference_address is None
+                or reference_address % _ARM32_INSTRUCTION_SIZE_BYTES != 0
+                or call_address != reference_address + _ARM32_INSTRUCTION_SIZE_BYTES
+                or call_address % _ARM32_INSTRUCTION_SIZE_BYTES != 0
+                or call.get("size") != _ARM32_INSTRUCTION_SIZE_BYTES
+                or _direct_transfer_kind(call) != "call"
+                or not _is_a32_direct_bl(call)
+                or call_target is None
+                or not _arm32_direct_call_has_no_stack_arguments(binary, call_target)
+            ):
+                continue
+            candidates.append(
+                _StringReference(
+                    function_address,
+                    reference_address,
+                    _instruction_text(instruction),
+                    "r0_a32",
+                    call_target,
+                    call_address + _ARM32_INSTRUCTION_SIZE_BYTES,
+                    call_address + _ARM32_INSTRUCTION_SIZE_BYTES - reference_address,
+                    "call",
+                )
+            )
+    return candidates[0] if len(candidates) == 1 else None
+
+
+def _arm32_literal_pointer_address(instruction: dict[str, Any]) -> int | None:
+    text = _instruction_text(instruction)
+    raw_bytes = instruction.get("bytes")
+    try:
+        instruction_bytes = bytes.fromhex(raw_bytes) if isinstance(raw_bytes, str) else b""
+    except ValueError:
+        return None
+    if (
+        instruction.get("type") != "load"
+        or instruction.get("size") != _ARM32_INSTRUCTION_SIZE_BYTES
+        or instruction.get("refptr") != _ARM32_WORD_SIZE_BYTES
+        or len(instruction_bytes) != _ARM32_INSTRUCTION_SIZE_BYTES
+        or int.from_bytes(instruction_bytes, "little") & _ARM32_LITERAL_LDR_MASK != _ARM32_LITERAL_LDR_OPCODE
+        or re.fullmatch(r"ldr\s+r0\s*,\s*\[\s*pc\s*,\s*(?:#?)(?:0x[0-9a-f]+|[0-9]+)\s*\]", text) is None
+    ):
+        return None
+    pointer = instruction.get("ptr")
+    return pointer if isinstance(pointer, int) else None
+
+
+def _is_a32_direct_bl(instruction: dict[str, Any]) -> bool:
+    raw_bytes = instruction.get("bytes")
+    try:
+        instruction_bytes = bytes.fromhex(raw_bytes) if isinstance(raw_bytes, str) else b""
+    except ValueError:
+        return False
+    return (
+        len(instruction_bytes) == _ARM32_INSTRUCTION_SIZE_BYTES
+        and int.from_bytes(instruction_bytes, "little") & _ARM32_BL_MASK == _ARM32_BL_OPCODE
+    )
+
+
+def _arm32_register_list_size(register_list: str) -> int | None:
     register_count = 0
     for register in register_list.split(","):
         value = register.strip()
@@ -614,7 +827,7 @@ def _arm64_branch(from_address: int, to_address: int, *, link: bool = False) -> 
 
 def _affected_instruction_mnemonics(reference: _StringReference, encoding: str) -> list[str]:
     """Describe source and generated instructions recorded by the rewrite."""
-    if reference.register == "r0":
+    if reference.register in {"r0", "r0_a32"}:
         mnemonics = {
             reference.reference_text.split(maxsplit=1)[0],
             "push",
@@ -694,6 +907,7 @@ class StackStringsPass(MutationPass):
                 ("ELF", "arm64"),
                 ("PE", "arm64"),
                 ("PE", "arm"),
+                ("Mach-O", "arm"),
                 ("Mach-O", "arm64"),
             ),
             notes=(
@@ -703,6 +917,7 @@ class StackStringsPass(MutationPass):
                 "ELF AArch64 support is limited to direct x0 ADRP/ADD/BL references",
                 "PE AArch64 support requires a little-endian PE32+ ARM64 image and a direct x0 call reference",
                 "PE ARMNT Thumb support requires a unique PC-literal r0 reference, direct BL, and no stack arguments",
+                "Mach-O ARM32 accepts only fixed, relocation-free MH_PRELOAD ARMv7 A32 literal-pool r0/BL references",
                 "Mach-O AArch64 support requires little-endian 64-bit and one direct x0 ADR/ADRP-ADD call reference",
                 "rejects unsupported references without changing bytes",
             ),
@@ -805,13 +1020,31 @@ class StackStringsPass(MutationPass):
             and str(arch_info.get("endian", "")).lower() == "little"
             and (read_pe_header(binary.path) or {}).get("machine") == _ARMNT_MACHINE
         )
+        macho_arm32_a32 = (
+            binary_format == "mach0"
+            and architecture == "arm"
+            and bits == _ARM32_BITS
+            and str(arch_info.get("endian", "")).lower() == "little"
+            and str(arch_info.get("machine", "")).lower() == "v7"
+            and _macho_arm32_is_fixed_preload_without_relocations(binary)
+        )
         macho_arm64 = (
             binary_format == "mach064"
             and architecture in {"arm", "arm64", "aarch64"}
             and bits == _ARM64_BITS
             and str(arch_info.get("endian", "")).lower() == "little"
         )
-        return x86_64_target or elf_x86 or pe_x86 or macho_x86 or elf_arm64 or pe_arm64 or pe_armnt_thumb or macho_arm64
+        return (
+            x86_64_target
+            or elf_x86
+            or pe_x86
+            or macho_x86
+            or elf_arm64
+            or pe_arm64
+            or pe_armnt_thumb
+            or macho_arm32_a32
+            or macho_arm64
+        )
 
     @staticmethod
     def _has_safe_stack_layout(binary: Any, reference: _StringReference) -> bool:
@@ -829,7 +1062,7 @@ class StackStringsPass(MutationPass):
         return True
 
     @staticmethod
-    def _has_safe_thumb_stack_layout(binary: Any, reference: _StringReference) -> bool:
+    def _has_safe_arm32_stack_layout(binary: Any, reference: _StringReference) -> bool:
         for instruction in _find_function_instructions(binary, reference.function_address):
             address = _instruction_address(instruction)
             if address is None or address >= reference.reference_address:
@@ -839,7 +1072,7 @@ class StackStringsPass(MutationPass):
                 return False
             if text.startswith(("push ", "pop ")):
                 match = re.fullmatch(r"(?:push|pop)\s+\{([^}]+)\}", text)
-                size = _thumb_register_list_size(match.group(1)) if match is not None else None
+                size = _arm32_register_list_size(match.group(1)) if match is not None else None
                 if size is None or size % _ARM32_STACK_ALIGNMENT:
                     return False
         return True
@@ -884,6 +1117,8 @@ class StackStringsPass(MutationPass):
             return self._arm64_stack_stub_instructions(build, reference)
         if reference.register == "r0":
             return self._thumb_stack_stub_instructions(build, reference)
+        if reference.register == "r0_a32":
+            return self._arm32_stack_stub_instructions(build, reference)
         string_data = build.original_data
         encoded_data = build.encoded_data
         if reference.caller_cleanup_bytes:
@@ -952,6 +1187,33 @@ class StackStringsPass(MutationPass):
         )
         return instructions
 
+    def _arm32_stack_stub_instructions(
+        self,
+        build: _StackBuild,
+        reference: _StringReference,
+    ) -> list[str]:
+        allocation = _stack_allocation_size(len(build.original_data))
+        instructions = ["push {r4, lr}", f"sub sp, sp, #{allocation}"]
+        for index, byte in enumerate(build.encoded_data):
+            instructions.append(f"mov r4, #0x{byte:02x}")
+            if self.encoding == EncodingScheme.XOR_SINGLE:
+                instructions.append(f"eor r4, r4, #0x{build.key:02x}")
+            elif self.encoding == EncodingScheme.ADD_SHIFT:
+                instructions.append(f"sub r4, r4, #{build.shift}")
+            instructions.append(f"strb r4, [sp, #{index}]")
+        instructions.extend(
+            (
+                "mov r0, sp",
+                f"bl 0x{reference.call_target:x}",
+                f"add sp, sp, #{allocation}",
+                "ldr r4, [sp, #0]",
+                "ldr lr, [sp, #4]",
+                f"add sp, sp, #{_ARM32_STACK_ALIGNMENT}",
+                f"b 0x{reference.continuation:x}",
+            )
+        )
+        return instructions
+
     def _arm64_stack_stub_instructions(
         self,
         build: _StackBuild,
@@ -1006,11 +1268,11 @@ class StackStringsPass(MutationPass):
             original_string == string_info["data"] + b"\x00"
             and reference is not None
             and reference.span >= _RELATIVE_JUMP_SIZE
-            and (reference.register in {"x0", "r0"} or self._has_safe_stack_layout(binary, reference))
-            and (reference.register != "r0" or self._has_safe_thumb_stack_layout(binary, reference))
+            and (reference.register in {"x0", "r0", "r0_a32"} or self._has_safe_stack_layout(binary, reference))
+            and (reference.register not in {"r0", "r0_a32"} or self._has_safe_arm32_stack_layout(binary, reference))
             and self.encoding in _SUPPORTED_APPLY_ENCODINGS
             and (
-                reference.register not in {"x0", "r0"}
+                reference.register not in {"x0", "r0", "r0_a32"}
                 or self.encoding in {EncodingScheme.XOR_SINGLE, EncodingScheme.ADD_SHIFT}
             )
         ):
@@ -1044,6 +1306,7 @@ class StackStringsPass(MutationPass):
         original_site = binary.read_bytes(prepared.reference.reference_address, prepared.reference.span)
         arm64 = prepared.reference.register == "x0"
         thumb = prepared.reference.register == "r0"
+        arm32_a32 = prepared.reference.register == "r0_a32"
         trampoline = (
             _arm64_branch(prepared.reference.reference_address, allocation.address)
             if arm64
@@ -1055,15 +1318,23 @@ class StackStringsPass(MutationPass):
                 )
                 if thumb
                 else (
-                    _relative_call(prepared.reference.reference_address, allocation.address)
-                    if prepared.reference.caller_cleanup_bytes
-                    else _relative_jump(prepared.reference.reference_address, allocation.address)
+                    self._assemble_instructions(
+                        binary,
+                        [f"b 0x{allocation.address:x}"],
+                        prepared.reference.reference_address,
+                    )
+                    if arm32_a32
+                    else (
+                        _relative_call(prepared.reference.reference_address, allocation.address)
+                        if prepared.reference.caller_cleanup_bytes
+                        else _relative_jump(prepared.reference.reference_address, allocation.address)
+                    )
                 )
             )
         )
         if len(original_cave) != allocation.size or len(original_site) != prepared.reference.span or trampoline is None:
             return None
-        padding = b"\x1f\x20\x03\xd5" if arm64 else _THUMB_NOP if thumb else b"\x90"
+        padding = b"\x1f\x20\x03\xd5" if arm64 else _THUMB_NOP if thumb else _ARM32_NOP if arm32_a32 else b"\x90"
         return _InstalledPayload(
             actual + padding * ((allocation.size - len(actual)) // len(padding)),
             original_cave,
@@ -1077,7 +1348,9 @@ class StackStringsPass(MutationPass):
         cave = injector.find_cave_for_code(len(prepared.provisional), require_executable=True)
         if cave is None:
             return False
-        alignment = 4 if prepared.reference.register == "x0" else 2 if prepared.reference.register == "r0" else 1
+        alignment = (
+            4 if prepared.reference.register in {"x0", "r0_a32"} else 2 if prepared.reference.register == "r0" else 1
+        )
         allocation = injector.allocate_from_cave(cave, len(prepared.provisional), alignment=alignment)
         payload = self._install_payload(binary, prepared, allocation)
         if payload is None:
@@ -1105,7 +1378,7 @@ class StackStringsPass(MutationPass):
             original_bytes=payload.original_site,
             mutated_bytes=payload.patched_site,
             original_disasm=reference.reference_text,
-            mutated_disasm=f"{'b' if prepared.reference.register == 'x0' else 'jmp'} "
+            mutated_disasm=f"{'b' if prepared.reference.register in {'x0', 'r0_a32'} else 'jmp'} "
             f"0x{allocation.address:x} ; stack string call bridge",
             mutation_kind="stack_strings",
             metadata={

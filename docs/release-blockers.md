@@ -3,7 +3,7 @@
 ## Active 1.0 scope — 2026-12-07
 
 The current readiness ledger has one active blocker: `cross_platform_parity`.
-That scope currently contains 46 unsupported cells across PE/Mach-O x86, ARM,
+That scope currently contains 45 unsupported cells across PE/Mach-O x86, ARM,
 and AArch64.
 Published resistance results and a current-tree human review of those results
 are explicit non-goals; they do not block release readiness. Automated
@@ -29,6 +29,17 @@ references. The pinned fixture compares all GPR/vector state, FP state, flags,
 and memory under Unicorn and validates the PE checksum/integrity. No native
 Windows ARM64 execution is claimed. The matrix now records 166/242 evidenced
 non-official cells and 76 as `not-supported`.
+
+## Mach-O ARM32 A32 StackStrings bounded preview — 2026-12-07
+
+This preview accepts fixed little-endian ARMv7 `MH_PRELOAD` images without
+relocations or dynamic-link commands. It requires one literal `LDR r0`
+followed by direct `BL`, a callee with at most four register arguments, and an
+aligned caller stack; XOR_SINGLE and ADD_SHIFT are the only supported modes.
+The fixture compares return, SP, `r4`, and CPSR under Unicorn, and rejects
+relocatable files, other file types, PLAIN, and XOR_ROLLING unchanged. It does
+not establish native ARM support or standard `MH_EXECUTE` support. The matrix
+now records 167/242 evidenced non-official cells and 75 as `not-supported`.
 
 ## Mach-O ARM32 A32 OpaquePredicates bounded preview — 2026-12-06
 

@@ -1,5 +1,17 @@
 ## Avance — 2026-12-07
 
+`StackStrings × Mach-O × ARM32 A32` añade una celda experimental limitada a
+imágenes ARMv7 little-endian `MH_PRELOAD` fijas, sin relocaciones ni comandos
+de enlace dinámico. Requiere una referencia literal `LDR r0` seguida de `BL`,
+callee con hasta cuatro argumentos de registro y pila alineada; acepta solo
+`XOR_SINGLE` y `ADD_SHIFT`. La fixture fijada compara retorno, SP, `r4` y CPSR
+bajo Unicorn y rechaza `MH_OBJECT`, `MH_EXECUTE`, relocaciones, PLAIN y
+`XOR_ROLLING` sin cambios. Pasan 61 pruebas StackStrings, Ruff, mypy y
+`git diff --check`; no se afirma ejecución ARM nativa. La matriz sube de
+166/242 a 167/242 y deja 75 `not-supported`.
+
+## Avance — 2026-12-07
+
 `BlockReordering × PE32+ × AArch64` añade soporte preview para funciones leaf
 contiguas de hasta 256 bytes, sin relocaciones ni unwind, con instrucciones
 register-only y ramas directas `B`/`B.cond` dentro de rango. La fixture compara

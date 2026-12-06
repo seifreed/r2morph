@@ -2332,6 +2332,13 @@
           "evidence": [
             "tests/integration/test_stack_strings_pe_armnt_thumb.py::test_pe_armnt_thumb_stack_strings_mutates_and_preserves_execution"
           ]
+        },
+        {
+          "format": "Mach-O",
+          "architecture": "ARM",
+          "evidence": [
+            "tests/integration/test_stack_strings_macho_arm32_a32.py::test_macho_arm32_a32_stack_strings_rewrites_and_preserves_abi_observables"
+          ]
         }
       ],
       "evidence": [
@@ -2345,7 +2352,10 @@
         "tests/integration/test_stack_strings_macho_arm64.py::test_macho_arm64_unsupported_encodings_leave_image_unchanged",
         "tests/integration/test_stack_strings_pe_armnt_thumb.py::test_pe_armnt_thumb_stack_strings_mutates_and_preserves_execution",
         "tests/fixtures/pe_armnt_stack_strings_thumb.exe",
-        "tests/fixtures/pe_armnt_stack_strings_thumb.s"
+        "tests/fixtures/pe_armnt_stack_strings_thumb.s",
+        "tests/integration/test_stack_strings_macho_arm32_a32.py::test_macho_arm32_a32_stack_strings_rewrites_and_preserves_abi_observables",
+        "tests/fixtures/macho_arm32_stack_strings",
+        "tests/fixtures/macho_arm32_stack_strings.s"
       ],
       "target_cells": [
         {
@@ -2397,10 +2407,16 @@
           "format": "PE",
           "architecture": "ARM",
           "support_status": "experimental"
+        },
+        {
+          "format": "Mach-O",
+          "architecture": "ARM",
+          "support_status": "experimental"
         }
       ],
       "notes": [
-        "PE ARMNT Thumb support is limited to a direct literal reference in r0 followed by BL; XOR_SINGLE and ADD_SHIFT are the only accepted encodings."
+        "PE ARMNT Thumb support is limited to a direct literal reference in r0 followed by BL; XOR_SINGLE and ADD_SHIFT are the only accepted encodings.",
+        "Mach-O ARMv7 A32 support accepts only fixed MH_PRELOAD images without relocations or dynamic-link commands and one LDR-literal r0 plus direct BL reference; XOR_SINGLE and ADD_SHIFT are supported."
       ]
     },
     {
@@ -3294,21 +3310,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 188,
-      "unclaimed_cells": 76,
+      "declared_support_cells": 189,
+      "unclaimed_cells": 75,
       "target_support_status_counts": {
-        "experimental": 120,
+        "experimental": 121,
         "preview": 63,
         "supported": 5
       },
-      "evidenced_cells": 188,
-      "not_supported_cells": 76,
+      "evidenced_cells": 189,
+      "not_supported_cells": 75,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 166,
-      "non_official_not_supported_cells": 76,
-      "non_official_evidence_percent": 68.6,
+      "non_official_evidenced_cells": 167,
+      "non_official_not_supported_cells": 75,
+      "non_official_evidence_percent": 69.01,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -3341,9 +3357,9 @@
         {
           "format": "Mach-O",
           "architecture": "ARM",
-          "evidenced_cells": 10,
-          "not_supported_cells": 12,
-          "evidence_percent": 45.45
+          "evidenced_cells": 11,
+          "not_supported_cells": 11,
+          "evidence_percent": 50.0
         },
         {
           "format": "Mach-O",
@@ -3432,9 +3448,9 @@
           {
             "format": "Mach-O",
             "architecture": "ARM",
-            "evidenced_cells": 10,
-            "not_supported_cells": 12,
-            "evidence_percent": 45.45
+            "evidenced_cells": 11,
+            "not_supported_cells": 11,
+            "evidence_percent": 50.0
           },
           {
             "format": "Mach-O",
@@ -3514,9 +3530,9 @@
           {
             "format": "Mach-O",
             "architecture": "ARM",
-            "evidenced_cells": 10,
-            "not_supported_cells": 12,
-            "evidence_percent": 45.45
+            "evidenced_cells": 11,
+            "not_supported_cells": 11,
+            "evidence_percent": 50.0
           },
           {
             "format": "Mach-O",
@@ -3574,7 +3590,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 76,
+        "non_official_missing_evidence_cells": 75,
         "non_official_gap_targets": 11,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
@@ -6391,7 +6407,10 @@
           "tests/integration/test_stack_strings_macho_arm64.py::test_macho_arm64_unsupported_encodings_leave_image_unchanged",
           "tests/integration/test_stack_strings_pe_armnt_thumb.py::test_pe_armnt_thumb_stack_strings_mutates_and_preserves_execution",
           "tests/fixtures/pe_armnt_stack_strings_thumb.exe",
-          "tests/fixtures/pe_armnt_stack_strings_thumb.s"
+          "tests/fixtures/pe_armnt_stack_strings_thumb.s",
+          "tests/integration/test_stack_strings_macho_arm32_a32.py::test_macho_arm32_a32_stack_strings_rewrites_and_preserves_abi_observables",
+          "tests/fixtures/macho_arm32_stack_strings",
+          "tests/fixtures/macho_arm32_stack_strings.s"
         ]
       },
       {
@@ -6507,10 +6526,12 @@
         "pass": "stack-strings",
         "format": "Mach-O",
         "architecture": "ARM",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_stack_strings_macho_arm32_a32.py::test_macho_arm32_a32_stack_strings_rewrites_and_preserves_abi_observables"
+        ]
       },
       {
         "pass": "string-obfuscation",

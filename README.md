@@ -139,12 +139,12 @@ ARM64 emulation, StackStrings ELF AArch64, three bounded PE ARM64 previews,
 two bounded Mach-O ARM64 string previews, and a PE ARMNT Thumb
 PatternSubstitution preview, a bounded Mach-O ARM64 OpaquePredicates preview,
 a Mach-O ARM32 A32 PatternSubstitution preview, a PE ARMNT Thumb
-DataFlowMutation preview, a PE ARM64 ShortJumpPatching preview, and a Mach-O
-ARM32 A32 OpaquePredicates preview, a PE ARMNT Thumb StackStrings preview,
-and a Mach-O ARM32 A32 DataFlowMutation preview, and a Mach-O AArch64 APIHashing
-preview, and a PE ARM64 BlockReordering preview bring the matrix to 166/242
-(68.6%) evidenced non-official cells, with 76 marked `not-supported`; 46 of
-those remain in the active PE/Mach-O parity scope for
+DataFlowMutation preview, PE ARM64 ShortJumpPatching, Mach-O ARM32 A32
+OpaquePredicates, PE ARMNT Thumb StackStrings, Mach-O ARM32 A32 DataFlowMutation,
+Mach-O AArch64 APIHashing, PE ARM64 BlockReordering, and Mach-O ARM32 A32
+StackStrings previews bring the matrix to 167/242 (69.01%) evidenced
+non-official cells, with 75 marked `not-supported`; 45 of those remain in
+the active PE/Mach-O parity scope for
 x86, ARM, and AArch64. Global gates remain open.
 
 `DataFlowMutation × ELF × AArch64` is limited to static-linked, branch-free
@@ -191,6 +191,13 @@ remain rejected; no native Windows ARM64 execution is claimed.
 Its pinned PE fixture checks literal removal, stack alignment, and execution
 under Unicorn. Other reference forms and encodings are rejected without writes;
 this is emulated evidence, not native Windows ARM32 support.
+
+`StackStrings × Mach-O × ARM32 (A32)` accepts only a fixed ARMv7 `MH_PRELOAD`
+image with no relocations or dynamic-link commands, one literal `LDR r0`
+followed immediately by direct `BL`, and up to four register arguments. It
+supports XOR_SINGLE and ADD_SHIFT only. The pinned fixture compares result,
+SP, `r4`, and CPSR under Unicorn; relocatable objects and standard `MH_EXECUTE`
+images remain unsupported, and no native ARM execution is claimed.
 
 `PatternSubstitution × Mach-O × AArch64` uses the same-size, flag-neutral
 zero-move rewrite: `mov Wd/Xd, WZR/XZR` becomes same-width `eor`. Its pinned
@@ -897,8 +904,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 166/242 evidenced cells for non-official
-targets (68.6% evidence); 76 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 167/242 evidenced cells for non-official
+targets (69.01% evidence); 75 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's
@@ -1682,7 +1689,7 @@ ineligible because it zero-extends into RAX.
 | **API Hashing** | engine-only; ELF x86/x86-64 experimental; Mach-O x86-64 and PE x86/x86-64 bounded previews; Mach-O AArch64 bounded preview | Hash trampolines patch verified real imports on these bounded fixtures; ELF x86-32 is compared under Unicorn, Mach-O x86-64 under Rosetta, PE under Wine/Windows, and Mach-O AArch64 natively on Apple Silicon |
 | **Import Obfuscation** | engine-only; ELF x86-32/x86-64 and Mach-O x86-64 native-import previews; PE x86/x86-64 bounded previews | ELF x86-32, ELF x86-64, and Mach-O x86-64 discover `puts` from real import tables; PE fixtures discover `puts` thunks on both architectures. ELF32 preserves the imported call and exit status under Unicorn; Mach-O preserves stdout, stderr, and exit status under Rosetta. These bounded results do not establish general format parity |
 | **Self-Modifying Code** | engine-only | XOR-encrypts eligible straight-line bodies on fixed-address ELF x86/x86-64 and fixed-base PE x86/x86-64 previews with verified `VirtualProtect` IAT; PE requires no ASLR or relocations |
-| **Stack Strings** | engine-only; bounded PE ARMNT Thumb preview | Rebuilds supported literals on the stack at runtime; ARMNT accepts only a direct r0 literal reference followed by BL with XOR_SINGLE or ADD_SHIFT |
+| **Stack Strings** | engine-only; bounded PE ARMNT Thumb and Mach-O ARM32 A32 previews | Rebuilds supported literals on the stack at runtime; ARMNT accepts a direct r0 literal reference followed by BL; Mach-O A32 accepts only fixed MH_PRELOAD files; both support XOR_SINGLE or ADD_SHIFT |
 | **String Obfuscation** | engine-only | Encodes only unreferenced strings; PE reference checks normalize RVAs with ImageBase; experimental and no runtime decoder |
 | **Pattern Substitution** | engine-only | Applies size-preserving byte-pattern substitutions |
 | **Polymorphic Engine** | engine-only; Mach-O x86-64 preview | Orchestrates iterative experimental mutation passes; one bounded native fixture exercises a default multi-stage profile |
