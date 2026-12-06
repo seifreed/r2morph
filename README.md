@@ -41,10 +41,13 @@ and cross-platform evidence aggregate; the complete unit suite passes locally
 (`6223 passed`). Exact-main CI run [`47648224964`](https://github.com/seifreed/r2morph/actions/runs/47648224964)
 passed the native smoke step but its JUnit recorded a Windows-only runtime
 failure: the original returned 42 and the mutated image hit the stub's
-`VirtualProtect` failure trap (`0x80000003`). The trap now distinguishes the
-initial protection change from restoration; native Windows validation remains
-open. The matrix records 130/242 non-official cells with evidence (53.72%); 112
-remain `not-supported`.
+`VirtualProtect` failure trap (`0x80000003`). Run
+[`47650179554`](https://github.com/seifreed/r2morph/actions/runs/47650179554)
+with stage-specific traps confirms the initial RWX call fails. The fixture now
+probes the same page through the C ABI first to separate OS/page denial from a
+generated-call setup bug. Native Windows validation remains open. The matrix
+records 130/242 non-official cells with evidence (53.72%); 112 remain
+`not-supported`.
 
 Exact-main CI run [`47635852806`](https://github.com/seifreed/r2morph/actions/runs/47635852806)
 passed all 24 jobs on commit `c719ae03`, including the Mach-O i386

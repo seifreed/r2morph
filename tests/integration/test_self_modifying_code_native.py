@@ -40,6 +40,7 @@ compute:
 
 _PE_X86_SOURCE = """
 #include <windows.h>
+#include <stdint.h>
 
 __asm__(".section .text\\n.Lself_modifying_code_cave:\\n.rept 4096\\n nop\\n.endr\\n.text\\n");
 
@@ -61,6 +62,11 @@ __attribute__((noinline, naked)) int encrypted_target(int value) {
 }
 
 int main(void) {
+    DWORD probe_old_protection = 0;
+    DWORD probe_restored_protection = 0;
+    LPVOID target_page = (LPVOID)((uintptr_t)encrypted_target & ~(uintptr_t)0xfff);
+    if (!VirtualProtect(target_page, 17, PAGE_EXECUTE_READWRITE, &probe_old_protection)) return 50;
+    if (!VirtualProtect(target_page, 17, probe_old_protection, &probe_restored_protection)) return 51;
     DWORD old_protection = 0;
     MEMORY_BASIC_INFORMATION before_page = {0};
     MEMORY_BASIC_INFORMATION after_page = {0};

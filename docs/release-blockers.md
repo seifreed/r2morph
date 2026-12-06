@@ -9,10 +9,13 @@ fail closed before writes. The decryptor saves GPRs, flags, and x87/SSE state,
 restores the original page protection, and uses distinct traps for protection
 change and restoration failures. The local MinGW/Wine test preserves exit code
 42, `GetLastError`, and code-page protection. Exact-main CI run
-[`47648224964`](https://github.com/seifreed/r2morph/actions/runs/47648224964)
+[`47650179554`](https://github.com/seifreed/r2morph/actions/runs/47650179554)
 shows the original returns 42 on native Windows but the mutated image reaches
-the `VirtualProtect` failure trap. PE x86 runtime support remains unverified
-until the native smoke passes; this does not establish general PE x86 parity.
+the initial `VirtualProtect` failure trap. The native fixture now probes that
+page directly through the C ABI before exercising the generated stub, to
+distinguish page/OS denial from a generated-call setup error. PE x86 runtime
+support remains unverified until the native smoke passes; this does not
+establish general PE x86 parity.
 
 ## Mach-O i386 InstructionExpansion object/emulation experiment — 2026-12-06
 

@@ -9,9 +9,13 @@ en Python 3.14.10 (`6223 passed`). El CI exact-main
 [`47648224964`](https://github.com/seifreed/r2morph/actions/runs/47648224964)
 detectó un fallo real en Windows: el original devuelve 42 y el mutado termina
 en `STATUS_BREAKPOINT` dentro de la ruta de error de `VirtualProtect`, aunque
-Wine local pasa. El stub ahora usa traps distintos para el cambio inicial de
-protección y su restauración para identificar la llamada que falla en el
-siguiente smoke; el soporte PE x86 sigue sin validación nativa satisfactoria.
+Wine local pasa. El smoke exact-main
+[`47650179554`](https://github.com/seifreed/r2morph/actions/runs/47650179554)
+con traps distintos confirmó que falla el primer cambio a RWX, no la
+restauración. Añadí una preprueba C que solicita la misma protección de página
+antes de probar el stub, para separar un rechazo de Windows de un problema en
+los argumentos o estado de la llamada generada. El soporte PE x86 sigue sin
+validación nativa satisfactoria.
 
 `SelfModifyingCode` añade únicamente la celda experimental PE32 x86. El pase
 exige image base fija, ASLR desactivado, relocations eliminadas e import IAT
