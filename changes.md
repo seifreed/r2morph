@@ -1,5 +1,35 @@
 ## Avance — 2026-12-06
 
+`StackStrings × PE32+ × AArch64` añade soporte preview para referencias
+directas únicas `ADR` o `ADRP/ADD` a `x0` seguidas de `BL`, con cave ejecutable
+separado y XOR_SINGLE o ADD_SHIFT. La fixture PE ARM64 fijada por SHA-256
+comprueba que el literal desaparece y que resultado, SP, LR y flags se conservan
+bajo Unicorn; no depende de compilar durante la prueba y no afirma ejecución
+nativa Windows. Pasan 40 pruebas focalizadas/de regresión. La matriz sube de
+152/242 a 153/242 celdas no oficiales con evidencia y deja 89
+`not-supported`.
+
+## Avance — 2026-12-06
+
+`PatternSubstitution × PE32+ × AArch64` añade una sola equivalencia de tamaño
+fijo: `mov Wd/Xd, WZR/XZR` a `eor` del mismo ancho. La fixture PE ARM64 exige
+que solo cambien los cuatro bytes objetivo y compara registros, SP, LR, NZCV y
+PC para tres entradas bajo Unicorn. Pasan 15 pruebas focalizadas; no se afirma
+ejecución nativa Windows. La matriz sube de 151/242 a 152/242 celdas no
+oficiales con evidencia y deja 90 `not-supported`.
+
+## Avance — 2026-12-06
+
+`ControlFlowFlattening × PE32+ × AArch64` añade un preview limitado a NOP sleds
+alineados reemplazados por una rama sobre instrucciones inalcanzables. La
+fixture PE fijada por SHA-256 comprueba mutación dentro de `.text`, layout
+intacto y resultados equivalentes para dos entradas bajo Unicorn. Pasan nueve
+pruebas CFF focalizadas/regresión; no se afirma ejecución nativa Windows. La
+matriz sube de 150/242 a 151/242 celdas no oficiales con evidencia y deja 91
+`not-supported`.
+
+## Avance — 2026-12-06
+
 `StackStrings × ELF × AArch64` añade soporte experimental para ELF64 little-
 endian con una referencia directa `ADR` o `ADRP/ADD` a `x0` seguida
 inmediatamente por `BL`. El stub usa un cave alineado, guarda/restaura LR y SP

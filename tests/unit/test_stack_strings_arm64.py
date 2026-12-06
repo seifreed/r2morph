@@ -2,12 +2,13 @@ from __future__ import annotations
 
 from typing import Any
 
-from r2morph.mutations.stack_strings import _arm64_branch, _find_elf_arm64_string_reference
+from r2morph.mutations.stack_strings import StackStringsPass, _arm64_branch, _find_arm64_string_reference
 from tests.utils.assertions import expect
 
 _FUNCTION_ADDRESS = 0x1000
 _STRING_ADDRESS = 0x2020
 _ADRP_ADD_CALL_SPAN_BYTES = 12
+_ARM64_BITS = 64
 
 
 class _Arm64ReferenceBinary:
@@ -31,7 +32,7 @@ def test_arm64_string_reference_accepts_direct_adrp_add_call_sequence() -> None:
         ]
     )
 
-    reference = _find_elf_arm64_string_reference(
+    reference = _find_arm64_string_reference(
         _Arm64ReferenceBinary(binary.instructions, _FUNCTION_ADDRESS + 4), _STRING_ADDRESS
     )
 
@@ -42,7 +43,7 @@ def test_arm64_string_reference_accepts_direct_adrp_add_call_sequence() -> None:
         and reference.continuation == _FUNCTION_ADDRESS + _ADRP_ADD_CALL_SPAN_BYTES
     )
 
-    reference = _find_elf_arm64_string_reference(binary, _STRING_ADDRESS)
+    reference = _find_arm64_string_reference(binary, _STRING_ADDRESS)
     expect(reference is not None and reference.reference_address == _FUNCTION_ADDRESS)
 
 
@@ -59,10 +60,31 @@ def test_arm64_string_reference_rejects_non_direct_or_interrupted_sequences() ->
             {"addr": 0x1008, "size": 4, "opcode": "bl 0x1800", "type": "call", "jump": 0x1800},
         ],
     ):
-        expect(_find_elf_arm64_string_reference(_Arm64ReferenceBinary(instructions), _STRING_ADDRESS) is None)
+        expect(_find_arm64_string_reference(_Arm64ReferenceBinary(instructions), _STRING_ADDRESS) is None)
 
 
 def test_arm64_branch_encoder_checks_alignment_and_range() -> None:
     expect(_arm64_branch(0x1000, 0x1004) == b"\x01\x00\x00\x14")
     expect(_arm64_branch(0x1000, 0x1002) is None)
     expect(_arm64_branch(0x1000, 0x09000000) is None)
+
+
+def test_stack_strings_accepts_only_little_endian_pe32_plus_arm64() -> None:
+    class _Binary:
+        def __init__(self, arch_info: dict[str, Any]) -> None:
+            self.arch_info = arch_info
+
+        def get_arch_info(self) -> dict[str, Any]:
+            return self.arch_info
+
+    supported = {
+        "format": "PE32+",
+        "arch": "arm",
+        "bits": 64,
+        "machine": "ARM64",
+        "endian": "little",
+    }
+    expect(StackStringsPass._supports_apply_target(_Binary(supported)))
+    for key, value in (("bits", 32), ("machine", "AMD64"), ("endian", "big"), ("format", "PE32")):
+        unsupported = dict(supported, **{key: value})
+        expect(not StackStringsPass._supports_apply_target(_Binary(unsupported)), f"accepted {unsupported}")

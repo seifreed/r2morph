@@ -68,11 +68,12 @@ class PatternSubstitutionPass(MutationPass):
                 ("Mach-O", "x86_64"),
                 ("Mach-O", "x86"),
                 ("ELF", "arm64"),
+                ("PE", "arm64"),
             ),
             notes=(
                 "pattern-pool equivalence substitution on evidenced x86 cells",
                 "size-preserving substitutions only",
-                "ELF AArch64 support only rewrites mov GPR, matching-width zero-register to eor GPR, GPR, GPR",
+                "AArch64 support only rewrites mov GPR, matching-width zero-register to eor GPR, GPR, GPR",
             ),
         )
 
@@ -83,8 +84,10 @@ class PatternSubstitutionPass(MutationPass):
 
         arch_family, bits = binary.get_arch_family()
         if arch_family == "arm" and bits == ARCH_BITS_64:
-            binary_format = str(binary.get_arch_info().get("format", "")).upper()
-            if binary_format.startswith("ELF"):
+            arch_info = binary.get_arch_info()
+            binary_format = str(arch_info.get("format", "")).upper()
+            machine = str(arch_info.get("machine", "")).upper()
+            if self._supports_arm64_format(binary_format, machine):
                 return self._apply_arm64_zero_moves(binary)
             return {"mutations_applied": 0, "skipped": True, "reason": "unsupported format"}
         if arch_family != "x86" or bits not in {ARCH_BITS_32, ARCH_BITS_64}:
@@ -179,6 +182,10 @@ class PatternSubstitutionPass(MutationPass):
                     mutated = True
             functions_mutated += int(mutated)
         return {"mutations_applied": mutations_applied, "functions_mutated": functions_mutated}
+
+    @staticmethod
+    def _supports_arm64_format(binary_format: str, machine: str) -> bool:
+        return binary_format.startswith("ELF") or (binary_format == "PE32+" and machine == "ARM64")
 
     @staticmethod
     def _arm64_zero_move_replacement(instruction: dict[str, Any]) -> str | None:

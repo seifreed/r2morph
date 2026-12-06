@@ -11,3 +11,13 @@ def test_arm64_zero_move_recognizer_requires_matching_zero_register_width() -> N
     expect(recognize({"disasm": "mov xzr, xzr", "size": 4}) is None)
     expect(recognize({"disasm": "mov x31, xzr", "size": 4}) is None)
     expect(recognize({"disasm": "mov x8, xzr", "size": 8}) is None)
+
+
+def test_arm64_pattern_substitution_accepts_only_elf_or_pe32_plus_arm64() -> None:
+    supports_format = PatternSubstitutionPass._supports_arm64_format
+
+    expect(supports_format("ELF", "AARCH64"))
+    expect(supports_format("PE32+", "ARM64"))
+    expect(not supports_format("PE32", "ARM64"))
+    expect(not supports_format("PE32+", "ARM"))
+    expect(not supports_format("MACH0", "ARM64"))

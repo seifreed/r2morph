@@ -410,6 +410,20 @@ jobs:
             tests/integration/test_data_flow_mutation_pe_arm64.py::test_pe_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics
           python scripts/check_critical_skips.py "$RUNNER_TEMP/windows-pe-data-flow-mutation-arm64.xml"
 
+      - name: Run PE ARM64 parity preview smoke (Unicorn)
+        id: pe-arm64-parity-previews
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
+        timeout-minutes: 5
+        continue-on-error: true
+        shell: bash
+        run: |
+          python -W error -m pytest -s -vv --no-cov --tb=short -o faulthandler_timeout=60 \
+            --junitxml="$RUNNER_TEMP/windows-pe-arm64-parity-previews.xml" \
+            tests/integration/test_control_flow_flattening_pe_arm64.py::test_pe_arm64_control_flow_flattening_preserves_function_semantics \
+            tests/integration/test_pattern_substitution_pe_arm64.py::test_pe_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state \
+            tests/integration/test_stack_strings_pe_arm64.py::test_pe_arm64_stack_strings_mutates_secret_and_preserves_emulated_result
+          python scripts/check_critical_skips.py "$RUNNER_TEMP/windows-pe-arm64-parity-previews.xml"
+
       - name: Run native PE x86-64 CodeMobility smoke
         id: pe-code-mobility-x86-64
         if: runner.os == 'Windows' && matrix.python-version == '3.12'
@@ -623,6 +637,7 @@ jobs:
           DATA_FLOW_MUTATION_X86_64_OUTCOME: ${{ steps.pe-data-flow-mutation-x86-64.outcome }}
           DATA_FLOW_MUTATION_X86_OUTCOME: ${{ steps.pe-data-flow-mutation-x86.outcome }}
           DATA_FLOW_MUTATION_ARM64_OUTCOME: ${{ steps.pe-data-flow-mutation-arm64.outcome }}
+          PE_ARM64_PARITY_PREVIEWS_OUTCOME: ${{ steps.pe-arm64-parity-previews.outcome }}
           CODE_MOBILITY_X86_64_OUTCOME: ${{ steps.pe-code-mobility-x86-64.outcome }}
           CODE_MOBILITY_X86_OUTCOME: ${{ steps.pe-code-mobility-x86.outcome }}
           FUNCTION_OUTLINING_X86_OUTCOME: ${{ steps.pe-function-outlining-x86.outcome }}
@@ -647,6 +662,7 @@ jobs:
             $env:DATA_FLOW_MUTATION_X86_OUTCOME,
             $env:DATA_FLOW_MUTATION_X86_64_OUTCOME,
             $env:DATA_FLOW_MUTATION_ARM64_OUTCOME,
+            $env:PE_ARM64_PARITY_PREVIEWS_OUTCOME,
             $env:CODE_MOBILITY_X86_OUTCOME,
             $env:CODE_MOBILITY_X86_64_OUTCOME,
             $env:FUNCTION_OUTLINING_X86_OUTCOME,

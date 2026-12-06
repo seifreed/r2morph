@@ -8,6 +8,35 @@ are explicit non-goals; they do not block release readiness. Automated
 resistance reports and the historical human approval remain available as
 informational evidence. Binary Ninja remains optional and unavailable.
 
+## PE ARM64 StackStrings bounded preview — 2026-12-06
+
+This preview accepts a unique direct `ADR` or `ADRP/ADD` reference into `x0`
+followed by `BL`, and builds the string in a separate executable cave. The
+hash-pinned fixture confirms the literal is removed and return value, SP, LR,
+and flags match under Unicorn; only XOR_SINGLE and ADD_SHIFT are enabled. Forty
+focused/regression tests passed. This is emulated evidence, not native Windows
+ARM64 execution. The matrix now records 153/242 non-official cells as evidenced
+and 89 as `not-supported`; `cross_platform_parity` remains open.
+
+## PE ARM64 PatternSubstitution bounded preview — 2026-12-06
+
+The preview only rewrites `mov Wd/Xd, WZR/XZR` to same-width `eor`. A pinned
+fixture proves a real four-byte rewrite confined to `.text` and compares
+registers, SP, LR, NZCV, and PC for three inputs under Unicorn. Fifteen focused
+tests passed. The preview is emulated, not native Windows ARM64 evidence. The
+matrix now records 153/242 non-official cells as evidenced and 89 as
+`not-supported`; `cross_platform_parity` remains open.
+
+## PE ARM64 ControlFlowFlattening bounded preview — 2026-12-06
+
+The preview only transforms aligned NOP sleds into a branch over unreachable
+instructions. The hash-pinned PE fixture requires a real mutation confined to
+`.text`, unchanged image layout, and equal results for two inputs under
+Unicorn. Nine focused/regression tests passed. This is emulated evidence, not
+native Windows ARM64 execution. The matrix now records 153/242 non-official
+cells as evidenced and 89 as `not-supported`; `cross_platform_parity` remains
+open.
+
 ## ELF AArch64 StackStrings bounded preview — 2026-12-06
 
 The preview accepts only little-endian static ELF64 with a unique direct

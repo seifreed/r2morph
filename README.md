@@ -135,8 +135,9 @@ and the substitution-only PolymorphicEngine cell, together with the bounded
 PE x86-64 SelfModifyingCode preview, Mach-O ARM64 DataFlowMutation, and
 DataFlowMutation ELF AArch64 leaf-function preview, native CFF Mach-O AArch64,
 the bounded PatternSubstitution ELF AArch64 preview, DataFlowMutation PE
-ARM64 emulation, and StackStrings ELF AArch64 previews bring the matrix to
-150/242 (61.98%) evidenced non-official cells, with 92 marked
+ARM64 emulation, StackStrings ELF AArch64, and three bounded PE ARM64 previews
+bring the matrix to
+153/242 (63.22%) evidenced non-official cells, with 89 marked
 `not-supported`; global gates
 remain open.
 
@@ -161,9 +162,27 @@ compares the ELF's exit status under Unicorn; plain and rolling encodings are
 rejected without writes. This bounded evidence does not establish general
 AArch64 string-reference support or native execution.
 
+`ControlFlowFlattening × PE32+ × AArch64` is limited to aligned NOP sleds
+replaced by a branch over unreachable instructions. Its hash-pinned PE fixture
+checks a real `.text` mutation, unchanged image layout, and equal results for
+two inputs under Unicorn. This is emulated preview evidence, not native Windows
+ARM64 execution.
+
+`PatternSubstitution × PE32+ × AArch64` rewrites only same-width `mov Wd/Xd,
+WZR/XZR` instructions to `eor Wd/Xd, Wd/Xd, Wd/Xd`. Its fixture checks that
+only the intended four `.text` bytes change and compares registers, stack,
+link, flags, and PC for three inputs under Unicorn. Other formats, widths, and
+instruction forms remain unsupported; this is emulated evidence.
+
+`StackStrings × PE32+ × AArch64` accepts a unique direct `ADR` or `ADRP/ADD`
+reference into `x0` followed by `BL`, and only XOR_SINGLE or ADD_SHIFT
+encoding. The hash-pinned fixture uses an executable cave, hides the literal,
+and checks result, SP, LR, and flags under Unicorn. Plain and rolling modes
+remain rejected; no native Windows ARM64 execution is claimed.
+
 ### Current validation — 2026-12-06
 
-The full non-slow unit suite passed locally on Python 3.15.2: 6,260 passed and
+The full non-slow unit suite passed locally on Python 3.15.2: 6,263 passed and
 7 skipped. Exact-main CI for the current ARM64 preview commits is pending; the
 latest fully green exact-main CI run is
 [`47689869941`](https://github.com/seifreed/r2morph/actions/runs/47689869941),
@@ -779,8 +798,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 150/242 evidenced cells for non-official
-targets (61.98% evidence); 92 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 153/242 evidenced cells for non-official
+targets (63.22% evidence); 89 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's

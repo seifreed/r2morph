@@ -20,14 +20,14 @@ _PASS_MATURITY = Path(__file__).resolve().parents[2] / "docs" / "pass-maturity.m
 _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
-_EXPECTED_EVIDENCED_CELLS = 172
-_EXPECTED_NOT_SUPPORTED_CELLS = 92
-_EXPECTED_DECLARED_SUPPORT_CELLS = 172
-_EXPECTED_UNCLAIMED_CELLS = 92
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 109, "preview": 58, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 150
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 92
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 92
+_EXPECTED_EVIDENCED_CELLS = 175
+_EXPECTED_NOT_SUPPORTED_CELLS = 89
+_EXPECTED_DECLARED_SUPPORT_CELLS = 175
+_EXPECTED_UNCLAIMED_CELLS = 89
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 109, "preview": 61, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 153
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 89
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 89
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -955,7 +955,6 @@ def test_support_matrix_records_elf_arm64_stack_strings_as_experimental() -> Non
         for cell in build_matrix(document)["cells"]
         if (cell["pass"], cell["format"], cell["architecture"]) == ("stack-strings", "ELF", "AArch64")
     )
-
     expect(
         StackStringsPass().get_support().supports("ELF", "arm64")
         and cell["support_status"] == "experimental"
@@ -965,6 +964,28 @@ def test_support_matrix_records_elf_arm64_stack_strings_as_experimental() -> Non
             "tests/integration/test_stack_strings_elf_arm64.py::"
             "test_elf_arm64_stack_strings_preserves_exit_code_and_hides_string"
         ]
+    )
+
+
+def test_support_matrix_records_pe_arm64_bounded_preview_cells() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cells = {(cell["pass"], cell["format"], cell["architecture"]): cell for cell in build_matrix(document)["cells"]}
+    evidence = {
+        "control-flow-flattening": "tests/integration/test_control_flow_flattening_pe_arm64.py::"
+        "test_pe_arm64_control_flow_flattening_preserves_function_semantics",
+        "pattern-substitution": "tests/integration/test_pattern_substitution_pe_arm64.py::"
+        "test_pe_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state",
+        "stack-strings": "tests/integration/test_stack_strings_pe_arm64.py::"
+        "test_pe_arm64_stack_strings_mutates_secret_and_preserves_emulated_result",
+    }
+
+    expect(
+        all(
+            cells[(pass_name, "PE", "AArch64")]["support_status"] == "preview"
+            and cells[(pass_name, "PE", "AArch64")]["status"] == "evidenced"
+            and evidence[pass_name] in cells[(pass_name, "PE", "AArch64")]["evidence"]
+            for pass_name in evidence
+        )
     )
 
 
