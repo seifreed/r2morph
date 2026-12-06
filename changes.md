@@ -1,5 +1,16 @@
 ## Avance — 2026-12-06
 
+`ControlFlowFlattening × Mach-O × ARM64` añade soporte experimental limitado
+a tramos NOP alineados sustituidos por una rama sobre instrucciones
+inalcanzables. El smoke nativo en Apple Silicon exige una mutación real dentro
+de la función y `__text`, firma ad hoc verificada, y conserva salida, stderr y
+código de salida del proceso. La prueba focalizada pasó en Python 3.15.2; la
+matriz sube de 146/242 a 147/242 celdas no oficiales con evidencia y deja 95
+`not-supported`. La paridad global continúa abierta y CI exact-main está
+pendiente.
+
+## Avance — 2026-12-06
+
 `DataFlowMutation × ELF × AArch64` añade soporte experimental limitado a ELF
 estático, funciones hoja lineales y una lista permitida de instrucciones de
 registro. La fixture verifica cambio real de bytes, equivalencia para tres

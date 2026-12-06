@@ -18,14 +18,14 @@ _PASS_MATURITY = Path(__file__).resolve().parents[2] / "docs" / "pass-maturity.m
 _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
-_EXPECTED_EVIDENCED_CELLS = 168
-_EXPECTED_NOT_SUPPORTED_CELLS = 96
-_EXPECTED_DECLARED_SUPPORT_CELLS = 168
-_EXPECTED_UNCLAIMED_CELLS = 96
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 106, "preview": 57, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 146
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 96
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 96
+_EXPECTED_EVIDENCED_CELLS = 169
+_EXPECTED_NOT_SUPPORTED_CELLS = 95
+_EXPECTED_DECLARED_SUPPORT_CELLS = 169
+_EXPECTED_UNCLAIMED_CELLS = 95
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 107, "preview": 57, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 147
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 95
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 95
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -707,6 +707,26 @@ def test_support_matrix_records_bounded_macho_x86_64_control_flow_flattening_evi
         == [
             "tests/integration/test_macho_x86_64_native.py::"
             "test_macho_x86_64_control_flow_flattening_preserves_native_observables"
+        ]
+    )
+
+
+def test_support_matrix_records_native_macho_arm64_control_flow_flattening_evidence() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("control-flow-flattening", "Mach-O", "AArch64")
+    )
+
+    expect(
+        ControlFlowFlatteningPass().get_support().supports("Mach-O", "arm64")
+        and cell["status"] == "evidenced"
+        and cell["support_status"] == "experimental"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_macho_arm64_control_flow_flattening.py::"
+            "test_macho_arm64_cff_nop_sled_preserves_native_observables"
         ]
     )
 

@@ -8,6 +8,16 @@ are explicit non-goals; they do not block release readiness. Automated
 resistance reports and the historical human approval remain available as
 informational evidence. Binary Ninja remains optional and unavailable.
 
+## Mach-O ARM64 ControlFlowFlattening native bounded preview — 2026-12-06
+
+The Apple Silicon smoke exercises the aligned NOP-sled branch-over-dead-code
+strategy. It requires a real change confined to the target function and
+`__text`, verifies ad-hoc signing, and compares native stdout, stderr, and exit
+status before and after mutation. The focused integration passed locally on
+Python 3.15.2. The matrix now records 147/242 non-official cells as evidenced
+and 95 as `not-supported`; `cross_platform_parity` remains open while exact-main
+CI runs.
+
 ## ELF AArch64 DataFlowMutation bounded preview — 2026-12-06
 
 The preview accepts only statically linked, branch-free leaf functions with a

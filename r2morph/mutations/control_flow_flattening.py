@@ -170,10 +170,11 @@ class ControlFlowFlatteningPass(MutationPass):
                 ("Mach-O", "x86"),
                 ("Mach-O", "x86_64"),
                 ("ELF", "arm64"),
+                ("Mach-O", "arm64"),
             ),
             notes=(
                 "Mach-O i386 evidence is limited to object-level emulation.",
-                "AArch64 ELF support is limited to aligned NOP-sled branch-over-dead-code mutations.",
+                "AArch64 ELF and Mach-O support is limited to aligned NOP-sled branch-over-dead-code mutations.",
             ),
         )
 

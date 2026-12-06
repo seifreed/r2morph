@@ -33,6 +33,7 @@ _REQUIRED_CASES = {
         "test_code_virtualization_pe_x86_64_target_is_rejected_before_mutation",
         "test_code_virtualization_macho_arm64_target_is_rejected_before_mutation",
         "test_macho_arm64_data_flow_mutation_preserves_native_observables",
+        "test_macho_arm64_cff_nop_sled_preserves_native_observables",
     ),
     "macos-x86-64": (
         "test_macho_x86_64_instruction_substitution_preserves_native_observables",
@@ -167,6 +168,7 @@ _PASS_CASES = {
         "StringObfuscation": "test_macho_arm64_string_obfuscation_preserves_native_observables",
         "DeadCodeInjection": "test_macho_arm64_dead_code_injection_preserves_native_observables",
         "DataFlowMutation": "test_macho_arm64_data_flow_mutation_preserves_native_observables",
+        "ControlFlowFlattening": "test_macho_arm64_cff_nop_sled_preserves_native_observables",
     },
     "macos-x86-64": {
         "InstructionSubstitution": "test_macho_x86_64_instruction_substitution_preserves_native_observables",
