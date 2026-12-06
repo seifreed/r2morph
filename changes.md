@@ -1,3 +1,15 @@
+## Avance — 2026-12-06
+
+`RegisterSubstitution` incorpora un preview estructural PE ARM64 sobre una
+fixture existente: una instrucción `mov w3, w3` se transforma en `mov w12, w12`
+y se conserva la estructura de imagen. El smoke ahora se exige en el job y JUnit
+nativos de Windows ARM64. Pasaron cuatro pruebas focalizadas; una quinta quedó
+omitida en macOS ARM porque requiere ese runner nativo. Ruff, Black, mypy del
+test, el contrato de la matriz y `support_matrix.py --check` pasaron. La matriz
+sube de 110/242 a 111/242 celdas no oficiales con evidencia. La ejecución nativa
+y la CI exact-main de este avance siguen pendientes; no se afirma paridad PE
+general.
+
 ## Corrección — 2026-12-06
 
 El decoder de memoria indexada de `CodeVirtualization` aceptaba desplazamientos
