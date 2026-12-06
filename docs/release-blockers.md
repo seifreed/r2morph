@@ -1,5 +1,15 @@
 # Release Blockers
 
+## Mach-O i386 AntiDisassembly object-only experiment — 2026-12-06
+
+The hash-pinned i386 Mach-O object fixture replaces exactly four NOP padding
+bytes (`90909090`) with the existing four-byte AntiDisassembly decoy
+(`eb02e800`). The focused test checks the changed offsets, unchanged object
+size and header, and radare2 reopen. It passes locally on Python 3.15.2; exact-
+main CI for this new cell is pending. This is object-only evidence and makes no
+native i386 runtime claim. It adds one evidenced target cell and does not close
+cross-platform parity or resistance.
+
 ## PE x86 SelfModifyingCode runtime preview — 2026-12-06
 
 The new experimental cell is limited to fixed-base PE32 x86 executables with

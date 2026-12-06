@@ -1,5 +1,16 @@
 ## Avance — 2026-12-06
 
+`AntiDisassembly × Mach-O × x86` suma una celda experimental object-only. La
+fixture i386 fijada por SHA-256
+`b8020f78ebfb1a9c2298d4a00647abd42b720d46899bdcd481464891adfabc3f` cambia
+solo cuatro bytes NOP (`90909090`) por el decoy de cuatro bytes `eb02e800`,
+conserva tamaño/cabecera y vuelve a abrir con radare2. La prueba focalizada
+local pasa; el CI exact-main está pendiente y no se afirma ejecución nativa.
+La matriz pasa de 131/242 a 132/242 celdas no oficiales con evidencia y de
+111 a 110 `not-supported`; los gates globales siguen abiertos.
+
+## Avance — 2026-12-06
+
 El CI exact-main [`47658513274`](https://github.com/seifreed/r2morph/actions/runs/47658513274)
 terminó con 24/24 jobs exitosos sobre `6484b920`: suites Python 3.12–3.15 en
 Linux, Windows, macOS Intel y macOS ARM, más integración, smokes del producto,

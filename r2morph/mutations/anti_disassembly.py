@@ -108,11 +108,13 @@ class AntiDisassemblyPass(MutationPass):
                 ("PE", "x86_64"),
                 ("PE", "x86"),
                 ("Mach-O", "x86_64"),
+                ("Mach-O", "x86"),
             ),
             notes=(
                 "injects anti-disassembly techniques",
                 "confuses linear and recursive disassemblers",
                 "SEH techniques may cause issues on some platforms",
+                "Mach-O i386 evidence is object-only; native execution is not claimed",
             ),
         )
 

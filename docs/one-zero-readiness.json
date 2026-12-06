@@ -338,7 +338,6 @@
         "tests/integration/test_macho_x86_instruction_expansion.py",
         "tests/fixtures/macho_x86_instruction_expansion.o",
         "tests/fixtures/macho_x86_instruction_expansion.s",
-        "docs/release-blockers.md",
         ".github/workflows/differential-corpus.yml",
         "tests/integration/test_elf_x86_32_native.py",
         "tests/unit/test_support_matrix_contract.py",
@@ -424,7 +423,6 @@
         "docs/protection-platform-completed-run-2026-11-16-43949336892.json",
         "tests/unit/test_published_platform_completed_run_43949336892.py",
         "tests/integration/test_macho_x86_64_native.py",
-        ".github/workflows/differential-corpus.yml",
         "docs/protection-adversarial-workflow-evidence-2026-11-17-44043963389-summary.json",
         "docs/protection-adversarial-workflow-evidence-2026-11-17-44043963389.tar.gz",
         "tests/unit/test_published_workflow_evidence_44043963389.py",
@@ -558,7 +556,10 @@
         "docs/platform-macos-arm64-47548016561.xml.gz",
         "docs/platform-macos-x86-64-47548016561.xml.gz",
         "docs/platform-windows-pe-47548016561.xml.gz",
-        "tests/unit/test_published_platform_run_47548016561.py"
+        "tests/unit/test_published_platform_run_47548016561.py",
+        "tests/fixtures/macho_x86_anti_disassembly.o",
+        "tests/fixtures/macho_x86_anti_disassembly.s",
+        "tests/integration/test_macho_x86_anti_disassembly.py"
       ]
     },
     "documented_resistance_scope": {

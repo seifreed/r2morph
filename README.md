@@ -33,9 +33,10 @@ x86/x86-64, PE x86/x86-64, and Mach-O x86-64. Other combinations are reported
 as unsupported instead of being inferred from separate format and architecture
 lists.
 
-`AntiDisassembly` likewise declares only its five evidenced cells: ELF and PE
-x86/x86-64, plus Mach-O x86-64. Mach-O i386 and other undeclared targets remain
-unsupported by that pass.
+`AntiDisassembly` now declares six evidenced cells: ELF and PE x86/x86-64,
+Mach-O x86-64, and Mach-O i386. The i386 cell is limited to object-only
+structural mutation of NOP padding; its focused local test passes, but exact-main
+CI evidence is pending. No native i386 execution is claimed.
 
 `BlockReordering` uses the same five evidenced cells. It does not report
 support for Mach-O i386, although the pass supports x86 architectures elsewhere.
@@ -55,9 +56,10 @@ matrix across all 12 format/architecture combinations. It found and corrected
 seven false-positive Mach-O i386 runtime declarations in `APIHashing`,
 `CodeMobility`, `DataFlowMutation`, `FunctionOutlining`,
 `ImportTableObfuscation`, `PolymorphicEngine`, and `StackStrings`. These passes
-now report only their five evidenced cells; mutation behavior and the evidence
-count are unchanged. The matrix remains at 131/242 non-official cells with
-evidence, with 111 marked `not-supported` and global gates still open.
+now report only their five evidenced cells; mutation behavior is unchanged.
+The new bounded AntiDisassembly Mach-O i386 cell brings the matrix to 132/242
+non-official cells with evidence, with 110 marked `not-supported` and global
+gates still open.
 
 ### Current validation — 2026-12-06
 
@@ -93,8 +95,8 @@ produce identical bytes. The exact-main Windows JUnit artifact for run
 [`47652213508`](https://github.com/seifreed/r2morph/actions/runs/47652213508)
 reports the native smoke as 1 passed, 0 failed. The wider CI workflow was
 superseded before completion, and this single fixture does not establish
-general PE x86 parity. The matrix records 131/242 non-official cells with
-evidence (54.13%); 111 remain
+general PE x86 parity. At this validation point, the matrix recorded 131/242
+non-official cells with evidence (54.13%); 111 remained
 `not-supported`. ConstantUnfolding now has experimental Mach-O i386 object-only
 evidence from a hash-pinned fixture; the check validates the bounded byte rewrite
 and emulated function observables, without claiming native executable support.
@@ -644,8 +646,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 131/242 evidenced cells for non-official
-targets (54.13% evidence); 111 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 132/242 evidenced cells for non-official
+targets (54.55% evidence); 110 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's
