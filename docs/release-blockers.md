@@ -1,5 +1,16 @@
 # Release Blockers
 
+## Mach-O i386 InstructionExpansion object/emulation experiment — 2026-12-06
+
+The dedicated hash-pinned i386 fixture applies the existing same-width rule
+`shl eax, 1` → `add eax, eax` (`d1e0` → `01c0`). The structural test checks the
+exact bytes, unchanged file size and header, and radare2 reopen. Unicorn
+compares EAX, CF/PF/ZF/SF/OF, and a following `jz` outcome across six inputs;
+AF is excluded because SHL leaves it undefined. This is object-only/emulated
+evidence, not native Mach-O runtime support. Focused local checks passed;
+exact-main CI remains pending. It adds one evidenced cell and does not close
+cross-platform parity or resistance.
+
 ## PE ARMNT Thumb-1 ConstantUnfolding experiment — 2026-12-06
 
 The dedicated hash-pinned PE ARMNT fixture limits ConstantUnfolding to

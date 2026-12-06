@@ -30,6 +30,14 @@
 
 ### Current validation — 2026-12-06
 
+`InstructionExpansion` has an experimental Mach-O i386 object-only cell for
+`shl eax, 1` → `add eax, eax` (`d1e0` → `01c0`). A hash-pinned fixture checks
+that only those bytes change, the object reopens with radare2, and Unicorn
+preserves EAX, defined flags, and a following `jz` outcome for six inputs. AF is
+excluded because SHL leaves it undefined; this is not native Mach-O execution.
+The matrix records 129/242 non-official cells with evidence (53.31%); 113
+remain `not-supported`.
+
 `ConstantUnfolding` now has an experimental PE ARMNT Thumb-1 cell limited to
 `movs rN, #0` on low registers. It emits the two-byte `eors rN, rN` encoding;
 Unicorn verifies the result and CPSR across four initial C/V states. The test
@@ -548,8 +556,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 128/242 evidenced cells for non-official
-targets (52.89% evidence); 114 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 129/242 evidenced cells for non-official
+targets (53.31% evidence); 113 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's

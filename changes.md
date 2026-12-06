@@ -1,5 +1,19 @@
 ## Avance — 2026-12-06
 
+`InstructionExpansion` añade una celda experimental Mach-O i386 object-only
+para `shl eax, 1` (`d1e0`) → `add eax, eax` (`01c0`). La fixture dedicada está
+fijada por SHA-256
+`110d07fb996ec3fb698d4bd387c5677e3c20d36163c1eb515462172c65a51d5c`; la prueba
+verifica una única expansión de dos bytes, objeto reabierto, tamaño/cabecera y
+que no cambian otros bytes. Unicorn compara EAX, CF/PF/ZF/SF/OF y el resultado de
+un `jz` posterior para seis entradas; excluye AF, indefinido tras SHL. Pasaron
+el test focalizado, Ruff y Black localmente. Es evidencia object-only/emulada,
+sin ejecución nativa; CI exact-main queda pendiente. La matriz pasa de 128/242
+a 129/242 celdas no oficiales con evidencia y deja 113 `not-supported`; los
+gates globales siguen abiertos.
+
+## Avance — 2026-12-06
+
 `ConstantUnfolding` añade una celda experimental PE ARMNT Thumb-1 limitada a
 `movs rN, #0` con `r0`–`r7`. El pase usa el encoding de dos bytes `eors rN, rN`
 (`4940` para `r1`), que actualiza N/Z y conserva C/V. La fixture dedicada de 20
