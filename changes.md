@@ -1,5 +1,15 @@
 ## Avance — 2026-12-06
 
+`OpaquePredicates × PE × AArch64` amplía el trampoline con un gate de PE32+
+ARM64 little-endian y exige que NOP y cave estén dentro de `.text` ejecutable.
+La fixture SHA-256 prueba ambos predicados, dos funciones, estado ARM64, límites
+de escritura, integridad del PE y rechazo sin NOP bajo Unicorn. Pasan 34 pruebas relacionadas; 2 quedaron omitidas por las condiciones de
+plataforma. No se afirma ejecución nativa Windows ARM64. La matriz
+sube de 157/242 a 158/242 celdas no oficiales con evidencia y deja 84
+`not-supported`.
+
+## Avance — 2026-12-06
+
 `OpaquePredicates × Mach-O × AArch64` reemplaza únicamente NOPs alineados al
 inicio de bloques en `__TEXT.__text` por ramas de cuatro bytes a una cave
 acotada de 24 bytes. Predicados CBZ/CBNZ sobre XZR conservan registros y NZCV;

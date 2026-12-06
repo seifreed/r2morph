@@ -590,7 +590,12 @@
         "tests/integration/test_macho_arm64_opaque_predicates.py",
         "tests/fixtures/macho_arm64_opaque_predicates",
         "tests/fixtures/macho_arm64_opaque_predicates.s",
-        "tests/unit/test_ci_toolchain_contract.py"
+        "tests/unit/test_ci_toolchain_contract.py",
+        "r2morph/mutations/opaque_predicates.py",
+        "tests/integration/test_pe_arm64_opaque_predicates.py",
+        "tests/fixtures/pe_arm64_opaque_predicates.exe",
+        "tests/fixtures/pe_arm64_opaque_predicates.s",
+        "tests/unit/test_opaque_predicates_support_contract.py"
       ]
     },
     "documented_resistance_scope": {

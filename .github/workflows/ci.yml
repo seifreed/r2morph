@@ -421,7 +421,8 @@ jobs:
             --junitxml="$RUNNER_TEMP/windows-pe-arm64-parity-previews.xml" \
             tests/integration/test_control_flow_flattening_pe_arm64.py::test_pe_arm64_control_flow_flattening_preserves_function_semantics \
             tests/integration/test_pattern_substitution_pe_arm64.py::test_pe_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state \
-            tests/integration/test_stack_strings_pe_arm64.py::test_pe_arm64_stack_strings_mutates_secret_and_preserves_emulated_result
+            tests/integration/test_stack_strings_pe_arm64.py::test_pe_arm64_stack_strings_mutates_secret_and_preserves_emulated_result \
+            tests/integration/test_pe_arm64_opaque_predicates.py::test_pe_arm64_opaque_predicates_preserve_emulated_observables
           python scripts/check_critical_skips.py "$RUNNER_TEMP/windows-pe-arm64-parity-previews.xml"
 
       - name: Run native PE x86-64 CodeMobility smoke

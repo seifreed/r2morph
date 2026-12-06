@@ -139,6 +139,22 @@ def test_windows_pe_differential_smoke_requires_stack_strings_preview() -> None:
     expect(x86_block_reordering in smoke and f'"{x86_block_reordering}"' in validator)
 
 
+def test_windows_pe_differential_smoke_requires_arm64_preview_evidence() -> None:
+    workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
+    smoke = _workflow_step(workflow, "Run Windows PE format differential smoke")
+    validator = _workflow_step(workflow, "Validate Windows PE format differential evidence")
+    cases = (
+        "test_pe_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics",
+        "test_pe_arm64_opaque_predicates_preserve_emulated_observables",
+    )
+
+    expect(
+        all(case in smoke and case.removeprefix("test_") in smoke.split("-k ", maxsplit=1)[1] for case in cases)
+        and all(f'"{case}"' in validator for case in cases)
+        and "$cases.Count -ne $required.Count" in validator
+    )
+
+
 def test_elf_arm_evidence_validators_require_declared_string_obfuscation() -> None:
     workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
     arm64 = _workflow_step(workflow, "Validate native ELF ARM64 evidence")

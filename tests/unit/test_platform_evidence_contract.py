@@ -186,6 +186,14 @@ def test_windows_pe_evidence_requires_native_api_hashing() -> None:
     )
 
 
+def test_windows_pe_evidence_requires_arm64_opaque_predicates_preview() -> None:
+    case_name = "test_pe_arm64_opaque_predicates_preserve_emulated_observables"
+    expect(
+        case_name in _REQUIRED_CASES["windows-pe"]
+        and _PASS_CASES["windows-pe"]["OpaquePredicates (AArch64)"] == case_name
+    )
+
+
 def test_windows_pe_evidence_requires_native_self_modifying_code_for_both_architectures() -> None:
     x64 = "test_pe_x64_self_modifying_code_preserves_native_result_and_text_bounds"
     x86 = "test_pe_x86_self_modifying_code_preserves_native_result"
@@ -418,7 +426,7 @@ def test_every_declared_nonofficial_cell_has_required_pass_evidence() -> None:
             target in {target for target in targets.values() if target[1] is not None}
             or (cell["format"] == "PE" and cell["architecture"] in {"x86", "x86-64"})
             or (
-                cell["pass"] == "data-flow-mutation"  # noqa: S105
+                cell["pass"] in {"data-flow-mutation", "opaque-predicates"}
                 and cell["format"] == "PE"
                 and cell["architecture"] == "AArch64"
             )
