@@ -46,6 +46,10 @@ previous metadata default omitted the four non-ELF x86/x86-64 cases.
 `OpaquePredicatePass` now reports the same evidence-backed targets instead of
 inheriting the base pass's narrower ELF x86-64 default.
 
+`DeadCodeInjection`, `InstructionSubstitution`, `NopInsertion`, and
+`ShortJumpPatching` also expose runtime support cells aligned with the published
+matrix. These metadata updates do not change the mutations themselves.
+
 ### Current validation — 2026-12-06
 
 `SelfModifyingCode` adds one experimental `PE × x86` cell. It requires PE32

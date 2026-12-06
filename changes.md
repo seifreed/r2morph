@@ -39,6 +39,16 @@ evidencia y deja 112 `not-supported`; los gates globales siguen abiertos.
 
 ## Avance — 2026-12-06
 
+`DeadCodeInjection`, `InstructionSubstitution` y `NopInsertion` ahora declaran
+las 12 celdas que constan en la matriz; `ShortJumpPatching` declara sus cinco
+celdas y excluye Mach-O x86. `InstructionSubstitution` y `NopInsertion`
+incluyen x86 en la dimensión declarada. Un contrato parametrizado compara
+`.supports()` con las `target_cells` publicadas en las 12 combinaciones del
+universo. Pasaron 146 pruebas focalizadas, `support_matrix.py --check`, Ruff,
+Black y `git diff --check`. No cambia la lógica de mutación.
+
+## Avance — 2026-12-06
+
 `OpaquePredicatePass` ahora declara las cinco celdas que constan en la matriz:
 ELF y PE x86/x86-64, y Mach-O x86-64. Antes heredaba el default ELF x86-64 del
 pase base y ocultaba cuatro celdas con evidencia. El test verifica las cinco y

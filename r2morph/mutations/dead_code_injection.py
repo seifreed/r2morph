@@ -47,6 +47,26 @@ class DeadCodeInjectionPass(MutationPass):
         self.probability = self.config.get("probability", 0.4)
         self.code_complexity = self.config.get("code_complexity", "medium")
         self.min_padding_size = self.config.get("min_padding_size", 3)
+        self.set_support(
+            formats=("ELF", "Mach-O", "PE"),
+            architectures=("x86_64", "x86", "arm64", "arm"),
+            validators=("structural", "runtime"),
+            stability="experimental",
+            target_cells=(
+                ("ELF", "x86_64"),
+                ("ELF", "x86"),
+                ("ELF", "arm64"),
+                ("ELF", "arm"),
+                ("Mach-O", "x86_64"),
+                ("Mach-O", "arm64"),
+                ("Mach-O", "arm"),
+                ("Mach-O", "x86"),
+                ("PE", "x86_64"),
+                ("PE", "x86"),
+                ("PE", "arm64"),
+                ("PE", "arm"),
+            ),
+        )
 
     def apply(self, binary: Any) -> dict[str, Any]:
         """

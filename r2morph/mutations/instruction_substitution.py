@@ -83,9 +83,23 @@ class InstructionSubstitutionPass(MutationPass):
         self.strict_size = self.config.get("strict_size", False)
         self.set_support(
             formats=("ELF", "PE", "Mach-O"),
-            architectures=("x86_64", "arm", "arm64"),
+            architectures=("x86_64", "x86", "arm", "arm64"),
             validators=("structural", "runtime", "symbolic"),
             stability="stable",
+            target_cells=(
+                ("ELF", "x86_64"),
+                ("ELF", "arm"),
+                ("ELF", "x86"),
+                ("ELF", "arm64"),
+                ("Mach-O", "arm64"),
+                ("Mach-O", "x86_64"),
+                ("PE", "x86_64"),
+                ("PE", "x86"),
+                ("PE", "arm64"),
+                ("PE", "arm"),
+                ("Mach-O", "x86"),
+                ("Mach-O", "arm"),
+            ),
             notes=("known equivalence groups", "bounded symbolic observables"),
             validator_capabilities={
                 "structural": {

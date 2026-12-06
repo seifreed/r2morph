@@ -71,6 +71,19 @@ class ShortJumpPatchingPass(MutationPass):
     def __init__(self, config: dict[str, Any] | None = None):
         super().__init__(name="ShortJumpPatching", config=config)
         self.patch_probability = self.config.get("probability", 1.0)
+        self.set_support(
+            formats=("ELF", "PE", "Mach-O"),
+            architectures=("x86_64", "x86"),
+            validators=("structural", "runtime"),
+            stability="experimental",
+            target_cells=(
+                ("ELF", "x86_64"),
+                ("ELF", "x86"),
+                ("PE", "x86_64"),
+                ("PE", "x86"),
+                ("Mach-O", "x86_64"),
+            ),
+        )
 
     @staticmethod
     def _instruction_mnemonic(instruction: dict[str, Any]) -> str:

@@ -97,9 +97,23 @@ class NopInsertionPass(MutationPass):
         """Set the pass support metadata."""
         self.set_support(
             formats=("ELF", "PE", "Mach-O"),
-            architectures=("x86_64", "arm64", "arm"),
+            architectures=("x86_64", "x86", "arm64", "arm"),
             validators=("structural", "runtime", "symbolic"),
             stability="stable",
+            target_cells=(
+                ("ELF", "x86_64"),
+                ("ELF", "arm"),
+                ("ELF", "x86"),
+                ("ELF", "arm64"),
+                ("Mach-O", "arm64"),
+                ("Mach-O", "arm"),
+                ("Mach-O", "x86_64"),
+                ("PE", "x86_64"),
+                ("PE", "x86"),
+                ("PE", "arm64"),
+                ("PE", "arm"),
+                ("Mach-O", "x86"),
+            ),
             notes=(
                 "safe redundant-instruction replacement",
                 "arm64 support via mov-immediate substitution is experimental",
