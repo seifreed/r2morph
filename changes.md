@@ -1,5 +1,16 @@
 ## Avance — 2026-12-06
 
+El artefacto Windows exact-main `47584496761` confirmó referencias válidas
+(`xref_lookup: ok`) para `malloc/free`, pero el primer byte del call site era
+`FF` y APIHashing solo aceptaba llamadas directas `E8`. El pase ahora reconoce
+la forma x86/x86-64 `FF 15 disp32` y la sustituye por `E8 rel32; NOP`, ocupando
+los mismos seis bytes; los opcodes distintos siguen rechazándose. La prueba
+unitaria verifica el destino relativo y el tamaño conservado. Queda pendiente
+ejecutar de nuevo los dos smoke tests Windows nativos; el run citado falló en
+x86-64 y dejó x86 omitido por dependencia. No se afirma paridad PE general.
+
+## Avance — 2026-12-06
+
 El diferencial Windows exact-main `47581465799` encontró imports PE reales,
 pero ningún call site que APIHashing pudiera parchear en x86-64 ni x86. El
 diagnóstico ahora incluye conteo de referencias, resumen de opcodes no

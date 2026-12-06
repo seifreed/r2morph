@@ -120,7 +120,7 @@ def test_reports_unsupported_call_opcode_without_logging_instruction_bytes(caplo
         imports=IMPORTS,
         xrefs=XREFS,
     )
-    binary.write_bytes(CALL_SITE, b"\xff\x15\x00\x00\x00\x00")
+    binary.write_bytes(CALL_SITE, b"\xff\x25\x00\x00\x00\x00")
 
     result = APIHashingPass({"api_list": ["MyApi"]}).apply(binary)
 
@@ -128,4 +128,29 @@ def test_reports_unsupported_call_opcode_without_logging_instruction_bytes(caplo
     expect("'xref_count': 1" in caplog.text)
     expect("'unsupported_opcode': 1" in caplog.text)
     expect("'unsupported_first_bytes': {'ff': 1}" in caplog.text)
-    expect("ff1500000000" not in caplog.text)
+    expect("ff2500000000" not in caplog.text)
+
+
+def test_patches_six_byte_indirect_iat_call_and_preserves_instruction_size() -> None:
+    binary = InMemoryAPIHashingBinary(
+        base_addr=BASE,
+        contents=bytes(_BUF),
+        section=SECTION,
+        imports=IMPORTS,
+        xrefs=XREFS,
+    )
+    original_call = b"\xff\x15\x00\x00\x00\x00"
+    binary.write_bytes(CALL_SITE, original_call)
+    api_hashing = APIHashingPass({"api_list": ["MyApi"]})
+
+    result = api_hashing.apply(binary)
+
+    expect(result["imports_hashed"] == 1)
+    patched_call = binary.read_bytes(CALL_SITE, 6)
+    expect(len(patched_call) == len(original_call))
+    expect(patched_call[:1] == b"\xe8")
+    expect(int.from_bytes(patched_call[1:5], "little", signed=True) == BASE + 0x40 - (CALL_SITE + 5))
+    expect(patched_call[-1:] == b"\x90")
+    sites = api_hashing.get_records()[0].metadata["patched_call_sites"]
+    expect(sites[0]["original_bytes"] == original_call.hex())
+    expect(sites[0]["patched_bytes"] == patched_call.hex())

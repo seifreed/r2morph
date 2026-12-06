@@ -44,6 +44,8 @@ logger = logging.getLogger(__name__)
 _SIGNED_32_MIN = -(1 << 31)
 _SIGNED_32_MAX = (1 << 31) - 1
 _PE32_BITS = 32
+_RELATIVE_CALL_SIZE = 5
+_INDIRECT_IAT_CALL_SIZE = 6
 
 COMMON_WINDOWS_APIS = _hashes.COMMON_WINDOWS_APIS
 COMMON_LINUX_APIS = _hashes.COMMON_LINUX_APIS
@@ -221,6 +223,13 @@ class APIHashingPass(MutationPass):
             return [], {"xref_lookup": "failed", "xref_error_type": type(error).__name__}
 
     @staticmethod
+    def _patchable_call_size(call: bytes) -> tuple[int | None, str]:
+        for opcode, size in ((b"\xe8", _RELATIVE_CALL_SIZE), (b"\xff\x15", _INDIRECT_IAT_CALL_SIZE)):
+            if call.startswith(opcode):
+                return (size if len(call) >= size else None), "unreadable_call"
+        return None, "unsupported_opcode"
+
+    @staticmethod
     def _patch_call_sites(
         binary: Any, xrefs: list[dict[str, Any]], cave_address: int
     ) -> tuple[list[dict[str, str]], dict[str, Any]]:
@@ -232,26 +241,29 @@ class APIHashingPass(MutationPass):
             if not call_site:
                 skipped["missing_address"] = skipped.get("missing_address", 0) + 1
                 continue
-            original_call = binary.read_bytes(call_site, 5) if call_site else b""
+            original_call = binary.read_bytes(call_site, 6)
             if not original_call:
                 skipped["unreadable_call"] = skipped.get("unreadable_call", 0) + 1
                 continue
-            if original_call[0:1] != b"\xe8":
-                skipped["unsupported_opcode"] = skipped.get("unsupported_opcode", 0) + 1
-                opcode = original_call[0:1].hex()
-                first_byte_counts[opcode] = first_byte_counts.get(opcode, 0) + 1
+            call_size, diagnostic = APIHashingPass._patchable_call_size(original_call)
+            if call_size is None:
+                skipped[diagnostic] = skipped.get(diagnostic, 0) + 1
+                if diagnostic == "unsupported_opcode":
+                    opcode = original_call[0:1].hex()
+                    first_byte_counts[opcode] = first_byte_counts.get(opcode, 0) + 1
                 continue
-            new_offset = cave_address - (call_site + 5)
+            new_offset = cave_address - (call_site + _RELATIVE_CALL_SIZE)
             if not _SIGNED_32_MIN <= new_offset <= _SIGNED_32_MAX:
                 skipped["out_of_range"] = skipped.get("out_of_range", 0) + 1
                 logger.debug(f"Call-site offset out of range for call at 0x{call_site:x}")
                 continue
             patched_call = b"\xe8" + new_offset.to_bytes(4, "little", signed=True)
+            patched_call += b"\x90" * (call_size - _RELATIVE_CALL_SIZE)
             if binary.write_bytes(call_site, patched_call):
                 patched_sites.append(
                     {
                         "address": hex(call_site),
-                        "original_bytes": original_call.hex(),
+                        "original_bytes": original_call[:call_size].hex(),
                         "patched_bytes": patched_call.hex(),
                     }
                 )
