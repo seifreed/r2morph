@@ -202,10 +202,18 @@ class SelfModifyingCodePass(MutationPass):
         return None
 
     @staticmethod
-    def _pe_x86_runtime_info(binary: Any) -> tuple[int, int] | None:
-        """Return the fixed PE image base and verified VirtualProtect IAT VA."""
+    def _pe_x86_runtime_info(binary: Any) -> tuple[int, int, int, int] | None:
+        """Return the fixed PE image bounds and verified VirtualProtect IAT VA."""
         try:
-            return PEHandler(binary.path).get_fixed_x86_virtual_protect_iat()
+            pe_info = PEHandler(binary.path).get_fixed_x86_virtual_protect_iat()
+            if pe_info is None:
+                return None
+            image_base, image_size, virtual_protect_iat = pe_info
+            image_info = binary.r2.cmdj("ij") or {}
+            address_base = int((image_info.get("bin") or {}).get("baddr", 0))
+            if address_base not in (0, image_base):
+                return None
+            return image_base, image_size, virtual_protect_iat, address_base
         except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
             return None
 
@@ -444,7 +452,7 @@ class SelfModifyingCodePass(MutationPass):
         return bytes(stub)
 
     @staticmethod
-    def _build_xor_decrypt_stub_pe_x86(  # noqa: PLR0911, PLR0913, PLR0915
+    def _build_xor_decrypt_stub_pe_x86(  # noqa: PLR0911, PLR0912, PLR0913, PLR0915
         cave_addr: int,
         func_addr: int,
         func_size: int,
@@ -452,10 +460,17 @@ class SelfModifyingCodePass(MutationPass):
         saved_prologue: bytes,
         *,
         image_base: int,
+        image_size: int,
         virtual_protect_iat: int,
+        address_base: int,
     ) -> bytes | None:
         """Build an i386 Windows stub using the verified VirtualProtect IAT."""
-        if not (0 <= image_base <= _MAX_U32 and 0 <= virtual_protect_iat <= _MAX_U32):
+        if not (
+            0 <= image_base <= _MAX_U32
+            and 0 < image_size <= _U32_ADDRESS_LIMIT - image_base
+            and 0 <= virtual_protect_iat <= _MAX_U32
+            and address_base in (0, image_base)
+        ):
             return None
         if not (0 <= func_addr <= _MAX_U32 and 0 <= cave_addr <= _MAX_U32):
             return None
@@ -464,9 +479,14 @@ class SelfModifyingCodePass(MutationPass):
         if not (0 < func_size <= _WINDOWS_PAGE_SIZE and func_addr + func_size <= _U32_ADDRESS_LIMIT):
             return None
 
-        func_va = image_base + func_addr
-        cave_va = image_base + cave_addr
-        if func_va + func_size > _U32_ADDRESS_LIMIT or cave_va > _MAX_U32:
+        image_end = image_base + image_size
+        if address_base == image_base:
+            func_va, cave_va = func_addr, cave_addr
+        else:
+            func_va, cave_va = image_base + func_addr, image_base + cave_addr
+        if not (image_base <= func_va < image_end and func_va + func_size <= image_end):
+            return None
+        if not (image_base <= cave_va < image_end and cave_va <= _MAX_U32):
             return None
         if (func_va & (_WINDOWS_PAGE_SIZE - 1)) + func_size > _WINDOWS_PAGE_SIZE:
             return None
@@ -585,11 +605,13 @@ class SelfModifyingCodePass(MutationPass):
         pe_x86_runtime_info = self._pe_x86_runtime_info(binary) if image_format.startswith("pe") else None
         build_stub: Any
         if image_format.startswith("pe") and pe_x86_runtime_info is not None:
-            image_base, virtual_protect_iat = pe_x86_runtime_info
+            image_base, image_size, virtual_protect_iat, address_base = pe_x86_runtime_info
             build_stub = partial(
                 self._build_xor_decrypt_stub_pe_x86,
                 image_base=image_base,
+                image_size=image_size,
                 virtual_protect_iat=virtual_protect_iat,
+                address_base=address_base,
             )
         elif self._position_fixed_image_bits(binary) == ARCH_BITS_32:
             build_stub = self._build_xor_decrypt_stub_x86

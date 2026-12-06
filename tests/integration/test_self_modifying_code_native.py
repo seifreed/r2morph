@@ -152,6 +152,7 @@ def test_pe_x86_self_modifying_code_preserves_native_result(tmp_path: Path) -> N
     mutation_pass = SelfModifyingCodePass(config={"max_functions": 1, "probability": 1.0, "seed": 1337})
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aaa")
+        r2_image_base = (binary.r2.cmdj("ij") or {}).get("bin", {}).get("baddr")
         compute = next(
             function for function in binary.get_functions() if function.get("name") == "sym._encrypted_target"
         )
@@ -167,7 +168,8 @@ def test_pe_x86_self_modifying_code_preserves_native_result(tmp_path: Path) -> N
         original.returncode == mutated.returncode == _EXPECTED_PE_RESULT,
         "PE x86 self-modifying-code stub changed native execution: "
         f"original={original!r}, mutated={mutated!r}, runtime={runtime_info!r}, "
-        f"target={compute['addr']:#x}, record={mutation_pass.get_records()[0]!r}",
+        f"r2_baddr={r2_image_base!r}, target={compute['addr']:#x}, "
+        f"record={mutation_pass.get_records()[0]!r}",
     )
 
 

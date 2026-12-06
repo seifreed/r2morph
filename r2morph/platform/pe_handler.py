@@ -186,8 +186,8 @@ class PEHandler:
             return []
         return project_imports(binary)
 
-    def get_fixed_x86_virtual_protect_iat(self) -> tuple[int, int] | None:
-        """Return image base and VirtualProtect IAT VA for fixed, non-ASLR PE32 executables."""
+    def get_fixed_x86_virtual_protect_iat(self) -> tuple[int, int, int] | None:
+        """Return image base, image size, and VirtualProtect IAT VA for fixed PE32 executables."""
         binary = self._parse_lief()
         if binary is None:
             return None
@@ -219,7 +219,7 @@ class PEHandler:
                     iat_rva = int(imported_function.iat_address)
                     if not (0 < iat_rva <= image_size - 4):
                         return None
-                    return image_base, image_base + iat_rva
+                    return image_base, image_size, image_base + iat_rva
         except (AttributeError, TypeError, ValueError, OverflowError):
             return None
         return None

@@ -14,9 +14,11 @@ Wine local pasa. El smoke exact-main
 con traps distintos confirmó que falla el primer cambio a RWX, no la
 restauración. Añadí una preprueba C que solicita la misma protección de página
 antes de probar el stub, para separar un rechazo de Windows de un problema en
-los argumentos o estado de la llamada generada. Windows permite el probe C,
-pero el stub todavía falla; el mensaje de prueba ahora publica direcciones del
-import, función y cave para comprobar si radare2 está exponiendo RVA o VA. El
+los argumentos o estado de la llamada generada. Windows permite el probe C.
+Radare2 reporta target/cave como VA en Windows y como RVA en local; el stub
+sumaba la base otra vez y pedía `0x8042000`. Ahora normaliza con el `baddr` de
+radare2 y los límites PE; una prueba exige bytes iguales con entradas VA y RVA.
+El test Wine pasa localmente; el smoke exact-main del fix queda pendiente. El
 soporte PE x86 sigue sin validación nativa satisfactoria.
 
 `SelfModifyingCode` añade únicamente la celda experimental PE32 x86. El pase

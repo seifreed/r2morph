@@ -138,10 +138,34 @@ def test_build_pe_x86_stub_distinguishes_protection_failure_stages() -> None:
         key_byte=0xAB,
         saved_prologue=_PROLOGUE,
         image_base=0x400000,
+        image_size=0x20000,
         virtual_protect_iat=0x4071B4,
+        address_base=0,
+    )
+    va_stub = SelfModifyingCodePass._build_xor_decrypt_stub_pe_x86(
+        cave_addr=0x401000,
+        func_addr=0x402000,
+        func_size=32,
+        key_byte=0xAB,
+        saved_prologue=_PROLOGUE,
+        image_base=0x400000,
+        image_size=0x20000,
+        virtual_protect_iat=0x4071B4,
+        address_base=0x400000,
+    )
+    unsupported_base = SelfModifyingCodePass._build_xor_decrypt_stub_pe_x86(
+        cave_addr=0x1000,
+        func_addr=0x2000,
+        func_size=32,
+        key_byte=0xAB,
+        saved_prologue=_PROLOGUE,
+        image_base=0x400000,
+        image_size=0x20000,
+        virtual_protect_iat=0x4071B4,
+        address_base=0x500000,
     )
 
-    expect(stub is not None)
+    expect(stub is not None and va_stub == stub and unsupported_base is None)
     branch_prefix = b"\x85\xc0\x0f\x84"
     branch_positions = []
     position = 0
