@@ -2,8 +2,7 @@
   "schema_version": 1,
   "status": "blocked",
   "blocking_criteria": [
-    "cross_platform_parity",
-    "published_resistance_results"
+    "cross_platform_parity"
   ],
   "criteria": {
     "all_named_adversarial_analyzers": {
@@ -933,5 +932,8 @@
         "tests/unit/test_dependency_audit_matrix_20261117.py"
       ]
     }
-  }
+  },
+  "non_goals": [
+    "published_resistance_results"
+  ]
 }

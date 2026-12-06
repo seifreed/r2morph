@@ -86,7 +86,7 @@ def test_current_source_ida_replay_covers_every_adversarial_shard() -> None:
         and maturity["provenance"]["source_commit"] == _SOURCE_COMMIT
         and analyzer_gate["status"] == "complete"
         and resistance_gate["status"] == "open"
-        and readiness["blocking_criteria"] == ["cross_platform_parity", "published_resistance_results"]
+        and readiness["blocking_criteria"] == ["cross_platform_parity"]
     )
     expect(
         summary["pass_pair_count"] == len(report["pass_pairs"]) == _PASS_PAIRS

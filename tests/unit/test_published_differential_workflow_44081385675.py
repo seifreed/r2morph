@@ -125,7 +125,7 @@ def test_published_differential_workflow_keeps_known_gates_open() -> None:
         and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
         and readiness["criteria"]["cross_platform_parity"]["status"] == "open"
         and readiness["criteria"]["published_resistance_results"]["status"] == "open"
-        and readiness["blocking_criteria"] == ["cross_platform_parity", "published_resistance_results"]
+        and readiness["blocking_criteria"] == ["cross_platform_parity"]
     )
 
 

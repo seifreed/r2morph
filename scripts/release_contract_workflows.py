@@ -135,7 +135,7 @@ def _check_release_workflow() -> None:
     for fragment in (
         "permissions:\n  contents: read\n  actions: read",
         "Validate support contract",
-        "run: python scripts/check_release_contract.py --require-current-human-signoff",
+        "run: python scripts/check_release_contract.py",
         "Require release commit on main",
         'git merge-base --is-ancestor "$GITHUB_SHA" origin/main',
         "timeout-minutes: 120",

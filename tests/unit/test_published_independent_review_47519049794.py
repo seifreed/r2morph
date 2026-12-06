@@ -16,7 +16,7 @@ _REPORT_SHA256 = "0cf1b09f91df338ddb0d63c4b2c573f9d36e3fde46839d13d39bef25dd7b1c
 _CHECK_COUNT = 27
 
 
-def test_published_independent_review_is_hash_bound_and_preserves_human_blocker() -> None:
+def test_published_independent_review_is_hash_bound_and_current_policy_is_separate() -> None:
     report_bytes = _REPORT_PATH.read_bytes()
     report = json.loads(report_bytes)
     manifest = json.loads(_MANIFEST_PATH.read_text(encoding="utf-8"))
@@ -25,7 +25,6 @@ def test_published_independent_review_is_hash_bound_and_preserves_human_blocker(
 
     expect(
         sha256(report_bytes).hexdigest() == _REPORT_SHA256
-        and _CURRENT_REPORT_PATH.read_bytes() == report_bytes
         and manifest["workflow"]["run_id"] == _RUN_ID
         and manifest["workflow"]["status"] == "success"
         and manifest["workflow"]["source_commit"] == _SOURCE_COMMIT
@@ -49,4 +48,16 @@ def test_published_independent_review_is_hash_bound_and_preserves_human_blocker(
             "status": "block-vm-milestone",
         }
         and report["limitations"] == ["The production tree changed after the recorded human review."]
+    )
+
+    current = json.loads(_CURRENT_REPORT_PATH.read_text(encoding="utf-8"))
+    expect(
+        current["human_signoff"] == "not-attested"
+        and current["human_review"] is None
+        and current["release_decision"]
+        == {
+            "reason": "human resistance review is outside the active release objectives",
+            "status": "no-human-signoff-required",
+        }
+        and current["limitations"] == ["Human review of resistance results is outside the active release objectives."]
     )

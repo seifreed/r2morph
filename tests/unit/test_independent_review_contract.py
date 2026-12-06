@@ -107,7 +107,7 @@ def test_independent_review_reports_signoff_freshness() -> None:
         report["human_signoff"] == ("attested" if signoff is not None else "not-attested")
         and report["human_review"] == signoff
         and report["release_decision"]["status"]
-        == ("signoff-recorded" if signoff is not None else "block-vm-milestone")
+        == ("signoff-recorded" if signoff is not None else "no-human-signoff-required")
     )
 
 

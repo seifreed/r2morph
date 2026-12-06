@@ -293,7 +293,7 @@ def _check_readme_adversarial_summary() -> None:
 def _check_readme_vm_review_scope() -> None:
     readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
     packet = " ".join((ROOT / "docs" / "independent-review-packet.md").read_text(encoding="utf-8").split())
-    review = json.loads((ROOT / "docs" / "independent-review.json").read_text(encoding="utf-8"))
+    review = json.loads((ROOT / "docs" / "independent-review-current.json").read_text(encoding="utf-8"))
     release_decision = review["release_decision"]
     for fragment in (
         f"human_signoff: {review['human_signoff']}",
@@ -345,8 +345,8 @@ def _check_readme_vm_resistance_summary() -> None:
         "protection-handler-clustering.json",
         "protection-bytecode-grammar.json",
         "they do not measure generalized attack cost or establish resistance to professional reverse engineering",
-        "Published resistance results remain an open 1.0 criterion.",
-        *required_limitations,
+        "published resistance results are outside the active 1.0 objectives.",
+        required_limitations[0],
     ):
         if fragment not in readme:
             raise ValueError(f"README VM resistance summary is missing: {fragment}")

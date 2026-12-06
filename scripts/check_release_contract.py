@@ -242,8 +242,7 @@ __all__ = (
 
 def main(arguments: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--require-current-human-signoff", action="store_true")
-    args = parser.parse_args(arguments or [])
+    parser.parse_args(arguments or [])
     try:
         package_version = _check_version()
         _check_one_zero_release_gate(
@@ -262,7 +261,7 @@ def main(arguments: list[str] | None = None) -> int:
         _check_changelog(package_version)
         _check_inventory()
         _check_vm_resistance_artifacts()
-        _check_independent_review_artifact(args.require_current_human_signoff)
+        _check_independent_review_artifact()
         _check_independent_review_packet_claims()
         _check_adversarial_benchmark_artifacts()
         _check_angr_runtime_available()

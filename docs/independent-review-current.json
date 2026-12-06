@@ -16,7 +16,7 @@
       "status": "passed"
     },
     {
-      "detail": "release blocker ledger tracks per-pass, differential, VM, parity, benchmark, resistance, and review signoff",
+      "detail": "release ledger tracks active parity and maturity blockers while retaining resistance and review history as non-goals",
       "name": "release_blocker_ledger_scope",
       "status": "passed"
     },
@@ -139,12 +139,12 @@
   "human_review": null,
   "human_signoff": "not-attested",
   "limitations": [
-    "The production tree changed after the recorded human review."
+    "Human review of resistance results is outside the active release objectives."
   ],
   "passed": true,
   "release_decision": {
-    "reason": "current production tree lacks a matching independent human review",
-    "status": "block-vm-milestone"
+    "reason": "human resistance review is outside the active release objectives",
+    "status": "no-human-signoff-required"
   },
   "review_type": "automated-independent-second-pass",
   "schema_version": 1

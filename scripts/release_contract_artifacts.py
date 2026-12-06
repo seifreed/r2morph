@@ -163,9 +163,7 @@ def _check_vm_resistance_artifacts() -> None:
     _validate_vm_resistance_artifacts(handler, bytecode)
 
 
-def _validate_independent_review_artifact(
-    report: dict[str, object], require_current_human_signoff: bool = False
-) -> None:
+def _validate_independent_review_artifact(report: dict[str, object]) -> None:
     if report.get("passed") is not True:
         raise ValueError("automated independent review artifact must pass")
     human_review = report.get("human_review")
@@ -174,15 +172,13 @@ def _validate_independent_review_artifact(
     if not isinstance(release_decision, dict):
         raise ValueError("independent review artifact must record the release decision")
     if signoff is None:
-        if require_current_human_signoff:
-            raise ValueError("release requires independent human approval for the current source tree")
         if (
             report.get("human_signoff") != "not-attested"
             or human_review is not None
-            or release_decision.get("status") != "block-vm-milestone"
-            or release_decision.get("reason") != "current production tree lacks a matching independent human review"
+            or release_decision.get("status") != "no-human-signoff-required"
+            or release_decision.get("reason") != "human resistance review is outside the active release objectives"
         ):
-            raise ValueError("independent review artifact must report the stale human-review blocker")
+            raise ValueError("independent review artifact must report the project review scope decision")
     elif (
         report.get("human_signoff") != "attested"
         or human_review != signoff
@@ -205,9 +201,9 @@ def _validate_independent_review_freshness(report: dict[str, object]) -> None:
         raise ValueError("independent review artifact must match the current review output")
 
 
-def _check_independent_review_artifact(require_current_human_signoff: bool = False) -> None:
+def _check_independent_review_artifact() -> None:
     report = json.loads((ROOT / "docs" / "independent-review-current.json").read_text(encoding="utf-8"))
-    _validate_independent_review_artifact(report, require_current_human_signoff)
+    _validate_independent_review_artifact(report)
     _validate_independent_review_freshness(report)
 
 

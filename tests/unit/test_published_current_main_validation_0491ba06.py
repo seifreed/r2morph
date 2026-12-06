@@ -114,7 +114,7 @@ def test_current_main_readiness_keeps_remaining_release_gates_open() -> None:
 
     expect(
         readiness["status"] == "blocked"
-        and set(readiness["blocking_criteria"]) == {"cross_platform_parity", "published_resistance_results"}
+        and set(readiness["blocking_criteria"]) == {"cross_platform_parity"}
         and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
         and all(readiness["criteria"][key]["status"] == "open" for key in readiness["blocking_criteria"])
     )

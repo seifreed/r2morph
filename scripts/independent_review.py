@@ -193,7 +193,8 @@ def _review_release_blocker_ledger(root: Path) -> dict[str, object]:
     return _check(
         "release_blocker_ledger_scope",
         passed,
-        "release blocker ledger tracks per-pass, differential, VM, parity, benchmark, resistance, and review signoff",
+        "release ledger tracks active parity and maturity blockers while retaining resistance and review history "
+        "as non-goals",
     )
 
 
@@ -818,11 +819,11 @@ def review(root: Path, adversarial_report: Path | None = None) -> dict[str, Any]
         "human_signoff": "attested" if human_signoff is not None else "not-attested",
         "human_review": human_signoff,
         "release_decision": {
-            "status": "signoff-recorded" if human_signoff is not None else "block-vm-milestone",
+            "status": "signoff-recorded" if human_signoff is not None else "no-human-signoff-required",
             "reason": (
                 f"independent human review approved commit {human_signoff['reviewed_commit']}"
                 if human_signoff is not None
-                else "current production tree lacks a matching independent human review"
+                else "human resistance review is outside the active release objectives"
             ),
         },
         "checks": checks,
@@ -830,7 +831,7 @@ def review(root: Path, adversarial_report: Path | None = None) -> dict[str, Any]
         "limitations": (
             ["Human approval applies only to the reviewed commit."]
             if human_signoff is not None
-            else ["The production tree changed after the recorded human review."]
+            else ["Human review of resistance results is outside the active release objectives."]
         ),
     }
 

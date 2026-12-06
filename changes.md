@@ -1,5 +1,15 @@
 ## Avance — 2026-12-06
 
+Por decisión de alcance, se elimina `published_resistance_results` como
+objetivo 1.0. El registro conserva esas mediciones como información, pero ya
+no bloquea el readiness ni exige revisión humana del árbol actual. El reporte
+`human_signoff: not-attested` queda como dato histórico, sin solicitud de nueva
+revisión. Binary Ninja sigue opcional. El único bloqueo 1.0 vigente en el
+readiness es `cross_platform_parity`; los reportes históricos se conservan sin
+alterar sus resultados.
+
+## Avance — 2026-12-06
+
 `SelfModifyingCode × PE × x86-64` añade soporte experimental para PE32+ fijo
 con ASLR desactivado, relocaciones ausentes e import `KERNEL32!VirtualProtect`
 validado en un IAT de 8 bytes. El stub Win64 preserva registros, flags y estado

@@ -3,11 +3,12 @@
 This packet preserves the independent human review of VM resistance evidence
 for the exact historical commit listed below. The current production tree has
 changed since that review. The current automated report lists
-`human_signoff: not-attested`; do not treat the historical approval as current
-sign-off. Automated checks remain separate evidence and do not replace a
-current human review.
+`human_signoff: not-attested`; this is informational because the project has
+removed current human review of resistance results from its active objectives.
+The historical approval remains bound to its reviewed commit; do not treat it
+as current sign-off; do not treat the historical approval as current sign-off.
 
-## Current evidence awaiting human review — 2026-12-06
+## Latest automated resistance evidence — 2026-12-06
 
 The latest adversarial benchmark is run
 [`47607326376`](https://github.com/seifreed/r2morph/actions/runs/47607326376)
@@ -18,11 +19,12 @@ fixtures and 10 seeds, but its own report marks `human_adversarial_review` as
 [campaign report](protection-adversarial-campaign-2026-12-06-47607326376.json.gz),
 [VM report](protection-vm-resistance-adversarial-2026-12-06-47607326376.json),
 and [integrity test](../tests/unit/test_published_adversarial_run_47607326376.py)
-provide the current bounded evidence for that review. The CI report marks IDA
+provide the current bounded automated evidence. The CI report marks IDA
 Pro unavailable because `idat` was not installed on the runner; Binary Ninja
 is optional and remains unavailable. The historical human approval below
 still covers only `a111f923df43a66826b71ab70db8a484532fbf3b`; it does not attest
-to this newer campaign or current source.
+to this newer campaign or current source, and no new review is required by the
+active objectives.
 
 ## Target
 
@@ -282,11 +284,11 @@ the aggregate counters alone.
 ## Sign-off
 
 Current automated report: `human_signoff: not-attested`;
-`release_decision: block-vm-milestone`.
+`release_decision: no-human-signoff-required`.
 
-The approval below remains valid for its reviewed commit. The production tree
-has changed since then, so the stable-release gate requires a new review of the
-final tree and a commit that records only that signoff.
+The approval below remains valid only for its reviewed commit. The production
+tree has changed since then. New human review is outside the active release
+objectives; this packet retains the approval record for provenance.
 
 ### Historical agent review record (not current human sign-off)
 

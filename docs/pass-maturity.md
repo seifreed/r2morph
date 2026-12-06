@@ -288,15 +288,14 @@ approval of anti-tamper or progressive bytecode protection. The generated
 artifacts also carry `adversarial_validation.status` as
 `pending-human-adversarial-review`, with automated adversarial smoke recorded as
 the evidence quality. This describes the automated artifacts; the separate
-independent human approval is recorded in
+historical human approval is recorded in
 [`human-review-signoff.json`](human-review-signoff.json). The scheduled adversarial workflow additionally runs six real
 tamper/progressive protection tests and publishes JUnit evidence, including
 single-level tamper, nested tamper, nested growth, and diversified-build
 checks. The generated `total_vm_resistance_blockers` count is 0 VM resistance
-blockers; independent review closed the human-resistance gap for the reviewed
-commit. This zero covers only the declared campaign checks and review gate; it
-does not establish general resistance to professional reverse engineering or
-close the 1.0 `published_resistance_results` criterion.
+blockers for the declared campaign checks. This zero does not establish general
+resistance to professional reverse engineering. Published resistance results
+are outside the active 1.0 objectives.
 The complete local artifact
 [`protection-vm-resistance-2026-09-22-e3a491b3.json`](protection-vm-resistance-2026-09-22-e3a491b3.json)
 passes semantic parity, artifact, opcode, dispatcher, handler, grammar,

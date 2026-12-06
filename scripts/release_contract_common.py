@@ -175,8 +175,8 @@ _RELEASE_BLOCKER_INDEX_AREAS = {
     "RB-003": "VM semantics",
     "RB-004": "cross-platform parity",
     "RB-005": "adversarial benchmark",
-    "RB-006": "VM resistance",
-    "RB-007": "human VM signoff",
+    "RB-006": "VM resistance (non-goal)",
+    "RB-007": "human VM signoff (non-goal)",
 }
 
 _RELEASE_BLOCKER_ID_PATTERN = re.compile(r"\bRB-\d{3}\b")

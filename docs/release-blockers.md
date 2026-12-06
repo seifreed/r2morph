@@ -1,5 +1,13 @@
 # Release Blockers
 
+## Active 1.0 scope — 2026-12-06
+
+The current readiness ledger has one active blocker: `cross_platform_parity`.
+Published resistance results and a current-tree human review of those results
+are explicit non-goals; they do not block release readiness. Automated
+resistance reports and the historical human approval remain available as
+informational evidence. Binary Ninja remains optional and unavailable.
+
 ## PE x86-64 SelfModifyingCode bounded preview — 2026-12-06
 
 The fixed-base PE32+ path requires AMD64, no ASLR or relocations, a bounded
@@ -2712,9 +2720,9 @@ The prior source run remains available in
   [correction ledger](vm-resistance-metric-correction-2026-11-20.json). Human
   review remains pending and general resistance remains unproven.
 
-## Resolved review gates
+## Historical resistance and review records — outside active objectives
 
-- RB-006: The independent human review approved the VM resistance evidence on
+- RB-006: The historical independent human review approved the VM resistance evidence on
   commit `a111f923df43a66826b71ab70db8a484532fbf3b`. The reviewer inspected
   VM diversification, dispatch and handler alternatives, anti-tamper and
   progressive bytecode protection, fuzz properties, failure handling, and
@@ -2726,28 +2734,27 @@ The prior source run remains available in
   [protection-bytecode-grammar.json](protection-bytecode-grammar.json)
   `adversarial_validation` fields retain the automated evidence scope; the
   [support matrix](support-matrix.json) records zero `vm_resistance_blocker_totals`.
-  This resolves only the human signoff requirement. It does not establish
-  general resistance to professional reverse engineering or close the 1.0
-  `published_resistance_results` criterion.
+  This historical approval applies only to its reviewed commit. It does not
+  establish general resistance to professional reverse engineering. The
+  project has removed published resistance results from active 1.0 objectives.
   The newer automated campaign adds 15 fixtures and ten seeds with semantic
   parity, artifact/opcode/handler/dispatcher diversity, tamper-probe divergence,
   and progressive growth on six fixtures. Its report explicitly remains
   `pending-human-adversarial-review`; see
   [protection-adversarial-campaign-2026-11-11-4749bca3.json](protection-adversarial-campaign-2026-11-11-4749bca3.json)
   and the three pinned VM reports it references. It strengthens smoke evidence
-  but does not establish general resistance or close that release criterion.
-  Exit criteria: the
-  approval remains bound to the reviewed commit; implementation changes require
-  another independent review.
+  but does not establish general resistance. No additional human review is
+  planned or required by the active objectives. Exit criteria: none; retained
+  as historical evidence only.
 - RB-007: Independent human review records approval for commit
   `a111f923df43a66826b71ab70db8a484532fbf3b`. Later production changes make that
-  approval stale for the current tree; the automated report now records
-  `human_signoff: not-attested` and `release_decision: block-vm-milestone`.
-  The release workflow requires a matching review of the final tree. Evidence map:
+  approval as historical rather than current. The automated report records
+  `human_signoff: not-attested`; the current release decision is
+  `no-human-signoff-required` because the project removed this review from its
+  objectives. Evidence map:
   [human-review-signoff.json](human-review-signoff.json),
-  [independent-review.json](independent-review.json). Exit criteria: preserve
-  the review record and require a new review when the reviewed implementation
-  changes.
+  [independent-review.json](independent-review.json). Exit criteria: none;
+  preserve the record for provenance only.
 The continuous fuzzing scope has an additional reproducible local run at
 [protection-fuzz-2026-09-22-d02bc5b2.json](protection-fuzz-2026-09-22-d02bc5b2.json):
 20,000 target runs across 5,000 deterministic cases completed with zero
@@ -3526,8 +3533,8 @@ all-named-analyzer coverage, and generalized VM resistance remain open.
 | RB-003 | VM semantics | `support-matrix.json` `independent-review-packet.md` |
 | RB-004 | cross-platform parity | `support-matrix.json` `pass-maturity.md` |
 | RB-005 | adversarial benchmark | `compatibility-corpus.md` `adversarial-benchmark.yml` |
-| RB-006 | VM resistance | `protection-handler-clustering.json` `protection-bytecode-grammar.json` |
-| RB-007 | human VM signoff | `independent-review.json` `independent-review-packet.md` |
+| RB-006 | VM resistance (non-goal) | `protection-handler-clustering.json` `protection-bytecode-grammar.json` |
+| RB-007 | human VM signoff (non-goal) | `independent-review.json` `independent-review-packet.md` |
 
 ## Completed current-source differential campaign — 2026-11-25
 

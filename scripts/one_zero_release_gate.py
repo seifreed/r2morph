@@ -19,8 +19,8 @@ _REQUIRED_CRITERIA = {
     "complete_compatibility_contract",
     "published_correctness_results",
     "published_cost_results",
-    "published_resistance_results",
 }
+_INFORMATIONAL_CRITERIA = {"published_resistance_results"}
 _VALID_CRITERION_STATUSES = {"open", "in_progress", "complete"}
 
 
@@ -30,8 +30,10 @@ def check_one_zero_release_gate(version: str, readiness_path: Path, evidence_roo
     criteria = report.get("criteria")
     if report.get("schema_version") != 1 or not isinstance(criteria, dict):
         raise ValueError("1.0 readiness report has an invalid schema")
-    if set(criteria) != _REQUIRED_CRITERIA:
-        raise ValueError("1.0 readiness report must include every required criterion")
+    if set(criteria) != _REQUIRED_CRITERIA | _INFORMATIONAL_CRITERIA:
+        raise ValueError("1.0 readiness report has an incomplete criterion inventory")
+    if report.get("non_goals") != ["published_resistance_results"]:
+        raise ValueError("resistance results must remain explicitly outside the 1.0 objectives")
 
     blockers = _validate_criteria(criteria, evidence_root)
     expected_status = "blocked" if blockers else "ready"
@@ -53,7 +55,7 @@ def _validate_criteria(criteria: dict[str, Any], evidence_root: Path) -> list[st
         if not isinstance(evidence, list) or not evidence:
             raise ValueError(f"1.0 readiness criterion needs linked evidence: {name}")
         _validate_evidence_paths(name, evidence, evidence_root)
-        if criterion["status"] != "complete":
+        if name in _REQUIRED_CRITERIA and criterion["status"] != "complete":
             blockers.append(name)
         if name == "all_named_adversarial_analyzers":
             optional = criterion.get("optional_analyzers")

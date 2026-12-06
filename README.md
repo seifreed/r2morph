@@ -131,9 +131,10 @@ The latest fully green exact-main CI run is
 [`47685956455`](https://github.com/seifreed/r2morph/actions/runs/47685956455),
 which passed all 24 jobs on source `c00c7dc3`. The matrix covers Python 3.12–3.15 on
 Linux, Windows, macOS Intel, and macOS ARM, alongside integration, product
-smoke, installed-wheel, lint, typecheck, and property/fuzz jobs. The two global
-release gates, cross-platform parity and published resistance results, remain
-open; this green CI run does not close either gate.
+smoke, installed-wheel, lint, typecheck, and property/fuzz jobs. Cross-platform
+parity remains the active 1.0 blocker. Published resistance results and a
+current-tree human resistance review are outside the active 1.0 objectives;
+their reports remain informational and this CI run does not close the parity gap.
 
 For the current StackStrings Mach-O i386 change, the full unit suite passed
 locally (6,236 passed, 7 skipped), and all four focused Mach-O i386 integration
@@ -141,14 +142,14 @@ tests for StackStrings, ShortJumpPatching, DataFlowMutation, and OpaquePredicate
 passed. Exact-main CI run
 [`47676302644`](https://github.com/seifreed/r2morph/actions/runs/47676302644)
 passed all 24 jobs on source `9ab05e90`, including Python 3.12–3.15 across
-Linux, Windows, macOS Intel, and macOS ARM. The two global release gates remain
-open.
+Linux, Windows, macOS Intel, and macOS ARM. This historical run did not close
+the active cross-platform parity blocker.
 
 The exact-main run above also validates the BlockReordering, FunctionOutlining,
 ControlFlowFlattening, CodeMobility, and substitution-only PolymorphicEngine
 Mach-O i386 additions, including integration and cross-platform jobs. Their
-claims remain bounded to the documented fixtures and do not close either
-global release gate.
+claims remain bounded to the documented fixtures and do not close the active
+cross-platform parity blocker.
 
 `SelfModifyingCode × PE × x86-64` now has a fixed-image PE32+ preview requiring
 ASLR disabled, stripped relocations, and a verified 8-byte
@@ -2294,9 +2295,12 @@ unavailable results, and Unicorn returned exit code 42 for every original and
 protected binary. Twenty passes were no-ops, one was omitted, and one applied;
 this single-fixture result does not close the corpus-wide analyzer gate.
 The current automated report records `human_signoff: not-attested` and
-`release_decision: block-vm-milestone`, because the production tree changed
-after the reviewed commit `a111f923df43a66826b71ab70db8a484532fbf3b`. Human
-independent review approved the reviewed commit only. The project owner
+`release_decision: no-human-signoff-required`. The project has removed current
+human review of resistance results from its active objectives. Human
+independent review approved the historical commit
+`a111f923df43a66826b71ab70db8a484532fbf3b`; the record remains for provenance.
+Human independent review approved the reviewed commit only.
+The project owner
 confirms Marc Rivero Lopez's independence and specialist experience in binary
 rewriting and virtualization. He reviewed memory, direct/indirect calls,
 returns, flags, FP/SIMD, varargs/ABI,
@@ -2306,9 +2310,8 @@ include instruction address, mnemonic, type, size, bounded opcode preview,
 capability, and reason. The review covered VM ISA/opcode diversification,
 dispatcher/handler alternatives, superinstructions, anti-tamper, and progressive
 bytecode protection, fuzz properties, failure handling, and bounded report
-data. This approval applies to that commit only; stable release validation now
-requires a review of the final production tree, with a separate signoff-only
-commit.
+data. This approval applies to that commit only and does not attest to the
+current tree. A new review is outside the active release objectives.
 Current VM resistance artifacts cover 10 seeds with 255 handlers per seed,
 0 exact normalized cross-seed handler matches, 0 exact normalized within-seed
 handler matches, all four combinations of threaded/central dispatch and
@@ -2321,11 +2324,10 @@ engineering.
 The reports are
 [`docs/protection-handler-clustering.json`](docs/protection-handler-clustering.json)
 and [`docs/protection-bytecode-grammar.json`](docs/protection-bytecode-grammar.json).
-The independent analysis report explicitly
-limits its evidence to one fixture and one pass and states that it does not
-establish general resistance to professional reverse engineering. The report
-does not replace the required three-analyzer release campaign. Published
-resistance results remain an open 1.0 criterion.
+The independent analysis report explicitly limits its evidence to one fixture
+and one pass and states that it does not establish general resistance to
+professional reverse engineering. These results remain evidence limitations;
+published resistance results are outside the active 1.0 objectives.
 
 On source `5b7b566a`, a 100-seed follow-up measured generated handler templates:
 all 100 opcode assignments were unique, with zero within-seed duplicate

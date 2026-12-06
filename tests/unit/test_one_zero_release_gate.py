@@ -25,7 +25,6 @@ _CRITERIA = (
     "documented_resistance_scope",
     "published_cost_results",
     "published_correctness_results",
-    "published_resistance_results",
     "stable_api_cli",
 )
 _EXPECTED_DECLARED_PASSES = 22
@@ -69,7 +68,7 @@ def test_one_zero_gate_blocks_stable_major_with_open_readiness() -> None:
     expect(rejected)
 
 
-def test_readiness_keeps_general_resistance_results_open_when_scope_is_documented() -> None:
+def test_readiness_keeps_resistance_results_informational_and_out_of_scope() -> None:
     readiness = json.loads(_READINESS.read_text(encoding="utf-8"))
     pass_maturity = " ".join(_PASS_MATURITY.read_text(encoding="utf-8").split())
     release_blockers = " ".join(_RELEASE_BLOCKERS.read_text(encoding="utf-8").split())
@@ -78,11 +77,23 @@ def test_readiness_keeps_general_resistance_results_open_when_scope_is_documente
     expect(
         criteria["documented_resistance_scope"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "open"
-        and "published_resistance_results" in readiness["blocking_criteria"]
+        and "published_resistance_results" in readiness["non_goals"]
+        and "published_resistance_results" not in readiness["blocking_criteria"]
         and "does not establish general resistance to professional reverse engineering" in pass_maturity
-        and "close the 1.0 `published_resistance_results` criterion" in pass_maturity
+        and "Published resistance results are outside the active 1.0 objectives" in pass_maturity
         and "does not establish general resistance to professional reverse engineering" in release_blockers
     )
+
+
+def test_stable_release_gate_ignores_resistance_evidence_marked_as_a_non_goal(tmp_path: Path) -> None:
+    readiness = json.loads(_READINESS.read_text(encoding="utf-8"))
+    readiness["criteria"]["cross_platform_parity"]["status"] = "complete"
+    readiness["status"] = "ready"
+    readiness["blocking_criteria"] = []
+    path = tmp_path / "readiness.json"
+    path.write_text(json.dumps(readiness), encoding="utf-8")
+
+    expect(_check_one_zero_release_gate("1.0.0", path, _ROOT) is None)
 
 
 def test_readiness_tracks_host_shard_without_closing_open_criteria() -> None:
@@ -94,7 +105,7 @@ def test_readiness_tracks_host_shard_without_closing_open_criteria() -> None:
         and _HOST_ADVERSARIAL_SHARD in criteria["published_resistance_results"]["evidence"]
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "open"
-        and set(readiness["blocking_criteria"]) == {"cross_platform_parity", "published_resistance_results"}
+        and set(readiness["blocking_criteria"]) == {"cross_platform_parity"}
     )
 
 
@@ -108,7 +119,7 @@ def test_readiness_tracks_thirteenth_host_shard_without_closing_open_criteria() 
         and report in criteria["published_resistance_results"]["evidence"]
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "open"
-        and set(readiness["blocking_criteria"]) == {"cross_platform_parity", "published_resistance_results"}
+        and set(readiness["blocking_criteria"]) == {"cross_platform_parity"}
     )
 
 
@@ -128,7 +139,7 @@ def test_readiness_tracks_current_host_shard_without_closing_open_criteria() -> 
         )
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "open"
-        and set(readiness["blocking_criteria"]) == {"cross_platform_parity", "published_resistance_results"}
+        and set(readiness["blocking_criteria"]) == {"cross_platform_parity"}
     )
 
 
@@ -148,7 +159,7 @@ def test_readiness_tracks_current_all_pass_host_shard_without_closing_open_crite
         )
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "open"
-        and set(readiness["blocking_criteria"]) == {"cross_platform_parity", "published_resistance_results"}
+        and set(readiness["blocking_criteria"]) == {"cross_platform_parity"}
     )
 
 
@@ -168,7 +179,7 @@ def test_readiness_tracks_fourteenth_all_pass_host_shard_without_closing_open_cr
         )
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "open"
-        and set(readiness["blocking_criteria"]) == {"cross_platform_parity", "published_resistance_results"}
+        and set(readiness["blocking_criteria"]) == {"cross_platform_parity"}
     )
 
 
@@ -188,7 +199,7 @@ def test_readiness_tracks_fifteenth_all_pass_host_shard_without_closing_open_cri
         )
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "open"
-        and set(readiness["blocking_criteria"]) == {"cross_platform_parity", "published_resistance_results"}
+        and set(readiness["blocking_criteria"]) == {"cross_platform_parity"}
     )
 
 
@@ -208,7 +219,7 @@ def test_readiness_tracks_new_32_shard_ida_evidence_without_closing_open_criteri
         )
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "open"
-        and set(readiness["blocking_criteria"]) == {"cross_platform_parity", "published_resistance_results"}
+        and set(readiness["blocking_criteria"]) == {"cross_platform_parity"}
     )
 
 
@@ -228,7 +239,7 @@ def test_readiness_tracks_sixteenth_all_pass_host_shard_without_closing_open_cri
         )
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "open"
-        and set(readiness["blocking_criteria"]) == {"cross_platform_parity", "published_resistance_results"}
+        and set(readiness["blocking_criteria"]) == {"cross_platform_parity"}
     )
 
 
@@ -248,7 +259,7 @@ def test_readiness_tracks_seventeenth_all_pass_host_shard_without_closing_open_c
         )
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "open"
-        and set(readiness["blocking_criteria"]) == {"cross_platform_parity", "published_resistance_results"}
+        and set(readiness["blocking_criteria"]) == {"cross_platform_parity"}
     )
 
 
@@ -304,6 +315,9 @@ def test_one_zero_gate_accepts_complete_linked_evidence(tmp_path: Path) -> None:
         evidence_path = tmp_path / f"{name}.md"
         evidence_path.write_text("verified evidence\n", encoding="utf-8")
         criteria[name] = {"status": "complete", "evidence": [evidence_path.name]}
+    resistance_evidence = tmp_path / "resistance-results.md"
+    resistance_evidence.write_text("informational evidence\n", encoding="utf-8")
+    criteria["published_resistance_results"] = {"status": "open", "evidence": [resistance_evidence.name]}
     criteria["all_named_adversarial_analyzers"].update(
         {
             "required_analyzers": [
@@ -323,6 +337,7 @@ def test_one_zero_gate_accepts_complete_linked_evidence(tmp_path: Path) -> None:
         "schema_version": 1,
         "status": "ready",
         "blocking_criteria": [],
+        "non_goals": ["published_resistance_results"],
         "criteria": criteria,
     }
     report_path = tmp_path / "readiness.json"
