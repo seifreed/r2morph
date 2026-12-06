@@ -27,9 +27,11 @@ verifica el pase, bytes exactos, cabecera/tamaño, reapertura con radare2 y
 equivalencia de R1/CPSR con cuatro estados C/V usando Unicorn. También comprueba
 que el helper no extiende la regla a ELF/Mach-O ARM, PE x86 ni r8. Pasaron 19
 pruebas relacionadas, Ruff y Black localmente. No se afirma ejecución nativa de
-Windows ARM32; CI exact-main queda pendiente. La matriz pasa de 127/242 a
-128/242 celdas no oficiales con evidencia y deja 114 `not-supported`; los gates
-globales siguen abiertos.
+Windows ARM32; el CI exact-main
+[`47635852806`](https://github.com/seifreed/r2morph/actions/runs/47635852806)
+pasó 24/24 jobs sobre un árbol que incluye esta fixture. La matriz pasa de
+127/242 a 128/242 celdas no oficiales con evidencia y deja 114
+`not-supported`; los gates globales siguen abiertos.
 
 ## Avance — 2026-12-06
 
@@ -40,9 +42,11 @@ reemplaza únicamente dos NOP (`9090`) por el self-MOV de dos bytes `mov esi,
 esi` (`89f6`). La prueba comprueba una sola inyección, bytes exactos, resto del
 objeto intacto, cabecera/tamaño y reapertura con radare2. Pasaron el test
 focalizado, Ruff y Black localmente. Es evidencia object-only, sin ejecución
-nativa; CI exact-main queda pendiente. La matriz pasa de 126/242 a 127/242
-celdas no oficiales con evidencia y deja 115 `not-supported`; los gates
-globales siguen abiertos.
+nativa; el CI exact-main
+[`47635852806`](https://github.com/seifreed/r2morph/actions/runs/47635852806)
+pasó 24/24 jobs sobre un árbol que incluye esta fixture. La matriz pasa de
+126/242 a 127/242 celdas no oficiales con evidencia y deja 115 `not-supported`;
+los gates globales siguen abiertos.
 
 ## Avance — 2026-12-06
 
@@ -54,9 +58,11 @@ instrucciones son Thumb-2 non-S de cuatro bytes. El test comprueba los bytes,
 función, cabecera, tamaño y reapertura con radare2; Unicorn compara R0–R6 y CPSR
 con cuatro estados C/V. Pasaron el test nuevo (junto al Mach-O focalizado: 2
 passed), 19 regresiones relacionadas (una omisión preexistente), Ruff y Black.
-No se afirma ejecución nativa de Windows ARM32. CI exact-main de este avance
-queda pendiente. La matriz pasa de 125/242 a 126/242 celdas no oficiales con
-evidencia y deja 116 `not-supported`; los gates globales siguen abiertos.
+No se afirma ejecución nativa de Windows ARM32. El CI exact-main
+[`47635852806`](https://github.com/seifreed/r2morph/actions/runs/47635852806)
+pasó 24/24 jobs sobre un árbol que incluye esta fixture. La matriz pasa de
+125/242 a 126/242 celdas no oficiales con evidencia y deja 116 `not-supported`;
+los gates globales siguen abiertos.
 
 ## Avance — 2026-12-06
 
@@ -66,10 +72,11 @@ La fixture propia está compilada para i386 Mach-O y fijada por SHA-256
 cambia solo `mov ecx, ecx` (`89c9`) por `mov edx, edx` (`89d2`), conserva tamaño
 y cabecera, y comprueba la reapertura con radare2. Pasaron el test focalizado,
 35 pruebas relacionadas (una omisión preexistente), Ruff y Black localmente.
-Es evidencia estructural del objeto, sin ejecución nativa; CI exact-main de
-este cambio aún pendiente. La matriz pasa de 124/242 a 125/242 celdas no
-oficiales con evidencia y deja 117 `not-supported`; los gates globales siguen
-abiertos.
+Es evidencia estructural del objeto, sin ejecución nativa; el CI exact-main
+[`47635852806`](https://github.com/seifreed/r2morph/actions/runs/47635852806)
+pasó 24/24 jobs sobre un árbol que incluye esta fixture. La matriz pasa de
+124/242 a 125/242 celdas no oficiales con evidencia y deja 117 `not-supported`;
+los gates globales siguen abiertos.
 
 ## Avance — 2026-12-06
 

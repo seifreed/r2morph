@@ -21,8 +21,10 @@ The test checks the actual pass result, exact bytes, file size and header,
 radare2 reopen, and Unicorn equality for R1/CPSR across four initial C/V states.
 Other architectures, PE x86, and high registers do not use this rule. This is
 bounded emulated evidence, not native Windows ARM32 execution. Focused local
-checks passed; exact-main CI remains pending. It adds one evidenced cell and
-does not close cross-platform parity or resistance.
+checks passed; exact-main run
+[`47635852806`](https://github.com/seifreed/r2morph/actions/runs/47635852806)
+passed 24/24 jobs on a tree containing this fixture. It adds one evidenced cell
+and does not close cross-platform parity or resistance.
 
 ## Mach-O i386 DeadCodeInjection object experiment — 2026-12-06
 
@@ -30,8 +32,10 @@ The dedicated hash-pinned 20-byte i386 Mach-O fixture contains one two-byte
 NOP padding run. DeadCodeInjection replaces only that run with `mov esi, esi`
 (`89f6`), preserves the file size and header, and the mutated object reopens
 with radare2. Focused local test, Ruff, and Black passed. This is object-only
-evidence, not native runtime support; exact-main CI remains pending. It adds
-one evidenced cell and does not close cross-platform parity or resistance.
+evidence, not native runtime support; exact-main run
+[`47635852806`](https://github.com/seifreed/r2morph/actions/runs/47635852806)
+passed 24/24 jobs on a tree containing this fixture. It adds one evidenced cell
+and does not close cross-platform parity or resistance.
 
 ## PE ARMNT Thumb-2 InstructionExpansion experiment — 2026-12-06
 
@@ -40,7 +44,9 @@ four-byte non-S `lsl.w r1, r1, #1` instruction to `add.w r1, r1, r1`. The
 structural test checks the exact bytes, function, PE header, file size, and
 radare2 reopen; Unicorn compares R0–R6 and CPSR for four initial C/V states.
 This is bounded emulated evidence, not native Windows ARM32 execution. Focused
-local checks passed; exact-main CI remains pending. It adds one evidenced cell
+local checks passed; exact-main run
+[`47635852806`](https://github.com/seifreed/r2morph/actions/runs/47635852806)
+passed 24/24 jobs on a tree containing this fixture. It adds one evidenced cell
 and does not close cross-platform parity or resistance.
 
 ## Mach-O i386 RegisterSubstitution object experiment — 2026-12-06
@@ -50,8 +56,10 @@ register-substitution implementation. The structural test changes only the
 two-byte `mov ecx, ecx` encoding to `mov edx, edx`, preserves file size and
 header, and reopens the object with radare2. The focused local tests and
 formatting checks passed. This is object-only evidence, not native runtime
-support; exact-main CI remains pending. It adds one evidenced cell and does not
-close cross-platform parity or resistance.
+support; exact-main run
+[`47635852806`](https://github.com/seifreed/r2morph/actions/runs/47635852806)
+passed 24/24 jobs on a tree containing this fixture. It adds one evidenced cell
+and does not close cross-platform parity or resistance.
 
 ## Exact-source adversarial campaign — 2026-12-06
 
