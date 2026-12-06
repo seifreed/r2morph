@@ -63,7 +63,7 @@ class DataFlowMutationPass(MutationPass):
         self.use_reaching_defs = self.config.get("use_reaching_defs", True)
         self.set_support(
             formats=("ELF", "PE", "Mach-O"),
-            architectures=("x86", "x86_64"),
+            architectures=("x86", "x86_64", "arm64"),
             validators=("structural", "runtime"),
             stability="experimental",
             target_cells=(
@@ -73,16 +73,20 @@ class DataFlowMutationPass(MutationPass):
                 ("PE", "x86"),
                 ("ELF", "x86"),
                 ("Mach-O", "x86"),
+                ("Mach-O", "arm64"),
             ),
             notes=(
                 "requires cfg analysis",
                 "uses liveness analysis for safety",
                 "avoids mutating live registers",
+                "ARM64 is limited to branch-free leaf functions with register moves",
             ),
         )
 
-    def _analyze_function_liveness(self, instructions: list[dict[str, Any]]) -> dict[int, set[str]]:
-        return analyze_function_liveness(instructions)
+    def _analyze_function_liveness(
+        self, instructions: list[dict[str, Any]], arch: str = "x86_64"
+    ) -> dict[int, set[str]]:
+        return analyze_function_liveness(instructions, arch)
 
     def _is_register_safe_to_use(
         self,
@@ -126,7 +130,7 @@ class DataFlowMutationPass(MutationPass):
             for instruction in instructions
         ):
             return []
-        live_in = self._analyze_function_liveness(instructions) if self.use_liveness else {}
+        live_in = self._analyze_function_liveness(instructions, arch) if self.use_liveness else {}
         return self._find_safe_substitution_candidates(instructions, live_in, arch)
 
     @staticmethod
@@ -136,9 +140,16 @@ class DataFlowMutationPass(MutationPass):
         mnemonic = str(instruction.get("disasm", "")).lower().split(maxsplit=1)[0]
         if instruction_type in {"call", "rcall", "ucall", "icall", "syscall", "swi"} or mnemonic in {
             "call",
+            "bl",
+            "blr",
             "syscall",
             "sysenter",
+            "svc",
+            "eret",
         }:
+            return True
+        # shortcut: ARM64 branches/calls are excluded until their full CFG/ABI effects are modeled.
+        if mnemonic in {"b", "br"} or mnemonic.startswith(("b.", "cbz", "cbnz", "tbz", "tbnz")):
             return True
         if mnemonic != "jmp":
             return False
@@ -162,6 +173,22 @@ class DataFlowMutationPass(MutationPass):
             token.startswith(_IMPLICIT_MEMORY_INSTRUCTION_PREFIXES) for token in tokens
         )
 
+    @staticmethod
+    def _normalize_architecture(raw_arch: str, bits: int) -> str:
+        if raw_arch in {"x86", "x64"} and bits == ARCH_BITS_64:
+            return "x86_64"
+        if raw_arch in {"arm", "arm64", "aarch64"} and bits == ARCH_BITS_64:
+            return "arm64"
+        return raw_arch
+
+    @staticmethod
+    def _unsupported_target_reason(arch: str, binary_format: str) -> str | None:
+        if arch not in {"x86", "x86_64", "arm64"}:
+            return "unsupported architecture"
+        if arch == "arm64" and "MACH" not in binary_format.upper():
+            return "unsupported format"
+        return None
+
     def _apply_substitution(
         self,
         binary: Any,
@@ -184,6 +211,7 @@ class DataFlowMutationPass(MutationPass):
         new_bytes = binary.assemble(replacement, function["addr"])
         if (
             function.get("bits", 0) == ARCH_BITS_64
+            and not original_register.startswith(("x", "w"))
             and new_bytes
             and len(new_bytes) == size + 1
             and new_bytes[:1] == b"\x40"
@@ -239,11 +267,12 @@ class DataFlowMutationPass(MutationPass):
         arch_info = binary.get_arch_info()
         raw_arch = arch_info.get("arch", "unknown")
         bits = arch_info.get("bits", 64)
-        arch = "x86_64" if raw_arch in {"x86", "x64"} and bits == ARCH_BITS_64 else raw_arch
+        arch = self._normalize_architecture(raw_arch, bits)
 
-        if arch not in ["x86", "x86_64"]:
-            logger.warning(f"Data flow mutation only supports x86 architectures, got: {arch}")
-            return {"mutations_applied": 0, "skipped": True, "reason": "unsupported architecture"}
+        unsupported_reason = self._unsupported_target_reason(arch, str(arch_info.get("format", "")))
+        if unsupported_reason:
+            logger.warning("Data flow mutation skipped: %s (%s)", unsupported_reason, arch)
+            return {"mutations_applied": 0, "skipped": True, "reason": unsupported_reason}
 
         functions = binary.get_functions()
         mutations_applied = 0

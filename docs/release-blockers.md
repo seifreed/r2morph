@@ -8,6 +8,18 @@ are explicit non-goals; they do not block release readiness. Automated
 resistance reports and the historical human approval remain available as
 informational evidence. Binary Ninja remains optional and unavailable.
 
+## Mach-O ARM64 DataFlowMutation bounded preview — 2026-12-06
+
+The pass supports only branch-free leaf functions on Mach-O ARM64. It limits
+substitutions to Darwin caller-saved registers and rejects calls, branches,
+system services, implicit memory operations, other formats, and unmodeled
+architecture boundaries before mutation. The native Apple Silicon smoke
+compiles and runs the original and mutated programs, checks ad-hoc signing, and
+compares output and exit status. Fifty-three focused tests passed locally on
+Python 3.15.2; the full unit suite passed (6,248 passed, 7 skipped). This bounded
+preview adds one matrix cell and does not close `cross_platform_parity`; exact-
+main CI for the change is pending.
+
 ## PE x86-64 SelfModifyingCode bounded preview — 2026-12-06
 
 The fixed-base PE32+ path requires AMD64, no ASLR or relocations, a bounded

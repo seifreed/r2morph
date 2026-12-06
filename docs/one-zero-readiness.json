@@ -561,7 +561,8 @@
         "tests/integration/test_macho_x86_anti_disassembly.py",
         "tests/integration/test_macho_x86_pattern_substitution.py",
         "tests/fixtures/macho_x86_pattern_substitution.o",
-        "tests/fixtures/macho_x86_pattern_substitution.s"
+        "tests/fixtures/macho_x86_pattern_substitution.s",
+        "tests/integration/test_macho_arm64_data_flow_mutation.py"
       ]
     },
     "documented_resistance_scope": {

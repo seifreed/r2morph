@@ -1,5 +1,18 @@
 ## Avance — 2026-12-06
 
+`DataFlowMutation × Mach-O × ARM64` añade soporte experimental acotado a
+funciones hoja sin ramas ni llamadas: la sustitución elige destinos muertos
+solo entre registros caller-saved de Darwin y rechaza formatos, instrucciones
+de control y límites ABI no modelados. Un smoke nativo en Apple Silicon compila,
+muta, firma y compara salida/estado del proceso antes y después; no acredita
+ELF/PE ARM64 ni cobertura general de liveness. Pasan 53 pruebas focalizadas y
+la suite unitaria local de Python 3.15.2 (6.248 passed, 7 skipped). La matriz
+sube de 143/242 a 144/242 celdas no oficiales con evidencia y deja 98
+`not-supported`; `cross_platform_parity` sigue abierto y CI exact-main de este
+cambio está pendiente.
+
+## Avance — 2026-12-06
+
 Por decisión de alcance, se elimina `published_resistance_results` como
 objetivo 1.0. El registro conserva esas mediciones como información, pero ya
 no bloquea el readiness ni exige revisión humana del árbol actual. El reporte

@@ -33,6 +33,8 @@ SAFE_INSTRUCTIONS = {
 _CALLER_SAVED_REGISTERS = {
     "x86_64": frozenset({"rax", "rcx", "rdx", "rsi", "rdi", "r8", "r9", "r10", "r11"}),
     "x86": frozenset({"eax", "ecx", "edx"}),
+    # x18 is reserved by the Darwin ARM64 ABI; x19-x29 are callee-saved.
+    "arm64": frozenset(f"{width}{register}" for width in ("x", "w") for register in range(18)),
 }
 _TWO_OPERANDS = 2
 _X86_32_BITS = 32
@@ -40,8 +42,11 @@ _X86_64_BITS = ARCH_BITS_64
 _REGISTER_WIDTHS = {
     **{register: 64 for register in ("rax", "rbx", "rcx", "rdx", "rsi", "rdi", "r8", "r9", "r10", "r11")},
     **{register: 32 for register in ("eax", "ebx", "ecx", "edx", "esi", "edi")},
+    **{f"x{register}": 64 for register in range(31)},
+    **{f"w{register}": 32 for register in range(31)},
 }
 _REGISTER_OPERAND = re.compile(r"^[a-z][a-z0-9]*$")
+_ARM64_REGISTERS = re.compile(r"(?<![a-z0-9])(?:[xw](?:[12]?[0-9]|30)|sp|wsp|lr)(?![a-z0-9])")
 
 
 def _register_aliases(register: str) -> set[str]:
@@ -153,7 +158,45 @@ def _implicit_register_effects(disasm: str) -> tuple[set[str], set[str]]:
     return used, defined
 
 
-def analyze_function_liveness(instructions: list[dict[str, Any]]) -> dict[int, set[str]]:
+def _arm64_instruction_effects(disasm: str, registers: set[str]) -> tuple[set[str], set[str]]:
+    named_registers = {register for register in _ARM64_REGISTERS.findall(disasm) if register not in {"xzr", "wzr"}}
+    used: set[str] = set()
+    defined: set[str] = set()
+    parsed = _split_register_instruction(disasm)
+    if parsed is not None and parsed[0] == "mov":
+        defined.add(parsed[1])
+        source = parsed[2].strip()
+        if source in registers:
+            used.add(source)
+        else:
+            used.update(named_registers - {parsed[1]})
+    else:
+        # Unknown instructions are conservatively treated as reads.
+        used.update(named_registers)
+    if disasm.startswith("ret"):
+        used.update(("x0", "x30"))
+    return used, defined
+
+
+def _x86_instruction_effects(disasm: str, registers: set[str]) -> tuple[set[str], set[str]]:
+    used, defined = _implicit_register_effects(disasm)
+    parts = disasm.replace(",", " ").replace("[", " [ ").replace("]", " ] ").split()
+    read_modify_write = {"add", "and", "dec", "inc", "neg", "not", "or", "sub", "xor"}
+    write_only = {"lea", "mov", "pop"}
+    for index, part in enumerate(parts):
+        if part not in registers:
+            continue
+        if index > 0 and parts[index - 1] in read_modify_write:
+            used.add(part)
+            defined.add(part)
+        elif index > 0 and parts[index - 1] in write_only:
+            defined.add(part)
+        else:
+            used.add(part)
+    return used, defined
+
+
+def analyze_function_liveness(instructions: list[dict[str, Any]], arch: str = "x86_64") -> dict[int, set[str]]:
     """Perform a CFG-aware backward liveness analysis over instruction dicts."""
     live_in: dict[int, set[str]] = {}
     live_out: dict[int, set[str]] = {}
@@ -163,8 +206,8 @@ def analyze_function_liveness(instructions: list[dict[str, Any]]) -> dict[int, s
         for register in ("rax", "rbx", "rcx", "rdx", "rsi", "rdi", "r8", "r9", "r10", "r11")
         for alias in Register(register).aliases()
     }
-    read_modify_write = {"add", "and", "dec", "inc", "neg", "not", "or", "sub", "xor"}
-    write_only = {"lea", "mov", "pop"}
+    arm64_regs = {f"{width}{register}" for width in ("x", "w") for register in range(31)} | {"sp", "wsp", "lr"}
+    active_registers = arm64_regs if arch == "arm64" else x86_regs
 
     ordered_addresses = [insn.get("addr", 0) for insn in instructions if isinstance(insn.get("addr"), int)]
     use_def: dict[int, tuple[set[str], set[str]]] = {}
@@ -173,19 +216,11 @@ def analyze_function_liveness(instructions: list[dict[str, Any]]) -> dict[int, s
         addr = insn.get("addr", 0)
         disasm = insn.get("disasm", "").lower()
 
-        used, defined = _implicit_register_effects(disasm)
-
-        parts = disasm.replace(",", " ").replace("[", " [ ").replace("]", " ] ").split()
-
-        for i, part in enumerate(parts):
-            if part in x86_regs:
-                if i > 0 and parts[i - 1] in read_modify_write:
-                    used.add(part)
-                    defined.add(part)
-                elif i > 0 and parts[i - 1] in write_only:
-                    defined.add(part)
-                else:
-                    used.add(part)
+        used, defined = (
+            _arm64_instruction_effects(disasm, arm64_regs)
+            if arch == "arm64"
+            else _x86_instruction_effects(disasm, x86_regs)
+        )
 
         if isinstance(addr, int):
             use_def[addr] = (used, defined)
@@ -197,8 +232,8 @@ def analyze_function_liveness(instructions: list[dict[str, Any]]) -> dict[int, s
         for addr in reversed(ordered_addresses):
             used, defined = use_def[addr]
             successor_live = {register for successor in successors[addr] for register in live_in.get(successor, set())}
-            next_live_out = successor_live & x86_regs
-            next_live_in = (used | _remove_killed_registers(next_live_out, defined)) & x86_regs
+            next_live_out = successor_live & active_registers
+            next_live_in = (used | _remove_killed_registers(next_live_out, defined)) & active_registers
             if live_out.get(addr) != next_live_out or live_in.get(addr) != next_live_in:
                 live_out[addr] = next_live_out
                 live_in[addr] = next_live_in
