@@ -30,6 +30,13 @@
 
 ### Current validation — 2026-12-06
 
+`RegisterSubstitution` now has an experimental Mach-O i386 object-only cell.
+Its hash-pinned fixture changes only `mov ecx, ecx` to `mov edx, edx`; the
+structural test checks the changed instruction byte, preserved object size and
+header, and radare2 reopen. The local test passes, but this does not demonstrate
+native Mach-O execution. The support matrix now records 125/242 non-official
+cells with evidence (51.65%); 117 remain `not-supported`.
+
 Adversarial workflow [`47607326376`](https://github.com/seifreed/r2morph/actions/runs/47607326376)
 completed all 33 jobs for source `8f6d1e89872f697a4a44b9067c759ee2839edd9b`.
 It measured 362 fixtures across 22 passes (7,964 pass pairs and 71,676
@@ -518,8 +525,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 124/242 evidenced cells for non-official
-targets (51.24% evidence); 118 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 125/242 evidenced cells for non-official
+targets (51.65% evidence); 117 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's

@@ -1,5 +1,15 @@
 # Release Blockers
 
+## Mach-O i386 RegisterSubstitution object experiment — 2026-12-06
+
+The dedicated hash-pinned i386 Mach-O fixture exercises the existing x86
+register-substitution implementation. The structural test changes only the
+two-byte `mov ecx, ecx` encoding to `mov edx, edx`, preserves file size and
+header, and reopens the object with radare2. The focused local tests and
+formatting checks passed. This is object-only evidence, not native runtime
+support; exact-main CI remains pending. It adds one evidenced cell and does not
+close cross-platform parity or resistance.
+
 ## Exact-source adversarial campaign — 2026-12-06
 
 Campaign [`47607326376`](https://github.com/seifreed/r2morph/actions/runs/47607326376)

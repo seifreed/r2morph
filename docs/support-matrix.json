@@ -455,6 +455,13 @@
           "evidence": [
             "tests/integration/test_pe_arm32_register_substitution_thumb.py::test_pe_arm32_register_substitution_renames_only_local_thumb_register"
           ]
+        },
+        {
+          "format": "Mach-O",
+          "architecture": "x86",
+          "evidence": [
+            "tests/integration/test_macho_x86_register_substitution.py::test_macho_x86_register_substitution_mutates_one_object_instruction"
+          ]
         }
       ],
       "evidence": [
@@ -520,6 +527,11 @@
         {
           "format": "PE",
           "architecture": "ARM",
+          "support_status": "experimental"
+        },
+        {
+          "format": "Mach-O",
+          "architecture": "x86",
           "support_status": "experimental"
         }
       ]
@@ -2720,21 +2732,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 146,
-      "unclaimed_cells": 118,
+      "declared_support_cells": 147,
+      "unclaimed_cells": 117,
       "target_support_status_counts": {
-        "experimental": 87,
+        "experimental": 88,
         "preview": 54,
         "supported": 5
       },
-      "evidenced_cells": 146,
-      "not_supported_cells": 118,
+      "evidenced_cells": 147,
+      "not_supported_cells": 117,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 124,
-      "non_official_not_supported_cells": 118,
-      "non_official_evidence_percent": 51.24,
+      "non_official_evidenced_cells": 125,
+      "non_official_not_supported_cells": 117,
+      "non_official_evidence_percent": 51.65,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -2774,9 +2786,9 @@
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "evidenced_cells": 3,
-          "not_supported_cells": 19,
-          "evidence_percent": 13.64
+          "evidenced_cells": 4,
+          "not_supported_cells": 18,
+          "evidence_percent": 18.18
         },
         {
           "format": "Mach-O",
@@ -2865,9 +2877,9 @@
           {
             "format": "Mach-O",
             "architecture": "x86",
-            "evidenced_cells": 3,
-            "not_supported_cells": 19,
-            "evidence_percent": 13.64
+            "evidenced_cells": 4,
+            "not_supported_cells": 18,
+            "evidence_percent": 18.18
           },
           {
             "format": "Mach-O",
@@ -2947,9 +2959,9 @@
           {
             "format": "Mach-O",
             "architecture": "x86",
-            "evidenced_cells": 3,
-            "not_supported_cells": 19,
-            "evidence_percent": 13.64
+            "evidenced_cells": 4,
+            "not_supported_cells": 18,
+            "evidence_percent": 18.18
           },
           {
             "format": "Mach-O",
@@ -3000,7 +3012,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 118,
+        "non_official_missing_evidence_cells": 117,
         "non_official_gap_targets": 11,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
@@ -3859,10 +3871,12 @@
         "pass": "register",
         "format": "Mach-O",
         "architecture": "x86",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_macho_x86_register_substitution.py::test_macho_x86_register_substitution_mutates_one_object_instruction"
+        ]
       },
       {
         "pass": "register",
