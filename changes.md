@@ -39,6 +39,15 @@ evidencia y deja 112 `not-supported`; los gates globales siguen abiertos.
 
 ## Avance — 2026-12-06
 
+`BlockReordering` también limita su contrato a las cinco celdas que constan en
+la matriz: ELF y PE x86/x86-64, y Mach-O x86-64. Una prueba verifica las cinco
+y rechaza Mach-O i386 y PE AArch64, que antes se inferían por producto
+cartesiano sin evidencia. Pasaron 143 pruebas focalizadas,
+`support_matrix.py --check`, Ruff, Black y `git diff --check`; el conteo de
+celdas evidenciadas no cambia.
+
+## Avance — 2026-12-06
+
 `AntiDisassembly` ya declara exactamente las cinco celdas con evidencia en la
 matriz: ELF y PE x86/x86-64, y Mach-O x86-64. El contrato de regresión verifica
 que Mach-O i386 y PE AArch64 se reporten como no soportados; el README describe

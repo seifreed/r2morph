@@ -96,6 +96,13 @@ class BlockReorderingPass(MutationPass):
             architectures=("x86_64", "x86"),
             validators=("structural", "runtime"),
             stability="stable",
+            target_cells=(
+                ("ELF", "x86_64"),
+                ("ELF", "x86"),
+                ("Mach-O", "x86_64"),
+                ("PE", "x86_64"),
+                ("PE", "x86"),
+            ),
             notes=(
                 "ELF x86-32 remains preview pending broader native corpus evidence.",
                 "Mach-O x86_64 remains preview pending broader native corpus evidence.",
