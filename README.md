@@ -63,7 +63,12 @@ evidence, with 111 marked `not-supported` and global gates still open.
 
 The full non-slow unit suite passed locally on Python 3.15.2: 6,232 passed and
 7 skipped. This includes the all-pass support-matrix contract test. Exact-main
-CI for the current source is still pending.
+CI run [`47658513274`](https://github.com/seifreed/r2morph/actions/runs/47658513274)
+passed all 24 jobs on source `6484b920`. The matrix covers Python 3.12–3.15 on
+Linux, Windows, macOS Intel, and macOS ARM, alongside integration, product
+smoke, installed-wheel, lint, typecheck, and property/fuzz jobs. The two global
+release gates, cross-platform parity and published resistance results, remain
+open; this green CI run does not close either gate.
 
 `SelfModifyingCode` adds one experimental `PE × x86` cell. It requires PE32
 with a fixed image base, ASLR disabled, stripped relocations, and a verified

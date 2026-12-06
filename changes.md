@@ -1,5 +1,15 @@
 ## Avance — 2026-12-06
 
+El CI exact-main [`47658513274`](https://github.com/seifreed/r2morph/actions/runs/47658513274)
+terminó con 24/24 jobs exitosos sobre `6484b920`: suites Python 3.12–3.15 en
+Linux, Windows, macOS Intel y macOS ARM, más integración, smokes del producto,
+wheel instalado, lint, typecheck y fuzz/property. Actualicé el resumen de
+validación del README. Esta evidencia no cierra los gates de paridad
+multiplataforma ni de resultados de resistencia publicados, que siguen
+abiertos.
+
+## Avance — 2026-12-06
+
 Actualicé tres pendientes de README con el agregado exact-source
 [`47604409770`](https://github.com/seifreed/r2morph/actions/runs/47604409770):
 NOP Mach-O i386 object-only pasó en el job macOS ARM64 (39 tests); OpaquePredicates
