@@ -483,8 +483,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 123/242 evidenced cells for non-official
-targets (50.83% evidence); 119 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 124/242 evidenced cells for non-official
+targets (51.24% evidence); 118 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's

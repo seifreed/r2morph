@@ -76,6 +76,16 @@ the body through the instruction before `bx lr`; the observed registers and
 CPSR are equal. This is object-only bounded emulation, not native runtime
 evidence.
 
+## Mach-O ARMv7 DeadCodeInjection object experiment — 2026-12-06
+
+The structural integration test uses a hash-pinned ARMv7 Mach-O object with a
+single four-byte A32 NOP slot. DeadCodeInjection replaces only that slot with
+`mov r5, r5` (`00f020e3` to `0550a0e1`). It checks the mutation record, exact
+changed offsets, unchanged header and file size, and radare2 reopen. Unicorn
+compares the function body through the instruction before `bx lr`; checked
+registers and CPSR are identical. This is bounded object/emulator evidence and
+does not claim native Mach-O ARM32 execution.
+
 ## PE ARMNT Thumb DeadCodeInjection structural experiment — 2026-12-06
 
 The pinned PE ARMNT fixture (`machine=0x1c4`) contains one 12-byte Thumb

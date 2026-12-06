@@ -60,6 +60,16 @@ evidencia.
 
 ## Avance — 2026-12-06
 
+`DeadCodeInjection` añade una celda experimental Mach-O ARMv7 con una fixture
+de objeto dedicada que contiene un NOP A32 de cuatro bytes. Con seed 0, el pase
+lo reemplaza por `mov r5, r5` (`00f020e3` → `0550a0e1`), sin cambiar tamaño,
+cabecera ni otros bytes. Unicorn compara el cuerpo hasta antes de `bx lr` y
+conserva los registros observados y CPSR; radare2 reabre el objeto. Es evidencia
+acotada de objeto y emulación, sin runtime nativo. La matriz pasa de 123/242 a
+124/242 celdas no oficiales con evidencia.
+
+## Avance — 2026-12-06
+
 `InstructionSubstitution` añade una celda experimental PE ARMNT Thumb sobre la
 fixture PE fijada existente. Con seed 0, el NOP `00bf` se sustituye por `mov
 r8, r8` (`c046`), sin crecimiento ni cambios fuera de esa instrucción; el
