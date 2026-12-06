@@ -1,5 +1,20 @@
 ## Avance — 2026-12-06
 
+`ConstantUnfolding` añade una celda experimental PE ARMNT Thumb-1 limitada a
+`movs rN, #0` con `r0`–`r7`. El pase usa el encoding de dos bytes `eors rN, rN`
+(`4940` para `r1`), que actualiza N/Z y conserva C/V. La fixture dedicada de 20
+bytes, compilada con Clang y `lld-link`, está fijada por SHA-256
+`bbb6c3929626e01ab3a035af3a791f5bdf63de36d8d21a09ded7ceeb4d2fd375`. La prueba
+verifica el pase, bytes exactos, cabecera/tamaño, reapertura con radare2 y
+equivalencia de R1/CPSR con cuatro estados C/V usando Unicorn. También comprueba
+que el helper no extiende la regla a ELF/Mach-O ARM, PE x86 ni r8. Pasaron 19
+pruebas relacionadas, Ruff y Black localmente. No se afirma ejecución nativa de
+Windows ARM32; CI exact-main queda pendiente. La matriz pasa de 127/242 a
+128/242 celdas no oficiales con evidencia y deja 114 `not-supported`; los gates
+globales siguen abiertos.
+
+## Avance — 2026-12-06
+
 `DeadCodeInjection` añade una celda experimental Mach-O i386 object-only. La
 fixture de 20 bytes, compilada de forma reproducible con Clang y fijada por
 SHA-256 `383bbabf2d95794efa293d0466d620a4ee9faccbaee480d1980cbeb71121860c`,

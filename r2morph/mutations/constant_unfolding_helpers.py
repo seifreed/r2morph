@@ -17,6 +17,8 @@ logger = logging.getLogger(__name__)
 
 _BITS_64 = 64
 _BITS_32 = 32
+_BITS_16 = 16
+_REGISTER_NAME_LENGTH = 2
 _ALTERNATE_ONE_PROBABILITY = 0.5
 _MAX_UNIT_OPERATION_COUNT = 3
 _MIN_INSTRUCTION_TOKEN_COUNT = 2
@@ -68,6 +70,11 @@ def get_reg_mapping(bits: int) -> dict[str, list[str]]:
 
 def unfold_zero(reg: str, bits: int, binary: Any, base_addr: int) -> list[str] | None:
     """Unfold setting register to zero."""
+    if bits == _BITS_16 and len(reg) == _REGISTER_NAME_LENGTH and reg[0] == "r" and "0" <= reg[1] <= "7":
+        get_arch_info = getattr(binary, "get_arch_info", None)
+        arch_info = get_arch_info() if callable(get_arch_info) else {}
+        if arch_info.get("arch") == "arm" and arch_info.get("format") == "PE32":
+            return [f"eors {reg}, {reg}"]
     if reg.startswith(("w", "x")) and reg[1:].isdigit():
         return [f"eor {reg}, {reg}, {reg}"]
     if bits == _BITS_32 and reg.startswith("r") and reg[1:].isdigit():

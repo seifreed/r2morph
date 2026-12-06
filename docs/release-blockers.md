@@ -1,5 +1,16 @@
 # Release Blockers
 
+## PE ARMNT Thumb-1 ConstantUnfolding experiment — 2026-12-06
+
+The dedicated hash-pinned PE ARMNT fixture limits ConstantUnfolding to
+`movs r1, #0` → `eors r1, r1`, using the same two-byte Thumb-1 encoding width.
+The test checks the actual pass result, exact bytes, file size and header,
+radare2 reopen, and Unicorn equality for R1/CPSR across four initial C/V states.
+Other architectures, PE x86, and high registers do not use this rule. This is
+bounded emulated evidence, not native Windows ARM32 execution. Focused local
+checks passed; exact-main CI remains pending. It adds one evidenced cell and
+does not close cross-platform parity or resistance.
+
 ## Mach-O i386 DeadCodeInjection object experiment — 2026-12-06
 
 The dedicated hash-pinned 20-byte i386 Mach-O fixture contains one two-byte

@@ -30,6 +30,14 @@
 
 ### Current validation — 2026-12-06
 
+`ConstantUnfolding` now has an experimental PE ARMNT Thumb-1 cell limited to
+`movs rN, #0` on low registers. It emits the two-byte `eors rN, rN` encoding;
+Unicorn verifies the result and CPSR across four initial C/V states. The test
+also checks the exact mutation bytes, PE headers and size, and radare2 reopen.
+This is bounded emulated evidence, not native Windows ARM32 support. The matrix
+records 128/242 non-official cells with evidence (52.89%); 114 remain
+`not-supported`.
+
 `DeadCodeInjection` now has an experimental Mach-O i386 object-only cell. A
 dedicated, hash-pinned fixture replaces only two consecutive NOP bytes with
 `mov esi, esi`, preserving object size and header; radare2 reopens the result.
@@ -540,8 +548,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 127/242 evidenced cells for non-official
-targets (52.48% evidence); 115 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 128/242 evidenced cells for non-official
+targets (52.89% evidence); 114 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's
