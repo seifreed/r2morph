@@ -55,8 +55,15 @@ class PatternSubstitutionPass(MutationPass):
             architectures=("x86_64", "x86"),
             validators=("structural", "runtime"),
             stability="experimental",
+            target_cells=(
+                ("ELF", "x86_64"),
+                ("ELF", "x86"),
+                ("PE", "x86_64"),
+                ("PE", "x86"),
+                ("Mach-O", "x86_64"),
+            ),
             notes=(
-                "pattern-pool equivalence substitution on x86; 32-bit ELF and PE cells use focused fixtures",
+                "pattern-pool equivalence substitution on evidenced x86 cells",
                 "size-preserving substitutions only",
             ),
         )

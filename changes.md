@@ -18,8 +18,10 @@ los argumentos o estado de la llamada generada. Windows permite el probe C.
 Radare2 reporta target/cave como VA en Windows y como RVA en local; el stub
 sumaba la base otra vez y pedía `0x8042000`. Ahora normaliza con el `baddr` de
 radare2 y los límites PE; una prueba exige bytes iguales con entradas VA y RVA.
-El test Wine pasa localmente; el smoke exact-main del fix queda pendiente. El
-soporte PE x86 sigue sin validación nativa satisfactoria.
+El test Wine pasa localmente; el artefacto JUnit del smoke exact-main
+[`47652213508`](https://github.com/seifreed/r2morph/actions/runs/47652213508)
+registra 1 prueba pasada y 0 fallos. El workflow completo sigue ejecutándose.
+La evidencia valida solo esta fixture, no la paridad general de PE x86.
 
 `SelfModifyingCode` añade únicamente la celda experimental PE32 x86. El pase
 exige image base fija, ASLR desactivado, relocations eliminadas e import IAT
@@ -33,6 +35,16 @@ Linux; Ruff, Black, mypy focalizado, actionlint, el contrato de matriz y
 `git diff --check` pasan. El smoke nativo de Windows queda pendiente del CI
 exact-main. La matriz pasa de 129/242 a 130/242 celdas no oficiales con
 evidencia y deja 112 `not-supported`; los gates globales siguen abiertos.
+
+## Avance — 2026-12-06
+
+`PatternSubstitution` declara celdas exactas en vez de inferir el producto
+cartesiano de formatos y arquitecturas: ELF x86/x86-64, PE x86/x86-64 y Mach-O
+x86-64. El contrato de soporte verifica también que Mach-O i386 y PE AArch64
+se reporten como no soportados; el README documenta esos límites. Pasaron 328
+pruebas focalizadas, `support_matrix.py --check`, Ruff, Black y
+`git diff --check`. Este cambio corrige declaraciones de soporte sin ampliar
+las capacidades del pase.
 
 ## Avance — 2026-12-06
 

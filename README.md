@@ -28,6 +28,11 @@
 
 **r2morph** is a metamorphic mutation engine that applies tracked binary transformations with validation, rollback, and machine-readable reports. The `0.4.0-alpha.3` support contract is intentionally narrow: Linux ELF x86-64 is the official target. Other formats and architectures remain preview or experimental.
 
+`PatternSubstitution` reports exact format/architecture support cells: ELF
+x86/x86-64, PE x86/x86-64, and Mach-O x86-64. Other combinations are reported
+as unsupported instead of being inferred from separate format and architecture
+lists.
+
 ### Current validation — 2026-12-06
 
 `SelfModifyingCode` adds one experimental `PE × x86` cell. It requires PE32
@@ -49,9 +54,12 @@ generated-call setup bug. Windows showed radare2 reporting target and cave as
 VAs, while the local build reported RVAs; adding the image base twice produced
 the invalid page `0x8042000`. The stub now normalizes addresses using radare2's
 image base and PE image bounds, with a unit check that RVA and VA inputs
-produce identical bytes. The exact-main native Windows smoke for this fix is
-pending. The matrix records 130/242 non-official cells with evidence (53.72%);
-112 remain `not-supported`.
+produce identical bytes. The exact-main Windows JUnit artifact for run
+[`47652213508`](https://github.com/seifreed/r2morph/actions/runs/47652213508)
+reports the native smoke as 1 passed, 0 failed. The wider CI workflow is still
+running, and this single fixture does not establish general PE x86 parity. The
+matrix records 130/242 non-official cells with evidence (53.72%); 112 remain
+`not-supported`.
 
 Exact-main CI run [`47635852806`](https://github.com/seifreed/r2morph/actions/runs/47635852806)
 passed all 24 jobs on commit `c719ae03`, including the Mach-O i386
