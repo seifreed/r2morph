@@ -99,6 +99,9 @@ fixtures now derive virtual addresses from the parsed `.text` section, so the
 byte-level contracts pass with the CI-pinned radare2 6.2.2 as well as local
 radare2 6.2.6. Python 3.15 passed on Ubuntu, Windows, macOS ARM, and macOS
 Intel. These checks do not close cross-platform parity or published resistance.
+This run also passed the APIHashing missing-pointer typecheck regression and
+the native Linux TLS `not`/conditional-branch integration. The later exact-source
+platform aggregate records native Windows APIHashing x86 and x86-64.
 
 The exact-source differential workflow [`47548016561`](https://github.com/seifreed/r2morph/actions/runs/47548016561)
 passed all 86 jobs on source `9aadde615bc1a5bf71c6365b576ee10055c371d8`. Its

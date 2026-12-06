@@ -13,8 +13,10 @@ pasó 24/24 jobs sobre `c719ae03`: 1.636 integraciones aprobadas, 158 omitidas y
 dos deseleccionadas. Python 3.15 pasó en Ubuntu, Windows, macOS ARM e Intel; el
 job unitario remoto pasó 6.219 y omitió dos, y localmente pasaron los 6.221
 unitarios con Python 3.15.2. Es evidencia object-only/emulada, sin ejecución
-nativa. La matriz pasa de 128/242 a 129/242 celdas no oficiales con evidencia
-y deja 113 `not-supported`; los gates globales siguen abiertos.
+nativa. El mismo log de integración confirma los antiguos casos pendientes de
+NOP insertion object-only Mach-O i386 y ARMv7. La matriz pasa de 128/242 a
+129/242 celdas no oficiales con evidencia y deja 113 `not-supported`; los gates
+globales siguen abiertos.
 
 ## Avance — 2026-12-06
 
@@ -103,7 +105,8 @@ El agregado Windows PE completó 46 casos, incluidos APIHashing x86 y x86-64;
 macOS x86-64 incluyó ImportObfuscation bajo Rosetta.
 Se publica el resumen comprimido y una prueba que fija hashes, casos requeridos
 y estado de los gates. Esta evidencia acotada corrige estados pendientes de esos
-casos; no cierra `cross_platform_parity` ni resistencia general.
+casos, incluidos los smokes APIHashing Windows PE x86 y x86-64; no cierra
+`cross_platform_parity` ni resistencia general.
 
 ## Avance — 2026-12-06
 
@@ -120,10 +123,10 @@ Windows, macOS ARM y macOS Intel. Esta corrección no amplía las afirmaciones d
 soporte; la paridad general sigue abierta.
 
 El mismo CI exact-main confirmó en Linux x86-64 la integración nativa que
-virtualiza `not` sobre una variable TLS `fs:` y comprueba la rama condicional
-posterior. El test no se omitió; el resultado mantiene el límite a esa fixture
-y no extiende las garantías del virtualizador a excepciones, unwind u otros
-targets.
+virtualiza `not` sobre memoria TLS `fs:` y comprueba la rama condicional
+posterior: `test_virtualized_tls_not_preserves_flags_for_conditional_branch`
+pasó en `47603096668`. El resultado se limita a esa fixture y no extiende las
+garantías del virtualizador a excepciones, unwind u otros targets.
 
 ## Avance — 2026-12-06
 
@@ -134,8 +137,8 @@ operación NOT nativa y, por tanto, el estado lógico de flags usado por ramas
 condicionales de la VM; no se amplía a operandos FS/GS indexados. Las pruebas
 unitarias verifican segmentos, anchos, formas de dirección, clave de handler,
 bytes de bytecode y liveness de flags. Se añadió una integración ELF x86-64 que
-comprueba la mutación y la rama condicional tras NOT; la ejecución nativa queda
-pendiente del CI exact-main porque el host local es macOS ARM64.
+comprueba la mutación y la rama condicional tras NOT; pasó nativamente en Linux
+x86-64 en el CI exact-main `47603096668`. Esta evidencia se limita a la fixture.
 
 ## Avance — 2026-12-06
 
@@ -299,8 +302,11 @@ fuera del rango signed `disp32` aunque el encoder solo puede serializar valores
 de `[-2^31, 2^31)`. Ahora los rechaza antes de clasificar la operación. Las
 pruebas comprueban ambos límites admitidos y el primer valor no representable en
 cada extremo. En Python 3.15.2 pasaron 1.810 pruebas unitarias de virtualización;
-Ruff, Black y mypy del módulo también pasaron. Esta validación local no sustituye
-la CI exact-main del commit que contiene la corrección.
+Ruff, Black y mypy del módulo también pasaron. El CI exact-main
+[`47603096668`](https://github.com/seifreed/r2morph/actions/runs/47603096668)
+pasó 24/24 jobs sobre `8f6d1e89`, descendiente de esta corrección; su job unitario
+pasó, por lo que también quedó validado ese rechazo de desplazamientos fuera de
+rango.
 
 ## Avance — 2026-12-06
 
@@ -321,8 +327,10 @@ El job de tipos de `ff4ba896` detectó que un operando indirecto ausente podía
 llegar a `int()`. El resolver ahora rechaza el puntero ausente antes de
 convertirlo; una regresión verifica ese caso. `mypy r2morph/mutations/api_hashing.py`
 pasó localmente, al igual que cinco pruebas focalizadas en Python 3.14 y Ruff,
-Black y `git diff --check`. La validación CI del commit que contiene esta
-corrección queda pendiente.
+Black y `git diff --check`. El pendiente de CI se resolvió en el run exact-main
+[`47603096668`](https://github.com/seifreed/r2morph/actions/runs/47603096668):
+su source `8f6d1e89` desciende de `ff4ba896`, y los jobs `typecheck` y `Unit Tests`
+pasaron.
 
 ## Avance — 2026-12-06
 
