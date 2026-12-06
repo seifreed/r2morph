@@ -67,7 +67,8 @@ def test_campaign_manifest_binds_exact_source_run_and_artifacts() -> None:
         and report["summary"]["unavailable_tool_runs"] == _UNAVAILABLE_RUNS
         and report["summary"]["error_tool_runs"] == report["summary"]["missing_tool_runs"] == _ZERO
         and maturity["summary"]["adversarial_evidence_attached"] is True
-        and maturity["summary"]["blocker_totals"] == {
+        and maturity["summary"]["blocker_totals"]
+        == {
             "affected_instructions": 0,
             "behavioral_false_positive": 0,
             "composition": 0,
