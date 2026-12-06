@@ -66,6 +66,13 @@ class DataFlowMutationPass(MutationPass):
             architectures=("x86", "x86_64"),
             validators=("structural", "runtime"),
             stability="experimental",
+            target_cells=(
+                ("ELF", "x86_64"),
+                ("PE", "x86_64"),
+                ("Mach-O", "x86_64"),
+                ("PE", "x86"),
+                ("ELF", "x86"),
+            ),
             notes=(
                 "requires cfg analysis",
                 "uses liveness analysis for safety",

@@ -50,6 +50,15 @@ inheriting the base pass's narrower ELF x86-64 default.
 `ShortJumpPatching` also expose runtime support cells aligned with the published
 matrix. These metadata updates do not change the mutations themselves.
 
+The contract test now checks all 22 mutation passes against the published
+matrix across all 12 format/architecture combinations. It found and corrected
+seven false-positive Mach-O i386 runtime declarations in `APIHashing`,
+`CodeMobility`, `DataFlowMutation`, `FunctionOutlining`,
+`ImportTableObfuscation`, `PolymorphicEngine`, and `StackStrings`. These passes
+now report only their five evidenced cells; mutation behavior and the evidence
+count are unchanged. The matrix remains at 131/242 non-official cells with
+evidence, with 111 marked `not-supported` and global gates still open.
+
 ### Current validation — 2026-12-06
 
 `SelfModifyingCode` adds one experimental `PE × x86` cell. It requires PE32

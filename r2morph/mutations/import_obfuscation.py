@@ -58,6 +58,13 @@ class ImportTableObfuscationPass(MutationPass):
             architectures=("x86_64", "x86"),
             validators=("structural",),
             stability="experimental",
+            target_cells=(
+                ("ELF", "x86_64"),
+                ("ELF", "x86"),
+                ("PE", "x86_64"),
+                ("PE", "x86"),
+                ("Mach-O", "x86_64"),
+            ),
             notes=(
                 "obfuscates import table",
                 "creates jump table indirection",

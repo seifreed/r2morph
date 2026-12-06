@@ -99,6 +99,13 @@ class APIHashingPass(MutationPass):
             architectures=("x86_64", "x86"),
             validators=("structural",),
             stability="experimental",
+            target_cells=(
+                ("ELF", "x86_64"),
+                ("ELF", "x86"),
+                ("Mach-O", "x86_64"),
+                ("PE", "x86_64"),
+                ("PE", "x86"),
+            ),
             notes=(
                 "replaces import table entries with hash resolution",
                 "generates hash lookup stubs",

@@ -1,5 +1,18 @@
 ## Avance — 2026-12-06
 
+La prueba contractual de soporte ahora cubre los 22 pases de la matriz y sus
+12 combinaciones de formato/arquitectura. Detectó siete declaraciones runtime
+que aceptaban Mach-O x86 sin evidencia publicada: `APIHashing`,
+`CodeMobility`, `DataFlowMutation`, `FunctionOutlining`,
+`ImportTableObfuscation`, `PolymorphicEngine` y `StackStrings`. Los siete pases
+declaran ahora sus cinco celdas exactas; Mach-O x86 queda rechazado. No cambia
+la lógica de mutación ni aumenta las 131/242 celdas no oficiales evidenciadas;
+111 siguen `not-supported` y los gates globales permanecen abiertos. Pasaron
+165 pruebas focalizadas, Ruff, Black, `support_matrix.py --check` y
+`git diff --check`.
+
+## Avance — 2026-12-06
+
 El contrato de evidencia PE x86 `SelfModifyingCode` ahora exige el caso tanto
 en el smoke nativo de Windows como en el reporte diferencial agregado. La
 primera suite unitaria detectó que el nuevo paso no estaba en dos contratos;

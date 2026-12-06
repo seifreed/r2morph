@@ -440,6 +440,13 @@ class StackStringsPass(MutationPass):
             architectures=("x86_64", "x86"),
             validators=("structural",),
             stability="experimental",
+            target_cells=(
+                ("ELF", "x86_64"),
+                ("Mach-O", "x86_64"),
+                ("PE", "x86_64"),
+                ("PE", "x86"),
+                ("ELF", "x86"),
+            ),
             notes=(
                 "rewrites unique RIP-relative call arguments on ELF, Mach-O, and PE x86-64",
                 "supports ELF and PE x86 direct cdecl push/call references with caller stack cleanup",
