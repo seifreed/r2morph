@@ -64,6 +64,18 @@ through the instruction before `bx lr`; `r0`, `r1`, `r2`, `r3`, and CPSR match.
 This is bounded structural/emulated evidence only: it does not exercise a native
 Mach-O ARM32 executable or return path.
 
+## Mach-O ARMv7 ConstantUnfolding object experiment — 2026-12-06
+
+The structural integration test reuses the hash-pinned ARMv7 Mach-O object and
+defines its function explicitly because radare2 `aa` does not discover one.
+With seed 7, ConstantUnfolding changes only `mov r2, 0` to `eor r2, r2, r2`,
+from `0020a0e3` to `022022e0`; both encodings are four bytes. The ARM32 EOR form
+does not set flags and leaves `r2=0`. The test checks the record, exact byte
+offsets, unchanged object header and size, and radare2 reopen. Unicorn compares
+the body through the instruction before `bx lr`; the observed registers and
+CPSR are equal. This is object-only bounded emulation, not native runtime
+evidence.
+
 ## PE ARMNT Thumb DeadCodeInjection structural experiment — 2026-12-06
 
 The pinned PE ARMNT fixture (`machine=0x1c4`) contains one 12-byte Thumb

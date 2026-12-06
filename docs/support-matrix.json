@@ -1372,6 +1372,13 @@
         },
         {
           "format": "Mach-O",
+          "architecture": "ARM",
+          "evidence": [
+            "tests/integration/test_macho_arm32_constant_unfolding.py::test_macho_arm32_constant_unfolding_mutates_one_object_instruction"
+          ]
+        },
+        {
+          "format": "Mach-O",
           "architecture": "x86-64",
           "evidence": [
             "tests/integration/test_macho_x86_64_constant_unfolding.py::test_macho_x86_64_constant_unfolding_preserves_native_observables"
@@ -1433,6 +1440,11 @@
         {
           "format": "Mach-O",
           "architecture": "AArch64",
+          "support_status": "experimental"
+        },
+        {
+          "format": "Mach-O",
+          "architecture": "ARM",
           "support_status": "experimental"
         },
         {
@@ -2696,21 +2708,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 144,
-      "unclaimed_cells": 120,
+      "declared_support_cells": 145,
+      "unclaimed_cells": 119,
       "target_support_status_counts": {
-        "experimental": 85,
+        "experimental": 86,
         "preview": 54,
         "supported": 5
       },
-      "evidenced_cells": 144,
-      "not_supported_cells": 120,
+      "evidenced_cells": 145,
+      "not_supported_cells": 119,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 122,
-      "non_official_not_supported_cells": 120,
-      "non_official_evidence_percent": 50.41,
+      "non_official_evidenced_cells": 123,
+      "non_official_not_supported_cells": 119,
+      "non_official_evidence_percent": 50.83,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -2743,9 +2755,9 @@
         {
           "format": "Mach-O",
           "architecture": "ARM",
-          "evidenced_cells": 5,
-          "not_supported_cells": 17,
-          "evidence_percent": 22.73
+          "evidenced_cells": 6,
+          "not_supported_cells": 16,
+          "evidence_percent": 27.27
         },
         {
           "format": "Mach-O",
@@ -2834,9 +2846,9 @@
           {
             "format": "Mach-O",
             "architecture": "ARM",
-            "evidenced_cells": 5,
-            "not_supported_cells": 17,
-            "evidence_percent": 22.73
+            "evidenced_cells": 6,
+            "not_supported_cells": 16,
+            "evidence_percent": 27.27
           },
           {
             "format": "Mach-O",
@@ -2916,9 +2928,9 @@
           {
             "format": "Mach-O",
             "architecture": "ARM",
-            "evidenced_cells": 5,
-            "not_supported_cells": 17,
-            "evidence_percent": 22.73
+            "evidenced_cells": 6,
+            "not_supported_cells": 16,
+            "evidence_percent": 27.27
           },
           {
             "format": "Mach-O",
@@ -2976,7 +2988,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 120,
+        "non_official_missing_evidence_cells": 119,
         "non_official_gap_targets": 11,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
@@ -5097,10 +5109,12 @@
         "pass": "constant-unfolding",
         "format": "Mach-O",
         "architecture": "ARM",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_macho_arm32_constant_unfolding.py::test_macho_arm32_constant_unfolding_mutates_one_object_instruction"
+        ]
       },
       {
         "pass": "code-mobility",
