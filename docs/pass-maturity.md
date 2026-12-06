@@ -56,7 +56,7 @@ contract until they have equivalent real-fixture coverage.
 | Stack strings | Experimental | ELF x86-64/x86; Mach-O x86-64 and PE x86/x86-64 previews; Mach-O i386 object/emulation experimental | Rewrites unique RIP-relative direct-call arguments on x86-64; x86-32 supports direct cdecl `push`/`call` references with caller cleanup. Mach-O i386 evidence is hash-pinned and emulated with Unicorn; it does not claim native execution. ELF x86-32 evidence uses load-bias normalization and Unicorn. Unsupported references, encodings, targets, or unavailable caves remain no-op | `README.md`, `tests/integration/test_elf_x86_32_native.py`, `tests/integration/test_polymorphic_engine_real.py`, `tests/integration/test_macho_x86_stack_strings.py`, `tests/integration/test_macho_x86_64_native.py`, `tests/integration/test_nop_insertion_pe_real.py` |
 | String obfuscation | Experimental | ELF x86-64; ELF x86-32/ARM32/AArch64, PE x86/x86-64, Mach-O x86-64, and Mach-O ARM64 preview/experimental | Encodes only strings with no discovered references; PE reference checks accept RVA or absolute VA metadata, normalize against ImageBase, and fail closed if the base or operand scan is unavailable; no runtime decode stub. PE ARM64 has one native Windows ARM64 StringObfuscation fixture; ARMNT remains structural-only | `tests/integration/test_elf_x86_32_native.py`, `tests/integration/test_elf_arm32_native.py`, `tests/integration/test_elf_arm64_native.py`, `tests/integration/test_macho_x86_64_native.py`, `tests/integration/test_macho_arm64_string_obfuscation.py`, `tests/integration/test_nop_insertion_pe_real.py`, `tests/integration/test_pe_arm64_string_obfuscation.py`, `tests/unit/test_published_windows_arm64_pe_mutations_47574651833.py` |
 | Pattern substitution | Experimental | ELF x86-64; ELF x86-32 experimental; PE x86/x86-64 and Mach-O x86-64 preview | Selected by the compatibility corpus and current composition smoke; x86 pattern coverage is intentionally narrow; the 32-bit ELF fixture uses Unicorn locally and native execution on the Linux x86-64 CI runner | `README.md`, `docs/compatibility-corpus.md`, `tests/integration/test_elf_x86_32_native.py`, `tests/integration/test_nop_insertion_pe_real.py`, `tests/integration/test_macho_x86_64_native.py` |
-| Polymorphic engine | Experimental | ELF x86-64; ELF x86-32 bounded preview | The x86-32 fixture enables only instruction substitution through the engine; it does not validate the default multi-stage profile. The x86-64 real smoke covers 47 cases and 44 directional pairs; arbitrary combinations remain unsupported | `tests/integration/test_polymorphic_engine_real.py`, `tests/integration/test_elf_x86_32_native.py`, `README.md` |
+| Polymorphic engine | Experimental | ELF x86-64; ELF x86-32 and Mach-O i386 substitution-only bounded object/emulation previews | The x86-32 ELF and Mach-O i386 fixtures enable only instruction substitution through the engine; the Mach-O i386 test pins one existing object fixture/seed, reopens it, and compares registers, stack, and flags under Unicorn. Neither validates the default multi-stage profile. The x86-64 real smoke covers 47 cases and 44 directional pairs; arbitrary combinations remain unsupported | `tests/integration/test_polymorphic_engine_real.py`, `tests/integration/test_elf_x86_32_native.py`, `tests/integration/test_macho_x86_polymorphic_engine.py`, `README.md` |
 
 The machine-readable format and evidence paths are in
 [`support-matrix.json`](support-matrix.json). A pass cannot be promoted by a
@@ -67,13 +67,13 @@ and PE, Mach-O, ARM, and AArch64 parity gaps are visible without expanding every
 cell. It also records evidence percentages for official and non-official targets
 so preview coverage cannot look equivalent to the supported baseline. The
 official Linux ELF x86-64 target records 100.0% official evidence. The current
-matrix records 58.26% non-official evidence (141/242 cells) and 101
+matrix records 58.68% non-official evidence (142/242 cells) and 100
 `not-supported` cells. The 11 non-official target pairs with remaining gaps
 have these evidenced-cell counts: ELF x86 21; PE x86 21 and x86-64 20;
-Mach-O x86 17 and x86-64 20; and ELF, Mach-O, and PE ARM and AArch64 7 each.
+Mach-O x86 18 and x86-64 20; and ELF, Mach-O, and PE ARM and AArch64 7 each.
 Those 11 target pairs account for 16 total parity blockers across two formats
 and three architectures. Mach-O i386 BlockReordering, CodeMobility,
-ControlFlowFlattening, FunctionOutlining, and StackStrings evidence is
+ControlFlowFlattening, FunctionOutlining, PolymorphicEngine, and StackStrings evidence is
 object-only and emulated; other preview evidence is bounded to the fixtures listed in the
 pass table and does not imply full format/architecture parity.
 The generated summary also counts passes per declared stability and maturity
@@ -315,9 +315,9 @@ divergence, and progressive blob growth. Its `human_adversarial_review` field
 remains pending by contract, so the report is continuous automated evidence
 rather than a human signoff. The independent human signoff is recorded separately.
 
-The current matrix records 58.26% non-official evidence (141/242 cells) and 101
+The current matrix records 58.68% non-official evidence (142/242 cells) and 100
 not-supported cells after adding the Mach-O i386 BlockReordering, CodeMobility,
-ControlFlowFlattening, FunctionOutlining, DataFlowMutation,
+ControlFlowFlattening, FunctionOutlining, PolymorphicEngine, DataFlowMutation,
 OpaquePredicates, PatternSubstitution, ShortJumpPatching, AntiDisassembly, and
 StackStrings object/emulation fixtures alongside PE
 x86 SelfModifyingCode runtime evidence,

@@ -82,6 +82,12 @@ object integrity and radare2 reopen, and preserves EAX, EDI, ESP, and defined
 flags under Unicorn. It does not claim native execution or general cave
 coverage.
 
+`PolymorphicEngine` adds an experimental Mach-O i386 cell for a narrowly
+configured profile that enables only `InstructionSubstitution`. Its test pins
+the existing fixture and seed, requires one real substitution, reopens the
+object, and compares EAX, ECX, EDX, EBP, ESP, and defined flags under Unicorn.
+It does not validate the default multi-stage profile or general Mach-O support.
+
 `AntiDisassembly` now declares six evidenced cells: ELF and PE x86/x86-64,
 Mach-O x86-64, and Mach-O i386. The i386 cell is limited to object-only
 structural mutation of NOP padding. The focused test passed locally and in
@@ -112,16 +118,18 @@ unchanged.
 The bounded AntiDisassembly, PatternSubstitution, ShortJumpPatching,
 DataFlowMutation, OpaquePredicates, StackStrings, BlockReordering,
 FunctionOutlining, ControlFlowFlattening, and CodeMobility Mach-O i386 cells
-bring the matrix to 141/242 (58.26%) evidenced non-official cells, with 101
-marked `not-supported`;
+and the substitution-only PolymorphicEngine cell bring the matrix to 142/242
+(58.68%) evidenced non-official cells, with 100 marked `not-supported`;
 global gates remain open.
 
 ### Current validation — 2026-12-06
 
-The full non-slow unit suite passed locally on Python 3.15.2: 6,237 passed and
-7 skipped. This includes the all-pass support-matrix contract test. Exact-main
-CI run [`47663753048`](https://github.com/seifreed/r2morph/actions/runs/47663753048)
-passed all 24 jobs on source `a56da86`. The matrix covers Python 3.12–3.15 on
+The latest full non-slow unit suite passed locally on Python 3.15.2: 6,241
+passed and 7 skipped. This includes the all-pass support-matrix contract test.
+The latest fully green exact-main CI run remains
+[`47676302644`](https://github.com/seifreed/r2morph/actions/runs/47676302644),
+which passed all 24 jobs on source `9ab05e90`; newer evidence additions still
+need a green exact-main run. The matrix covers Python 3.12–3.15 on
 Linux, Windows, macOS Intel, and macOS ARM, alongside integration, product
 smoke, installed-wheel, lint, typecheck, and property/fuzz jobs. The two global
 release gates, cross-platform parity and published resistance results, remain
@@ -150,7 +158,11 @@ full validation and exact-main CI are pending.
 For the ControlFlowFlattening and CodeMobility Mach-O i386 extensions, the
 focused object/emulation tests passed locally and each requires a real mutation.
 The full unit suite passed (6,240 passed, 7 skipped) on Python 3.15.2; exact-main
-CI for these two additions is pending.
+CI for these additions is pending.
+
+For the Mach-O i386 PolymorphicEngine cell, the focused substitution-only test
+and the full unit suite passed locally (6,241 passed, 7 skipped) on Python
+3.15.2; exact-main CI for this extension is pending.
 
 `SelfModifyingCode` adds one experimental `PE × x86` cell. It requires PE32
 with a fixed image base, ASLR disabled, stripped relocations, and a verified
@@ -733,8 +745,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 141/242 evidenced cells for non-official
-targets (58.26% evidence); 101 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 142/242 evidenced cells for non-official
+targets (58.68% evidence); 100 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's

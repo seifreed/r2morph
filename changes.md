@@ -1,5 +1,19 @@
 ## Avance — 2026-12-06
 
+`PolymorphicEngine × Mach-O × x86` suma una celda experimental limitada a un
+perfil de `InstructionSubstitution` únicamente. La prueba pública fija el
+fixture existente `macho_x86_nop_insertion.o` (SHA-256
+`b6452abdf552c924300dae24f439fc66eef95ac2b544a12a58cc74001028bc31`) y el seed
+4; exige una sustitución real, escritura dentro de `__text`, reapertura del
+objeto y preservación de EAX, ECX, EDX, EBP, ESP y flags definidos bajo
+Unicorn. No acredita el perfil multi-stage predeterminado. El test focalizado
+pasó y la suite unitaria completa pasó (6.241 passed, 7 skipped); CI exact-main
+pendiente. La matriz avanza de 141/242 a
+142/242 celdas no oficiales con evidencia y de 101 a 100 `not-supported`.
+Los gates globales siguen abiertos.
+
+## Avance — 2026-12-06
+
 `ControlFlowFlattening` y `CodeMobility × Mach-O × x86` suman dos celdas
 experimentales object-only/emuladas. CFF transforma NOPs con flags muertos y
 conserva EAX, ESP y flags definidos bajo Unicorn; la fixture está fijada por

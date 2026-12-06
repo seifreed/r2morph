@@ -1,5 +1,16 @@
 # Release Blockers
 
+## Mach-O i386 PolymorphicEngine substitution-only preview — 2026-12-06
+
+The hash-pinned test configures the public engine with `InstructionSubstitution`
+as its sole enabled stage, seed 4, and forced variation. It requires one actual
+substitution, limits writes to `__text`, reopens the object with radare2, and
+compares EAX, ECX, EDX, EBP, ESP, and defined flags under Unicorn. This
+experimental cell does not establish the default multi-stage profile, native
+execution, or general Mach-O support. The focused integration passed locally
+on Python 3.15.2; the full unit suite passed locally (6,241 passed, 7 skipped).
+Exact-main CI is pending.
+
 ## Mach-O i386 ControlFlowFlattening object/emulation experiment — 2026-12-06
 
 The hash-pinned fixture makes one real CFF mutation by transforming flag-dead

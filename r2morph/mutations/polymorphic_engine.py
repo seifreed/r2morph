@@ -352,12 +352,14 @@ class PolymorphicEnginePass(MutationPass):
                 ("ELF", "x86"),
                 ("PE", "x86_64"),
                 ("PE", "x86"),
+                ("Mach-O", "x86"),
                 ("Mach-O", "x86_64"),
             ),
             notes=(
                 "iterative polymorphic transformations",
                 "state machine driven mutations",
                 "convergence detection",
+                "Mach-O i386 evidence is limited to substitution-only object emulation.",
             ),
         )
 
