@@ -32,6 +32,15 @@ function. The local test confirms a single two-byte NOP replacement with
 successful radare2 reopen. This is structural evidence only; native Windows
 ARM32 execution is unavailable and is not claimed.
 
+## PE ARMNT Thumb RegisterSubstitution structural experiment — 2026-12-06
+
+The pinned PE ARMNT Thumb fixture (`machine=0x1c4`) contains one 10-byte
+function. The local test confirms that RegisterSubstitution renames `r1` to
+`r2` across one `movs` and one `adds`, changing only the two expected 16-bit
+instruction encodings while leaving `r0=42`, `bx lr`, PE headers, and file size
+intact. Radare2 reopens the mutated image. This is structural evidence only;
+native Windows ARM32 execution is not claimed.
+
 This ledger records the remaining blockers from the current release-hardening
 review. It is not a feature roadmap and must not be read as a support claim.
 The machine-readable [1.0 readiness ledger](one-zero-readiness.json) records

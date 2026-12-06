@@ -12,14 +12,14 @@ _PASS_MATURITY = Path(__file__).resolve().parents[2] / "docs" / "pass-maturity.m
 _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
-_EXPECTED_EVIDENCED_CELLS = 138
-_EXPECTED_NOT_SUPPORTED_CELLS = 126
-_EXPECTED_DECLARED_SUPPORT_CELLS = 138
-_EXPECTED_UNCLAIMED_CELLS = 126
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 79, "preview": 54, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 116
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 126
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 126
+_EXPECTED_EVIDENCED_CELLS = 139
+_EXPECTED_NOT_SUPPORTED_CELLS = 125
+_EXPECTED_DECLARED_SUPPORT_CELLS = 139
+_EXPECTED_UNCLAIMED_CELLS = 125
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 80, "preview": 54, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 117
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 125
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 125
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -162,6 +162,27 @@ def test_support_matrix_records_pe_arm64_register_substitution_as_preview() -> N
             "test_pe_arm64_register_substitution_mutates_code_and_preserves_image_structure",
             "tests/integration/test_pe_arm64_register_substitution.py::"
             "test_pe_arm64_register_substitution_preserves_native_exit_code",
+        ]
+    )
+
+
+def test_support_matrix_records_pe_arm32_thumb_register_substitution_as_experimental() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    matrix = build_matrix(document)
+    cell = next(
+        cell
+        for cell in matrix["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("register", "PE", "ARM")
+    )
+
+    expect(
+        cell["declared_support"]
+        and cell["status"] == "evidenced"
+        and cell["support_status"] == "experimental"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_pe_arm32_register_substitution_thumb.py::"
+            "test_pe_arm32_register_substitution_renames_only_local_thumb_register"
         ]
     )
 

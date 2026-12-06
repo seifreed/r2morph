@@ -1,5 +1,14 @@
 ## Avance — 2026-12-06
 
+`RegisterSubstitution` añade una celda experimental PE ARMNT Thumb: renombra
+`r1` a `r2` en un `movs` y un `adds` de 16 bits, registra dos cambios exactos y
+conserva `r0=42`, `bx lr`, tamaño y cabeceras PE. La prueba estructural local
+confirma ARMNT (`0x1c4`), Thumb y reapertura por radare2. La matriz pasa de
+116/242 a 117/242 celdas no oficiales con evidencia. No afirma ejecución
+nativa de Windows ARM32.
+
+## Avance — 2026-12-06
+
 `DeadCodeInjection` añade una celda experimental PE ARMNT Thumb con fixture
 propia: un único NOP de dos bytes pasa a `mov r6, r6`; no cambian otros bytes,
 tamaño ni cabecera PE. La prueba estructural local confirma ARMNT (`0x1c4`), modo

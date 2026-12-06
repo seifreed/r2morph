@@ -480,8 +480,8 @@ mnemonics even when lowering replaces them with internal VM opcodes (for example
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 116/242 evidenced cells for non-official
-targets (47.93% evidence); 126 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 117/242 evidenced cells for non-official
+targets (48.35% evidence); 125 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's
@@ -507,7 +507,10 @@ recorded seven cases with zero failures, errors, or skips; SHA-256
 `481be59f3a2b84b80455208e61cd4f48089692f5049a850b35dafedf674bf1b2`. The
 PE ARMNT Thumb also has one structural DeadCodeInjection experiment: a two-byte
 NOP becomes `mov r6, r6`, with image size and headers preserved; no native
-Windows ARM32 runtime claim is made. The
+Windows ARM32 runtime claim is made. RegisterSubstitution has an ARMNT Thumb
+experiment that renames a local register in two instructions while preserving
+the return-value instruction and PE structure; it also makes no native runtime
+claim. The
 Mach-O ARM and i386 NOP cells each have one object-only experimental fixture;
 they do not claim executable images or runtime behavior. The PE ARMNT Thumb NOP cell has one
 structural preview with a pinned real PE fixture; it does not claim native
