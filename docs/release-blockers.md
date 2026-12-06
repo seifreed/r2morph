@@ -42,6 +42,17 @@ The test verifies the architecture, exact changed bytes, unchanged object header
 and size, and successful reopen. This evidence is object-only and makes no
 executable-image or runtime claim.
 
+## Mach-O ARMv7 RegisterSubstitution object experiment — 2026-12-06
+
+The structural integration test reuses the hash-pinned ARMv7 Mach-O object and
+defines its function explicitly because radare2 `aa` does not discover one.
+RegisterSubstitution changes only the four-byte `mov r2, r2` self-MOV to
+`mov r1, r1`. The fixture consists of identity self-MOVs followed by `bx lr`,
+so this candidate does not change the return register or flags. The test checks
+the exact changed offsets, architecture, unchanged object header and size, and
+successful reopen. Evidence is object-only; no executable-image or runtime
+claim is made.
+
 ## PE ARMNT Thumb DeadCodeInjection structural experiment — 2026-12-06
 
 The pinned PE ARMNT fixture (`machine=0x1c4`) contains one 12-byte Thumb

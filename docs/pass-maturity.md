@@ -335,7 +335,7 @@ divergence, and progressive blob growth. Its `human_adversarial_review` field
 remains pending by contract, so the report is continuous automated evidence
 rather than a human signoff. The independent human signoff is recorded separately.
 
-The current matrix records 49.59% non-official evidence (120/242 cells) and 122
+The current matrix records 50.0% non-official evidence (121/242 cells) and 121
 not-supported cells after adding Mach-O ARM32 and i386 object-only NOP evidence,
 PE x86 APIHashing evidence, PE x86-64 APIHashing evidence, Mach-O x86-64 APIHashing evidence, PE
 x86/x86-64 and Mach-O x86-64 ImportObfuscation previews,
@@ -345,8 +345,9 @@ and PE ARM64 RegisterSubstitution, InstructionSubstitution, ConstantUnfolding,
 InstructionExpansion, and DeadCodeInjection structural previews. A PE ARMNT
 Thumb DeadCodeInjection, RegisterSubstitution, and InstructionSubstitution
 fixtures add experimental cells, without a native Windows ARM32 runtime claim.
-Object-only Mach-O i386 and ARMv7 InstructionSubstitution experiments add two
-experimental cells without claiming executable images or runtime behavior.
+Object-only Mach-O i386 InstructionSubstitution and ARMv7 InstructionSubstitution
+and RegisterSubstitution experiments add three experimental cells without
+claiming executable images or runtime behavior.
 The PE ARM32 Thumb fixture adds
 structural NOP evidence; it does not
 claim native Windows ARM32 execution. The Mach-O objects do not claim executable

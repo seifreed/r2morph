@@ -30,6 +30,15 @@ matriz pasa de 119/242 a 120/242 celdas no oficiales con evidencia.
 
 ## Avance — 2026-12-06
 
+`RegisterSubstitution` añade una celda experimental Mach-O ARMv7 object-only
+reutilizando la misma fixture ARM32. Con seed 0, el test define explícitamente
+la función y cambia solo `mov r2, r2` (`0220a0e1`) por `mov r1, r1`
+(`0110a0e1`), un self-MOV de cuatro bytes sin efectos de estado. El tamaño,
+cabecera y resto del objeto permanecen iguales; no hay evidencia de ejecución
+nativa. La matriz pasa de 120/242 a 121/242 celdas no oficiales con evidencia.
+
+## Avance — 2026-12-06
+
 `InstructionSubstitution` añade una celda experimental PE ARMNT Thumb sobre la
 fixture PE fijada existente. Con seed 0, el NOP `00bf` se sustituye por `mov
 r8, r8` (`c046`), sin crecimiento ni cambios fuera de esa instrucción; el
