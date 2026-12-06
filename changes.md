@@ -3,10 +3,13 @@
 `DeadCodeInjection` añade un preview estructural PE ARM64 sobre una fixture
 propia: en una función de 20 bytes reemplaza un único NOP de cuatro bytes por
 `mov x11, x11`; solo cambian esos cuatro bytes y se conservan tamaño y cabecera.
-El test estructural pasó localmente. El smoke nativo queda exigido por el job
-Windows ARM64 y pendiente de exact-main. La matriz sube de 114/242 a 115/242
-celdas no oficiales con evidencia. Este caso acotado no afirma paridad PE
-general.
+El test estructural pasó localmente. El smoke nativo pasó en el run exact-main
+[`47596431832`](https://github.com/seifreed/r2morph/actions/runs/47596431832),
+para el source `39466dd69e5e921eb0dbbb0e53b0053f2ff0e718`: siete casos Windows
+ARM64, cero fallos, errores u omisiones; hash SHA-256 del JUnit
+`481be59f3a2b84b80455208e61cd4f48089692f5049a850b35dafedf674bf1b2`. La matriz
+sube de 114/242 a 115/242 celdas no oficiales con evidencia. Este caso acotado
+no afirma paridad PE general.
 
 ## Avance — 2026-12-06
 

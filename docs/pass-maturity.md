@@ -346,7 +346,10 @@ InstructionExpansion, and DeadCodeInjection structural previews. The PE ARM32 Th
 structural NOP evidence; it does not
 claim native Windows ARM32 execution. The Mach-O objects do not claim executable
 images or runtime support. Exact-main run
-[`47595574131`](https://github.com/seifreed/r2morph/actions/runs/47595574131)
-passed the Windows ARM64 InstructionExpansion smoke on source
-`3446ddc9be79b8767dc3b50095ff23dfbf950cea`; its six required JUnit cases had
-zero failures, errors, or skips. The full CI run remains in progress.
+[`47596431832`](https://github.com/seifreed/r2morph/actions/runs/47596431832)
+passed the Windows ARM64 smoke on source
+`39466dd69e5e921eb0dbbb0e53b0053f2ff0e718`; its seven required JUnit cases,
+including InstructionExpansion and DeadCodeInjection, had zero failures,
+errors, or skips. JUnit SHA-256:
+`481be59f3a2b84b80455208e61cd4f48089692f5049a850b35dafedf674bf1b2`. The full
+CI run remains in progress.

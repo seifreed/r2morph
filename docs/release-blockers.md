@@ -17,9 +17,12 @@ The enclosing CI run remains in progress.
 The pinned 1 KiB PE32+ ARM64 fixture contains one 20-byte function. The local
 structural test confirms that DeadCodeInjection replaces only its four-byte
 NOP with `mov x11, x11`, preserves the PE header and file size, and reopens the
-image through radare2. The Windows ARM64 native exit-code test is wired into
-the required JUnit gate but exact-main execution is pending. This is bounded
-fixture evidence and does not establish PE ARM64 parity.
+image through radare2. Exact-main run
+[`47596431832`](https://github.com/seifreed/r2morph/actions/runs/47596431832)
+on source `39466dd69e5e921eb0dbbb0e53b0053f2ff0e718` passed the seven-case
+Windows ARM64 smoke with zero failures, errors, or skips. JUnit SHA-256:
+`481be59f3a2b84b80455208e61cd4f48089692f5049a850b35dafedf674bf1b2`. This is
+bounded fixture evidence and does not establish PE ARM64 parity.
 
 This ledger records the remaining blockers from the current release-hardening
 review. It is not a feature roadmap and must not be read as a support claim.

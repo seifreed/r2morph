@@ -488,8 +488,7 @@ accepted. This keeps operand classification aligned with the VM encoder's
 actual displacement width. Register substitution, instruction substitution,
 constant unfolding, instruction expansion, and dead-code injection now have
 structural PE ARM64 previews and are required in the Windows ARM64 native smoke.
-The first three
-passed in exact-main run
+The first three passed in exact-main run
 [`47594986425`](https://github.com/seifreed/r2morph/actions/runs/47594986425):
 its JUnit recorded five cases (NOP, StringObfuscation, RegisterSubstitution,
 InstructionSubstitution, ConstantUnfolding) with zero failures, errors, or
@@ -501,8 +500,11 @@ on source `3446ddc9be79b8767dc3b50095ff23dfbf950cea`: its Windows ARM64 JUnit
 recorded six cases with zero failures, errors, or skips. JUnit SHA-256:
 `a3f8a7d3a600da020bbe5bb077f2fda8bf2761b9833cb32cf5cc139de2a17a2a`. The
 DeadCodeInjection preview replaces one pinned four-byte NOP with an equivalent
-ARM64 self-MOV while preserving the PE structure; its native case is pending
-exact-main validation. The
+ARM64 self-MOV while preserving the PE structure. It passed in exact-main run
+[`47596431832`](https://github.com/seifreed/r2morph/actions/runs/47596431832)
+on source `39466dd69e5e921eb0dbbb0e53b0053f2ff0e718`: the Windows ARM64 JUnit
+recorded seven cases with zero failures, errors, or skips; SHA-256
+`481be59f3a2b84b80455208e61cd4f48089692f5049a850b35dafedf674bf1b2`. The
 Mach-O ARM and i386 NOP cells each have one object-only experimental fixture;
 they do not claim executable images or runtime behavior. The PE ARMNT Thumb NOP cell has one
 structural preview with a pinned real PE fixture; it does not claim native
