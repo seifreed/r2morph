@@ -1,5 +1,13 @@
 ## Avance — 2026-12-06
 
+`DeadCodeInjection` añade una celda experimental PE ARMNT Thumb con fixture
+propia: un único NOP de dos bytes pasa a `mov r6, r6`; no cambian otros bytes,
+tamaño ni cabecera PE. La prueba estructural local confirma ARMNT (`0x1c4`), modo
+Thumb y reapertura por radare2. La matriz sube de 115/242 a 116/242 celdas no
+oficiales con evidencia. No afirma ejecución nativa de Windows ARM32.
+
+## Avance — 2026-12-06
+
 `DeadCodeInjection` añade un preview estructural PE ARM64 sobre una fixture
 propia: en una función de 20 bytes reemplaza un único NOP de cuatro bytes por
 `mov x11, x11`; solo cambian esos cuatro bytes y se conservan tamaño y cabecera.

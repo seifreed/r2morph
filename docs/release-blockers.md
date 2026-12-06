@@ -24,6 +24,14 @@ Windows ARM64 smoke with zero failures, errors, or skips. JUnit SHA-256:
 `481be59f3a2b84b80455208e61cd4f48089692f5049a850b35dafedf674bf1b2`. This is
 bounded fixture evidence and does not establish PE ARM64 parity.
 
+## PE ARMNT Thumb DeadCodeInjection structural experiment — 2026-12-06
+
+The pinned PE ARMNT fixture (`machine=0x1c4`) contains one 12-byte Thumb
+function. The local test confirms a single two-byte NOP replacement with
+`mov r6, r6`, no other byte changes, unchanged PE headers and size, and
+successful radare2 reopen. This is structural evidence only; native Windows
+ARM32 execution is unavailable and is not claimed.
+
 This ledger records the remaining blockers from the current release-hardening
 review. It is not a feature roadmap and must not be read as a support claim.
 The machine-readable [1.0 readiness ledger](one-zero-readiness.json) records

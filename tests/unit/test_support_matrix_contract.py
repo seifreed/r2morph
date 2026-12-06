@@ -12,14 +12,14 @@ _PASS_MATURITY = Path(__file__).resolve().parents[2] / "docs" / "pass-maturity.m
 _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
-_EXPECTED_EVIDENCED_CELLS = 137
-_EXPECTED_NOT_SUPPORTED_CELLS = 127
-_EXPECTED_DECLARED_SUPPORT_CELLS = 137
-_EXPECTED_UNCLAIMED_CELLS = 127
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 78, "preview": 54, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 115
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 127
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 127
+_EXPECTED_EVIDENCED_CELLS = 138
+_EXPECTED_NOT_SUPPORTED_CELLS = 126
+_EXPECTED_DECLARED_SUPPORT_CELLS = 138
+_EXPECTED_UNCLAIMED_CELLS = 126
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 79, "preview": 54, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 116
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 126
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 126
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -558,6 +558,13 @@ def test_support_matrix_records_pe_dead_code_injection_evidence() -> None:
         == [
             "tests/integration/test_nop_insertion_pe_real.py::"
             "test_dead_code_injection_pe_preserves_native_execution[x86-64]"
+        ]
+        and cells["ARM"]["status"] == "evidenced"
+        and cells["ARM"]["support_status"] == "experimental"
+        and cells["ARM"]["evidence"]
+        == [
+            "tests/integration/test_pe_arm32_dead_code_injection.py::"
+            "test_pe_arm32_dead_code_injection_replaces_only_pinned_thumb_nop"
         ]
     )
 
