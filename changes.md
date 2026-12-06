@@ -1,5 +1,17 @@
 ## Avance — 2026-12-07
 
+`ControlFlowFlattening × PE × ARMNT Thumb` añade una celda experimental que
+sustituye solo runs NOP exactos, no referenciados y en `.text` ejecutable por
+una rama corta sobre instrucciones MOV que preservan flags. La fixture PE32
+compara R0–R12, SP, LR, CPSR y PC para cuatro entradas y los 16 estados NZCV;
+un prefijo incompatible permanece intacto. Pasan dos pruebas focalizadas,
+Ruff, formato y `git diff --check`; no se afirma ejecución ARM nativa. La
+matriz sube de 170/242 a 171/242 celdas no oficiales con evidencia y deja 71
+`not-supported`; la paridad activa baja de 42 a 41. CI exact-main queda
+pendiente del push.
+
+## Avance — 2026-12-07
+
 `BlockReordering × Mach-O × AArch64` añade soporte experimental solo para
 `MH_OBJECT`: hojas contiguas de hasta 256 bytes, ramas directas internas y sin
 relocations, unwind ni xrefs externos. El fixture reordena cuatro bloques y

@@ -88,10 +88,30 @@ from r2morph.mutations.control_flow_flattening_strategies import (
     apply_block_strategies,
     insert_arm64_branch_over_dead_code,
     insert_dead_code_with_predicate,
+    insert_thumb_branch_over_dead_code,
 )
 from r2morph.mutations.instruction_substitution_helpers import flags_live_at
+from r2morph.platform.pe_handler_parsing import read_pe_header
 
 logger = logging.getLogger(__name__)
+_PE_ARMNT_MACHINE = 0x1C4
+_THUMB_BITS = 16
+
+
+def _is_pe_armnt_thumb(binary: Any) -> bool:
+    try:
+        architecture = binary.get_arch_info()
+        header = read_pe_header(binary.path)
+    except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+        return False
+    return bool(
+        architecture.get("format") == "PE32"
+        and architecture.get("arch") == "arm"
+        and architecture.get("bits") == _THUMB_BITS
+        and architecture.get("endian") == "little"
+        and header is not None
+        and header.get("machine") == _PE_ARMNT_MACHINE
+    )
 
 
 class ControlFlowFlatteningPass(MutationPass):
@@ -159,7 +179,7 @@ class ControlFlowFlatteningPass(MutationPass):
         self.opaque_density = self.config.get("opaque_predicate_density", 3)
         self.set_support(
             formats=("ELF", "PE", "Mach-O"),
-            architectures=("x86_64", "x86", "arm64"),
+            architectures=("x86_64", "x86", "arm64", "arm"),
             validators=("structural", "runtime"),
             stability="experimental",
             target_cells=(
@@ -172,11 +192,13 @@ class ControlFlowFlatteningPass(MutationPass):
                 ("ELF", "arm64"),
                 ("Mach-O", "arm64"),
                 ("PE", "arm64"),
+                ("PE", "arm"),
             ),
             notes=(
                 "Mach-O i386 evidence is limited to object-level emulation.",
                 "AArch64 ELF, Mach-O, and PE32+ support is limited to aligned NOP-sled "
                 "branch-over-dead-code mutations.",
+                "PE ARMNT Thumb is limited to unreferenced NOP runs replaced by branches over flag-neutral MOVs.",
             ),
         )
 
@@ -201,6 +223,7 @@ class ControlFlowFlatteningPass(MutationPass):
         self._ensure_analyzed(binary)
 
         logger.info("Applying control flow flattening")
+        pe_armnt_thumb = _is_pe_armnt_thumb(binary)
 
         functions = binary.get_functions()
         total_mutations = 0
@@ -223,7 +246,7 @@ class ControlFlowFlatteningPass(MutationPass):
             if random.random() > self.probability:
                 continue
 
-            result = self._flatten_function(binary, func)
+            result = self._flatten_function(binary, func, pe_armnt_thumb=pe_armnt_thumb)
             if result:
                 funcs_mutated += 1
                 total_mutations += result.get("total", 0)
@@ -248,7 +271,13 @@ class ControlFlowFlatteningPass(MutationPass):
     def _select_candidates(self, binary: Any, functions: list[dict[str, Any]]) -> list[dict[str, Any]]:
         return select_candidates(binary, functions, self.min_blocks)
 
-    def _flatten_function(self, binary: Any, func: dict[str, Any]) -> dict[str, int] | None:
+    def _flatten_function(
+        self,
+        binary: Any,
+        func: dict[str, Any],
+        *,
+        pe_armnt_thumb: bool = False,
+    ) -> dict[str, int] | None:
         """
         Apply control flow flattening transformations to a function.
 
@@ -305,19 +334,21 @@ class ControlFlowFlatteningPass(MutationPass):
 
         # Track how many predicates we've added
         predicates_to_add = min(self.opaque_density, len(blocks) - 1)
-        predicates_added = apply_block_strategies(
-            BlockStrategyContext(
-                binary=binary,
-                arch_family=arch_family,
-                bits=bits,
-                mutations=mutations,
-                predicate_generator=self._predicate_generator,
-                jump_obfuscator=self._jump_obfuscator,
-            ),
-            blocks,
-            all_instrs,
-            predicates_to_add,
-        )
+        predicates_added = 0
+        if not pe_armnt_thumb:
+            predicates_added = apply_block_strategies(
+                BlockStrategyContext(
+                    binary=binary,
+                    arch_family=arch_family,
+                    bits=bits,
+                    mutations=mutations,
+                    predicate_generator=self._predicate_generator,
+                    jump_obfuscator=self._jump_obfuscator,
+                ),
+                blocks,
+                all_instrs,
+                predicates_to_add,
+            )
 
         # Strategy 3: Look for NOP sleds we can replace with dead code + opaque predicates
         nop_sequences = self._find_nop_sequences(all_instrs)
@@ -325,7 +356,12 @@ class ControlFlowFlatteningPass(MutationPass):
             if predicates_added >= predicates_to_add:
                 break
 
-            if arch_family == "arm" and bits == ARCH_BITS_64:
+            if pe_armnt_thumb:
+                inserted = insert_thumb_branch_over_dead_code(binary, nop_start, nop_size)
+                predicates_added += inserted
+                mutations["jump_obfuscations"] += inserted
+                mutations["total"] += inserted
+            elif arch_family == "arm" and bits == ARCH_BITS_64:
                 inserted = insert_arm64_branch_over_dead_code(binary, nop_start, nop_size)
                 predicates_added += inserted
                 mutations["jump_obfuscations"] += inserted

@@ -20,14 +20,14 @@ _PASS_MATURITY = Path(__file__).resolve().parents[2] / "docs" / "pass-maturity.m
 _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
-_EXPECTED_EVIDENCED_CELLS = 192
-_EXPECTED_NOT_SUPPORTED_CELLS = 72
-_EXPECTED_DECLARED_SUPPORT_CELLS = 192
-_EXPECTED_UNCLAIMED_CELLS = 72
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 124, "preview": 63, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 170
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 72
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 72
+_EXPECTED_EVIDENCED_CELLS = 193
+_EXPECTED_NOT_SUPPORTED_CELLS = 71
+_EXPECTED_DECLARED_SUPPORT_CELLS = 193
+_EXPECTED_UNCLAIMED_CELLS = 71
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 125, "preview": 63, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 171
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 71
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 71
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -729,6 +729,27 @@ def test_support_matrix_records_native_macho_arm64_control_flow_flattening_evide
         == [
             "tests/integration/test_macho_arm64_control_flow_flattening.py::"
             "test_macho_arm64_cff_nop_sled_preserves_native_observables"
+        ]
+    )
+
+
+def test_support_matrix_records_pe_armnt_thumb_control_flow_flattening_evidence() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"])
+        == ("control-flow-flattening", "PE", "ARM")
+    )
+
+    expect(
+        ControlFlowFlatteningPass().get_support().supports("PE", "arm")
+        and cell["status"] == "evidenced"
+        and cell["support_status"] == "experimental"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_control_flow_flattening_pe_armnt_thumb.py::"
+            "test_pe_armnt_thumb_control_flow_flattening_preserves_emulated_observables"
         ]
     )
 

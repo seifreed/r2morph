@@ -1008,7 +1008,8 @@
       "architectures": [
         "x86-64",
         "x86",
-        "AArch64"
+        "AArch64",
+        "ARM"
       ],
       "evidence_cells": [
         {
@@ -1070,6 +1071,13 @@
           "evidence": [
             "tests/integration/test_control_flow_flattening_pe_arm64.py::test_pe_arm64_control_flow_flattening_preserves_function_semantics"
           ]
+        },
+        {
+          "format": "PE",
+          "architecture": "ARM",
+          "evidence": [
+            "tests/integration/test_control_flow_flattening_pe_armnt_thumb.py::test_pe_armnt_thumb_control_flow_flattening_preserves_emulated_observables"
+          ]
         }
       ],
       "evidence": [
@@ -1083,7 +1091,8 @@
         "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_control_flow_flattening_preserves_native_observables",
         "tests/integration/test_control_flow_flattening_elf_arm64.py::test_arm64_cff_nop_sled_preserves_function_semantics",
         "tests/integration/test_macho_arm64_control_flow_flattening.py::test_macho_arm64_cff_nop_sled_preserves_native_observables",
-        "tests/integration/test_control_flow_flattening_pe_arm64.py::test_pe_arm64_control_flow_flattening_preserves_function_semantics"
+        "tests/integration/test_control_flow_flattening_pe_arm64.py::test_pe_arm64_control_flow_flattening_preserves_function_semantics",
+        "tests/integration/test_control_flow_flattening_pe_armnt_thumb.py::test_pe_armnt_thumb_control_flow_flattening_preserves_emulated_observables"
       ],
       "target_cells": [
         {
@@ -1130,6 +1139,11 @@
           "format": "PE",
           "architecture": "AArch64",
           "support_status": "preview"
+        },
+        {
+          "format": "PE",
+          "architecture": "ARM",
+          "support_status": "experimental"
         }
       ]
     },
@@ -3352,21 +3366,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 192,
-      "unclaimed_cells": 72,
+      "declared_support_cells": 193,
+      "unclaimed_cells": 71,
       "target_support_status_counts": {
-        "experimental": 124,
+        "experimental": 125,
         "preview": 63,
         "supported": 5
       },
-      "evidenced_cells": 192,
-      "not_supported_cells": 72,
+      "evidenced_cells": 193,
+      "not_supported_cells": 71,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 170,
-      "non_official_not_supported_cells": 72,
-      "non_official_evidence_percent": 70.25,
+      "non_official_evidenced_cells": 171,
+      "non_official_not_supported_cells": 71,
+      "non_official_evidence_percent": 70.66,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -3427,9 +3441,9 @@
         {
           "format": "PE",
           "architecture": "ARM",
-          "evidenced_cells": 11,
-          "not_supported_cells": 11,
-          "evidence_percent": 50.0
+          "evidenced_cells": 12,
+          "not_supported_cells": 10,
+          "evidence_percent": 54.55
         },
         {
           "format": "PE",
@@ -3518,9 +3532,9 @@
           {
             "format": "PE",
             "architecture": "ARM",
-            "evidenced_cells": 11,
-            "not_supported_cells": 11,
-            "evidence_percent": 50.0
+            "evidenced_cells": 12,
+            "not_supported_cells": 10,
+            "evidence_percent": 54.55
           },
           {
             "format": "PE",
@@ -3600,9 +3614,9 @@
           {
             "format": "PE",
             "architecture": "ARM",
-            "evidenced_cells": 11,
-            "not_supported_cells": 11,
-            "evidence_percent": 50.0
+            "evidenced_cells": 12,
+            "not_supported_cells": 10,
+            "evidence_percent": 54.55
           },
           {
             "format": "PE",
@@ -3632,7 +3646,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 72,
+        "non_official_missing_evidence_cells": 71,
         "non_official_gap_targets": 11,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
@@ -4943,7 +4957,8 @@
           "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_control_flow_flattening_preserves_native_observables",
           "tests/integration/test_control_flow_flattening_elf_arm64.py::test_arm64_cff_nop_sled_preserves_function_semantics",
           "tests/integration/test_macho_arm64_control_flow_flattening.py::test_macho_arm64_cff_nop_sled_preserves_native_observables",
-          "tests/integration/test_control_flow_flattening_pe_arm64.py::test_pe_arm64_control_flow_flattening_preserves_function_semantics"
+          "tests/integration/test_control_flow_flattening_pe_arm64.py::test_pe_arm64_control_flow_flattening_preserves_function_semantics",
+          "tests/integration/test_control_flow_flattening_pe_armnt_thumb.py::test_pe_armnt_thumb_control_flow_flattening_preserves_emulated_observables"
         ]
       },
       {
@@ -5014,10 +5029,12 @@
         "pass": "control-flow-flattening",
         "format": "PE",
         "architecture": "ARM",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_control_flow_flattening_pe_armnt_thumb.py::test_pe_armnt_thumb_control_flow_flattening_preserves_emulated_observables"
+        ]
       },
       {
         "pass": "control-flow-flattening",

@@ -21,6 +21,12 @@ _MIN_PRECEDING_INSTRUCTION_COUNT = 2
 _MIN_PREDICATE_SPACE_BYTES = 2
 _AARCH64_INSTRUCTION_SIZE_BYTES = 4
 _AARCH64_MIN_BRANCH_OVER_DEAD_CODE_SIZE_BYTES = 8
+_THUMB_INSTRUCTION_SIZE_BYTES = 2
+_THUMB_BRANCH_IMMEDIATE_SCALE = _THUMB_INSTRUCTION_SIZE_BYTES
+_THUMB_BRANCH_SIZE_BYTES = 2
+_THUMB_BRANCH_MAX_FORWARD_BYTES = 2046
+_THUMB_NOP = bytes.fromhex("00bf")
+_THUMB_DEAD_MOV = bytes.fromhex("e446")
 
 
 @dataclass(frozen=True)
@@ -188,6 +194,59 @@ def insert_arm64_branch_over_dead_code(binary: Any, addr: int, size: int) -> boo
     return bool(binary.write_bytes(addr, branch + body))
 
 
+def insert_thumb_branch_over_dead_code(binary: Any, addr: int, size: int) -> bool:
+    """Replace exact, unreferenced Thumb NOP runs with a branch over flag-neutral MOVs."""
+    if (
+        addr % _THUMB_INSTRUCTION_SIZE_BYTES
+        or size < 2 * _THUMB_INSTRUCTION_SIZE_BYTES
+        or size % _THUMB_INSTRUCTION_SIZE_BYTES
+    ):
+        return False
+    branch_delta = size - 2 * _THUMB_INSTRUCTION_SIZE_BYTES
+    if branch_delta > _THUMB_BRANCH_MAX_FORWARD_BYTES:
+        return False
+
+    try:
+        sections = binary.get_sections()
+        in_executable_text = any(
+            section.get("name") == ".text"
+            and "x" in str(section.get("perm", ""))
+            and int(section.get("vaddr", 0)) <= addr
+            and addr + size <= int(section.get("vaddr", 0)) + int(section.get("size", 0))
+            for section in sections
+        )
+        original = binary.read_bytes(addr, size)
+        instructions = binary.r2.cmdj(f"pdj {size // _THUMB_INSTRUCTION_SIZE_BYTES} @ {addr}") or []
+        interior_xrefs = [
+            binary.r2.cmdj(f"axtj @ {addr + offset}") or []
+            for offset in range(_THUMB_INSTRUCTION_SIZE_BYTES, size, _THUMB_INSTRUCTION_SIZE_BYTES)
+        ]
+    except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+        return False
+    if (
+        not in_executable_text
+        or original != _THUMB_NOP * (size // _THUMB_INSTRUCTION_SIZE_BYTES)
+        or len(instructions) != size // _THUMB_INSTRUCTION_SIZE_BYTES
+        or any(interior_xrefs)
+        or not all(
+            int(instruction.get("offset", instruction.get("addr", -1))) == addr + index * _THUMB_INSTRUCTION_SIZE_BYTES
+            and instruction.get("size") == _THUMB_INSTRUCTION_SIZE_BYTES
+            and instruction.get("reloc") is False
+            and str(instruction.get("disasm", "")).lower().startswith("nop")
+            for index, instruction in enumerate(instructions)
+        )
+    ):
+        return False
+
+    immediate = branch_delta // _THUMB_BRANCH_IMMEDIATE_SCALE
+    branch = (0xE000 | immediate).to_bytes(_THUMB_BRANCH_SIZE_BYTES, "little")
+    mutated = branch + _THUMB_DEAD_MOV * ((size - len(branch)) // _THUMB_INSTRUCTION_SIZE_BYTES)
+    if not binary.write_bytes(addr, mutated) or binary.read_bytes(addr, size) != mutated:
+        binary.write_bytes(addr, original)
+        return False
+    return True
+
+
 def is_conditional_jump(mnemonic: str, arch: str) -> bool:
     """Check if an instruction is a conditional jump/branch."""
     return _is_conditional_jump(mnemonic, arch)
@@ -197,6 +256,7 @@ __all__ = [
     "add_opaque_predicate",
     "apply_block_strategies",
     "insert_dead_code_with_predicate",
+    "insert_thumb_branch_over_dead_code",
     "is_conditional_jump",
     "try_add_opaque_predicate",
 ]
