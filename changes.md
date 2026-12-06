@@ -39,6 +39,14 @@ evidencia y deja 112 `not-supported`; los gates globales siguen abiertos.
 
 ## Avance — 2026-12-06
 
+`ControlFlowFlattening` ya declara las cinco celdas que constan en la matriz:
+ELF y PE x86/x86-64, y Mach-O x86-64. Antes heredaba el default ELF x86-64 del
+pase base y ocultaba cuatro celdas con evidencia. El test verifica las cinco y
+rechaza Mach-O i386. Pasaron 143 pruebas focalizadas, `support_matrix.py
+--check`, Ruff, Black y `git diff --check`; solo cambia metadatos de soporte.
+
+## Avance — 2026-12-06
+
 `BlockReordering` también limita su contrato a las cinco celdas que constan en
 la matriz: ELF y PE x86/x86-64, y Mach-O x86-64. Una prueba verifica las cinco
 y rechaza Mach-O i386 y PE AArch64, que antes se inferían por producto

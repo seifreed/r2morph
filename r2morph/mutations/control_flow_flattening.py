@@ -156,6 +156,19 @@ class ControlFlowFlatteningPass(MutationPass):
         self.min_blocks = self.config.get("min_blocks_required", 3)
         self.probability = self.config.get("probability", 0.5)
         self.opaque_density = self.config.get("opaque_predicate_density", 3)
+        self.set_support(
+            formats=("ELF", "PE", "Mach-O"),
+            architectures=("x86_64", "x86"),
+            validators=("structural", "runtime"),
+            stability="experimental",
+            target_cells=(
+                ("ELF", "x86_64"),
+                ("ELF", "x86"),
+                ("PE", "x86_64"),
+                ("PE", "x86"),
+                ("Mach-O", "x86_64"),
+            ),
+        )
 
     def apply(self, binary: Any) -> dict[str, Any]:
         """

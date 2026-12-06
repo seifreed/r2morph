@@ -40,6 +40,9 @@ unsupported by that pass.
 `BlockReordering` uses the same five evidenced cells. It does not report
 support for Mach-O i386, although the pass supports x86 architectures elsewhere.
 
+`ControlFlowFlattening` now reports those same five evidence-backed cells; its
+previous metadata default omitted the four non-ELF x86/x86-64 cases.
+
 ### Current validation — 2026-12-06
 
 `SelfModifyingCode` adds one experimental `PE × x86` cell. It requires PE32
