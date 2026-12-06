@@ -1,5 +1,15 @@
 ## Avance — 2026-12-06
 
+`DeadCodeInjection` añade un preview estructural PE ARM64 sobre una fixture
+propia: en una función de 20 bytes reemplaza un único NOP de cuatro bytes por
+`mov x11, x11`; solo cambian esos cuatro bytes y se conservan tamaño y cabecera.
+El test estructural pasó localmente. El smoke nativo queda exigido por el job
+Windows ARM64 y pendiente de exact-main. La matriz sube de 114/242 a 115/242
+celdas no oficiales con evidencia. Este caso acotado no afirma paridad PE
+general.
+
+## Avance — 2026-12-06
+
 `InstructionExpansion` añade un preview PE ARM64 con fixture propia. Un `mov`
 self no-op mantiene la función por encima del mínimo de 20 bytes del pase; el
 único cambio real es `lsl w3, w3, #1` → `add w3, w3, w3`, ambos de cuatro bytes,

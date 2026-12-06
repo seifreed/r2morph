@@ -821,6 +821,7 @@ jobs:
           tests/integration/test_pe_arm64_instruction_substitution.py::test_pe_arm64_instruction_substitution_preserves_native_exit_code
           tests/integration/test_pe_arm64_constant_unfolding.py::test_pe_arm64_constant_unfolding_preserves_native_exit_code
           tests/integration/test_pe_arm64_instruction_expansion.py::test_pe_arm64_instruction_expansion_preserves_native_exit_code
+          tests/integration/test_pe_arm64_dead_code_injection.py::test_pe_arm64_dead_code_injection_preserves_native_exit_code
 
       - name: Require native ARM64 PE mutation cases
         shell: pwsh
@@ -836,7 +837,8 @@ jobs:
             "test_pe_arm64_register_substitution_preserves_native_exit_code",
             "test_pe_arm64_instruction_substitution_preserves_native_exit_code",
             "test_pe_arm64_constant_unfolding_preserves_native_exit_code",
-            "test_pe_arm64_instruction_expansion_preserves_native_exit_code"
+            "test_pe_arm64_instruction_expansion_preserves_native_exit_code",
+            "test_pe_arm64_dead_code_injection_preserves_native_exit_code"
           )) {
             $matches = @($cases | Where-Object { $_.GetAttribute("name") -eq $required })
             if ($matches.Count -ne 1) { throw "Expected exactly one native case: $required" }

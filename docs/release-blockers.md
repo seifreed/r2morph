@@ -12,6 +12,15 @@ had zero failures, errors, or skips and SHA-256
 runtime evidence for the pinned fixtures; it does not establish PE ARM64 parity.
 The enclosing CI run remains in progress.
 
+## PE ARM64 DeadCodeInjection structural preview — 2026-12-06
+
+The pinned 1 KiB PE32+ ARM64 fixture contains one 20-byte function. The local
+structural test confirms that DeadCodeInjection replaces only its four-byte
+NOP with `mov x11, x11`, preserves the PE header and file size, and reopens the
+image through radare2. The Windows ARM64 native exit-code test is wired into
+the required JUnit gate but exact-main execution is pending. This is bounded
+fixture evidence and does not establish PE ARM64 parity.
+
 This ledger records the remaining blockers from the current release-hardening
 review. It is not a feature roadmap and must not be read as a support claim.
 The machine-readable [1.0 readiness ledger](one-zero-readiness.json) records
