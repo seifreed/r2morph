@@ -3,12 +3,21 @@
 ## Active 1.0 scope — 2026-12-07
 
 The current readiness ledger has one active blocker: `cross_platform_parity`.
-That scope currently contains 41 unsupported cells across PE/Mach-O x86, ARM,
+That scope currently contains 40 unsupported cells across PE/Mach-O x86, ARM,
 and AArch64.
 Published resistance results and a current-tree human review of those results
 are explicit non-goals; they do not block release readiness. Automated
 resistance reports and the historical human approval remain available as
 informational evidence. Binary Ninja remains optional and unavailable.
+
+## PE AArch64 CodeMobility bounded preview — 2026-12-07
+
+The PE32+ fixture moves one terminal register-only block within file-backed
+executable `.text`, then checks full emulated state for 112 input/flag
+combinations. Relocations, unwind metadata, and inbound references into the
+moved region are rejected byte-invariantly. No native Windows ARM64 execution
+or PE layout metadata repair is claimed. The matrix now records 172/242
+evidenced non-official cells and 70 as `not-supported`; 40 parity cells remain.
 
 ## PE ARMNT Thumb ControlFlowFlattening bounded preview — 2026-12-07
 

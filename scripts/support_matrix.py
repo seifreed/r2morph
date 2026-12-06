@@ -79,6 +79,7 @@ _DIFFERENTIAL_PREVIEW_SMOKE_SCOPE = {
         "tests/integration/test_elf_x86_32_native.py",
         "tests/integration/test_elf_arm32_native.py",
         "tests/integration/test_platform_preview_matrix.py",
+        "tests/integration/test_code_mobility_pe_arm64.py",
     ],
     "status": "preview-smoke-only",
 }

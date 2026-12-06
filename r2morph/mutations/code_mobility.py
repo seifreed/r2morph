@@ -67,13 +67,44 @@ from r2morph.mutations.code_mobility_models import (
     estimate_size_with_jumps,
 )
 from r2morph.mutations.relocation_safety import instructions_are_relocatable
-from r2morph.relocations.cave_finder import CaveFinder
+from r2morph.platform.pe_handler import LIEF_AVAILABLE, PEHandler
+from r2morph.relocations.cave_finder import CaveFinder, CodeCave
 
 logger = logging.getLogger(__name__)
 
 _RELATIVE_JUMP_SIZE_BYTES = 5
 _SIGNED_32_MIN = -(1 << 31)
 _SIGNED_32_MAX = (1 << 31) - 1
+_PE_ARM64_MACHINE = 0xAA64
+_PE_ARM64_BITS = 64
+_ARM64_INSTRUCTION_SIZE_BYTES = 4
+_ARM64_BRANCH_IMMEDIATE_MIN = -(1 << 25)
+_ARM64_BRANCH_IMMEDIATE_MAX = (1 << 25) - 1
+_ARM64_NOP = bytes.fromhex("1f2003d5")
+_PE_ARM64_MAX_BLOCK_SIZE_BYTES = 256
+_ARM64_RELOCATABLE_MNEMONICS = frozenset(
+    {
+        "add",
+        "adds",
+        "and",
+        "asr",
+        "cmp",
+        "cmn",
+        "eor",
+        "lsl",
+        "lsr",
+        "mov",
+        "movk",
+        "movz",
+        "mvn",
+        "nop",
+        "orr",
+        "ret",
+        "sub",
+        "subs",
+        "tst",
+    }
+)
 _UNWIND_SECTION_NAMES = frozenset(
     {
         ".ARM.exidx",
@@ -161,7 +192,7 @@ class CodeMobilityPass(MutationPass):
         self.preserve_order = self.config.get("preserve_order", False)
         self.set_support(
             formats=("ELF", "Mach-O", "PE"),
-            architectures=("x86_64", "x86"),
+            architectures=("x86_64", "x86", "arm64"),
             validators=("structural",),
             stability="experimental",
             target_cells=(
@@ -169,6 +200,7 @@ class CodeMobilityPass(MutationPass):
                 ("ELF", "x86"),
                 ("PE", "x86_64"),
                 ("PE", "x86"),
+                ("PE", "arm64"),
                 ("Mach-O", "x86"),
                 ("Mach-O", "x86_64"),
             ),
@@ -177,6 +209,7 @@ class CodeMobilityPass(MutationPass):
                 "creates mobile sections at end of binary",
                 "updates jumps between blocks",
                 "Mach-O i386 evidence is limited to object-level emulation.",
+                "PE ARM64 is limited to relocation-free images and terminal register-only blocks moved within .text.",
             ),
         )
 
@@ -282,7 +315,7 @@ class CodeMobilityPass(MutationPass):
             return None
         return "; ".join(str(instruction.get("disasm", "")) for instruction in instructions[:3])
 
-    def apply(self, binary: Any) -> dict[str, Any]:
+    def apply(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0912
         """
         Apply code mobility transformation.
 
@@ -294,6 +327,8 @@ class CodeMobilityPass(MutationPass):
         logger.info("Applying code mobility")
 
         functions = binary.get_functions()
+        if self._is_pe_arm64(binary):
+            return self._apply_pe_arm64(binary, functions)
         plan = self._safe_mobility_plan(binary, functions)
 
         if not plan.blocks:
@@ -376,6 +411,220 @@ class CodeMobilityPass(MutationPass):
             "sections_created": 0,
             "avg_block_size": total_size // max(len(interleaved_blocks), 1),
         }
+
+    @staticmethod
+    def _is_pe_arm64(binary: Any) -> bool:
+        try:
+            architecture = binary.get_arch_info()
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return False
+        return bool(
+            architecture.get("format") == "PE32+"
+            and architecture.get("machine") == "ARM64"
+            and architecture.get("bits") == _PE_ARM64_BITS
+            and architecture.get("endian") == "little"
+        )
+
+    @staticmethod
+    def _pe_arm64_has_no_relocations(binary: Any) -> bool:
+        if not LIEF_AVAILABLE:
+            return False
+        try:
+            image = PEHandler(binary.path)._parse_lief()
+        except (OSError, RuntimeError, TypeError, ValueError):
+            return False
+        if image is None:
+            return False
+        try:
+            return bool(
+                int(image.header.machine) == _PE_ARM64_MACHINE
+                and not int(image.header.characteristics) & 0x2000
+                and not image.has_relocations
+            )
+        except (AttributeError, TypeError, ValueError, OverflowError):
+            return False
+
+    @staticmethod
+    def _arm64_branch(source: int, target: int) -> bytes | None:
+        delta = target - source
+        if delta % _ARM64_INSTRUCTION_SIZE_BYTES:
+            return None
+        immediate = delta // _ARM64_INSTRUCTION_SIZE_BYTES
+        if not _ARM64_BRANCH_IMMEDIATE_MIN <= immediate <= _ARM64_BRANCH_IMMEDIATE_MAX:
+            return None
+        return (0x14000000 | (immediate & 0x03FFFFFF)).to_bytes(_ARM64_INSTRUCTION_SIZE_BYTES, "little")
+
+    @staticmethod
+    def _arm64_block_instructions(
+        binary: Any, block: dict[str, Any], text_start: int, text_end: int
+    ) -> list[dict[str, Any]] | None:
+        address = block.get("addr")
+        size = block.get("size")
+        if (
+            not isinstance(address, int)
+            or not isinstance(size, int)
+            or size < _ARM64_INSTRUCTION_SIZE_BYTES
+            or size > _PE_ARM64_MAX_BLOCK_SIZE_BYTES
+            or size % _ARM64_INSTRUCTION_SIZE_BYTES
+            or address % _ARM64_INSTRUCTION_SIZE_BYTES
+            or not text_start <= address < address + size <= text_end
+        ):
+            return None
+        try:
+            disassembly = binary.get_function_disasm(address) or []
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+        instructions = [
+            instruction
+            for instruction in disassembly
+            if isinstance(instruction.get("offset", instruction.get("addr")), int)
+            and address <= instruction.get("offset", instruction.get("addr")) < address + size
+        ]
+        if not instructions:
+            return None
+        cursor = address
+        for instruction in instructions:
+            instruction_address = instruction.get("offset", instruction.get("addr"))
+            mnemonic = str(instruction.get("disasm", "")).split(maxsplit=1)[0].lower()
+            if (
+                instruction_address != cursor
+                or instruction.get("size") != _ARM64_INSTRUCTION_SIZE_BYTES
+                or instruction.get("reloc") is not False
+                or mnemonic not in _ARM64_RELOCATABLE_MNEMONICS
+                or "[" in str(instruction.get("disasm", ""))
+            ):
+                return None
+            cursor += _ARM64_INSTRUCTION_SIZE_BYTES
+        if cursor != address + size or str(instructions[-1].get("disasm", "")).split(maxsplit=1)[0].lower() != "ret":
+            return None
+        return instructions
+
+    @staticmethod
+    def _arm64_has_incoming_xrefs(binary: Any, address: int, size: int, *, include_entry: bool) -> bool | None:
+        start = address if include_entry else address + _ARM64_INSTRUCTION_SIZE_BYTES
+        try:
+            for target in range(start, address + size, _ARM64_INSTRUCTION_SIZE_BYTES):
+                xrefs = binary.r2.cmdj(f"axtj @ 0x{target:x}")
+                if not isinstance(xrefs, list):
+                    return None
+                if xrefs:
+                    return True
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+        return False
+
+    @staticmethod
+    def _pe_arm64_zero_caves(binary: Any, text: dict[str, Any]) -> list[CodeCave]:
+        """Find file-backed, aligned zero words in executable .text."""
+        start = text.get("vaddr")
+        raw_size = text.get("size")
+        virtual_size = text.get("vsize", raw_size)
+        if not isinstance(start, int) or not isinstance(raw_size, int) or not isinstance(virtual_size, int):
+            return []
+        size = min(raw_size, virtual_size)
+        if start % _ARM64_INSTRUCTION_SIZE_BYTES or size < _ARM64_INSTRUCTION_SIZE_BYTES:
+            return []
+        try:
+            data = binary.read_bytes(start, size)
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return []
+        if len(data) != size:
+            return []
+
+        caves: list[CodeCave] = []
+        run_start: int | None = None
+        for offset in range(0, size, _ARM64_INSTRUCTION_SIZE_BYTES):
+            word = data[offset : offset + _ARM64_INSTRUCTION_SIZE_BYTES]
+            if word == bytes(_ARM64_INSTRUCTION_SIZE_BYTES):
+                if run_start is None:
+                    run_start = offset
+            elif run_start is not None:
+                caves.append(CodeCave(start + run_start, offset - run_start, ".text", True))
+                run_start = None
+        if run_start is not None:
+            caves.append(CodeCave(start + run_start, size - run_start, ".text", True))
+        return caves
+
+    def _apply_pe_arm64(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, Any]:  # noqa: PLR0912
+        """Move one relocation-free, register-only return block into zero-filled .text."""
+        # shortcut: relocation-free images and terminal blocks only; ARM64 relocation and unwind repair are unsupported.
+        if not self._pe_arm64_has_no_relocations(binary):
+            logger.warning("Skipping PE ARM64 code mobility for images with relocations or unreadable metadata")
+            return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
+
+        try:
+            sections = binary.get_sections()
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
+        text = next(
+            (
+                section
+                for section in sections
+                if section.get("name") == ".text" and "x" in str(section.get("perm", "")).lower()
+            ),
+            None,
+        )
+        if text is None or any(
+            str(section.get("name", "")).lower() in {".pdata", ".xdata"} and int(section.get("size", 0)) > 0
+            for section in sections
+        ):
+            return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
+        text_start = int(text["vaddr"])
+        text_end = text_start + min(int(text.get("size", 0)), int(text.get("vsize") or text.get("size", 0)))
+
+        caves = self._pe_arm64_zero_caves(binary, text)
+        candidates = [
+            block
+            for function in functions
+            if MINIMUM_FUNCTION_SIZE <= int(function.get("size", 0)) <= _PE_ARM64_MAX_BLOCK_SIZE_BYTES
+            for block in self._get_basic_blocks(binary, int(function.get("addr", 0)))
+            if self._can_move_block(block)[0]
+        ]
+        for block in candidates:
+            address = int(block["addr"])
+            size = int(block["size"])
+            instructions = self._arm64_block_instructions(binary, block, text_start, text_end)
+            if (
+                instructions is None
+                or self._arm64_has_incoming_xrefs(binary, address, size, include_entry=False) is not False
+            ):
+                continue
+            original = binary.read_bytes(address, size)
+            if len(original) != size:
+                continue
+            for cave in caves:
+                if cave.size < size or not text_start <= cave.address < cave.address + size <= text_end:
+                    continue
+                if self._arm64_has_incoming_xrefs(binary, cave.address, size, include_entry=True) is not False:
+                    continue
+                cave_bytes = binary.read_bytes(cave.address, size)
+                if cave_bytes != bytes(size):
+                    continue
+                branch = self._arm64_branch(address, cave.address)
+                if branch is None:
+                    continue
+                trampoline = branch + _ARM64_NOP * (size // _ARM64_INSTRUCTION_SIZE_BYTES - 1)
+                if not binary.write_bytes(cave.address, original) or binary.read_bytes(cave.address, size) != original:
+                    binary.write_bytes(cave.address, cave_bytes)
+                    continue
+                if not binary.write_bytes(address, trampoline) or binary.read_bytes(address, size) != trampoline:
+                    binary.write_bytes(address, original)
+                    binary.write_bytes(cave.address, cave_bytes)
+                    continue
+                disasm_text = "; ".join(str(instruction.get("disasm", "")) for instruction in instructions)
+                self._record_mutation(
+                    function_address=address,
+                    start_address=address,
+                    end_address=address + size - 1,
+                    original_bytes=original,
+                    mutated_bytes=trampoline,
+                    original_disasm=disasm_text,
+                    mutated_disasm=f"b 0x{cave.address:x} (relocated terminal block)",
+                    mutation_kind="code_mobility",
+                    metadata={"cave_address": cave.address, "architecture_mode": "AArch64"},
+                )
+                return {"blocks_moved": 1, "sections_created": 0, "avg_block_size": size}
+        return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
 
 
 __all__ = [

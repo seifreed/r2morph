@@ -1,5 +1,17 @@
 ## Avance — 2026-12-07
 
+`CodeMobility × PE × AArch64` añade un preview emulado para mover un único
+bloque terminal register-only de 4–256 bytes dentro de `.text` respaldado por
+el archivo. Rechaza relocations, unwind, instrucciones no admitidas y xrefs
+entrantes interiores; no cambia el layout ni afirma ejecución Windows ARM64
+nativa. La fixture compara el estado completo bajo Unicorn en 112 entradas y
+estados de flags y prueba tres rechazos byte-invariantes. Pasan 4 pruebas
+focalizadas, 7 regresiones existentes, Ruff y mypy; la CI exact-main queda
+pendiente. La matriz sube de 171/242 a 172/242 y deja 70 celdas
+`not-supported`, 40 de ellas dentro de la paridad activa.
+
+## Avance — 2026-12-07
+
 `ControlFlowFlattening × PE × ARMNT Thumb` añade una celda experimental que
 sustituye solo runs NOP exactos, no referenciados y en `.text` ejecutable por
 una rama corta sobre instrucciones MOV que preservan flags. La fixture PE32

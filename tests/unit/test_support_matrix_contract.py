@@ -20,14 +20,15 @@ _PASS_MATURITY = Path(__file__).resolve().parents[2] / "docs" / "pass-maturity.m
 _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
-_EXPECTED_EVIDENCED_CELLS = 193
-_EXPECTED_NOT_SUPPORTED_CELLS = 71
-_EXPECTED_DECLARED_SUPPORT_CELLS = 193
-_EXPECTED_UNCLAIMED_CELLS = 71
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 125, "preview": 63, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 171
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 71
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 71
+_CODE_MOBILITY_ID = "code-mobility"
+_EXPECTED_EVIDENCED_CELLS = 194
+_EXPECTED_NOT_SUPPORTED_CELLS = 70
+_EXPECTED_DECLARED_SUPPORT_CELLS = 194
+_EXPECTED_UNCLAIMED_CELLS = 70
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 125, "preview": 64, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 172
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 70
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 70
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -2237,6 +2238,23 @@ def test_support_matrix_records_pe_block_reordering_as_preview_evidence() -> Non
         ]
     )
 
+
+def test_support_matrix_records_pe_arm64_code_mobility_preview() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if cell["pass"] == _CODE_MOBILITY_ID and cell["format"] == "PE" and cell["architecture"] == "AArch64"
+    )
+
+    expect(
+        cell["support_status"] == "preview"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_code_mobility_pe_arm64.py::"
+            "test_pe_arm64_code_mobility_preserves_emulated_state"
+        ]
+    )
 
 def test_support_matrix_records_pe_arm64_block_reordering_preview() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
