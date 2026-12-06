@@ -119,6 +119,22 @@ def test_memory_mov_indexed_decodes_byte_load_with_low_byte_width() -> None:
     expect(_decode_memory_mov_indexed("mov dl, byte ptr [rbx+rcx*2+4]") == ("loadidx", 2, 3, 1, 1, 4, 8))
 
 
+def test_memory_mov_indexed_rejects_displacements_outside_signed_disp32() -> None:
+    expect(_decode_memory_mov_indexed("mov eax, dword ptr [rbx+rcx*2+0x80000000]") is None)
+    expect(_decode_memory_mov_indexed("mov eax, dword ptr [rbx+rcx*2-0x80000001]") is None)
+
+
+def test_memory_mov_indexed_accepts_signed_disp32_boundaries() -> None:
+    expect(
+        _decode_memory_mov_indexed("mov eax, dword ptr [rbx+rcx*2+0x7fffffff]")
+        == ("loadidx", 0, 3, 1, 1, 0x7FFFFFFF, 32)
+    )
+    expect(
+        _decode_memory_mov_indexed("mov eax, dword ptr [rbx+rcx*2-0x80000000]")
+        == ("loadidx", 0, 3, 1, 1, -0x80000000, 32)
+    )
+
+
 def test_mxcsr_memory_decoder_decodes_direct_load() -> None:
     expect(_decode_mxcsr_memory("ldmxcsr dword ptr [rbx+8]", 0x1000, 6) == ("mxcsrload", 3, 8))
 

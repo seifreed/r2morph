@@ -1,3 +1,13 @@
+## Corrección — 2026-12-06
+
+El decoder de memoria indexada de `CodeVirtualization` aceptaba desplazamientos
+fuera del rango signed `disp32` aunque el encoder solo puede serializar valores
+de `[-2^31, 2^31)`. Ahora los rechaza antes de clasificar la operación. Las
+pruebas comprueban ambos límites admitidos y el primer valor no representable en
+cada extremo. En Python 3.15.2 pasaron 1.810 pruebas unitarias de virtualización;
+Ruff, Black y mypy del módulo también pasaron. Esta validación local no sustituye
+la CI exact-main del commit que contiene la corrección.
+
 ## Avance — 2026-12-06
 
 El JUnit del run Windows `47590859406` mostró que APIHashing ya transformaba

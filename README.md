@@ -482,6 +482,10 @@ The machine-readable contract is [`docs/support-matrix.json`](docs/support-matri
 the generated matrix currently records 22/22 evidenced cells for the official
 ELF x86-64 target (100.0% evidence) and 110/242 evidenced cells for non-official
 targets (45.45% evidence); 132 non-official cells remain `not-supported`. The
+CodeVirtualization decoder rejects indexed-memory displacements outside the
+signed 32-bit `disp32` range before encoding; both signed boundary values remain
+accepted. This keeps operand classification aligned with the VM encoder's
+actual displacement width. The
 Mach-O ARM and i386 NOP cells each have one object-only experimental fixture;
 they do not claim executable images or runtime behavior. The PE ARMNT Thumb NOP cell has one
 structural preview with a pinned real PE fixture; it does not claim native

@@ -1115,6 +1115,7 @@ def _decode_op_memdst(text: str, mnemonic: str, insn_addr: int, insn_size: int) 
 
 
 _SCALE_TO_SHIFT = {1: 0, 2: 1, 4: 2, 8: 3}
+_MEMORY_DISP32_BOUND = 1 << 31
 
 
 @dataclass
@@ -1187,6 +1188,8 @@ def _parse_indexed_operand(text: str, base_optional: bool = False) -> tuple[int,
             return None
     result: tuple[int, int, int, int] | None = None
     if operand.index is not None and operand.shift is not None:
+        if not -_MEMORY_DISP32_BOUND <= operand.displacement < _MEMORY_DISP32_BOUND:
+            return None
         if operand.base is not None:
             result = (operand.base, operand.index, operand.shift, operand.displacement)
         elif base_optional:
