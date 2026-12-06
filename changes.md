@@ -1,5 +1,15 @@
 ## Avance — 2026-12-06
 
+`PatternSubstitution × ELF × AArch64` añade una sola equivalencia de tamaño
+fijo: `mov xN/xzr` o `mov wN/wzr` a `eor` del registro del mismo ancho. La
+fixture ELF compilada requiere un cambio real de cuatro bytes y compara tres
+valores de entrada bajo Unicorn. Pasan 13 pruebas focalizadas en total; la
+matriz sube de 147/242 a 148/242 celdas no oficiales con evidencia y deja 94
+`not-supported`. La paridad global continúa abierta y CI exact-main está
+pendiente.
+
+## Avance — 2026-12-06
+
 `ControlFlowFlattening × Mach-O × ARM64` añade soporte experimental limitado
 a tramos NOP alineados sustituidos por una rama sobre instrucciones
 inalcanzables. El smoke nativo en Apple Silicon exige una mutación real dentro

@@ -9,6 +9,7 @@ from r2morph.mutations.constant_unfolding import ConstantUnfoldingPass
 from r2morph.mutations.control_flow_flattening import ControlFlowFlatteningPass
 from r2morph.mutations.data_flow_mutation import DataFlowMutationPass
 from r2morph.mutations.function_outlining import FunctionOutliningPass
+from r2morph.mutations.pattern_substitution import PatternSubstitutionPass
 from r2morph.mutations.polymorphic_engine import PolymorphicEnginePass
 from scripts.support_matrix import build_matrix
 from tests.utils.assertions import expect
@@ -18,14 +19,14 @@ _PASS_MATURITY = Path(__file__).resolve().parents[2] / "docs" / "pass-maturity.m
 _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
-_EXPECTED_EVIDENCED_CELLS = 169
-_EXPECTED_NOT_SUPPORTED_CELLS = 95
-_EXPECTED_DECLARED_SUPPORT_CELLS = 169
-_EXPECTED_UNCLAIMED_CELLS = 95
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 107, "preview": 57, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 147
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 95
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 95
+_EXPECTED_EVIDENCED_CELLS = 170
+_EXPECTED_NOT_SUPPORTED_CELLS = 94
+_EXPECTED_DECLARED_SUPPORT_CELLS = 170
+_EXPECTED_UNCLAIMED_CELLS = 94
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 108, "preview": 57, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 148
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 94
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 94
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -882,6 +883,27 @@ def test_support_matrix_records_macho_pattern_substitution_evidence() -> None:
         == [
             "tests/integration/test_macho_x86_64_native.py::"
             "test_macho_x86_64_pattern_substitution_preserves_native_observables"
+        ]
+    )
+
+
+def test_support_matrix_records_elf_arm64_pattern_substitution_evidence() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("pattern-substitution", "ELF", "AArch64")
+    )
+
+    expect(
+        PatternSubstitutionPass().get_support().supports("ELF", "arm64")
+        and cell["declared_support"]
+        and cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_pattern_substitution_elf_arm64.py::"
+            "test_elf_arm64_pattern_substitution_rewrites_zero_move_and_preserves_results"
         ]
     )
 

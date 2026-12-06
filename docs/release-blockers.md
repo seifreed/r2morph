@@ -8,6 +8,16 @@ are explicit non-goals; they do not block release readiness. Automated
 resistance reports and the historical human approval remain available as
 informational evidence. Binary Ninja remains optional and unavailable.
 
+## ELF AArch64 PatternSubstitution bounded preview — 2026-12-06
+
+The only enabled rewrite is `mov xN/xzr` or `mov wN/wzr` to same-width
+`eor reg, reg, reg`. It preserves instruction size and flags; the compiled ELF
+fixture requires a real rewrite and compares three inputs under Unicorn.
+Thirteen focused tests passed locally across the new and existing pattern
+substitution suites. The matrix now records 148/242 non-official cells as
+evidenced and 94 as `not-supported`; `cross_platform_parity` remains open while
+exact-main CI runs.
+
 ## Mach-O ARM64 ControlFlowFlattening native bounded preview — 2026-12-06
 
 The Apple Silicon smoke exercises the aligned NOP-sled branch-over-dead-code
