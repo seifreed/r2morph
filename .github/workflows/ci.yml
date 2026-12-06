@@ -626,7 +626,10 @@ jobs:
             tests/integration/test_stack_strings_macho_arm64.py::test_macho_arm64_stack_strings_mutates_literal_and_preserves_emulated_result \
             tests/integration/test_stack_strings_macho_arm64.py::test_macho_arm64_unsupported_encodings_leave_image_unchanged \
             tests/integration/test_macho_arm64_opaque_predicates.py::test_macho_arm64_opaque_predicates_preserve_emulated_observables \
-            tests/integration/test_macho_arm64_short_jump_patching.py::test_macho_arm64_short_jump_patching_preserves_emulated_observables
+            tests/integration/test_macho_arm64_short_jump_patching.py::test_macho_arm64_short_jump_patching_preserves_emulated_observables \
+            tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_block_reordering_mutates_real_function_and_preserves_full_state \
+            tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_unsafe_objects_are_rejected_byte_invariant \
+            tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_rejects_non_object_header_without_writing
           python scripts/check_critical_skips.py "${RUNNER_TEMP}/macho-arm64-parity-previews.xml"
 
       - name: Require Mach-O ARM64 parity preview evidence

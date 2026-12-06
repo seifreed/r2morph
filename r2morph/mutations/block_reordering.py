@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 import struct
+from pathlib import Path
 from typing import Any
 
 import r2morph.core.randomness as random
@@ -28,6 +29,19 @@ from r2morph.platform.pe_handler import LIEF_AVAILABLE, PEHandler
 logger = logging.getLogger(__name__)
 _X86_64_BITS = 64
 _X86_BITS = 32
+_ARM64_BITS = 64
+_MACHO64_HEADER_SIZE = 32
+_MACHO64_MAX_LOAD_COMMAND_BYTES = 16 * 1024 * 1024
+_MACHO64_OBJECT_FILE_TYPE = 1
+_MACHO64_MAGIC = 0xFEEDFACF
+_MACHO64_CPU_TYPE_ARM64 = 0x0100000C
+_LC_SEGMENT_64 = 0x19
+_LC_DYSYMTAB = 0x0B
+_MACHO64_SEGMENT_COMMAND_SIZE = 72
+_MACHO64_SECTION_SIZE = 80
+_MACHO_LOAD_COMMAND_HEADER_SIZE = 8
+_MACHO_DYSYMTAB_COMMAND_SIZE = 80
+_MACHO_RELOCATION_SIZE = 8
 _ARM64_INSTRUCTION_SIZE_BYTES = 4
 _ARM64_MIN_REORDER_BLOCKS = 3
 _MAX_ARM64_FUNCTION_BYTES = 256
@@ -250,6 +264,179 @@ def _reorder_pe_arm64_function(binary: Any, func: dict[str, Any], blocks: list[d
     return len(new_order) if binary.write_bytes(start, encoded) else 0
 
 
+def _is_macho_arm64_target(arch_info: dict[str, Any]) -> bool:
+    return (
+        str(arch_info.get("format", "")).upper() == "MACH064"
+        and str(arch_info.get("arch", "")).lower() in {"arm", "arm64", "aarch64"}
+        and arch_info.get("bits") == _ARM64_BITS
+        and str(arch_info.get("endian", "")).lower() == "little"
+    )
+
+
+def _macho_arm64_has_unwind_sections(binary: Any) -> bool | None:
+    """Reject Mach-O unwind sections because relocating their function ranges is unsupported."""
+    try:
+        sections = binary.get_sections()
+    except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+        return None
+    if not isinstance(sections, list):
+        return None
+    unwind_suffixes = ("__unwind_info", "__eh_frame", "__compact_unwind", "__gcc_except_tab")
+    try:
+        return any(
+            str(section.get("name", "")).lower().endswith(unwind_suffixes) and int(section.get("size", 0)) > 0
+            for section in sections
+        )
+    except (AttributeError, TypeError, ValueError):
+        return None
+
+
+def _macho_arm64_has_relocations(binary: Any) -> bool | None:  # noqa: PLR0911, PLR0912
+    """Treat unreadable, unsupported, or present Mach-O object relocations as unsafe."""
+    try:
+        path = Path(binary.path)
+        file_size = path.stat().st_size
+        with path.open("rb") as source:
+            header = source.read(_MACHO64_HEADER_SIZE)
+    except (AttributeError, OSError, TypeError, ValueError):
+        return None
+    if len(header) < _MACHO64_HEADER_SIZE:
+        return None
+    try:
+        magic = struct.unpack_from("<I", header, 0)[0]
+        cpu_type = struct.unpack_from("<I", header, 4)[0]
+        file_type = struct.unpack_from("<I", header, 12)[0]
+        command_count = struct.unpack_from("<I", header, 16)[0]
+        command_bytes = struct.unpack_from("<I", header, 20)[0]
+    except struct.error:
+        return None
+    if magic != _MACHO64_MAGIC or cpu_type != _MACHO64_CPU_TYPE_ARM64 or file_type != _MACHO64_OBJECT_FILE_TYPE:
+        return None
+    command_end = _MACHO64_HEADER_SIZE + command_bytes
+    if (
+        command_end > file_size
+        or command_bytes > _MACHO64_MAX_LOAD_COMMAND_BYTES
+        or command_count > command_bytes // _MACHO_LOAD_COMMAND_HEADER_SIZE
+    ):
+        return None
+    try:
+        with path.open("rb") as source:
+            source.seek(_MACHO64_HEADER_SIZE)
+            data = header + source.read(command_bytes)
+    except OSError:
+        return None
+    if len(data) != command_end:
+        return None
+
+    has_relocations = False
+    has_segment = False
+    command_offset = _MACHO64_HEADER_SIZE
+    for _ in range(command_count):
+        if command_offset + 8 > command_end:
+            return None
+        command, command_size = struct.unpack_from("<II", data, command_offset)
+        if (
+            command_size < _MACHO_LOAD_COMMAND_HEADER_SIZE
+            or command_size % 8
+            or command_offset + command_size > command_end
+        ):
+            return None
+        if command == _LC_SEGMENT_64:
+            has_segment = True
+            if command_size < _MACHO64_SEGMENT_COMMAND_SIZE:
+                return None
+            section_count = struct.unpack_from("<I", data, command_offset + 64)[0]
+            required_size = _MACHO64_SEGMENT_COMMAND_SIZE + section_count * _MACHO64_SECTION_SIZE
+            if required_size > command_size:
+                return None
+            for index in range(section_count):
+                section_offset = command_offset + _MACHO64_SEGMENT_COMMAND_SIZE + index * _MACHO64_SECTION_SIZE
+                relocation_offset, relocation_count = struct.unpack_from("<II", data, section_offset + 56)
+                if relocation_count:
+                    relocation_end = relocation_offset + relocation_count * _MACHO_RELOCATION_SIZE
+                    if relocation_offset == 0 or relocation_end > file_size:
+                        return None
+                    has_relocations = True
+        elif command == _LC_DYSYMTAB:
+            if command_size < _MACHO_DYSYMTAB_COMMAND_SIZE:
+                return None
+            for relocation_offset_field in (64, 72):
+                relocation_offset, relocation_count = struct.unpack_from(
+                    "<II", data, command_offset + relocation_offset_field
+                )
+                if relocation_count:
+                    relocation_end = relocation_offset + relocation_count * _MACHO_RELOCATION_SIZE
+                    if relocation_offset == 0 or relocation_end > file_size:
+                        return None
+                    has_relocations = True
+        command_offset += command_size
+    return has_relocations if has_segment and command_offset == command_end else None
+
+
+def _plan_macho_arm64_function(
+    binary: Any,
+    func: dict[str, Any],
+    ordered: list[dict[str, Any]],
+    start: int,
+) -> tuple[dict[int, _ARM64_BLOCK_PLAN], int]:
+    """Reuse the fixed-width AArch64 plan while rejecting open branch targets."""
+    plans, budget = _plan_pe_arm64_function(binary, func, ordered, start)
+    block_addresses = set(plans)
+    for items, _fallthrough in plans.values():
+        if any(target is not None and target not in block_addresses for _raw, target in items):
+            raise _Arm64ReorderRejectedError("branch target is outside a basic-block entry")
+    return plans, budget
+
+
+def _reorder_macho_arm64_function(binary: Any, func: dict[str, Any], blocks: list[dict[str, Any]], rng: Any) -> int:
+    """Reorder only contiguous, relocation-free Mach-O AArch64 leaf CFGs."""
+    if not _ARM64_MIN_REORDER_BLOCKS <= len(blocks) <= _MAX_REORDER_BLOCKS:
+        return 0
+    ordered = sorted(blocks, key=lambda block: int(block["addr"]))
+    start = int(func["addr"])
+    if int(ordered[0]["addr"]) != start or start & 3:
+        return 0
+
+    try:
+        plans, budget = _plan_macho_arm64_function(binary, func, ordered, start)
+        groups = _group_pe_arm64_blocks(ordered, plans)
+        tail = groups[1:]
+        shuffled = list(tail)
+        rng.shuffle(shuffled)
+        if shuffled == tail:
+            return 0
+        new_order = [block for run in (groups[0], *shuffled) for block in run]
+        encoded = _encode_pe_arm64_layout(new_order, plans, start, budget)
+    except _Arm64ReorderRejectedError as exc:
+        logger.debug("Skipping Mach-O ARM64 block reordering for %s: %s", func.get("name"), exc)
+        return 0
+
+    return len(new_order) if binary.write_bytes(start, encoded) else 0
+
+
+def _macho_arm64_metadata_is_safe(binary: Any) -> bool:
+    has_unwind = _macho_arm64_has_unwind_sections(binary)
+    has_relocations = _macho_arm64_has_relocations(binary)
+    if has_unwind is False and has_relocations is False:
+        return True
+    logger.warning("Mach-O ARM64 block reordering skipped because unwind or relocation data is present or unreadable")
+    return False
+
+
+def _reorder_function_for_target(
+    binary: Any,
+    func: dict[str, Any],
+    blocks: list[dict[str, Any]],
+    is_arm64_pe: bool,
+    is_arm64_macho: bool,
+) -> int:
+    if is_arm64_pe:
+        return _reorder_pe_arm64_function(binary, func, blocks, random)
+    if is_arm64_macho:
+        return _reorder_macho_arm64_function(binary, func, blocks, random)
+    return reorder_function_blocks(binary, func, blocks, random)
+
+
 def _arm64_branch_immediate(instruction: bytes) -> int:
     """Decode the signed PC-relative immediate of the supported ARM64 branches."""
     if len(instruction) != _ARM64_INSTRUCTION_SIZE_BYTES:
@@ -396,6 +583,7 @@ class BlockReorderingPass(MutationPass):
                 ("PE", "x86_64"),
                 ("PE", "x86"),
                 ("PE", "arm64"),
+                ("Mach-O", "arm64"),
             ),
             notes=(
                 "ELF x86-32 remains preview pending broader native corpus evidence.",
@@ -404,6 +592,8 @@ class BlockReorderingPass(MutationPass):
                 "PE x86_64 remains preview pending broader native corpus evidence.",
                 "PE x86-32 remains preview pending broader native corpus evidence.",
                 "PE ARM64 is limited to closed leaf functions with direct in-range branches and no unwind metadata.",
+                "Mach-O ARM64 is experimental: contiguous relocation-free leaf functions "
+                "with internal direct branches only.",
             ),
         )
 
@@ -468,13 +658,17 @@ class BlockReorderingPass(MutationPass):
         architecture = str(arch_info.get("arch", "")).lower()
         bits = arch_info.get("bits")
         is_x86_target, is_arm64_pe = _is_supported_target(arch_info)
-        if not (is_x86_target or is_arm64_pe):
+        is_arm64_macho = _is_macho_arm64_target(arch_info)
+        if not (is_x86_target or is_arm64_pe or is_arm64_macho):
             logger.warning(
                 "Block reordering skipped for unsupported target: format=%s arch=%s bits=%s",
                 binary_format,
                 architecture,
                 bits,
             )
+            return _empty_result(len(functions))
+
+        if is_arm64_macho and not _macho_arm64_metadata_is_safe(binary):
             return _empty_result(len(functions))
 
         metadata = _read_reordering_metadata(binary, binary_format, is_arm64_pe)
@@ -521,11 +715,7 @@ class BlockReorderingPass(MutationPass):
                 continue
 
             evidence = self._representative_instruction(binary, blocks)
-            blocks_reordered = (
-                _reorder_pe_arm64_function(binary, func, blocks, random)
-                if is_arm64_pe
-                else reorder_function_blocks(binary, func, blocks, random)
-            )
+            blocks_reordered = _reorder_function_for_target(binary, func, blocks, is_arm64_pe, is_arm64_macho)
             if blocks_reordered:
                 functions_mutated += 1
                 total_blocks_reordered += blocks_reordered

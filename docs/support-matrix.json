@@ -763,6 +763,13 @@
           "evidence": [
             "tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_preserves_full_observables"
           ]
+        },
+        {
+          "format": "Mach-O",
+          "architecture": "AArch64",
+          "evidence": [
+            "tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_block_reordering_mutates_real_function_and_preserves_full_state"
+          ]
         }
       ],
       "evidence": [
@@ -773,7 +780,10 @@
         "tests/integration/test_block_reordering_pe_real.py",
         "docs/compatibility-corpus.md",
         "tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_preserves_full_observables",
-        "tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_rejects_pc_relative_data_without_mutation"
+        "tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_rejects_pc_relative_data_without_mutation",
+        "tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_block_reordering_mutates_real_function_and_preserves_full_state",
+        "tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_unsafe_objects_are_rejected_byte_invariant",
+        "tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_rejects_non_object_header_without_writing"
       ],
       "target_cells": [
         {
@@ -810,10 +820,16 @@
           "format": "PE",
           "architecture": "AArch64",
           "support_status": "preview"
+        },
+        {
+          "format": "Mach-O",
+          "architecture": "AArch64",
+          "support_status": "experimental"
         }
       ],
       "notes": [
-        "PE AArch64 support is limited to contiguous leaf functions up to 256 bytes with direct in-range B/B.cond branches, no relocations/unwind metadata, and a register-only instruction whitelist."
+        "PE AArch64 support is limited to contiguous leaf functions up to 256 bytes with direct in-range B/B.cond branches, no relocations/unwind metadata, and a register-only instruction whitelist.",
+        "Mach-O AArch64 is limited to MH_OBJECT files with contiguous relocation-free leaf functions, no unwind sections or external xrefs, and internal direct branches. Function selection in the fixture uses its exported symbol because radare2 does not list this object in aflj."
       ]
     },
     {
@@ -3336,21 +3352,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 191,
-      "unclaimed_cells": 73,
+      "declared_support_cells": 192,
+      "unclaimed_cells": 72,
       "target_support_status_counts": {
-        "experimental": 123,
+        "experimental": 124,
         "preview": 63,
         "supported": 5
       },
-      "evidenced_cells": 191,
-      "not_supported_cells": 73,
+      "evidenced_cells": 192,
+      "not_supported_cells": 72,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 169,
-      "non_official_not_supported_cells": 73,
-      "non_official_evidence_percent": 69.83,
+      "non_official_evidenced_cells": 170,
+      "non_official_not_supported_cells": 72,
+      "non_official_evidence_percent": 70.25,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -3376,9 +3392,9 @@
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "evidenced_cells": 14,
-          "not_supported_cells": 8,
-          "evidence_percent": 63.64
+          "evidenced_cells": 15,
+          "not_supported_cells": 7,
+          "evidence_percent": 68.18
         },
         {
           "format": "Mach-O",
@@ -3467,9 +3483,9 @@
           {
             "format": "Mach-O",
             "architecture": "AArch64",
-            "evidenced_cells": 14,
-            "not_supported_cells": 8,
-            "evidence_percent": 63.64
+            "evidenced_cells": 15,
+            "not_supported_cells": 7,
+            "evidence_percent": 68.18
           },
           {
             "format": "Mach-O",
@@ -3549,9 +3565,9 @@
           {
             "format": "Mach-O",
             "architecture": "AArch64",
-            "evidenced_cells": 14,
-            "not_supported_cells": 8,
-            "evidence_percent": 63.64
+            "evidenced_cells": 15,
+            "not_supported_cells": 7,
+            "evidence_percent": 68.18
           },
           {
             "format": "Mach-O",
@@ -3616,7 +3632,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 73,
+        "non_official_missing_evidence_cells": 72,
         "non_official_gap_targets": 11,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
@@ -4656,7 +4672,10 @@
           "tests/integration/test_block_reordering_pe_real.py",
           "docs/compatibility-corpus.md",
           "tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_preserves_full_observables",
-          "tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_rejects_pc_relative_data_without_mutation"
+          "tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_rejects_pc_relative_data_without_mutation",
+          "tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_block_reordering_mutates_real_function_and_preserves_full_state",
+          "tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_unsafe_objects_are_rejected_byte_invariant",
+          "tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_rejects_non_object_header_without_writing"
         ]
       },
       {
@@ -4756,10 +4775,12 @@
         "pass": "block-reordering",
         "format": "Mach-O",
         "architecture": "AArch64",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_block_reordering_mutates_real_function_and_preserves_full_state"
+        ]
       },
       {
         "pass": "block-reordering",

@@ -1,5 +1,19 @@
 ## Avance — 2026-12-07
 
+`BlockReordering × Mach-O × AArch64` añade soporte experimental solo para
+`MH_OBJECT`: hojas contiguas de hasta 256 bytes, ramas directas internas y sin
+relocations, unwind ni xrefs externos. El fixture reordena cuatro bloques y
+compara registros generales/vectoriales, SP, PC, NZCV, estado FP y memoria
+bajo Unicorn; los cinco casos incompatibles permanecen byte-invariantes.
+`aflj` no descubre la función del objeto, así que el test selecciona su símbolo
+exportado y deja CFG/xrefs al análisis real de radare2. La suite combinada pasa
+53 pruebas y omite 2; clang reproduce las fixtures; Ruff, Black y
+`git diff --check` pasan. No se afirma soporte de ejecutables Mach-O ni ejecución
+nativa. La matriz sube de 169/242 a 170/242 y deja 72 `not-supported`; la
+paridad activa baja de 43 a 42. CI exact-main queda pendiente del push.
+
+## Avance — 2026-12-07
+
 `OpaquePredicates × PE × ARMNT Thumb` añade una celda experimental limitada a
 PE32 little-endian, con tres NOP de 16 bits en una entrada de bloque `.text`.
 Los reemplaza por ramas BEQ/BNE complementarias y un MOV inalcanzable que no

@@ -3,12 +3,23 @@
 ## Active 1.0 scope — 2026-12-07
 
 The current readiness ledger has one active blocker: `cross_platform_parity`.
-That scope currently contains 43 unsupported cells across PE/Mach-O x86, ARM,
+That scope currently contains 42 unsupported cells across PE/Mach-O x86, ARM,
 and AArch64.
 Published resistance results and a current-tree human review of those results
 are explicit non-goals; they do not block release readiness. Automated
 resistance reports and the historical human approval remain available as
 informational evidence. Binary Ninja remains optional and unavailable.
+
+## Mach-O AArch64 BlockReordering bounded preview — 2026-12-07
+
+The object-only fixture reorders four blocks in a 32-byte leaf function and
+checks full general/vector, FP, stack, flags, PC, and memory state under
+Unicorn. The gate rejects non-object Mach-O, relocations, unwind sections,
+external references, and unsupported instructions without changing bytes.
+Because radare2 does not discover this fixture through `aflj`, its exported
+symbol is selected explicitly in the test. This is emulated object evidence,
+not executable or native Mach-O support. The matrix now records 170/242
+evidenced non-official cells and 72 as `not-supported`; 42 parity cells remain.
 
 ## PE ARMNT Thumb OpaquePredicates bounded preview — 2026-12-07
 
