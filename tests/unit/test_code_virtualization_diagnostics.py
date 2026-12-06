@@ -22,6 +22,7 @@ from r2morph.mutations.code_virtualization_apply import (
     _ordinary_unwind_frame_for_function,
     _protected_callee_addresses,
     _runtime_initialization_addresses,
+    _target_diagnostic,
     _transform_unsupported_function,
     _unwind_blocking_instruction,
     _unwind_contract_blocker,
@@ -33,6 +34,7 @@ from r2morph.mutations.code_virtualization_region import (
     region_supports_unwind_contract,
 )
 from r2morph.mutations.code_virtualization_region_models import Region
+from r2morph.mutations.self_modifying_code import SelfModifyingCodePass
 from tests.utils.assertions import expect
 
 _EXPECTED_DIAGNOSTIC_OPCODE_CHARS = 96
@@ -50,6 +52,31 @@ _PROTECTED_LANDING_PAD_ADDRESS = 0x401030
 _PROTECTED_CALLEE_ADDRESS = 0x402000
 _RUNTIME_CALLEE_ADDRESS = 0x405000
 _APPLICATION_ENTRY_ADDRESS = 0x400000
+
+
+class _TargetInfoBinary:
+    def __init__(self, binary_format: str, architecture: str, bits: int) -> None:
+        self._arch_info = {"format": binary_format, "arch": architecture, "bits": bits}
+
+    def get_arch_info(self) -> dict[str, str | int]:
+        return self._arch_info
+
+
+def test_target_diagnostic_uses_exact_pass_support_cells() -> None:
+    mutation_pass = SelfModifyingCodePass()
+
+    expect(_target_diagnostic(mutation_pass, _TargetInfoBinary("PE", "x86", 32)) is None)
+    unsupported = _target_diagnostic(mutation_pass, _TargetInfoBinary("PE", "x86_64", 64))
+    expect(unsupported is not None and unsupported["format"] == "PE")
+    expect(unsupported["architecture"] == "x86_64")
+    expect(
+        unsupported["supported_target_cells"]
+        == [
+            {"format": "ELF", "architecture": "x86_64"},
+            {"format": "ELF", "architecture": "x86"},
+            {"format": "PE", "architecture": "x86"},
+        ]
+    )
 
 
 class _SectionsBinary:

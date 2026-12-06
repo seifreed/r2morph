@@ -552,6 +552,17 @@ jobs:
             --junitxml="$RUNNER_TEMP/windows-pe-import-obfuscation-x86.xml" \
             tests/integration/test_nop_insertion_pe_real.py::test_import_obfuscation_pe_x86_preserves_native_output
 
+      - name: Run native PE x86 SelfModifyingCode smoke
+        id: pe-self-modifying-code-x86
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12' && steps.pe-import-obfuscation-x86.outcome == 'success'
+        timeout-minutes: 5
+        continue-on-error: true
+        shell: bash
+        run: |
+          python -W error -m pytest -s -vv --no-cov --tb=short -o faulthandler_timeout=60 \
+            --junitxml="$RUNNER_TEMP/windows-pe-self-modifying-code-x86.xml" \
+            tests/integration/test_self_modifying_code_native.py
+
       - name: Upload native PE mutation smoke report
         if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
         uses: actions/upload-artifact@v7
@@ -601,6 +612,7 @@ jobs:
           API_HASHING_X86_OUTCOME: ${{ steps.pe-api-hashing-x86.outcome }}
           IMPORT_OBFUSCATION_X86_64_OUTCOME: ${{ steps.pe-import-obfuscation-x86-64.outcome }}
           IMPORT_OBFUSCATION_X86_OUTCOME: ${{ steps.pe-import-obfuscation-x86.outcome }}
+          SELF_MODIFYING_CODE_X86_OUTCOME: ${{ steps.pe-self-modifying-code-x86.outcome }}
         run: |
           $outcomes = @(
             $env:STACKSTRINGS_OUTCOME,
@@ -621,7 +633,8 @@ jobs:
             $env:API_HASHING_X86_64_OUTCOME,
             $env:API_HASHING_X86_OUTCOME,
             $env:IMPORT_OBFUSCATION_X86_64_OUTCOME,
-            $env:IMPORT_OBFUSCATION_X86_OUTCOME
+            $env:IMPORT_OBFUSCATION_X86_OUTCOME,
+            $env:SELF_MODIFYING_CODE_X86_OUTCOME
           )
           $failures = @($outcomes | Where-Object { $_ -ne 'success' })
           if ($failures.Count -gt 0) { throw "Native PE preview smoke outcomes: $($outcomes -join ', ')" }

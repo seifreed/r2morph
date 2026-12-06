@@ -49,9 +49,18 @@ class PassSupport:
     stability: str
     notes: tuple[str, ...] = ()
     validator_capabilities: dict[str, Any] = field(default_factory=dict)
+    target_cells: tuple[tuple[str, str], ...] | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
+        result = asdict(self)
+        if self.target_cells is None:
+            result.pop("target_cells")
+        return result
+
+    def supports(self, binary_format: str, architecture: str) -> bool:
+        if self.target_cells is not None:
+            return (binary_format, architecture) in self.target_cells
+        return binary_format in self.formats and architecture in self.architectures
 
 
 class PassSupportArgs(TypedDict):
@@ -61,6 +70,7 @@ class PassSupportArgs(TypedDict):
     stability: str
     notes: NotRequired[tuple[str, ...]]
     validator_capabilities: NotRequired[dict[str, Any]]
+    target_cells: NotRequired[tuple[tuple[str, str], ...]]
 
 
 class MutationRecordArgs(TypedDict):
@@ -310,6 +320,21 @@ class MutationPass(ABC):
 
     def set_support(self, **support: Unpack[PassSupportArgs]) -> None:
         """Declare pass support information for product reporting."""
+        target_cells = support.get("target_cells")
+        if target_cells is not None:
+            if not target_cells or any(
+                binary_format not in support["formats"] or arch not in support["architectures"]
+                for binary_format, arch in target_cells
+            ):
+                raise ValueError(
+                    "explicit target cells must be non-empty and match declared format and architecture dimensions"
+                )
+            if {binary_format for binary_format, _arch in target_cells} != set(support["formats"]):
+                raise ValueError("formats must be the projection of explicit target cells")
+            if {arch for _binary_format, arch in target_cells} != set(support["architectures"]):
+                raise ValueError("architectures must be the projection of explicit target cells")
+            if len(set(target_cells)) != len(target_cells):
+                raise ValueError("explicit target cells must be unique")
         self._support = PassSupport(
             formats=support["formats"],
             architectures=support["architectures"],
@@ -317,6 +342,7 @@ class MutationPass(ABC):
             stability=support["stability"],
             notes=support.get("notes", ()),
             validator_capabilities=support.get("validator_capabilities") or {},
+            target_cells=target_cells,
         )
 
     def get_support(self) -> PassSupport:

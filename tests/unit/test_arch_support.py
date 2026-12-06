@@ -103,10 +103,30 @@ class TestCrossFormatPassContracts:
     def test_instruction_expansion_declares_real_cross_format_targets(self):
         expect(InstructionExpansionPass().get_support().formats == ("ELF", "PE", "Mach-O"))
 
-    def test_self_modifying_code_declares_its_linux_elf_x86_targets(self):
+    def test_self_modifying_code_declares_only_verified_format_architecture_cells(self):
         support = SelfModifyingCodePass().get_support()
-        expect(support.formats == ("ELF",))
+        expect(support.formats == ("ELF", "PE"))
         expect(support.architectures == ("x86_64", "x86"))
+        expect(support.supports("ELF", "x86_64"))
+        expect(support.supports("ELF", "x86"))
+        expect(support.supports("PE", "x86"))
+        expect(not support.supports("PE", "x86_64"))
+        expect(not support.supports("Mach-O", "x86"))
+
+    def test_explicit_support_contract_rejects_duplicate_cells(self):
+        mutation_pass = SelfModifyingCodePass()
+        try:
+            mutation_pass.set_support(
+                formats=("ELF",),
+                architectures=("x86_64",),
+                validators=("structural",),
+                stability="experimental",
+                target_cells=(("ELF", "x86_64"), ("ELF", "x86_64")),
+            )
+        except ValueError as error:
+            expect("unique" in str(error))
+        else:
+            expect(False, "duplicate target cells must be rejected")
 
     def test_api_hashing_declares_elf_and_verified_format_trampolines(self):
         support = APIHashingPass().get_support()

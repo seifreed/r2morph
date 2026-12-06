@@ -35,6 +35,7 @@ from __future__ import annotations
 
 import logging
 import struct
+from functools import partial
 from typing import Any
 
 import r2morph.core.randomness as random
@@ -56,6 +57,7 @@ from r2morph.mutations.self_modifying_code_helpers import (
     xor_encrypt,
     xor_rolling_encrypt,
 )
+from r2morph.platform.pe_handler import PEHandler
 from r2morph.relocations.cave_injector import CodeCaveInjector
 
 logger = logging.getLogger(__name__)
@@ -67,6 +69,7 @@ _SIGNED_32_MAX = (1 << 31) - 1
 _MAX_U32 = (1 << ARCH_BITS_32) - 1
 _U32_ADDRESS_LIMIT = 1 << ARCH_BITS_32
 _MAX_U8 = (1 << 8) - 1
+_WINDOWS_PAGE_SIZE = 0x1000
 
 
 class SelfModifyingCodePass(MutationPass):
@@ -104,14 +107,16 @@ class SelfModifyingCodePass(MutationPass):
         self.polymorphic = self.config.get("polymorphic", True)
         self.key_size = self.config.get("key_size", 8)
         self.set_support(
-            formats=("ELF",),
+            formats=("ELF", "PE"),
             architectures=("x86_64", "x86"),
-            validators=("structural",),
+            validators=("structural", "runtime"),
             stability="experimental",
+            target_cells=(("ELF", "x86_64"), ("ELF", "x86"), ("PE", "x86")),
             notes=(
                 "encrypts code sections at rest",
                 "generates polymorphic decrypt stubs",
                 "runtime decryption before execution",
+                "PE x86 requires fixed-base non-ASLR PE32, stripped relocations, and imported KERNEL32 VirtualProtect",
             ),
         )
 
@@ -161,30 +166,48 @@ class SelfModifyingCodePass(MutationPass):
         return encryptable
 
     @staticmethod
-    def _position_fixed_image_bits(binary: Any) -> int | None:
-        """Return the supported ELF execution mode when load addresses are fixed."""
+    def _position_fixed_image_bits(binary: Any) -> int | None:  # noqa: PLR0911
+        """Return the supported execution mode when embedded addresses remain fixed."""
         try:
             image_info = binary.r2.cmdj("ij") or {}
         except (AttributeError, OSError, RuntimeError, ValueError):
             return None
         core_info = image_info.get("core") or {}
         binary_info = image_info.get("bin") or {}
+        binary_format = str(core_info.get("format", "")).lower()
+        arch = str(binary_info.get("arch", "")).lower()
+        bits = binary_info.get("bits")
+        if binary_format.startswith("pe"):
+            if (
+                arch == "x86"
+                and bits == ARCH_BITS_32
+                and SelfModifyingCodePass._pe_x86_runtime_info(binary) is not None
+            ):
+                return ARCH_BITS_32
+            return None
+
         image_type = str(core_info.get("type", "")).upper()
         if (
             "DYN" in image_type
             or "PIE" in image_type
-            or not str(core_info.get("format", "")).lower().startswith("elf")
+            or not binary_format.startswith("elf")
             or str(binary_info.get("os", "")).lower() != "linux"
         ):
             return None
-        arch = str(binary_info.get("arch", "")).lower()
         image_class = str(binary_info.get("class", "")).upper()
-        bits = binary_info.get("bits")
         if image_class == "ELF64" and bits == ARCH_BITS_64 and arch in {"x86", "x86_64"}:
             return ARCH_BITS_64
         if image_class == "ELF32" and bits == ARCH_BITS_32 and arch in {"x86", "i386"}:
             return ARCH_BITS_32
         return None
+
+    @staticmethod
+    def _pe_x86_runtime_info(binary: Any) -> tuple[int, int] | None:
+        """Return the fixed PE image base and verified VirtualProtect IAT VA."""
+        try:
+            return PEHandler(binary.path).get_fixed_x86_virtual_protect_iat()
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
 
     @classmethod
     def _is_position_fixed_image(cls, binary: Any) -> bool:
@@ -421,6 +444,94 @@ class SelfModifyingCodePass(MutationPass):
         return bytes(stub)
 
     @staticmethod
+    def _build_xor_decrypt_stub_pe_x86(  # noqa: PLR0911, PLR0913, PLR0915
+        cave_addr: int,
+        func_addr: int,
+        func_size: int,
+        key_byte: int,
+        saved_prologue: bytes,
+        *,
+        image_base: int,
+        virtual_protect_iat: int,
+    ) -> bytes | None:
+        """Build an i386 Windows stub using the verified VirtualProtect IAT."""
+        if not (0 <= image_base <= _MAX_U32 and 0 <= virtual_protect_iat <= _MAX_U32):
+            return None
+        if not (0 <= func_addr <= _MAX_U32 and 0 <= cave_addr <= _MAX_U32):
+            return None
+        if not (0 <= key_byte <= _MAX_U8 and len(saved_prologue) == _RELATIVE_JUMP_SIZE_BYTES):
+            return None
+        if not (0 < func_size <= _WINDOWS_PAGE_SIZE and func_addr + func_size <= _U32_ADDRESS_LIMIT):
+            return None
+
+        func_va = image_base + func_addr
+        cave_va = image_base + cave_addr
+        if func_va + func_size > _U32_ADDRESS_LIMIT or cave_va > _MAX_U32:
+            return None
+        if (func_va & (_WINDOWS_PAGE_SIZE - 1)) + func_size > _WINDOWS_PAGE_SIZE:
+            return None
+
+        decrypt_start = func_va + _RELATIVE_JUMP_SIZE_BYTES
+        decrypt_size = func_size - _RELATIVE_JUMP_SIZE_BYTES
+        page_address = func_va & ~(_WINDOWS_PAGE_SIZE - 1)
+        stub = bytearray(b"\x9c\x60")  # pushfd; pushad
+        stub += b"\x89\xe5"  # mov ebp, esp (restore stack after fxrstor)
+        stub += b"\x81\xec" + struct.pack("<I", 544)  # space for aligned FXSAVE and locals
+        stub += b"\x83\xe4\xf0"  # and esp, -16
+        stub += b"\x0f\xae\x04\x24"  # fxsave [esp]
+
+        def reserve_failure_branch() -> int:
+            stub.extend(b"\x0f\x84\x00\x00\x00\x00")  # jz fail
+            return len(stub) - 4
+
+        failure_branches: list[int] = []
+        stub += b"\xc7\x84\x24" + struct.pack("<I", 512) + b"\x00\x00\x00\x00"
+        stub += b"\x8d\x84\x24" + struct.pack("<I", 512)  # lea eax, [esp + 512]
+        stub += b"\x50"  # push old-protection pointer
+        stub += b"\x68\x40\x00\x00\x00"  # push PAGE_EXECUTE_READWRITE
+        stub += b"\x68" + struct.pack("<I", func_size)  # push size
+        stub += b"\x68" + struct.pack("<I", page_address)  # push page address
+        stub += b"\xff\x15" + struct.pack("<I", virtual_protect_iat)  # call [VirtualProtect IAT]
+        stub += b"\x85\xc0"  # test eax, eax
+        failure_branches.append(reserve_failure_branch())
+
+        stub += b"\xbf" + struct.pack("<I", func_va)  # mov edi, function
+        for byte_val in saved_prologue:
+            stub += b"\xc6\x07" + struct.pack("B", byte_val)  # mov byte [edi], imm8
+            stub += b"\x47"  # inc edi
+
+        if decrypt_size:
+            stub += b"\xbe" + struct.pack("<I", decrypt_start)  # mov esi, decrypt_start
+            stub += b"\xb9" + struct.pack("<I", decrypt_size)  # mov ecx, decrypt_size
+            stub += b"\x80\x36" + struct.pack("B", key_byte) + b"\x46\x49\x75\xf9"
+
+        # Restore the protection value saved by the first VirtualProtect call.
+        stub += b"\x8b\x84\x24" + struct.pack("<I", 512)  # mov eax, [esp + 512]
+        stub += b"\xc7\x84\x24" + struct.pack("<I", 516) + b"\x00\x00\x00\x00"
+        stub += b"\x8d\x8c\x24" + struct.pack("<I", 516)  # lea ecx, [esp + 516]
+        stub += b"\x51"  # push old-protection output pointer
+        stub += b"\x50"  # push original protection
+        stub += b"\x68" + struct.pack("<I", func_size)
+        stub += b"\x68" + struct.pack("<I", page_address)
+        stub += b"\xff\x15" + struct.pack("<I", virtual_protect_iat)
+        stub += b"\x85\xc0"
+        failure_branches.append(reserve_failure_branch())
+
+        stub += b"\x0f\xae\x0c\x24"  # fxrstor [esp]
+        stub += b"\x89\xec"  # mov esp, ebp
+        stub += b"\x61\x9d"  # popad; popfd
+        rel_offset = func_va - (cave_va + len(stub) + _RELATIVE_JUMP_SIZE_BYTES)
+        if not _SIGNED_32_MIN <= rel_offset <= _SIGNED_32_MAX:
+            return None
+        stub += b"\xe9" + struct.pack("<i", rel_offset)
+
+        failure_address = len(stub)
+        stub += b"\xcc\xeb\xfd"  # break; loop if execution is resumed after failure
+        for displacement_offset in failure_branches:
+            struct.pack_into("<i", stub, displacement_offset, failure_address - (displacement_offset + 4))
+        return bytes(stub)
+
+    @staticmethod
     def _write_transformation(
         binary: Any,
         func_addr: int,
@@ -445,7 +556,7 @@ class SelfModifyingCodePass(MutationPass):
             return None
         return jump_bytes
 
-    def apply(self, binary: Any) -> dict[str, Any]:
+    def apply(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0912, PLR0915
         """
         Apply self-modifying code transformation.
 
@@ -464,11 +575,24 @@ class SelfModifyingCodePass(MutationPass):
         logger.info("Applying self-modifying code transformation")
 
         injector = CodeCaveInjector(binary)
-        build_stub = (
-            self._build_xor_decrypt_stub_x86
-            if self._position_fixed_image_bits(binary) == ARCH_BITS_32
-            else self._build_xor_decrypt_stub
-        )
+        try:
+            image_info = binary.r2.cmdj("ij") or {}
+        except (AttributeError, OSError, RuntimeError, ValueError):
+            image_info = {}
+        image_format = str((image_info.get("core") or {}).get("format", "")).lower()
+        pe_x86_runtime_info = self._pe_x86_runtime_info(binary) if image_format.startswith("pe") else None
+        build_stub: Any
+        if image_format.startswith("pe") and pe_x86_runtime_info is not None:
+            image_base, virtual_protect_iat = pe_x86_runtime_info
+            build_stub = partial(
+                self._build_xor_decrypt_stub_pe_x86,
+                image_base=image_base,
+                virtual_protect_iat=virtual_protect_iat,
+            )
+        elif self._position_fixed_image_bits(binary) == ARCH_BITS_32:
+            build_stub = self._build_xor_decrypt_stub_x86
+        else:
+            build_stub = self._build_xor_decrypt_stub
         encryptable = self._find_encryptable_functions(binary)
         encrypted_count = 0
         total_size = 0

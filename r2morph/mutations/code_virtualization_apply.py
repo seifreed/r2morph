@@ -457,9 +457,9 @@ def _target_diagnostic(pass_instance: Any, binary: Any) -> dict[str, Any] | None
     target_format = _normalise_loader_format(arch_info.get("format", "unknown"))
     target_arch = _normalize_architecture_name(arch_info.get("arch", "unknown"), normalized_bits)
     support = pass_instance.get_support()
-    if target_format in support.formats and target_arch in support.architectures:
+    if support.supports(target_format, target_arch):
         return None
-    return {
+    diagnostic: dict[str, Any] = {
         "format": target_format,
         "architecture": target_arch,
         "bits": normalized_bits,
@@ -467,6 +467,12 @@ def _target_diagnostic(pass_instance: Any, binary: Any) -> dict[str, Any] | None
         "supported_architectures": list(support.architectures),
         "reason": "target is outside the code virtualization support envelope",
     }
+    if support.target_cells is not None:
+        diagnostic["supported_target_cells"] = [
+            {"format": binary_format, "architecture": architecture}
+            for binary_format, architecture in support.target_cells
+        ]
+    return diagnostic
 
 
 def _empty_result(target_diagnostic: dict[str, Any] | None) -> dict[str, Any]:

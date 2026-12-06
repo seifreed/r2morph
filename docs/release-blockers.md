@@ -1,5 +1,17 @@
 # Release Blockers
 
+## PE x86 SelfModifyingCode runtime preview — 2026-12-06
+
+The new experimental cell is limited to fixed-base PE32 x86 executables with
+ASLR disabled, stripped relocations, and a verified `KERNEL32!VirtualProtect`
+IAT entry. PE32+, relocatable images, and binaries without a verifiable import
+fail closed before writes. The decryptor saves GPRs, flags, and x87/SSE state,
+restores the original page protection, and traps with `int3` if either
+`VirtualProtect` call fails. The local MinGW/Wine test preserves exit code 42,
+`GetLastError`, and code-page protection. Focused tests, Ruff, Black, mypy,
+actionlint, and the support-matrix contract passed locally. Native Windows CI
+for this cell is pending; this result does not establish general PE x86 parity.
+
 ## Mach-O i386 InstructionExpansion object/emulation experiment — 2026-12-06
 
 The dedicated hash-pinned i386 fixture applies the existing same-width rule

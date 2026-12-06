@@ -30,6 +30,16 @@
 
 ### Current validation — 2026-12-06
 
+`SelfModifyingCode` adds one experimental `PE × x86` cell. It requires PE32
+with a fixed image base, ASLR disabled, stripped relocations, and a verified
+`KERNEL32!VirtualProtect` IAT entry; PE32+ and images that fail those checks
+are rejected without mutation. The MinGW/Wine native smoke returns exit code 42
+before and after mutation, checks that the code page protection is restored,
+and confirms `GetLastError` is preserved. The bounded local suite passed on
+Python 3.14.10; native Windows CI for this change is pending. The matrix now
+records 130/242 non-official cells with evidence (53.72%); 112 remain
+`not-supported`.
+
 Exact-main CI run [`47635852806`](https://github.com/seifreed/r2morph/actions/runs/47635852806)
 passed all 24 jobs on commit `c719ae03`, including the Mach-O i386
 InstructionExpansion cell below and the four preceding PE ARMNT/Mach-O i386
@@ -567,8 +577,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 129/242 evidenced cells for non-official
-targets (53.31% evidence); 113 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 130/242 evidenced cells for non-official
+targets (53.72% evidence); 112 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's

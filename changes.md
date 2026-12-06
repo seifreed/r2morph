@@ -1,5 +1,20 @@
 ## Avance — 2026-12-06
 
+`SelfModifyingCode` añade únicamente la celda experimental PE32 x86. El pase
+exige image base fija, ASLR desactivado, relocations eliminadas e import IAT
+verificada de `KERNEL32!VirtualProtect`; PE32+, imágenes relocalizables y una
+IAT no verificable se rechazan sin mutación. El stub conserva registros, flags
+y estado x87/SSE, restaura la protección de página y entra en `int3` si falla
+`VirtualProtect`. La prueba MinGW/Wine compara exit code 42, preserva
+`GetLastError` y verifica la protección antes y después. Pasaron 249 pruebas
+focalizadas en Python 3.14.10, con una omisión del caso ELF x86-64 que exige
+Linux; Ruff, Black, mypy focalizado, actionlint, el contrato de matriz y
+`git diff --check` pasan. El smoke nativo de Windows queda pendiente del CI
+exact-main. La matriz pasa de 129/242 a 130/242 celdas no oficiales con
+evidencia y deja 112 `not-supported`; los gates globales siguen abiertos.
+
+## Avance — 2026-12-06
+
 `InstructionExpansion` añade una celda experimental Mach-O i386 object-only
 para `shl eax, 1` (`d1e0`) → `add eax, eax` (`01c0`). La fixture dedicada está
 fijada por SHA-256

@@ -335,8 +335,9 @@ divergence, and progressive blob growth. Its `human_adversarial_review` field
 remains pending by contract, so the report is continuous automated evidence
 rather than a human signoff. The independent human signoff is recorded separately.
 
-The current matrix records 53.31% non-official evidence (129/242 cells) and 113
-not-supported cells after adding Mach-O ARM32 and i386 object-only NOP evidence,
+The current matrix records 53.72% non-official evidence (130/242 cells) and 112
+not-supported cells after adding PE x86 SelfModifyingCode runtime evidence,
+Mach-O ARM32 and i386 object-only NOP evidence,
 PE x86 APIHashing evidence, PE x86-64 APIHashing evidence, Mach-O x86-64 APIHashing evidence, PE
 x86/x86-64 and Mach-O x86-64 ImportObfuscation previews,
 bounded PE ARM32/ARM64 StringObfuscation structural fixtures, object-only
