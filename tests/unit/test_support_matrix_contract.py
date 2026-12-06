@@ -738,8 +738,7 @@ def test_support_matrix_records_macho_i386_data_flow_mutation_as_experimental() 
     cell = next(
         cell
         for cell in build_matrix(document)["cells"]
-        if (cell["pass"], cell["format"], cell["architecture"])
-        == ("data-flow-mutation", "Mach-O", "x86")
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("data-flow-mutation", "Mach-O", "x86")
     )
     expect(
         cell["declared_support"]
@@ -1185,8 +1184,7 @@ def test_support_matrix_records_macho_i386_opaque_predicates_as_experimental() -
     cell = next(
         cell
         for cell in build_matrix(document)["cells"]
-        if (cell["pass"], cell["format"], cell["architecture"])
-        == ("opaque-predicates", "Mach-O", "x86")
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("opaque-predicates", "Mach-O", "x86")
     )
     expect(
         cell["declared_support"]
