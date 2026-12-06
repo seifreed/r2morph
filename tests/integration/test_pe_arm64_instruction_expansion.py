@@ -19,7 +19,6 @@ from tests.utils.assertions import expect
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_arm64_instruction_expansion.exe"
 _FIXTURE_SHA256 = "7f72249fb44d5a2f1de141a0a2390eb19b354bf6711e5d68c5fc1c4e2fe8a4b9"
 _ARM64_BITS = 64
-_ENTRY = 0x1000
 _INSTRUCTION_BYTES = 4
 _EXPECTED_INSTRUCTION_COUNT = 5
 _EXPECTED_EXIT_CODE = 42
@@ -52,12 +51,13 @@ def test_pe_arm64_instruction_expansion_rewrites_one_equivalent_instruction(tmp_
         binary.analyze("aa")
         architecture = binary.get_arch_info()
         text = next(section for section in binary.get_sections() if section["name"] == ".text")
-        instructions = binary.get_function_disasm(_ENTRY)
-        original_instruction = binary.read_bytes(_ENTRY + 8, 4)
+        entry = int(text["vaddr"])
+        instructions = binary.get_function_disasm(entry)
+        original_instruction = binary.read_bytes(entry + 8, 4)
 
     result, records = _apply_preview(target)
     mutated = target.read_bytes()
-    file_offset = text["paddr"] + _ENTRY + 8 - text["vaddr"]
+    file_offset = text["paddr"] + entry + 8 - text["vaddr"]
     changed_offsets = {
         index for index, (before, after) in enumerate(zip(original, mutated, strict=False)) if before != after
     }
@@ -70,8 +70,8 @@ def test_pe_arm64_instruction_expansion_rewrites_one_equivalent_instruction(tmp_
     with Binary(target) as reopened:
         reopened.analyze("aa")
         reopened_architecture = reopened.get_arch_info()
-        rewritten_instruction = reopened.read_bytes(_ENTRY + 8, 4)
-        disassembly = reopened.get_function_disasm(_ENTRY)
+        rewritten_instruction = reopened.read_bytes(entry + 8, 4)
+        disassembly = reopened.get_function_disasm(entry)
 
     checks = {
         "fixture digest": hashlib.sha256(original).hexdigest() == _FIXTURE_SHA256,

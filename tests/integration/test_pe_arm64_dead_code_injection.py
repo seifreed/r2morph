@@ -20,7 +20,6 @@ _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_arm64_dead_cod
 _FIXTURE_SOURCE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_arm64_dead_code.s"
 _FIXTURE_SHA256 = "45845673b9f5948083f3853b2e5e606e77dfc709e611d18721a74dba6db680db"
 _ARM64_BITS = 64
-_ENTRY = 0x1000
 _FUNCTION_BYTES = 20
 _FUNCTION_INSTRUCTIONS = 5
 _INSTRUCTION_BYTES = 4
@@ -55,21 +54,22 @@ def test_pe_arm64_dead_code_injection_replaces_only_pinned_nop_padding(tmp_path:
         binary.analyze("aa")
         architecture = binary.get_arch_info()
         text = next(section for section in binary.get_sections() if section["name"] == ".text")
-        instructions = binary.get_function_disasm(_ENTRY)
-        original_padding = binary.read_bytes(_ENTRY + 4, _INSTRUCTION_BYTES)
+        entry = int(text["vaddr"])
+        instructions = binary.get_function_disasm(entry)
+        original_padding = binary.read_bytes(entry + 4, _INSTRUCTION_BYTES)
 
     result, records = _apply_preview(target)
     mutated = target.read_bytes()
     changed_offsets = {
         index for index, (before, after) in enumerate(zip(original, mutated, strict=False)) if before != after
     }
-    padding_file_offset = text["paddr"] + _ENTRY + 4 - text["vaddr"]
+    padding_file_offset = text["paddr"] + entry + 4 - text["vaddr"]
 
     with Binary(target) as reopened:
         reopened.analyze("aa")
         reopened_architecture = reopened.get_arch_info()
-        rewritten_padding = reopened.read_bytes(_ENTRY + 4, _INSTRUCTION_BYTES)
-        rewritten_instructions = reopened.get_function_disasm(_ENTRY)
+        rewritten_padding = reopened.read_bytes(entry + 4, _INSTRUCTION_BYTES)
+        rewritten_instructions = reopened.get_function_disasm(entry)
 
     checks = {
         "source fixture present": _FIXTURE_SOURCE.is_file(),

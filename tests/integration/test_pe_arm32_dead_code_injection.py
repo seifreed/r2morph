@@ -19,7 +19,6 @@ _FIXTURE_SOURCE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_arm32_d
 _FIXTURE_SHA256 = "fe02808988d15ee78987c2439cd482a3be2f4b88c02a9b48a3c19d445813f611"
 _PE_ARMNT_MACHINE = 0x1C4
 _FUNCTION_INSTRUCTIONS = 6
-_ENTRY = 0x1000
 _FUNCTION_BYTES = 12
 _INSTRUCTION_BYTES = 2
 _ORIGINAL_NOP = bytes.fromhex("00bf")
@@ -53,21 +52,22 @@ def test_pe_arm32_dead_code_injection_replaces_only_pinned_thumb_nop(tmp_path: P
         binary.analyze("aa")
         architecture = binary.get_arch_info()
         text = next(section for section in binary.get_sections() if section.get("name") == ".text")
-        instructions = binary.get_function_disasm(_ENTRY)
-        original_padding = binary.read_bytes(_ENTRY + _INSTRUCTION_BYTES, _INSTRUCTION_BYTES)
+        entry = int(text["vaddr"])
+        instructions = binary.get_function_disasm(entry)
+        original_padding = binary.read_bytes(entry + _INSTRUCTION_BYTES, _INSTRUCTION_BYTES)
 
     result, records = _apply_preview(target)
     mutated = target.read_bytes()
     changed_offsets = {
         index for index, (before, after) in enumerate(zip(original, mutated, strict=False)) if before != after
     }
-    padding_file_offset = text["paddr"] + _ENTRY + _INSTRUCTION_BYTES - text["vaddr"]
+    padding_file_offset = text["paddr"] + entry + _INSTRUCTION_BYTES - text["vaddr"]
 
     with Binary(target) as reopened:
         reopened.analyze("aa")
         reopened_architecture = reopened.get_arch_info()
-        rewritten_padding = reopened.read_bytes(_ENTRY + _INSTRUCTION_BYTES, _INSTRUCTION_BYTES)
-        rewritten_instructions = reopened.get_function_disasm(_ENTRY)
+        rewritten_padding = reopened.read_bytes(entry + _INSTRUCTION_BYTES, _INSTRUCTION_BYTES)
+        rewritten_instructions = reopened.get_function_disasm(entry)
 
     checks = {
         "assembly source present": _FIXTURE_SOURCE.is_file(),

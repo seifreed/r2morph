@@ -17,8 +17,6 @@ from tests.utils.assertions import expect
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_arm32_dead_code_thumb.exe"
 _FIXTURE_SHA256 = "fe02808988d15ee78987c2439cd482a3be2f4b88c02a9b48a3c19d445813f611"
 _PE_ARMNT_MACHINE = 0x1C4
-_ENTRY = 0x1000
-_NOP_ADDRESS = _ENTRY + 2
 _NOP = bytes.fromhex("00bf")
 _MOV_R8 = bytes.fromhex("c046")
 _INSTRUCTION_BYTES = 2
@@ -51,12 +49,14 @@ def test_pe_arm32_instruction_substitution_replaces_only_thumb_nop(tmp_path: Pat
         binary.analyze("aa")
         architecture = binary.get_arch_info()
         text = next(section for section in binary.get_sections() if section.get("name") == ".text")
-        instructions = binary.get_function_disasm(_ENTRY)
-        original_nop = binary.read_bytes(_NOP_ADDRESS, _INSTRUCTION_BYTES)
+        entry = int(text["vaddr"])
+        nop_address = entry + 2
+        instructions = binary.get_function_disasm(entry)
+        original_nop = binary.read_bytes(nop_address, _INSTRUCTION_BYTES)
 
     result, records = _apply_substitution(target)
     mutated = target.read_bytes()
-    file_offset = text["paddr"] + _NOP_ADDRESS - text["vaddr"]
+    file_offset = text["paddr"] + nop_address - text["vaddr"]
     changed_offsets = {
         index for index, (before, after) in enumerate(zip(original, mutated, strict=False)) if before != after
     }
@@ -64,8 +64,8 @@ def test_pe_arm32_instruction_substitution_replaces_only_thumb_nop(tmp_path: Pat
     with Binary(target) as reopened:
         reopened.analyze("aa")
         reopened_architecture = reopened.get_arch_info()
-        rewritten_nop = reopened.read_bytes(_NOP_ADDRESS, _INSTRUCTION_BYTES)
-        rewritten_instructions = reopened.get_function_disasm(_ENTRY)
+        rewritten_nop = reopened.read_bytes(nop_address, _INSTRUCTION_BYTES)
+        rewritten_instructions = reopened.get_function_disasm(entry)
 
     checks = {
         "fixture digest": hashlib.sha256(original).hexdigest() == _FIXTURE_SHA256,

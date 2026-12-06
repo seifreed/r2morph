@@ -20,12 +20,11 @@ from tests.utils.assertions import expect
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_arm64_string_obfuscation.exe"
 _FIXTURE_SHA256 = "cda9907103821bcb204e76660517d0511176c5241d2a2198f78b9ba1342e85cc"
 _ARM64_BITS = 64
-_ENTRY = 0x1000
 _EXPECTED_MUTATIONS = 2
 _EXPECTED_EXIT_CODE = 42
-_EXPECTED_REWRITES = {
-    _ENTRY + 4: (bytes.fromhex("21008052"), bytes.fromhex("e1030032")),
-    _ENTRY + 8: (bytes.fromhex("42008052"), bytes.fromhex("e2031f32")),
+_EXPECTED_REWRITE_OFFSETS = {
+    4: (bytes.fromhex("21008052"), bytes.fromhex("e1030032")),
+    8: (bytes.fromhex("42008052"), bytes.fromhex("e2031f32")),
 }
 
 
@@ -54,11 +53,13 @@ def test_pe_arm64_constant_unfolding_mutates_constants_and_preserves_image_struc
         binary.analyze("aa")
         architecture = binary.get_arch_info()
         text = next(section for section in binary.get_sections() if section["name"] == ".text")
-        original_instructions = {address: binary.read_bytes(address, 4) for address in _EXPECTED_REWRITES}
+        entry = int(text["vaddr"])
+        expected_rewrites = {entry + offset: values for offset, values in _EXPECTED_REWRITE_OFFSETS.items()}
+        original_instructions = {address: binary.read_bytes(address, 4) for address in expected_rewrites}
 
     result, records = _apply_preview(target)
     mutated = target.read_bytes()
-    file_offsets = {address: text["paddr"] + address - text["vaddr"] for address in _EXPECTED_REWRITES}
+    file_offsets = {address: text["paddr"] + address - text["vaddr"] for address in expected_rewrites}
     changed_offsets = {
         index for index, (before, after) in enumerate(zip(original, mutated, strict=False)) if before != after
     }
@@ -66,7 +67,7 @@ def test_pe_arm64_constant_unfolding_mutates_constants_and_preserves_image_struc
     with Binary(target) as reopened:
         reopened.analyze("aa")
         reopened_architecture = reopened.get_arch_info()
-        rewritten_bytes = {address: reopened.read_bytes(address, 4) for address in _EXPECTED_REWRITES}
+        rewritten_bytes = {address: reopened.read_bytes(address, 4) for address in expected_rewrites}
 
     expected_changed_offsets = {offset + byte_index for offset in file_offsets.values() for byte_index in range(4)}
     checks = {
@@ -80,9 +81,9 @@ def test_pe_arm64_constant_unfolding_mutates_constants_and_preserves_image_struc
         == _EXPECTED_MUTATIONS
         and all(
             original_instructions[address] == before and rewritten_bytes[address] == after
-            for address, (before, after) in _EXPECTED_REWRITES.items()
+            for address, (before, after) in expected_rewrites.items()
         )
-        and all(original_instructions[address] != rewritten_bytes[address] for address in _EXPECTED_REWRITES),
+        and all(original_instructions[address] != rewritten_bytes[address] for address in expected_rewrites),
         "only the two fixed-width instructions changed": changed_offsets == expected_changed_offsets,
         "unfolding did not grow the image": result["size_increase"] == 0 and len(original) == len(mutated),
         "unrelated fixture content preserved": b"pe-arm64-string-evidence\0" in mutated,

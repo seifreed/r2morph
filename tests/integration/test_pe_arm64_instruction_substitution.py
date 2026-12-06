@@ -21,10 +21,9 @@ _FIXTURE_SHA256 = "cda9907103821bcb204e76660517d0511176c5241d2a2198f78b9ba1342e8
 _ARM64_BITS = 64
 _EXPECTED_MUTATIONS = 2
 _EXPECTED_EXIT_CODE = 42
-_ENTRY = 0x1000
-_EXPECTED_REWRITES = {
-    _ENTRY + 4: (bytes.fromhex("21008052"), bytes.fromhex("e1030032")),
-    _ENTRY + 8: (bytes.fromhex("42008052"), bytes.fromhex("e2031f32")),
+_EXPECTED_REWRITE_OFFSETS = {
+    4: (bytes.fromhex("21008052"), bytes.fromhex("e1030032")),
+    8: (bytes.fromhex("42008052"), bytes.fromhex("e2031f32")),
 }
 
 
@@ -46,7 +45,9 @@ def test_pe_arm64_instruction_substitution_mutates_code_and_preserves_image_stru
         binary.analyze("aa")
         architecture = binary.get_arch_info()
         text = next(section for section in binary.get_sections() if section["name"] == ".text")
-        original_instructions = {address: binary.read_bytes(address, 4) for address in _EXPECTED_REWRITES}
+        entry = int(text["vaddr"])
+        expected_rewrites = {entry + offset: values for offset, values in _EXPECTED_REWRITE_OFFSETS.items()}
+        original_instructions = {address: binary.read_bytes(address, 4) for address in expected_rewrites}
 
     result = _apply_preview(target)
     mutated = target.read_bytes()
@@ -54,7 +55,7 @@ def test_pe_arm64_instruction_substitution_mutates_code_and_preserves_image_stru
     with Binary(target) as reopened:
         reopened.analyze("aa")
         reopened_architecture = reopened.get_arch_info()
-        rewritten_bytes = {address: reopened.read_bytes(address, 4) for address in _EXPECTED_REWRITES}
+        rewritten_bytes = {address: reopened.read_bytes(address, 4) for address in expected_rewrites}
 
     text_start = text["paddr"]
     checks = {
@@ -63,9 +64,9 @@ def test_pe_arm64_instruction_substitution_mutates_code_and_preserves_image_stru
         and architecture["machine"] == "ARM64"
         and architecture["bits"] == _ARM64_BITS,
         "exactly two equivalent MOV aliases rewritten": result["mutations_applied"] == _EXPECTED_MUTATIONS
-        and all(rewritten_bytes[address] == expected[1] for address, expected in _EXPECTED_REWRITES.items()),
+        and all(rewritten_bytes[address] == expected[1] for address, expected in expected_rewrites.items()),
         "original immediate instructions matched": all(
-            original_instructions[address] == expected[0] for address, expected in _EXPECTED_REWRITES.items()
+            original_instructions[address] == expected[0] for address, expected in expected_rewrites.items()
         ),
         "text section changed": original[text_start : text_start + text["size"]]
         != mutated[text_start : text_start + text["size"]],
@@ -75,7 +76,7 @@ def test_pe_arm64_instruction_substitution_mutates_code_and_preserves_image_stru
         "PE remains parseable": reopened_architecture["format"] == "PE32+"
         and reopened_architecture["machine"] == "ARM64",
         "rewritten instructions persist": all(
-            rewritten_bytes[address] == expected[1] for address, expected in _EXPECTED_REWRITES.items()
+            rewritten_bytes[address] == expected[1] for address, expected in expected_rewrites.items()
         ),
     }
     expect(all(checks.values()), checks)
