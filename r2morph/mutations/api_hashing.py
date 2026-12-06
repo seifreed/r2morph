@@ -160,6 +160,8 @@ class APIHashingPass(MutationPass):
         if not instructions or instructions[0].get("type") not in {"mjmp", "irjmp"}:
             return None
         pointer = instructions[0].get("ptr")
+        if pointer is None:
+            return None
         try:
             return int(pointer, 0) if isinstance(pointer, str) else int(pointer)
         except (TypeError, ValueError):

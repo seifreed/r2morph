@@ -1,3 +1,12 @@
+## Corrección — 2026-12-06
+
+El job de tipos de `ff4ba896` detectó que un operando indirecto ausente podía
+llegar a `int()`. El resolver ahora rechaza el puntero ausente antes de
+convertirlo; una regresión verifica ese caso. `mypy r2morph/mutations/api_hashing.py`
+pasó localmente, al igual que cinco pruebas focalizadas en Python 3.14 y Ruff,
+Black y `git diff --check`. La validación CI del commit que contiene esta
+corrección queda pendiente.
+
 ## Avance — 2026-12-06
 
 El artefacto `windows-pe-preview-smoke-47587473803-1` mostró que los dos

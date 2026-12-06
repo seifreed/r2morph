@@ -57,3 +57,7 @@ def test_find_imports_resolves_verified_pe_iat_jump_thunks(
     imports = APIHashingPass({"api_list": ["malloc"]})._find_imports(binary)
 
     expect(imports == [{"name": "malloc", "address": thunk, "type": "UNKNOWN", "dll": "unknown"}])
+
+
+def test_indirect_jump_without_pointer_is_not_a_verified_thunk() -> None:
+    expect(APIHashingPass._indirect_jump_target([{"type": "irjmp"}]) is None)

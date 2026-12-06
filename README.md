@@ -575,7 +575,8 @@ both MinGW/Wine executions, passes locally on Python 3.14. A new native Windows
 exact-main run is still required to validate this correction. Failed attempts
 warn when no code cave or patchable call site is available, include xref/opcode
 summaries, distinguish a missing xref backend from a failed lookup, and restore
-unused trampoline bytes. Direct `E8` calls and six-byte `FF 15` calls are
+unused trampoline bytes. Missing or malformed indirect-jump operands are
+rejected without resolving that thunk. Direct `E8` calls and six-byte `FF 15` calls are
 patched; the latter become `CS E8 rel32`, preserving instruction size and the
 return address. Other opcodes remain unsupported. These previews do not
 establish general PE parity.
