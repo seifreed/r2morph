@@ -1,5 +1,17 @@
 # Release Blockers
 
+## PE ARM64 InstructionExpansion native smoke — 2026-12-06
+
+Exact-main run
+[`47595574131`](https://github.com/seifreed/r2morph/actions/runs/47595574131)
+on source `3446ddc9be79b8767dc3b50095ff23dfbf950cea` passed the six required
+Windows ARM64 PE cases: NOP insertion, StringObfuscation, RegisterSubstitution,
+InstructionSubstitution, ConstantUnfolding, and InstructionExpansion. The JUnit
+had zero failures, errors, or skips and SHA-256
+`a3f8a7d3a600da020bbe5bb077f2fda8bf2761b9833cb32cf5cc139de2a17a2a`. This is
+runtime evidence for the pinned fixtures; it does not establish PE ARM64 parity.
+The enclosing CI run remains in progress.
+
 This ledger records the remaining blockers from the current release-hardening
 review. It is not a feature roadmap and must not be read as a support claim.
 The machine-readable [1.0 readiness ledger](one-zero-readiness.json) records

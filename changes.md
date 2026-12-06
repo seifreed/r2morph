@@ -4,7 +4,11 @@
 self no-op mantiene la función por encima del mínimo de 20 bytes del pase; el
 único cambio real es `lsl w3, w3, #1` → `add w3, w3, w3`, ambos de cuatro bytes,
 con salida equivalente y sin crecimiento. Pasó el test estructural local; el
-smoke nativo queda exigido por el JUnit Windows ARM64 y pendiente de exact-main.
+smoke nativo pasó en el run exact-main
+[`47595574131`](https://github.com/seifreed/r2morph/actions/runs/47595574131),
+para el source `3446ddc9be79b8767dc3b50095ff23dfbf950cea`: seis casos Windows
+ARM64, cero fallos, errores u omisiones; hash SHA-256 del JUnit
+`a3f8a7d3a600da020bbe5bb077f2fda8bf2761b9833cb32cf5cc139de2a17a2a`.
 La matriz pasa de 113/242 a 114/242 celdas no oficiales con evidencia. Este caso
 acotado no afirma paridad PE general.
 

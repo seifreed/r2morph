@@ -345,4 +345,8 @@ and PE ARM64 RegisterSubstitution, InstructionSubstitution, ConstantUnfolding,
 and InstructionExpansion structural previews. The PE ARM32 Thumb fixture adds
 structural NOP evidence; it does not
 claim native Windows ARM32 execution. The Mach-O objects do not claim executable
-images or runtime support. Exact-main CI for this evidence update is pending.
+images or runtime support. Exact-main run
+[`47595574131`](https://github.com/seifreed/r2morph/actions/runs/47595574131)
+passed the Windows ARM64 InstructionExpansion smoke on source
+`3446ddc9be79b8767dc3b50095ff23dfbf950cea`; its six required JUnit cases had
+zero failures, errors, or skips. The full CI run remains in progress.

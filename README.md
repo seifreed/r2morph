@@ -494,7 +494,11 @@ its JUnit recorded five cases (NOP, StringObfuscation, RegisterSubstitution,
 InstructionSubstitution, ConstantUnfolding) with zero failures, errors, or
 skips. JUnit SHA-256:
 `eda604debb1ba00946f4d9e078acf7d0bbe71a21e04714e79c619960600dffe6`.
-InstructionExpansion's native case remains pending exact-main validation. The
+InstructionExpansion also passed in exact-main run
+[`47595574131`](https://github.com/seifreed/r2morph/actions/runs/47595574131)
+on source `3446ddc9be79b8767dc3b50095ff23dfbf950cea`: its Windows ARM64 JUnit
+recorded six cases with zero failures, errors, or skips. JUnit SHA-256:
+`a3f8a7d3a600da020bbe5bb077f2fda8bf2761b9833cb32cf5cc139de2a17a2a`. The
 Mach-O ARM and i386 NOP cells each have one object-only experimental fixture;
 they do not claim executable images or runtime behavior. The PE ARMNT Thumb NOP cell has one
 structural preview with a pinned real PE fixture; it does not claim native
