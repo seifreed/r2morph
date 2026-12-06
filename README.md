@@ -43,6 +43,9 @@ support for Mach-O i386, although the pass supports x86 architectures elsewhere.
 `ControlFlowFlattening` now reports those same five evidence-backed cells; its
 previous metadata default omitted the four non-ELF x86/x86-64 cases.
 
+`OpaquePredicatePass` now reports the same evidence-backed targets instead of
+inheriting the base pass's narrower ELF x86-64 default.
+
 ### Current validation — 2026-12-06
 
 `SelfModifyingCode` adds one experimental `PE × x86` cell. It requires PE32

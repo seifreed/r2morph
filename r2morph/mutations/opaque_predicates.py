@@ -59,6 +59,19 @@ class OpaquePredicatePass(MutationPass):
         super().__init__(name="OpaquePredicates", config=config)
         self.max_predicates = self.config.get("max_predicates_per_function", 3)
         self.probability = self.config.get("probability", 0.3)
+        self.set_support(
+            formats=("ELF", "PE", "Mach-O"),
+            architectures=("x86_64", "x86"),
+            validators=("structural", "runtime"),
+            stability="experimental",
+            target_cells=(
+                ("ELF", "x86_64"),
+                ("ELF", "x86"),
+                ("PE", "x86_64"),
+                ("PE", "x86"),
+                ("Mach-O", "x86_64"),
+            ),
+        )
 
     def apply(self, binary: Any) -> dict[str, Any]:
         """
