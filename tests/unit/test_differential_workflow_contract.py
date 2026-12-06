@@ -146,6 +146,7 @@ def test_windows_pe_differential_smoke_requires_arm64_preview_evidence() -> None
     cases = (
         "test_pe_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics",
         "test_pe_arm64_opaque_predicates_preserve_emulated_observables",
+        "test_pe_arm64_short_jump_patching_preserves_conditional_branch_semantics",
     )
 
     expect(

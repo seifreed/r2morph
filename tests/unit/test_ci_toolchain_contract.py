@@ -269,6 +269,7 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
                 "test_pe_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state",
                 "test_pe_arm64_stack_strings_mutates_secret_and_preserves_emulated_result",
                 "test_pe_arm64_opaque_predicates_preserve_emulated_observables",
+                "test_pe_arm64_short_jump_patching_preserves_conditional_branch_semantics",
             )
         )
         and require_all["if"] == "always() && runner.os == 'Windows' && matrix.python-version == '3.12'"

@@ -1,5 +1,16 @@
 ## Avance — 2026-12-06
 
+`ShortJumpPatching × PE32+ × AArch64` añade soporte experimental para
+`CBZ/CBNZ/TBZ/TBNZ` solo cuando el target codificado coincide, no hay
+relocación y existe un NOP AArch64 contiguo en `.text`. La fixture verifica
+las cuatro condiciones, estado completo de GPR/SP/NZCV, límites de
+escritura y rechazo sin espacio bajo Unicorn. Pasan 47 pruebas focalizadas;
+CI Windows ejecuta esta emulación. No se afirma ejecución ARM64 nativa.
+La matriz sube de 160/242 a 161/242 celdas no oficiales con evidencia y
+deja 81 `not-supported`.
+
+## Avance — 2026-12-06
+
 `DataFlowMutation × PE × ARMNT Thumb` suma una celda experimental limitada
 a hojas formadas por `MOV` de 16 bits entre registros bajos y `bx lr`. El
 gate valida la máquina ARMNT; rama, memoria, otras instrucciones y máquinas

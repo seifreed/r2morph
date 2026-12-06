@@ -194,6 +194,14 @@ def test_windows_pe_evidence_requires_arm64_opaque_predicates_preview() -> None:
     )
 
 
+def test_windows_pe_evidence_requires_arm64_short_jump_preview() -> None:
+    case_name = "test_pe_arm64_short_jump_patching_preserves_conditional_branch_semantics"
+    expect(
+        case_name in _REQUIRED_CASES["windows-pe"]
+        and _PASS_CASES["windows-pe"]["ShortJumpPatching (AArch64)"] == case_name
+    )
+
+
 def test_windows_pe_evidence_requires_native_self_modifying_code_for_both_architectures() -> None:
     x64 = "test_pe_x64_self_modifying_code_preserves_native_result_and_text_bounds"
     x86 = "test_pe_x86_self_modifying_code_preserves_native_result"

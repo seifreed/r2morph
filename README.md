@@ -138,10 +138,11 @@ the bounded PatternSubstitution ELF AArch64 preview, DataFlowMutation PE
 ARM64 emulation, StackStrings ELF AArch64, three bounded PE ARM64 previews,
 two bounded Mach-O ARM64 string previews, and a PE ARMNT Thumb
 PatternSubstitution preview, a bounded Mach-O ARM64 OpaquePredicates preview,
-a Mach-O ARM32 A32 PatternSubstitution preview, and a PE ARMNT Thumb
-DataFlowMutation preview bring the matrix to
-160/242 (66.12%) evidenced non-official cells, with 82 marked
-`not-supported`; 52 of those remain in the active PE/Mach-O parity scope for
+a Mach-O ARM32 A32 PatternSubstitution preview, a PE ARMNT Thumb
+DataFlowMutation preview, and a PE ARM64 ShortJumpPatching preview bring the
+matrix to
+161/242 (66.53%) evidenced non-official cells, with 81 marked
+`not-supported`; 51 of those remain in the active PE/Mach-O parity scope for
 x86, ARM, and AArch64. Global gates remain open.
 
 `DataFlowMutation × ELF × AArch64` is limited to static-linked, branch-free
@@ -203,6 +204,12 @@ cave containing a CBZ/CBNZ-on-XZR trampoline and returns to the next original
 instruction; the pinned fixture compares registers, SP, LR, NZCV, and PC for
 two functions under Unicorn and checks all writes stay in text. This is
 emulated evidence, not native Apple Silicon execution.
+
+`ShortJumpPatching × PE32+ × AArch64` widens only `CBZ/CBNZ/TBZ/TBNZ`
+with a matching target, no relocation, an in-range executable `.text`
+destination, and exactly four adjacent NOP bytes. Its fixture checks all
+four forms, full register/SP/NZCV state and no-slack rejection under
+Unicorn. This is emulated evidence, not native Windows ARM64 execution.
 
 `DataFlowMutation × PE × ARMNT Thumb` is limited to leaf functions made only
 of 16-bit low-register `MOV` instructions and a final `bx lr`. Its pinned
@@ -856,8 +863,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 160/242 evidenced cells for non-official
-targets (66.12% evidence); 82 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 161/242 evidenced cells for non-official
+targets (66.53% evidence); 81 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's
