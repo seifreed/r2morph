@@ -1,5 +1,14 @@
 ## Avance — 2026-12-06
 
+`InstructionSubstitution` añade una celda experimental PE ARMNT Thumb sobre la
+fixture PE fijada existente. Con seed 0, el NOP `00bf` se sustituye por `mov
+r8, r8` (`c046`), sin crecimiento ni cambios fuera de esa instrucción; el
+retorno `r0=42`, `bx lr`, tamaño y cabeceras se conservan. La prueba estructural
+local pasa y radare2 reabre el PE. La matriz sube de 117/242 a 118/242 celdas
+no oficiales con evidencia. No afirma ejecución nativa de Windows ARM32.
+
+## Avance — 2026-12-06
+
 `RegisterSubstitution` añade una celda experimental PE ARMNT Thumb: renombra
 `r1` a `r2` en un `movs` y un `adds` de 16 bits, registra dos cambios exactos y
 conserva `r0=42`, `bx lr`, tamaño y cabeceras PE. La prueba estructural local

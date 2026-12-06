@@ -41,6 +41,14 @@ instruction encodings while leaving `r0=42`, `bx lr`, PE headers, and file size
 intact. Radare2 reopens the mutated image. This is structural evidence only;
 native Windows ARM32 execution is not claimed.
 
+## PE ARMNT Thumb InstructionSubstitution structural experiment — 2026-12-06
+
+The integration test reuses the hash-pinned PE ARMNT Thumb fixture and verifies
+that InstructionSubstitution changes its two-byte NOP into `mov r8, r8`, leaves
+the return-value instruction and branch intact, changes no other bytes, and
+preserves PE size and headers. Radare2 reopens the image. This is structural
+evidence only; native Windows ARM32 execution is not claimed.
+
 This ledger records the remaining blockers from the current release-hardening
 review. It is not a feature roadmap and must not be read as a support claim.
 The machine-readable [1.0 readiness ledger](one-zero-readiness.json) records
