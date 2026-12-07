@@ -1,7 +1,9 @@
 """Workflow contracts for reproducible differential evidence."""
 
+import json
 from pathlib import Path
 
+from scripts.protection_maturity_baseline import _DIFFERENTIAL_PLATFORM_GAP_SCOPE
 from tests.utils.assertions import expect
 
 _ROOT = Path(__file__).resolve().parents[2]
@@ -53,6 +55,14 @@ def test_differential_linux_runner_installs_gdb_for_crash_diagnostics() -> None:
     system_dependencies = _workflow_step(workflow, "Install system dependencies")
 
     expect("binutils gdb qemu-user" in system_dependencies)
+
+
+def test_campaign_shard_validator_matches_declared_platform_gap_scope() -> None:
+    workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
+    validator = _workflow_step(workflow, "Validate differential campaign summary")
+    expected_scope = json.dumps(_DIFFERENTIAL_PLATFORM_GAP_SCOPE)
+
+    expect(f'if summary["platform_gap_scope"] != {expected_scope}:' in validator)
 
 
 def test_macos_x86_64_differential_smoke_requires_block_reordering_evidence() -> None:

@@ -3573,3 +3573,17 @@ expectativa. Las 31 pruebas focalizadas pasan en macOS/Python 3.14.10; Ruff,
 Black y `git diff --check` pasan. Falta que CI Linux/Windows confirme la
 conversión IA-32 e informe el diagnóstico de StackStrings; no se afirma que
 este último no-op esté corregido.
+
+## Avance — 2026-12-07
+
+La campaña diferencial encontró que su validador de shards esperaba un alcance
+obsoleto para `platform_gap_scope`. Se alineó con la constante que publica el
+generador y se añadió un contrato para evitar divergencias futuras. El test
+focalizado pasa (17 pruebas con Python 3.14, sin cobertura global); Ruff y
+`git diff --check` también pasan. La campaña iniciada sobre el commit anterior
+`33e19f4d` no es evidencia del arreglo y reporta fallos en macOS ARM64, macOS
+x86-64, ELF ARM32, ELF ARM64 y los shards diferenciales 3 y 15. El log de
+macOS x86-64 atribuye su fallo a una resolución DNS al instalar radare2; el
+diagnóstico del job macOS ARM64 y del shard 3 sigue pendiente de que termine la
+campaña. El shard 15 sí detectó el alcance obsoleto que corrige este cambio.
+`cross_platform_parity` continúa abierto.

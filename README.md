@@ -2277,6 +2277,10 @@ extended-pass maturity runs. The fixed cross-format, composition, VM semantic,
 and fuzz regression smokes run once per campaign because they use the same
 inputs in every shard; their aggregate requires and validates each resulting
 artifact before publishing the campaign.
+Each Linux shard validates the declared platform gap scope from the campaign
+generator: its format gap is empty while ARM and AArch64 remain outside that
+ELF x86-64 corpus. Separate platform jobs carry the bounded Mach-O and PE smoke
+evidence.
 
 The current-source local stress run on commit `4fbe86fb` exercised all ten
 parser, assembler, VM, relocation, and binary-rewriter fuzz targets 10,000

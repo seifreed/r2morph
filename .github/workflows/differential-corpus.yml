@@ -86,7 +86,7 @@ jobs:
           summary = report["campaign_summary"]
           if summary["platform_scope"] != {"os": "linux", "format": "ELF", "architecture": "x86-64"}:
               raise SystemExit(f"unexpected platform scope: {summary['platform_scope']}")
-          if summary["platform_gap_scope"] != {"formats": ["Mach-O", "PE"], "architectures": ["AArch64", "ARM", "x86"]}:
+          if summary["platform_gap_scope"] != {"formats": [], "architectures": ["AArch64", "ARM"]}:
               raise SystemExit(f"unexpected platform gap scope: {summary['platform_gap_scope']}")
           if summary["input_sources"] != ["default-argv", "generated-argv"]:
               raise SystemExit(f"unexpected input sources: {summary['input_sources']}")
