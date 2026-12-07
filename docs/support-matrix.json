@@ -2681,6 +2681,16 @@
           "evidence": [
             "tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_preserves_plt_observables_and_hash_marker"
           ]
+        },
+        {
+          "format": "ELF",
+          "architecture": "ARM",
+          "evidence": [
+            "tests/integration/test_api_hashing_elf_arm32_a32.py::test_elf_arm32_a32_hash_dispatch_preserves_import_calls_and_arguments",
+            "tests/integration/test_api_hashing_elf_arm32_a32.py::test_elf_arm32_rejects_non_jump_slot_imports_without_writes",
+            "tests/integration/test_api_hashing_elf_arm32_a32.py::test_elf_arm32_rejects_position_independent_images_without_writes",
+            "tests/integration/test_api_hashing_elf_arm32_a32.py::test_elf_arm32_partial_write_rolls_back_or_aborts_save"
+          ]
         }
       ],
       "evidence": [
@@ -2744,6 +2754,11 @@
         {
           "format": "ELF",
           "architecture": "AArch64",
+          "support_status": "experimental"
+        },
+        {
+          "format": "ELF",
+          "architecture": "ARM",
           "support_status": "experimental"
         }
       ],
@@ -4188,21 +4203,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 255,
-      "unclaimed_cells": 9,
+      "declared_support_cells": 256,
+      "unclaimed_cells": 8,
       "target_support_status_counts": {
-        "experimental": 185,
+        "experimental": 186,
         "preview": 65,
         "supported": 5
       },
-      "evidenced_cells": 255,
-      "not_supported_cells": 9,
+      "evidenced_cells": 256,
+      "not_supported_cells": 8,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 233,
-      "non_official_not_supported_cells": 9,
-      "non_official_evidence_percent": 96.28,
+      "non_official_evidenced_cells": 234,
+      "non_official_not_supported_cells": 8,
+      "non_official_evidence_percent": 96.69,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -4214,9 +4229,9 @@
         {
           "format": "ELF",
           "architecture": "ARM",
-          "evidenced_cells": 17,
-          "not_supported_cells": 5,
-          "evidence_percent": 77.27
+          "evidenced_cells": 18,
+          "not_supported_cells": 4,
+          "evidence_percent": 81.82
         },
         {
           "format": "ELF",
@@ -4301,9 +4316,9 @@
           {
             "format": "ELF",
             "architecture": "ARM",
-            "evidenced_cells": 17,
-            "not_supported_cells": 5,
-            "evidence_percent": 77.27
+            "evidenced_cells": 18,
+            "not_supported_cells": 4,
+            "evidence_percent": 81.82
           },
           {
             "format": "ELF",
@@ -4383,9 +4398,9 @@
           {
             "format": "ELF",
             "architecture": "ARM",
-            "evidenced_cells": 17,
-            "not_supported_cells": 5,
-            "evidence_percent": 77.27
+            "evidenced_cells": 18,
+            "not_supported_cells": 4,
+            "evidence_percent": 81.82
           }
         ],
         "parity_gap_scope": {
@@ -4397,7 +4412,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 9,
+        "non_official_missing_evidence_cells": 8,
         "non_official_gap_targets": 2,
         "parity_gap_architectures": 2,
         "parity_gap_formats": 0,
@@ -7078,10 +7093,15 @@
         "pass": "api-hashing",
         "format": "ELF",
         "architecture": "ARM",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_api_hashing_elf_arm32_a32.py::test_elf_arm32_a32_hash_dispatch_preserves_import_calls_and_arguments",
+          "tests/integration/test_api_hashing_elf_arm32_a32.py::test_elf_arm32_rejects_non_jump_slot_imports_without_writes",
+          "tests/integration/test_api_hashing_elf_arm32_a32.py::test_elf_arm32_rejects_position_independent_images_without_writes",
+          "tests/integration/test_api_hashing_elf_arm32_a32.py::test_elf_arm32_partial_write_rolls_back_or_aborts_save"
+        ]
       },
       {
         "pass": "api-hashing",

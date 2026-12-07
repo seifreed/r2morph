@@ -1,5 +1,18 @@
 ## Avance — 2026-12-07
 
+`APIHashing × ELF32 ARM/A32` añade hashing acotado para llamadas directas a
+imports con una relocación verificada `R_ARM_JUMP_SLOT` en ELF little-endian
+`ET_EXEC`. Rechaza PIE, stubs/relocations no verificables y llamadas fuera del
+perfil; restaura y verifica escrituras parciales y aborta si el rollback no es
+recuperable. Unicorn intercepta el PLT para verificar argumentos, retorno y
+marcador de hash; no modela la resolución del linker dinámico. Pasan 13 pruebas
+APIHashing ELF32/ELF64/Mach-O ARM32 en Python 3.14.10 y 3.15.2; Ruff, Black,
+mypy y el release contract pasan. La matriz sube de 233/242 a 234/242 celdas
+no oficiales con evidencia (96.69%) y deja 8 `not-supported`. No se afirma
+resolución dinámica ni ejecución ARM nativa; CI exact-main está pendiente.
+
+## Avance — 2026-12-07
+
 `CodeMobility × ELF32 ARM/A32` añade un preview experimental limitado a ELF
 little-endian estático `ET_EXEC`: mueve un bloque terminal A32 de solo registros
 a una cueva `.text` validada, y rechaza relocations, unwind, carga dinámica,

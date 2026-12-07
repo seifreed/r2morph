@@ -2,6 +2,18 @@
 
 ## Active 1.0 scope — 2026-12-07
 
+Current matrix evidence is 234/242 non-official cells (96.69%), with 8
+`not-supported` combinations; `cross_platform_parity` remains open.
+
+`APIHashing × ELF32 ARM/A32` handles only direct calls to verified
+`R_ARM_JUMP_SLOT` imports in little-endian `ET_EXEC` images. PIE and unsupported
+relocations/calls are rejected. Unicorn intercepts the PLT target to compare
+arguments, return values, and the hash marker; it does not simulate dynamic
+symbol resolution. Partial writes are restored and verified, with
+`MutationRollbackError` aborting the pipeline if recovery fails. Thirteen
+focused ELF32/ELF64/Mach-O ARM32 tests pass on Python 3.14.10 and 3.15.2.
+Native ARM execution is not claimed.
+
 `CodeMobility × ELF32 ARM/A32` adds a bounded little-endian static `ET_EXEC`
 preview. It moves one terminal register-only block into a validated `.text`
 cave, rejects relocations, unwind, dynamic loading, page aliases, claimed

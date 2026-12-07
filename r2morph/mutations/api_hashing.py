@@ -23,6 +23,7 @@ Example:
 from __future__ import annotations
 
 import logging
+import struct
 from typing import Any
 
 from r2morph.mutations import api_hashing_hashes as _hashes
@@ -35,7 +36,7 @@ from r2morph.mutations.api_hashing_resolvers import (
 from r2morph.mutations.api_hashing_resolvers import (
     generate_resolver_x86 as _generate_resolver_x86,
 )
-from r2morph.mutations.base import MutationPass
+from r2morph.mutations.base import MutationPass, MutationRollbackError
 from r2morph.platform.pe_handler_parsing import read_pe_header
 from r2morph.relocations.cave_finder import CaveFinder, CodeCave
 
@@ -71,6 +72,13 @@ _ELF_AARCH64_MACHINE = 183
 _ELF_AARCH64_JUMP_SLOT = 1026
 _ELF64_HEADER_SIZE = 64
 _ELF64_PROGRAM_HEADER_SIZE = 56
+_ELF32_HEADER_SIZE = 52
+_ELF32_PROGRAM_HEADER_SIZE = 32
+_ELF_ARM_MACHINE = 40
+_ELF_ARM_JUMP_SLOT = 22
+_ELF_ET_EXEC = 2
+_ELF_ARM32_INSTRUCTION_SIZE = 4
+_ELF_ARM32_MIN_IMPORTS = 2
 _MACHO_ARM32_EXECUTE = 2
 _MACHO_ARM32_NOP = 0xE320F000
 _MACHO_ARM32_BRANCH_MASK = 0x0E000000
@@ -159,6 +167,7 @@ class APIHashingPass(MutationPass):
                 ("ELF", "x86_64"),
                 ("ELF", "x86"),
                 ("ELF", "arm64"),
+                ("ELF", "arm"),
                 ("Mach-O", "x86_64"),
                 ("Mach-O", "x86"),
                 ("Mach-O", "arm64"),
@@ -183,6 +192,7 @@ class APIHashingPass(MutationPass):
                 "PE ARM64 mutation requires guarded .text NOP caves",
                 "Mach-O ARM32/A32 is limited to hash dispatch among verified imports in guarded __text caves",
                 "ELF AArch64 support is limited to verified JUMP_SLOT imports and guarded .text NOP caves",
+                "ELF32 ARM support is limited to ET_EXEC A32 JUMP_SLOT imports and guarded executable .text caves",
             ),
         )
 
@@ -191,7 +201,7 @@ class APIHashingPass(MutationPass):
         algo = HASH_ALGORITHMS.get(self.hash_algorithm, hash_ror13)
         return algo(api_name)
 
-    def _find_imports(self, binary: Any) -> list[dict[str, Any]]:  # noqa: PLR0912
+    def _find_imports(self, binary: Any) -> list[dict[str, Any]]:  # noqa: PLR0912, PLR0915
         """Find import entries in the binary."""
         imports: list[dict[str, Any]] = []
 
@@ -203,6 +213,10 @@ class APIHashingPass(MutationPass):
             binary_info = (r2.cmdj("ij") or {}).get("bin") or {}
             binary_type = binary_info.get("bintype")
             elf_aarch64 = self._is_elf_aarch64(binary, binary_info)
+            elf_arm32_slice = self._is_elf_arm32_slice(binary, binary_info)
+            elf_arm32 = self._is_elf_arm32(binary, binary_info)
+            if elf_arm32_slice and not elf_arm32:
+                return imports
             pe_header = read_pe_header(binary.path) if binary_type == "pe" else None
             import_data = r2.cmdj("iij") or []
             elf_jump_slots: dict[str, list[dict[str, Any]]] = {}
@@ -210,6 +224,11 @@ class APIHashingPass(MutationPass):
                 for relocation in r2.cmdj("irj") or []:
                     if relocation.get("ntype") == _ELF_AARCH64_JUMP_SLOT and relocation.get("name"):
                         elf_jump_slots.setdefault(str(relocation["name"]), []).append(relocation)
+            elf_arm32_jump_slots: dict[str, list[dict[str, Any]]] = {}
+            if elf_arm32:
+                for relocation in r2.cmdj("irj") or []:
+                    if relocation.get("ntype") == _ELF_ARM_JUMP_SLOT and relocation.get("name"):
+                        elf_arm32_jump_slots.setdefault(str(relocation["name"]), []).append(relocation)
 
             for imp in import_data:
                 name = imp.get("name", "")
@@ -220,6 +239,10 @@ class APIHashingPass(MutationPass):
                     # AArch64 JUMP_SLOT whose PLT and GOT slot are inside loaded sections.
                     relocs = elf_jump_slots.get(name, [])
                     if len(relocs) != 1 or not self._elf_aarch64_import_in_bounds(binary, addr, relocs[0]):
+                        continue
+                if elf_arm32:
+                    relocs = elf_arm32_jump_slots.get(name, [])
+                    if len(relocs) != 1 or not self._elf_arm32_import_in_bounds(binary, addr, relocs[0]):
                         continue
                 if binary_type == "pe" and addr and self._hash_known_api(name) is not None:
                     iat_address = addr
@@ -272,6 +295,149 @@ class APIHashingPass(MutationPass):
             and int.from_bytes(header[16:18], "little") in {2, 3}
             and int.from_bytes(header[18:20], "little") == _ELF_AARCH64_MACHINE
         )
+
+    @staticmethod
+    def _is_elf_arm32(binary: Any, binary_info: dict[str, Any] | None = None) -> bool:
+        """Accept little-endian ELF32 ARM ET_EXEC images with a fixed base for absolute PLT literals."""
+        return (
+            APIHashingPass._is_elf_arm32_slice(binary, binary_info)
+            and APIHashingPass._elf_arm32_type(binary) == _ELF_ET_EXEC
+        )
+
+    @staticmethod
+    def _is_elf_arm32_slice(binary: Any, binary_info: dict[str, Any] | None = None) -> bool:
+        r2 = getattr(binary, "r2", None)
+        if r2 is None:
+            return False
+        try:
+            info = binary_info or (r2.cmdj("ij") or {}).get("bin") or {}
+            with binary.path.open("rb") as stream:
+                header = stream.read(_ELF32_HEADER_SIZE)
+        except (AttributeError, OSError, TypeError, ValueError, BrokenPipeError, RuntimeError):
+            return False
+        return (
+            info.get("bintype") == "elf"
+            and info.get("bits") == _ARM32_BITS
+            and info.get("endian") == "little"
+            and len(header) == _ELF32_HEADER_SIZE
+            and header[:6] == b"\x7fELF\x01\x01"
+            and int.from_bytes(header[18:20], "little") == _ELF_ARM_MACHINE
+        )
+
+    @staticmethod
+    def _elf_arm32_type(binary: Any) -> int | None:
+        try:
+            with binary.path.open("rb") as stream:
+                header = stream.read(_ELF32_HEADER_SIZE)
+            if len(header) != _ELF32_HEADER_SIZE or header[:6] != b"\x7fELF\x01\x01":
+                return None
+            return int.from_bytes(header[16:18], "little")
+        except (AttributeError, OSError, TypeError, ValueError):
+            return None
+
+    @staticmethod
+    def _elf_arm32_load_segments(binary: Any) -> list[tuple[int, int, int]]:
+        try:
+            path = binary.path
+            file_size = path.stat().st_size
+            with path.open("rb") as stream:
+                header = stream.read(_ELF32_HEADER_SIZE)
+                if (
+                    len(header) != _ELF32_HEADER_SIZE
+                    or header[:6] != b"\x7fELF\x01\x01"
+                    or int.from_bytes(header[18:20], "little") != _ELF_ARM_MACHINE
+                ):
+                    return []
+                phoff = int.from_bytes(header[28:32], "little")
+                phentsize = int.from_bytes(header[42:44], "little")
+                phnum = int.from_bytes(header[44:46], "little")
+                if (
+                    phentsize != _ELF32_PROGRAM_HEADER_SIZE
+                    or phoff < _ELF32_HEADER_SIZE
+                    or phnum == 0
+                    or phoff + phentsize * phnum > file_size
+                ):
+                    return []
+                stream.seek(phoff)
+                table = stream.read(phentsize * phnum)
+        except (AttributeError, OSError, TypeError, ValueError):
+            return []
+        if len(table) != phentsize * phnum:
+            return []
+        segments = []
+        for index in range(phnum):
+            offset = index * phentsize
+            p_type, p_offset, vaddr, _, filesz, memsz, flags, _ = struct.unpack_from("<IIIIIIII", table, offset)
+            if p_type == 1 and memsz and filesz <= memsz and p_offset + filesz <= file_size and vaddr + memsz < 1 << 32:
+                segments.append((vaddr, vaddr + memsz, flags))
+        return segments
+
+    @staticmethod
+    def _elf_arm32_in_load_segment(
+        segments: list[tuple[int, int, int]],
+        address: int,
+        size: int,
+        *,
+        executable: bool = False,
+        writable: bool = False,
+    ) -> bool:
+        if address < 0 or size <= 0 or address + size >= 1 << 32:
+            return False
+        return any(
+            start <= address
+            and address + size <= end
+            and bool(flags & 1) == executable
+            and (not writable or bool(flags & 2))
+            for start, end, flags in segments
+        )
+
+    @staticmethod
+    def _elf_arm32_normalized_load_segments(binary: Any) -> list[tuple[int, int, int]]:
+        segments = APIHashingPass._elf_arm32_load_segments(binary)
+        bias = min((start for start, _, _ in segments), default=0)
+        return [(start - bias, end - bias, flags) for start, end, flags in segments]
+
+    @staticmethod
+    def _elf_arm32_import_in_bounds(binary: Any, plt_address: Any, relocation: dict[str, Any]) -> bool:
+        if not isinstance(plt_address, int) or plt_address <= 0 or plt_address % 4:
+            return False
+        slot = relocation.get("vaddr")
+        if not isinstance(slot, int) or slot <= 0 or slot % 4 or relocation.get("ntype") != _ELF_ARM_JUMP_SLOT:
+            return False
+        try:
+            sections = binary.get_sections()
+            segments = APIHashingPass._elf_arm32_normalized_load_segments(binary)
+        except (AttributeError, OSError, TypeError, ValueError, RuntimeError):
+            return False
+        plt_ok = any(
+            section.get("name") == ".plt"
+            and "x" in str(section.get("perm", "")).lower()
+            and int(section.get("vaddr", 0)) <= plt_address < int(section.get("vaddr", 0)) + int(section.get("size", 0))
+            for section in sections
+        )
+        got_ok = any(
+            section.get("name") in {".got", ".got.plt"}
+            and "w" in str(section.get("perm", "")).lower()
+            and "x" not in str(section.get("perm", "")).lower()
+            and int(section.get("vaddr", 0)) <= slot
+            and slot + _ELF_ARM32_INSTRUCTION_SIZE <= int(section.get("vaddr", 0)) + int(section.get("size", 0))
+            for section in sections
+        )
+        return (
+            plt_ok
+            and got_ok
+            and APIHashingPass._elf_arm32_in_load_segment(segments, plt_address, 4, executable=True)
+            and APIHashingPass._elf_arm32_in_load_segment(segments, slot, _ELF_ARM32_INSTRUCTION_SIZE, writable=True)
+        )
+
+    @staticmethod
+    def _elf_arm32_image_base(binary: Any) -> int:
+        """Return the lowest PT_LOAD address, the offset radare2 removes from ET_EXEC analysis VAs."""
+        try:
+            segments = APIHashingPass._elf_arm32_load_segments(binary)
+            return min((start for start, _, _ in segments), default=0)
+        except (AttributeError, TypeError, ValueError, OSError, RuntimeError):
+            return 0
 
     @staticmethod
     def _elf_aarch64_import_in_bounds(binary: Any, plt_address: Any, relocation: dict[str, Any]) -> bool:
@@ -860,6 +1026,163 @@ class APIHashingPass(MutationPass):
             "architecture": "arm32-a32-dispatch",
         }
 
+    @staticmethod
+    def _find_elf_arm32_caves(binary: Any, min_size: int) -> list[CodeCave]:
+        caves: list[CodeCave] = []
+        if binary.r2 is None:
+            return caves
+        segments = APIHashingPass._elf_arm32_normalized_load_segments(binary)
+        for section in binary.get_sections():
+            if section.get("name") != ".text" or "x" not in str(section.get("perm", "")).lower():
+                continue
+            start, size = int(section.get("vaddr", 0)), int(section.get("size", 0))
+            data = binary.read_bytes(start, size)
+            if len(data) != size:
+                continue
+            offset = 0
+            while offset + min_size <= size:
+                run_start = offset
+                while (
+                    offset + _ELF_ARM32_INSTRUCTION_SIZE <= size
+                    and int.from_bytes(data[offset : offset + _ELF_ARM32_INSTRUCTION_SIZE], "little")
+                    == _MACHO_ARM32_NOP
+                ):
+                    offset += _ELF_ARM32_INSTRUCTION_SIZE
+                run_size = offset - run_start
+                cave_start, cave_end = start + run_start, start + offset
+                if (
+                    min_size <= run_size <= _MACHO_ARM32_MAX_CAVE_SIZE
+                    and run_start >= _ELF_ARM32_INSTRUCTION_SIZE
+                    and APIHashingPass._elf_arm32_in_load_segment(segments, cave_start, run_size, executable=True)
+                ):
+                    guard = int.from_bytes(data[run_start - _ELF_ARM32_INSTRUCTION_SIZE : run_start], "little")
+                    safe = (
+                        guard & _ARM32_UNCONDITIONAL_BRANCH_MASK == _ARM32_UNCONDITIONAL_BRANCH
+                        and APIHashingPass._arm32_branch_target(cave_start - _ELF_ARM32_INSTRUCTION_SIZE, guard)
+                        == cave_end
+                    )
+                    if safe:
+                        try:
+                            safe = not any(
+                                binary.r2.cmdj(f"axtj @ 0x{address:x}")
+                                for address in range(cave_start, cave_end, _ELF_ARM32_INSTRUCTION_SIZE)
+                            )
+                        except (ValueError, OSError, BrokenPipeError, RuntimeError):
+                            safe = False
+                    if safe:
+                        caves.append(CodeCave(cave_start, run_size, ".text", True))
+                if offset == run_start:
+                    offset += 4
+        return caves
+
+    def _apply_elf_arm32_hashed_imports(  # noqa: PLR0911, PLR0912
+        self, binary: Any, imports: list[dict[str, Any]]
+    ) -> dict[str, Any]:
+        """Hash-dispatch only verified ELF32 ARM A32 JUMP_SLOT imports as one transaction."""
+        if binary.r2 is None:
+            return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}
+        selected: list[dict[str, Any]] = []
+        call_sites: dict[int, tuple[int, bytes]] = {}
+        for imported in imports:
+            hash_value = self._hash_known_api(str(imported.get("name", "")))
+            if hash_value is None:
+                continue
+            item = {**imported, "hash": hash_value}
+            xrefs, _ = self._find_import_xrefs(binary, item)
+            if not xrefs:
+                continue
+            index = len(selected)
+            for xref in xrefs:
+                site = xref.get("from", 0)
+                original = binary.read_bytes(site, _ELF_ARM32_INSTRUCTION_SIZE) if site else b""
+                word = int.from_bytes(original, "little") if len(original) == _ELF_ARM32_INSTRUCTION_SIZE else 0
+                decoded = binary.r2.cmdj(f"pdj 1 @ 0x{site:x}") or [] if site else []
+                if (
+                    len(original) != _ELF_ARM32_INSTRUCTION_SIZE
+                    or word & _ARM32_BRANCH_CONDITION_MASK != _ARM32_CONDITION_AL
+                    or word & _MACHO_ARM32_BRANCH_MASK != _MACHO_ARM32_BRANCH_OPCODE
+                    or word & _ARM32_BRANCH_LINK_BIT == 0
+                    or self._arm32_branch_target(site, word) != item["address"]
+                    or len(decoded) != 1
+                    or decoded[0].get("reloc") is not False
+                    or site in call_sites
+                ):
+                    logger.warning("Skipping ELF ARM32 API hashing: unsupported or ambiguous A32 call site")
+                    return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}
+                call_sites[site] = (index, original)
+            selected.append(item)
+        if len(selected) < _ELF_ARM32_MIN_IMPORTS or len({item["hash"] for item in selected}) != len(selected):
+            return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}
+
+        blob_size = len(selected) * 40 + 8
+        caves = self._find_elf_arm32_caves(binary, blob_size)
+        if not caves:
+            return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}
+        cave = caves[0]
+        image_base = self._elf_arm32_image_base(binary)
+        runtime_stubs = [int(item["address"]) + image_base for item in selected]
+        built = self._build_arm32_dispatch_blob(selected, cave.address, runtime_stubs)
+        if built is None:
+            return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}
+        blob, offsets = built
+        patches: list[tuple[int, bytes, bytes]] = []
+        for site, (index, original) in call_sites.items():
+            replacement = self._encode_arm32_branch(site, cave.address + offsets[index], link=True)
+            if replacement is None:
+                return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}
+            patches.append((site, original, replacement))
+        original_cave = binary.read_bytes(cave.address, len(blob))
+        if len(original_cave) != len(blob):
+            return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}
+        if not binary.write_bytes(cave.address, blob):
+            if not self._restore_elf_arm32_writes(binary, [(cave.address, original_cave)]):
+                logger.critical("ELF ARM32 API hashing could not restore a partially written cave")
+                raise MutationRollbackError("ELF ARM32 API hashing cave rollback failed; binary must not be saved")
+            return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}
+        written: list[tuple[int, bytes]] = []
+        for site, original, replacement in patches:
+            if not binary.write_bytes(site, replacement):
+                transaction_originals = [(cave.address, original_cave), *written, (site, original)]
+                if not self._restore_elf_arm32_writes(binary, transaction_originals):
+                    logger.critical(
+                        "ELF ARM32 API hashing rollback failed; refusing to continue with a partially written binary"
+                    )
+                    raise MutationRollbackError("ELF ARM32 API hashing rollback failed; binary must not be saved")
+                logger.warning("Rolled back ELF ARM32 API hashing after a call-site write failure")
+                return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}
+            written.append((site, original))
+        self._record_mutation(
+            function_address=None,
+            start_address=cave.address,
+            end_address=cave.address + len(blob),
+            original_bytes=original_cave,
+            mutated_bytes=blob,
+            original_disasm="verified ELF ARM32 JUMP_SLOT imports",
+            mutated_disasm="A32 hash dispatcher selects verified PLT entries",
+            mutation_kind="api_hashing",
+            metadata={"dispatch": "known-import-hash-table", "imports": [item["name"] for item in selected]},
+        )
+        return {
+            "imports_found": len(imports),
+            "imports_hashed": len(selected),
+            "imports_skipped": len(imports) - len(selected),
+            "hash_algorithm": self.hash_algorithm,
+            "architecture": "elf-arm32-a32-dispatch",
+            "resolution": "verified-plt-entry; dynamic linker behavior not emulated",
+        }
+
+    @staticmethod
+    def _restore_elf_arm32_writes(binary: Any, originals: list[tuple[int, bytes]]) -> bool:
+        """Restore writes in reverse order and verify every byte, regardless of writer return values."""
+        restored = True
+        for address, original in reversed(originals):
+            try:
+                binary.write_bytes(address, original)
+                restored = binary.read_bytes(address, len(original)) == original and restored
+            except (AttributeError, OSError, TypeError, ValueError, RuntimeError):
+                restored = False
+        return restored
+
     def _hash_known_api(self, api_name: str) -> int | None:
         """Check if API is in our list and return its hash."""
         api_lower = api_name.lower()
@@ -1430,6 +1753,8 @@ class APIHashingPass(MutationPass):
         arm64_pe = self._is_pe_arm64(binary)
         armnt_pe = self._is_pe_armnt(binary)
         arm64_elf = self._is_elf_aarch64(binary)
+        arm32_elf_slice = self._is_elf_arm32_slice(binary)
+        arm32_elf = self._is_elf_arm32(binary)
         imports = self._find_imports(binary)
         hashed_count = 0
         skipped_count = 0
@@ -1440,6 +1765,14 @@ class APIHashingPass(MutationPass):
                 "imports_hashed": 0,
                 "imports_skipped": len(imports),
                 "reason": "unsupported Mach-O ARM32 file type",
+            }
+
+        if arm32_elf_slice and not arm32_elf:
+            return {
+                "imports_found": 0,
+                "imports_hashed": 0,
+                "imports_skipped": 0,
+                "reason": "unsupported ELF32 ARM file type or load bias",
             }
 
         if arm32_macho:
@@ -1457,6 +1790,9 @@ class APIHashingPass(MutationPass):
 
         if arm32_macho:
             return self._apply_macho_arm32_hashed_imports(binary, imports)
+
+        if arm32_elf:
+            return self._apply_elf_arm32_hashed_imports(binary, imports)
 
         for imp in imports:
             api_name = imp.get("name", "")

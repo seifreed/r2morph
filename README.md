@@ -28,14 +28,14 @@
 
 **r2morph** is a metamorphic mutation engine that applies tracked binary transformations with validation, rollback, and machine-readable reports. The `0.4.0-alpha.3` support contract is intentionally narrow: Linux ELF x86-64 is the official target. Other formats and architectures remain preview or experimental.
 
-Additional bounded ELF previews cover `BlockReordering`, A32
-`OpaquePredicates`, and `CodeMobility` on static ELF32 ARM/A32, plus `CodeMobility`,
-`ShortJumpPatching`, `FunctionOutlining`, and `APIHashing` on static ELF64
-AArch64. Their compiled fixtures use Unicorn to compare the modeled machine
-state and verify rejection or rollback paths. These previews do not claim native
-ARM execution or general ELF parity. The API hashing fixture intercepts at the
-PLT entry to check import arguments and the hash marker; it does not implement a
-dynamic loader or prove symbol resolution.
+Additional bounded ELF previews cover `BlockReordering`, `OpaquePredicates`,
+`CodeMobility`, `FunctionOutlining`, and `APIHashing` on static ELF32 ARM/A32,
+plus `CodeMobility`, `ShortJumpPatching`, `FunctionOutlining`, and `APIHashing`
+on static ELF64 AArch64. Their compiled fixtures use Unicorn to compare the
+modeled machine state and verify rejection or rollback paths. These previews do
+not claim native ARM execution or general ELF parity. ELF API-hashing fixtures
+intercept at the PLT entry to check import arguments and the hash marker; they
+do not implement a dynamic loader or prove symbol resolution.
 
 ELF32 ARM/A32 `CodeMobility` accepts only little-endian static `ET_EXEC` images
 with one unambiguous executable `.text` mapping. It moves one terminal
@@ -44,6 +44,13 @@ relocations, unwind metadata, dynamic loading, page aliases, function/symbol/
 entry-point ownership, and incoming references. Unicorn checks the modeled
 register, flag, stack, and return state. Native ARM execution and broader ELF
 parity are not claimed.
+
+ELF32 ARM/A32 `APIHashing` accepts only verified `R_ARM_JUMP_SLOT` imports in
+little-endian `ET_EXEC` images. It hashes verified direct calls through those
+PLT entries, rejects PIE and unsupported relocation/call forms, and restores
+partial writes transactionally. Unicorn intercepts the PLT target and checks
+arguments, return values, and the hash marker; dynamic linker resolution is
+not simulated.
 
 `DataFlowMutation` has a bounded native Mach-O ARM64 preview on Apple Silicon.
 It substitutes dead destinations only in branch-free leaf functions, limits
@@ -317,8 +324,9 @@ PE ARMNT Thumb AntiDisassembly, Mach-O ARM64 CodeMobility and FunctionOutlining,
 PE ARM64 ImportTableObfuscation, Mach-O ARM64 SelfModifyingCode, and synthetic
 Mach-O ARM32/A32 SelfModifyingCode and bounded CodeVirtualization previews for
 Mach-O ARM32/A32 plus PE/Mach-O AArch64, followed by ELF ARM32/A32
-ShortJumpPatching, CodeVirtualization, and CodeMobility, bring the matrix to
-233/242 (96.28%) evidenced non-official cells, with 9 marked `not-supported`. No scoped
+ShortJumpPatching, CodeVirtualization, CodeMobility, and APIHashing, bring the
+matrix to 234/242 (96.69%) evidenced non-official cells, with 8 marked
+`not-supported`. No scoped
 CodeVirtualization PE/Mach-O ARM/AArch64 gap remains; the other unclaimed
 matrix combinations remain explicitly unsupported. Exact-main CI is pending.
 The latest ELF ARM32/A32 ShortJumpPatching and CodeVirtualization previews, plus
@@ -1225,8 +1233,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 233/242 evidenced cells for non-official
-targets (96.28% evidence); 9 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 234/242 evidenced cells for non-official
+targets (96.69% evidence); 8 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's
