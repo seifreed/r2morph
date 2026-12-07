@@ -21,14 +21,14 @@ _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
 _CODE_MOBILITY_ID = "code-mobility"
-_EXPECTED_EVIDENCED_CELLS = 199
-_EXPECTED_NOT_SUPPORTED_CELLS = 65
-_EXPECTED_DECLARED_SUPPORT_CELLS = 199
-_EXPECTED_UNCLAIMED_CELLS = 65
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 129, "preview": 65, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 177
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 65
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 65
+_EXPECTED_EVIDENCED_CELLS = 200
+_EXPECTED_NOT_SUPPORTED_CELLS = 64
+_EXPECTED_DECLARED_SUPPORT_CELLS = 200
+_EXPECTED_UNCLAIMED_CELLS = 64
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 130, "preview": 65, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 178
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 64
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 64
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -768,6 +768,25 @@ def test_support_matrix_records_pe_armnt_thumb_control_flow_flattening_evidence(
         == [
             "tests/integration/test_control_flow_flattening_pe_armnt_thumb.py::"
             "test_pe_armnt_thumb_control_flow_flattening_preserves_emulated_observables"
+        ]
+    )
+
+
+def test_support_matrix_records_pe_armnt_thumb_block_reordering() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("block-reordering", "PE", "ARM")
+    )
+
+    expect(
+        cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_block_reordering_pe_armnt_thumb.py::"
+            "test_pe_armnt_thumb_block_reordering_preserves_emulated_state"
         ]
     )
 

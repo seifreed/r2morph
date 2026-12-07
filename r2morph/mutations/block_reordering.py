@@ -25,6 +25,7 @@ from r2morph.mutations.block_reordering_helpers import (
 )
 from r2morph.mutations.block_reordering_relocation import reorder_function_blocks
 from r2morph.platform.pe_handler import LIEF_AVAILABLE, PEHandler
+from r2morph.platform.pe_handler_parsing import read_pe_header
 
 logger = logging.getLogger(__name__)
 _X86_64_BITS = 64
@@ -55,10 +56,307 @@ _ARM64_BLOCK_PLAN = tuple[list[tuple[bytes, int | None]], int | None]
 _ARM64_SAFE_MNEMONICS = frozenset(
     {"add", "and", "cmp", "eor", "mov", "movk", "movn", "movz", "nop", "ret", "sub", "tst"}
 )
+_PE_ARMNT_MACHINE = 0x1C4
+_IMAGE_SCN_MEM_EXECUTE = 0x20000000
+_ARMNT_ARCH_BITS = 16
+_ARMNT_INSTRUCTION_SIZE_BYTES = 2
+_ARMNT_BRANCH_SIZE_MASK = 0xF800
+_ARMNT_BRANCH_OPCODE = 0xE000
+_ARMNT_COND_BRANCH_MASK = 0xF000
+_ARMNT_COND_BRANCH_OPCODE = 0xD000
+_ARMNT_RETURN = 0x4770
+_ARMNT_NOP = 0xBF00
+_ARMNT_LAST_CONDITION = 0xD
+_ARMNT_B_MIN_IMMEDIATE = -1024
+_ARMNT_B_MAX_IMMEDIATE = 1023
+_ARMNT_B_COND_MIN_IMMEDIATE = -128
+_ARMNT_B_COND_MAX_IMMEDIATE = 127
+_ARMNT_MIN_REORDER_BLOCKS = 3
+_ARMNT_MAX_FUNCTION_BYTES = 256
+_ARMNT_SAFE_HALFWORD_MASKS = ((0xE000, 0x2000), (0xFC00, 0x0000), (0xFC00, 0x4000), (0xF800, 0x1800))
+_ARMNT_BLOCK_PLAN = tuple[list[tuple[bytes, int | None]], int | None, str]
 
 
 class _Arm64ReorderRejectedError(Exception):
     """The bounded PE ARM64 block profile cannot relocate this function safely."""
+
+
+class _ArmNTReorderRejectedError(Exception):
+    """The bounded PE ARMNT Thumb block profile cannot relocate this function safely."""
+
+
+def _armnt_branch_target(instruction: bytes, address: int) -> int:
+    word = int.from_bytes(instruction, "little")
+    if word & _ARMNT_BRANCH_SIZE_MASK == _ARMNT_BRANCH_OPCODE:
+        immediate, bits = word & 0x7FF, 11
+    elif word & _ARMNT_COND_BRANCH_MASK == _ARMNT_COND_BRANCH_OPCODE and (word >> 8) & 0xF <= _ARMNT_LAST_CONDITION:
+        immediate, bits = word & 0xFF, 8
+    else:
+        raise _ArmNTReorderRejectedError("unsupported Thumb branch encoding")
+    sign = 1 << (bits - 1)
+    displacement = immediate - (1 << bits) if immediate & sign else immediate
+    return address + 4 + displacement * 2
+
+
+def _armnt_encode_branch(instruction: bytes, address: int, target: int) -> bytes:
+    if len(instruction) != _ARMNT_INSTRUCTION_SIZE_BYTES or (target - address - 4) % 2:
+        raise _ArmNTReorderRejectedError("unaligned Thumb branch")
+    word = int.from_bytes(instruction, "little")
+    displacement = (target - address - 4) // 2
+    if word & _ARMNT_BRANCH_SIZE_MASK == _ARMNT_BRANCH_OPCODE:
+        if not _ARMNT_B_MIN_IMMEDIATE <= displacement <= _ARMNT_B_MAX_IMMEDIATE:
+            raise _ArmNTReorderRejectedError("Thumb B target is out of range")
+        word = _ARMNT_BRANCH_OPCODE | (displacement & 0x7FF)
+    elif word & _ARMNT_COND_BRANCH_MASK == _ARMNT_COND_BRANCH_OPCODE and (word >> 8) & 0xF <= _ARMNT_LAST_CONDITION:
+        if not _ARMNT_B_COND_MIN_IMMEDIATE <= displacement <= _ARMNT_B_COND_MAX_IMMEDIATE:
+            raise _ArmNTReorderRejectedError("conditional Thumb B target is out of range")
+        word = _ARMNT_COND_BRANCH_OPCODE | (word & 0x0F00) | (displacement & 0xFF)
+    else:
+        raise _ArmNTReorderRejectedError("unsupported Thumb branch encoding")
+    return struct.pack("<H", word)
+
+
+def _classify_pe_armnt_instruction(instruction: dict[str, Any]) -> tuple[bytes, int | None, str]:
+    try:
+        raw = bytes.fromhex(instruction.get("bytes", ""))
+    except (TypeError, ValueError) as exc:
+        raise _ArmNTReorderRejectedError("invalid Thumb instruction bytes") from exc
+    if (
+        len(raw) != _ARMNT_INSTRUCTION_SIZE_BYTES
+        or instruction.get("reloc")
+        or instruction.get("ptr")
+        or instruction.get("refptr")
+    ):
+        raise _ArmNTReorderRejectedError("instruction contains relocation or PC-relative data")
+
+    word = int.from_bytes(raw, "little")
+    instruction_type = instruction.get("type")
+    if word & _ARMNT_BRANCH_SIZE_MASK == _ARMNT_BRANCH_OPCODE:
+        kind = "branch"
+    elif word & _ARMNT_COND_BRANCH_MASK == _ARMNT_COND_BRANCH_OPCODE and (word >> 8) & 0xF <= _ARMNT_LAST_CONDITION:
+        kind = "conditional"
+    elif word == _ARMNT_RETURN and str(instruction.get("disasm", "")).strip().lower() == "bx lr":
+        return raw, None, "return"
+    else:
+        if instruction_type in {"jmp", "cjmp", "call", "ret"}:
+            raise _ArmNTReorderRejectedError("unsupported Thumb control transfer")
+        if word != _ARMNT_NOP and not any(word & mask == opcode for mask, opcode in _ARMNT_SAFE_HALFWORD_MASKS):
+            raise _ArmNTReorderRejectedError("instruction is outside the register-only Thumb subset")
+        return raw, None, "normal"
+
+    expected_type = "cjmp" if kind == "conditional" else "jmp"
+    target = instruction.get("jump")
+    address = instruction.get("addr")
+    if instruction_type != expected_type or not isinstance(target, int) or not isinstance(address, int):
+        raise _ArmNTReorderRejectedError("Thumb branch destination is unavailable")
+    if _armnt_branch_target(raw, address) != target:
+        raise _ArmNTReorderRejectedError("decoded and encoded Thumb branch targets disagree")
+    return raw, target, kind
+
+
+def _plan_pe_armnt_block(
+    binary: Any,
+    block: dict[str, Any],
+    next_address: int | None,
+) -> _ARMNT_BLOCK_PLAN:
+    address = int(block["addr"])
+    size = int(block["size"])
+    if address & 1 or size <= 0 or size & 1:
+        raise _ArmNTReorderRejectedError("unaligned or empty basic block")
+    instructions = binary.r2.cmdj(f"pdbj @ 0x{address:x}")
+    if (
+        not isinstance(instructions, list)
+        or not instructions
+        or any(item.get("size") != _ARMNT_INSTRUCTION_SIZE_BYTES for item in instructions)
+        or sum(item["size"] for item in instructions) != size
+    ):
+        raise _ArmNTReorderRejectedError("basic-block instruction layout is incomplete")
+    items = [_classify_pe_armnt_instruction(item) for item in instructions]
+    if any(kind != "normal" for _raw, _target, kind in items[:-1]):
+        raise _ArmNTReorderRejectedError("control transfer is not the final block instruction")
+
+    last_kind = items[-1][2]
+    if last_kind in {"branch", "return"}:
+        fallthrough = None
+    elif last_kind == "conditional":
+        fallthrough = instructions[-1].get("fail")
+        if not isinstance(fallthrough, int) or fallthrough != next_address:
+            raise _ArmNTReorderRejectedError("conditional fallthrough is not the next block")
+    elif next_address is not None:
+        fallthrough = next_address
+    else:
+        raise _ArmNTReorderRejectedError("final block falls through outside the function")
+    return [(raw, target) for raw, target, _kind in items], fallthrough, last_kind
+
+
+def _plan_pe_armnt_function(
+    binary: Any,
+    func: dict[str, Any],
+    ordered: list[dict[str, Any]],
+    start: int,
+) -> tuple[dict[int, _ARMNT_BLOCK_PLAN], int]:
+    plans: dict[int, _ARMNT_BLOCK_PLAN] = {}
+    expected_address = start
+    for index, block in enumerate(ordered):
+        address = int(block["addr"])
+        if address != expected_address:
+            raise _ArmNTReorderRejectedError("function blocks are not contiguous")
+        next_address = int(ordered[index + 1]["addr"]) if index + 1 < len(ordered) else None
+        plans[address] = _plan_pe_armnt_block(binary, block, next_address)
+        expected_address += int(block["size"])
+    budget = expected_address - start
+    if int(func.get("size", 0)) != budget or budget > _ARMNT_MAX_FUNCTION_BYTES:
+        raise _ArmNTReorderRejectedError("function size is outside the bounded Thumb span")
+    block_addresses = set(plans)
+    for items, _fallthrough, _kind in plans.values():
+        if any(target is not None and target not in block_addresses for _raw, target in items):
+            raise _ArmNTReorderRejectedError("branch target is outside a basic-block entry")
+    for target in range(start, expected_address, _ARMNT_INSTRUCTION_SIZE_BYTES):
+        try:
+            xrefs = binary.r2.cmdj(f"axtj @ 0x{target:x}")
+        except (OSError, RuntimeError, ValueError) as exc:
+            raise _ArmNTReorderRejectedError("block references could not be inspected") from exc
+        if not isinstance(xrefs, list):
+            raise _ArmNTReorderRejectedError("block references could not be inspected")
+        if target != start and xrefs and target not in block_addresses:
+            raise _ArmNTReorderRejectedError("reference enters the middle of an instruction")
+        if target != start and any(
+            not isinstance(xref.get("from"), int) or not start <= xref["from"] < expected_address for xref in xrefs
+        ):
+            raise _ArmNTReorderRejectedError("block has an external reference")
+    return plans, budget
+
+
+def _group_pe_armnt_blocks(
+    ordered: list[dict[str, Any]], plans: dict[int, _ARMNT_BLOCK_PLAN]
+) -> list[list[dict[str, Any]]]:
+    groups: list[list[dict[str, Any]]] = []
+    group: list[dict[str, Any]] = []
+    for index, block in enumerate(ordered):
+        group.append(block)
+        next_address = int(ordered[index + 1]["addr"]) if index + 1 < len(ordered) else None
+        if next_address is None or plans[int(block["addr"])][1] != next_address:
+            groups.append(group)
+            group = []
+    if group or len(groups) < _MIN_REORDER_GROUPS:
+        raise _ArmNTReorderRejectedError("no independent fallthrough groups can be reordered")
+    return groups
+
+
+def _encode_pe_armnt_layout(
+    new_order: list[dict[str, Any]],
+    plans: dict[int, _ARMNT_BLOCK_PLAN],
+    start: int,
+    budget: int,
+) -> bytes:
+    address_map: dict[int, int] = {}
+    cursor = start
+    for block in new_order:
+        address_map[int(block["addr"])] = cursor
+        cursor += int(block["size"])
+    output = bytearray()
+    for block in new_order:
+        old_block_address = int(block["addr"])
+        cursor = address_map[old_block_address]
+        for raw, old_target in plans[old_block_address][0]:
+            if old_target is None:
+                output.extend(raw)
+            else:
+                output.extend(_armnt_encode_branch(raw, cursor, address_map[old_target]))
+            cursor += _ARMNT_INSTRUCTION_SIZE_BYTES
+    if len(output) != budget:
+        raise _ArmNTReorderRejectedError("reordered code exceeds the original byte span")
+    return bytes(output)
+
+
+def _reorder_pe_armnt_function(binary: Any, func: dict[str, Any], blocks: list[dict[str, Any]], rng: Any) -> int:
+    if not _ARMNT_MIN_REORDER_BLOCKS <= len(blocks) <= _MAX_REORDER_BLOCKS:
+        return 0
+    ordered = sorted(blocks, key=lambda block: int(block["addr"]))
+    start = int(func["addr"])
+    if int(ordered[0]["addr"]) != start or start & 1:
+        return 0
+    try:
+        plans, budget = _plan_pe_armnt_function(binary, func, ordered, start)
+        groups = _group_pe_armnt_blocks(ordered, plans)
+        tail = groups[1:]
+        shuffled = list(tail)
+        rng.shuffle(shuffled)
+        if shuffled == tail:
+            return 0
+        new_order = [block for run in (groups[0], *shuffled) for block in run]
+        encoded = _encode_pe_armnt_layout(new_order, plans, start, budget)
+    except _ArmNTReorderRejectedError as exc:
+        logger.debug("Skipping ARMNT Thumb block reordering for %s: %s", func.get("name"), exc)
+        return 0
+    return len(new_order) if binary.write_bytes(start, encoded) else 0
+
+
+def _pe_armnt_unwind_sections_present(binary: Any) -> bool | None:
+    try:
+        sections = binary.get_sections()
+    except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+        return None
+    if not isinstance(sections, list):
+        return None
+    try:
+        return any(
+            str(section.get("name", "")).lower() in {".pdata", ".xdata", ".arm.exidx"}
+            and int(section.get("size", 0)) > 0
+            for section in sections
+        )
+    except (AttributeError, TypeError, ValueError):
+        return None
+
+
+def _pe_armnt_code_range_is_file_backed(binary: Any, start: int, size: int) -> bool:
+    try:
+        sections = PEHandler(Path(binary.path)).get_sections()
+        file_size = Path(binary.path).stat().st_size
+        for section in sections:
+            if str(section.get("name", "")).lower() != ".text":
+                continue
+            section_start = int(section["virtual_address"])
+            virtual_size = int(section["virtual_size"])
+            raw_size = int(section["raw_size"])
+            raw_offset = int(section["offset"])
+            backed_size = min(virtual_size, raw_size)
+            return (
+                bool(int(section["characteristics"]) & _IMAGE_SCN_MEM_EXECUTE)
+                and raw_offset >= 0
+                and raw_size > 0
+                and raw_offset + raw_size <= file_size
+                and section_start <= start
+                and start + size <= section_start + backed_size
+            )
+    except (AttributeError, KeyError, OSError, TypeError, ValueError):
+        return False
+    return False
+
+
+def _is_pe_armnt_thumb_target(binary: Any, arch_info: dict[str, Any]) -> bool:
+    if (
+        str(arch_info.get("format", "")).upper() != "PE32"
+        or str(arch_info.get("arch", "")).lower() != "arm"
+        or arch_info.get("bits") != _ARMNT_ARCH_BITS
+        or str(arch_info.get("endian", "")).lower() != "little"
+    ):
+        return False
+    try:
+        header = read_pe_header(Path(binary.path))
+    except (OSError, TypeError, ValueError):
+        return False
+    return (header or {}).get("machine") == _PE_ARMNT_MACHINE
+
+
+def _reorder_pe_armnt_blocks(binary: Any, func: dict[str, Any], blocks: list[dict[str, Any]]) -> int:
+    if (
+        not LIEF_AVAILABLE
+        or _pe_armnt_unwind_sections_present(binary) is not False
+        or not _pe_armnt_code_range_is_file_backed(binary, int(func["addr"]), int(func.get("size", 0)))
+    ):
+        return 0
+    return _reorder_pe_armnt_function(binary, func, blocks, random)
 
 
 def _arm64_encode_branch(instruction: bytes, address: int, target: int) -> bytes:
@@ -423,17 +721,20 @@ def _macho_arm64_metadata_is_safe(binary: Any) -> bool:
     return False
 
 
-def _reorder_function_for_target(
+def _reorder_function_for_target(  # noqa: PLR0913
     binary: Any,
     func: dict[str, Any],
     blocks: list[dict[str, Any]],
     is_arm64_pe: bool,
     is_arm64_macho: bool,
+    is_armnt_thumb: bool,
 ) -> int:
     if is_arm64_pe:
         return _reorder_pe_arm64_function(binary, func, blocks, random)
     if is_arm64_macho:
         return _reorder_macho_arm64_function(binary, func, blocks, random)
+    if is_armnt_thumb:
+        return _reorder_pe_armnt_blocks(binary, func, blocks)
     return reorder_function_blocks(binary, func, blocks, random)
 
 
@@ -572,7 +873,7 @@ class BlockReorderingPass(MutationPass):
         self.preserve_fallthrough = self.config.get("preserve_fallthrough", True)
         self.set_support(
             formats=("ELF", "Mach-O", "PE"),
-            architectures=("x86_64", "x86", "arm64"),
+            architectures=("x86_64", "x86", "arm64", "arm"),
             validators=("structural", "runtime"),
             stability="stable",
             target_cells=(
@@ -583,6 +884,7 @@ class BlockReorderingPass(MutationPass):
                 ("PE", "x86_64"),
                 ("PE", "x86"),
                 ("PE", "arm64"),
+                ("PE", "arm"),
                 ("Mach-O", "arm64"),
             ),
             notes=(
@@ -592,6 +894,8 @@ class BlockReorderingPass(MutationPass):
                 "PE x86_64 remains preview pending broader native corpus evidence.",
                 "PE x86-32 remains preview pending broader native corpus evidence.",
                 "PE ARM64 is limited to closed leaf functions with direct in-range branches and no unwind metadata.",
+                "PE ARMNT Thumb is limited to direct-branch CFGs with register-only 16-bit instructions "
+                "and no unwind metadata.",
                 "Mach-O ARM64 is experimental: contiguous relocation-free leaf functions "
                 "with internal direct branches only.",
             ),
@@ -659,7 +963,8 @@ class BlockReorderingPass(MutationPass):
         bits = arch_info.get("bits")
         is_x86_target, is_arm64_pe = _is_supported_target(arch_info)
         is_arm64_macho = _is_macho_arm64_target(arch_info)
-        if not (is_x86_target or is_arm64_pe or is_arm64_macho):
+        is_armnt_thumb = _is_pe_armnt_thumb_target(binary, arch_info)
+        if not (is_x86_target or is_arm64_pe or is_arm64_macho or is_armnt_thumb):
             logger.warning(
                 "Block reordering skipped for unsupported target: format=%s arch=%s bits=%s",
                 binary_format,
@@ -715,7 +1020,9 @@ class BlockReorderingPass(MutationPass):
                 continue
 
             evidence = self._representative_instruction(binary, blocks)
-            blocks_reordered = _reorder_function_for_target(binary, func, blocks, is_arm64_pe, is_arm64_macho)
+            blocks_reordered = _reorder_function_for_target(
+                binary, func, blocks, is_arm64_pe, is_arm64_macho, is_armnt_thumb
+            )
             if blocks_reordered:
                 functions_mutated += 1
                 total_blocks_reordered += blocks_reordered

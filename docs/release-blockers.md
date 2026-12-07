@@ -3,12 +3,22 @@
 ## Active 1.0 scope — 2026-12-07
 
 The current readiness ledger has one active blocker: `cross_platform_parity`.
-That scope currently contains 35 unsupported cells across PE/Mach-O x86, ARM,
+That scope currently contains 34 unsupported cells across PE/Mach-O x86, ARM,
 and AArch64.
 Published resistance results and a current-tree human review of those results
 are explicit non-goals; they do not block release readiness. Automated
 resistance reports and the historical human approval remain available as
 informational evidence. Binary Ninja remains optional and unavailable.
+
+## PE ARMNT Thumb BlockReordering bounded preview — 2026-12-07
+
+The fixture reorders contiguous Thumb CFG groups with verified internal
+16-bit branches and register-only instructions. Unicorn compares full register,
+flag, stack, and memory state over four inputs and 16 flag states. Relocations,
+unwind sections, PC-relative instructions, and other PE machines are rejected
+without writes. No native Windows ARM32 support is claimed. The matrix now
+records 178/242 evidenced non-official cells and 64 as `not-supported`; 34
+parity cells remain.
 
 ## Mach-O AArch64 ImportTableObfuscation bounded preview — 2026-12-07
 

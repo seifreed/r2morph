@@ -1,5 +1,16 @@
 ## Avance — 2026-12-07
 
+`BlockReordering × PE × ARMNT Thumb` añade un preview emulado para CFGs
+contiguos de hasta 256 bytes, ramas Thumb internas de 16 bits verificadas e
+instrucciones register-only. Rechaza relocations, unwind, operaciones PC-relative
+y máquinas distintas sin modificar bytes. Unicorn compara registros, flags,
+pila y memoria para cuatro entradas y 16 estados de flags. Pasan 3 pruebas
+nuevas, 17 regresiones (2 omitidas), Ruff, Black, mypy y diff-check; no se
+afirma ejecución nativa ARM32. La matriz sube de 177/242 a 178/242 y deja 64
+`not-supported`, 34 de paridad.
+
+## Avance — 2026-12-07
+
 `ImportTableObfuscation × Mach-O × AArch64` añade un preview nativo acotado a
 llamadas `BL` verificadas y caves `__text` de cuatro bytes que una rama
 adyacente salta. La fixture compara stdout, stderr y código de salida del

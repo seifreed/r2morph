@@ -715,7 +715,8 @@
       "architectures": [
         "x86-64",
         "x86",
-        "AArch64"
+        "AArch64",
+        "ARM"
       ],
       "evidence_cells": [
         {
@@ -769,6 +770,13 @@
           "architecture": "AArch64",
           "evidence": [
             "tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_block_reordering_mutates_real_function_and_preserves_full_state"
+          ]
+        },
+        {
+          "format": "PE",
+          "architecture": "ARM",
+          "evidence": [
+            "tests/integration/test_block_reordering_pe_armnt_thumb.py::test_pe_armnt_thumb_block_reordering_preserves_emulated_state"
           ]
         }
       ],
@@ -824,6 +832,11 @@
         {
           "format": "Mach-O",
           "architecture": "AArch64",
+          "support_status": "experimental"
+        },
+        {
+          "format": "PE",
+          "architecture": "ARM",
           "support_status": "experimental"
         }
       ],
@@ -3444,21 +3457,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 199,
-      "unclaimed_cells": 65,
+      "declared_support_cells": 200,
+      "unclaimed_cells": 64,
       "target_support_status_counts": {
-        "experimental": 129,
+        "experimental": 130,
         "preview": 65,
         "supported": 5
       },
-      "evidenced_cells": 199,
-      "not_supported_cells": 65,
+      "evidenced_cells": 200,
+      "not_supported_cells": 64,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 177,
-      "non_official_not_supported_cells": 65,
-      "non_official_evidence_percent": 73.14,
+      "non_official_evidenced_cells": 178,
+      "non_official_not_supported_cells": 64,
+      "non_official_evidence_percent": 73.55,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -3519,9 +3532,9 @@
         {
           "format": "PE",
           "architecture": "ARM",
-          "evidenced_cells": 14,
-          "not_supported_cells": 8,
-          "evidence_percent": 63.64
+          "evidenced_cells": 15,
+          "not_supported_cells": 7,
+          "evidence_percent": 68.18
         },
         {
           "format": "PE",
@@ -3610,9 +3623,9 @@
           {
             "format": "PE",
             "architecture": "ARM",
-            "evidenced_cells": 14,
-            "not_supported_cells": 8,
-            "evidence_percent": 63.64
+            "evidenced_cells": 15,
+            "not_supported_cells": 7,
+            "evidence_percent": 68.18
           },
           {
             "format": "PE",
@@ -3692,9 +3705,9 @@
           {
             "format": "PE",
             "architecture": "ARM",
-            "evidenced_cells": 14,
-            "not_supported_cells": 8,
-            "evidence_percent": 63.64
+            "evidenced_cells": 15,
+            "not_supported_cells": 7,
+            "evidence_percent": 68.18
           },
           {
             "format": "PE",
@@ -3724,7 +3737,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 65,
+        "non_official_missing_evidence_cells": 64,
         "non_official_gap_targets": 11,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
@@ -3867,7 +3880,8 @@
             "tests/integration/test_short_jump_patching_pe_armnt_thumb.py",
             "tests/integration/test_api_hashing_pe_armnt_thumb.py",
             "tests/integration/test_function_outlining_pe_arm64.py",
-            "tests/integration/test_import_obfuscation_macho_arm64.py"
+            "tests/integration/test_import_obfuscation_macho_arm64.py",
+            "tests/integration/test_block_reordering_pe_armnt_thumb.py"
           ],
           "status": "preview-smoke-only"
         },
@@ -3913,7 +3927,8 @@
             "tests/integration/test_short_jump_patching_pe_armnt_thumb.py",
             "tests/integration/test_api_hashing_pe_armnt_thumb.py",
             "tests/integration/test_function_outlining_pe_arm64.py",
-            "tests/integration/test_import_obfuscation_macho_arm64.py"
+            "tests/integration/test_import_obfuscation_macho_arm64.py",
+            "tests/integration/test_block_reordering_pe_armnt_thumb.py"
           ]
         },
         "platform_gap_scope": {
@@ -4848,10 +4863,12 @@
         "pass": "block-reordering",
         "format": "PE",
         "architecture": "ARM",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_block_reordering_pe_armnt_thumb.py::test_pe_armnt_thumb_block_reordering_preserves_emulated_state"
+        ]
       },
       {
         "pass": "block-reordering",
