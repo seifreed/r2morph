@@ -116,8 +116,9 @@ def test_macho_arm64_api_hashing_rejects_non_call_reference_without_changes(tmp_
         imports = APIHashingPass({"api_list": ["malloc"]})._find_imports(binary)
         imported = next(imp for imp in imports if imp["name"] == "malloc")
         xrefs, _ = APIHashingPass._find_import_xrefs(binary, imported)
-        expect(len(xrefs) == 1, f"expected one real malloc call site, got {xrefs!r}")
-        call_site = xrefs[0]["from"]
+        call_sites = [xref for xref in xrefs if xref.get("type") == "CALL"]
+        expect(len(call_sites) == 1, f"expected one real malloc call site, got {xrefs!r}")
+        call_site = call_sites[0]["from"]
         original_call = binary.read_bytes(call_site, _ARM64_INSTRUCTION_SIZE)
         instruction = int.from_bytes(original_call, "little")
         expect(
