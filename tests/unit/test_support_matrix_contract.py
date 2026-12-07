@@ -21,14 +21,14 @@ _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
 _CODE_MOBILITY_ID = "code-mobility"
-_EXPECTED_EVIDENCED_CELLS = 197
-_EXPECTED_NOT_SUPPORTED_CELLS = 67
-_EXPECTED_DECLARED_SUPPORT_CELLS = 197
-_EXPECTED_UNCLAIMED_CELLS = 67
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 128, "preview": 64, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 175
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 67
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 67
+_EXPECTED_EVIDENCED_CELLS = 198
+_EXPECTED_NOT_SUPPORTED_CELLS = 66
+_EXPECTED_DECLARED_SUPPORT_CELLS = 198
+_EXPECTED_UNCLAIMED_CELLS = 66
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 129, "preview": 64, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 176
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 66
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 66
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -2300,7 +2300,6 @@ def test_support_matrix_records_pe_arm64_code_mobility_preview() -> None:
         for cell in build_matrix(document)["cells"]
         if cell["pass"] == _CODE_MOBILITY_ID and cell["format"] == "PE" and cell["architecture"] == "AArch64"
     )
-
     expect(
         cell["support_status"] == "preview"
         and cell["evidence"]
@@ -2309,6 +2308,28 @@ def test_support_matrix_records_pe_arm64_code_mobility_preview() -> None:
             "test_pe_arm64_code_mobility_preserves_emulated_state"
         ]
     )
+
+
+def test_support_matrix_records_pe_arm64_function_outlining_preview() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"])
+        == ("function-outlining", "PE", "AArch64")
+    )
+
+    expect(
+        FunctionOutliningPass().get_support().supports("PE", "arm64")
+        and cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_function_outlining_pe_arm64.py::"
+            "test_pe_arm64_function_outlining_preserves_emulated_state"
+        ]
+    )
+
 
 def test_support_matrix_records_pe_arm64_block_reordering_preview() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))

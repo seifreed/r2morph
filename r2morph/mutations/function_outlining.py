@@ -58,6 +58,7 @@ from r2morph.analysis.exception_reader import ExceptionInfoReader
 from r2morph.core.constants import MINIMUM_FUNCTION_SIZE
 from r2morph.mutations.base import MutationPass
 from r2morph.mutations.relocation_safety import instructions_are_relocatable
+from r2morph.platform.pe_handler import LIEF_AVAILABLE, PEHandler
 from r2morph.relocations.cave_finder import CaveFinder, CodeCave
 
 logger = logging.getLogger(__name__)
@@ -66,6 +67,35 @@ _MIN_OUTLINE_BLOCKS = 2
 _RELATIVE_JUMP_SIZE_BYTES = 5
 _SIGNED_32_MIN = -(1 << 31)
 _SIGNED_32_MAX = (1 << 31) - 1
+_PE_ARM64_MACHINE = 0xAA64
+_PE_ARM64_BITS = 64
+_PE_RELOCS_STRIPPED = 0x2000
+_PE_ARM64_INSTRUCTION_SIZE = 4
+_PE_ARM64_BRANCH_LIMIT = 1 << 27
+_PE_ARM64_REGISTER_MNEMONICS = frozenset(
+    {
+        "add",
+        "adds",
+        "and",
+        "asr",
+        "cmp",
+        "cmn",
+        "eor",
+        "lsl",
+        "lsr",
+        "mov",
+        "movk",
+        "movz",
+        "mvn",
+        "nop",
+        "orr",
+        "sub",
+        "subs",
+        "tst",
+    }
+)
+_PE_ARM64_NOP = bytes.fromhex("1f2003d5")
+_PE_ARM64_UNWIND_SECTIONS = frozenset({".pdata", ".xdata"})
 _UNWIND_SECTION_NAMES = frozenset(
     {
         ".ARM.exidx",
@@ -192,7 +222,7 @@ class FunctionOutliningPass(MutationPass):
         self._relocated_ranges: list[tuple[int, int]] = []
         self.set_support(
             formats=("ELF", "Mach-O", "PE"),
-            architectures=("x86_64", "x86"),
+            architectures=("x86_64", "x86", "arm64"),
             validators=("structural",),
             stability="experimental",
             target_cells=(
@@ -200,6 +230,7 @@ class FunctionOutliningPass(MutationPass):
                 ("ELF", "x86"),
                 ("PE", "x86"),
                 ("PE", "x86_64"),
+                ("PE", "arm64"),
                 ("Mach-O", "x86"),
                 ("Mach-O", "x86_64"),
             ),
@@ -208,6 +239,7 @@ class FunctionOutliningPass(MutationPass):
                 "creates new section for outlined code",
                 "can interleave chunks from different functions",
                 "Mach-O i386 evidence is limited to object-level emulation.",
+                "PE ARM64 evidence is limited to relocation-free images without unwind metadata.",
             ),
         )
 
@@ -434,7 +466,7 @@ class FunctionOutliningPass(MutationPass):
             binary.write_bytes(cave_address, cave_bytes)
         return False, cave_index
 
-    def apply(self, binary: Any) -> dict[str, Any]:
+    def apply(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0912
         """
         Apply function outlining.
 
@@ -445,6 +477,10 @@ class FunctionOutliningPass(MutationPass):
         logger.info("Applying function outlining")
 
         functions = binary.get_functions()
+        arm64_result = self._try_apply_pe_arm64(binary, functions)
+        if arm64_result is not None:
+            return arm64_result
+
         outlined_functions: list[OutlinedFunction] = []
         total_chunks = 0
         total_blocks = 0
@@ -531,6 +567,257 @@ class FunctionOutliningPass(MutationPass):
             "total_blocks": total_blocks,
             "average_chunks_per_function": total_chunks / max(len(outlined_functions), 1),
         }
+
+    def _try_apply_pe_arm64(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, Any] | None:
+        try:
+            arch_info = binary.get_arch_info()
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+        return self._apply_pe_arm64(binary, functions) if self._is_pe_arm64(arch_info) else None
+
+    @staticmethod
+    def _is_pe_arm64(arch_info: dict[str, Any]) -> bool:
+        return bool(
+            arch_info.get("format") == "PE32+"
+            and arch_info.get("machine") == "ARM64"
+            and arch_info.get("bits") == _PE_ARM64_BITS
+            and arch_info.get("endian") == "little"
+        )
+
+    @staticmethod
+    def _arm64_branch(target: int, address: int) -> bytes | None:
+        offset = target - address
+        if offset % _PE_ARM64_INSTRUCTION_SIZE or not -(1 << 27) <= offset < _PE_ARM64_BRANCH_LIMIT:
+            return None
+        return (0x14000000 | ((offset >> 2) & 0x03FFFFFF)).to_bytes(_PE_ARM64_INSTRUCTION_SIZE, "little")
+
+    @staticmethod
+    def _pe_arm64_has_no_relocations(binary: Any) -> bool:
+        if not LIEF_AVAILABLE:
+            return False
+        try:
+            image = PEHandler(binary.path)._parse_lief()
+            return bool(
+                image is not None
+                and int(image.header.machine) == _PE_ARM64_MACHINE
+                and not int(image.header.characteristics) & _PE_RELOCS_STRIPPED
+                and not image.has_relocations
+            )
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError, OverflowError):
+            return False
+
+    @staticmethod
+    def _pe_arm64_caves(binary: Any) -> list[CodeCave]:
+        try:
+            text = next(section for section in binary.get_sections() if section.get("name") == ".text")
+            start = text.get("vaddr")
+            size = min(text.get("size", 0), text.get("vsize", text.get("size", 0)))
+            if not isinstance(start, int) or start % _PE_ARM64_INSTRUCTION_SIZE or not isinstance(size, int):
+                return []
+            data = binary.read_bytes(start, size)
+        except (AttributeError, OSError, RuntimeError, StopIteration, TypeError, ValueError):
+            return []
+        if len(data) != size:
+            return []
+
+        caves: list[CodeCave] = []
+        run_start: int | None = None
+        for offset in range(0, size, _PE_ARM64_INSTRUCTION_SIZE):
+            if data[offset : offset + _PE_ARM64_INSTRUCTION_SIZE] == bytes(_PE_ARM64_INSTRUCTION_SIZE):
+                if run_start is None:
+                    run_start = offset
+            elif run_start is not None:
+                caves.append(CodeCave(start + run_start, offset - run_start, ".text", True))
+                run_start = None
+        if run_start is not None:
+            caves.append(CodeCave(start + run_start, size - run_start, ".text", True))
+        return caves
+
+    @staticmethod
+    def _pe_arm64_cave_is_unreferenced(binary: Any, address: int, size: int) -> bool:
+        try:
+            for target in range(address, address + size, _PE_ARM64_INSTRUCTION_SIZE):
+                xrefs = binary.r2.cmdj(f"axtj @ 0x{target:x}")
+                if not isinstance(xrefs, list) or xrefs:
+                    return False
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return False
+        return True
+
+    @staticmethod
+    def _pe_arm64_decode_block(
+        binary: Any, block: dict[str, Any], block_index: int, branch_targets: tuple[int, ...]
+    ) -> OutlinedChunk | None:
+        address, size = block.get("addr"), block.get("size")
+        if (
+            not isinstance(address, int)
+            or not isinstance(size, int)
+            or address % _PE_ARM64_INSTRUCTION_SIZE
+            or size < _PE_ARM64_INSTRUCTION_SIZE
+            or size % _PE_ARM64_INSTRUCTION_SIZE
+        ):
+            return None
+        try:
+            decoded = binary.r2.cmdj(f"pdj {size // _PE_ARM64_INSTRUCTION_SIZE} @ 0x{address:x}")
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+        if not isinstance(decoded, list):
+            return None
+        end = address + size
+        instructions = [
+            instruction
+            for instruction in decoded
+            if isinstance(instruction.get("addr", instruction.get("offset")), int)
+            and address <= instruction.get("addr", instruction.get("offset")) < end
+        ]
+        if sum(instruction.get("size", 0) for instruction in instructions) != size:
+            return None
+        return OutlinedChunk(block_index, address, instructions, branch_targets=branch_targets)
+
+    @staticmethod
+    def _pe_arm64_decode_prefix(binary: Any, chunk: OutlinedChunk) -> tuple[int, int, str, bytes] | None:
+        if not chunk.instructions:
+            return None
+        address = chunk.original_address
+        prefix: list[dict[str, Any]] = []
+        expected = address
+        for instruction in chunk.instructions:
+            if (
+                instruction.get("addr", instruction.get("offset")) != expected
+                or instruction.get("size") != _PE_ARM64_INSTRUCTION_SIZE
+            ):
+                break
+            mnemonic = str(instruction.get("disasm", "")).split(maxsplit=1)[0].lower()
+            if mnemonic not in _PE_ARM64_REGISTER_MNEMONICS:
+                break
+            prefix.append(instruction)
+            expected += _PE_ARM64_INSTRUCTION_SIZE
+        if not prefix:
+            return None
+        prefix_size = sum(instruction["size"] for instruction in prefix)
+        original = binary.read_bytes(address, prefix_size)
+        if len(original) != prefix_size or prefix_size % _PE_ARM64_INSTRUCTION_SIZE:
+            return None
+        disasm = "; ".join(str(instruction.get("disasm", "")) for instruction in prefix[:3])
+        return address, prefix_size, disasm, bytes(original)
+
+    def _pe_arm64_outline_chunk(  # noqa: PLR0911
+        self,
+        binary: Any,
+        function_address: int,
+        chunk: OutlinedChunk,
+        caves: list[CodeCave],
+        cave_index: int,
+    ) -> int | None:
+        chunk_data = self._pe_arm64_decode_prefix(binary, chunk)
+        if chunk_data is None:
+            return None
+        first, size, disasm, original = chunk_data
+        end = first + size
+        if any(first < target < end for target in chunk.branch_targets) or any(
+            first < prior_end and prior_start < end for prior_start, prior_end in self._relocated_ranges
+        ):
+            return None
+        if not self._pe_arm64_cave_is_unreferenced(
+            binary, first + _PE_ARM64_INSTRUCTION_SIZE, size - _PE_ARM64_INSTRUCTION_SIZE
+        ):
+            return None
+        needed = size + _PE_ARM64_INSTRUCTION_SIZE
+        cave_location = next(
+            (
+                (index, cave.address)
+                for index, cave in enumerate(caves[cave_index:], cave_index)
+                if cave.size >= needed and self._pe_arm64_cave_is_unreferenced(binary, cave.address, needed)
+            ),
+            None,
+        )
+        if cave_location is None:
+            return None
+        allocated_index, cave_address = cave_location
+        return_branch = self._arm64_branch(end, cave_address + size)
+        entry_branch = self._arm64_branch(cave_address, first)
+        if return_branch is None or entry_branch is None:
+            return None
+        cave_bytes = binary.read_bytes(cave_address, needed)
+        if len(cave_bytes) != needed or not binary.write_bytes(cave_address, original + return_branch):
+            return None
+        replacement = entry_branch + _PE_ARM64_NOP * (size // _PE_ARM64_INSTRUCTION_SIZE - 1)
+        if not binary.write_bytes(first, replacement):
+            binary.write_bytes(cave_address, cave_bytes)
+            return None
+        self._record_mutation(
+            function_address=function_address,
+            start_address=first,
+            end_address=end - 1,
+            original_bytes=original,
+            mutated_bytes=replacement,
+            original_disasm=disasm,
+            mutated_disasm=f"b 0x{cave_address:x} (outlined ARM64 chunk)",
+            mutation_kind="function_outlining",
+        )
+        self._relocated_ranges.append((first, end))
+        cave = caves[allocated_index]
+        caves[allocated_index] = CodeCave(cave_address + needed, cave.size - needed, cave.section, cave.is_executable)
+        return allocated_index
+
+    def _apply_pe_arm64(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, Any]:
+        """Outline only register-only prefixes in relocation-free PE ARM64 images."""
+        # shortcut: no relocations or unwind metadata; add their repair before widening this PE ARM64 cell.
+        result: dict[str, int | float] = {
+            "functions_outlined": 0,
+            "chunks_relocated": 0,
+            "total_chunks": 0,
+            "total_blocks": 0,
+        }
+        if not self._pe_arm64_has_no_relocations(binary):
+            return {**result, "average_chunks_per_function": 0}
+        try:
+            sections = binary.get_sections()
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return {**result, "average_chunks_per_function": 0}
+        if any(section.get("name", "").rstrip("\x00") in _PE_ARM64_UNWIND_SECTIONS for section in sections):
+            return {**result, "average_chunks_per_function": 0}
+
+        caves = self._pe_arm64_caves(binary)
+        cave_index = 0
+        self._relocated_ranges = []
+        for function in functions:
+            if result["functions_outlined"] >= self.max_functions or random.random() > self.probability:
+                continue
+            address = function.get("addr")
+            if not isinstance(address, int) or function.get("size", 0) < MINIMUM_FUNCTION_SIZE:
+                continue
+            blocks = self._get_basic_blocks(binary, address)
+            can_outline, _ = self._can_outline(blocks)
+            if not can_outline:
+                continue
+            result["total_blocks"] += len(blocks)
+            branch_targets = tuple(
+                sorted(
+                    {
+                        target
+                        for block in blocks
+                        for target in (block.get("jump"), block.get("fail"))
+                        if isinstance(target, int)
+                    }
+                )
+            )
+            for block_index, block in enumerate(blocks[1:], start=1):
+                result["total_chunks"] += 1
+                chunk = self._pe_arm64_decode_block(binary, block, block_index, branch_targets)
+                if chunk is None:
+                    continue
+                allocated_index = self._pe_arm64_outline_chunk(binary, address, chunk, caves, cave_index)
+                if allocated_index is None:
+                    continue
+                cave_index = allocated_index
+                result["chunks_relocated"] += 1
+                result["functions_outlined"] += 1
+                break
+        result["average_chunks_per_function"] = (
+            result["total_chunks"] / result["functions_outlined"] if result["functions_outlined"] else 0
+        )
+        return result
 
 
 def calculate_chunk_layout(all_chunks: list[OutlinedChunk], alignment: int = 16) -> dict[int, int]:

@@ -48,6 +48,13 @@ instructions, and inbound references into the moved region are rejected. The
 fixture compares full emulated state for 112 input/flag combinations; this
 does not claim native Windows ARM64 execution or repair PE layout metadata.
 
+`FunctionOutlining` has a bounded PE32+ AArch64 emulation preview for
+register-only functions with a proven zero-filled `.text` cave and in-range
+branches. Relocations, unwind metadata, unsupported instructions, and inbound
+references to the moved interior are rejected. The fixture compares complete
+emulated state over 112 input/flag combinations; no native Windows ARM64
+execution or PE metadata repair is claimed.
+
 `ShortJumpPatching` has a bounded PE32 ARMNT/Thumb preview for conditional
 16-bit `B<cond>` branches. It widens a branch only when its decoded target
 matches, no relocation applies, two adjacent NOP halfwords provide slack, and
@@ -168,8 +175,9 @@ Mach-O AArch64 APIHashing, PE ARM64 BlockReordering, Mach-O ARM32 A32
 StackStrings, Mach-O ARM64 ShortJumpPatching, PE ARMNT Thumb OpaquePredicates,
 Mach-O ARM64 BlockReordering, PE ARMNT Thumb ControlFlowFlattening, PE ARM64
 CodeMobility, Mach-O ARM64 AntiDisassembly, PE ARMNT Thumb ShortJumpPatching,
-and PE ARMNT Thumb APIHashing previews bring the matrix to 175/242 (72.31%)
-evidenced non-official cells, with 67 marked `not-supported`; 37 of those remain in
+PE ARMNT Thumb APIHashing, and PE ARM64 FunctionOutlining previews bring the
+matrix to 176/242 (72.73%) evidenced non-official cells, with 66 marked
+`not-supported`; 36 of those remain in
 the active PE/Mach-O parity scope for
 x86, ARM, and AArch64. Global gates remain open.
 
@@ -961,8 +969,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 175/242 evidenced cells for non-official
-targets (72.31% evidence); 67 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 176/242 evidenced cells for non-official
+targets (72.73% evidence); 66 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's

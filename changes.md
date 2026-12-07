@@ -1,5 +1,16 @@
 ## Avance — 2026-12-07
 
+`FunctionOutlining × PE × AArch64` añade soporte experimental limitado a
+PE32+ little-endian sin relocations ni unwind. Solo acepta funciones
+register-only cuyo bloque se puede mover a una cave de bytes cero en `.text`
+con rama `B` dentro de rango. Rechaza referencias entrantes al interior y
+conserva los bytes ante incompatibilidades. Unicorn compara el estado completo
+en 112 entradas/flags; pasan 4 pruebas nuevas y 12 regresiones, con 1 omitida
+por plataforma. Ruff y mypy pasan. No se afirma ejecución ARM64 nativa. La
+matriz sube de 175/242 a 176/242 y deja 66 `not-supported`, 36 en paridad.
+
+## Avance — 2026-12-07
+
 `APIHashing × PE × ARMNT Thumb` añade un preview emulado para llamadas directas
 `BL` con thunk de import verificado. Solo parchea la llamada y una cave `.text`
 no referenciada y protegida por rama, conservando el salto al thunk original.
