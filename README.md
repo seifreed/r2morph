@@ -261,11 +261,11 @@ CodeMobility, Mach-O ARM64 AntiDisassembly, PE ARMNT Thumb ShortJumpPatching,
 PE ARMNT Thumb APIHashing, PE ARM64 FunctionOutlining, and Mach-O ARM64
 ImportTableObfuscation, PE ARMNT Thumb BlockReordering, PE ARM64 AntiDisassembly,
 and the Mach-O ARM64 and PE ARM64 substitution-only PolymorphicEngine profiles,
-Mach-O x86-64 SelfModifyingCode, Mach-O i386 APIHashing, PE ARMNT Thumb CodeMobility, PE ARMNT Thumb FunctionOutlining, PE ARMNT Thumb SelfModifyingCode, PE ARM64 APIHashing, Mach-O ARM32 A32 AntiDisassembly,
+Mach-O x86-64 SelfModifyingCode, Mach-O i386 APIHashing, PE ARMNT Thumb CodeMobility, PE ARMNT Thumb FunctionOutlining, PE ARMNT Thumb SelfModifyingCode, PE ARM64 APIHashing, PE ARMNT Thumb PolymorphicEngine, Mach-O ARM32 A32 AntiDisassembly,
 PE ARMNT Thumb AntiDisassembly, Mach-O ARM64 CodeMobility, Mach-O ARM64
 FunctionOutlining, and PE ARM64 ImportTableObfuscation bring the matrix to
-192/242 (79.34%) evidenced non-official cells, with 50 marked `not-supported`;
-20 of those remain in
+193/242 (79.75%) evidenced non-official cells, with 49 marked `not-supported`;
+19 of those remain in
 the active PE/Mach-O parity scope for
 x86, ARM, and AArch64. Global gates remain open.
 
@@ -1064,8 +1064,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 192/242 evidenced cells for non-official
-targets (79.34% evidence); 50 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 193/242 evidenced cells for non-official
+targets (79.75% evidence); 49 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's
@@ -1852,7 +1852,7 @@ ineligible because it zero-extends into RAX.
 | **Stack Strings** | engine-only; bounded PE ARMNT Thumb and Mach-O ARM32 A32 previews | Rebuilds supported literals on the stack at runtime; ARMNT accepts a direct r0 literal reference followed by BL; Mach-O A32 accepts only fixed MH_PRELOAD files; both support XOR_SINGLE or ADD_SHIFT |
 | **String Obfuscation** | engine-only | Encodes only unreferenced strings; PE reference checks normalize RVAs with ImageBase; experimental and no runtime decoder |
 | **Pattern Substitution** | engine-only | Applies size-preserving byte-pattern substitutions |
-| **Polymorphic Engine** | engine-only; Mach-O x86-64 preview | Orchestrates iterative experimental mutation passes; one bounded native fixture exercises a default multi-stage profile |
+| **Polymorphic Engine** | engine-only; Mach-O x86-64 and PE ARMNT Thumb emulation previews | Orchestrates experimental passes; PE ARMNT and PE ARM64 fixtures exercise only `PatternSubstitution` and compare emulated architectural state; the default multi-stage profile and native Windows ARM execution are not established |
 
 Seeded engine handlers can use equivalent structural forms for byte-field loads
 (`movzx` or zero-then-byte-load) and XMM memory moves (`movups` or `movdqu`).

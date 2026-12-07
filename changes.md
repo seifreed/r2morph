@@ -1,5 +1,15 @@
 ## Avance — 2026-12-07
 
+`PolymorphicEngine × PE × ARMNT Thumb` añade soporte experimental limitado al
+perfil `PatternSubstitution`. La prueba verifica el cambio real, el estado ARM
+emulado en cuatro combinaciones de flags y el rechazo de patrones que modifican
+flags. No valida el perfil multietapa predeterminado ni ejecución Windows ARM32.
+Se incorpora el caso a CI, al contrato de matriz y a la documentación; la matriz
+queda en 193/242 evidencias no oficiales, 49 `not-supported` y 19 celdas de
+paridad pendientes.
+
+## Avance — 2026-12-07
+
 `CodeMobility × PE × ARMNT Thumb` añade un preview que mueve un bloque terminal
 register-only de 16 bits terminado en `bx lr` a una cave NOP sin referencias
 dentro de `.text`. Requiere PE32 ARMNT sin relocations, unwind ni atributo DLL;
