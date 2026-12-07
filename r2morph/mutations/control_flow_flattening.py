@@ -79,6 +79,7 @@ from r2morph.mutations.base import MutationPass
 from r2morph.mutations.cff_jump_obfuscator import JumpObfuscator
 from r2morph.mutations.cff_opaque_predicates import OpaquePredicateGenerator
 from r2morph.mutations.control_flow_flattening_helpers import (
+    assemble_bounded,
     find_nop_sequences,
     is_conditional_jump,
     select_candidates,
@@ -96,6 +97,15 @@ from r2morph.platform.pe_handler_parsing import read_pe_header
 logger = logging.getLogger(__name__)
 _PE_ARMNT_MACHINE = 0x1C4
 _THUMB_BITS = 16
+_ARM32_BITS = 32
+_ARM32_MACHINE = "v7"
+_ARM32_WORD_SIZE_BYTES = 4
+_A32_BRANCH_BASE = 0xEA000000
+_A32_BRANCH_IMMEDIATE_MIN = -(1 << 23)
+_A32_BRANCH_IMMEDIATE_MAX = (1 << 23) - 1
+_A32_NOP = bytes.fromhex("00f020e3")
+# shortcut: A32 rewrites runs up to 256 bytes; raise after adding streaming assembly and stress coverage.
+_A32_MAX_NOP_RUN_BYTES = 256
 
 
 def _is_pe_armnt_thumb(binary: Any) -> bool:
@@ -112,6 +122,84 @@ def _is_pe_armnt_thumb(binary: Any) -> bool:
         and header is not None
         and header.get("machine") == _PE_ARMNT_MACHINE
     )
+
+
+def _is_macho_arm32_a32_object(binary: Any) -> bool:
+    try:
+        architecture = binary.get_arch_info()
+        file_type = (binary.r2.cmdj("ij") or {}).get("core", {}).get("type")
+    except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+        return False
+    return bool(
+        architecture.get("format") in {"MACH0", "MACH032"}
+        and architecture.get("arch") == "arm"
+        and architecture.get("bits") == _ARM32_BITS
+        and architecture.get("machine") == _ARM32_MACHINE
+        and architecture.get("endian") == "little"
+        and file_type == "Relocatable object"
+    )
+
+
+def _insert_a32_branch_over_dead_code(binary: Any, addr: int, size: int) -> bool:
+    displacement = size - 2 * _ARM32_WORD_SIZE_BYTES
+    immediate = displacement // _ARM32_WORD_SIZE_BYTES
+    if (
+        addr % _ARM32_WORD_SIZE_BYTES
+        or size < 2 * _ARM32_WORD_SIZE_BYTES
+        or size > _A32_MAX_NOP_RUN_BYTES
+        or size % _ARM32_WORD_SIZE_BYTES
+        or not _A32_BRANCH_IMMEDIATE_MIN <= immediate <= _A32_BRANCH_IMMEDIATE_MAX
+    ):
+        return False
+
+    try:
+        sections = binary.get_sections()
+        in_executable_text = any(
+            str(section.get("name", "")).endswith("__text")
+            and "x" in str(section.get("perm", ""))
+            and int(section.get("vaddr", 0)) <= addr
+            and addr + size <= int(section.get("vaddr", 0)) + int(section.get("size", 0))
+            for section in sections
+        )
+        original = binary.read_bytes(addr, size)
+        instructions = binary.r2.cmdj(f"pdj {size // _ARM32_WORD_SIZE_BYTES} @ {addr}") or []
+        interior_xrefs = [
+            binary.r2.cmdj(f"axtj @ {addr + offset}") or []
+            for offset in range(_ARM32_WORD_SIZE_BYTES, size, _ARM32_WORD_SIZE_BYTES)
+        ]
+    except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+        return False
+
+    count = size // _ARM32_WORD_SIZE_BYTES
+    if (
+        not in_executable_text
+        or original != _A32_NOP * count
+        or len(instructions) != count
+        or any(interior_xrefs)
+        or not all(
+            int(instruction.get("offset", instruction.get("addr", -1))) == addr + index * _ARM32_WORD_SIZE_BYTES
+            and instruction.get("size") == _ARM32_WORD_SIZE_BYTES
+            and instruction.get("reloc") is False
+            and str(instruction.get("disasm", "")).lower().startswith("nop")
+            for index, instruction in enumerate(instructions)
+        )
+    ):
+        return False
+
+    branch = (_A32_BRANCH_BASE | immediate).to_bytes(_ARM32_WORD_SIZE_BYTES, "little")
+    body = assemble_bounded(
+        binary,
+        ["add ip, ip, #1"] * ((size - len(branch)) // _ARM32_WORD_SIZE_BYTES),
+        size - len(branch),
+    )
+    if body is None or len(body) != size - len(branch):
+        return False
+
+    mutated = branch + body
+    if not binary.write_bytes(addr, mutated) or binary.read_bytes(addr, size) != mutated:
+        binary.write_bytes(addr, original)
+        return False
+    return True
 
 
 class ControlFlowFlatteningPass(MutationPass):
@@ -193,12 +281,14 @@ class ControlFlowFlatteningPass(MutationPass):
                 ("Mach-O", "arm64"),
                 ("PE", "arm64"),
                 ("PE", "arm"),
+                ("Mach-O", "arm"),
             ),
             notes=(
                 "Mach-O i386 evidence is limited to object-level emulation.",
                 "AArch64 ELF, Mach-O, and PE32+ support is limited to aligned NOP-sled "
                 "branch-over-dead-code mutations.",
                 "PE ARMNT Thumb is limited to unreferenced NOP runs replaced by branches over flag-neutral MOVs.",
+                "Mach-O ARM32 is limited to little-endian A32 MH_OBJECT NOP runs replaced by branches over dead code.",
             ),
         )
 
@@ -224,6 +314,7 @@ class ControlFlowFlatteningPass(MutationPass):
 
         logger.info("Applying control flow flattening")
         pe_armnt_thumb = _is_pe_armnt_thumb(binary)
+        macho_arm32_a32 = _is_macho_arm32_a32_object(binary)
 
         functions = binary.get_functions()
         total_mutations = 0
@@ -246,7 +337,12 @@ class ControlFlowFlatteningPass(MutationPass):
             if random.random() > self.probability:
                 continue
 
-            result = self._flatten_function(binary, func, pe_armnt_thumb=pe_armnt_thumb)
+            result = self._flatten_function(
+                binary,
+                func,
+                pe_armnt_thumb=pe_armnt_thumb,
+                macho_arm32_a32=macho_arm32_a32,
+            )
             if result:
                 funcs_mutated += 1
                 total_mutations += result.get("total", 0)
@@ -277,6 +373,7 @@ class ControlFlowFlatteningPass(MutationPass):
         func: dict[str, Any],
         *,
         pe_armnt_thumb: bool = False,
+        macho_arm32_a32: bool = False,
     ) -> dict[str, int] | None:
         """
         Apply control flow flattening transformations to a function.
@@ -335,7 +432,7 @@ class ControlFlowFlatteningPass(MutationPass):
         # Track how many predicates we've added
         predicates_to_add = min(self.opaque_density, len(blocks) - 1)
         predicates_added = 0
-        if not pe_armnt_thumb:
+        if not pe_armnt_thumb and not macho_arm32_a32:
             predicates_added = apply_block_strategies(
                 BlockStrategyContext(
                     binary=binary,
@@ -356,8 +453,12 @@ class ControlFlowFlatteningPass(MutationPass):
             if predicates_added >= predicates_to_add:
                 break
 
-            if pe_armnt_thumb:
-                inserted = insert_thumb_branch_over_dead_code(binary, nop_start, nop_size)
+            if pe_armnt_thumb or macho_arm32_a32:
+                inserted = (
+                    insert_thumb_branch_over_dead_code(binary, nop_start, nop_size)
+                    if pe_armnt_thumb
+                    else _insert_a32_branch_over_dead_code(binary, nop_start, nop_size)
+                )
                 predicates_added += inserted
                 mutations["jump_obfuscations"] += inserted
                 mutations["total"] += inserted

@@ -24,14 +24,14 @@ _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
 _CODE_MOBILITY_ID = "code-mobility"
-_EXPECTED_EVIDENCED_CELLS = 218
-_EXPECTED_NOT_SUPPORTED_CELLS = 46
-_EXPECTED_DECLARED_SUPPORT_CELLS = 218
-_EXPECTED_UNCLAIMED_CELLS = 46
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 148, "preview": 65, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 196
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 46
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 46
+_EXPECTED_EVIDENCED_CELLS = 219
+_EXPECTED_NOT_SUPPORTED_CELLS = 45
+_EXPECTED_DECLARED_SUPPORT_CELLS = 219
+_EXPECTED_UNCLAIMED_CELLS = 45
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 149, "preview": 65, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 197
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 45
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 45
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -2846,5 +2846,25 @@ def test_support_matrix_records_macho_arm32_function_outlining_as_experimental()
         == [
             "tests/integration/test_function_outlining_macho_arm32.py::"
             "test_macho_arm32_function_outlining_preserves_emulated_state"
+        ]
+    )
+
+
+def test_support_matrix_records_macho_arm32_control_flow_flattening_as_experimental() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("control-flow-flattening", "Mach-O", "ARM")
+    )
+
+    expect(
+        ControlFlowFlatteningPass().get_support().supports("Mach-O", "arm")
+        and cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_control_flow_flattening_macho_arm32_a32.py::"
+            "test_macho_arm32_a32_control_flow_flattening_preserves_emulated_state"
         ]
     )

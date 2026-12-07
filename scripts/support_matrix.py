@@ -104,6 +104,7 @@ _DIFFERENTIAL_PREVIEW_SMOKE_SCOPE = {
         "tests/integration/test_code_mobility_macho_arm32.py",
         "tests/integration/test_import_obfuscation_macho_i386.py",
         "tests/integration/test_function_outlining_macho_arm32.py",
+        "tests/integration/test_control_flow_flattening_macho_arm32_a32.py",
     ],
     "status": "preview-smoke-only",
 }

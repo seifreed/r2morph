@@ -1,5 +1,15 @@
 ## Avance — 2026-12-07
 
+`ControlFlowFlattening × Mach-O × ARM32 A32` sustituye solo runs A32 de NOP
+exactos por una rama sobre instrucciones muertas, en objetos `MH_OBJECT` little-endian
+sin relocations ni referencias interiores. Unicorn compara estado emulado en 64
+combinaciones; el tamaño del archivo no cambia. Sin claim de ejecución nativa.
+El smoke de CI también queda reparado para ejecutar FunctionOutlining y
+CodeMobility ARM32 como argumentos reales de pytest. Matriz: 197/242 evidencias,
+45 `not-supported` y 16 celdas PE/Mach-O pendientes.
+
+## Avance — 2026-12-07
+
 `FunctionOutlining × Mach-O × ARM32 A32` mueve bloques A32 completos y
 register-only, terminados en `bx lr`, dentro de objetos `MH_OBJECT` little-endian
 sin relocations ni unwind. La fixture compara GPR, SP, LR, CPSR, PC y pila en 64

@@ -1064,8 +1064,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 196/242 evidenced cells for non-official
-targets (80.99% evidence); 46 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 197/242 evidenced cells for non-official
+targets (81.4% evidence); 45 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's
@@ -1837,7 +1837,7 @@ ineligible because it zero-extends into RAX.
 | Pass | Surface | Description |
 |------|----------|-------------|
 | **Dead Code Injection** | engine-only | Replaces executable NOP padding with register self-moves that preserve state; trap instructions and arbitrary unreachable-block insertion are not supported |
-| **Control Flow Flattening** | engine-only; ELF x86-32, PE x86/x86-64, and Mach-O x86-64 bounded previews | Inserts flag-safe predicates and jump obfuscation; Mach-O predicates avoid stack writes into the x86-64 red zone; ELF passed native Linux CI and PE previews preserve six inputs under Wine |
+| **Control Flow Flattening** | engine-only; ELF x86-32, PE x86/x86-64, and Mach-O x86-64 bounded previews plus Mach-O ARM32 A32 emulation preview | Inserts flag-safe predicates and jump obfuscation; Mach-O ARM32 replaces only verified A32 NOP runs with a branch over dead instructions in `MH_OBJECT` fixtures; Unicorn checks registers, CPSR, stack, and PC across 64 inputs. No native ARM32 execution claim |
 | **Opaque Predicates** | engine-only; ELF x86-32 experimental, PE x86/x86-64, and Mach-O x86-64 bounded previews | Writes liveness-safe opaque predicates into basic blocks; PE fixtures preserve six runtime inputs under Wine and the Mach-O fixture preserves six outputs under Rosetta |
 | **Code Virtualization** | engine-only | Translates instructions to VM bytecode with dispatcher |
 | **Anti-Disassembly** | engine-only; PE x86/x86-64 preview | Replaces executable NOP padding with a four-byte overlapping decoy that preserves fall-through behavior |
