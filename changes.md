@@ -3718,3 +3718,77 @@ segmento `__TEXT` del fixture. Las suites enfocadas pasan 71 pruebas en Python
 3.14; Ruff, formato, mypy del módulo y `git diff --check` pasan. Falta revalidar
 los dos fixes en runners y terminar la campaña; `cross_platform_parity` sigue
 abierto.
+
+## Avance — 2026-12-07
+
+`APIHashing × ELF32 ARM/A32` ahora deriva si radare2 reporta direcciones
+relativas o VAs preferidas a partir del mapeo de `.text` en `PT_LOAD`, y usa
+esa diferencia al validar imports y construir las entradas absolutas del
+despachador. El emulador de la fixture también normaliza las direcciones de
+PLT según el mapeo. `APIHashing × Mach-O × ARM32/A32` acepta stubs verificados
+reportados como offset de archivo, RVA o VA preferida. Esto corrige los
+rechazos tempranos vistos en CI Linux 6.2.6. En macOS ARM64 con R2 6.2.6
+pasaron 13 pruebas enfocadas; queda pendiente confirmar el comportamiento en
+el runner Linux.
+
+## Avance — 2026-12-07
+
+`CodeMobility × PE32+ × AArch64` mantenía el rechazo de xrefs interiores, pero
+su regresión simulaba solo comandos en RVA; ahora deriva las queries del `.text`
+de radare2 y verifica que el xref interior se haya inyectado antes de comprobar
+que no hubo escrituras. `SelfModifyingCode × PE32+ × ARM64` dejaba la fixture sin
+mutar si radare2 usaba un bias de análisis distinto de cero o `ImageBase`. El
+pase ahora valida ese bias comparando las direcciones de todas las secciones con
+sus RVAs PE, y el stub acepta el dominio validado manteniendo referencias
+position-independent. La prueba cubre base RVA y rebase del análisis y compara
+los bytes del stub; la fixture sigue comprobando ejecución en base preferida y
+reubicada, imports, estado y protección RX bajo Unicorn. Las suites PE ARM64
+enfocadas pasan localmente. El log de CI no conserva el `ij` necesario para
+confirmar qué `baddr` produjo el no-op, por lo que el runner Linux debe validar
+la causa y el arreglo.
+
+## Avance — 2026-12-07
+
+El job de integración Linux del run `47915485666` encontró diferencias entre
+las VAs preferidas que devuelve radare2 y los offsets de archivo usados en los
+fixtures Mach-O. ImportObfuscation ahora mapea la dirección de cada stub de
+importación desde `paddr` a la VA de su sección `__stubs` cuando el dato del
+import está en dominio de archivo; direcciones ya expresadas como VAs se
+conservan. Las pruebas ARMv7 A32 usan el call site y la cave descubiertos y
+convierten las secciones a direcciones de ejecución desde el mapeo de archivo.
+La emulación i386 también carga las secciones mediante ese mapeo, sin sumar la
+base a una VA que ya la incluya. En macOS/Python 3.14 pasaron las suites
+enfocadas: 8 pruebas, incluidas tres formas de dirección de import. Ruff lint y
+`git diff --check` pasaron; Ruff format detecta dos ternarios preexistentes y no
+relacionados en `import_obfuscation.py`. Falta confirmar estos cambios en un
+runner Linux/R2 6.2.6; las fixtures continúan siendo emulación con metadata
+sintética y no demuestran binding dyld ni ejecución Mach-O nativa.
+
+## Avance — 2026-12-07
+
+La prueba `FunctionOutlining × ELF32 ARM/A32` fallaba en CI antes de invocar el
+pase porque asumía que `af @ cave` siempre crea una función `fcn.*` para el
+padding cero. En los runners Ubuntu con radare2 6.2.6 esa auto-detección no
+ocurre, mientras que en macOS sí. La regresión ahora inyecta en la caché una
+entrada `aflj` equivalente, comprueba que el filtro productivo la excluye solo
+si la región sigue siendo cero, no declarada y sin xrefs, y ejecuta la misma
+prueba emulada del estado del target. No cambia el comportamiento del pase ni
+amplía el contrato ELF ARM32. La suite enfocada pasó 11/11 pruebas en
+macOS/Python 3.14; falta revalidar el test con el runner Linux.
+
+## Avance — 2026-12-07
+
+`SelfModifyingCode × Mach-O i386` fallaba en CI porque la comprobación auxiliar
+exigía que `iij.plt` fuese offset; radare2 también puede reportarlo como VA
+preferida. La prueba normaliza ambos dominios y sigue comparando la stub con la
+resolución independiente desde las tablas Mach-O. En `SelfModifyingCode × Mach-O
+x86-64`, el fixture sumaba la base preferida a una dirección de función que ya
+podía incluirla; además, el resolver de runtime ahora convierte `plt`/`vaddr`
+relativos o VA preferida al mismo dominio y exige que el resultado caiga dentro
+de `__TEXT.__stubs`. La prueba emula el target y la cave como offsets del mapping.
+`StackStrings × Mach-O ARM64` fallaba antes de mutar: el harness cargaba secciones
+con VA preferida en un mapping iniciado en cero y arrancaba en un RVA fijo. Ahora
+lee el base de `__TEXT`, normaliza las direcciones de sección y ejecuta con entry
+y retorno en ese mapping; una regresión compara RVA y VA preferida. Las tres
+suites enfocadas pasan 12/12 en macOS/Python 3.14; Ruff y Black pasan. El runner
+Linux del run `47915485666` aún debe confirmar estas correcciones.

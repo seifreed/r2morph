@@ -5,6 +5,7 @@ from __future__ import annotations
 import shutil
 import struct
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -149,8 +150,10 @@ def _emulate(path: Path) -> tuple[int, tuple[tuple[str, tuple[int, ...], int], .
     entry = struct.unpack_from("<I", raw, 24)[0] + _IMAGE_BASE
 
     with Binary(path) as binary:
-        image_base = min(load_addresses, default=0)
-        imports = {item["name"]: _IMAGE_BASE + image_base + item["plt"] for item in binary.r2.cmdj("iij") or []}
+        address_bias = APIHashingPass._elf_arm32_address_bias(binary)
+        if address_bias is None:
+            raise AssertionError("could not resolve radare2 ARM32 address domain")
+        imports = {item["name"]: _IMAGE_BASE + address_bias + item["plt"] for item in binary.r2.cmdj("iij") or []}
     calls: list[tuple[str, tuple[int, ...], int]] = []
     exit_codes: list[int] = []
 
@@ -253,6 +256,64 @@ def test_elf_arm32_rejects_position_independent_images_without_writes(tmp_path: 
         binary.save()
     expect(result.get("reason") == "unsupported ELF32 ARM file type or load bias", f"PIE not rejected: {result!r}")
     expect(path.read_bytes() == before, "unsupported ELF PIE mutation changed the input")
+
+
+@pytest.mark.integration
+def test_elf_arm32_resolves_radare2_address_bias_from_text_mapping(tmp_path: Path) -> None:
+    path = _build_fixture(tmp_path)
+    with Binary(path) as binary:
+        binary.analyze("aaa")
+        address_bias = APIHashingPass._elf_arm32_address_bias(binary)
+        sections = binary.get_sections()
+        text = next(section for section in sections if section.get("name") == ".text")
+    expect(address_bias is not None, "could not resolve the ELF ARM32 radare2 address domain")
+    preferred_text = int(text["vaddr"]) + int(address_bias)
+    segments = APIHashingPass._elf_arm32_load_segments(binary)
+    expect(
+        any(
+            start <= preferred_text and preferred_text + int(text["size"]) <= end and flags & 1
+            for start, end, flags in segments
+        ),
+        f"text address plus radare2 bias did not resolve to an executable PT_LOAD: {text!r}, bias={address_bias!r}",
+    )
+
+
+@pytest.mark.integration
+def test_elf_arm32_import_bounds_accepts_relative_and_preferred_radare2_addresses(tmp_path: Path) -> None:
+    path = _build_fixture(tmp_path)
+    with Binary(path) as binary:
+        binary.analyze("aaa")
+        imports = {item["name"]: item for item in binary.r2.cmdj("iij") or []}
+        relocations = {item["name"]: item for item in binary.r2.cmdj("irj") or []}
+        sections = binary.get_sections()
+        address_bias = APIHashingPass._elf_arm32_address_bias(binary)
+        expect(address_bias is not None, "could not resolve the ELF ARM32 radare2 address domain")
+        if address_bias is None:
+            return
+        name = "puts"
+        expect(
+            APIHashingPass._elf_arm32_import_in_bounds(binary, int(imports[name]["plt"]), relocations[name]),
+            "relative radare2 import addresses were rejected",
+        )
+        preferred_sections = [
+            (
+                {**section, "vaddr": int(section.get("vaddr", 0)) + int(address_bias)}
+                if int(section.get("vaddr", 0))
+                else section
+            )
+            for section in sections
+        ]
+        preferred_binary = SimpleNamespace(path=path, get_sections=lambda: preferred_sections)
+        preferred_relocation = {**relocations[name], "vaddr": int(relocations[name]["vaddr"]) + int(address_bias)}
+        expect(
+            APIHashingPass._elf_arm32_address_bias(preferred_binary) == 0
+            and APIHashingPass._elf_arm32_import_in_bounds(
+                preferred_binary,
+                int(imports[name]["plt"]) + int(address_bias),
+                preferred_relocation,
+            ),
+            "preferred-VA radare2 import addresses were rejected",
+        )
 
 
 @pytest.mark.integration

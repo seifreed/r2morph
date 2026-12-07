@@ -1136,7 +1136,31 @@ class ImportTableObfuscationPass(MutationPass):
             if r2 is None:
                 return []
             entries = r2.cmdj("iij") or []
-            return self._normalise_import_entries(entries, ("plt", "vaddr", "addr"), "import")
+            imports = self._normalise_import_entries(entries, ("plt", "vaddr", "addr"), "import")
+            sections = binary.get_sections()
+            for imported in imports:
+                imported_address = imported.get("address")
+                if not isinstance(imported_address, int):
+                    continue
+                candidates: set[int] = set()
+                for section in sections:
+                    if not str(section.get("name", "")).lower().endswith("__stubs"):
+                        continue
+                    try:
+                        virtual_address = int(section["vaddr"])
+                        file_offset = int(section["paddr"])
+                        size = min(int(section.get("size", 0)), int(section.get("vsize", section.get("size", 0))))
+                    except (KeyError, TypeError, ValueError):
+                        continue
+                    if size <= 0:
+                        continue
+                    if virtual_address <= imported_address < virtual_address + size:
+                        candidates.add(imported_address)
+                    if file_offset <= imported_address < file_offset + size:
+                        candidates.add(virtual_address + imported_address - file_offset)
+                if len(candidates) == 1:
+                    imported["address"] = candidates.pop()
+            return imports
         except (AttributeError, OSError, RuntimeError, TypeError, ValueError) as error:
             logger.debug("Failed to get Mach-O imports: %s", error)
             return []

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import shutil
+import struct
 from pathlib import Path
 
 import pytest
@@ -18,25 +19,58 @@ _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "macho_arm64_stack
 _FIXTURE_SHA256 = "529ad550a6272bcb47480a8557eac7715c36d6006981164294f993b9e956a5dc"
 _IMAGE_SIZE = 0x10000
 _ARM64_BITS = 64
+_MACHO64_HEADER_SIZE = 32
+_MACHO_LOAD_COMMAND_HEADER_SIZE = 8
+_MACHO_LC_SEGMENT_64 = 0x19
+_MACHO_SEGMENT_64_COMMAND_SIZE = 72
 _STACK_BASE = 0x70000000
 _RETURN_SENTINEL = 0x8000
 _ENTRY = 0x378
 _STRING = b"stack-string-macho-arm64"
 
 
+def _preferred_image_base(image: bytes) -> int:
+    """Read the preferred __TEXT base used to normalize radare2 section addresses."""
+    if len(image) < _MACHO64_HEADER_SIZE or image[:4] != b"\xcf\xfa\xed\xfe":
+        raise ValueError("expected a little-endian 64-bit Mach-O image")
+    _magic, _cpu, _subtype, _filetype, command_count, command_bytes, _flags, _reserved = struct.unpack_from(
+        "<IiiIIIII", image
+    )
+    commands_end = _MACHO64_HEADER_SIZE + command_bytes
+    cursor = _MACHO64_HEADER_SIZE
+    for _ in range(command_count):
+        if cursor + _MACHO_LOAD_COMMAND_HEADER_SIZE > min(commands_end, len(image)):
+            raise ValueError("truncated Mach-O load command")
+        command, command_size = struct.unpack_from("<II", image, cursor)
+        if command_size < _MACHO_LOAD_COMMAND_HEADER_SIZE or cursor + command_size > min(commands_end, len(image)):
+            raise ValueError("invalid Mach-O load command size")
+        if command == _MACHO_LC_SEGMENT_64 and command_size >= _MACHO_SEGMENT_64_COMMAND_SIZE:
+            segment_name, vmaddr, _vmsize, fileoff = struct.unpack_from(
+                "<16sQQQ", image, cursor + _MACHO_LOAD_COMMAND_HEADER_SIZE
+            )
+            if segment_name.split(b"\0", 1)[0] == b"__TEXT" and vmaddr >= fileoff:
+                return vmaddr - fileoff
+        cursor += command_size
+    raise ValueError("Mach-O image has no valid __TEXT segment")
+
+
 def _run_image(image: bytes, sections: list[dict[str, int | str]]) -> tuple[int, int, int, int]:
+    runtime_base = _preferred_image_base(image)
+    return_sentinel = runtime_base + _RETURN_SENTINEL
     emulator = Uc(UC_ARCH_ARM64, UC_MODE_ARM)
-    emulator.mem_map(0, _IMAGE_SIZE, UC_PROT_ALL)
+    emulator.mem_map(runtime_base, _IMAGE_SIZE, UC_PROT_ALL)
     for section in sections:
         file_offset = int(section["paddr"])
         address = int(section["vaddr"])
+        if address < runtime_base:
+            address += runtime_base
         size = int(section["size"])
         emulator.mem_write(address, image[file_offset : file_offset + size])
     emulator.mem_map(_STACK_BASE, 0x10000, UC_PROT_ALL)
     emulator.reg_write(UC_ARM64_REG_SP, _STACK_BASE + 0x8000)
-    emulator.reg_write(UC_ARM64_REG_X30, _RETURN_SENTINEL)
+    emulator.reg_write(UC_ARM64_REG_X30, return_sentinel)
     emulator.reg_write(UC_ARM64_REG_NZCV, 0xA0000000)
-    emulator.emu_start(_ENTRY, _RETURN_SENTINEL, count=10000)
+    emulator.emu_start(runtime_base + _ENTRY, return_sentinel, count=10000)
     return (
         emulator.reg_read(UC_ARM64_REG_X0) & 0xFFFFFFFF,
         emulator.reg_read(UC_ARM64_REG_SP),
@@ -93,6 +127,28 @@ def test_macho_arm64_stack_strings_mutates_literal_and_preserves_emulated_result
     expect(_STRING not in after_bytes, "the original string literal remains in the Mach-O image")
     expect(after == before and after[0] == sum(_STRING), f"before={before}, after={after}")
     expect(reopened.get("format") == "MACH064" and reopened.get("bits") == _ARM64_BITS)
+
+
+@pytest.mark.integration
+def test_macho_arm64_stack_strings_emulator_normalizes_rva_and_preferred_va_sections() -> None:
+    image = _FIXTURE.read_bytes()
+    with Binary(_FIXTURE, writable=False) as binary:
+        binary.analyze("aaa")
+        sections = binary.get_sections()
+    runtime_base = _preferred_image_base(image)
+    preferred_va_sections = [
+        {
+            **section,
+            "vaddr": (
+                int(section["vaddr"]) if int(section["vaddr"]) >= runtime_base else runtime_base + int(section["vaddr"])
+            ),
+        }
+        for section in sections
+    ]
+    expect(
+        _run_image(image, sections) == _run_image(image, preferred_va_sections),
+        "Mach-O ARM64 section address domain changed emulated behavior",
+    )
 
 
 @pytest.mark.integration

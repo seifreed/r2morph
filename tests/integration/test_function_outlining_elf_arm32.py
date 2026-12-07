@@ -109,15 +109,25 @@ def test_elf_arm32_function_outlining_preserves_full_modeled_state(tmp_path: Pat
         function = next(function for function in binary.get_functions() if function.get("name") == "sym.target")
         function_address = int(function["addr"])
         caves = FunctionOutliningPass._elf_arm32_caves(binary, (text_address, text_size))
+        expect(bool(caves), "the fixture has no all-zero text cave")
+        cave = caves[0]
+        # R2 versions differ on whether `af @ <zero padding>` emits an auto
+        # function. Inject the equivalent aflj record so this test always
+        # exercises the product's unowned all-zero auto-function filter.
+        functions = [
+            item
+            for item in binary.get_functions()
+            if not (item.get("name", "").startswith("fcn.") and item.get("addr") == cave.address)
+        ]
+        auto_function = {"name": f"fcn.{cave.address:08x}", "addr": cave.address, "size": cave.size}
+        expect(binary.read_bytes(cave.address, cave.size) == bytes(cave.size))
+        functions.append(auto_function)
+        binary._functions_cache = functions
+        reserved_ranges = FunctionOutliningPass._elf_arm32_reserved_ranges(binary, functions)
         expect(
-            any(
-                function.get("name", "").startswith("fcn.")
-                and function.get("addr") == caves[0].address
-                and binary.read_bytes(caves[0].address, int(function.get("size", 0)))
-                == bytes(int(function.get("size", 0)))
-                for function in binary.get_functions()
-            ),
-            "the fixture does not exercise the unfiltered all-zero auto-function path",
+            reserved_ranges is not None
+            and not any(start < cave.address + cave.size and cave.address < end for start, end in reserved_ranges),
+            "an unowned all-zero auto-function reserved the code cave",
         )
         cases = [
             (tuple((0x1020304 * (index + 1) + value) & 0xFFFFFFFF for index in range(13)), 0x10 | flags)

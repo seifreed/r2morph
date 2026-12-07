@@ -35,8 +35,11 @@ def _emulate_import_call(image: bytes, sections: list[dict[str, Any]]) -> tuple[
     emulator.mem_map(_IMAGE_BASE, 0x3000, unicorn.UC_PROT_ALL)
     for section in sections:
         if section["name"].endswith(("__text", "__stubs", "__la_symbol_ptr")):
-            address = _IMAGE_BASE + int(section["vaddr"])
             start = int(section["paddr"])
+            # The fixed fixture maps its segments at preferred_base + file offset.
+            # Use that file mapping so R2's relative or absolute section VA form
+            # does not change the bytes' emulated runtime address.
+            address = _IMAGE_BASE + start
             emulator.mem_write(address, image[start : start + int(section["size"])])
     # Model dyld's resolved lazy pointer and imported function with an emulator
     # hook. The fixture itself does not contain a valid host dyld binding.

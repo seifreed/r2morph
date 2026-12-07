@@ -23,7 +23,6 @@ from tests.utils.assertions import expect
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "import_obfuscation_macho_arm32"
 _IMAGE_BASE = 0x1000
 _PUTS_STUB_ADDRESS = 0x440
-_CAVE_ADDRESS = 0x410
 _CALL_SITE = 0x404
 _IMPORT_TARGET = 0x3000
 _STACK_BASE = 0x400000
@@ -37,8 +36,11 @@ def _emulate_import_call(image: bytes, sections: list[dict[str, Any]]) -> tuple[
     emulator.mem_map(_IMAGE_BASE, 0x3000, unicorn.UC_PROT_ALL)
     for section in sections:
         if section["name"].endswith(("__text", "__stubs", "__la_symbol_ptr")):
-            address = _IMAGE_BASE + int(section["vaddr"])
             start = int(section["paddr"])
+            # The fixed fixture maps each segment at preferred_base + file offset.
+            # Derive emulated addresses from file mappings so R2 may report either
+            # section-relative offsets or preferred VAs.
+            address = _IMAGE_BASE + start
             emulator.mem_write(address, image[start : start + int(section["size"])])
     # Model dyld's resolved lazy pointer and imported function with an emulator
     # hook; the synthetic fixture has no native dyld binding.
@@ -88,8 +90,11 @@ def test_synthetic_macho_armv7_a32_import_obfuscation_preserves_call_semantics(t
         caves = mutation_pass._find_arm32_macho_caves(binary)
         expect(len(xrefs) == 1, f"expected one A32 BL to puts, got {xrefs!r}")
         expect(len(caves) == 1, f"expected one guarded A32 NOP cave, got {caves!r}")
-        expect(imported["address"] == _PUTS_STUB_ADDRESS, f"unexpected puts stub: {imported!r}")
-        call_before = binary.read_bytes(_CALL_SITE, 4)
+        stub_section = next(section for section in sections if section["name"].endswith("__stubs"))
+        expected_stub_address = int(stub_section["vaddr"]) + _PUTS_STUB_ADDRESS - int(stub_section["paddr"])
+        expect(imported["address"] == expected_stub_address, f"unexpected puts stub: {imported!r}")
+        call_site = int(xrefs[0]["from"])
+        call_before = binary.read_bytes(call_site, 4)
         result = mutation_pass.apply(binary)
         records = [record.to_dict() for record in mutation_pass.get_records()]
         binary.save()
@@ -99,16 +104,21 @@ def test_synthetic_macho_armv7_a32_import_obfuscation_preserves_call_semantics(t
     stub_address = int(record["metadata"]["stub_address"])
     with Binary(target, writable=False) as binary:
         binary.analyze("aaa")
-        patched_call = binary.read_bytes(_CALL_SITE, 4)
+        patched_call = binary.read_bytes(call_site, 4)
         jump_stub = binary.read_bytes(stub_address, 4)
         reopened_sections = binary.get_sections()
         reopened_imports = ImportTableObfuscationPass()._get_imports_macho(binary)
 
     call_word = int.from_bytes(patched_call, "little")
     stub_word = int.from_bytes(jump_stub, "little")
-    call_target = ImportTableObfuscationPass._arm32_branch_target(_CALL_SITE, call_word)
+    call_target = ImportTableObfuscationPass._arm32_branch_target(call_site, call_word)
     stub_target = ImportTableObfuscationPass._arm32_branch_target(stub_address, stub_word)
-    allowed_offsets = set(range(_CALL_SITE, _CALL_SITE + 4)) | set(range(stub_address, stub_address + 4))
+    text_section = next(section for section in sections if section["name"].endswith("__text"))
+    call_file_offset = int(text_section["paddr"]) + call_site - int(text_section["vaddr"])
+    stub_file_offset = int(text_section["paddr"]) + stub_address - int(text_section["vaddr"])
+    allowed_offsets = set(range(call_file_offset, call_file_offset + 4)) | set(
+        range(stub_file_offset, stub_file_offset + 4)
+    )
     changed_offsets = {
         offset for offset, (before, after) in enumerate(zip(original, protected, strict=True)) if before != after
     }
@@ -154,7 +164,11 @@ def test_macho_arm32_import_obfuscation_rejects_unguarded_cave_without_writes(tm
     shutil.copyfile(_FIXTURE, target)
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
-        expect(binary.write_bytes(_CAVE_ADDRESS - 4, bytes.fromhex("00f020e3")), "failed to remove A32 cave guard")
+        cave = ImportTableObfuscationPass()._find_arm32_macho_caves(binary)[0]
+        expect(
+            binary.write_bytes(cave.address - 4, bytes.fromhex("00f020e3")),
+            "failed to remove A32 cave guard",
+        )
         binary.save()
     before = target.read_bytes()
 

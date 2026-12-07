@@ -53,7 +53,9 @@ little-endian `ET_EXEC` images. It hashes verified direct calls through those
 PLT entries, rejects PIE and unsupported relocation/call forms, and restores
 partial writes transactionally. Unicorn intercepts the PLT target and checks
 arguments, return values, and the hash marker; dynamic linker resolution is
-not simulated.
+not simulated. The ELF path derives radare2's relative or preferred-VA domain
+from the load mapping; the Mach-O path accepts verified import stubs reported
+by file offset, RVA, or preferred VA.
 
 ELF32 ARM/A32 `FunctionOutlining` moves only complete leaf functions made of
 register-only A32 instructions ending in `BX LR`. It requires static
@@ -191,18 +193,31 @@ bytes and RX protection, and preserves tested register, stack, and CPSR state.
 Unicorn hooks `VirtualProtect`; this evidence does not establish native Windows
 ARM32 execution.
 
+`SelfModifyingCode × PE32+ × AArch64` has a bounded Unicorn preview for a
+page-local, register-only leaf with verified `KERNEL32!VirtualProtect` and
+`FlushInstructionCache` imports. The address bias used by radare2 must agree
+with the PE section RVAs; this permits a verified analysis rebase while keeping
+the emitted stub position-independent. The fixture compares execution at the
+preferred and a rebased image base, checks caller state and RX restoration, and
+does not establish native Windows ARM64 execution.
+
 Mach-O x86-64 `SelfModifyingCode` has an experimental fixed-image emulation
 preview. It accepts only non-PIE 64-bit executables with an imported
 `mprotect` stub; the pinned fixture verifies decrypt-and-execute behavior and
 rejects PIE images or missing imports unchanged. Unicorn models the imported
-call, verifies caller-saved GPR/XMM state, and does not establish native macOS execution.
+call, verifies caller-saved GPR/XMM state, and does not establish native macOS
+execution. The stub resolver accepts radare2's `__stubs` address as either an
+image-relative offset or preferred VA and verifies that it lands inside the
+executable stub section.
 
 Mach-O i386 `SelfModifyingCode` has a bounded synthetic-metadata emulation
 preview for fixed non-PIE executables. It requires a verified `_mprotect` stub
 and RX `__TEXT`; Unicorn models the cdecl import and checks the RWX-to-RX
 transition, restored bytes, and preserved registers/stack/flags. Failed
 protection calls trap before control returns to the target. It does not claim
-dyld binding or native macOS i386 execution.
+dyld binding or native macOS i386 execution. Its fixture accepts the import
+address in either relative or preferred-VA form while checking the same
+resolved stub.
 
 Mach-O ARM64 `SelfModifyingCode` has a bounded `MH_EXECUTE` preview for
 file-backed, page-local `__TEXT,__text` functions and verified
@@ -597,7 +612,9 @@ compares registers, SP, LR, NZCV, and PC for three inputs under Unicorn.
 reference into `x0` followed by `BL`, and permits only XOR_SINGLE and ADD_SHIFT.
 Its pinned fixture checks literal removal, cave/text bounds, and result, SP,
 LR, and NZCV under Unicorn; plain and rolling modes leave the file unchanged.
-These are emulated previews, not native Apple Silicon execution claims.
+The emulation loader maps `__TEXT` at its preferred base and normalizes section
+addresses reported as RVAs or preferred VAs. This remains an emulated preview,
+not a native Apple Silicon execution claim.
 Linux CI requires all four Mach-O ARM64 smoke tests across these three previews
 to pass under Unicorn;
 the platform evidence report also includes all three bounded ARM64 cases.
@@ -2127,9 +2144,9 @@ ineligible because it zero-extends into RAX.
 | **Short Jump Patching** | engine-only | Expands short-only branches with flag-preserving local guards; experimental on ELF x86-64 and preview on PE x86/x86-64 and Mach-O x86-64 |
 | **Constant Unfolding** | engine-only | Unfolds constant expressions into multi-instruction equivalents |
 | **Code Mobility** | engine-only; ELF x86/x86-64 experimental; PE x86/x86-64 and Mach-O x86-64 preview; Mach-O ARM32 A32 bounded emulation preview | Relocates supported x86 blocks to code caves; the Mach-O ARM32 preview moves terminal register-only A32 blocks within `__text` in `MH_OBJECT` fixtures and compares architectural state under Unicorn |
-| **Function Outlining** | engine-only; ELF x86/x86-64 experimental; PE x86/x86-64 and Mach-O x86-64 preview; Mach-O ARM32 A32 bounded emulation preview | Distributes supported x86 chunks; Mach-O ARM32 moves only terminal register-only A32 blocks in little-endian `MH_OBJECT` fixtures to unreferenced `__text` caves and compares state under Unicorn |
+| **Function Outlining** | engine-only; ELF x86/x86-64 experimental; PE x86/x86-64 and Mach-O x86-64 preview; ELF32 ARM/A32 static `ET_EXEC` bounded emulation; Mach-O ARM32 A32 bounded emulation preview | Distributes supported x86 chunks; ELF ARM32 outlines supported A32 leaves and ignores a radare2 auto-function only when it is unowned, all-zero, and unreferenced. Its fixture injects that auto-function record because R2 builds differ in discovering zero padding. Mach-O ARM32 moves only terminal register-only A32 blocks in little-endian `MH_OBJECT` fixtures to unreferenced `__text` caves and compares state under Unicorn |
 | **API Hashing** | engine-only; ELF x86/x86-64 experimental; Mach-O x86-64 and PE x86/x86-64 bounded previews; Mach-O AArch64 and ARM32 A32 bounded previews | Verified import hashes route to known imports; Mach-O ARM32 requires at least two imports and a guarded `__text` cave, then Unicorn checks distinct dispatch targets, arguments, LR, preserved registers, and returns. This does not resolve exports dynamically or demonstrate dyld/native execution |
-| **Import Obfuscation** | engine-only; ELF x86-32/x86-64 and Mach-O x86-64 native-import previews; ELF ARM32 A32 and ELF64 AArch64 bounded synthetic-PLT emulation previews; PE x86/x86-64 bounded previews; PE ARMNT Thumb, Mach-O i386, and Mach-O ARM32 A32 synthetic-metadata emulation previews | ELF x86-32/x86-64 and Mach-O x86-64 discover `puts` from real import tables; ELF ARM32/A32 and AArch64 fixtures model verified `R_ARM_JUMP_SLOT`/`R_AARCH64_JUMP_SLOT` calls with Unicorn PLT hooks and do not demonstrate runtime loader resolution or native ARM execution. PE fixtures discover `puts` thunks on both architectures. PE ARMNT checks a redirected Thumb call under Unicorn; Mach-O i386 and ARM32 use synthetic import metadata and model a lazy pointer target, so neither demonstrates dyld binding. These bounded results do not establish general format parity |
+| **Import Obfuscation** | engine-only; ELF x86-32/x86-64 and Mach-O x86-64 native-import previews; ELF ARM32 A32 and ELF64 AArch64 bounded synthetic-PLT emulation previews; PE x86/x86-64 bounded previews; PE ARMNT Thumb, Mach-O i386, and Mach-O ARM32 A32 synthetic-metadata emulation previews | ELF x86-32/x86-64 and Mach-O x86-64 discover `puts` from real import tables; ELF ARM32/A32 and AArch64 fixtures model verified `R_ARM_JUMP_SLOT`/`R_AARCH64_JUMP_SLOT` calls with Unicorn PLT hooks and do not demonstrate runtime loader resolution or native ARM execution. PE fixtures discover `puts` thunks on both architectures. PE ARMNT checks a redirected Thumb call under Unicorn; Mach-O import stubs normalize file offsets into the selected section-VA domain before matching references, while the i386 and ARM32 fixtures load bytes from their file mappings and model a lazy pointer target. These fixtures do not demonstrate dyld binding or native execution, and the bounded results do not establish general format parity |
 | **Self-Modifying Code** | engine-only; bounded ELF ARM32/A32 and AArch64 plus PE ARM64 emulation previews | XOR-encrypts eligible straight-line bodies on ELF x86/x86-64 and fixed-base PE x86/x86-64 with verified `VirtualProtect`; ELF AArch64 and ARM32 accept bounded static `ET_EXEC` leaf bodies and require the `single_threaded_initialization` opt-in; Unicorn models permission changes and checks cache-maintenance requests. PE ARM64 requires verified `VirtualProtect`/`FlushInstructionCache` imports. These previews do not establish native ARM kernel behavior |
 | **Stack Strings** | engine-only; bounded ELF ARM32, PE ARMNT Thumb, and Mach-O ARM32 A32 previews | Rebuilds supported literals on the stack at runtime; ELF ARM32 accepts fixed, relocation-free A32 literal-pool `r0`/`BL` references; ARMNT accepts a direct `r0` literal reference followed by `BL`; Mach-O A32 accepts only fixed `MH_PRELOAD` files; the bounded ARM32 profiles support XOR_SINGLE or ADD_SHIFT |
 | **String Obfuscation** | engine-only | Encodes only unreferenced strings; PE reference checks normalize RVAs with ImageBase; experimental and no runtime decoder |

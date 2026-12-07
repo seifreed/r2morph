@@ -398,6 +398,69 @@ class APIHashingPass(MutationPass):
         return [(start - bias, end - bias, flags) for start, end, flags in segments]
 
     @staticmethod
+    def _elf_arm32_address_bias(binary: Any) -> int | None:  # noqa: PLR0911
+        """Return the bias from radare2 ARM32 addresses to ELF preferred VAs.
+
+        radare2 builds may report either preferred VAs or addresses rebased by
+        the lowest PT_LOAD address. Derive the domain from the executable
+        ``.text`` section's file-to-memory mapping instead of assuming one.
+        """
+        try:
+            sections = binary.get_sections()
+            text = next((section for section in sections if section.get("name") == ".text"), None)
+            if text is None:
+                return None
+            section_offset = int(text.get("paddr", -1))
+            section_address = int(text.get("vaddr", -1))
+            section_size = int(text.get("size", 0))
+            if section_offset < 0 or section_address < 0 or section_size <= 0:
+                return None
+            with binary.path.open("rb") as stream:
+                header = stream.read(_ELF32_HEADER_SIZE)
+                if (
+                    len(header) != _ELF32_HEADER_SIZE
+                    or header[:6] != b"\x7fELF\x01\x01"
+                    or int.from_bytes(header[18:20], "little") != _ELF_ARM_MACHINE
+                ):
+                    return None
+                phoff = int.from_bytes(header[28:32], "little")
+                phentsize = int.from_bytes(header[42:44], "little")
+                phnum = int.from_bytes(header[44:46], "little")
+                file_size = binary.path.stat().st_size
+                if (
+                    phentsize != _ELF32_PROGRAM_HEADER_SIZE
+                    or phoff < _ELF32_HEADER_SIZE
+                    or phnum == 0
+                    or phoff + phentsize * phnum > file_size
+                ):
+                    return None
+                stream.seek(phoff)
+                table = stream.read(phentsize * phnum)
+            if len(table) != phentsize * phnum:
+                return None
+            mappings: list[tuple[int, int]] = []
+            load_bases: list[int] = []
+            for index in range(phnum):
+                p_type, p_offset, vaddr, _, filesz, memsz, flags, _ = struct.unpack_from(
+                    "<IIIIIIII", table, index * phentsize
+                )
+                if p_type != 1:
+                    continue
+                if memsz == 0 or filesz > memsz or p_offset + filesz > file_size or vaddr + memsz >= 1 << 32:
+                    return None
+                load_bases.append(vaddr)
+                if flags & 1 and p_offset <= section_offset and section_offset + section_size <= p_offset + filesz:
+                    mappings.append((vaddr + section_offset - p_offset, vaddr))
+            if len(mappings) != 1 or not load_bases:
+                return None
+            preferred_text, _load_base = mappings[0]
+            bias = preferred_text - section_address
+            image_base = min(load_bases)
+            return bias if bias in {0, image_base} else None
+        except (AttributeError, OSError, StopIteration, TypeError, ValueError, struct.error):
+            return None
+
+    @staticmethod
     def _elf_arm32_import_in_bounds(binary: Any, plt_address: Any, relocation: dict[str, Any]) -> bool:
         if not isinstance(plt_address, int) or plt_address <= 0 or plt_address % 4:
             return False
@@ -406,8 +469,11 @@ class APIHashingPass(MutationPass):
             return False
         try:
             sections = binary.get_sections()
-            segments = APIHashingPass._elf_arm32_normalized_load_segments(binary)
+            segments = APIHashingPass._elf_arm32_load_segments(binary)
+            address_bias = APIHashingPass._elf_arm32_address_bias(binary)
         except (AttributeError, OSError, TypeError, ValueError, RuntimeError):
+            return False
+        if address_bias is None:
             return False
         plt_ok = any(
             section.get("name") == ".plt"
@@ -426,8 +492,10 @@ class APIHashingPass(MutationPass):
         return (
             plt_ok
             and got_ok
-            and APIHashingPass._elf_arm32_in_load_segment(segments, plt_address, 4, executable=True)
-            and APIHashingPass._elf_arm32_in_load_segment(segments, slot, _ELF_ARM32_INSTRUCTION_SIZE, writable=True)
+            and APIHashingPass._elf_arm32_in_load_segment(segments, plt_address + address_bias, 4, executable=True)
+            and APIHashingPass._elf_arm32_in_load_segment(
+                segments, slot + address_bias, _ELF_ARM32_INSTRUCTION_SIZE, writable=True
+            )
         )
 
     @staticmethod
@@ -764,7 +832,10 @@ class APIHashingPass(MutationPass):
         if index < 0 or index * _MACHO_ARM32_STUB_SIZE >= stubs["size"]:
             return None
         stub_offset = stubs["offset"] + index * _MACHO_ARM32_STUB_SIZE
-        if stub_address != stub_offset or stub_offset + _MACHO_ARM32_STUB_SIZE > len(metadata["raw"]):
+        runtime_stub = APIHashingPass._macho_arm32_runtime_address(metadata, stub_offset)
+        image_base = min((int(segment["vmaddr"]) for segment in metadata["segments"]), default=0)
+        allowed_addresses = {stub_offset, runtime_stub, runtime_stub - image_base if runtime_stub is not None else None}
+        if stub_address not in allowed_addresses or stub_offset + _MACHO_ARM32_STUB_SIZE > len(metadata["raw"]):
             return None
         stub = metadata["raw"][stub_offset : stub_offset + _MACHO_ARM32_STUB_SIZE]
         if (
@@ -778,7 +849,7 @@ class APIHashingPass(MutationPass):
         pointer_address = lazy_pointers["addr"] + lazy_index * 4
         if int.from_bytes(stub[8:12], "little") != pointer_address:
             return None
-        return APIHashingPass._macho_arm32_runtime_address(metadata, stub_offset)
+        return runtime_stub
 
     @staticmethod
     def _arm32_branch_target(address: int, instruction: int) -> int | None:
@@ -1031,7 +1102,10 @@ class APIHashingPass(MutationPass):
         caves: list[CodeCave] = []
         if binary.r2 is None:
             return caves
-        segments = APIHashingPass._elf_arm32_normalized_load_segments(binary)
+        segments = APIHashingPass._elf_arm32_load_segments(binary)
+        address_bias = APIHashingPass._elf_arm32_address_bias(binary)
+        if not segments or address_bias is None:
+            return caves
         for section in binary.get_sections():
             if section.get("name") != ".text" or "x" not in str(section.get("perm", "")).lower():
                 continue
@@ -1053,7 +1127,9 @@ class APIHashingPass(MutationPass):
                 if (
                     min_size <= run_size <= _MACHO_ARM32_MAX_CAVE_SIZE
                     and run_start >= _ELF_ARM32_INSTRUCTION_SIZE
-                    and APIHashingPass._elf_arm32_in_load_segment(segments, cave_start, run_size, executable=True)
+                    and APIHashingPass._elf_arm32_in_load_segment(
+                        segments, cave_start + address_bias, run_size, executable=True
+                    )
                 ):
                     guard = int.from_bytes(data[run_start - _ELF_ARM32_INSTRUCTION_SIZE : run_start], "little")
                     safe = (
@@ -1119,8 +1195,10 @@ class APIHashingPass(MutationPass):
         if not caves:
             return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}
         cave = caves[0]
-        image_base = self._elf_arm32_image_base(binary)
-        runtime_stubs = [int(item["address"]) + image_base for item in selected]
+        address_bias = self._elf_arm32_address_bias(binary)
+        if address_bias is None:
+            return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}
+        runtime_stubs = [int(item["address"]) + address_bias for item in selected]
         built = self._build_arm32_dispatch_blob(selected, cave.address, runtime_stubs)
         if built is None:
             return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}

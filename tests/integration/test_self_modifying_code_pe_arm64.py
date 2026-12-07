@@ -219,3 +219,69 @@ def test_pe_arm64_self_modifying_code_rejects_missing_imports_without_writes(tmp
         binary.save()
     expect(result["functions_encrypted"] == 0, f"rejected image result={result}")
     expect(mutated.read_bytes() == before, "rejected PE machine must remain byte-identical")
+
+
+def test_pe_arm64_runtime_info_accepts_a_verified_radare2_rebased_address_domain() -> None:
+    preferred_base = _PREFERRED_BASE
+    analysis_base = 0x180000000
+    handler = PEHandler(_FIXTURE)
+    pe_sections = handler.get_sections()
+    r2_sections = [
+        {
+            "name": section["name"],
+            "vaddr": analysis_base + int(section["virtual_address"]),
+            "size": int(section["raw_size"]),
+            "vsize": int(section["virtual_size"]),
+        }
+        for section in pe_sections
+    ]
+    image_info = {
+        "core": {"format": "pe64"},
+        "bin": {"arch": "arm", "bits": 64, "class": "PE32+", "baddr": analysis_base},
+    }
+
+    class FakeR2:
+        @staticmethod
+        def cmdj(command: str) -> dict[str, object]:
+            expect(command == "ij", command)
+            return image_info
+
+    class FakeBinary:
+        path = _FIXTURE
+        r2 = FakeR2()
+
+        @staticmethod
+        def get_sections() -> list[dict[str, int | str]]:
+            return r2_sections
+
+    runtime = SelfModifyingCodePass._pe_arm64_runtime_info(FakeBinary())
+    imports = handler.get_arm64_self_modifying_code_imports()
+    expect(imports is not None, "fixture should expose the verified ARM64 API imports")
+    expect(
+        runtime == (*imports, analysis_base),
+        f"preferred={preferred_base:#x}, expected analysis base={analysis_base:#x}, got {runtime}",
+    )
+    image_base, image_size, virtual_protect_iat, flush_iat = imports
+    original_function = _FIXTURE.read_bytes()[_TARGET_RVA : _TARGET_RVA + _FUNCTION_SIZE]
+    stub_args = {
+        "func_size": _FUNCTION_SIZE,
+        "key_byte": 0x5A,
+        "saved_prologue": original_function[:4],
+        "image_base": image_base,
+        "image_size": image_size,
+        "virtual_protect_iat": virtual_protect_iat,
+        "flush_instruction_cache_iat": flush_iat,
+    }
+    preferred_stub = SelfModifyingCodePass._build_xor_decrypt_stub_pe_arm64(
+        _CAVE_RVA, _TARGET_RVA, address_base=0, **stub_args
+    )
+    rebased_stub = SelfModifyingCodePass._build_xor_decrypt_stub_pe_arm64(
+        analysis_base + _CAVE_RVA,
+        analysis_base + _TARGET_RVA,
+        address_base=analysis_base,
+        **stub_args,
+    )
+    expect(
+        preferred_stub is not None and rebased_stub == preferred_stub,
+        "rebasing changed the position-independent stub",
+    )

@@ -149,15 +149,27 @@ def test_pe_arm64_code_mobility_rejects_interior_xrefs_without_writes(
     before = target.read_bytes()
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
+        text = next(section for section in binary.get_sections() if section.get("name") == ".text")
+        text_start = int(text["vaddr"])
+        interior_targets = {
+            pe_arm64_address(_MOVED_BLOCK_ADDRESS + 4, text_start),
+            pe_arm64_address(0x1018, text_start),
+        }
+        source_address = pe_arm64_address(0x1004, text_start)
+        injected_targets: set[int] = set()
         cmdj = binary.r2.cmdj
 
         def cmdj_with_interior_xref(command: str) -> Any:
-            if command in {f"axtj @ 0x{_MOVED_BLOCK_ADDRESS + 4:x}", "axtj @ 0x1018"}:
-                return [{"from": 0x1004, "type": "CODE"}]
+            if command.startswith("axtj @ 0x"):
+                queried_target = int(command.rsplit("0x", 1)[1], 16)
+                if queried_target in interior_targets:
+                    injected_targets.add(queried_target)
+                    return [{"from": source_address, "type": "CODE"}]
             return cmdj(command)
 
         monkeypatch.setattr(binary.r2, "cmdj", cmdj_with_interior_xref)
         result = CodeMobilityPass({"probability": 1.0, "seed": 31}).apply(binary)
         binary.save()
+    expect(injected_targets, f"the fixture's interior xref was not injected; expected {interior_targets}")
     expect(result["blocks_moved"] == 0)
     expect(target.read_bytes() == before, "block with an interior incoming reference was modified")

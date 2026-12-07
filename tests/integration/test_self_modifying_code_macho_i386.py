@@ -95,9 +95,13 @@ def test_synthetic_macho_i386_preview_preserves_semantics_and_models_mprotect(tm
         binary.analyze("aaa")
         info = SelfModifyingCodePass._macho_i386_runtime_info(binary)
         expect(info == (_RUNTIME_BASE, _MPROTECT_STUB_OFFSET), f"Unexpected imported stub resolution: {info!r}")
+        imported_stub = binary.r2.cmdj("iij")[0].get("plt")
+        imported_stub_va = None
+        if isinstance(imported_stub, int):
+            imported_stub_va = imported_stub if imported_stub >= info[0] else info[0] + imported_stub
         expect(
-            binary.r2.cmdj("iij")[0].get("plt") == _MPROTECT_STUB_OFFSET,
-            "Mach-O import metadata did not resolve mprotect stub",
+            imported_stub_va == info[0] + _MPROTECT_STUB_OFFSET,
+            f"Mach-O import metadata did not resolve mprotect stub: {imported_stub!r}",
         )
         target = next(item for item in binary.get_functions() if item["addr"] == _TARGET_OFFSET)
         original_target = binary.read_bytes(_TARGET_OFFSET, target["size"])

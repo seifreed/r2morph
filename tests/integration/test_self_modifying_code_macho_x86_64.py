@@ -56,6 +56,11 @@ _OTHER_REGISTERS = (UC_X86_REG_RBX, UC_X86_REG_RBP, UC_X86_REG_R12, UC_X86_REG_R
 _XMM_REGISTERS = tuple(getattr(unicorn.x86_const, f"UC_X86_REG_XMM{index}") for index in range(16))
 
 
+def _image_offset(address: int, runtime_base: int) -> int:
+    """Normalize radare2's relative or preferred-VA address into the mapped image."""
+    return address - runtime_base if address >= runtime_base else address
+
+
 def _execute_target(  # noqa: PLR0913
     *,
     runtime_base: int,
@@ -136,9 +141,10 @@ def test_macho_x86_64_fixed_image_self_modification_preserves_execution_and_reje
             raise AssertionError("Fixture has no verified fixed-image mprotect stub")
         target = next(item for item in binary.get_functions() if item.get("name") == "sym._encrypted_target")
         original_target = binary.read_bytes(target["addr"], target["size"])
+        target_offset = _image_offset(target["addr"], runtime_info[0])
         original = _execute_target(
             runtime_base=runtime_info[0],
-            function_address=target["addr"],
+            function_address=target_offset,
             original_target=original_target,
             target_bytes=original_target,
             mprotect_stub=runtime_info[1],
@@ -152,12 +158,13 @@ def test_macho_x86_64_fixed_image_self_modification_preserves_execution_and_reje
         expect(record.function_address == target["addr"], "Unexpected Mach-O function was encrypted")
         mutated_target = binary.read_bytes(target["addr"], target["size"])
         stub = binary.read_bytes(record.metadata["cave_address"], record.metadata["stub_size"])
+        cave_offset = _image_offset(record.metadata["cave_address"], runtime_info[0])
         mutated = _execute_target(
             runtime_base=runtime_info[0],
-            function_address=target["addr"],
+            function_address=target_offset,
             original_target=original_target,
             target_bytes=mutated_target,
-            cave_address=record.metadata["cave_address"],
+            cave_address=cave_offset,
             stub_bytes=stub,
             mprotect_stub=runtime_info[1],
         )
@@ -168,7 +175,7 @@ def test_macho_x86_64_fixed_image_self_modification_preserves_execution_and_reje
     expect(original["registers"] == mutated["registers"], "Mach-O mutation changed preserved registers")
     expect(original["target_bytes"] == mutated["target_bytes"] == original_target, "Target bytes were not decrypted")
     expect(original["mprotect_calls"] == [], "Unmodified target unexpectedly called mprotect")
-    page_address = (_RUNTIME_BASE + target["addr"]) & ~(_PAGE_SIZE - 1)
+    page_address = (_RUNTIME_BASE + target_offset) & ~(_PAGE_SIZE - 1)
     expect(mutated["mprotect_calls"] == [(page_address, _PAGE_SIZE, 7)], "mprotect ABI arguments were incorrect")
 
 

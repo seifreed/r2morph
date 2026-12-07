@@ -1701,7 +1701,7 @@ class SelfModifyingCodePass(MutationPass):
             image_base > 0
             and image_size > 0
             and image_base + image_size <= _U64_ADDRESS_LIMIT
-            and address_base in (0, image_base)
+            and 0 <= address_base <= _U64_ADDRESS_LIMIT - image_size
             and len(saved_prologue) == _ARM64_ENTRY_PATCH_SIZE_BYTES
             and 0 <= key_byte <= _MAX_U8
             and _MIN_ENCRYPTABLE_FUNCTION_SIZE_BYTES <= func_size <= _WINDOWS_PAGE_SIZE
@@ -2175,12 +2175,40 @@ class SelfModifyingCodePass(MutationPass):
             for entry in imports:
                 if not isinstance(entry, dict) or str(entry.get("name", "")).lstrip("_") != "mprotect":
                     continue
-                stub_offset = entry.get("plt") or entry.get("vaddr")
-                if isinstance(stub_offset, int) and stub_offset > 0:
-                    return runtime_base, runtime_base + stub_offset
+                reported_stub = entry.get("plt") or entry.get("vaddr")
+                stub_address = SelfModifyingCodePass._macho_x64_analysis_address_to_va(
+                    reported_stub, runtime_base, len(image)
+                )
+                if stub_address is None:
+                    continue
+                for section in binary.get_sections():
+                    if not str(section.get("name", "")).endswith(".__stubs"):
+                        continue
+                    section_start = SelfModifyingCodePass._macho_x64_analysis_address_to_va(
+                        section.get("vaddr"), runtime_base, len(image)
+                    )
+                    section_size = section.get("size")
+                    if (
+                        section_start is not None
+                        and isinstance(section_size, int)
+                        and section_size > 0
+                        and section_start <= stub_address < section_start + section_size
+                    ):
+                        return runtime_base, stub_address
             return None
         except (AttributeError, OSError, RuntimeError, struct.error, TypeError, ValueError):
             return None
+
+    @staticmethod
+    def _macho_x64_analysis_address_to_va(address: Any, runtime_base: int, image_size: int) -> int | None:
+        """Normalize a radare2 Mach-O address reported as image-relative or preferred VA."""
+        if not isinstance(address, int) or address <= 0 or image_size <= 0:
+            return None
+        if 0 < address < image_size:
+            return runtime_base + address
+        if runtime_base <= address < runtime_base + image_size:
+            return address
+        return None
 
     @staticmethod
     def _macho_arm64_runtime_info(binary: Any) -> tuple[int, int, int] | None:  # noqa: PLR0911, PLR0912, PLR0915
@@ -2699,12 +2727,13 @@ class SelfModifyingCodePass(MutationPass):
 
     @staticmethod
     def _pe_arm64_runtime_info(binary: Any) -> tuple[int, int, int, int, int] | None:
-        """Return PE ARM64 bounds, both runtime imports, and radare2 address base."""
+        """Return PE ARM64 bounds, both runtime imports, and verified radare2 address base."""
         try:
             image_info = binary.r2.cmdj("ij") or {}
-            image_base, image_size, virtual_protect_iat, flush_instruction_cache_iat = PEHandler(
-                binary.path
-            ).get_arm64_self_modifying_code_imports() or (0, 0, 0, 0)
+            pe_handler = PEHandler(binary.path)
+            image_base, image_size, virtual_protect_iat, flush_instruction_cache_iat = (
+                pe_handler.get_arm64_self_modifying_code_imports() or (0, 0, 0, 0)
+            )
             if not image_base or not image_size:
                 return None
             binary_info = image_info.get("bin") or {}
@@ -2716,11 +2745,49 @@ class SelfModifyingCodePass(MutationPass):
             ):
                 return None
             address_base = int(binary_info.get("baddr", 0))
-            if address_base not in (0, image_base):
+            if not SelfModifyingCodePass._pe_arm64_address_base_matches_sections(
+                binary, pe_handler, address_base, image_size
+            ):
                 return None
             return image_base, image_size, virtual_protect_iat, flush_instruction_cache_iat, address_base
         except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
             return None
+
+    @staticmethod
+    def _pe_arm64_address_base_matches_sections(  # noqa: PLR0911
+        binary: Any, pe_handler: PEHandler, address_base: int, image_size: int
+    ) -> bool:
+        """Prove radare2's PE address bias from section RVAs before using it in stubs."""
+        if address_base < 0 or image_size <= 0 or address_base + image_size > _U64_ADDRESS_LIMIT:
+            return False
+        try:
+            pe_sections = pe_handler.get_sections()
+            analysis_sections = binary.get_sections()
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return False
+        if not isinstance(pe_sections, list) or not isinstance(analysis_sections, list):
+            return False
+
+        analysis_by_name: dict[str, list[dict[str, Any]]] = {}
+        for section in analysis_sections:
+            if not isinstance(section, dict):
+                return False
+            analysis_by_name.setdefault(str(section.get("name", "")), []).append(section)
+
+        matched_sections = 0
+        for section in pe_sections:
+            name = str(section.get("name", ""))
+            rva = section.get("virtual_address")
+            if not name or not isinstance(rva, int) or not 0 <= rva < image_size:
+                return False
+            matches = analysis_by_name.get(name, [])
+            if len(matches) != 1:
+                return False
+            analysis_address = matches[0].get("vaddr")
+            if not isinstance(analysis_address, int) or analysis_address != address_base + rva:
+                return False
+            matched_sections += 1
+        return matched_sections > 0
 
     @staticmethod
     def _encode_thumb_mov_immediate(register: int, immediate: int, *, top: bool = False) -> bytes:

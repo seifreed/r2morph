@@ -273,6 +273,32 @@ def test_macho_arm32_a32_api_hash_dispatch_preserves_calls_and_selects_imports(
 
 
 @pytest.mark.integration
+def test_macho_arm32_import_stub_accepts_radare2_address_domains(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    with Binary(target) as binary:
+        binary.analyze("aaa")
+        mutation = APIHashingPass({"api_list": ["puts", "write"]})
+        imports = mutation._find_imports(binary)
+        metadata = mutation._macho_arm32_metadata(binary)
+    expect(len(imports) == _IMPORT_COUNT, f"unexpected Mach-O ARM32 imports: {imports!r}")
+    expect(metadata is not None, "fixture did not produce bounded Mach-O ARM32 metadata")
+    if metadata is None:
+        return
+    base = min(int(segment["vmaddr"]) for segment in metadata["segments"])
+    for ordinal, imported in enumerate(imports):
+        runtime = APIHashingPass._macho_arm32_runtime_address(metadata, _PUTS_STUB if ordinal == 0 else _WRITE_STUB)
+        expect(runtime is not None, f"could not resolve preferred import VA for {imported!r}")
+        if runtime is None:
+            continue
+        for address in (int(imported["address"]), _PUTS_STUB if ordinal == 0 else _WRITE_STUB, runtime, runtime - base):
+            resolved = APIHashingPass._macho_arm32_import_stub(
+                metadata, {**imported, "ordinal": ordinal, "address": address}
+            )
+            expect(resolved == runtime, f"Mach-O import address domain {address:#x} did not resolve: {resolved!r}")
+
+
+@pytest.mark.integration
 def test_macho_arm32_api_hashing_rejects_unguarded_cave_without_writes(tmp_path: Path) -> None:
     target = tmp_path / _FIXTURE.name
     shutil.copyfile(_FIXTURE, target)
