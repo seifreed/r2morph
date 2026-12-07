@@ -108,9 +108,12 @@ the existing fixture and seed, requires one real substitution, reopens the
 object, and compares EAX, ECX, EDX, EBP, ESP, and defined flags under Unicorn.
 It does not validate the default multi-stage profile or general Mach-O support.
 
-`AntiDisassembly` now declares six evidenced cells: ELF and PE x86/x86-64,
-Mach-O x86-64, and Mach-O i386. The i386 cell is limited to object-only
-structural mutation of NOP padding. The focused test passed locally and in
+`AntiDisassembly` now declares seven evidenced cells: ELF and PE x86/x86-64,
+Mach-O x86-64 and AArch64, and Mach-O i386. The i386 cell is limited to object-only
+structural mutation of NOP padding. The AArch64 cell is object-only: two
+verified `NOP`s become a branch over an unreachable `RET`, with full-state
+Unicorn comparison and byte-invariant rejection checks. Neither cell claims
+native execution. The focused test passed locally and in
 exact-main CI run [`47663753048`](https://github.com/seifreed/r2morph/actions/runs/47663753048),
 whose integration job runs the complete non-slow `tests/integration` suite. No
 native i386 execution is claimed.
@@ -150,9 +153,10 @@ DataFlowMutation preview, PE ARM64 ShortJumpPatching, Mach-O ARM32 A32
 OpaquePredicates, PE ARMNT Thumb StackStrings, Mach-O ARM32 A32 DataFlowMutation,
 Mach-O AArch64 APIHashing, PE ARM64 BlockReordering, Mach-O ARM32 A32
 StackStrings, Mach-O ARM64 ShortJumpPatching, PE ARMNT Thumb OpaquePredicates,
-Mach-O ARM64 BlockReordering, PE ARMNT Thumb ControlFlowFlattening, and PE
-ARM64 CodeMobility previews bring the matrix to 172/242 (71.07%) evidenced
-non-official cells, with 70 marked `not-supported`; 40 of those remain in
+Mach-O ARM64 BlockReordering, PE ARMNT Thumb ControlFlowFlattening, PE ARM64
+CodeMobility, and Mach-O ARM64 AntiDisassembly previews bring the matrix to
+173/242 (71.49%) evidenced non-official cells, with 69 marked `not-supported`;
+39 of those remain in
 the active PE/Mach-O parity scope for
 x86, ARM, and AArch64. Global gates remain open.
 
@@ -944,8 +948,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 172/242 evidenced cells for non-official
-targets (71.07% evidence); 70 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 173/242 evidenced cells for non-official
+targets (71.49% evidence); 69 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's

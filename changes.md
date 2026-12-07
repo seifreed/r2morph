@@ -1,5 +1,15 @@
 ## Avance — 2026-12-07
 
+`AntiDisassembly × Mach-O × AArch64` añade soporte experimental limitado a
+`MH_OBJECT` little-endian. En una función se sustituyen dos NOP exactos por
+`B +8; RET`, cuya instrucción `RET` queda inalcanzable. La fixture compara el
+estado completo bajo Unicorn y verifica que bytes incompatibles y xrefs al
+decoy se rechazan sin mutar. Pasan 3 pruebas nuevas; no se afirma soporte de
+ejecutables Mach-O ni ejecución nativa. La matriz sube de 172/242 a 173/242 y
+deja 69 celdas `not-supported`, 39 dentro de la paridad activa.
+
+## Avance — 2026-12-07
+
 `CodeMobility × PE × AArch64` añade un preview emulado para mover un único
 bloque terminal register-only de 4–256 bytes dentro de `.text` respaldado por
 el archivo. Rechaza relocations, unwind, instrucciones no admitidas y xrefs

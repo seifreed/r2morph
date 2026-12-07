@@ -1336,7 +1336,8 @@
       ],
       "architectures": [
         "x86-64",
-        "x86"
+        "x86",
+        "AArch64"
       ],
       "evidence_cells": [
         {
@@ -1377,6 +1378,13 @@
           "evidence": [
             "tests/integration/test_macho_x86_anti_disassembly.py::test_macho_x86_anti_disassembly_mutates_nop_padding_in_object"
           ]
+        },
+        {
+          "format": "Mach-O",
+          "architecture": "AArch64",
+          "evidence": [
+            "tests/integration/test_anti_disassembly_macho_arm64.py::test_macho_arm64_anti_disassembly_preserves_full_state"
+          ]
         }
       ],
       "evidence": [
@@ -1413,6 +1421,11 @@
           "format": "Mach-O",
           "architecture": "x86",
           "support_status": "preview"
+        },
+        {
+          "format": "Mach-O",
+          "architecture": "AArch64",
+          "support_status": "experimental"
         }
       ]
     },
@@ -3379,21 +3392,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 194,
-      "unclaimed_cells": 70,
+      "declared_support_cells": 195,
+      "unclaimed_cells": 69,
       "target_support_status_counts": {
-        "experimental": 125,
+        "experimental": 126,
         "preview": 64,
         "supported": 5
       },
-      "evidenced_cells": 194,
-      "not_supported_cells": 70,
+      "evidenced_cells": 195,
+      "not_supported_cells": 69,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 172,
-      "non_official_not_supported_cells": 70,
-      "non_official_evidence_percent": 71.07,
+      "non_official_evidenced_cells": 173,
+      "non_official_not_supported_cells": 69,
+      "non_official_evidence_percent": 71.49,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -3419,9 +3432,9 @@
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "evidenced_cells": 15,
-          "not_supported_cells": 7,
-          "evidence_percent": 68.18
+          "evidenced_cells": 16,
+          "not_supported_cells": 6,
+          "evidence_percent": 72.73
         },
         {
           "format": "Mach-O",
@@ -3510,9 +3523,9 @@
           {
             "format": "Mach-O",
             "architecture": "AArch64",
-            "evidenced_cells": 15,
-            "not_supported_cells": 7,
-            "evidence_percent": 68.18
+            "evidenced_cells": 16,
+            "not_supported_cells": 6,
+            "evidence_percent": 72.73
           },
           {
             "format": "Mach-O",
@@ -3592,9 +3605,9 @@
           {
             "format": "Mach-O",
             "architecture": "AArch64",
-            "evidenced_cells": 15,
-            "not_supported_cells": 7,
-            "evidence_percent": 68.18
+            "evidenced_cells": 16,
+            "not_supported_cells": 6,
+            "evidence_percent": 72.73
           },
           {
             "format": "Mach-O",
@@ -3659,7 +3672,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 70,
+        "non_official_missing_evidence_cells": 69,
         "non_official_gap_targets": 11,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
@@ -3797,7 +3810,8 @@
             "tests/integration/test_elf_x86_32_native.py",
             "tests/integration/test_elf_arm32_native.py",
             "tests/integration/test_platform_preview_matrix.py",
-            "tests/integration/test_code_mobility_pe_arm64.py"
+            "tests/integration/test_code_mobility_pe_arm64.py",
+            "tests/integration/test_anti_disassembly_macho_arm64.py"
           ],
           "status": "preview-smoke-only"
         },
@@ -3838,7 +3852,8 @@
             "tests/integration/test_elf_x86_32_native.py",
             "tests/integration/test_elf_arm32_native.py",
             "tests/integration/test_platform_preview_matrix.py",
-            "tests/integration/test_code_mobility_pe_arm64.py"
+            "tests/integration/test_code_mobility_pe_arm64.py",
+            "tests/integration/test_anti_disassembly_macho_arm64.py"
           ]
         },
         "platform_gap_scope": {
@@ -5449,10 +5464,12 @@
         "pass": "anti-disassembly",
         "format": "Mach-O",
         "architecture": "AArch64",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_anti_disassembly_macho_arm64.py::test_macho_arm64_anti_disassembly_preserves_full_state"
+        ]
       },
       {
         "pass": "anti-disassembly",

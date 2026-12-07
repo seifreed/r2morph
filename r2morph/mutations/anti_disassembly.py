@@ -45,6 +45,12 @@ from r2morph.relocations.cave_injector import CodeCaveInjector
 logger = logging.getLogger(__name__)
 
 _BLOCK_INJECTION_PROBABILITY = 0.3
+_MACHO_ARM64_BITS = 64
+_MACHO_ARM64_INSTRUCTION_SIZE = 4
+_MACHO_ARM64_DECODED_INSTRUCTIONS = 3
+_MACHO_ARM64_NOP_PAIR = bytes.fromhex("1f2003d51f2003d5")
+_MACHO_ARM64_PATCH_SIZE = len(_MACHO_ARM64_NOP_PAIR)
+_MACHO_ARM64_DECOY = bytes.fromhex("02000014c0035fd6")  # b +8; unreachable ret
 
 
 def _cave_is_unreferenced(binary: Any, address: int, size: int) -> bool:
@@ -99,7 +105,7 @@ class AntiDisassemblyPass(MutationPass):
         self._cave_cache: dict[int, list[Any]] = {}
         self.set_support(
             formats=("ELF", "PE", "Mach-O"),
-            architectures=("x86_64", "x86"),
+            architectures=("x86_64", "x86", "arm64"),
             validators=("structural",),
             stability="experimental",
             target_cells=(
@@ -109,6 +115,7 @@ class AntiDisassemblyPass(MutationPass):
                 ("PE", "x86"),
                 ("Mach-O", "x86_64"),
                 ("Mach-O", "x86"),
+                ("Mach-O", "arm64"),
             ),
             notes=(
                 "injects anti-disassembly techniques",
@@ -173,7 +180,7 @@ class AntiDisassemblyPass(MutationPass):
             logger.debug(f"Failed to inject snippet: {e}")
             return None
 
-    def apply(self, binary: Any) -> dict[str, Any]:
+    def apply(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0912
         """
         Apply anti-disassembly techniques.
 
@@ -195,6 +202,14 @@ class AntiDisassemblyPass(MutationPass):
         injections_by_type = {t: 0 for t in AntiDisasmType}
 
         arch_info = binary.get_arch_info()
+        if (
+            arch_info.get("format") == "MACH064"
+            and arch_info.get("arch") in {"arm", "arm64"}
+            and arch_info.get("bits") == _MACHO_ARM64_BITS
+            and arch_info.get("endian") == "little"
+        ):
+            return self._apply_macho_arm64(binary, functions)
+
         arch = "x64" if arch_info.get("arch") in ("x86_64", "x64", "amd64") else "x86"
         snippets = self._get_snippets_for_arch(arch)
 
@@ -261,6 +276,99 @@ class AntiDisassemblyPass(MutationPass):
             "injections_by_type": {t.value: count for t, count in injections_by_type.items()},
             "seh_enabled": self.seh_enabled,
             "architecture": arch,
+        }
+
+    def _apply_macho_arm64(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, Any]:  # noqa: PLR0912
+        """Hide a false RET behind a branch while preserving two executable NOPs."""
+        text_ranges = [
+            (int(section.get("vaddr", 0)), int(section.get("vaddr", 0)) + int(section.get("size", 0)))
+            for section in binary.get_sections()
+            if str(section.get("name", "")).endswith("__text") and "x" in str(section.get("perm", ""))
+        ]
+        injected_count = 0
+        for function in functions:
+            if injected_count >= self.max_injections or random.random() > self.probability:
+                continue
+            try:
+                function_start = int(function["addr"])
+                function_end = function_start + int(function["size"])
+                blocks = binary.get_basic_blocks(function_start)
+            except (AttributeError, KeyError, OSError, RuntimeError, TypeError, ValueError):
+                continue
+            for block in blocks:
+                if random.random() > _BLOCK_INJECTION_PROBABILITY:
+                    continue
+                try:
+                    block_start = int(block["addr"])
+                    block_end = block_start + int(block["size"])
+                except (KeyError, TypeError, ValueError):
+                    continue
+                if not function_start <= block_start < block_end <= function_end:
+                    continue
+                for address in range(block_start, block_end - _MACHO_ARM64_PATCH_SIZE, _MACHO_ARM64_INSTRUCTION_SIZE):
+                    try:
+                        if not any(
+                            start <= address
+                            and address + _MACHO_ARM64_PATCH_SIZE + _MACHO_ARM64_INSTRUCTION_SIZE <= end
+                            for start, end in text_ranges
+                        ):
+                            continue
+                        instructions = binary.r2.cmdj(f"pdj {_MACHO_ARM64_DECODED_INSTRUCTIONS} @ {address}") or []
+                        xrefs = binary.r2.cmdj(f"axtj @ {address + _MACHO_ARM64_INSTRUCTION_SIZE}") or []
+                        original_bytes = binary.read_bytes(address, _MACHO_ARM64_PATCH_SIZE)
+                    except (AttributeError, KeyError, OSError, RuntimeError, TypeError, ValueError):
+                        continue
+                    if (
+                        original_bytes != _MACHO_ARM64_NOP_PAIR
+                        or xrefs
+                        or len(instructions) != _MACHO_ARM64_DECODED_INSTRUCTIONS
+                        or any(
+                            instruction.get("size") != _MACHO_ARM64_INSTRUCTION_SIZE
+                            or instruction.get("reloc") is not False
+                            or str(instruction.get("disasm", "")).lower().split(maxsplit=1)[:1] != ["nop"]
+                            for instruction in instructions[:2]
+                        )
+                        or instructions[2].get("offset", instructions[2].get("addr"))
+                        != address + _MACHO_ARM64_PATCH_SIZE
+                        or instructions[2].get("size") != _MACHO_ARM64_INSTRUCTION_SIZE
+                    ):
+                        continue
+                    mutation_checkpoint = self._create_mutation_checkpoint("anti_disasm_macho_arm64")
+                    baseline = {}
+                    if self._validation_manager is not None:
+                        baseline = self._validation_manager.capture_structural_baseline(binary, function_start)
+                    if not binary.write_bytes(address, _MACHO_ARM64_DECOY):
+                        continue
+                    if binary.read_bytes(address, len(_MACHO_ARM64_DECOY)) != _MACHO_ARM64_DECOY:
+                        binary.write_bytes(address, original_bytes)
+                        continue
+                    self._record_mutation(
+                        function_address=function_start,
+                        start_address=address,
+                        end_address=address + len(_MACHO_ARM64_DECOY) - 1,
+                        original_bytes=original_bytes,
+                        mutated_bytes=_MACHO_ARM64_DECOY,
+                        original_disasm="nop; nop",
+                        mutated_disasm="b over unreachable ret",
+                        mutation_kind="anti_disassembly",
+                        metadata={"disasm_type": "false_branch", "structural_baseline": baseline},
+                    )
+                    if self._validation_manager is not None:
+                        outcome = self._validation_manager.validate_mutation(binary, self._records[-1].to_dict())
+                        if not outcome.passed and mutation_checkpoint is not None:
+                            self._rollback_mutation(binary, mutation_checkpoint)
+                            continue
+                    injected_count += 1
+                    break
+                if injected_count >= self.max_injections:
+                    break
+        return {
+            "total_injections": injected_count,
+            "injections_by_type": {
+                t.value: injected_count if t == AntiDisasmType.FALSE_BRANCH else 0 for t in AntiDisasmType
+            },
+            "seh_enabled": self.seh_enabled,
+            "architecture": "arm64",
         }
 
 
