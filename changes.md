@@ -1,5 +1,18 @@
 ## Avance — 2026-12-07
 
+`SelfModifyingCode × Mach-O × ARM64` ya obtiene direcciones de stubs desde
+`__stubs` y las tablas de símbolos indirectos del Mach-O, en vez de depender
+de que `iij` exponga `plt`. Solo acepta los dos símbolos indefinidos requeridos
+si sus instrucciones `ADRP/LDR/BR` y su puntero PC-relative coinciden con la
+entrada de la tabla lazy/non-lazy; import duplicado, puntero ambiguo o tabla
+inválida siguen fallando cerrado. Una regresión simula metadatos `iij` sin
+`plt`; las 11 pruebas SMC Mach-O ARM64 pasan en Python 3.14.10 y en un árbol
+wheel con Python 3.12.10/R2 6.2.6. Ruff, Black, mypy y diff-check pasan. La
+causa exacta del fallo del runner CI todavía no está verificada; falta ejecutar
+la corrección en CI exact-main.
+
+## Avance — 2026-12-07
+
 El preview `CodeVirtualization × PE × ARMNT Thumb` mezclaba RVA con VA
 preferida cuando radare2 cargaba el PE en Windows: la prueba emulaba bytes
 leídos desde `0x1000` como si estuvieran en `0x401000` y los hooks de

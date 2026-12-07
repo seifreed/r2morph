@@ -215,6 +215,27 @@ def test_macho_arm64_rejects_unproven_import_contract_without_writes(tmp_path: P
     expect(path.read_bytes() == before, "unverified import contract changed the image")
 
 
+def test_macho_arm64_import_resolution_uses_loader_tables_when_radare2_omits_plt_entries(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    with Binary(_FIXTURE, writable=False) as binary:
+        binary.analyze("aaa")
+        original_cmdj = binary.r2.cmdj
+
+        def omit_import_metadata(command: str, *args: Any, **kwargs: Any) -> Any:
+            if command == "iij":
+                return [{"name": "mprotect"}, {"name": "sys_icache_invalidate"}]
+            return original_cmdj(command, *args, **kwargs)
+
+        monkeypatch.setattr(binary.r2, "cmdj", omit_import_metadata)
+        runtime_info = SelfModifyingCodePass._macho_arm64_runtime_info(binary)
+
+    expect(
+        runtime_info == (_RUNTIME_BASE, 0x100000D14, 0x100000D08),
+        "verified loader stubs were hidden by incomplete radare2 import metadata",
+    )
+
+
 @pytest.mark.parametrize(
     ("stub_bytes", "wrong_load"),
     (

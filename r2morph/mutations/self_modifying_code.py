@@ -2316,26 +2316,20 @@ class SelfModifyingCodePass(MutationPass):
                     return None
                 return image[start:end]
 
-            imports = binary.r2.cmdj("iij") or []
             import_stubs: dict[str, int] = {}
-            for entry in imports:
-                if not isinstance(entry, dict):
-                    continue
-                name = str(entry.get("name", "")).lstrip("_")
-                stub_rva = entry.get("plt")
-                if name not in {"mprotect", "sys_icache_invalidate"}:
-                    continue
-                if not isinstance(stub_rva, int) or stub_rva <= 0 or name in import_stubs:
-                    return None
-                found_stub = False
-                for section_address, section_size, section_file_offset, stub_size, reserved1 in stubs_sections:
-                    section_rva = section_address - runtime_base
-                    if not section_rva <= stub_rva < section_rva + section_size:
+            required_imports = {b"_mprotect": "mprotect", b"_sys_icache_invalidate": "sys_icache_invalidate"}
+            for section_address, section_size, section_file_offset, stub_size, reserved1 in stubs_sections:
+                for stub_index in range(section_size // stub_size):
+                    symbol_index = indirect_symbol(reserved1 + stub_index)
+                    if symbol_index is None:
                         continue
-                    within_section = stub_rva - section_rva
-                    if within_section % stub_size:
+                    symbol_name = undefined_symbol_name(symbol_index)
+                    name = required_imports.get(symbol_name) if symbol_name is not None else None
+                    if name is None:
+                        continue
+                    if name in import_stubs:
                         return None
-                    stub_file_offset = section_file_offset + within_section
+                    stub_file_offset = section_file_offset + stub_index * stub_size
                     if stub_file_offset + stub_size > len(image):
                         return None
                     adrp, load, branch = struct.unpack_from("<III", image, stub_file_offset)
@@ -2345,14 +2339,10 @@ class SelfModifyingCodePass(MutationPass):
                         or branch != _ARM64_MACHO_STUB_BR_X16
                     ):
                         return None
-                    stub_index = within_section // stub_size
-                    symbol_index = indirect_symbol(reserved1 + stub_index)
-                    if symbol_index is None or undefined_symbol_name(symbol_index) != f"_{name}".encode("ascii"):
-                        return None
                     page_delta = (((adrp >> 5) & 0x7FFFF) << 2) | ((adrp >> 29) & 0x3)
                     if page_delta & (1 << 20):
                         page_delta -= 1 << 21
-                    stub_address = runtime_base + stub_rva
+                    stub_address = section_address + stub_index * stub_size
                     pointer_address = (
                         (stub_address & ~0xFFF)
                         + (page_delta << 12)
@@ -2374,11 +2364,7 @@ class SelfModifyingCodePass(MutationPass):
                         pointer_matches += 1
                     if pointer_matches != 1:
                         return None
-                    import_stubs[name] = runtime_base + stub_rva
-                    found_stub = True
-                    break
-                if not found_stub:
-                    return None
+                    import_stubs[name] = stub_address
             if set(import_stubs) != {"mprotect", "sys_icache_invalidate"}:
                 return None
             return runtime_base, import_stubs["mprotect"], import_stubs["sys_icache_invalidate"]

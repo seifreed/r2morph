@@ -208,7 +208,9 @@ Mach-O ARM64 `SelfModifyingCode` has a bounded `MH_EXECUTE` preview for
 file-backed, page-local `__TEXT,__text` functions and verified
 `mprotect`/`sys_icache_invalidate` stubs. Unicorn models both imports and runs
 the PIE image at preferred and slid bases, checking restored code and caller
-state. The evidence does not establish dyld binding or native macOS execution.
+state. Stub resolution validates Mach-O `__stubs`, indirect symbols, and the
+matching pointer entries directly. The evidence does not establish dyld
+binding or native macOS execution.
 
 Mach-O ARM32/A32 `SelfModifyingCode` has a bounded synthetic-import preview
 for fixed `MH_EXECUTE` images with a file-backed, page-local `__text` leaf and
