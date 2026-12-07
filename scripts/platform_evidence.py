@@ -47,6 +47,7 @@ _REQUIRED_CASES = {
         "test_macho_arm64_short_jump_patching_preserves_emulated_observables",
     ),
     "macos-x86-64": (
+        "test_fixed_image_macho_x64_preview_preserves_abi_observables_and_limits_writes",
         "test_macho_x86_64_instruction_substitution_preserves_native_observables",
         "test_macho_x86_64_data_flow_mutation_preserves_native_observables",
         "test_macho_x86_64_api_hashing_preserves_native_observables",
@@ -70,6 +71,7 @@ _REQUIRED_CASES = {
         "test_x86_block_reordering_preserves_native_exit_code",
     ),
     "windows-pe": (
+        "test_fixed_base_pe_x64_straight_line_preview_preserves_semantics",
         "test_pe_handler_checksum",
         "test_pe_handler_checksum_and_imports",
         "test_pe_handler_extended",
@@ -203,6 +205,7 @@ _PASS_CASES = {
         "ShortJumpPatching (AArch64)": "test_macho_arm64_short_jump_patching_preserves_emulated_observables",
     },
     "macos-x86-64": {
+        "CodeVirtualization": "test_fixed_image_macho_x64_preview_preserves_abi_observables_and_limits_writes",
         "InstructionSubstitution": "test_macho_x86_64_instruction_substitution_preserves_native_observables",
         "DataFlowMutation": "test_macho_x86_64_data_flow_mutation_preserves_native_observables",
         "APIHashing": "test_macho_x86_64_api_hashing_preserves_native_observables",
@@ -228,6 +231,7 @@ _PASS_CASES = {
         ),
     },
     "windows-pe": {
+        "CodeVirtualization": "test_fixed_base_pe_x64_straight_line_preview_preserves_semantics",
         "NopInsertion": "test_nop_insertion_pe_x86_64_preserves_repaired_integrity",
         "APIHashing": "test_api_hashing_pe_x86_64_preserves_native_execution",
         "APIHashing (x86)": "test_api_hashing_pe_x86_preserves_native_execution",

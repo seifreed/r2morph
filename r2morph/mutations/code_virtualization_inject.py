@@ -104,7 +104,6 @@ _PE_FILE_RELOCS_STRIPPED = 0x0001
 _PE_DLL_DYNAMIC_BASE = 0x0040
 _PE_DIRECTORY_RELOCATIONS = 5
 _PE_DIRECTORY_EXCEPTION = 3
-_PE_DIRECTORY_EXCEPTION = 3
 _PE_SECTION_EXECUTE = 0x20000000
 _PE_SECTION_HEADER_SIZE = 40
 _PE_MAX_SECTIONS = 96
@@ -113,6 +112,22 @@ _PE_DOS_HEADER_SIZE = 0x40
 _PE_COFF_HEADER_SIZE = 24
 _PE_OPTIONAL_HEADER_MIN_SIZE = 112
 _PE_ADDRESS_BITS = 64
+_MACHO_MAGIC_64_LE = b"\xcf\xfa\xed\xfe"
+_MACHO_CPU_TYPE_X86_64 = 0x01000007
+_MACHO_FILETYPE_EXECUTE = 2
+_MACHO_FLAG_PIE = 0x00200000
+_MACHO_LC_SEGMENT_64 = 0x19
+_MACHO_LC_CODE_SIGNATURE = 0x1D
+_MACHO_LOAD_COMMAND_HEADER_SIZE = 8
+_MACHO_HEADER_64_SIZE = 32
+_MACHO_SEGMENT_64_SIZE = 72
+_MACHO_SECTION_64_SIZE = 80
+_MACHO_MAX_COMMANDS = 4096
+_MACHO_MAX_COMMAND_BYTES = 1 << 20
+_MACHO_MAX_CAVE_SIZE = 1 << 20
+_MACHO_NOP_OPCODE = 0x90
+_MACHO_RET_OPCODE = 0xC3
+_MACHO_MIN_CAVE_SIZE = 128
 
 
 def _read_physical(binary: Any, offset: int, size: int) -> bytes:
@@ -789,6 +804,195 @@ def _pe_preview_sections(binary: Any) -> list[tuple[str, int, int, int, int]] | 
     return result
 
 
+def _macho_preview_text(binary: Any) -> tuple[int, int, bytes, int] | None:  # noqa: PLR0911, PLR0912
+    """Return the fixed x86-64 image's file-backed executable __text region."""
+    image = binary.path.read_bytes()
+    if len(image) < _MACHO_HEADER_64_SIZE or image[:4] != _MACHO_MAGIC_64_LE:
+        return None
+    _magic, cpu_type, _subtype, file_type, command_count, command_bytes, flags, _reserved = struct.unpack_from(
+        "<IiiIIIII", image
+    )
+    commands_end = _MACHO_HEADER_64_SIZE + command_bytes
+    if (
+        cpu_type != _MACHO_CPU_TYPE_X86_64
+        or file_type != _MACHO_FILETYPE_EXECUTE
+        or flags & _MACHO_FLAG_PIE
+        or not 1 <= command_count <= _MACHO_MAX_COMMANDS
+        or not command_count * 8 <= command_bytes <= _MACHO_MAX_COMMAND_BYTES
+        or commands_end > len(image)
+    ):
+        return None
+
+    cursor = _MACHO_HEADER_64_SIZE
+    text_segment: tuple[int, int] | None = None
+    text_section: tuple[int, int, int, int] | None = None
+    for _ in range(command_count):
+        if cursor + _MACHO_LOAD_COMMAND_HEADER_SIZE > commands_end:
+            return None
+        command, command_size = struct.unpack_from("<II", image, cursor)
+        if command_size < _MACHO_LOAD_COMMAND_HEADER_SIZE or cursor + command_size > commands_end:
+            return None
+        if command == _MACHO_LC_CODE_SIGNATURE:
+            return None
+        if command == _MACHO_LC_SEGMENT_64:
+            if command_size < _MACHO_SEGMENT_64_SIZE:
+                return None
+            segment_name, vmaddr, vmsize, fileoff, filesize, _maxprot, initprot, section_count = struct.unpack_from(
+                "<16sQQQQiiI", image, cursor + 8
+            )
+            if command_size < _MACHO_SEGMENT_64_SIZE + section_count * _MACHO_SECTION_64_SIZE:
+                return None
+            section_names = {
+                struct.unpack_from("<16s", image, cursor + _MACHO_SEGMENT_64_SIZE + index * _MACHO_SECTION_64_SIZE)[
+                    0
+                ].split(b"\0", 1)[0]
+                for index in range(section_count)
+            }
+            if section_names & {b"__unwind_info", b"__eh_frame", b"__compact_unwind"}:
+                return None
+            if segment_name.split(b"\0", 1)[0] == b"__TEXT":
+                if (
+                    text_segment is not None
+                    or fileoff != 0
+                    or vmaddr < fileoff
+                    or not initprot & 0x4
+                    or vmsize < filesize
+                    or fileoff + filesize > len(image)
+                    or vmaddr + vmsize > 1 << 64
+                ):
+                    return None
+                text_segment = (vmaddr - fileoff, vmaddr + vmsize)
+                for index in range(section_count):
+                    section_offset = cursor + _MACHO_SEGMENT_64_SIZE + index * _MACHO_SECTION_64_SIZE
+                    section_name, section_segment, address, size, offset, _align, relocation_offset, reloc_count = (
+                        struct.unpack_from("<16s16sQQIIII", image, section_offset)
+                    )
+                    if section_name.split(b"\0", 1)[0] != b"__text":
+                        continue
+                    if (
+                        section_segment.split(b"\0", 1)[0] != b"__TEXT"
+                        or relocation_offset != 0
+                        or reloc_count != 0
+                        or address < vmaddr
+                        or size == 0
+                        or offset < fileoff
+                        or offset + size > fileoff + filesize
+                        or offset + size > len(image)
+                        or address + size > vmaddr + vmsize
+                        or address + size > 1 << 64
+                    ):
+                        return None
+                    if text_section is not None:
+                        return None
+                    text_section = (address - (vmaddr - fileoff), offset, size, address)
+        cursor += command_size
+    if cursor != commands_end or text_segment is None or text_section is None:
+        return None
+    address, offset, size, absolute_address = text_section
+    segment_base, segment_end = text_segment
+    if absolute_address < segment_base or absolute_address + size > segment_end:
+        return None
+    section = binary.r2.cmdj("iSj") or []
+    if not isinstance(section, list):
+        return None
+    r2_address = None
+    for item in section:
+        if not isinstance(item, dict) or not str(item.get("name", "")).endswith("__text"):
+            continue
+        try:
+            section_vaddr, section_paddr, section_size = (int(item[key]) for key in ("vaddr", "paddr", "size"))
+        except (KeyError, TypeError, ValueError):
+            return None
+        if section_paddr == offset and section_size >= size and section_vaddr in {address, absolute_address}:
+            r2_address = section_vaddr
+            break
+    if r2_address is None:
+        return None
+    content = _read_physical(binary, offset, size)
+    return (r2_address, offset, content, segment_base) if len(content) == size else None
+
+
+def _macho_preview_cave(binary: Any) -> tuple[int, int] | None:
+    """Find an unreferenced NOP cave after a return in fixed-image __text."""
+    region = _macho_preview_text(binary)
+    if region is None:
+        return None
+    address, _offset, content, runtime_base = region
+    absolute_addresses = address >= runtime_base
+    refs = binary.r2.cmdj("axlj")
+    if not isinstance(refs, list):
+        return None
+    targets: set[int] = set()
+    for ref in refs:
+        if not isinstance(ref, dict):
+            return None
+        target = ref.get("to", ref.get("addr"))
+        if not isinstance(target, int):
+            return None
+        if absolute_addresses and target < runtime_base:
+            target += runtime_base
+        elif not absolute_addresses and target >= runtime_base:
+            target -= runtime_base
+        targets.add(target)
+    caves: list[tuple[int, int]] = []
+    index = 1
+    while index < len(content):
+        if content[index] != _MACHO_NOP_OPCODE or content[index - 1] != _MACHO_RET_OPCODE:
+            index += 1
+            continue
+        start = index
+        while index < len(content) and content[index] == _MACHO_NOP_OPCODE and index - start < _MACHO_MAX_CAVE_SIZE:
+            index += 1
+        cave_address = address + start
+        cave_size = index - start
+        if cave_size >= _MACHO_MIN_CAVE_SIZE and not any(
+            cave_address <= target < cave_address + cave_size for target in targets
+        ):
+            caves.append((cave_address, cave_size))
+    return max(caves, key=lambda cave: (cave[1], -cave[0])) if caves else None
+
+
+def is_macho_x64_fixed_image_preview_target(binary: Any) -> bool:
+    """Whether the image meets the narrow fixed-base Mach-O x86-64 preview contract."""
+    info = binary.get_arch_info()
+    return (
+        str(info.get("format", "")).lower().startswith("mach")
+        and str(info.get("arch", "")).lower() in {"x86", "x86_64"}
+        and info.get("bits") == _PE_ADDRESS_BITS
+        and _macho_preview_text(binary) is not None
+        and _macho_preview_cave(binary) is not None
+    )
+
+
+def _predict_macho_blob_vaddr(binary: Any) -> int | None:
+    cave = _macho_preview_cave(binary)
+    return None if cave is None else cave[0]
+
+
+def macho_x64_fixed_image_runtime_bias(binary: Any) -> int | None:
+    region = _macho_preview_text(binary)
+    if region is None:
+        return None
+    return region[3] if region[0] < region[3] else 0
+
+
+def _inject_macho_blob(binary: Any, blob: bytes, expected_vaddr: int | None) -> int | None:
+    cave = _macho_preview_cave(binary)
+    if cave is None:
+        return None
+    address, cave_size = cave
+    if (expected_vaddr is not None and address != expected_vaddr) or len(blob) > cave_size:
+        return None
+    original = binary.read_bytes(address, len(blob))
+    if original != b"\x90" * len(blob):
+        return None
+    if binary.write_bytes(address, blob) and binary.read_bytes(address, len(blob)) == blob:
+        return address
+    if not binary.write_bytes(address, original) or binary.read_bytes(address, len(original)) != original:
+        raise OSError(f"Mach-O code cave rollback verification failed at RVA 0x{address:x}")
+    return None
+
+
 def _pe_preview_cave(binary: Any) -> tuple[int, int] | None:  # noqa: PLR0911, PLR0912
     """Select a large, file-backed, executable .text cave with no incoming xrefs."""
     sections = _pe_preview_sections(binary)
@@ -862,6 +1066,10 @@ def predict_blob_vaddr(binary: Any, *, allow_inline: bool = True) -> int | None:
         arch_info = {}
     if str(arch_info.get("format", "")).lower().startswith("pe"):
         return _predict_pe_blob_vaddr(binary)
+    if str(arch_info.get("format", "")).lower().startswith("mach"):
+        return _predict_macho_blob_vaddr(binary)
+    if str(arch_info.get("format", "")).lower().startswith("mach"):
+        return _predict_macho_blob_vaddr(binary)
     placement = _plan_placement(binary, allow_inline=allow_inline)
     if placement is None:
         return None
@@ -1069,6 +1277,14 @@ def inject_blob(  # noqa: PLR0911
         if unwind_metadata:
             return None
         return _inject_pe_blob(binary, blob, expected_vaddr)
+    if str(arch_info.get("format", "")).lower().startswith("mach"):
+        if unwind_metadata:
+            return None
+        return _inject_macho_blob(binary, blob, expected_vaddr)
+    if str(arch_info.get("format", "")).lower().startswith("mach"):
+        if unwind_metadata:
+            return None
+        return _inject_macho_blob(binary, blob, expected_vaddr)
     placement = _plan_placement(binary, allow_inline=unwind_metadata is None)
     if placement is None:
         logger.debug("ELF64 geometry admits no fragmented payload; skipping virtualization")

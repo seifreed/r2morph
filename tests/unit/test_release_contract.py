@@ -866,7 +866,7 @@ def test_support_matrix_summarizes_maturity_target_profiles() -> None:
     summary = matrix["matrix"]["summary"]
 
     expect(
-        summary["maturity_format_counts"] == {"ELF": len(matrix["passes"]), "PE": 2}
+        summary["maturity_format_counts"] == {"ELF": len(matrix["passes"]), "PE": 3, "Mach-O": 1}
         and summary["maturity_architecture_counts"] == {"x86-64": len(matrix["passes"]), "x86": 3}
     )
 
@@ -899,7 +899,7 @@ def test_support_matrix_names_non_official_parity_gaps() -> None:
         {(row["format"], row["architecture"]) for row in gap_targets} == expected_targets
         and sum(row["evidenced_cells"] for row in gap_targets) == summary["non_official_evidenced_cells"]
         and sum(row["not_supported_cells"] for row in gap_targets) == summary["non_official_not_supported_cells"]
-        and all(row["evidence_percent"] < summary["official_evidence_percent"] for row in gap_targets)
+        and all(row["evidence_percent"] <= summary["official_evidence_percent"] for row in gap_targets)
     )
 
 

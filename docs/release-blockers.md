@@ -3,12 +3,14 @@
 ## Active 1.0 scope — 2026-12-07
 
 The current readiness ledger has one active blocker: `cross_platform_parity`.
-The current support matrix has 9 unsupported PE/Mach-O parity cells: seven
+The current support matrix has 8 unsupported PE/Mach-O parity cells: six
 `CodeVirtualization` cells across x86, ARM, and AArch64, plus
 `SelfModifyingCode × Mach-O × AArch64/ARM`. The bounded Mach-O i386
 `SelfModifyingCode` and Mach-O ARM32 Thumb `ShortJumpPatching` previews now
 have test-backed evidence and are no longer in that gap count. A fixed-base
 PE32+ x86-64 `CodeVirtualization` preview also has bounded Unicorn evidence.
+Mach-O x86-64 `CodeVirtualization` now has a fixed-image preview with ABI,
+write-bound, rejection, and rollback evidence.
 Published resistance results and a current-tree human review of those results
 are explicit non-goals; they do not block release readiness. Automated
 resistance reports and the historical human approval remain available as

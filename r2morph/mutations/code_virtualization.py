@@ -29,7 +29,11 @@ import r2morph.core.randomness as random
 from r2morph.core.constants import MAX_FUNCTION_ANALYSIS_COUNT
 from r2morph.mutations import code_virtualization_region_classification as classification
 from r2morph.mutations.base import MutationPass
-from r2morph.mutations.code_virtualization_apply import _DEFAULT_MAX_FUNCTION_SIZE, apply_code_virtualization
+from r2morph.mutations.code_virtualization_apply import (
+    _DEFAULT_MAX_FUNCTION_SIZE,
+    _target_diagnostic,
+    apply_code_virtualization,
+)
 from r2morph.mutations.code_virtualization_dispatch_lifting import (
     RegionOptions,
     block_ops,
@@ -58,7 +62,9 @@ from r2morph.mutations.code_virtualization_engine import (
 from r2morph.mutations.code_virtualization_engine_models import VirtualizedAddress
 from r2morph.mutations.code_virtualization_inject import (
     inject_blob,
+    is_macho_x64_fixed_image_preview_target,
     is_pe_fixed_base_preview_target,
+    macho_x64_fixed_image_runtime_bias,
     predict_blob_vaddr,
 )
 from r2morph.mutations.code_virtualization_region import (
@@ -796,17 +802,17 @@ class CodeVirtualizationPass(MutationPass):
         # remains available for debugging and regression reproduction.
         self.virtualize_dispatch = self.config.get("virtualize_dispatch", True)
         self.set_support(
-            formats=("ELF", "PE"),
+            formats=("ELF", "PE", "Mach-O"),
             architectures=("x86_64",),
-            target_cells=(("ELF", "x86_64"), ("PE", "x86_64")),
+            target_cells=(("ELF", "x86_64"), ("PE", "x86_64"), ("Mach-O", "x86_64")),
             validators=("structural",),
             stability="experimental",
             notes=(
                 "translates 64-bit register runs to VM bytecode",
                 "injects a generated interpreter into an extended segment",
                 (
-                    "PE preview: fixed-base PE32+ x86-64 only; existing unreferenced .text cave; "
-                    "no relocations or unwind sections"
+                    "PE/Mach-O x86-64 previews require fixed-base images and a file-backed, unreferenced "
+                    "executable code cave; unsupported images are left unchanged"
                 ),
                 "leaves functions untouched when correctness cannot be proven",
             ),
@@ -859,9 +865,16 @@ class CodeVirtualizationPass(MutationPass):
         blob_vaddr = predict_blob_vaddr(binary)
         if blob_vaddr is None:
             return None
+        info = binary.get_arch_info()
+        runtime_bias = 0
+        if str(info.get("format", "")).lower().startswith("mach"):
+            image_runtime_bias = macho_x64_fixed_image_runtime_bias(binary)
+            if image_runtime_bias is None:
+                return None
+            runtime_bias = image_runtime_bias
         rng = self._rng_for_address(run.start)
         ops = inject_junk_ops(run.ops, rng)
-        blob = build_vm_blob(ops, blob_vaddr, run.continuation, build_vm_scheme(rng))
+        blob = build_vm_blob(ops, blob_vaddr + runtime_bias, run.continuation + runtime_bias, build_vm_scheme(rng))
         if blob is None:
             return None
         span = run.continuation - run.start
@@ -872,13 +885,17 @@ class CodeVirtualizationPass(MutationPass):
 
     def _install_run(self, binary: Any, run: _Run, build: _RunBuild) -> dict[str, Any] | None:  # noqa: PLR0911
         checkpoint = self._create_mutation_checkpoint("virtualize")
-        is_pe = str(binary.get_arch_info().get("format", "")).lower().startswith("pe")
+        binary_format = str(binary.get_arch_info().get("format", "")).lower()
+        is_pe = binary_format.startswith("pe")
+        is_macho = binary_format.startswith("mach")
+        is_preview = is_pe or is_macho
         if is_pe and self._validation_manager is not None and checkpoint is None:
             return None
-        cave_before = binary.read_bytes(build.blob_vaddr, len(build.blob)) if is_pe else None
-        if is_pe and (
-            cave_before is None or len(cave_before) != len(build.blob) or not is_pe_fixed_base_preview_target(binary)
-        ):
+        cave_before = binary.read_bytes(build.blob_vaddr, len(build.blob)) if is_preview else None
+        preview_target = (
+            is_pe_fixed_base_preview_target(binary) if is_pe else is_macho_x64_fixed_image_preview_target(binary)
+        )
+        if is_preview and (cave_before is None or len(cave_before) != len(build.blob) or not preview_target):
             return None
         relative = build.blob_vaddr - (run.start + _TRAMPOLINE_SIZE)
         if not -(1 << 31) <= relative < (1 << 31):
@@ -891,14 +908,18 @@ class CodeVirtualizationPass(MutationPass):
             return None
         trampoline = b"\xe9" + struct.pack("<i", relative) + b"\x90" * (build.span - _TRAMPOLINE_SIZE)
         if not binary.write_bytes(run.start, trampoline):
-            if is_pe and cave_before is not None and not self._restore_pe_run(binary, run, build, cave_before):
-                raise RuntimeError("PE CodeVirtualization rollback verification failed")
+            if (
+                is_preview
+                and cave_before is not None
+                and not self._restore_preview_run(binary, run, build, cave_before)
+            ):
+                raise RuntimeError("CodeVirtualization rollback verification failed")
             self._rollback_uncommitted(binary, checkpoint, reason="failed to write VM trampoline; aborting")
             return None
-        if is_pe and binary.read_bytes(run.start, build.span) != trampoline:
-            if cave_before is not None and not self._restore_pe_run(binary, run, build, cave_before):
-                raise RuntimeError("PE CodeVirtualization rollback verification failed")
-            self._rollback_uncommitted(binary, checkpoint, reason="PE trampoline read-back mismatch; aborting")
+        if is_preview and binary.read_bytes(run.start, build.span) != trampoline:
+            if cave_before is not None and not self._restore_preview_run(binary, run, build, cave_before):
+                raise RuntimeError("CodeVirtualization rollback verification failed")
+            self._rollback_uncommitted(binary, checkpoint, reason="Preview trampoline read-back mismatch; aborting")
             return None
         record = self._record_mutation(
             function_address=run.start,
@@ -926,8 +947,8 @@ class CodeVirtualizationPass(MutationPass):
         }
 
     @staticmethod
-    def _restore_pe_run(binary: Any, run: _Run, build: _RunBuild, cave_before: bytes) -> bool:
-        """Restore and verify both PE write sites after a partial installation."""
+    def _restore_preview_run(binary: Any, run: _Run, build: _RunBuild, cave_before: bytes) -> bool:
+        """Restore and verify both fixed-image write sites after a partial installation."""
         try:
             if not binary.write_bytes(run.start, build.original_bytes):
                 raise OSError("entry range restore write failed")
@@ -938,7 +959,7 @@ class CodeVirtualizationPass(MutationPass):
             if binary.read_bytes(build.blob_vaddr, len(cave_before)) != cave_before:
                 raise OSError("code cave restore read-back mismatch")
         except Exception:
-            logger.exception("PE CodeVirtualization rollback verification failed at RVA 0x%x", run.start)
+            logger.exception("CodeVirtualization rollback verification failed at RVA 0x%x", run.start)
             return False
         return True
 
@@ -1878,31 +1899,41 @@ class CodeVirtualizationPass(MutationPass):
 
     def apply(self, binary: Any) -> dict[str, Any]:
         """Apply code virtualization to provable register runs."""
+        if _target_diagnostic(self, binary) is not None:
+            return apply_code_virtualization(self, binary)
         try:
             target_format = str(binary.get_arch_info().get("format", ""))
         except Exception:
             target_format = ""
         if target_format.lower().startswith("pe"):
-            return self._apply_pe_fixed_base_preview(binary)
+            return self._apply_fixed_base_cave_preview(binary)
+        if target_format.lower().startswith("mach"):
+            return self._apply_fixed_base_cave_preview(binary)
         return apply_code_virtualization(self, binary)
 
-    def _apply_pe_fixed_base_preview(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0912
-        """Apply one straight-line entry run to a strict fixed-base PE preview."""
+    def _apply_fixed_base_cave_preview(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0912
+        """Apply one straight-line non-entry run to a strict fixed-image preview."""
         self._reset_random()
-        if not is_pe_fixed_base_preview_target(binary):
-            return self._pe_preview_result(skipped=1)
+        image_format = str(binary.get_arch_info().get("format", "")).lower()
+        supported_image = (
+            is_pe_fixed_base_preview_target(binary)
+            if image_format.startswith("pe")
+            else is_macho_x64_fixed_image_preview_target(binary)
+        )
+        if not supported_image:
+            return self._bounded_preview_result(skipped=1)
         binary.analyze("aaa")
         entrypoints = binary.r2.cmdj("iej")
         xrefs = binary.r2.cmdj("axlj")
         if not isinstance(entrypoints, list) or not isinstance(xrefs, list):
-            return self._pe_preview_result(skipped=1)
+            return self._bounded_preview_result(skipped=1)
         entry_addresses = {
             item.get("vaddr") for item in entrypoints if isinstance(item, dict) and isinstance(item.get("vaddr"), int)
         }
         try:
             functions = binary.get_functions()
         except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
-            return self._pe_preview_result(skipped=1)
+            return self._bounded_preview_result(skipped=1)
 
         virtualized = instructions_total = bytecode_total = skipped = 0
         for function in sorted(functions, key=lambda item: int(item.get("addr", 0))):
@@ -1948,7 +1979,7 @@ class CodeVirtualizationPass(MutationPass):
             virtualized += 1
             instructions_total += int(result["instructions"])
             bytecode_total += int(result["bytecode"])
-        return self._pe_preview_result(
+        return self._bounded_preview_result(
             virtualized=virtualized,
             skipped=skipped,
             instructions=instructions_total,
@@ -1956,7 +1987,7 @@ class CodeVirtualizationPass(MutationPass):
         )
 
     @staticmethod
-    def _pe_preview_result(
+    def _bounded_preview_result(
         *, virtualized: int = 0, skipped: int = 0, instructions: int = 0, bytecode: int = 0
     ) -> dict[str, Any]:
         return {

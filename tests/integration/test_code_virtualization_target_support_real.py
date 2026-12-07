@@ -38,12 +38,13 @@ def test_code_virtualization_macho_arm64_target_is_rejected_before_mutation(dete
             "format": "Mach-O",
             "architecture": "arm64",
             "bits": 64,
-            "supported_formats": ["ELF", "PE"],
+            "supported_formats": ["ELF", "PE", "Mach-O"],
             "supported_architectures": ["x86_64"],
             "reason": "target is outside the code virtualization support envelope",
             "supported_target_cells": [
                 {"format": "ELF", "architecture": "x86_64"},
                 {"format": "PE", "architecture": "x86_64"},
+                {"format": "Mach-O", "architecture": "x86_64"},
             ],
         }
         and result["functions_virtualized"] == 0

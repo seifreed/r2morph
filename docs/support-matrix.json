@@ -1340,7 +1340,8 @@
       "stability": "experimental",
       "formats": [
         "ELF",
-        "PE"
+        "PE",
+        "Mach-O"
       ],
       "architectures": [
         "x86-64"
@@ -1358,6 +1359,15 @@
             "tests/integration/test_code_virtualization_pe_x64_preview.py::test_pe_preview_rejects_loader_relocation_targets_without_mutation",
             "tests/integration/test_code_virtualization_pe_x64_preview.py::test_pe_preview_refuses_cave_with_incoming_xref"
           ]
+        },
+        {
+          "format": "Mach-O",
+          "architecture": "x86-64",
+          "evidence": [
+            "tests/integration/test_code_virtualization_macho_x64_preview.py::test_fixed_image_macho_x64_preview_preserves_abi_observables_and_limits_writes",
+            "tests/integration/test_code_virtualization_macho_x64_preview.py::test_preview_rejects_pie_image_without_mutation",
+            "tests/integration/test_code_virtualization_macho_x64_preview.py::test_preview_rejects_truncated_load_commands_without_mutation"
+          ]
         }
       ],
       "evidence": [
@@ -1373,6 +1383,11 @@
         },
         {
           "format": "PE",
+          "architecture": "x86-64",
+          "support_status": "experimental"
+        },
+        {
+          "format": "Mach-O",
           "architecture": "x86-64",
           "support_status": "experimental"
         }
@@ -3661,27 +3676,31 @@
       },
       "code-virtualization": {
         "formats": [
-          "ELF"
+          "ELF",
+          "PE",
+          "Mach-O"
         ],
         "architectures": [
           "x86-64"
         ],
-        "preconditions": "Whole-function semantics plus CFG, SSA, and complete liveness coverage must be proven; unsupported capabilities are rejected before mutation.",
-        "invariants": "VM output retains loader validity and must match emulator and bounded runtime observables.",
-        "instructions_affected": "Supported memory, calls/returns, stack/ABI, TLS, signals, threads, floating-point, SIMD, flags, and dispatch subsets; unsupported instructions and exception/unwinding metadata produce diagnostics.",
+        "preconditions": "ELF x86-64 requires whole-function semantics plus CFG, SSA, and complete liveness coverage. PE32+ and Mach-O x86-64 previews require fixed-base images, verified file-backed executable caves, no unwind/relocation metadata, and a straight-line non-entry function; unsupported capabilities are rejected before mutation.",
+        "invariants": "VM output retains loader validity and must match emulated ABI observables for each bounded preview; native execution is not claimed for PE or Mach-O previews.",
+        "instructions_affected": "ELF supports measured memory, calls/returns, stack/ABI, TLS, signals, threads, floating-point, SIMD, flags, and dispatch subsets. PE32+ and Mach-O x86-64 previews virtualize only a bounded straight-line register subset; unsupported instructions and exception/unwinding metadata are rejected.",
         "false_positive_risk": "Conservative pre-transform rejection is measured by bounded diagnostics; independent false-positive rates are not available.",
         "unit_tests": [
           "tests/unit/test_code_virtualization_diagnostics.py"
         ],
         "e2e_tests": [
           "tests/integration/test_code_virtualization_real.py",
+          "tests/integration/test_code_virtualization_pe_x64_preview.py",
+          "tests/integration/test_code_virtualization_macho_x64_preview.py",
           "tests/integration/test_code_virtualization_exception_gate_real.py",
           "tests/integration/test_protection_maturity_baseline.py",
           "tests/integration/test_mutation_fuzzer_real.py"
         ],
         "performance": "Transform and runtime durations are recorded in docs/protection-maturity-corpus.json.",
         "decompiler_effectiveness": "Comparable radare2, angr, and Ghidra evidence is recorded in scheduled adversarial benchmark run 36381653200 for all 22 declared passes; optional analyzer slots remain explicit.",
-        "compatibility": "Only Linux ELF x86-64 functions satisfying the preconditions are in scope."
+        "compatibility": "General CodeVirtualization targets Linux ELF x86-64. PE32+ and Mach-O x86-64 are bounded experimental previews restricted to the documented fixtures and fixed-image profiles."
       },
       "experimental-corpus-selected": {
         "formats": [
@@ -3805,21 +3824,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 228,
-      "unclaimed_cells": 36,
+      "declared_support_cells": 229,
+      "unclaimed_cells": 35,
       "target_support_status_counts": {
-        "experimental": 158,
+        "experimental": 159,
         "preview": 65,
         "supported": 5
       },
-      "evidenced_cells": 228,
-      "not_supported_cells": 36,
+      "evidenced_cells": 229,
+      "not_supported_cells": 35,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 206,
-      "non_official_not_supported_cells": 36,
-      "non_official_evidence_percent": 85.12,
+      "non_official_evidenced_cells": 207,
+      "non_official_not_supported_cells": 35,
+      "non_official_evidence_percent": 85.54,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -3866,9 +3885,9 @@
         {
           "format": "Mach-O",
           "architecture": "x86-64",
-          "evidenced_cells": 21,
-          "not_supported_cells": 1,
-          "evidence_percent": 95.45
+          "evidenced_cells": 22,
+          "not_supported_cells": 0,
+          "evidence_percent": 100.0
         },
         {
           "format": "PE",
@@ -3957,9 +3976,9 @@
           {
             "format": "Mach-O",
             "architecture": "x86-64",
-            "evidenced_cells": 21,
-            "not_supported_cells": 1,
-            "evidence_percent": 95.45
+            "evidenced_cells": 22,
+            "not_supported_cells": 0,
+            "evidence_percent": 100.0
           },
           {
             "format": "PE",
@@ -4037,13 +4056,6 @@
             "evidence_percent": 95.45
           },
           {
-            "format": "Mach-O",
-            "architecture": "x86-64",
-            "evidenced_cells": 21,
-            "not_supported_cells": 1,
-            "evidence_percent": 95.45
-          },
-          {
             "format": "PE",
             "architecture": "AArch64",
             "evidenced_cells": 21,
@@ -4078,11 +4090,11 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 36,
-        "non_official_gap_targets": 10,
+        "non_official_missing_evidence_cells": 35,
+        "non_official_gap_targets": 9,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
-        "total_parity_blockers": 15
+        "total_parity_blockers": 14
       },
       "stability_counts": {
         "experimental": 17,
@@ -4116,7 +4128,7 @@
       },
       "compatibility_counts": {
         "A real ELF x86-64 composition matrix records successful child-pass sequencing and exit-code parity on two fixtures; arbitrary pass combinations remain unsupported.": 1,
-        "Only Linux ELF x86-64 functions satisfying the preconditions are in scope.": 1,
+        "General CodeVirtualization targets Linux ELF x86-64. PE32+ and Mach-O x86-64 are bounded experimental previews restricted to the documented fixtures and fixed-image profiles.": 1,
         "Pass combinations are not exhaustively covered.": 5,
         "Scoped composition with NopInsertion is contractually supported on the ELF x86-64 real-fixture matrix in both orders; arbitrary pass combinations remain unsupported.": 11,
         "Selected-pass composition is measured by scheduled corpus campaigns; arbitrary pass combinations remain unsupported.": 4
@@ -4130,6 +4142,7 @@
       },
       "instructions_affected_counts": {
         "ELF relocation imports and PE import entries with direct x86/x86-64 E8 call xrefs are redirected through executable-cave jump stubs assembled as JMP-to-PLT targets; each patched call site is rewritten to a rel32 CALL to the stub when the offset fits int32.": 1,
+        "ELF supports measured memory, calls/returns, stack/ABI, TLS, signals, threads, floating-point, SIMD, flags, and dispatch subsets. PE32+ and Mach-O x86-64 previews virtualize only a bounded straight-line register subset; unsupported instructions and exception/unwinding metadata are rejected.": 1,
         "Eligible basic-block chunks with at least five bytes and no RIP-relative operands are copied to executable caves; the original chunk start is replaced with an x86/x86-64 rel32 JMP trampoline and remaining bytes are padded with NOPs.": 1,
         "Eligible non-entry straight-line Linux ELF x86-64 functions of at least 16 bytes, without calls, jumps, syscalls, or RIP-relative operands, keep their first five bytes as a saved prologue, XOR-encrypt the remaining body in place, and replace the entry with a rel32 JMP to a cave stub. The stub preserves the caller-saved register set, issues the Linux x86-64 mprotect syscall, restores the saved prologue with byte stores, XOR-decrypts func+5..end via a byte loop, restores registers, and jumps back to the function entry.": 1,
         "Known imported API symbols are hashed with ROR13, ROR7, DJB2, FNV1a, or CRC32; each successful import writes a 10-byte resolver stub containing mov eax, imm32 followed by a rel32 JMP to the PLT target, and direct rel32 E8 call sites are retargeted to that stub when offsets fit int32.": 1,
@@ -4142,12 +4155,12 @@
         "Selected x86/x86-64 basic-block starts are overwritten with anti-disassembly snippets covering overlapping byte sequences, jump-into-middle patterns, false-branch sequences, optional SEH snippets, polyglot bytes, trampoline bytes, opaque-predicate assembly templates, and obfuscated NOP sled assembly templates.": 1,
         "Short-jump-exclusive x86 control-transfer instructions: loop, loopne, loopnz, loope, loopz, jcxz, jecxz, and jrcxz.": 1,
         "Supported ELF x86-64 apply path rewrites a unique RIP-relative LEA or direct immediate MOV string argument followed by a direct CALL or tail JMP through a code-cave bridge; the bridge uses stack-pointer adjustment, byte stores, immediate XOR/ADD byte decoding, and optional NOP interleaving. Other references and encodings remain no-op.": 1,
-        "Supported memory, calls/returns, stack/ABI, TLS, signals, threads, floating-point, SIMD, flags, and dispatch subsets; unsupported instructions and exception/unwinding metadata produce diagnostics.": 1,
         "The polymorphic engine is a state-machine composition layer. By default it applies the enabled child-pass instruction families in sequence: instruction substitution, pattern substitution, dead-code injection, block reordering, control-flow flattening, string obfuscation, and a final NoOp; optional stages add code virtualization, code mobility, and function outlining. It does not introduce a separate instruction encoding beyond the registered child passes.": 1
       },
       "maturity_format_counts": {
         "ELF": 22,
-        "PE": 2
+        "Mach-O": 1,
+        "PE": 3
       },
       "maturity_architecture_counts": {
         "x86": 3,
@@ -4172,6 +4185,8 @@
       "e2e_test_evidence_counts": {
         "tests/integration": 18,
         "tests/integration/test_code_virtualization_exception_gate_real.py": 1,
+        "tests/integration/test_code_virtualization_macho_x64_preview.py": 1,
+        "tests/integration/test_code_virtualization_pe_x64_preview.py": 1,
         "tests/integration/test_code_virtualization_real.py": 1,
         "tests/integration/test_mutation_fuzzer_real.py": 1,
         "tests/integration/test_mutation_opaque_predicates_apply_real.py": 1,
@@ -5801,10 +5816,14 @@
         "pass": "code-virtualization",
         "format": "Mach-O",
         "architecture": "x86-64",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_code_virtualization_macho_x64_preview.py::test_fixed_image_macho_x64_preview_preserves_abi_observables_and_limits_writes",
+          "tests/integration/test_code_virtualization_macho_x64_preview.py::test_preview_rejects_pie_image_without_mutation",
+          "tests/integration/test_code_virtualization_macho_x64_preview.py::test_preview_rejects_truncated_load_commands_without_mutation"
+        ]
       },
       {
         "pass": "code-virtualization",

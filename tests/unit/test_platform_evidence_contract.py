@@ -287,6 +287,7 @@ def test_macos_x86_64_pass_evidence_covers_every_declared_experimental_pass() ->
     expect(
         set(_PASS_CASES["macos-x86-64"])
         == {
+            "CodeVirtualization",
             "APIHashing",
             "ImportObfuscation",
             "DataFlowMutation",
@@ -409,6 +410,7 @@ def test_every_declared_nonofficial_cell_has_required_pass_evidence() -> None:
         "ImportObfuscation": "import-obfuscation",
         "SelfModifyingCode": "self-modifying-code",
         "ControlFlowFlattening": "control-flow-flattening",
+        "CodeVirtualization": "code-virtualization",
     }
     cells = matrix["matrix"]["cells"]
     mapped: set[tuple[str, str, str]] = set()

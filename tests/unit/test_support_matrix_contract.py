@@ -26,14 +26,14 @@ _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
 _CODE_MOBILITY_ID = "code-mobility"
-_EXPECTED_EVIDENCED_CELLS = 228
-_EXPECTED_NOT_SUPPORTED_CELLS = 36
-_EXPECTED_DECLARED_SUPPORT_CELLS = 228
-_EXPECTED_UNCLAIMED_CELLS = 36
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 158, "preview": 65, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 206
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 36
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 36
+_EXPECTED_EVIDENCED_CELLS = 229
+_EXPECTED_NOT_SUPPORTED_CELLS = 35
+_EXPECTED_DECLARED_SUPPORT_CELLS = 229
+_EXPECTED_UNCLAIMED_CELLS = 35
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 159, "preview": 65, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 207
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 35
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 35
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -2169,7 +2169,8 @@ def test_support_matrix_declares_virtualization_static_dataflow_gate() -> None:
     preconditions = document["maturity"]["profiles"][profile_name]["preconditions"]
 
     expect(
-        all(term in preconditions for term in ("Whole-function semantics", "CFG", "SSA", "liveness"))
+        all(term in preconditions for term in ("whole-function semantics", "CFG", "SSA", "liveness"))
+        and "fixed-base images" in preconditions
         and "unsupported capabilities are rejected before mutation" in preconditions
     )
 
@@ -2192,7 +2193,7 @@ def test_support_matrix_declares_virtualization_runtime_boundary_coverage() -> N
                 "floating-point",
                 "SIMD",
                 "exception/unwinding",
-                "diagnostics",
+                "bounded straight-line register subset",
             )
         )
     )
@@ -2204,16 +2205,21 @@ def test_support_matrix_limits_code_virtualization_to_verified_targets() -> None
     cells = [cell for cell in build_matrix(document)["cells"] if cell.get("pass") == "code-virtualization"]
     official = [cell for cell in cells if cell["format"] == "ELF" and cell["architecture"] == "x86-64"]
     pe_preview = [cell for cell in cells if cell["format"] == "PE" and cell["architecture"] == "x86-64"]
-    unsupported = [cell for cell in cells if cell not in official and cell not in pe_preview]
+    macho_preview = [cell for cell in cells if cell["format"] == "Mach-O" and cell["architecture"] == "x86-64"]
+    supported = [*official, *pe_preview, *macho_preview]
+    unsupported = [cell for cell in cells if cell not in supported]
 
     expect(
-        entry["formats"] == ["ELF", "PE"]
+        entry["formats"] == ["ELF", "PE", "Mach-O"]
         and entry["architectures"] == ["x86-64"]
         and len(official) == 1
         and official[0]["status"] == "evidenced"
         and len(pe_preview) == 1
         and pe_preview[0]["status"] == "evidenced"
         and "test_code_virtualization_pe_x64_preview.py" in " ".join(pe_preview[0]["evidence"])
+        and len(macho_preview) == 1
+        and macho_preview[0]["status"] == "evidenced"
+        and "test_code_virtualization_macho_x64_preview.py" in " ".join(macho_preview[0]["evidence"])
         and all(cell["status"] == "not-supported" and cell["evidence"] == [] for cell in unsupported)
     )
 

@@ -1,5 +1,16 @@
 ## Avance — 2026-12-07
 
+`CodeVirtualization × Mach-O × x86-64` añade un preview emulado para
+`MH_EXECUTE` fijo sin PIE, code signature, relocations ni unwind sections.
+Exige una cave NOP ejecutable y file-backed en `__text`, posterior a `RET` y sin
+xrefs entrantes. Unicorn compara EAX, registros callee-saved, RSP/alineación y
+return slot; pruebas adicionales limitan los bytes escritos, validan rollback
+y rechazan PIE o load commands truncados. No se afirma ejecución nativa Mach-O.
+La matriz pasa a 207/242 evidencias no oficiales (85.54%), 35
+`not-supported` y 8 gaps activos PE/Mach-O.
+
+## Avance — 2026-12-07
+
 `CodeVirtualization × PE32+ × x86-64` ahora admite un preview emulado para
 imágenes fijas sin relocations ni unwind metadata. Solo virtualiza un run
 straight-line al inicio de una función no-entry, con cave `.text` ejecutable,
