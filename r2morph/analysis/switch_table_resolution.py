@@ -118,12 +118,21 @@ def _elf_address_bias(binary: Binary, address: int) -> int:
         return 0
 
     segments = ELFHandler(binary.path).get_segments()
-    load_addresses = [int(segment["vaddr"]) for segment in segments if int(segment.get("type", -1)) == PT_LOAD]
-    if not load_addresses:
+    load_segments = [segment for segment in segments if int(segment.get("type", -1)) == PT_LOAD]
+    if not load_segments:
         return 0
 
-    bias = min(load_addresses)
-    return bias if address >= bias and is_mapped(address - bias) else 0
+    bias = min(int(segment["vaddr"]) for segment in load_segments)
+    if address < bias or not is_mapped(address - bias):
+        return 0
+    return (
+        bias
+        if any(
+            int(segment["vaddr"]) <= address < int(segment["vaddr"]) + int(segment["memsz"])
+            for segment in load_segments
+        )
+        else 0
+    )
 
 
 def normalize_address(addr: int, bits: int) -> int:
