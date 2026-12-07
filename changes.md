@@ -1,5 +1,15 @@
 ## Avance — 2026-12-07
 
+`FunctionOutlining × PE × ARMNT Thumb` añade un preview que mueve solo una
+instrucción `MOVS` inmediata a una cave cero sin referencias, usando ramas
+Thumb cortas. Rechaza relocations, unwind, instrucciones no compatibles y
+caves referenciadas. Unicorn compara GPR, SP, LR, PC, CPSR y pila en 64 estados
+de entrada/flags; no se afirma ejecución Windows ARM32. Pasan 2 pruebas nuevas,
+Ruff, Black, mypy y diff-check. La matriz sube de 189/242 a 190/242 y deja 52
+`not-supported`, 22 en paridad.
+
+## Avance — 2026-12-07
+
 `SelfModifyingCode × Mach-O × x86-64` añade soporte experimental emulado para
 ejecutables fijos no-PIE con stub importado `mprotect`. La fixture comprueba la
 misma salida y estado GPR/XMM tras cifrado, descifrado y ejecución; Unicorn

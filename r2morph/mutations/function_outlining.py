@@ -72,6 +72,12 @@ _SIGNED_32_MAX = (1 << 31) - 1
 _PE_ARM64_MACHINE = 0xAA64
 _PE_ARM64_BITS = 64
 _PE_RELOCS_STRIPPED = 0x2000
+_PE_ARMNT_MACHINE = 0x1C4
+_PE_ARMNT_BITS = 16
+_PE_ARMNT_INSTRUCTION_SIZE = 2
+_PE_ARMNT_BRANCH_LIMIT = 1 << 11
+_PE_ARMNT_MOVS_IMMEDIATE_MASK = 0xF800
+_PE_ARMNT_MOVS_IMMEDIATE_OPCODE = 0x2000
 _PE_ARM64_INSTRUCTION_SIZE = 4
 _PE_ARM64_BRANCH_LIMIT = 1 << 27
 _PE_ARM64_REGISTER_MNEMONICS = frozenset(
@@ -228,7 +234,7 @@ class FunctionOutliningPass(MutationPass):
         self._relocated_ranges: list[tuple[int, int]] = []
         self.set_support(
             formats=("ELF", "Mach-O", "PE"),
-            architectures=("x86_64", "x86", "arm64"),
+            architectures=("x86_64", "x86", "arm64", "arm"),
             validators=("structural",),
             stability="experimental",
             target_cells=(
@@ -237,6 +243,7 @@ class FunctionOutliningPass(MutationPass):
                 ("PE", "x86"),
                 ("PE", "x86_64"),
                 ("PE", "arm64"),
+                ("PE", "arm"),
                 ("Mach-O", "x86"),
                 ("Mach-O", "x86_64"),
                 ("Mach-O", "arm64"),
@@ -247,6 +254,8 @@ class FunctionOutliningPass(MutationPass):
                 "can interleave chunks from different functions",
                 "Mach-O i386 evidence is limited to object-level emulation.",
                 "PE ARM64 evidence is limited to relocation-free images without unwind metadata.",
+                "PE ARMNT evidence is limited to relocation-free images with Thumb MOVS-immediate blocks "
+                "and nearby caves.",
                 "Mach-O ARM64 evidence is limited to relocation-free MH_OBJECT sections without unwind metadata.",
             ),
         )
@@ -485,9 +494,13 @@ class FunctionOutliningPass(MutationPass):
         logger.info("Applying function outlining")
 
         functions = binary.get_functions()
-        arm64_result = self._try_apply_macho_arm64(binary, functions) or self._try_apply_pe_arm64(binary, functions)
-        if arm64_result is not None:
-            return arm64_result
+        preview_result = (
+            self._try_apply_macho_arm64(binary, functions)
+            or self._try_apply_pe_arm64(binary, functions)
+            or self._try_apply_pe_armnt(binary, functions)
+        )
+        if preview_result is not None:
+            return preview_result
 
         outlined_functions: list[OutlinedFunction] = []
         total_chunks = 0
@@ -582,6 +595,19 @@ class FunctionOutliningPass(MutationPass):
         except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
             return None
         return self._apply_pe_arm64(binary, functions) if self._is_pe_arm64(arch_info) else None
+
+    def _try_apply_pe_armnt(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, Any] | None:
+        try:
+            arch_info = binary.get_arch_info()
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+        if (
+            arch_info.get("format") != "PE32"
+            or arch_info.get("arch") != "arm"
+            or arch_info.get("bits") != _PE_ARMNT_BITS
+        ):
+            return None
+        return self._apply_pe_armnt(binary, functions)
 
     def _try_apply_macho_arm64(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, Any] | None:
         try:
@@ -871,6 +897,197 @@ class FunctionOutliningPass(MutationPass):
             return {**result, "average_chunks_per_function": 0}
 
         return self._apply_arm64_chunks(binary, functions, self._pe_arm64_caves(binary))
+
+    @staticmethod
+    def _pe_armnt_has_no_relocations(binary: Any) -> bool:
+        if not LIEF_AVAILABLE:
+            return False
+        try:
+            image = PEHandler(binary.path)._parse_lief()
+            return bool(
+                image is not None and int(image.header.machine) == _PE_ARMNT_MACHINE and not image.has_relocations
+            )
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError, OverflowError):
+            return False
+
+    @staticmethod
+    def _pe_armnt_caves(binary: Any) -> list[CodeCave]:
+        try:
+            text = next(section for section in binary.get_sections() if section.get("name") == ".text")
+            start = text.get("vaddr")
+            size = min(text.get("size", 0), text.get("vsize", text.get("size", 0)))
+            if not isinstance(start, int) or start % _PE_ARMNT_INSTRUCTION_SIZE or not isinstance(size, int):
+                return []
+            if "x" not in text.get("perm", ""):
+                return []
+            data = binary.read_bytes(start, size)
+        except (AttributeError, OSError, RuntimeError, StopIteration, TypeError, ValueError):
+            return []
+        if len(data) != size:
+            return []
+
+        caves: list[CodeCave] = []
+        run_start: int | None = None
+        for offset in range(0, size, _PE_ARMNT_INSTRUCTION_SIZE):
+            if data[offset : offset + _PE_ARMNT_INSTRUCTION_SIZE] == b"\x00\x00":
+                if run_start is None:
+                    run_start = offset
+            elif run_start is not None:
+                caves.append(CodeCave(start + run_start, offset - run_start, ".text", True))
+                run_start = None
+        if run_start is not None:
+            caves.append(CodeCave(start + run_start, size - run_start, ".text", True))
+        return caves
+
+    @staticmethod
+    def _pe_armnt_cave_is_unreferenced(binary: Any, address: int, size: int) -> bool:
+        try:
+            for target in range(address, address + size, _PE_ARMNT_INSTRUCTION_SIZE):
+                xrefs = binary.r2.cmdj(f"axtj @ 0x{target:x}")
+                if not isinstance(xrefs, list) or xrefs:
+                    return False
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return False
+        return True
+
+    @staticmethod
+    def _pe_armnt_movs_prefix(binary: Any, block: dict[str, Any]) -> tuple[int, str, bytes] | None:
+        address, size = block.get("addr"), block.get("size")
+        if not isinstance(address, int) or not isinstance(size, int) or address % _PE_ARMNT_INSTRUCTION_SIZE:
+            return None
+        try:
+            decoded = binary.r2.cmdj(f"pdj {size // _PE_ARMNT_INSTRUCTION_SIZE} @ 0x{address:x}")
+            original = binary.read_bytes(address, _PE_ARMNT_INSTRUCTION_SIZE)
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+        if not isinstance(decoded, list) or len(original) != _PE_ARMNT_INSTRUCTION_SIZE:
+            return None
+        instruction = next(
+            (item for item in decoded if item.get("addr", item.get("offset")) == address),
+            None,
+        )
+        if instruction is None or instruction.get("size") != _PE_ARMNT_INSTRUCTION_SIZE:
+            return None
+        # Thumb MOVS Rd,#imm8 is register-only and safe to move without relocation.
+        if int.from_bytes(original, "little") & _PE_ARMNT_MOVS_IMMEDIATE_MASK != _PE_ARMNT_MOVS_IMMEDIATE_OPCODE:
+            return None
+        return address, str(instruction.get("disasm", "movs")), bytes(original)
+
+    @staticmethod
+    def _thumb_branch(target: int, address: int) -> bytes | None:
+        offset = target - (address + 4)
+        if offset % 2 or not -_PE_ARMNT_BRANCH_LIMIT <= offset < _PE_ARMNT_BRANCH_LIMIT:
+            return None
+        return (0xE000 | ((offset >> 1) & 0x7FF)).to_bytes(_PE_ARMNT_INSTRUCTION_SIZE, "little")
+
+    def _pe_armnt_outline_movs(  # noqa: PLR0911
+        self,
+        binary: Any,
+        function_address: int,
+        block: dict[str, Any],
+        caves: list[CodeCave],
+        cave_index: int,
+    ) -> int | None:
+        decoded = self._pe_armnt_movs_prefix(binary, block)
+        if decoded is None:
+            return None
+        first, disasm, original = decoded
+        end = first + _PE_ARMNT_INSTRUCTION_SIZE
+        if any(first < prior_end and prior_start < end for prior_start, prior_end in self._relocated_ranges):
+            return None
+        # Keep the original entry address as a trampoline; reject references into the moved bytes.
+        if not self._pe_armnt_cave_is_unreferenced(binary, first + 1, 1):
+            return None
+        cave_location = next(
+            (
+                (index, cave.address)
+                for index, cave in enumerate(caves[cave_index:], cave_index)
+                if cave.size >= 2 * _PE_ARMNT_INSTRUCTION_SIZE
+                and self._pe_armnt_cave_is_unreferenced(binary, cave.address, 2 * _PE_ARMNT_INSTRUCTION_SIZE)
+            ),
+            None,
+        )
+        if cave_location is None:
+            return None
+        allocated_index, cave_address = cave_location
+        entry_branch = self._thumb_branch(cave_address, first)
+        return_branch = self._thumb_branch(
+            first + _PE_ARMNT_INSTRUCTION_SIZE, cave_address + _PE_ARMNT_INSTRUCTION_SIZE
+        )
+        if entry_branch is None or return_branch is None:
+            return None
+        cave_bytes = binary.read_bytes(cave_address, 2 * _PE_ARMNT_INSTRUCTION_SIZE)
+        if len(cave_bytes) != 2 * _PE_ARMNT_INSTRUCTION_SIZE or not binary.write_bytes(
+            cave_address, original + return_branch
+        ):
+            return None
+        if not binary.write_bytes(first, entry_branch):
+            binary.write_bytes(cave_address, cave_bytes)
+            return None
+        self._record_mutation(
+            function_address=function_address,
+            start_address=first,
+            end_address=first + _PE_ARMNT_INSTRUCTION_SIZE - 1,
+            original_bytes=original,
+            mutated_bytes=entry_branch,
+            original_disasm=disasm,
+            mutated_disasm=f"b 0x{cave_address:x} (outlined Thumb instruction)",
+            mutation_kind="function_outlining",
+        )
+        self._relocated_ranges.append((first, first + _PE_ARMNT_INSTRUCTION_SIZE))
+        cave = caves[allocated_index]
+        caves[allocated_index] = CodeCave(
+            cave_address + 2 * _PE_ARMNT_INSTRUCTION_SIZE,
+            cave.size - 2 * _PE_ARMNT_INSTRUCTION_SIZE,
+            cave.section,
+            cave.is_executable,
+        )
+        return allocated_index
+
+    def _apply_pe_armnt(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, Any]:
+        """Outline only Thumb MOVS-immediate instructions in relocation-free PE ARMNT images."""
+        result: dict[str, int | float] = {
+            "functions_outlined": 0,
+            "chunks_relocated": 0,
+            "total_chunks": 0,
+            "total_blocks": 0,
+        }
+        if not self._pe_armnt_has_no_relocations(binary):
+            return {**result, "average_chunks_per_function": 0}
+        try:
+            sections = binary.get_sections()
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return {**result, "average_chunks_per_function": 0}
+        if any(section.get("name", "").rstrip("\x00") in _PE_ARM64_UNWIND_SECTIONS for section in sections):
+            return {**result, "average_chunks_per_function": 0}
+
+        caves = self._pe_armnt_caves(binary)
+        self._relocated_ranges = []
+        cave_index = 0
+        for function in functions:
+            if result["functions_outlined"] >= self.max_functions or random.random() > self.probability:
+                continue
+            address = function.get("addr")
+            if not isinstance(address, int) or function.get("size", 0) < MINIMUM_FUNCTION_SIZE:
+                continue
+            blocks = self._get_basic_blocks(binary, address)
+            can_outline, _ = self._can_outline(blocks)
+            if not can_outline:
+                continue
+            result["total_blocks"] += len(blocks)
+            for block in blocks[1:]:
+                result["total_chunks"] += 1
+                allocated_index = self._pe_armnt_outline_movs(binary, address, block, caves, cave_index)
+                if allocated_index is None:
+                    continue
+                cave_index = allocated_index
+                result["chunks_relocated"] += 1
+                result["functions_outlined"] += 1
+                break
+        result["average_chunks_per_function"] = (
+            result["total_chunks"] / result["functions_outlined"] if result["functions_outlined"] else 0
+        )
+        return result
 
     def _apply_arm64_chunks(
         self, binary: Any, functions: list[dict[str, Any]], caves: list[CodeCave]

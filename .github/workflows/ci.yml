@@ -685,6 +685,7 @@ jobs:
             tests/integration/test_short_jump_patching_pe_armnt_thumb.py \
             tests/integration/test_api_hashing_pe_armnt_thumb.py \
             tests/integration/test_block_reordering_pe_armnt_thumb.py \
+            tests/integration/test_function_outlining_pe_armnt_thumb.py \
             tests/integration/test_self_modifying_code_pe_armnt_thumb.py \
             tests/integration/test_anti_disassembly_pe_armnt_thumb.py
           python scripts/check_critical_skips.py "${RUNNER_TEMP}/pe-armnt-thumb-parity-previews.xml"

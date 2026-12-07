@@ -22,14 +22,14 @@ _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
 _CODE_MOBILITY_ID = "code-mobility"
-_EXPECTED_EVIDENCED_CELLS = 211
-_EXPECTED_NOT_SUPPORTED_CELLS = 53
-_EXPECTED_DECLARED_SUPPORT_CELLS = 211
-_EXPECTED_UNCLAIMED_CELLS = 53
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 141, "preview": 65, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 189
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 53
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 53
+_EXPECTED_EVIDENCED_CELLS = 212
+_EXPECTED_NOT_SUPPORTED_CELLS = 52
+_EXPECTED_DECLARED_SUPPORT_CELLS = 212
+_EXPECTED_UNCLAIMED_CELLS = 52
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 142, "preview": 65, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 190
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 52
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 52
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -2496,7 +2496,6 @@ def test_support_matrix_records_pe_arm64_function_outlining_preview() -> None:
         for cell in build_matrix(document)["cells"]
         if (cell["pass"], cell["format"], cell["architecture"]) == ("function-outlining", "PE", "AArch64")
     )
-
     expect(
         FunctionOutliningPass().get_support().supports("PE", "arm64")
         and cell["support_status"] == "experimental"
@@ -2505,6 +2504,26 @@ def test_support_matrix_records_pe_arm64_function_outlining_preview() -> None:
         == [
             "tests/integration/test_function_outlining_pe_arm64.py::"
             "test_pe_arm64_function_outlining_preserves_emulated_state"
+        ]
+    )
+
+
+def test_support_matrix_records_pe_armnt_thumb_function_outlining_preview() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("function-outlining", "PE", "ARM")
+    )
+
+    expect(
+        FunctionOutliningPass().get_support().supports("PE", "arm")
+        and cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_function_outlining_pe_armnt_thumb.py::"
+            "test_pe_armnt_thumb_function_outlining_preserves_emulated_state"
         ]
     )
 

@@ -61,6 +61,12 @@ references to the moved interior are rejected. The fixture compares complete
 emulated state over 112 input/flag combinations; no native Windows ARM64
 execution or PE metadata repair is claimed.
 
+The PE ARMNT Thumb preview moves only a single `MOVS` immediate from a later
+basic block into an unreferenced zero-filled `.text` cave using short Thumb
+branches. It rejects relocations, unwind metadata, unsupported instructions,
+and cave references; Unicorn compares GPR, SP, LR, PC, CPSR, and stack across
+64 input/flag states. This does not claim native Windows ARM32 execution.
+
 The Mach-O AArch64 preview accepts only relocatable objects with no relocations
 or unwind sections. It moves a bounded register-only code prefix to a zero
 cave in executable `__text` and rejects incoming references. Unicorn compares
@@ -249,11 +255,11 @@ CodeMobility, Mach-O ARM64 AntiDisassembly, PE ARMNT Thumb ShortJumpPatching,
 PE ARMNT Thumb APIHashing, PE ARM64 FunctionOutlining, and Mach-O ARM64
 ImportTableObfuscation, PE ARMNT Thumb BlockReordering, PE ARM64 AntiDisassembly,
 and the Mach-O ARM64 and PE ARM64 substitution-only PolymorphicEngine profiles,
-Mach-O x86-64 SelfModifyingCode, PE ARMNT Thumb SelfModifyingCode, PE ARM64 APIHashing, Mach-O ARM32 A32 AntiDisassembly,
+Mach-O x86-64 SelfModifyingCode, PE ARMNT Thumb FunctionOutlining, PE ARMNT Thumb SelfModifyingCode, PE ARM64 APIHashing, Mach-O ARM32 A32 AntiDisassembly,
 PE ARMNT Thumb AntiDisassembly, Mach-O ARM64 CodeMobility, Mach-O ARM64
 FunctionOutlining, and PE ARM64 ImportTableObfuscation bring the matrix to
-189/242 (78.1%) evidenced non-official cells, with 53 marked `not-supported`;
-23 of those remain in
+190/242 (78.51%) evidenced non-official cells, with 52 marked `not-supported`;
+22 of those remain in
 the active PE/Mach-O parity scope for
 x86, ARM, and AArch64. Global gates remain open.
 
@@ -1045,8 +1051,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 189/242 evidenced cells for non-official
-targets (78.1% evidence); 53 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 190/242 evidenced cells for non-official
+targets (78.51% evidence); 52 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's
