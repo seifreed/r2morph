@@ -17,6 +17,7 @@ from typing import Any
 
 import r2morph.core.randomness as random
 from r2morph.mutations.base import MutationPass
+from r2morph.platform.elf_handler import ELFHandler
 from r2morph.platform.pe_handler_parsing import read_pe_header
 
 logger = logging.getLogger(__name__)
@@ -36,7 +37,37 @@ _ARM64_NOP = bytes.fromhex("1f2003d5")
 _ARM64_CB_BRANCH_CLASS = 0x34000000
 _ARM64_TB_BRANCH_CLASS = 0x36000000
 _ARM64_B_OPCODE = 0x14000000
+_ELF64_HEADER_SIZE = 64
+_ELF64_PROGRAM_HEADER_SIZE = 56
+_ELF_ET_EXEC = 2
+_ELF_EM_AARCH64 = 183
+_ELF_PT_LOAD = 1
+_ELF_PT_DYNAMIC = 2
+_ELF_PT_INTERP = 3
+_ELF_PT_GNU_EH_FRAME = 0x6474E550
+_ELF_PF_X = 1
+_ELF_PAGE_SIZE = 0x1000
+_ELF64_SECTION_HEADER_SIZE = 64
+_ELF_SHT_REL = 9
+_ELF_SHT_RELA = 4
 _PE_ARMNT_MACHINE = 0x1C4
+_ELF32_HEADER_SIZE = 52
+_ELF32_PROGRAM_HEADER_SIZE = 32
+_ELF32_SECTION_HEADER_SIZE = 40
+_ELF_EM_ARM = 40
+_ELF_PT_ARM_EXIDX = 0x70000001
+_ELF_PT_GNU_STACK = 0x6474E551
+_ELF_PF_WX = 3
+_ELF32_SHT_DYNAMIC = 6
+_ELF32_SHT_REL = 9
+_ELF32_SHT_RELA = 4
+_ELF32_UNWIND_SECTIONS = frozenset((".ARM.exidx", ".ARM.extab", ".eh_frame", ".gcc_except_table"))
+_ARM32_BITS = 32
+_ARM32_INSTRUCTION_SIZE = 4
+_ARM32_PATCH_SIZE = 12
+_ARM32_BRANCH_ENCODING = 0x0A000000
+_ARM32_NOP = bytes.fromhex("00f020e3")
+_ARM32_LDR_PC_LITERAL = bytes.fromhex("04f01fe5")
 _MACHO_ARM_THUMB_DEF = 0x0008
 _MACHO32_HEADER_SIZE = 28
 _MACHO32_LOAD_COMMAND_SIZE = 8
@@ -74,6 +105,7 @@ _THUMB_CONDITIONS = {
     "bgt": 12,
     "ble": 13,
 }
+_ARM32_CONDITIONS = _THUMB_CONDITIONS
 _THUMB_CONDITION_NAMES = (
     "beq",
     "bne",
@@ -143,6 +175,8 @@ class ShortJumpPatchingPass(MutationPass):
             target_cells=(
                 ("ELF", "x86_64"),
                 ("ELF", "x86"),
+                ("ELF", "arm64"),
+                ("ELF", "arm"),
                 ("PE", "x86_64"),
                 ("PE", "x86"),
                 ("PE", "arm64"),
@@ -216,7 +250,320 @@ class ShortJumpPatchingPass(MutationPass):
             and architecture.get("arch") in {"arm", "arm64"}
             and architecture.get("endian") == "little"
         )
-        return bool((is_pe_arm64 or is_macho_arm64) and architecture.get("bits") == _ARM64_BITS)
+        return bool(
+            ((is_pe_arm64 or is_macho_arm64) and architecture.get("bits") == _ARM64_BITS)
+            or ShortJumpPatchingPass._is_elf_arm64_target(binary, architecture)
+        )
+
+    @staticmethod
+    def _elf32_arm_image(binary: Any) -> tuple[bytes, int, int] | None:  # noqa: PLR0911
+        """Return a static ELF32 ARM image and its mapped address range."""
+        try:
+            arch = binary.get_arch_info()
+            raw = Path(binary.path).read_bytes()
+            sections = ELFHandler(binary.path).get_sections()
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+        if (
+            arch.get("format") != "ELF32"
+            or arch.get("arch") != "arm"
+            or arch.get("bits") != _ARM32_BITS
+            or arch.get("endian") != "little"
+            or arch.get("machine") != "ARM"
+            or len(raw) < _ELF32_HEADER_SIZE
+            or raw[:7] != b"\x7fELF\x01\x01\x01"
+            or int.from_bytes(raw[16:18], "little") != _ELF_ET_EXEC
+            or int.from_bytes(raw[18:20], "little") != _ELF_EM_ARM
+            or int.from_bytes(raw[20:24], "little") != 1
+            or int.from_bytes(raw[40:42], "little") != _ELF32_HEADER_SIZE
+        ):
+            return None
+        program_offset = int.from_bytes(raw[28:32], "little")
+        section_offset = int.from_bytes(raw[32:36], "little")
+        program_size, program_count = int.from_bytes(raw[42:44], "little"), int.from_bytes(raw[44:46], "little")
+        section_size, section_count = int.from_bytes(raw[46:48], "little"), int.from_bytes(raw[48:50], "little")
+        if (
+            program_size != _ELF32_PROGRAM_HEADER_SIZE
+            or not program_count
+            or not section_count
+            or program_offset + program_size * program_count > len(raw)
+            or (
+                section_count
+                and (
+                    section_size != _ELF32_SECTION_HEADER_SIZE
+                    or section_offset + section_size * section_count > len(raw)
+                )
+            )
+        ):
+            return None
+        image_base = 1 << 32
+        has_executable_load = False
+        for index in range(program_count):
+            entry = program_offset + index * program_size
+            kind = int.from_bytes(raw[entry : entry + 4], "little")
+            if kind in {_ELF_PT_DYNAMIC, _ELF_PT_INTERP, _ELF_PT_GNU_EH_FRAME, _ELF_PT_ARM_EXIDX}:
+                return None
+            if kind != _ELF_PT_LOAD:
+                continue
+            offset, address = int.from_bytes(raw[entry + 4 : entry + 8], "little"), int.from_bytes(
+                raw[entry + 8 : entry + 12], "little"
+            )
+            file_size, memory_size = int.from_bytes(raw[entry + 16 : entry + 20], "little"), int.from_bytes(
+                raw[entry + 20 : entry + 24], "little"
+            )
+            flags, alignment = int.from_bytes(raw[entry + 24 : entry + 28], "little"), int.from_bytes(
+                raw[entry + 28 : entry + 32], "little"
+            )
+            if (
+                file_size > memory_size
+                or offset + file_size > len(raw)
+                or address + memory_size > 1 << 32
+                or flags & _ELF_PF_WX == _ELF_PF_WX
+                or (alignment > 1 and (alignment & (alignment - 1) or address % alignment != offset % alignment))
+                or offset % _ELF_PAGE_SIZE != address % _ELF_PAGE_SIZE
+            ):
+                return None
+            image_base = min(image_base, address)
+            has_executable_load |= bool(flags & _ELF_PF_X and file_size)
+        if not has_executable_load:
+            return None
+        if any(section.get("name") in _ELF32_UNWIND_SECTIONS and section.get("size", 0) for section in sections):
+            return None
+        for index in range(section_count):
+            entry = section_offset + index * section_size
+            if int.from_bytes(raw[entry + 4 : entry + 8], "little") in {
+                _ELF32_SHT_DYNAMIC,
+                _ELF32_SHT_REL,
+                _ELF32_SHT_RELA,
+            }:
+                return None
+        return raw, image_base, program_offset
+
+    @staticmethod
+    def _elf32_patch_file_offset(image: tuple[bytes, int, int], address: int, size: int) -> int | None:
+        raw, image_base, program_offset = image
+        program_count = int.from_bytes(raw[44:46], "little")
+        executable: list[tuple[int, int]] = []
+        for index in range(program_count):
+            entry = program_offset + index * _ELF32_PROGRAM_HEADER_SIZE
+            if int.from_bytes(raw[entry : entry + 4], "little") != _ELF_PT_LOAD:
+                continue
+            offset = int.from_bytes(raw[entry + 4 : entry + 8], "little")
+            virtual = int.from_bytes(raw[entry + 8 : entry + 12], "little")
+            file_size = int.from_bytes(raw[entry + 16 : entry + 20], "little")
+            flags = int.from_bytes(raw[entry + 24 : entry + 28], "little")
+            actual_address = address + image_base
+            if flags & _ELF_PF_X and virtual <= actual_address and actual_address + size <= virtual + file_size:
+                executable.append((offset + actual_address - virtual, entry))
+        if len(executable) != 1:
+            return None
+        file_offset, selected_entry = executable[0]
+        start, end = file_offset & ~(_ELF_PAGE_SIZE - 1), (file_offset + size + _ELF_PAGE_SIZE - 1) & ~(
+            _ELF_PAGE_SIZE - 1
+        )
+        for index in range(program_count):
+            entry = program_offset + index * _ELF32_PROGRAM_HEADER_SIZE
+            if int.from_bytes(raw[entry : entry + 4], "little") != _ELF_PT_LOAD or entry == selected_entry:
+                continue
+            offset = int.from_bytes(raw[entry + 4 : entry + 8], "little")
+            file_size = int.from_bytes(raw[entry + 16 : entry + 20], "little")
+            other_start = offset & ~(_ELF_PAGE_SIZE - 1)
+            other_end = (offset + file_size + _ELF_PAGE_SIZE - 1) & ~(_ELF_PAGE_SIZE - 1)
+            if other_start < end and start < other_end:
+                return None
+        return file_offset
+
+    @staticmethod
+    def _assemble_elf_arm32_patch(
+        binary: Any, address: int, instruction: dict[str, Any], mnemonic: str
+    ) -> tuple[bytes, str, str, str] | None:
+        """Expand one A32 conditional B to an inverse branch and absolute PC load."""
+        condition = _ARM32_CONDITIONS.get(mnemonic)
+        image = ShortJumpPatchingPass._elf32_arm_image(binary)
+        if (
+            condition is None
+            or image is None
+            or instruction.get("size") != _ARM32_INSTRUCTION_SIZE
+            or instruction.get("reloc") is not False
+        ):
+            return None
+        _, image_base, _ = image
+        try:
+            target_value = instruction["jump"]
+            target = int(target_value, 0) if isinstance(target_value, str) else int(target_value)
+            text = next(section for section in binary.get_sections() if section.get("name") == ".text")
+            text_start, text_end = int(text["vaddr"]), int(text["vaddr"]) + int(text["size"])
+            original = binary.read_bytes(address, _ARM32_INSTRUCTION_SIZE)
+            slack = binary.read_bytes(address + _ARM32_INSTRUCTION_SIZE, _ARM32_PATCH_SIZE - _ARM32_INSTRUCTION_SIZE)
+            word = int.from_bytes(original, "little")
+        except (AttributeError, KeyError, OSError, RuntimeError, StopIteration, TypeError, ValueError):
+            return None
+        encoded_displacement = word & 0x00FFFFFF
+        if encoded_displacement & 0x00800000:
+            encoded_displacement -= 1 << 24
+        encoded_target = address + 8 + (encoded_displacement << 2)
+        if (
+            address % _ARM32_INSTRUCTION_SIZE
+            or not text_start <= address < address + _ARM32_PATCH_SIZE <= text_end
+            or target % _ARM32_INSTRUCTION_SIZE
+            or not text_start <= target < text_end
+            or target != encoded_target
+            or word >> 28 != condition
+            or word & 0x0F000000 != _ARM32_BRANCH_ENCODING
+            or slack != _ARM32_NOP * 2
+            or binary.get_xrefs_to(address + 4)
+            or binary.get_xrefs_to(address + 8)
+            or ShortJumpPatchingPass._elf32_patch_file_offset(image, address, _ARM32_PATCH_SIZE) is None
+        ):
+            return None
+        absolute_target = target + image_base
+        if absolute_target >= 1 << 32:
+            return None
+        inverse_branch = (((condition ^ 1) << 28) | 0x0A000001).to_bytes(4, "little")
+        patch = inverse_branch + _ARM32_LDR_PC_LITERAL + absolute_target.to_bytes(4, "little")
+        return (
+            patch,
+            f"b{_THUMB_CONDITION_NAMES[condition ^ 1]} 0x{address + 12:x}",
+            f"ldr pc, =0x{absolute_target:x}",
+            f"0x{absolute_target:x}",
+        )
+
+    @staticmethod
+    def _is_elf_arm64_target(binary: Any, architecture: dict[str, Any] | None = None) -> bool:
+        """Accept only static little-endian ELF64 AArch64 ET_EXEC images."""
+        try:
+            arch = architecture or binary.get_arch_info()
+            raw = Path(binary.path).read_bytes()
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return False
+        if (
+            arch.get("format") not in {"ELF", "ELF64"}
+            or arch.get("arch") not in {"arm", "arm64", "aarch64"}
+            or arch.get("bits") != _ARM64_BITS
+            or arch.get("endian") != "little"
+            or len(raw) < _ELF64_HEADER_SIZE
+            or raw[:7] != b"\x7fELF\x02\x01\x01"
+            or int.from_bytes(raw[16:18], "little") != _ELF_ET_EXEC
+            or int.from_bytes(raw[18:20], "little") != _ELF_EM_AARCH64
+            or int.from_bytes(raw[20:24], "little") != 1
+            or int.from_bytes(raw[52:54], "little") != _ELF64_HEADER_SIZE
+        ):
+            return False
+
+        program_offset = int.from_bytes(raw[32:40], "little")
+        section_offset = int.from_bytes(raw[40:48], "little")
+        entry_size = int.from_bytes(raw[54:56], "little")
+        entry_count = int.from_bytes(raw[56:58], "little")
+        table_end = program_offset + entry_size * entry_count
+        section_entry_size = int.from_bytes(raw[58:60], "little")
+        section_count = int.from_bytes(raw[60:62], "little")
+        if (
+            program_offset < _ELF64_HEADER_SIZE
+            or entry_size != _ELF64_PROGRAM_HEADER_SIZE
+            or not entry_count
+            or table_end > len(raw)
+            or (
+                section_count
+                and (
+                    section_entry_size != _ELF64_SECTION_HEADER_SIZE
+                    or section_offset + section_count * section_entry_size > len(raw)
+                )
+            )
+        ):
+            return False
+
+        has_executable_load = False
+        for index in range(entry_count):
+            entry = program_offset + index * entry_size
+            segment_type = int.from_bytes(raw[entry : entry + 4], "little")
+            if segment_type in {_ELF_PT_DYNAMIC, _ELF_PT_INTERP, _ELF_PT_GNU_EH_FRAME}:
+                return False
+            if segment_type != _ELF_PT_LOAD:
+                continue
+            flags = int.from_bytes(raw[entry + 4 : entry + 8], "little")
+            file_offset = int.from_bytes(raw[entry + 8 : entry + 16], "little")
+            virtual_address = int.from_bytes(raw[entry + 16 : entry + 24], "little")
+            file_size = int.from_bytes(raw[entry + 32 : entry + 40], "little")
+            memory_size = int.from_bytes(raw[entry + 40 : entry + 48], "little")
+            alignment = int.from_bytes(raw[entry + 48 : entry + 56], "little")
+            if (
+                file_size > memory_size
+                or file_offset + file_size > len(raw)
+                or virtual_address + memory_size > 1 << 64
+                or (
+                    alignment > 1
+                    and (alignment & (alignment - 1) or file_offset % alignment != virtual_address % alignment)
+                )
+                or file_offset % _ELF_PAGE_SIZE != virtual_address % _ELF_PAGE_SIZE
+            ):
+                return False
+            has_executable_load |= bool(flags & _ELF_PF_X and file_size)
+        return has_executable_load
+
+    @staticmethod
+    def _elf_has_relocation(binary: Any, address: int, size: int) -> bool:  # noqa: PLR0911
+        """Reject ELF64 relocation entries whose target overlaps the patch slot."""
+        try:
+            raw = Path(binary.path).read_bytes()
+        except (AttributeError, OSError, TypeError, ValueError):
+            return True
+        if len(raw) < _ELF64_HEADER_SIZE:
+            return True
+        image_base = ShortJumpPatchingPass._elf_image_base(raw)
+        if image_base is None:
+            return True
+        elf_address = address + image_base
+        section_offset = int.from_bytes(raw[40:48], "little")
+        section_entry_size = int.from_bytes(raw[58:60], "little")
+        section_count = int.from_bytes(raw[60:62], "little")
+        if not section_count:
+            return True
+        if (
+            section_entry_size != _ELF64_SECTION_HEADER_SIZE
+            or section_offset + section_count * section_entry_size > len(raw)
+        ):
+            return True
+        for index in range(section_count):
+            section = section_offset + index * section_entry_size
+            section_type = int.from_bytes(raw[section + 4 : section + 8], "little")
+            if section_type not in {_ELF_SHT_REL, _ELF_SHT_RELA}:
+                continue
+            relocation_offset = int.from_bytes(raw[section + 24 : section + 32], "little")
+            relocation_size = int.from_bytes(raw[section + 32 : section + 40], "little")
+            relocation_entry_size = int.from_bytes(raw[section + 56 : section + 64], "little")
+            expected_size = 16 if section_type == _ELF_SHT_REL else 24
+            if (
+                relocation_entry_size != expected_size
+                or relocation_size % relocation_entry_size
+                or relocation_offset + relocation_size > len(raw)
+            ):
+                return True
+            for entry in range(relocation_offset, relocation_offset + relocation_size, relocation_entry_size):
+                target = int.from_bytes(raw[entry : entry + 8], "little")
+                if elf_address < target + 1 and target < elf_address + size:
+                    return True
+        return False
+
+    @staticmethod
+    def _elf_image_base(raw: bytes) -> int | None:
+        """Return the lowest PT_LOAD address that radare2 subtracts from ELF VA."""
+        if len(raw) < _ELF64_HEADER_SIZE:
+            return None
+        program_offset = int.from_bytes(raw[32:40], "little")
+        entry_size = int.from_bytes(raw[54:56], "little")
+        entry_count = int.from_bytes(raw[56:58], "little")
+        if (
+            entry_size != _ELF64_PROGRAM_HEADER_SIZE
+            or not entry_count
+            or program_offset + entry_size * entry_count > len(raw)
+        ):
+            return None
+        load_addresses = []
+        for index in range(entry_count):
+            entry = program_offset + index * entry_size
+            if int.from_bytes(raw[entry : entry + 4], "little") == _ELF_PT_LOAD:
+                load_addresses.append(int.from_bytes(raw[entry + 16 : entry + 24], "little"))
+        return min(load_addresses) if load_addresses else None
 
     @staticmethod
     def _is_pe_armnt_thumb_target(binary: Any) -> bool:
@@ -461,6 +808,99 @@ class ShortJumpPatchingPass(MutationPass):
         description = f"{mnemonic} (inverted, skip 8 bytes); b 0x{target:x}"
         return encoded, description, f"b 0x{target:x}", f"0x{target:x}"
 
+    @staticmethod
+    def _assemble_elf_arm64_patch(  # noqa: PLR0911
+        binary: Any, address: int, instruction: dict[str, Any], mnemonic: str
+    ) -> tuple[bytes, str, str, str] | None:
+        """Widen a relocation-free ELF AArch64 branch with an adjacent NOP."""
+        if not ShortJumpPatchingPass._is_elf_arm64_target(binary):
+            return None
+        try:
+            text_sections = [
+                section
+                for section in binary.get_sections()
+                if section.get("name") == ".text" and "x" in str(section.get("perm", ""))
+            ]
+            if len(text_sections) != 1:
+                return None
+            text_start = int(text_sections[0]["vaddr"])
+            text_end = text_start + int(text_sections[0].get("size", 0))
+            if (
+                address < text_start
+                or address + _ARM64_PATCH_SIZE > text_end
+                or binary.get_xrefs_to(address + _ARM64_INSTRUCTION_SIZE)
+                or ShortJumpPatchingPass._elf_has_relocation(binary, address, _ARM64_PATCH_SIZE)
+            ):
+                return None
+            instruction_count = 2
+            instructions = binary.r2.cmdj(f"pdj {instruction_count} @ 0x{address:x}") or []
+            if (
+                len(instructions) != instruction_count
+                or instructions[1].get("offset", instructions[1].get("addr")) != address + _ARM64_INSTRUCTION_SIZE
+                or instructions[1].get("size") != _ARM64_INSTRUCTION_SIZE
+                or instructions[1].get("reloc") is not False
+                or ShortJumpPatchingPass._instruction_mnemonic(instructions[1]) != "nop"
+                or binary.read_bytes(address + _ARM64_INSTRUCTION_SIZE, _ARM64_INSTRUCTION_SIZE) != _ARM64_NOP
+            ):
+                return None
+            patch_file_offset = ShortJumpPatchingPass._elf_executable_file_offset(binary, address, _ARM64_PATCH_SIZE)
+            if patch_file_offset is None:
+                return None
+        except (AttributeError, KeyError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+        return ShortJumpPatchingPass._assemble_pe_arm64_patch(binary, address, instruction, mnemonic)
+
+    @staticmethod
+    def _elf_executable_file_offset(binary: Any, address: int, size: int) -> int | None:
+        """Return the unique file offset, rejecting page-rounded PT_LOAD aliases."""
+        try:
+            raw = Path(binary.path).read_bytes()
+        except (AttributeError, OSError, TypeError, ValueError):
+            return None
+        program_offset = int.from_bytes(raw[32:40], "little")
+        image_base = ShortJumpPatchingPass._elf_image_base(raw)
+        if image_base is None:
+            return None
+        elf_address = address + image_base
+        entry_size = int.from_bytes(raw[54:56], "little")
+        entry_count = int.from_bytes(raw[56:58], "little")
+        loads: list[tuple[int, int, int, int, bool]] = []
+        if entry_size != _ELF64_PROGRAM_HEADER_SIZE or program_offset + entry_size * entry_count > len(raw):
+            return None
+        for index in range(entry_count):
+            entry = program_offset + index * entry_size
+            if int.from_bytes(raw[entry : entry + 4], "little") != _ELF_PT_LOAD:
+                continue
+            flags = int.from_bytes(raw[entry + 4 : entry + 8], "little")
+            file_offset = int.from_bytes(raw[entry + 8 : entry + 16], "little")
+            virtual_address = int.from_bytes(raw[entry + 16 : entry + 24], "little")
+            file_size = int.from_bytes(raw[entry + 32 : entry + 40], "little")
+            if virtual_address <= elf_address and elf_address + size <= virtual_address + file_size:
+                loads.append((file_offset, virtual_address, file_size, flags, bool(flags & _ELF_PF_X)))
+        executable = [load for load in loads if load[4]]
+        if len(executable) != 1:
+            return None
+        file_offset, virtual_address, _, _, _ = executable[0]
+        patch_start = file_offset + elf_address - virtual_address
+        patch_page_start = patch_start & ~(_ELF_PAGE_SIZE - 1)
+        patch_page_end = (patch_start + size + _ELF_PAGE_SIZE - 1) & ~(_ELF_PAGE_SIZE - 1)
+        for index in range(entry_count):
+            entry = program_offset + index * entry_size
+            if int.from_bytes(raw[entry : entry + 4], "little") != _ELF_PT_LOAD:
+                continue
+            other_offset = int.from_bytes(raw[entry + 8 : entry + 16], "little")
+            other_size = int.from_bytes(raw[entry + 32 : entry + 40], "little")
+            other_page_start = other_offset & ~(_ELF_PAGE_SIZE - 1)
+            other_page_end = (other_offset + other_size + _ELF_PAGE_SIZE - 1) & ~(_ELF_PAGE_SIZE - 1)
+            overlaps_patch_page = other_page_start < patch_page_end and patch_page_start < other_page_end
+            same_load = (other_offset, int.from_bytes(raw[entry + 16 : entry + 24], "little")) == (
+                file_offset,
+                virtual_address,
+            )
+            if overlaps_patch_page and not same_load:
+                return None
+        return patch_start
+
     def _assemble_standard_patch(
         self,
         binary: Any,
@@ -618,6 +1058,8 @@ class ShortJumpPatchingPass(MutationPass):
         if self._validation_manager is not None:
             baseline = self._validation_manager.capture_structural_baseline(binary, function_address)
         if not binary.write_bytes(address, assembled):
+            if not binary.write_bytes(address, original_bytes):
+                logger.error("Failed to restore partially written short-jump patch at 0x%x", address)
             return False
         if not self._pad_patch(binary, function_address, address, patch_size, assembled):
             self._rollback_uncommitted(
@@ -699,6 +1141,7 @@ class ShortJumpPatchingPass(MutationPass):
             thumb_entries = set(macho_thumb_entries)
             functions = [function for function in functions if function.get("addr") in thumb_entries]
         arm64_target = self._is_arm64_target(binary)
+        arm32_target = self._elf32_arm_image(binary) is not None
         armnt_thumb_target = self._is_pe_armnt_thumb_target(binary)
         macho_thumb_target = bool(macho_thumb_entries)
         total_patched = 0
@@ -712,23 +1155,41 @@ class ShortJumpPatchingPass(MutationPass):
                 for insn in self._disassemble_block(binary, block):
                     mnemonic = self._instruction_mnemonic(insn)
                     is_arm64_branch = arm64_target and mnemonic in _ARM64_BRANCHES
+                    is_arm32_branch = arm32_target and mnemonic in _ARM32_CONDITIONS
                     is_thumb_branch = (armnt_thumb_target or macho_thumb_target) and mnemonic in _THUMB_CONDITIONS
                     if (
-                        (mnemonic not in SHORT_JUMP_EXCLUSIVE and not is_arm64_branch and not is_thumb_branch)
+                        (
+                            mnemonic not in SHORT_JUMP_EXCLUSIVE
+                            and not is_arm64_branch
+                            and not is_arm32_branch
+                            and not is_thumb_branch
+                        )
                         or random.random() > self.patch_probability
                         or insn.get("size", 0) == 0
                     ):
                         continue
                     patch = (
-                        self._assemble_pe_arm64_patch(binary, insn.get("addr", 0), insn, mnemonic)
-                        if is_arm64_branch
+                        self._assemble_elf_arm32_patch(binary, insn.get("addr", 0), insn, mnemonic)
+                        if is_arm32_branch
                         else (
-                            self._assemble_pe_armnt_thumb_patch(binary, insn.get("addr", 0), insn, mnemonic)
-                            if is_thumb_branch
-                            else self._assemble_patch(binary, insn.get("addr", 0), insn)
+                            (
+                                self._assemble_elf_arm64_patch(binary, insn.get("addr", 0), insn, mnemonic)
+                                if self._is_elf_arm64_target(binary)
+                                else self._assemble_pe_arm64_patch(binary, insn.get("addr", 0), insn, mnemonic)
+                            )
+                            if is_arm64_branch
+                            else (
+                                self._assemble_pe_armnt_thumb_patch(binary, insn.get("addr", 0), insn, mnemonic)
+                                if is_thumb_branch
+                                else self._assemble_patch(binary, insn.get("addr", 0), insn)
+                            )
                         )
                     )
-                    padding_nop = _ARM64_NOP if is_arm64_branch else _THUMB_NOP if is_thumb_branch else b"\x90"
+                    padding_nop = (
+                        _ARM64_NOP
+                        if is_arm64_branch
+                        else _ARM32_NOP if is_arm32_branch else _THUMB_NOP if is_thumb_branch else b"\x90"
+                    )
                     if patch is None or not self._write_patch(binary, func.get("addr", 0), insn, patch, padding_nop):
                         continue
                     patches_in_func += 1

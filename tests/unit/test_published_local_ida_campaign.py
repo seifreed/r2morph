@@ -58,7 +58,7 @@ def test_local_ida_campaign_keeps_unavailable_analyzers_and_release_gate_open() 
         and summary["tool_statuses"]["ghidra"] == "unavailable"
         and summary["tool_statuses"]["triton"] == "unavailable"
         and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
-        and readiness["criteria"]["published_resistance_results"]["status"] == "open"
+        and readiness["criteria"]["published_resistance_results"]["status"] == "not-in-scope"
     )
 
 

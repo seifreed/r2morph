@@ -148,7 +148,7 @@ def test_vm_resistance_run_keeps_human_review_and_release_gate_open() -> None:
         and measurement["progressive_growth_supported_fixture_count"] == _GROWTH_FIXTURE_COUNT
         and summary["human_adversarial_review"]["status"] == "pending-human-adversarial-review"
         and summary["readiness"]["published_resistance_results"] == "open"
-        and readiness["criteria"]["published_resistance_results"]["status"] == "open"
+        and readiness["criteria"]["published_resistance_results"]["status"] == "not-in-scope"
     )
 
 

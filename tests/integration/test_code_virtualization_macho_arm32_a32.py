@@ -122,7 +122,8 @@ def test_public_preview_preserves_a32_leaf_semantics_under_unicorn(tmp_path: Pat
         )
         before_text = binary.read_bytes(image.text_address, image.text_size)
         before_states = [
-            _emulate(before_text, _ENTRY_R2, flags) for flags in (0x00000000, 0x50000000, 0xA0000000, 0xF0000000)
+            _emulate(before_text, candidate.entry - image.text_address, flags)
+            for flags in (0x00000000, 0x50000000, 0xA0000000, 0xF0000000)
         ]
 
         mutation_pass = CodeVirtualizationPass(config={"probability": 1.0, "seed": 31})
@@ -132,7 +133,8 @@ def test_public_preview_preserves_a32_leaf_semantics_under_unicorn(tmp_path: Pat
         assert result["mutations"][0]["metadata"]["architecture"] == "arm32_a32"
         after_text = binary.read_bytes(image.text_address, image.text_size)
         after_states = [
-            _emulate(after_text, _ENTRY_R2, flags) for flags in (0x00000000, 0x50000000, 0xA0000000, 0xF0000000)
+            _emulate(after_text, candidate.entry - image.text_address, flags)
+            for flags in (0x00000000, 0x50000000, 0xA0000000, 0xF0000000)
         ]
         assert after_states == before_states
         assert (

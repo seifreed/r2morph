@@ -1,5 +1,29 @@
 ## Avance — 2026-12-07
 
+Se añaden `ShortJumpPatching × ELF32 ARM/A32` y
+`CodeVirtualization × ELF32 ARM/A32`, ambos con perfiles conservadores y
+pruebas de equivalencia, rechazos y rollback bajo Unicorn. También se corrige
+el puntero a bytecode de `CodeVirtualization × Mach-O ARM32/A32`: ahora usa el
+runtime bias del segmento, y el test emula desde la entrada analizada en vez de
+un offset fijo de fixture. Las tres suites pasan 20 pruebas en Python 3.14.10
+y 3.15.2.
+La matriz pasa de 230/242 (95.04%) a 232/242 (95.87%) y deja 10
+combinaciones `not-supported`, todas en ELF ARM/AArch64. No se afirma
+ejecución ARM nativa ni paridad general; CI exact-main queda pendiente.
+
+## Avance — 2026-12-07
+
+Se añaden seis previews ELF de alcance cerrado: `BlockReordering` y
+`OpaquePredicates` para ELF32 ARM/A32; `CodeMobility`, `ShortJumpPatching`,
+`FunctionOutlining` y `APIHashing` para ELF64 AArch64. Las pruebas usan fixtures
+estáticos y Unicorn para comprobar estado emulado, límites de escritura y los
+rechazos/rollback definidos; APIHashing intercepta la llamada en PLT y no
+simula la resolución de símbolos de un loader dinámico. Pasan 25 pruebas
+focalizadas en Python 3.14.10 y 3.15.2. La matriz sube de 224/242 (92.56%) a 230/242
+(95.04%) y deja 12 combinaciones `not-supported`, todas en ELF ARM/AArch64.
+No se afirma ejecución ARM nativa ni paridad general; CI exact-main queda
+pendiente.
+
 Se añaden tres previews ELF ARM: `DataFlowMutation` solo sustituye
 registros muertos en hojas completas compuestas por MOV y `BX LR`, y
 `ControlFlowFlattening` reemplaza runs NOP no referenciados de `.text` en

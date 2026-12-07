@@ -56,7 +56,7 @@ def test_local_vm_resistance_report_records_parity_and_open_limitations() -> Non
         and measurement["progressive_growth_supported_fixture_count"] == _PROGRESSIVE_GROWTH_FIXTURE_COUNT
         and summary["native_execution"]["status"] == "unavailable"
         and summary["human_adversarial_review"]["status"] == "pending-human-adversarial-review"
-        and readiness["criteria"]["published_resistance_results"]["status"] == "open"
+        and readiness["criteria"]["published_resistance_results"]["status"] == "not-in-scope"
         and _CORRECTION in readiness["criteria"]["published_resistance_results"]["evidence"]
     )
 

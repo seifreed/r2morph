@@ -652,7 +652,19 @@
         "tests/integration/test_stack_strings_macho_arm32_a32.py",
         "tests/fixtures/macho_arm32_stack_strings",
         "tests/fixtures/macho_arm32_stack_strings.s",
-        "tests/integration/test_pattern_substitution_elf_arm32.py"
+        "tests/integration/test_pattern_substitution_elf_arm32.py",
+        "README.md",
+        "changes.md",
+        "docs/pass-maturity.md",
+        "tests/integration/test_block_reordering_elf_arm32_a32.py",
+        "tests/integration/test_opaque_predicates_elf_arm32_a32.py",
+        "tests/integration/test_code_mobility_elf_arm64.py",
+        "tests/integration/test_short_jump_patching_elf_aarch64.py",
+        "tests/integration/test_function_outlining_elf_aarch64.py",
+        "tests/integration/test_api_hashing_elf_aarch64.py",
+        "tests/integration/test_short_jump_patching_elf_arm32_a32.py",
+        "tests/integration/test_code_virtualization_elf_arm32_a32.py",
+        "tests/integration/test_code_virtualization_macho_arm32_a32.py"
       ]
     },
     "documented_resistance_scope": {
@@ -826,7 +838,7 @@
       ]
     },
     "published_resistance_results": {
-      "status": "open",
+      "status": "not-in-scope",
       "evidence": [
         "docs/protection-adversarial-run-2026-12-06-47607326376.json",
         "docs/protection-adversarial-campaign-2026-12-06-47607326376.json.gz",

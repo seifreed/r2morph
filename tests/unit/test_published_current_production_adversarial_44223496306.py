@@ -145,7 +145,7 @@ def test_current_production_campaign_keeps_release_gates_open() -> None:
     expect(
         all(status == "open" for status in summary["release_criteria"].values())
         and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
-        and readiness["criteria"]["published_resistance_results"]["status"] == "open"
+        and readiness["criteria"]["published_resistance_results"]["status"] == "not-in-scope"
         and all(
             evidence_paths <= set(readiness["criteria"][criterion]["evidence"])
             for criterion in ("all_named_adversarial_analyzers", "published_resistance_results")

@@ -27,26 +27,13 @@ def test_code_virtualization_pe_x86_64_outside_preview_profile_is_skipped(determ
     expect(result["functions_virtualized"] == 0 and before == _sha256(deterministic_pe_sample))
 
 
-def test_code_virtualization_macho_arm64_target_is_rejected_before_mutation(deterministic_macho_sample: Path) -> None:
+def test_code_virtualization_macho_arm64_target_is_in_support_envelope(deterministic_macho_sample: Path) -> None:
     before = _sha256(deterministic_macho_sample)
 
     result = _run_code_virtualization(deterministic_macho_sample)
 
     expect(
-        result["target_diagnostic"]
-        == {
-            "format": "Mach-O",
-            "architecture": "arm64",
-            "bits": 64,
-            "supported_formats": ["ELF", "PE", "Mach-O"],
-            "supported_architectures": ["x86_64"],
-            "reason": "target is outside the code virtualization support envelope",
-            "supported_target_cells": [
-                {"format": "ELF", "architecture": "x86_64"},
-                {"format": "PE", "architecture": "x86_64"},
-                {"format": "Mach-O", "architecture": "x86_64"},
-            ],
-        }
+        result["target_diagnostic"] is None
         and result["functions_virtualized"] == 0
         and before == _sha256(deterministic_macho_sample)
     )

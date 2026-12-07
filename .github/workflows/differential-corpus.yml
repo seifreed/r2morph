@@ -2362,7 +2362,11 @@ jobs:
             tests/integration/test_stack_strings_elf_arm64.py \
             tests/integration/test_anti_disassembly_elf_arm64.py \
             tests/integration/test_block_reordering_elf_aarch64.py \
-            tests/integration/test_opaque_predicates_elf_arm64.py
+            tests/integration/test_opaque_predicates_elf_arm64.py \
+            tests/integration/test_code_mobility_elf_arm64.py \
+            tests/integration/test_short_jump_patching_elf_aarch64.py \
+            tests/integration/test_function_outlining_elf_aarch64.py \
+            tests/integration/test_api_hashing_elf_aarch64.py
 
       - name: Validate native ELF ARM64 evidence
         run: |
@@ -2461,6 +2465,15 @@ jobs:
           missing = [name for name in required_reordering if not any(value.startswith(name) for value in names)]
           if missing:
               raise SystemExit(f"ELF AArch64 block-reordering evidence is incomplete: {missing}")
+          required_new_previews = {
+              "test_elf_arm64_code_mobility_preserves_full_emulated_state",
+              "test_elf_aarch64_short_jump_patching_preserves_full_emulated_state",
+              "test_elf_aarch64_function_outlining_preserves_full_emulated_state",
+              "test_elf_aarch64_api_hashing_preserves_plt_observables_and_hash_marker",
+          }
+          missing = [name for name in required_new_previews if not any(value.startswith(name) for value in names)]
+          if missing:
+              raise SystemExit(f"ELF AArch64 preview evidence is incomplete: {missing}")
           required_opaque_predicates = {
               "test_elf_arm64_opaque_predicate_preserves_emulated_state_and_bounds_writes",
               "test_elf_arm64_opaque_predicate_rejects_non_nop_sequences_without_writes",
@@ -2614,8 +2627,12 @@ jobs:
             tests/integration/test_pattern_substitution_elf_arm32.py \
             tests/integration/test_stack_strings_elf_arm32.py \
             tests/integration/test_anti_disassembly_elf_arm32_a32.py \
-            tests/integration/test_data_flow_mutation_elf_arm32_a32.py
-            tests/integration/test_control_flow_flattening_elf_arm32_a32.py
+            tests/integration/test_data_flow_mutation_elf_arm32_a32.py \
+            tests/integration/test_control_flow_flattening_elf_arm32_a32.py \
+            tests/integration/test_block_reordering_elf_arm32_a32.py \
+            tests/integration/test_opaque_predicates_elf_arm32_a32.py \
+            tests/integration/test_short_jump_patching_elf_arm32_a32.py \
+            tests/integration/test_code_virtualization_elf_arm32_a32.py
 
       - name: Validate native ELF ARM32 evidence
         run: |
@@ -2657,6 +2674,15 @@ jobs:
               "test_elf_arm32_a32_gate_rejects_other_targets_and_instruction_classes",
               "test_elf_arm32_a32_control_flow_flattening_preserves_emulated_state",
               "test_elf_arm32_a32_control_flow_flattening_rejects_relocatable_object",
+              "test_elf_arm32_a32_reordering_preserves_full_emulated_state",
+              "test_elf_arm32_a32_opaque_predicate_preserves_full_emulated_state",
+              "test_elf_arm32_a32_short_jump_patch_preserves_condition_and_state",
+              "test_elf_arm32_unsafe_image_contract_is_rejected_without_writes",
+              "test_elf_arm32_non_nop_slack_is_rejected_without_writes",
+              "test_elf_arm32_partial_write_is_restored",
+              "test_elf_arm32_a32_vm_preview_preserves_leaf_semantics_under_unicorn",
+              "test_elf_arm32_a32_partial_entry_write_restores_entry_and_vm_cave",
+              "test_elf_arm32_a32_rejects_unsafe_images_without_writes",
           }
           names = {case.attrib.get("name", "") for case in cases}
           missing = [name for name in required if not any(value.startswith(name) for value in names)]

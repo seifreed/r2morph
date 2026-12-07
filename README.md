@@ -28,6 +28,15 @@
 
 **r2morph** is a metamorphic mutation engine that applies tracked binary transformations with validation, rollback, and machine-readable reports. The `0.4.0-alpha.3` support contract is intentionally narrow: Linux ELF x86-64 is the official target. Other formats and architectures remain preview or experimental.
 
+Additional bounded ELF previews cover `BlockReordering` and A32
+`OpaquePredicates` on static ELF32 ARM, plus `CodeMobility`,
+`ShortJumpPatching`, `FunctionOutlining`, and `APIHashing` on static ELF64
+AArch64. Their compiled fixtures use Unicorn to compare the modeled machine
+state and verify rejection or rollback paths. These previews do not claim native
+ARM execution or general ELF parity. The API hashing fixture intercepts at the
+PLT entry to check import arguments and the hash marker; it does not implement a
+dynamic loader or prove symbol resolution.
+
 `DataFlowMutation` has a bounded native Mach-O ARM64 preview on Apple Silicon.
 It substitutes dead destinations only in branch-free leaf functions, limits
 substitutions to Darwin caller-saved registers, and rejects other formats,
@@ -299,13 +308,15 @@ Mach-O x86-64 SelfModifyingCode, Mach-O i386 APIHashing, PE ARMNT Thumb CodeMobi
 PE ARMNT Thumb AntiDisassembly, Mach-O ARM64 CodeMobility and FunctionOutlining,
 PE ARM64 ImportTableObfuscation, Mach-O ARM64 SelfModifyingCode, and synthetic
 Mach-O ARM32/A32 SelfModifyingCode and bounded CodeVirtualization previews for
-Mach-O ARM32/A32 plus PE/Mach-O AArch64 bring the matrix to 224/242 (92.56%)
-evidenced non-official cells, with 18 marked `not-supported`. No scoped
+Mach-O ARM32/A32 plus PE/Mach-O AArch64, followed by ELF ARM32/A32
+ShortJumpPatching and CodeVirtualization, bring the matrix to 232/242 (95.87%)
+evidenced non-official cells, with 10 marked `not-supported`. No scoped
 CodeVirtualization PE/Mach-O ARM/AArch64 gap remains; the other unclaimed
 matrix combinations remain explicitly unsupported. Exact-main CI is pending.
-The three latest ELF ARM previews pass 186 focused tests under Python 3.14.10
-and 3.15.2; Ruff 0.17.4, Black, mypy, release contract, support matrix, and
-actionlint pass locally.
+The latest ELF ARM32/A32 ShortJumpPatching and CodeVirtualization previews, plus
+the Mach-O ARM32/A32 runtime-bias regression, pass 20 focused tests under
+Python 3.14.10 and 3.15.2. This is emulated evidence and does not claim native ARM32
+execution.
 
 `PatternSubstitution` adds an ELF ARM32 A32 preview for 32-bit functions: the
 fixture rewrites `mov r4, #0` to `eor r4, r4, r4`, then Unicorn compares the
@@ -395,6 +406,17 @@ images, partial functions, and unsafe caves are rejected before writes. The A32 
 and CPSR flags; tests cover semantic equivalence, write rollback, and
 `MorphSession` validation rollback. This does not claim dynamic Mach-O loading,
 dyld binding, or general ARM32 virtualization.
+
+Two additional ELF32 ARM/A32 previews are available. `CodeVirtualization`
+accepts only a complete static leaf with `MOV r0,#imm8; BX LR`, verifies the
+ELF loader/text mapping, and rolls back failed installation. `ShortJumpPatching`
+expands one verified conditional branch only when its in-range literal-pool
+layout is safe; it rejects unsafe loader metadata, relocation/unwind layouts,
+and non-NOP slack. Unicorn checks state preservation and rollback. The
+Mach-O ARM32/A32 CodeVirtualization smoke now builds its bytecode pointer using
+the section runtime bias and starts emulation at the analyzed function entry;
+this repairs the fixture's prior fixed-offset assumption. These fixtures do
+not establish native ARM32 execution or general format parity.
 
 `DataFlowMutation × ELF × AArch64` is limited to static-linked, branch-free
 leaf code with a register-only instruction subset. The integration fixture
@@ -1195,8 +1217,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 224/242 evidenced cells for non-official
-targets (92.56% evidence); 18 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 232/242 evidenced cells for non-official
+targets (95.87% evidence); 10 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's

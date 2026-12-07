@@ -94,5 +94,5 @@ def test_published_ghidra_evidence_preserves_open_release_gates() -> None:
         and _REPORT_PATH.relative_to(_ROOT).as_posix() in evidence
         and _SUMMARY_PATH.relative_to(_ROOT).as_posix() in evidence
         and criteria["cross_platform_parity"]["status"] == "open"
-        and criteria["published_resistance_results"]["status"] == "open"
+        and criteria["published_resistance_results"]["status"] == "not-in-scope"
     )

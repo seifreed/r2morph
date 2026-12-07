@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import struct
 from contextlib import suppress
 from typing import Any
 
@@ -46,6 +47,12 @@ _ARM32_BITS = 32
 _ARM32_OPAQUE_PREDICATE_SIZE_BYTES = _ARM32_PREDICATE_INSTRUCTION_COUNT * _ARM32_INSTRUCTION_SIZE_BYTES
 _ARM32_NOP_BYTES = bytes.fromhex("00f020e3")
 _ARM32_UNREACHABLE_INSTRUCTION = bytes.fromhex("0cc0a0e1")  # mov r12, r12
+_ELF32_ARM_MACHINE = 40
+_ELF32_HEADER_SIZE = 52
+_ELF32_PROGRAM_HEADER_SIZE = 32
+_ELF32_SECTION_HEADER_SIZE = 40
+_ELF32_PAGE_SIZE = 0x1000
+_ELF32_PF_WRITE_EXECUTE = 3
 _PE_ARMNT_MACHINE = 0x1C4
 _THUMB_BITS = 16
 _THUMB_INSTRUCTION_SIZE_BYTES = 2
@@ -89,6 +96,7 @@ class OpaquePredicatePass(MutationPass):
                 ("ELF", "x86_64"),
                 ("ELF", "x86"),
                 ("ELF", "arm64"),
+                ("ELF", "arm"),
                 ("PE", "x86_64"),
                 ("PE", "x86"),
                 ("PE", "arm64"),
@@ -202,6 +210,13 @@ class OpaquePredicatePass(MutationPass):
             and str(arch_info.get("endian", "")).lower() == "little"
             and elf_core_type == "EXEC (Executable file)"
         )
+        is_elf_arm32_a32 = (
+            binary_format in {"ELF", "ELF32"}
+            and architecture == "arm"
+            and arch_info.get("bits") == _ARM32_BITS
+            and str(arch_info.get("machine", "")).upper() == "ARM"
+            and str(arch_info.get("endian", "")).lower() == "little"
+        )
         is_macho_arm32_a32 = (
             binary_format in {"MACH0", "MACH0-32"}
             and architecture == "arm"
@@ -227,6 +242,8 @@ class OpaquePredicatePass(MutationPass):
             return self._insert_pe_armnt_thumb_predicate(binary, func_addr, basic_blocks, num_predicates)
         if is_elf_arm64:
             return self._insert_elf_arm64_predicate(binary, func_addr, basic_blocks, num_predicates)
+        if is_elf_arm32_a32:
+            return self._insert_elf_arm32_a32_predicate(binary, func_addr, basic_blocks, num_predicates)
         if is_macho_arm32_a32:
             return self._insert_macho_arm32_a32_predicate(binary, func_addr, basic_blocks, num_predicates)
         if is_macho_arm64:
@@ -716,6 +733,206 @@ class OpaquePredicatePass(MutationPass):
                 and instructions[0].get("size") == _ARM64_INSTRUCTION_SIZE_BYTES
                 and str(instructions[0].get("disasm", "")).split(maxsplit=1)[0].lower() == "nop"
                 and len(binary.read_bytes(address, _ARM64_INSTRUCTION_SIZE_BYTES)) == _ARM64_INSTRUCTION_SIZE_BYTES
+            ):
+                safe.append(address)
+        return safe
+
+    def _insert_elf_arm32_a32_predicate(
+        self,
+        binary: Any,
+        function_address: int,
+        basic_blocks: list[dict[str, Any]],
+        num_predicates: int,
+    ) -> int:
+        """Replace exact A32 NOP triples in a static ELF32 ARM executable."""
+        if not self._is_static_elf32_arm_executable(binary):
+            return 0
+        safe_blocks = self._safe_elf_arm32_a32_predicate_blocks(binary, basic_blocks)
+        if not safe_blocks:
+            return 0
+        checkpoint = self._create_mutation_checkpoint("opaque_predicate")
+        baseline = {}
+        if self._validation_manager is not None:
+            baseline = self._validation_manager.capture_structural_baseline(binary, function_address)
+        mutations = 0
+        for _ in range(num_predicates):
+            if random.random() > self.probability or not safe_blocks:
+                continue
+            address = random.choice(safe_blocks)
+            original = binary.read_bytes(address, _ARM32_OPAQUE_PREDICATE_SIZE_BYTES)
+            payload = self._assemble_arm32_complementary_predicate(address)
+            if original != _ARM32_NOP_BYTES * _ARM32_PREDICATE_INSTRUCTION_COUNT or payload is None:
+                safe_blocks.remove(address)
+                continue
+            if not binary.write_bytes(address, payload) or binary.read_bytes(address, len(payload)) != payload:
+                try:
+                    restored = (
+                        binary.write_bytes(address, original) and binary.read_bytes(address, len(original)) == original
+                    )
+                except (AttributeError, OSError, RuntimeError, ValueError):
+                    restored = False
+                if not restored:
+                    logger.critical("Failed to restore ELF ARM32 opaque-predicate bytes after a rejected write")
+                safe_blocks.remove(address)
+                continue
+            self._record_mutation(
+                function_address=function_address,
+                start_address=address,
+                end_address=address + len(original) - 1,
+                original_bytes=original,
+                mutated_bytes=payload,
+                original_disasm="three A32 nops",
+                mutated_disasm="BEQ/BNE opaque predicate over unreachable MOV",
+                mutation_kind="opaque_predicate",
+                metadata={"predicate_type": "always_true", "architecture_mode": "A32", "structural_baseline": baseline},
+            )
+            safe_blocks.remove(address)
+            mutations += 1
+        if mutations and self._validation_manager is not None and checkpoint is not None and self._records:
+            outcome = self._validation_manager.validate_mutation(binary, self._records[-1].to_dict())
+            if not outcome.passed:
+                self._rollback_mutation(binary, checkpoint)
+                return 0
+        return mutations
+
+    @staticmethod
+    def _is_static_elf32_arm_executable(binary: Any) -> bool:  # noqa: PLR0911, PLR0912
+        """Accept only fixed ELF32 ARM images without dynamic loader or relocation metadata."""
+        path = getattr(binary, "path", None)
+        if path is None:
+            return False
+        try:
+            file_size = path.stat().st_size
+            with path.open("rb") as source:
+                header = source.read(_ELF32_HEADER_SIZE)
+                if (
+                    len(header) != _ELF32_HEADER_SIZE
+                    or header[:6] != b"\x7fELF\x01\x01"
+                    or struct.unpack_from("<HH", header, 16) != (2, _ELF32_ARM_MACHINE)
+                ):
+                    return False
+                entry = struct.unpack_from("<I", header, 24)[0]
+                phoff, shoff = struct.unpack_from("<II", header, 28)
+                phentsize, phnum, shentsize, shnum = struct.unpack_from("<HHHH", header, 42)
+                if (
+                    phentsize < _ELF32_PROGRAM_HEADER_SIZE
+                    or not phnum
+                    or phoff > file_size
+                    or phnum * phentsize > file_size - phoff
+                    or shentsize < _ELF32_SECTION_HEADER_SIZE
+                    or not shnum
+                    or shoff > file_size
+                    or shnum * shentsize > file_size - shoff
+                ):
+                    return False
+                loads = []
+                executable_entry = False
+                for index in range(phnum):
+                    source.seek(phoff + index * phentsize)
+                    program = source.read(_ELF32_PROGRAM_HEADER_SIZE)
+                    if len(program) != _ELF32_PROGRAM_HEADER_SIZE:
+                        return False
+                    kind, offset, address, _physical, file_bytes, memory_bytes, flags, alignment = struct.unpack(
+                        "<IIIIIIII", program
+                    )
+                    if kind in {2, 3, 0x70000001, 0x6474E550}:
+                        return False
+                    if kind != 1:
+                        continue
+                    if (
+                        offset > file_size
+                        or file_bytes > file_size - offset
+                        or file_bytes > memory_bytes
+                        or address + memory_bytes > 1 << 32
+                        or address % _ELF32_PAGE_SIZE != offset % _ELF32_PAGE_SIZE
+                        or flags & _ELF32_PF_WRITE_EXECUTE == _ELF32_PF_WRITE_EXECUTE
+                        or (
+                            alignment not in {0, 1}
+                            and (alignment & (alignment - 1) or address % alignment != offset % alignment)
+                        )
+                    ):
+                        return False
+                    loads.append((address, memory_bytes, offset, file_bytes))
+                    executable_entry |= bool(flags & 1 and address <= entry < address + file_bytes)
+                if not executable_entry:
+                    return False
+                for index, (address, memory_bytes, offset, file_bytes) in enumerate(loads):
+                    for other_address, other_memory_bytes, other_offset, other_file_bytes in loads[index + 1 :]:
+                        if file_bytes and other_file_bytes:
+                            file_start = max(offset & ~(_ELF32_PAGE_SIZE - 1), other_offset & ~(_ELF32_PAGE_SIZE - 1))
+                            file_end = min(
+                                (offset + file_bytes + _ELF32_PAGE_SIZE - 1) & ~(_ELF32_PAGE_SIZE - 1),
+                                (other_offset + other_file_bytes + _ELF32_PAGE_SIZE - 1) & ~(_ELF32_PAGE_SIZE - 1),
+                            )
+                            if file_start < file_end:
+                                return False
+                        virtual_start = max(address & ~(_ELF32_PAGE_SIZE - 1), other_address & ~(_ELF32_PAGE_SIZE - 1))
+                        virtual_end = min(
+                            (address + memory_bytes + _ELF32_PAGE_SIZE - 1) & ~(_ELF32_PAGE_SIZE - 1),
+                            (other_address + other_memory_bytes + _ELF32_PAGE_SIZE - 1) & ~(_ELF32_PAGE_SIZE - 1),
+                        )
+                        if virtual_start < virtual_end:
+                            return False
+                for index in range(shnum):
+                    source.seek(shoff + index * shentsize)
+                    section = source.read(_ELF32_SECTION_HEADER_SIZE)
+                    if len(section) != _ELF32_SECTION_HEADER_SIZE or struct.unpack_from("<I", section, 4)[0] in {
+                        4,
+                        9,
+                        19,
+                    }:
+                        return False
+            return True
+        except (OSError, struct.error, ValueError):
+            return False
+
+    @staticmethod
+    def _safe_elf_arm32_a32_predicate_blocks(binary: Any, basic_blocks: list[dict[str, Any]]) -> list[int]:
+        """Find block entries with exact A32 NOPs and no interior block starts or xrefs."""
+        sections = [section for section in binary.get_sections() if str(section.get("name", "")) == ".text"]
+        if len(sections) != 1 or "x" not in str(sections[0].get("perm", "")):
+            return []
+        text_start = int(sections[0].get("vaddr", 0))
+        text_end = text_start + int(sections[0].get("size", 0))
+        starts = {block.get("addr") for block in basic_blocks}
+        safe = []
+        for block in basic_blocks:
+            address, size = block.get("addr"), block.get("size")
+            if (
+                not isinstance(address, int)
+                or address % _ARM32_INSTRUCTION_SIZE_BYTES
+                or not isinstance(size, int)
+                or size < _ARM32_OPAQUE_PREDICATE_SIZE_BYTES
+                or address < text_start
+                or address + _ARM32_OPAQUE_PREDICATE_SIZE_BYTES > text_end
+                or any(
+                    address < start < address + _ARM32_OPAQUE_PREDICATE_SIZE_BYTES
+                    for start in starts
+                    if isinstance(start, int)
+                )
+            ):
+                continue
+            try:
+                instructions = binary.r2.cmdj(f"pdj {_ARM32_PREDICATE_INSTRUCTION_COUNT} @ {address}") or []
+                xrefs = [
+                    binary.r2.cmdj(f"axtj @ {address + offset}") or []
+                    for offset in (_ARM32_INSTRUCTION_SIZE_BYTES, 2 * _ARM32_INSTRUCTION_SIZE_BYTES)
+                ]
+                original = binary.read_bytes(address, _ARM32_OPAQUE_PREDICATE_SIZE_BYTES)
+            except (AttributeError, OSError, RuntimeError, ValueError):
+                continue
+            if (
+                not any(xrefs)
+                and original == _ARM32_NOP_BYTES * _ARM32_PREDICATE_INSTRUCTION_COUNT
+                and len(instructions) == _ARM32_PREDICATE_INSTRUCTION_COUNT
+                and all(
+                    instruction.get("offset", instruction.get("addr"))
+                    == address + index * _ARM32_INSTRUCTION_SIZE_BYTES
+                    and instruction.get("size") == _ARM32_INSTRUCTION_SIZE_BYTES
+                    and instruction.get("reloc") is False
+                    and str(instruction.get("disasm", "")).split(maxsplit=1)[:1] == ["nop"]
+                    for index, instruction in enumerate(instructions)
+                )
             ):
                 safe.append(address)
         return safe

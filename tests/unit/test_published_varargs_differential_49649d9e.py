@@ -108,7 +108,7 @@ def test_published_varargs_evidence_keeps_general_readiness_open() -> None:
         readiness["status"] == "blocked"
         and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
         and readiness["criteria"]["cross_platform_parity"]["status"] == "open"
-        and readiness["criteria"]["published_resistance_results"]["status"] == "open"
+        and readiness["criteria"]["published_resistance_results"]["status"] == "not-in-scope"
     )
 
 

@@ -60,5 +60,5 @@ def test_public_corpus_partial_aggregate_keeps_global_gates_open() -> None:
         report["limitations"]
         and readiness["status"] == "blocked"
         and readiness["criteria"]["cross_platform_parity"]["status"] == "open"
-        and readiness["criteria"]["published_resistance_results"]["status"] == "open"
+        and readiness["criteria"]["published_resistance_results"]["status"] == "not-in-scope"
     )

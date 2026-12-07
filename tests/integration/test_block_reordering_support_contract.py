@@ -14,6 +14,8 @@ def test_block_reordering_keeps_non_elf_targets_as_previews() -> None:
         and support.notes
         == (
             "ELF x86-32 remains preview pending broader native corpus evidence.",
+            "ELF AArch64 is limited to static ET_EXEC files with relocation-free leaf functions.",
+            "ELF ARM32/A32 is limited to static ET_EXEC files with relocation-free, aligned leaf functions.",
             "Mach-O x86_64 remains preview pending broader native corpus evidence.",
             "Mach-O i386 evidence is limited to object-level emulation.",
             "PE x86_64 remains preview pending broader native corpus evidence.",
@@ -23,5 +25,7 @@ def test_block_reordering_keeps_non_elf_targets_as_previews() -> None:
             "and no unwind metadata.",
             "Mach-O ARM64 is experimental: contiguous relocation-free leaf functions "
             "with internal direct branches only.",
+            "Mach-O ARM32/A32 evidence is limited to relocation-free MH_OBJECT leaf functions "
+            "with internal direct branches and register-only instructions.",
         )
     )

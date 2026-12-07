@@ -67,6 +67,10 @@ _ARMNT_B_OPCODE = 0xE000
 _ARMNT_BL_FIRST_OPCODE = 0xF000
 _ARMNT_BL_SECOND_MASK = 0xD000
 _PE_ARM64_MACHINE = 0xAA64
+_ELF_AARCH64_MACHINE = 183
+_ELF_AARCH64_JUMP_SLOT = 1026
+_ELF64_HEADER_SIZE = 64
+_ELF64_PROGRAM_HEADER_SIZE = 56
 _MACHO_ARM32_EXECUTE = 2
 _MACHO_ARM32_NOP = 0xE320F000
 _MACHO_ARM32_BRANCH_MASK = 0x0E000000
@@ -154,6 +158,7 @@ class APIHashingPass(MutationPass):
             target_cells=(
                 ("ELF", "x86_64"),
                 ("ELF", "x86"),
+                ("ELF", "arm64"),
                 ("Mach-O", "x86_64"),
                 ("Mach-O", "x86"),
                 ("Mach-O", "arm64"),
@@ -177,6 +182,7 @@ class APIHashingPass(MutationPass):
                 "PE ARM64 support is limited to direct BL calls through verified import thunks",
                 "PE ARM64 mutation requires guarded .text NOP caves",
                 "Mach-O ARM32/A32 is limited to hash dispatch among verified imports in guarded __text caves",
+                "ELF AArch64 support is limited to verified JUMP_SLOT imports and guarded .text NOP caves",
             ),
         )
 
@@ -185,7 +191,7 @@ class APIHashingPass(MutationPass):
         algo = HASH_ALGORITHMS.get(self.hash_algorithm, hash_ror13)
         return algo(api_name)
 
-    def _find_imports(self, binary: Any) -> list[dict[str, Any]]:
+    def _find_imports(self, binary: Any) -> list[dict[str, Any]]:  # noqa: PLR0912
         """Find import entries in the binary."""
         imports: list[dict[str, Any]] = []
 
@@ -196,13 +202,25 @@ class APIHashingPass(MutationPass):
 
             binary_info = (r2.cmdj("ij") or {}).get("bin") or {}
             binary_type = binary_info.get("bintype")
+            elf_aarch64 = self._is_elf_aarch64(binary, binary_info)
             pe_header = read_pe_header(binary.path) if binary_type == "pe" else None
             import_data = r2.cmdj("iij") or []
+            elf_jump_slots: dict[str, list[dict[str, Any]]] = {}
+            if elf_aarch64:
+                for relocation in r2.cmdj("irj") or []:
+                    if relocation.get("ntype") == _ELF_AARCH64_JUMP_SLOT and relocation.get("name"):
+                        elf_jump_slots.setdefault(str(relocation["name"]), []).append(relocation)
 
             for imp in import_data:
                 name = imp.get("name", "")
                 addr = imp.get("plt", imp.get("addr", 0))
                 xref_addresses = [addr]
+                if elf_aarch64:
+                    # A symbol name alone is not enough: only accept one well-formed
+                    # AArch64 JUMP_SLOT whose PLT and GOT slot are inside loaded sections.
+                    relocs = elf_jump_slots.get(name, [])
+                    if len(relocs) != 1 or not self._elf_aarch64_import_in_bounds(binary, addr, relocs[0]):
+                        continue
                 if binary_type == "pe" and addr and self._hash_known_api(name) is not None:
                     iat_address = addr
                     machine = (pe_header or {}).get("machine")
@@ -231,6 +249,124 @@ class APIHashingPass(MutationPass):
             logger.debug(f"Failed to get imports: {e}")
 
         return imports
+
+    @staticmethod
+    def _is_elf_aarch64(binary: Any, binary_info: dict[str, Any] | None = None) -> bool:
+        """Require a bounded, little-endian ELF64 AArch64 executable image."""
+        r2 = getattr(binary, "r2", None)
+        if r2 is None:
+            return False
+        try:
+            info = binary_info or (r2.cmdj("ij") or {}).get("bin") or {}
+            with binary.path.open("rb") as stream:
+                header = stream.read(_ELF64_HEADER_SIZE)
+        except (AttributeError, OSError, TypeError, ValueError, BrokenPipeError, RuntimeError):
+            return False
+        return (
+            info.get("bintype") == "elf"
+            and info.get("bits") == _ARM64_BITS
+            and info.get("endian") == "little"
+            and len(header) == _ELF64_HEADER_SIZE
+            and header[:4] == b"\x7fELF"
+            and header[4:6] == b"\x02\x01"
+            and int.from_bytes(header[16:18], "little") in {2, 3}
+            and int.from_bytes(header[18:20], "little") == _ELF_AARCH64_MACHINE
+        )
+
+    @staticmethod
+    def _elf_aarch64_import_in_bounds(binary: Any, plt_address: Any, relocation: dict[str, Any]) -> bool:
+        if not isinstance(plt_address, int) or plt_address <= 0:
+            return False
+        slot = relocation.get("vaddr")
+        if (
+            not isinstance(slot, int)
+            or slot <= 0
+            or slot % 8
+            or plt_address % _ARM64_INSTRUCTION_SIZE
+            or relocation.get("ntype") != _ELF_AARCH64_JUMP_SLOT
+        ):
+            return False
+        try:
+            sections = binary.get_sections()
+            segments = APIHashingPass._elf_aarch64_load_segments(binary)
+        except (AttributeError, OSError, TypeError, ValueError, RuntimeError):
+            return False
+        plt_is_loaded_code = any(
+            str(section.get("name", "")) == ".plt"
+            and "x" in str(section.get("perm", "")).lower()
+            and int(section.get("vaddr", 0)) <= plt_address < int(section.get("vaddr", 0)) + int(section.get("size", 0))
+            for section in sections
+        )
+        slot_is_loaded_data = any(
+            str(section.get("name", "")) in {".got", ".got.plt"}
+            and "w" in str(section.get("perm", "")).lower()
+            and "x" not in str(section.get("perm", "")).lower()
+            and int(section.get("vaddr", 0)) <= slot < int(section.get("vaddr", 0)) + int(section.get("size", 0))
+            for section in sections
+        )
+        return (
+            plt_is_loaded_code
+            and slot_is_loaded_data
+            and APIHashingPass._elf_aarch64_in_load_segment(segments, plt_address, 4, executable=True)
+            and APIHashingPass._elf_aarch64_in_load_segment(segments, slot, 8, writable=True)
+        )
+
+    @staticmethod
+    def _elf_aarch64_load_segments(binary: Any) -> list[tuple[int, int, int]]:
+        """Parse bounded PT_LOAD ranges for the ELF AArch64 mutation boundary."""
+        try:
+            path = binary.path
+            file_size = path.stat().st_size
+            with path.open("rb") as stream:
+                header = stream.read(_ELF64_HEADER_SIZE)
+                if (
+                    len(header) != _ELF64_HEADER_SIZE
+                    or header[:6] != b"\x7fELF\x02\x01"
+                    or int.from_bytes(header[18:20], "little") != _ELF_AARCH64_MACHINE
+                ):
+                    return []
+                phoff = int.from_bytes(header[32:40], "little")
+                phentsize = int.from_bytes(header[54:56], "little")
+                phnum = int.from_bytes(header[56:58], "little")
+                if (
+                    phentsize != _ELF64_PROGRAM_HEADER_SIZE
+                    or phoff < _ELF64_HEADER_SIZE
+                    or phnum == 0
+                    or phoff + phentsize * phnum > file_size
+                ):
+                    return []
+                stream.seek(phoff)
+                table = stream.read(phentsize * phnum)
+        except (AttributeError, OSError, TypeError, ValueError):
+            return []
+        if len(table) != phentsize * phnum:
+            return []
+        segments = []
+        for index in range(phnum):
+            offset = index * phentsize
+            p_type = int.from_bytes(table[offset : offset + 4], "little")
+            flags = int.from_bytes(table[offset + 4 : offset + 8], "little")
+            vaddr = int.from_bytes(table[offset + 16 : offset + 24], "little")
+            memsz = int.from_bytes(table[offset + 40 : offset + 48], "little")
+            if p_type == 1 and memsz and vaddr + memsz < 1 << 64:
+                segments.append((vaddr, vaddr + memsz, flags))
+        return segments
+
+    @staticmethod
+    def _elf_aarch64_in_load_segment(
+        segments: list[tuple[int, int, int]],
+        address: int,
+        size: int,
+        *,
+        executable: bool = False,
+        writable: bool = False,
+    ) -> bool:
+        if address < 0 or size <= 0 or address + size >= 1 << 64:
+            return False
+        return any(
+            start <= address and address + size <= end and bool(flags & 1) == executable and (not writable or flags & 2)
+            for start, end, flags in segments
+        )
 
     @staticmethod
     def _armnt_import_thunk(r2: Any, iat_addresses: set[int], image_base: int) -> int | None:
@@ -837,7 +973,9 @@ class APIHashingPass(MutationPass):
         )
 
     @staticmethod
-    def _find_arm64_caves(binary: Any, min_size: int = _ARM64_STUB_SIZE, *, pe: bool = False) -> list[CodeCave]:
+    def _find_arm64_caves(
+        binary: Any, min_size: int = _ARM64_STUB_SIZE, *, pe: bool = False, elf: bool = False
+    ) -> list[CodeCave]:
         """Find branch-over, unreferenced ARM64 NOP sleds in supported text sections."""
         r2 = getattr(binary, "r2", None)
         if r2 is None:
@@ -845,13 +983,14 @@ class APIHashingPass(MutationPass):
 
         caves: list[CodeCave] = []
         sections = binary.get_sections()
+        elf_load_segments = APIHashingPass._elf_aarch64_load_segments(binary) if elf else []
         if pe and any(str(section.get("name", "")).lower() in {".pdata", ".xdata"} for section in sections):
             return caves
         for section in sections:
             name = section.get("name", "")
             start = section.get("vaddr", 0)
             size = min(section.get("size", section.get("vsize", 0)), section.get("vsize", section.get("size", 0)))
-            is_text = name == ".text" if pe else name.endswith("__text")
+            is_text = name == ".text" if pe or elf else name.endswith("__text")
             if "x" not in section.get("perm", "").lower() or not is_text or size < min_size + 4:
                 continue
             data = binary.read_bytes(start, size)
@@ -874,6 +1013,10 @@ class APIHashingPass(MutationPass):
                     continue
 
                 cave_start = start + run_start
+                if elf and not APIHashingPass._elf_aarch64_in_load_segment(
+                    elf_load_segments, cave_start, run_size, executable=True
+                ):
+                    continue
                 candidate_instructions = r2.cmdj(f"pdj {run_size // _ARM64_INSTRUCTION_SIZE} @ 0x{cave_start:x}") or []
                 if APIHashingPass._arm64_cave_guard_is_safe(binary, r2, cave_start, run_size):
                     if len(candidate_instructions) != run_size // _ARM64_INSTRUCTION_SIZE or any(
@@ -1286,6 +1429,7 @@ class APIHashingPass(MutationPass):
         arm32_macho = self._is_macho_arm32(binary)
         arm64_pe = self._is_pe_arm64(binary)
         armnt_pe = self._is_pe_armnt(binary)
+        arm64_elf = self._is_elf_aarch64(binary)
         imports = self._find_imports(binary)
         hashed_count = 0
         skipped_count = 0
@@ -1300,8 +1444,8 @@ class APIHashingPass(MutationPass):
 
         if arm32_macho:
             caves = []
-        elif arm64_macho or arm64_pe:
-            caves = self._find_arm64_caves(binary, pe=arm64_pe)
+        elif arm64_macho or arm64_pe or arm64_elf:
+            caves = self._find_arm64_caves(binary, pe=arm64_pe, elf=arm64_elf)
         elif armnt_pe:
             caves = self._find_armnt_caves(binary)
         else:
@@ -1325,7 +1469,7 @@ class APIHashingPass(MutationPass):
                 skipped_count += 1
                 continue
 
-            if arm64_macho or arm64_pe:
+            if arm64_macho or arm64_pe or arm64_elf:
                 applied, cave_idx = self._apply_arm64_hashed_import(binary, imp, hash_value, caves, cave_idx)
             elif armnt_pe:
                 applied, cave_idx = self._apply_armnt_hashed_import(binary, imp, hash_value, caves, cave_idx)
@@ -1342,7 +1486,9 @@ class APIHashingPass(MutationPass):
             "imports_skipped": skipped_count,
             "hash_algorithm": self.hash_algorithm,
             "architecture": (
-                "arm64" if arm64_macho or arm64_pe else "armnt" if armnt_pe else "x86" if i386_macho else self.arch
+                "arm64"
+                if arm64_macho or arm64_pe or arm64_elf
+                else "armnt" if armnt_pe else "x86" if i386_macho else self.arch
             ),
         }
 

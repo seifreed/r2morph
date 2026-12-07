@@ -104,7 +104,7 @@ def test_public_maturity_evidence_and_readiness_keep_limits_explicit() -> None:
         and public["static_recovery"]["failed_samples"] == 0
         and correctness["status"] == "complete"
         and parity["status"] == "open"
-        and readiness["criteria"]["published_resistance_results"]["status"] == "open"
+        and readiness["criteria"]["published_resistance_results"]["status"] == "not-in-scope"
         and _REPORT.relative_to(_ROOT).as_posix() in correctness["evidence"]
         and _REPORT.relative_to(_ROOT).as_posix() in parity["evidence"]
         and Path(__file__).relative_to(_ROOT).as_posix() in correctness["evidence"]

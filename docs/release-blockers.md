@@ -2,17 +2,25 @@
 
 ## Active 1.0 scope — 2026-12-07
 
-ELF ARM/AArch64 adds bounded `DataFlowMutation`, `ControlFlowFlattening`, and
-`OpaquePredicates` previews. The ARM32 passes accept only complete A32 MOV
-leaves or unreferenced `.text` NOP runs in little-endian `ET_EXEC`; AArch64
-OpaquePredicates replaces a relocation-free six-NOP sequence with no interior
-xrefs at a block entry.
-Unicorn checks state equivalence and failed writes roll back. Relocatable
-objects, unsupported instruction profiles, and native ARM execution are not
-claimed. The matrix now records 224/242 non-official cells (92.56%), with 18
-`not-supported` combinations. All 186 focused tests pass under Python 3.14.10
-and 3.15.2; Ruff 0.17.4, Black, mypy, matrix, release-contract, and actionlint
-also pass. Exact-main CI for this advance is pending.
+ELF32 ARM/A32 adds bounded `ShortJumpPatching` and `CodeVirtualization`
+previews; both use Unicorn to check equivalence and reject unsafe executable
+layouts, with partial installation rollback verified. The Mach-O ARM32/A32
+CodeVirtualization path now accounts for the text section's runtime bias when
+building its bytecode pointer, and the test starts from the analyzed function
+entry. The three focused suites pass 20 tests on Python 3.14.10. The matrix
+records 232/242 non-official cells (95.87%), with 10 `not-supported`
+combinations. These are emulated previews, not native ARM32 evidence.
+Exact-main CI remains pending.
+
+ELF ARM/AArch64 adds bounded `BlockReordering` and `OpaquePredicates` previews
+for ELF32 ARM/A32, plus `CodeMobility`, `ShortJumpPatching`, `FunctionOutlining`,
+and `APIHashing` previews for ELF64 AArch64. Their compiled fixtures use
+Unicorn to check the stated architectural behavior and rejection/rollback
+paths; APIHashing intercepts at PLT and does not model dynamic symbol
+resolution. The prior six-cell regression run passed 25 focused tests on
+Python 3.14.10 and 3.15.2. The matrix then recorded 230/242 non-official cells (95.04%), with 12
+`not-supported` combinations. Native ARM execution and general format parity
+are not claimed. Exact-main CI for this advance is pending.
 
 The bounded `CodeVirtualization` parity gap that blocked this release scope is
 now covered by experimental, test-backed PE/Mach-O previews for ARMNT Thumb,

@@ -49,6 +49,8 @@ appends return jumps at the end of each relocated block.
 from __future__ import annotations
 
 import logging
+import struct
+from pathlib import Path
 from typing import Any
 
 import r2morph.core.randomness as random
@@ -158,9 +160,27 @@ _UNWIND_SECTION_NAMES = frozenset(
         ".gcc_except_table",
         ".pdata",
         ".xdata",
+        ".eh_frame_hdr",
         "__unwind_info",
     }
 )
+_UNWIND_SECTION_NAMES_LOWER = frozenset(name.lower() for name in _UNWIND_SECTION_NAMES)
+_ELF64_HEADER_SIZE = 64
+_ELF64_PROGRAM_HEADER_SIZE = 56
+_ELF64_SECTION_HEADER_SIZE = 64
+_ELF64_MAX_PROGRAM_HEADERS = 128
+_ELF64_MAX_SECTION_HEADERS = 8192
+_ELF_AARCH64_MACHINE = 183
+_ELF_ET_EXEC = 2
+_ELF_PT_LOAD = 1
+_ELF_FORBIDDEN_PROGRAM_TYPES = frozenset({2, 3, 0x6474E550, 0x70000001})
+_ELF_FORBIDDEN_SECTION_TYPES = frozenset({4, 6, 9, 11, 19})
+_ELF_SHT_NOBITS = 8
+_ELF_SHT_PROGBITS = 1
+_ELF_SHF_ALLOC = 0x2
+_ELF_SHF_EXECINSTR = 0x4
+_ELF_PF_X = 0x1
+_ELF_PAGE_SIZE = 0x1000
 
 
 def _read_unwind_frames(binary: Any) -> tuple[dict[int, Any] | None, str | None]:
@@ -241,6 +261,7 @@ class CodeMobilityPass(MutationPass):
             validators=("structural",),
             stability="experimental",
             target_cells=(
+                ("ELF", "arm64"),
                 ("ELF", "x86_64"),
                 ("ELF", "x86"),
                 ("PE", "x86_64"),
@@ -258,6 +279,8 @@ class CodeMobilityPass(MutationPass):
                 "updates jumps between blocks",
                 "Mach-O i386 evidence is limited to object-level emulation.",
                 "PE ARM64 is limited to relocation-free images and terminal register-only blocks moved within .text.",
+                "ELF AArch64 is limited to static ET_EXEC images with one bounded .text PT_LOAD and terminal "
+                "register-only blocks moved within .text.",
                 "PE ARMNT Thumb evidence is limited to relocation-free images and 16-bit "
                 "register-only return blocks moved into .text NOP caves.",
                 "Mach-O ARM64 is limited to relocatable objects and terminal register-only blocks moved within __text.",
@@ -368,7 +391,7 @@ class CodeMobilityPass(MutationPass):
             return None
         return "; ".join(str(instruction.get("disasm", "")) for instruction in instructions[:3])
 
-    def apply(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0912
+    def apply(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0911, PLR0912, PLR0915
         """
         Apply code mobility transformation.
 
@@ -384,6 +407,11 @@ class CodeMobilityPass(MutationPass):
             return self._apply_pe_armnt_thumb(binary, functions)
         if self._is_pe_arm64(binary):
             return self._apply_pe_arm64(binary, functions)
+        if self._is_elf_arm64_architecture(binary):
+            if self._is_elf_arm64_executable(binary):
+                return self._apply_elf_arm64(binary, functions)
+            logger.warning("Skipping unsupported ELF AArch64 code mobility input")
+            return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
         if self._is_macho_arm64_object(binary):
             return self._apply_macho_arm64_object(binary, functions)
         if self._is_macho_arm32_object(binary):
@@ -470,6 +498,216 @@ class CodeMobilityPass(MutationPass):
             "sections_created": 0,
             "avg_block_size": total_size // max(len(interleaved_blocks), 1),
         }
+
+    @staticmethod
+    def _is_elf_arm64_architecture(binary: Any) -> bool:
+        """Recognize ELF64 AArch64 so unsupported inputs cannot enter generic x86 relocation."""
+        try:
+            architecture = binary.get_arch_info()
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return False
+        return bool(
+            architecture.get("format") in {"ELF", "ELF64"}
+            and architecture.get("arch") in {"arm", "arm64", "aarch64"}
+            and architecture.get("bits") == _ARM64_BITS
+            and architecture.get("endian") == "little"
+        )
+
+    @staticmethod
+    def _is_elf_arm64_executable(binary: Any) -> bool:
+        """Match only little-endian ELF64 AArch64 ET_EXEC images."""
+        if not CodeMobilityPass._is_elf_arm64_architecture(binary):
+            return False
+        try:
+            file_type = (binary.r2.cmdj("ij") or {}).get("core", {}).get("type")
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return False
+        return file_type in {"EXEC (Executable file)", "Executable file"}
+
+    @staticmethod
+    def _elf_arm64_text_range_if_safe(binary: Any) -> dict[str, Any] | None:  # noqa: PLR0911, PLR0912, PLR0915
+        """Return a uniquely mapped static ELF64 AArch64 .text or fail closed.
+
+        shortcut: only ELF64 little-endian ET_EXEC with ordinary bounded tables, one executable
+        PT_LOAD for .text, and 4 KiB page-alias checks; upgrade when broader ELF layouts are needed.
+        """
+        try:
+            raw = Path(binary.path).read_bytes()
+        except (AttributeError, OSError, TypeError, ValueError):
+            return None
+        if len(raw) < _ELF64_HEADER_SIZE or raw[:4] != b"\x7fELF" or raw[4:6] != b"\x02\x01" or raw[6] != 1:
+            return None
+
+        try:
+            header = struct.unpack_from("<16sHHIQQQIHHHHHH", raw, 0)
+            elf_type, machine = header[1], header[2]
+            phoff, shoff = header[5], header[6]
+            ehsize, phentsize, phnum, shentsize, shnum, shstrndx = header[8:14]
+            if (
+                elf_type != _ELF_ET_EXEC
+                or machine != _ELF_AARCH64_MACHINE
+                or ehsize != _ELF64_HEADER_SIZE
+                or phentsize != _ELF64_PROGRAM_HEADER_SIZE
+                or shentsize != _ELF64_SECTION_HEADER_SIZE
+                or not 0 < phnum <= _ELF64_MAX_PROGRAM_HEADERS
+                or not 0 < shnum <= _ELF64_MAX_SECTION_HEADERS
+                or shstrndx >= shnum
+                or phoff > len(raw)
+                or phnum * phentsize > len(raw) - phoff
+                or shoff > len(raw)
+                or shnum * shentsize > len(raw) - shoff
+            ):
+                return None
+
+            program_headers: list[dict[str, int]] = []
+            for index in range(phnum):
+                values = struct.unpack_from("<IIQQQQQQ", raw, phoff + index * phentsize)
+                p_type, p_flags, p_offset, p_vaddr, _paddr, p_filesz, p_memsz, p_align = values
+                if (
+                    p_offset > len(raw)
+                    or p_filesz > len(raw) - p_offset
+                    or p_filesz > p_memsz
+                    or p_vaddr > (1 << 64) - p_memsz
+                    or (p_align not in {0, 1} and p_align & (p_align - 1))
+                    or (p_align not in {0, 1} and p_offset % p_align != p_vaddr % p_align)
+                ):
+                    return None
+                if p_type in _ELF_FORBIDDEN_PROGRAM_TYPES:
+                    return None
+                program_headers.append(
+                    {
+                        "type": p_type,
+                        "flags": p_flags,
+                        "offset": p_offset,
+                        "vaddr": p_vaddr,
+                        "filesz": p_filesz,
+                        "memsz": p_memsz,
+                        "align": p_align,
+                    }
+                )
+
+            sections: list[dict[str, int]] = []
+            for index in range(shnum):
+                values = struct.unpack_from("<IIQQQQIIQQ", raw, shoff + index * shentsize)
+                name_offset, section_type, flags, address, offset, size, link, _info, alignment, _entsize = values
+                if section_type != _ELF_SHT_NOBITS and (offset > len(raw) or size > len(raw) - offset):
+                    return None
+                if link >= shnum and link != 0:
+                    return None
+                sections.append(
+                    {
+                        "name_offset": name_offset,
+                        "type": section_type,
+                        "flags": flags,
+                        "address": address,
+                        "offset": offset,
+                        "size": size,
+                        "link": link,
+                        "alignment": alignment,
+                    }
+                )
+            string_section = sections[shstrndx]
+            if string_section["type"] == _ELF_SHT_NOBITS:
+                return None
+            string_data = raw[string_section["offset"] : string_section["offset"] + string_section["size"]]
+
+            def section_name(section: dict[str, int]) -> str | None:
+                start = section["name_offset"]
+                if start >= len(string_data):
+                    return None
+                end = string_data.find(b"\x00", start)
+                if end < 0:
+                    return None
+                return string_data[start:end].decode("ascii", errors="strict")
+
+            named_sections = [(section_name(section), section) for section in sections]
+            if any(name is None for name, _section in named_sections):
+                return None
+            if any(
+                section["type"] in _ELF_FORBIDDEN_SECTION_TYPES or str(name).lower() in _UNWIND_SECTION_NAMES_LOWER
+                for name, section in named_sections
+            ):
+                return None
+            text_sections = [
+                section
+                for name, section in named_sections
+                if name == ".text"
+                and section["type"] == _ELF_SHT_PROGBITS
+                and section["flags"] == (_ELF_SHF_ALLOC | _ELF_SHF_EXECINSTR)
+                and section["size"] > 0
+            ]
+            if len(text_sections) != 1:
+                return None
+            text = text_sections[0]
+            text_vstart = text["address"]
+            text_vend = text_vstart + text["size"]
+            text_fstart = text["offset"]
+            text_fend = text_fstart + text["size"]
+            if (
+                text_vend > 1 << 64
+                or text_fend > len(raw)
+                or text_vstart % _ARM64_INSTRUCTION_SIZE_BYTES
+                or text_fstart % _ARM64_INSTRUCTION_SIZE_BYTES
+                or text["size"] % _ARM64_INSTRUCTION_SIZE_BYTES
+                or text["alignment"] < _ARM64_INSTRUCTION_SIZE_BYTES
+            ):
+                return None
+
+            load_segments = [segment for segment in program_headers if segment["type"] == _ELF_PT_LOAD]
+            text_loads = [
+                segment
+                for segment in load_segments
+                if segment["flags"] & _ELF_PF_X
+                and not segment["flags"] & 0x2
+                and segment["offset"] <= text_fstart
+                and text_fend <= segment["offset"] + segment["filesz"]
+                and segment["vaddr"] <= text_vstart
+                and text_vend <= segment["vaddr"] + segment["filesz"]
+                and segment["vaddr"] + (text_fstart - segment["offset"]) == text_vstart
+            ]
+            if len(text_loads) != 1:
+                return None
+            text_load = text_loads[0]
+            # Reject page aliases with other load segments: either file bytes or virtual
+            # addresses sharing the text page could make a cave overlap live mapped content.
+            text_file_pages = (text_fstart // _ELF_PAGE_SIZE, (text_fend - 1) // _ELF_PAGE_SIZE)
+            text_virtual_pages = (text_vstart // _ELF_PAGE_SIZE, (text_vend - 1) // _ELF_PAGE_SIZE)
+            for segment in load_segments:
+                if segment is text_load or segment["filesz"] == 0:
+                    continue
+                file_pages = (
+                    segment["offset"] // _ELF_PAGE_SIZE,
+                    (segment["offset"] + segment["filesz"] - 1) // _ELF_PAGE_SIZE,
+                )
+                virtual_pages = (
+                    segment["vaddr"] // _ELF_PAGE_SIZE,
+                    (segment["vaddr"] + segment["memsz"] - 1) // _ELF_PAGE_SIZE,
+                )
+                if max(text_file_pages[0], file_pages[0]) <= min(text_file_pages[1], file_pages[1]) or max(
+                    text_virtual_pages[0], virtual_pages[0]
+                ) <= min(text_virtual_pages[1], virtual_pages[1]):
+                    return None
+            if binary.read_bytes(text_vstart, text["size"]) != raw[text_fstart:text_fend]:
+                return None
+            return {
+                "vaddr": text_vstart,
+                "paddr": text_fstart,
+                "size": text["size"],
+                "vsize": text["size"],
+                "perm": "r-x",
+            }
+        except (
+            IndexError,
+            OverflowError,
+            struct.error,
+            UnicodeDecodeError,
+            AttributeError,
+            OSError,
+            RuntimeError,
+            TypeError,
+            ValueError,
+        ):
+            return None
 
     @staticmethod
     def _is_pe_arm64(binary: Any) -> bool:
@@ -949,6 +1187,94 @@ class CodeMobilityPass(MutationPass):
                 )
                 return {"blocks_moved": 1, "sections_created": 0, "avg_block_size": size}
         return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
+
+    def _apply_elf_arm64(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, Any]:  # noqa: PLR0912
+        """Move one terminal register-only block inside a narrowly validated ELF .text."""
+        # shortcut: static ET_EXEC only; no dynamic loader, relocations, unwind records, or layout repair.
+        text = self._elf_arm64_text_range_if_safe(binary)
+        if text is None:
+            logger.warning("Skipping ELF AArch64 code mobility for unsupported or ambiguous ELF layout")
+            return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
+        text_start = text["vaddr"]
+        text_end = text_start + text["size"]
+        caves = self._arm64_zero_caves(binary, text)
+        candidates = [
+            block
+            for function in functions
+            if MINIMUM_FUNCTION_SIZE <= int(function.get("size", 0)) <= _ARM64_MAX_BLOCK_SIZE_BYTES
+            for block in self._get_basic_blocks(binary, int(function.get("addr", 0)))
+            if self._can_move_block(block)[0]
+        ]
+        for block in candidates:
+            address = block.get("addr")
+            size = block.get("size")
+            if not isinstance(address, int) or not isinstance(size, int):
+                continue
+            instructions = self._arm64_block_instructions(binary, block, text_start, text_end)
+            if (
+                instructions is None
+                or self._arm64_has_incoming_xrefs(binary, address, size, include_entry=False) is not False
+                or random.random() > self.probability
+            ):
+                continue
+            original = binary.read_bytes(address, size)
+            if len(original) != size:
+                continue
+            for cave in caves:
+                if (
+                    cave.size < size
+                    or not text_start <= cave.address < cave.address + size <= text_end
+                    or (address < cave.address + size and cave.address < address + size)
+                    or self._arm64_has_incoming_xrefs(binary, cave.address, size, include_entry=True) is not False
+                ):
+                    continue
+                cave_bytes = binary.read_bytes(cave.address, size)
+                if cave_bytes != bytes(size):
+                    continue
+                branch = self._arm64_branch(address, cave.address)
+                if branch is None:
+                    continue
+                trampoline = branch + _ARM64_NOP * (size // _ARM64_INSTRUCTION_SIZE_BYTES - 1)
+                try:
+                    cave_written = binary.write_bytes(cave.address, original)
+                    cave_verified = cave_written and binary.read_bytes(cave.address, size) == original
+                except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+                    cave_verified = False
+                if not cave_verified:
+                    self._restore_elf_arm64_bytes(binary, cave.address, cave_bytes)
+                    continue
+                try:
+                    trampoline_written = binary.write_bytes(address, trampoline)
+                    trampoline_verified = trampoline_written and binary.read_bytes(address, size) == trampoline
+                except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+                    trampoline_verified = False
+                if not trampoline_verified:
+                    source_restored = self._restore_elf_arm64_bytes(binary, address, original)
+                    cave_restored = self._restore_elf_arm64_bytes(binary, cave.address, cave_bytes)
+                    if not source_restored or not cave_restored:
+                        logger.critical("ELF AArch64 code mobility rollback failed at 0x%x", address)
+                    continue
+                disasm_text = "; ".join(str(instruction.get("disasm", "")) for instruction in instructions)
+                self._record_mutation(
+                    function_address=address,
+                    start_address=address,
+                    end_address=address + size - 1,
+                    original_bytes=original,
+                    mutated_bytes=trampoline,
+                    original_disasm=disasm_text,
+                    mutated_disasm=f"b 0x{cave.address:x} (relocated terminal block)",
+                    mutation_kind="code_mobility",
+                    metadata={"cave_address": cave.address, "architecture_mode": "AArch64"},
+                )
+                return {"blocks_moved": 1, "sections_created": 0, "avg_block_size": size}
+        return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
+
+    @staticmethod
+    def _restore_elf_arm64_bytes(binary: Any, address: int, data: bytes) -> bool:
+        try:
+            return bool(binary.write_bytes(address, data)) and binary.read_bytes(address, len(data)) == data
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return False
 
     @staticmethod
     def _arm32_branch(source: int, target: int) -> bytes | None:

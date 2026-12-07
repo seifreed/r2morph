@@ -349,6 +349,21 @@ def test_platform_pass_evidence_maps_remaining_declared_cells() -> None:
         and _PASS_CASES["elf-x86-32"]["StackStrings"] == "test_elf_x86_32_stack_strings_preserves_exit_code"
         and _PASS_CASES["elf-x86-32"]["DeadCodeInjection"]
         == "test_elf_x86_32_dead_code_injection_preserves_native_exit_code"
+        and _PASS_CASES["elf-arm64"]["CodeMobility"] == "test_elf_arm64_code_mobility_preserves_full_emulated_state"
+        and _PASS_CASES["elf-arm64"]["ShortJumpPatching"]
+        == "test_elf_aarch64_short_jump_patching_preserves_full_emulated_state"
+        and _PASS_CASES["elf-arm64"]["FunctionOutlining"]
+        == "test_elf_aarch64_function_outlining_preserves_full_emulated_state"
+        and _PASS_CASES["elf-arm64"]["APIHashing"]
+        == "test_elf_aarch64_api_hashing_preserves_plt_observables_and_hash_marker"
+        and _PASS_CASES["elf-arm-32"]["BlockReordering"]
+        == "test_elf_arm32_a32_reordering_preserves_full_emulated_state"
+        and _PASS_CASES["elf-arm-32"]["OpaquePredicates"]
+        == "test_elf_arm32_a32_opaque_predicate_preserves_full_emulated_state"
+        and _PASS_CASES["elf-arm-32"]["ShortJumpPatching"]
+        == "test_elf_arm32_a32_short_jump_patch_preserves_condition_and_state"
+        and _PASS_CASES["elf-arm-32"]["CodeVirtualization"]
+        == "test_elf_arm32_a32_vm_preview_preserves_leaf_semantics_under_unicorn"
         and _PASS_CASES["windows-pe"]["BlockReordering"]
         == "test_pe_x86_64_block_reordering_preserves_native_observables"
         and _PASS_CASES["windows-pe"]["StringObfuscation (x86)"]

@@ -51,13 +51,28 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, cast
 
 import r2morph.core.randomness as random
 from r2morph.analysis.exception_reader import ExceptionInfoReader
 from r2morph.core.constants import MINIMUM_FUNCTION_SIZE
 from r2morph.mutations.base import MutationPass
 from r2morph.mutations.relocation_safety import instructions_are_relocatable
+from r2morph.platform.elf_handler import ELFHandler
+from r2morph.platform.elf_structs import (
+    PT_DYNAMIC,
+    PT_GNU_EH_FRAME,
+    PT_INTERP,
+    PT_LOAD,
+    SHF_ALLOC,
+    SHF_EXECINSTR,
+    SHF_WRITE,
+    SHT_DYNAMIC,
+    SHT_DYNSYM,
+    SHT_PROGBITS,
+    SHT_REL,
+    SHT_RELA,
+)
 from r2morph.platform.macho_handler import LIEF_AVAILABLE as MACHO_LIEF_AVAILABLE
 from r2morph.platform.macho_handler import MachOHandler
 from r2morph.platform.pe_handler import LIEF_AVAILABLE, PEHandler
@@ -104,6 +119,11 @@ _PE_ARM64_REGISTER_MNEMONICS = frozenset(
 )
 _PE_ARM64_NOP = bytes.fromhex("1f2003d5")
 _PE_ARM64_UNWIND_SECTIONS = frozenset({".pdata", ".xdata"})
+_ELF_ET_EXEC = 2
+_ELF_EM_AARCH64 = 183
+_ELF_PF_X = 1
+_ELF_PF_W = 2
+_ELF_PAGE_SIZE = 0x1000
 _MACHO_ARM32_CPU_TYPE = 12
 _MACHO_ARM32_BITS = 32
 _MACHO_ARM32_INSTRUCTION_SIZE = 4
@@ -251,6 +271,7 @@ class FunctionOutliningPass(MutationPass):
             target_cells=(
                 ("ELF", "x86_64"),
                 ("ELF", "x86"),
+                ("ELF", "arm64"),
                 ("PE", "x86"),
                 ("PE", "x86_64"),
                 ("PE", "arm64"),
@@ -271,6 +292,8 @@ class FunctionOutliningPass(MutationPass):
                 "Mach-O ARM64 evidence is limited to relocation-free MH_OBJECT sections without unwind metadata.",
                 "Mach-O ARM32 evidence is limited to relocation-free A32 MH_OBJECT leaf functions "
                 "and unreferenced __text caves.",
+                "ELF AArch64 evidence is limited to static ET_EXEC files with relocation-free .text and "
+                "unreferenced zero caves.",
             ),
         )
 
@@ -509,7 +532,8 @@ class FunctionOutliningPass(MutationPass):
 
         functions = binary.get_functions()
         preview_result = (
-            self._try_apply_macho_arm32(binary, functions)
+            self._try_apply_elf_arm64(binary, functions)
+            or self._try_apply_macho_arm32(binary, functions)
             or self._try_apply_macho_arm64(binary, functions)
             or self._try_apply_pe_arm64(binary, functions)
             or self._try_apply_pe_armnt(binary, functions)
@@ -610,6 +634,164 @@ class FunctionOutliningPass(MutationPass):
         except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
             return None
         return self._apply_pe_arm64(binary, functions) if self._is_pe_arm64(arch_info) else None
+
+    def _try_apply_elf_arm64(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, Any] | None:
+        try:
+            arch_info = binary.get_arch_info()
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+        if (
+            arch_info.get("format") not in {"ELF", "ELF64"}
+            or arch_info.get("bits") != _PE_ARM64_BITS
+            or arch_info.get("arch") not in {"arm", "arm64", "aarch64"}
+            or str(arch_info.get("machine", "")).lower() not in {"aarch64", "arm aarch64"}
+            or str(arch_info.get("endian", "")).lower() != "little"
+        ):
+            return None
+        return self._apply_elf_arm64(binary, functions)
+
+    @staticmethod
+    def _elf_arm64_segment_safe(segment: dict[str, Any], file_size: int) -> bool:
+        values = tuple(segment.get(key) for key in ("vaddr", "offset", "filesz", "memsz", "flags", "align"))
+        if not all(isinstance(value, int) for value in values):
+            return False
+        address, offset, file_bytes, memory_bytes, flags, alignment = cast(tuple[int, int, int, int, int, int], values)
+        return bool(
+            offset >= 0
+            and address >= 0
+            and file_bytes >= 0
+            and file_bytes <= memory_bytes
+            and offset + file_bytes <= file_size
+            and flags & (_ELF_PF_W | _ELF_PF_X) != (_ELF_PF_W | _ELF_PF_X)
+            and (alignment in {0, 1} or (not alignment & (alignment - 1) and address % alignment == offset % alignment))
+        )
+
+    @staticmethod
+    def _elf_arm64_page_alias(text: dict[str, Any], loads: list[dict[str, Any]], mapped: dict[str, Any]) -> bool:
+        address, offset, size = text["vaddr"], text["offset"], text["size"]
+        mask = _ELF_PAGE_SIZE - 1
+        file_start, file_end = offset & ~mask, (offset + size + mask) & ~mask
+        address_page = address & ~mask
+        for segment in loads:
+            if segment is mapped:
+                continue
+            segment_start = segment["offset"] & ~mask
+            segment_end = (segment["offset"] + segment["filesz"] + mask) & ~mask
+            if max(file_start, segment_start) < min(file_end, segment_end):
+                return True
+            if max(address, segment["vaddr"]) < min(address + size, segment["vaddr"] + segment["memsz"]):
+                return True
+            if segment["vaddr"] & ~mask == address_page and segment["offset"] & ~mask != file_start:
+                return True
+        return False
+
+    @staticmethod
+    def _elf_arm64_text_section_safe(section: dict[str, Any], file_size: int) -> bool:
+        values = tuple(section.get(key) for key in ("vaddr", "offset", "size", "flags"))
+        if not all(isinstance(value, int) for value in values):
+            return False
+        address, offset, size, flags = cast(tuple[int, int, int, int], values)
+        return bool(
+            address % _PE_ARM64_INSTRUCTION_SIZE == 0
+            and offset % _PE_ARM64_INSTRUCTION_SIZE == 0
+            and section.get("type") == SHT_PROGBITS
+            and size > 0
+            and offset + size <= file_size
+            and flags & (SHF_ALLOC | SHF_EXECINSTR) == (SHF_ALLOC | SHF_EXECINSTR)
+            and not flags & SHF_WRITE
+        )
+
+    @staticmethod
+    def _elf_arm64_text_range(binary: Any) -> tuple[int, int] | None:
+        """Return .text only for a static, file-backed, alias-free ELF64 AArch64 image."""
+        try:
+            handler = ELFHandler(binary.path)
+            header, segments, sections = handler._parse_elf_header(), handler.get_segments(), handler.get_sections()
+            file_size = handler.binary_path.stat().st_size
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+        unwind_sections = {
+            ".eh_frame",
+            ".eh_frame_hdr",
+            ".gcc_except_table",
+            ".ARM.exidx",
+            ".ARM.extab",
+            ".pdata",
+            ".xdata",
+        }
+        if (
+            header is None
+            or not header.get("is_64bit")
+            or not header.get("is_little_endian")
+            or header.get("e_type") != _ELF_ET_EXEC
+            or header.get("e_machine") != _ELF_EM_AARCH64
+            or any(s.get("type") in {SHT_DYNAMIC, SHT_DYNSYM, SHT_REL, SHT_RELA} for s in sections)
+            or any(s.get("name") in unwind_sections and s.get("size", 0) for s in sections)
+            or any(s.get("type") in {PT_DYNAMIC, PT_INTERP, PT_GNU_EH_FRAME} for s in segments)
+        ):
+            return None
+        loads = [segment for segment in segments if segment.get("type") == PT_LOAD]
+        text_sections = [section for section in sections if section.get("name") == ".text"]
+        if (
+            not loads
+            or len(text_sections) != 1
+            or not all(FunctionOutliningPass._elf_arm64_segment_safe(p, file_size) for p in loads)
+        ):
+            return None
+        text = text_sections[0]
+        values = tuple(text.get(key) for key in ("vaddr", "offset", "size", "flags"))
+        if not FunctionOutliningPass._elf_arm64_text_section_safe(text, file_size):
+            return None
+        address, offset, size, _flags = cast(tuple[int, int, int, int], values)
+        mapped = [
+            segment
+            for segment in loads
+            if segment["flags"] & _ELF_PF_X
+            and segment["offset"] <= offset
+            and offset + size <= segment["offset"] + segment["filesz"]
+            and segment["vaddr"] + offset - segment["offset"] == address
+        ]
+        if len(mapped) != 1 or FunctionOutliningPass._elf_arm64_page_alias(text, loads, mapped[0]):
+            return None
+        return address, size
+
+    @staticmethod
+    def _elf_arm64_caves(binary: Any, text_range: tuple[int, int]) -> list[CodeCave]:
+        address, size = text_range
+        try:
+            text = next(section for section in binary.get_sections() if section.get("name") == ".text")
+            if text.get("vaddr") != address or text.get("size") != size or "x" not in str(text.get("perm", "")):
+                return []
+            data = binary.read_bytes(address, size)
+        except (AttributeError, OSError, RuntimeError, StopIteration, TypeError, ValueError):
+            return []
+        if len(data) != size:
+            return []
+        caves: list[CodeCave] = []
+        start: int | None = None
+        for offset in range(0, size, _PE_ARM64_INSTRUCTION_SIZE):
+            if data[offset : offset + _PE_ARM64_INSTRUCTION_SIZE] == bytes(_PE_ARM64_INSTRUCTION_SIZE):
+                if start is None:
+                    start = offset
+            elif start is not None:
+                caves.append(CodeCave(address + start, offset - start, ".text", True))
+                start = None
+        if start is not None:
+            caves.append(CodeCave(address + start, size - start, ".text", True))
+        return caves
+
+    def _apply_elf_arm64(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, int | float]:
+        result: dict[str, int | float] = {
+            "functions_outlined": 0,
+            "chunks_relocated": 0,
+            "total_chunks": 0,
+            "total_blocks": 0,
+            "average_chunks_per_function": 0,
+        }
+        text_range = self._elf_arm64_text_range(binary)
+        if text_range is None:
+            return result
+        return self._apply_arm64_chunks(binary, functions, self._elf_arm64_caves(binary, text_range))
 
     def _try_apply_pe_armnt(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, Any] | None:
         try:
@@ -1068,11 +1250,26 @@ class FunctionOutliningPass(MutationPass):
         if return_branch is None or entry_branch is None:
             return None
         cave_bytes = binary.read_bytes(cave_address, needed)
-        if len(cave_bytes) != needed or not binary.write_bytes(cave_address, original + return_branch):
+        if len(cave_bytes) != needed:
+            return None
+        if not binary.write_bytes(cave_address, original + return_branch):
+            if (
+                not binary.write_bytes(cave_address, cave_bytes)
+                or binary.read_bytes(cave_address, needed) != cave_bytes
+            ):
+                logger.critical("Failed to restore outlining cave after a rejected write")
             return None
         replacement = entry_branch + _PE_ARM64_NOP * (size // _PE_ARM64_INSTRUCTION_SIZE - 1)
         if not binary.write_bytes(first, replacement):
-            binary.write_bytes(cave_address, cave_bytes)
+            entry_restored = binary.write_bytes(first, original)
+            cave_restored = binary.write_bytes(cave_address, cave_bytes)
+            if (
+                not entry_restored
+                or binary.read_bytes(first, len(original)) != original
+                or not cave_restored
+                or binary.read_bytes(cave_address, needed) != cave_bytes
+            ):
+                logger.critical("Failed to restore function and cave after a rejected outlining write")
             return None
         self._record_mutation(
             function_address=function_address,

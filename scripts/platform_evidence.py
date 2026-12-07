@@ -166,6 +166,10 @@ _REQUIRED_CASES = {
         "test_elf_arm64_anti_disassembly_restores_validator_rejection_without_checkpoint",
         "test_elf_arm64_anti_disassembly_restores_validator_exception_without_checkpoint",
         "test_elf_aarch64_block_reordering_preserves_full_emulated_state",
+        "test_elf_aarch64_short_jump_patching_preserves_full_emulated_state",
+        "test_elf_arm64_code_mobility_preserves_full_emulated_state",
+        "test_elf_aarch64_function_outlining_preserves_full_emulated_state",
+        "test_elf_aarch64_api_hashing_preserves_plt_observables_and_hash_marker",
         "test_elf_aarch64_partial_write_failure_restores_original_bytes",
         "test_elf_aarch64_unsafe_metadata_is_rejected_without_writes",
         "test_elf_arm64_opaque_predicate_preserves_emulated_state_and_bounds_writes",
@@ -225,6 +229,15 @@ _REQUIRED_CASES = {
         "test_elf_arm32_a32_gate_rejects_other_targets_and_instruction_classes",
         "test_elf_arm32_a32_control_flow_flattening_preserves_emulated_state",
         "test_elf_arm32_a32_control_flow_flattening_rejects_relocatable_object",
+        "test_elf_arm32_a32_reordering_preserves_full_emulated_state",
+        "test_elf_arm32_a32_opaque_predicate_preserves_full_emulated_state",
+        "test_elf_arm32_a32_short_jump_patch_preserves_condition_and_state",
+        "test_elf_arm32_unsafe_image_contract_is_rejected_without_writes",
+        "test_elf_arm32_non_nop_slack_is_rejected_without_writes",
+        "test_elf_arm32_partial_write_is_restored",
+        "test_elf_arm32_a32_vm_preview_preserves_leaf_semantics_under_unicorn",
+        "test_elf_arm32_a32_partial_entry_write_restores_entry_and_vm_cave",
+        "test_elf_arm32_a32_rejects_unsafe_images_without_writes",
     ),
 }
 _PASS_CASES = {
@@ -361,6 +374,10 @@ _PASS_CASES = {
         "AntiDisassembly (AArch64)": "test_elf_arm64_anti_disassembly_preserves_full_state",
         "OpaquePredicates (AArch64)": "test_elf_arm64_opaque_predicate_preserves_emulated_state_and_bounds_writes",
         "BlockReordering": "test_elf_aarch64_block_reordering_preserves_full_emulated_state",
+        "ShortJumpPatching": "test_elf_aarch64_short_jump_patching_preserves_full_emulated_state",
+        "CodeMobility": "test_elf_arm64_code_mobility_preserves_full_emulated_state",
+        "FunctionOutlining": "test_elf_aarch64_function_outlining_preserves_full_emulated_state",
+        "APIHashing": "test_elf_aarch64_api_hashing_preserves_plt_observables_and_hash_marker",
     },
     "elf-x86-32": {
         "NopInsertion": "test_elf_x86_32_nop_insertion_preserves_native_exit_code",
@@ -403,6 +420,10 @@ _PASS_CASES = {
         "AntiDisassembly": "test_elf_arm32_a32_anti_disassembly_preserves_full_state",
         "DataFlowMutation": "test_elf_arm32_a32_data_flow_mutates_only_supported_leaf_and_preserves_abi",
         "ControlFlowFlattening": "test_elf_arm32_a32_control_flow_flattening_preserves_emulated_state",
+        "BlockReordering": "test_elf_arm32_a32_reordering_preserves_full_emulated_state",
+        "OpaquePredicates": "test_elf_arm32_a32_opaque_predicate_preserves_full_emulated_state",
+        "ShortJumpPatching": "test_elf_arm32_a32_short_jump_patch_preserves_condition_and_state",
+        "CodeVirtualization": "test_elf_arm32_a32_vm_preview_preserves_leaf_semantics_under_unicorn",
     },
 }
 

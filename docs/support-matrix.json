@@ -792,6 +792,13 @@
           "evidence": [
             "tests/integration/test_block_reordering_elf_aarch64.py::test_elf_aarch64_block_reordering_preserves_full_emulated_state"
           ]
+        },
+        {
+          "format": "ELF",
+          "architecture": "ARM",
+          "evidence": [
+            "tests/integration/test_block_reordering_elf_arm32_a32.py::test_elf_arm32_a32_reordering_preserves_full_emulated_state"
+          ]
         }
       ],
       "evidence": [
@@ -861,6 +868,11 @@
         {
           "format": "ELF",
           "architecture": "AArch64",
+          "support_status": "experimental"
+        },
+        {
+          "format": "ELF",
+          "architecture": "ARM",
           "support_status": "experimental"
         }
       ],
@@ -1297,6 +1309,13 @@
           "evidence": [
             "tests/integration/test_macho_arm32_opaque_predicates.py::test_macho_arm32_a32_opaque_predicate_preserves_emulated_observables"
           ]
+        },
+        {
+          "format": "ELF",
+          "architecture": "ARM",
+          "evidence": [
+            "tests/integration/test_opaque_predicates_elf_arm32_a32.py::test_elf_arm32_a32_opaque_predicate_preserves_full_emulated_state"
+          ]
         }
       ],
       "evidence": [
@@ -1366,6 +1385,11 @@
         {
           "format": "ELF",
           "architecture": "AArch64",
+          "support_status": "experimental"
+        },
+        {
+          "format": "ELF",
+          "architecture": "ARM",
           "support_status": "experimental"
         }
       ],
@@ -1483,6 +1507,13 @@
             "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rejects_malformed_elf_load_alignment_without_writes",
             "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rolls_back_both_sites_after_post_install_read_failure"
           ]
+        },
+        {
+          "format": "ELF",
+          "architecture": "ARM",
+          "evidence": [
+            "tests/integration/test_code_virtualization_elf_arm32_a32.py::test_elf_arm32_a32_vm_preview_preserves_leaf_semantics_under_unicorn"
+          ]
         }
       ],
       "evidence": [
@@ -1539,6 +1570,11 @@
         {
           "format": "ELF",
           "architecture": "x86",
+          "support_status": "experimental"
+        },
+        {
+          "format": "ELF",
+          "architecture": "ARM",
           "support_status": "experimental"
         }
       ],
@@ -1978,6 +2014,20 @@
           "evidence": [
             "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::test_macho_arm32_thumb_short_jump_patch_preserves_execution_and_mode"
           ]
+        },
+        {
+          "format": "ELF",
+          "architecture": "AArch64",
+          "evidence": [
+            "tests/integration/test_short_jump_patching_elf_aarch64.py::test_elf_aarch64_short_jump_patching_preserves_full_emulated_state"
+          ]
+        },
+        {
+          "format": "ELF",
+          "architecture": "ARM",
+          "evidence": [
+            "tests/integration/test_short_jump_patching_elf_arm32_a32.py::test_elf_arm32_a32_short_jump_patch_preserves_condition_and_state"
+          ]
         }
       ],
       "evidence": [
@@ -2037,6 +2087,16 @@
         },
         {
           "format": "Mach-O",
+          "architecture": "ARM",
+          "support_status": "experimental"
+        },
+        {
+          "format": "ELF",
+          "architecture": "AArch64",
+          "support_status": "experimental"
+        },
+        {
+          "format": "ELF",
           "architecture": "ARM",
           "support_status": "experimental"
         }
@@ -2296,6 +2356,13 @@
           "evidence": [
             "tests/integration/test_code_mobility_macho_arm32.py::test_macho_arm32_code_mobility_preserves_emulated_state"
           ]
+        },
+        {
+          "format": "ELF",
+          "architecture": "AArch64",
+          "evidence": [
+            "tests/integration/test_code_mobility_elf_arm64.py::test_elf_arm64_code_mobility_preserves_full_emulated_state"
+          ]
         }
       ],
       "evidence": [
@@ -2351,6 +2418,11 @@
         {
           "format": "Mach-O",
           "architecture": "ARM",
+          "support_status": "experimental"
+        },
+        {
+          "format": "ELF",
+          "architecture": "AArch64",
           "support_status": "experimental"
         }
       ]
@@ -2436,6 +2508,13 @@
           "evidence": [
             "tests/integration/test_function_outlining_macho_arm32.py::test_macho_arm32_function_outlining_preserves_emulated_state"
           ]
+        },
+        {
+          "format": "ELF",
+          "architecture": "AArch64",
+          "evidence": [
+            "tests/integration/test_function_outlining_elf_aarch64.py::test_elf_aarch64_function_outlining_preserves_full_emulated_state"
+          ]
         }
       ],
       "evidence": [
@@ -2491,6 +2570,11 @@
         {
           "format": "Mach-O",
           "architecture": "ARM",
+          "support_status": "experimental"
+        },
+        {
+          "format": "ELF",
+          "architecture": "AArch64",
           "support_status": "experimental"
         }
       ]
@@ -2576,6 +2660,13 @@
           "evidence": [
             "tests/integration/test_api_hashing_macho_arm32_a32.py::test_macho_arm32_a32_api_hash_dispatch_preserves_calls_and_selects_imports"
           ]
+        },
+        {
+          "format": "ELF",
+          "architecture": "AArch64",
+          "evidence": [
+            "tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_preserves_plt_observables_and_hash_marker"
+          ]
         }
       ],
       "evidence": [
@@ -2634,6 +2725,11 @@
         {
           "format": "Mach-O",
           "architecture": "ARM",
+          "support_status": "experimental"
+        },
+        {
+          "format": "ELF",
+          "architecture": "AArch64",
           "support_status": "experimental"
         }
       ],
@@ -4078,35 +4174,35 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 246,
-      "unclaimed_cells": 18,
+      "declared_support_cells": 254,
+      "unclaimed_cells": 10,
       "target_support_status_counts": {
-        "experimental": 176,
+        "experimental": 184,
         "preview": 65,
         "supported": 5
       },
-      "evidenced_cells": 246,
-      "not_supported_cells": 18,
+      "evidenced_cells": 254,
+      "not_supported_cells": 10,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 224,
-      "non_official_not_supported_cells": 18,
-      "non_official_evidence_percent": 92.56,
+      "non_official_evidenced_cells": 232,
+      "non_official_not_supported_cells": 10,
+      "non_official_evidence_percent": 95.87,
       "non_official_gap_targets": [
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "evidenced_cells": 14,
-          "not_supported_cells": 8,
-          "evidence_percent": 63.64
+          "evidenced_cells": 18,
+          "not_supported_cells": 4,
+          "evidence_percent": 81.82
         },
         {
           "format": "ELF",
           "architecture": "ARM",
-          "evidenced_cells": 12,
-          "not_supported_cells": 10,
-          "evidence_percent": 54.55
+          "evidenced_cells": 16,
+          "not_supported_cells": 6,
+          "evidence_percent": 72.73
         },
         {
           "format": "ELF",
@@ -4184,16 +4280,16 @@
           {
             "format": "ELF",
             "architecture": "AArch64",
-            "evidenced_cells": 14,
-            "not_supported_cells": 8,
-            "evidence_percent": 63.64
+            "evidenced_cells": 18,
+            "not_supported_cells": 4,
+            "evidence_percent": 81.82
           },
           {
             "format": "ELF",
             "architecture": "ARM",
-            "evidenced_cells": 12,
-            "not_supported_cells": 10,
-            "evidence_percent": 54.55
+            "evidenced_cells": 16,
+            "not_supported_cells": 6,
+            "evidence_percent": 72.73
           },
           {
             "format": "ELF",
@@ -4266,16 +4362,16 @@
           {
             "format": "ELF",
             "architecture": "AArch64",
-            "evidenced_cells": 14,
-            "not_supported_cells": 8,
-            "evidence_percent": 63.64
+            "evidenced_cells": 18,
+            "not_supported_cells": 4,
+            "evidence_percent": 81.82
           },
           {
             "format": "ELF",
             "architecture": "ARM",
-            "evidenced_cells": 12,
-            "not_supported_cells": 10,
-            "evidence_percent": 54.55
+            "evidenced_cells": 16,
+            "not_supported_cells": 6,
+            "evidence_percent": 72.73
           }
         ],
         "parity_gap_scope": {
@@ -4287,7 +4383,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 18,
+        "non_official_missing_evidence_cells": 10,
         "non_official_gap_targets": 2,
         "parity_gap_architectures": 2,
         "parity_gap_formats": 0,
@@ -5426,10 +5522,12 @@
         "pass": "block-reordering",
         "format": "ELF",
         "architecture": "ARM",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_block_reordering_elf_arm32_a32.py::test_elf_arm32_a32_reordering_preserves_full_emulated_state"
+        ]
       },
       {
         "pass": "block-reordering",
@@ -5844,10 +5942,12 @@
         "pass": "opaque-predicates",
         "format": "ELF",
         "architecture": "ARM",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_opaque_predicates_elf_arm32_a32.py::test_elf_arm32_a32_opaque_predicate_preserves_full_emulated_state"
+        ]
       },
       {
         "pass": "opaque-predicates",
@@ -5979,10 +6079,12 @@
         "pass": "code-virtualization",
         "format": "ELF",
         "architecture": "ARM",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_code_virtualization_elf_arm32_a32.py::test_elf_arm32_a32_vm_preview_preserves_leaf_semantics_under_unicorn"
+        ]
       },
       {
         "pass": "code-virtualization",
@@ -6410,19 +6512,23 @@
         "pass": "short-jump-patching",
         "format": "ELF",
         "architecture": "AArch64",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_short_jump_patching_elf_aarch64.py::test_elf_aarch64_short_jump_patching_preserves_full_emulated_state"
+        ]
       },
       {
         "pass": "short-jump-patching",
         "format": "ELF",
         "architecture": "ARM",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_short_jump_patching_elf_arm32_a32.py::test_elf_arm32_a32_short_jump_patch_preserves_condition_and_state"
+        ]
       },
       {
         "pass": "short-jump-patching",
@@ -6678,10 +6784,12 @@
         "pass": "code-mobility",
         "format": "ELF",
         "architecture": "AArch64",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_code_mobility_elf_arm64.py::test_elf_arm64_code_mobility_preserves_full_emulated_state"
+        ]
       },
       {
         "pass": "code-mobility",
@@ -6807,10 +6915,12 @@
         "pass": "function-outlining",
         "format": "ELF",
         "architecture": "AArch64",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_function_outlining_elf_aarch64.py::test_elf_aarch64_function_outlining_preserves_full_emulated_state"
+        ]
       },
       {
         "pass": "function-outlining",
@@ -6939,10 +7049,12 @@
         "pass": "api-hashing",
         "format": "ELF",
         "architecture": "AArch64",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_preserves_plt_observables_and_hash_marker"
+        ]
       },
       {
         "pass": "api-hashing",

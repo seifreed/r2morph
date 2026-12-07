@@ -27,14 +27,14 @@ _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
 _CODE_MOBILITY_ID = "code-mobility"
-_EXPECTED_EVIDENCED_CELLS = 246
-_EXPECTED_NOT_SUPPORTED_CELLS = 18
-_EXPECTED_DECLARED_SUPPORT_CELLS = 246
-_EXPECTED_UNCLAIMED_CELLS = 18
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 176, "preview": 65, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 224
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 18
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 18
+_EXPECTED_EVIDENCED_CELLS = 254
+_EXPECTED_NOT_SUPPORTED_CELLS = 10
+_EXPECTED_DECLARED_SUPPORT_CELLS = 254
+_EXPECTED_UNCLAIMED_CELLS = 10
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 184, "preview": 65, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 232
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 10
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 10
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -2285,6 +2285,7 @@ def test_support_matrix_limits_code_virtualization_to_verified_targets() -> None
     pe_arm64_preview = [cell for cell in cells if cell["format"] == "PE" and cell["architecture"] == "AArch64"]
     macho_arm64_preview = [cell for cell in cells if cell["format"] == "Mach-O" and cell["architecture"] == "AArch64"]
     macho_arm_preview = [cell for cell in cells if cell["format"] == "Mach-O" and cell["architecture"] == "ARM"]
+    elf_arm_preview = [cell for cell in cells if cell["format"] == "ELF" and cell["architecture"] == "ARM"]
     supported = [
         *official,
         *pe_preview,
@@ -2296,6 +2297,7 @@ def test_support_matrix_limits_code_virtualization_to_verified_targets() -> None
         *pe_arm64_preview,
         *macho_arm64_preview,
         *macho_arm_preview,
+        *elf_arm_preview,
     ]
     unsupported = [cell for cell in cells if cell not in supported]
 
@@ -2331,6 +2333,9 @@ def test_support_matrix_limits_code_virtualization_to_verified_targets() -> None
         and len(macho_arm_preview) == 1
         and macho_arm_preview[0]["status"] == "evidenced"
         and "test_code_virtualization_macho_arm32_a32.py" in " ".join(macho_arm_preview[0]["evidence"])
+        and len(elf_arm_preview) == 1
+        and elf_arm_preview[0]["status"] == "evidenced"
+        and "test_code_virtualization_elf_arm32_a32.py" in " ".join(elf_arm_preview[0]["evidence"])
         and all(cell["status"] == "not-supported" and cell["evidence"] == [] for cell in unsupported)
     )
 
@@ -2341,6 +2346,14 @@ def test_support_matrix_records_bounded_elf_arm_and_aarch64_previews() -> None:
     expected = (
         ("block-reordering", "AArch64", "test_block_reordering_elf_aarch64.py"),
         ("anti-disassembly", "ARM", "test_anti_disassembly_elf_arm32_a32.py"),
+        ("block-reordering", "ARM", "test_block_reordering_elf_arm32_a32.py"),
+        ("opaque-predicates", "ARM", "test_opaque_predicates_elf_arm32_a32.py"),
+        ("code-mobility", "AArch64", "test_code_mobility_elf_arm64.py"),
+        ("short-jump-patching", "AArch64", "test_short_jump_patching_elf_aarch64.py"),
+        ("function-outlining", "AArch64", "test_function_outlining_elf_aarch64.py"),
+        ("api-hashing", "AArch64", "test_api_hashing_elf_aarch64.py"),
+        ("short-jump-patching", "ARM", "test_short_jump_patching_elf_arm32_a32.py"),
+        ("code-virtualization", "ARM", "test_code_virtualization_elf_arm32_a32.py"),
     )
     for pass_name, architecture, evidence_fragment in expected:
         cell = next(

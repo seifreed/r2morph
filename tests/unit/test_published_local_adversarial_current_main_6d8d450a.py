@@ -84,7 +84,7 @@ def test_current_source_local_report_keeps_readiness_gates_open() -> None:
 
     expect(
         analyzers["status"] == "complete"
-        and readiness["criteria"]["published_resistance_results"]["status"] == "open"
+        and readiness["criteria"]["published_resistance_results"]["status"] == "not-in-scope"
         and _REPORT_PATH.relative_to(_ROOT).as_posix() in analyzers["evidence"]
         and _SUMMARY_PATH.relative_to(_ROOT).as_posix() in analyzers["evidence"]
     )

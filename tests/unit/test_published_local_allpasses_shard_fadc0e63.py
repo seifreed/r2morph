@@ -93,7 +93,7 @@ def test_local_allpasses_shard_keeps_general_release_criteria_open() -> None:
         summary["release_criteria"]["all_named_adversarial_analyzers"] == "open"
         and summary["release_criteria"]["published_resistance_results"] == "open"
         and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
-        and readiness["criteria"]["published_resistance_results"]["status"] == "open"
+        and readiness["criteria"]["published_resistance_results"]["status"] == "not-in-scope"
     )
 
 

@@ -47,6 +47,7 @@ _SECTION_PURE_INSTRUCTIONS: Final = 0x80000000
 _FORBIDDEN_SECTIONS: Final = {b"__eh_frame", b"__unwind_info", b"__compact_unwind"}
 _A32_NOP: Final = b"\x00\x00\xa0\xe1"  # mov r0, r0
 _A32_BX_LR: Final = b"\x1e\xff\x2f\xe1"
+_A32_BYTECODE_OFFSET: Final = 40
 _MAX_LOAD_COMMANDS: Final = 4096
 _MAX_CAVE_SIZE: Final = 0x10000
 
@@ -57,6 +58,7 @@ class MachOA32Image:
     text_size: int
     text_offset: int
     text_bytes: bytes
+    runtime_bias: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,6 +67,7 @@ class MachOA32Candidate:
     continuation: int
     immediate: int
     original: bytes
+    runtime_bias: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -211,7 +214,7 @@ def _parse_image(binary: Any, data: bytes) -> MachOA32Image | None:  # noqa: PLR
             return None
     except Exception:
         return None
-    return MachOA32Image(mapped_address, section_size, section_offset, content)
+    return MachOA32Image(mapped_address, section_size, section_offset, content, section_address - mapped_address)
 
 
 def validate_target(binary: Any) -> MachOA32Image | None:
@@ -290,7 +293,7 @@ def find_candidate(binary: Any, entry: int) -> MachOA32Candidate | None:  # noqa
         cursor += 4
     if immediate is None or cursor != entry + 8:
         return None
-    return MachOA32Candidate(entry, entry + 4, immediate, bytes(original))
+    return MachOA32Candidate(entry, entry + 4, immediate, bytes(original), image.runtime_bias)
 
 
 def _branch(source: int, target: int) -> bytes | None:
@@ -300,13 +303,13 @@ def _branch(source: int, target: int) -> bytes | None:
     return struct.pack("<I", 0xEA000000 | ((delta >> 2) & 0xFFFFFF))
 
 
-def build_vm_blob(cave: int, continuation: int, immediate: int) -> bytes:
+def build_vm_blob(cave: int, continuation: int, immediate: int, runtime_bias: int = 0) -> bytes:
     """Build a one-op A32 interpreter that preserves flags and caller ABI state."""
     if not 0 <= immediate <= 0xFF:
         raise ValueError("A32 preview immediate must fit imm8")
     words = [
         0xE10F3000,  # mrs r3, cpsr
-        0xE59F1018,  # ldr r1, [pc, #24] -> bytecode at +36
+        0xE59F1018,  # ldr r1, [pc, #24] -> pointer at +36
         0xE5D12000,  # ldrb r2, [r1]
         0xE3520001,  # cmp r2, #1
         0x1A000002,  # bne +8 -> udf at +32
@@ -317,7 +320,11 @@ def build_vm_blob(cave: int, continuation: int, immediate: int) -> bytes:
     if branch is None:
         raise ValueError("A32 continuation is outside B range")
     return (
-        b"".join(struct.pack("<I", word) for word in words) + branch + b"\xf0\x00\xf0\xe7" + bytes((1, immediate, 0, 0))
+        b"".join(struct.pack("<I", word) for word in words)
+        + branch
+        + b"\xf0\x00\xf0\xe7"
+        + struct.pack("<I", cave + runtime_bias + _A32_BYTECODE_OFFSET)
+        + bytes((1, immediate, 0, 0))
     )
 
 
@@ -386,14 +393,14 @@ def install(  # noqa: PLR0911
     current = find_candidate(binary, candidate.entry)
     if current != candidate:
         return None
-    provisional = build_vm_blob(candidate.entry, candidate.continuation, candidate.immediate)
+    provisional = build_vm_blob(candidate.entry, candidate.continuation, candidate.immediate, candidate.runtime_bias)
     cave_range = find_cave(binary, candidate, len(provisional))
     if cave_range is None:
         return None
     cave, size = cave_range
     if expected_cave is not None and cave != expected_cave:
         return None
-    blob = build_vm_blob(cave, candidate.continuation, candidate.immediate)
+    blob = build_vm_blob(cave, candidate.continuation, candidate.immediate, candidate.runtime_bias)
     trampoline = _branch(candidate.entry, cave)
     if trampoline is None or size < len(blob):
         return None

@@ -144,7 +144,7 @@ def test_vm_semantic_evidence_does_not_claim_resistance() -> None:
     expect(
         readiness["criteria"]["published_correctness_results"]["status"] == "complete"
         and all(path in evidence for path in paths)
-        and readiness["criteria"]["published_resistance_results"]["status"] == "open"
+        and readiness["criteria"]["published_resistance_results"]["status"] == "not-in-scope"
     )
 
 

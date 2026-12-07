@@ -151,7 +151,7 @@ def test_vm_public_corpus_and_platform_reports_preserve_scope() -> None:
     expect(
         criteria["cross_platform_parity"]["status"] == "open"
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
-        and criteria["published_resistance_results"]["status"] == "open"
+        and criteria["published_resistance_results"]["status"] == "not-in-scope"
         and all(
             manifest_path in criteria[key]["evidence"] and _TEST_PATH in criteria[key]["evidence"]
             for key in ("cross_platform_parity", "all_named_adversarial_analyzers", "published_resistance_results")

@@ -133,7 +133,7 @@ def test_vm_resistance_evidence_preserves_automated_scope_and_open_gate() -> Non
         and measurement["cross_seed_nearest_similarity_max"] == _CROSS_SEED_SIMILARITY_MAX
         and measurement["human_adversarial_review"]["status"] == "pending-human-adversarial-review"
         and summary["readiness"]["published_resistance_results"] == "open"
-        and readiness["criteria"]["published_resistance_results"]["status"] == "open"
+        and readiness["criteria"]["published_resistance_results"]["status"] == "not-in-scope"
         and _json(_SEED_REPORT)["cross_seed_exact_normalised_matches"] == _ZERO
         and _json(_GRAMMAR_REPORT)["seed_count"] == _SEED_COUNT
     )

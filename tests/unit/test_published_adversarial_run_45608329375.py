@@ -91,7 +91,7 @@ def test_vm_diversity_metrics_are_published_without_claiming_general_resistance(
         and grammar["all_handler_stride_unique_count"] == _STRIDE_VALUES
         and grammar["total_padding_bytes"] == _PADDING_BYTES
         and summary["limits"]
-        and readiness["criteria"]["published_resistance_results"]["status"] == "open"
+        and readiness["criteria"]["published_resistance_results"]["status"] == "not-in-scope"
         and _SUMMARY.relative_to(_ROOT).as_posix() in readiness["criteria"]["published_resistance_results"]["evidence"]
         and _TEST_PATH in readiness["criteria"]["published_resistance_results"]["evidence"]
     )

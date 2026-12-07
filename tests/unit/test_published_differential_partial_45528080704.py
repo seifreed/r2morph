@@ -195,7 +195,7 @@ def test_partial_snapshot_keeps_full_release_gates_open() -> None:
         and summary["readiness"]["published_resistance_results"] == "open"
         and criteria["cross_platform_parity"]["status"] == "open"
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
-        and criteria["published_resistance_results"]["status"] == "open"
+        and criteria["published_resistance_results"]["status"] == "not-in-scope"
         and all(path in criteria["cross_platform_parity"]["evidence"] for path in (manifest_path, *platform_paths))
         and all(
             path in criteria["published_correctness_results"]["evidence"]

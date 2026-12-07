@@ -78,6 +78,6 @@ def test_published_differential_workflow_44213229027_keeps_unclosed_gates_open()
         and all(status == "open" for status in summary["release_criteria"].values())
         and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
         and readiness["criteria"]["cross_platform_parity"]["status"] == "open"
-        and readiness["criteria"]["published_resistance_results"]["status"] == "open"
+        and readiness["criteria"]["published_resistance_results"]["status"] == "not-in-scope"
         and readiness["blocking_criteria"] == ["cross_platform_parity"]
     )

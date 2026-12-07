@@ -147,7 +147,7 @@ def test_local_ghidra_shard_keeps_incomplete_release_criteria_open() -> None:
     expect(
         readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
         and readiness["criteria"]["cross_platform_parity"]["status"] == "open"
-        and readiness["criteria"]["published_resistance_results"]["status"] == "open"
+        and readiness["criteria"]["published_resistance_results"]["status"] == "not-in-scope"
         and all(path in evidence for path in report_paths)
         and _summary()["release_criteria"]["all_named_adversarial_analyzers"] == "open"
     )

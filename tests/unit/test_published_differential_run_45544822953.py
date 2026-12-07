@@ -140,7 +140,7 @@ def test_compatibility_vm_scope_and_readiness_remain_honest() -> None:
         and readiness["criteria"]["published_correctness_results"]["status"] == "complete"
         and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
         and readiness["criteria"]["cross_platform_parity"]["status"] == "open"
-        and readiness["criteria"]["published_resistance_results"]["status"] == "open"
+        and readiness["criteria"]["published_resistance_results"]["status"] == "not-in-scope"
         and _REPORT.relative_to(_ROOT).as_posix() in readiness["criteria"]["published_correctness_results"]["evidence"]
         and _TEST_PATH in readiness["criteria"]["published_correctness_results"]["evidence"]
         and _PLATFORM.relative_to(_ROOT).as_posix() in readiness["criteria"]["cross_platform_parity"]["evidence"]

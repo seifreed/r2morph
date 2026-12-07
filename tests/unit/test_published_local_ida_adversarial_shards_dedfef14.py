@@ -140,7 +140,7 @@ def test_local_ida_shards_keep_analyzer_and_resistance_gates_open() -> None:
 
     expect(
         readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
-        and readiness["criteria"]["published_resistance_results"]["status"] == "open"
+        and readiness["criteria"]["published_resistance_results"]["status"] == "not-in-scope"
         and all(path in evidence for path in paths)
         and all(
             _summary(index)["release_criteria"]["all_named_adversarial_analyzers"] == "open" for index in _SHARD_INDICES

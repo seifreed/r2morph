@@ -15,7 +15,8 @@ def test_opaque_predicates_support_matches_matrix_cells() -> None:
     expect(support.supports("Mach-O", "x86_64"))
     expect(support.supports("Mach-O", "x86"))
     expect(support.supports("Mach-O", "arm64"))
-    expect(not support.supports("ELF", "arm64"))
+    expect(support.supports("ELF", "arm64"))
+    expect(support.supports("ELF", "arm"))
 
 
 def test_arm64_branch_encoders_check_alignment_and_reach() -> None:

@@ -159,6 +159,21 @@ from r2morph.mutations.code_virtualization_x86_32 import (
 from r2morph.mutations.code_virtualization_x86_32 import install_blob as install_x86_32_blob
 from r2morph.mutations.code_virtualization_x86_32 import restore_installation as restore_x86_32_installation
 from r2morph.mutations.instruction_substitution_helpers import flags_live_after
+from r2morph.platform.elf_handler import ELFHandler
+from r2morph.platform.elf_structs import (
+    PT_DYNAMIC,
+    PT_GNU_EH_FRAME,
+    PT_INTERP,
+    PT_LOAD,
+    SHF_ALLOC,
+    SHF_EXECINSTR,
+    SHF_WRITE,
+    SHT_DYNAMIC,
+    SHT_DYNSYM,
+    SHT_PROGBITS,
+    SHT_REL,
+    SHT_RELA,
+)
 from r2morph.platform.elf_unwind import VmEhFrameSpec, build_vm_eh_frame, build_vm_eh_frame_with_lsda
 from r2morph.platform.pe_handler import PEHandler
 from r2morph.platform.pe_handler_parsing import read_pe_header
@@ -505,6 +520,25 @@ _ARM32_MAX_CAVE_SIZE = 1 << 20
 _ARM32_NOP = bytes.fromhex("00bf")
 _ARM32_BX_LR = bytes.fromhex("7047")
 _ARM32_VM_PATCH_SIZE = 36
+_ELF32_ET_EXEC = 2
+_ELF32_EM_ARM = 40
+_ELF32_PT_ARM_EXIDX = 0x70000001
+_ELF32_SHT_RELR = 19
+_ELF32_BITS = 32
+_ELF32_PAGE_SIZE = 0x1000
+_ELF32_PF_X = 1
+_ELF32_PF_W = 2
+_ELF32_MAX_ADDRESS = 1 << 32
+_A32_NOP = bytes.fromhex("0000a0e1")
+_A32_BX_LR = bytes.fromhex("1eff2fe1")
+_A32_MOV_R0_IMM8_MASK = 0xFFFFFF00
+_A32_MOV_R0_IMM8_OPCODE = 0xE3A00000
+_A32_INSTRUCTION_SIZE = 4
+_A32_FUNCTION_INSTRUCTION_COUNT = 2
+_A32_BASIC_BLOCK_COUNT = 1
+_A32_IMMEDIATE_MAX = 0xFF
+_A32_VM_MAX_CAVE_SIZE = 1 << 20
+_A32_FUNCTION_SIZE = 8
 _FUNCTION_RNG_MIX = 0x9E3779B97F4A7C15
 _EH_FRAME_ALIGNMENT = 4
 # Signed absolute offsets keep native landing pads below the injected blob valid.
@@ -850,6 +884,32 @@ class _Ia32Run:
     original_bytes: bytes
 
 
+@dataclass(frozen=True, slots=True)
+class _ElfArm32Image:
+    text_address: int
+    text_size: int
+    text_offset: int
+    text_bytes: bytes
+
+
+@dataclass(frozen=True, slots=True)
+class _ElfArm32Candidate:
+    entry: int
+    continuation: int
+    immediate: int
+    original: bytes
+
+
+@dataclass(frozen=True, slots=True)
+class _ElfArm32Installation:
+    entry: int
+    cave: int
+    original_entry: bytes
+    original_cave: bytes
+    trampoline: bytes
+    blob: bytes
+
+
 class CodeVirtualizationPass(MutationPass):
     """
     Mutation pass that virtualizes register runs into custom VM bytecode.
@@ -895,6 +955,7 @@ class CodeVirtualizationPass(MutationPass):
                 ("PE", "arm64"),
                 ("Mach-O", "arm64"),
                 ("Mach-O", "arm"),
+                ("ELF", "arm"),
             ),
             validators=("structural",),
             stability="experimental",
@@ -920,6 +981,10 @@ class CodeVirtualizationPass(MutationPass):
                 ),
                 (
                     "Mach-O ARM32/A32 preview accepts only static non-PIE MH_EXECUTE functions of "
+                    "MOV r0,#imm8; BX LR with a file-backed unreferenced NOP cave"
+                ),
+                (
+                    "ELF ARM32/A32 preview accepts only static ET_EXEC functions of "
                     "MOV r0,#imm8; BX LR with a file-backed unreferenced NOP cave"
                 ),
                 "leaves functions untouched when correctness cannot be proven",
@@ -2026,6 +2091,14 @@ class CodeVirtualizationPass(MutationPass):
         ):
             return self._apply_x86_32_fixed_image_preview(binary)
         if (
+            image_format.startswith("elf")
+            and arch_info.get("bits") == _ELF32_BITS
+            and str(arch_info.get("arch", "")).lower() == "arm"
+            and str(arch_info.get("machine", "")).lower() == "arm"
+            and str(arch_info.get("endian", "")).lower() == "little"
+        ):
+            return self._apply_elf_arm32_a32_preview(binary)
+        if (
             image_format == "pe32"
             and arch_info.get("bits") == _ARM32_THUMB_BITS
             and str(arch_info.get("arch", "")).lower() == "arm"
@@ -2048,6 +2121,417 @@ class CodeVirtualizationPass(MutationPass):
         if target_format.lower().startswith("mach"):
             return self._apply_fixed_base_cave_preview(binary)
         return apply_code_virtualization(self, binary)
+
+    @staticmethod
+    def _elf_arm32_a32_text_image(binary: Any) -> _ElfArm32Image | None:  # noqa: PLR0911, PLR0912
+        """Accept only static, little-endian ELF32 ARM text with no loader aliases."""
+        try:
+            handler = ELFHandler(binary.path)
+            header = handler._parse_elf_header()
+            sections = handler.get_sections()
+            segments = handler.get_segments()
+            file_size = handler.binary_path.stat().st_size
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+        if (
+            header is None
+            or header.get("is_64bit")
+            or not header.get("is_little_endian")
+            or header.get("e_type") != _ELF32_ET_EXEC
+            or header.get("e_machine") != _ELF32_EM_ARM
+            or not sections
+            or not segments
+            or any(
+                section.get("type") in {SHT_DYNAMIC, SHT_DYNSYM, SHT_REL, SHT_RELA, _ELF32_SHT_RELR}
+                for section in sections
+            )
+            or any(
+                section.get("name") in {".eh_frame", ".eh_frame_hdr", ".gcc_except_table", ".ARM.exidx", ".ARM.extab"}
+                and section.get("size", 0) > 0
+                for section in sections
+            )
+        ):
+            return None
+        loads: list[dict[str, Any]] = []
+        for segment in segments:
+            kind = segment.get("type")
+            if kind in {PT_DYNAMIC, PT_INTERP, PT_GNU_EH_FRAME, _ELF32_PT_ARM_EXIDX}:
+                return None
+            if kind != PT_LOAD:
+                continue
+            address, offset = segment.get("vaddr"), segment.get("offset")
+            file_bytes, memory_bytes = segment.get("filesz"), segment.get("memsz")
+            flags, alignment = segment.get("flags"), segment.get("align")
+            values = (address, offset, file_bytes, memory_bytes, flags, alignment)
+            if not all(isinstance(value, int) for value in values):
+                return None
+            address, offset, file_bytes, memory_bytes, flags, alignment = cast(
+                tuple[int, int, int, int, int, int], values
+            )
+            if (
+                address < 0
+                or offset < 0
+                or file_bytes < 0
+                or file_bytes > memory_bytes
+                or address + memory_bytes > _ELF32_MAX_ADDRESS
+                or offset + file_bytes > file_size
+                or address % _ELF32_PAGE_SIZE != offset % _ELF32_PAGE_SIZE
+                or flags & (_ELF32_PF_W | _ELF32_PF_X) == (_ELF32_PF_W | _ELF32_PF_X)
+                or (
+                    alignment not in {0, 1}
+                    and (alignment & (alignment - 1) or address % alignment != offset % alignment)
+                )
+            ):
+                return None
+            loads.append(segment)
+        text_sections = [section for section in sections if section.get("name") == ".text"]
+        if not loads or len(text_sections) != 1:
+            return None
+        text = text_sections[0]
+        text_values = tuple(text.get(key) for key in ("vaddr", "offset", "size", "flags"))
+        if not all(isinstance(value, int) for value in text_values):
+            return None
+        address, offset, size, flags = cast(tuple[int, int, int, int], text_values)
+        if (
+            text.get("type") != SHT_PROGBITS
+            or not flags & SHF_ALLOC
+            or not flags & SHF_EXECINSTR
+            or flags & SHF_WRITE
+            or address & (_A32_INSTRUCTION_SIZE - 1)
+            or offset & (_A32_INSTRUCTION_SIZE - 1)
+            or size < _A32_FUNCTION_SIZE
+            or offset + size > file_size
+        ):
+            return None
+        mapping = [
+            segment
+            for segment in loads
+            if segment["flags"] & _ELF32_PF_X
+            and segment["offset"] <= offset
+            and offset + size <= segment["offset"] + segment["filesz"]
+            and segment["vaddr"] + offset - segment["offset"] == address
+        ]
+        if len(mapping) != 1 or not any(
+            segment["flags"] & _ELF32_PF_X
+            and segment["vaddr"] <= header["e_entry"] < segment["vaddr"] + segment["filesz"]
+            for segment in loads
+        ):
+            return None
+        mask = _ELF32_PAGE_SIZE - 1
+        text_file_start, text_file_end = offset & ~mask, (offset + size + mask) & ~mask
+        text_vaddr_start = address & ~mask
+        for segment in loads:
+            if segment is mapping[0]:
+                continue
+            segment_file_start = segment["offset"] & ~mask
+            segment_file_end = (segment["offset"] + segment["filesz"] + mask) & ~mask
+            if max(text_file_start, segment_file_start) < min(text_file_end, segment_file_end):
+                return None
+            if max(address, segment["vaddr"]) < min(address + size, segment["vaddr"] + segment["memsz"]):
+                return None
+            if segment["vaddr"] & ~mask == text_vaddr_start and segment["offset"] & ~mask != text_file_start:
+                return None
+        try:
+            mapped_text = next(section for section in binary.get_sections() if section.get("name") == ".text")
+            content = binary.read_bytes(address, size)
+            with handler.binary_path.open("rb") as source:
+                source.seek(offset)
+                file_text = source.read(size)
+        except (AttributeError, OSError, RuntimeError, StopIteration, TypeError, ValueError):
+            return None
+        if (
+            mapped_text.get("vaddr") != address
+            or mapped_text.get("paddr") != offset
+            or mapped_text.get("size") != size
+            or "x" not in str(mapped_text.get("perm", ""))
+            or len(content) != size
+            or content != file_text
+        ):
+            return None
+        return _ElfArm32Image(address, size, offset, bytes(content))
+
+    @staticmethod
+    def _elf_arm32_references(binary: Any) -> set[int] | None:
+        try:
+            references = binary.r2.cmdj("axlj")
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+        if not isinstance(references, list):
+            return None
+        targets = set()
+        for reference in references:
+            if not isinstance(reference, dict):
+                return None
+            target = reference.get("to", reference.get("addr"))
+            if not isinstance(target, int):
+                return None
+            targets.add(target)
+        return targets
+
+    def _elf_arm32_candidate(  # noqa: PLR0911, PLR0912
+        self, binary: Any, entry: int, references: set[int]
+    ) -> _ElfArm32Candidate | None:
+        if entry & 3:
+            return None
+        try:
+            functions = binary.r2.cmdj(f"afij @ 0x{entry:x}")
+            disassembly = binary.r2.cmdj(f"pdfj @ 0x{entry:x}")
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+        if not isinstance(functions, list) or len(functions) != 1 or not isinstance(disassembly, dict):
+            return None
+        function, operations = functions[0], disassembly.get("ops")
+        if (
+            not isinstance(function, dict)
+            or not isinstance(operations, list)
+            or len(operations) != _A32_FUNCTION_INSTRUCTION_COUNT
+        ):
+            return None
+        try:
+            if (
+                function.get("addr") != entry
+                or function.get("size") != _A32_FUNCTION_SIZE
+                or function.get("ninstrs") != _A32_FUNCTION_INSTRUCTION_COUNT
+                or function.get("nbbs") != _A32_BASIC_BLOCK_COUNT
+                or function.get("edges") != 0
+                or function.get("type") != "fcn"
+                or function.get("stackframe") != 0
+                or int(disassembly.get("addr", -1)) != entry
+                or int(disassembly.get("size", -1)) != _A32_FUNCTION_SIZE
+            ):
+                return None
+        except (TypeError, ValueError):
+            return None
+        original = bytearray()
+        immediate: int | None = None
+        cursor = entry
+        for index, operation in enumerate(operations):
+            if not isinstance(operation, dict):
+                return None
+            try:
+                address, size = int(operation["addr"]), int(operation["size"])
+                raw = bytes.fromhex(str(operation["bytes"]))
+                actual = binary.read_bytes(address, 4)
+            except (KeyError, OSError, RuntimeError, TypeError, ValueError):
+                return None
+            if address != cursor or size != _A32_INSTRUCTION_SIZE or len(raw) != _A32_INSTRUCTION_SIZE or actual != raw:
+                return None
+            if index == 0:
+                word = int.from_bytes(raw, "little")
+                if word & _A32_MOV_R0_IMM8_MASK != _A32_MOV_R0_IMM8_OPCODE:
+                    return None
+                immediate = word & 0xFF
+            elif raw != _A32_BX_LR or str(operation.get("type", "")).lower() != "ret":
+                return None
+            original.extend(raw)
+            cursor += 4
+        if (
+            immediate is None
+            or cursor != entry + _A32_FUNCTION_SIZE
+            or any(entry < target < cursor for target in references)
+        ):
+            return None
+        return _ElfArm32Candidate(entry, entry + 4, immediate, bytes(original))
+
+    @staticmethod
+    def _elf_arm32_branch(source: int, target: int) -> bytes | None:
+        displacement = target - (source + 8)
+        if displacement & 3 or not -(1 << 25) <= displacement < (1 << 25):
+            return None
+        return struct.pack("<I", 0xEA000000 | ((displacement >> 2) & 0xFFFFFF))
+
+    @classmethod
+    def _build_elf_arm32_vm_blob(cls, cave: int, continuation: int, immediate: int) -> bytes | None:
+        if (
+            cave & (_A32_INSTRUCTION_SIZE - 1)
+            or continuation & (_A32_INSTRUCTION_SIZE - 1)
+            or not 0 <= immediate <= _A32_IMMEDIATE_MAX
+            or cave + 40 > _ELF32_MAX_ADDRESS
+        ):
+            return None
+        try:
+            return build_macho_arm32_vm_blob(cave, continuation, immediate)
+        except ValueError:
+            return None
+
+    def _elf_arm32_cave(
+        self, image: _ElfArm32Image, candidate: _ElfArm32Candidate, references: set[int], blob_size: int
+    ) -> tuple[int, bytes] | None:
+        if not 0 < blob_size <= _A32_VM_MAX_CAVE_SIZE or blob_size % 4:
+            return None
+        best: tuple[int, bytes] | None = None
+        best_size = 0
+        offset = 0
+        while offset + blob_size <= image.text_size:
+            if image.text_bytes[offset : offset + 4] != _A32_NOP:
+                offset += 4
+                continue
+            start = offset
+            while offset + 4 <= image.text_size and image.text_bytes[offset : offset + 4] == _A32_NOP:
+                offset += 4
+            address = image.text_address + start
+            end = image.text_address + offset
+            if (
+                end - address >= blob_size
+                and not any(address <= target < end for target in references)
+                and self._elf_arm32_branch(candidate.entry, address) is not None
+                and self._elf_arm32_branch(address + 28, candidate.continuation) is not None
+                and end - address > best_size
+            ):
+                best = (address, image.text_bytes[start : start + blob_size])
+                best_size = end - address
+        return best
+
+    @staticmethod
+    def _elf_arm32_restore(binary: Any, installation: _ElfArm32Installation) -> None:
+        errors: list[Exception] = []
+        for address, original in (
+            (installation.entry, installation.original_entry),
+            (installation.cave, installation.original_cave),
+        ):
+            try:
+                if not binary.write_bytes(address, original) or binary.read_bytes(address, len(original)) != original:
+                    errors.append(RuntimeError(f"rollback mismatch at 0x{address:x}"))
+            except Exception as error:
+                errors.append(error)
+        if errors:
+            raise RuntimeError("ELF ARM32/A32 CodeVirtualization rollback verification failed") from errors[0]
+
+    def _install_elf_arm32_candidate(  # noqa: PLR0911
+        self,
+        binary: Any,
+        image: _ElfArm32Image,
+        candidate: _ElfArm32Candidate,
+        references: set[int],
+        expected_cave: int,
+    ) -> _ElfArm32Installation | None:
+        try:
+            provisional = self._build_elf_arm32_vm_blob(candidate.entry, candidate.continuation, candidate.immediate)
+            if provisional is None:
+                return None
+            cave = self._elf_arm32_cave(image, candidate, references, len(provisional))
+            if cave is None or cave[0] != expected_cave:
+                return None
+            cave_address, cave_original = cave
+            blob = self._build_elf_arm32_vm_blob(cave_address, candidate.continuation, candidate.immediate)
+            if blob is None:
+                return None
+            branch = self._elf_arm32_branch(candidate.entry, cave_address)
+            if branch is None or len(cave_original) != len(blob):
+                return None
+            if binary.read_bytes(candidate.entry, 4) != candidate.original[:4]:
+                return None
+            if binary.read_bytes(cave_address, len(blob)) != cave_original:
+                return None
+            installation = _ElfArm32Installation(
+                candidate.entry,
+                cave_address,
+                candidate.original[:4],
+                cave_original,
+                branch,
+                blob,
+            )
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+        try:
+            if not binary.write_bytes(cave_address, blob) or binary.read_bytes(cave_address, len(blob)) != blob:
+                self._elf_arm32_restore(binary, installation)
+                return None
+            if (
+                not binary.write_bytes(candidate.entry, branch)
+                or binary.read_bytes(candidate.entry, _A32_INSTRUCTION_SIZE) != branch
+            ):
+                self._elf_arm32_restore(binary, installation)
+                return None
+        except Exception:
+            self._elf_arm32_restore(binary, installation)
+            return None
+        return installation
+
+    def _apply_elf_arm32_a32_preview(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0912, PLR0915
+        """Virtualize only complete static ELF32 ARM A32 MOV-immediate leaf functions."""
+        self._reset_random()
+        image = self._elf_arm32_a32_text_image(binary)
+        if image is None:
+            return self._bounded_preview_result(skipped=1)
+        try:
+            binary.analyze("aaa")
+            functions = binary.get_functions()
+            references = self._elf_arm32_references(binary)
+        except (AttributeError, BrokenPipeError, OSError, RuntimeError, TypeError, ValueError):
+            return self._bounded_preview_result(skipped=1)
+        if not isinstance(functions, list) or references is None:
+            return self._bounded_preview_result(skipped=1)
+        virtualized = skipped = bytecode_total = 0
+        for function in sorted(
+            (item for item in functions if isinstance(item, dict) and isinstance(item.get("addr"), int)),
+            key=lambda item: int(item["addr"]),
+        ):
+            if virtualized >= self.max_functions:
+                break
+            entry = int(function["addr"])
+            if int(function.get("size", 0)) > self.max_function_size:
+                continue
+            if self._rng_for_address(entry).random() > self.probability:
+                skipped += 1
+                continue
+            candidate = self._elf_arm32_candidate(binary, entry, references)
+            if candidate is None:
+                skipped += 1
+                continue
+            provisional = self._build_elf_arm32_vm_blob(candidate.entry, candidate.continuation, candidate.immediate)
+            if provisional is None:
+                skipped += 1
+                continue
+            cave = self._elf_arm32_cave(image, candidate, references, len(provisional))
+            if cave is None:
+                skipped += 1
+                continue
+            checkpoint = self._create_mutation_checkpoint("virtualize_elf_arm32_a32")
+            if self._validation_manager is not None and checkpoint is None:
+                skipped += 1
+                continue
+            installation = self._install_elf_arm32_candidate(binary, image, candidate, references, cave[0])
+            if installation is None:
+                skipped += 1
+                continue
+            record = self._record_mutation(
+                function_address=candidate.entry,
+                start_address=candidate.entry,
+                end_address=candidate.entry + 3,
+                original_bytes=installation.original_entry,
+                mutated_bytes=installation.trampoline,
+                original_disasm="mov r0, #imm8; bx lr (complete A32 leaf)",
+                mutated_disasm=f"b 0x{installation.cave:x} (ELF A32 VM preview)",
+                mutation_kind="code_virtualization",
+                metadata={
+                    "instructions_count": 1,
+                    "affected_instruction_mnemonics": ["mov"],
+                    "bytecode_size": len(installation.blob),
+                    "architecture": "arm32_a32",
+                    "candidate_proof": "complete_single_block_mov_r0_imm8_bx_lr",
+                    "function_instruction_count": 2,
+                    "function_terminator": "bx lr",
+                    "loader_contract": "static_elf_et_exec_no_dynamic_no_relocations_no_unwind",
+                },
+            )
+            try:
+                rejected = self._validate_mutation_or_rollback(binary, record, checkpoint)
+            except Exception:
+                self._elf_arm32_restore(binary, installation)
+                raise
+            if rejected:
+                self._elf_arm32_restore(binary, installation)
+                skipped += 1
+                continue
+            virtualized += 1
+            bytecode_total += len(installation.blob)
+        return self._bounded_preview_result(
+            virtualized=virtualized,
+            skipped=skipped,
+            instructions=virtualized,
+            bytecode=bytecode_total,
+        )
 
     def _apply_aarch64_preview(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0912, PLR0915
         """Virtualize only complete AArch64 leaf functions admitted by the target contract."""
@@ -2188,7 +2672,9 @@ class CodeVirtualizationPass(MutationPass):
                 skipped += 1
                 continue
             try:
-                provisional = build_macho_arm32_vm_blob(candidate.entry, candidate.continuation, candidate.immediate)
+                provisional = build_macho_arm32_vm_blob(
+                    candidate.entry, candidate.continuation, candidate.immediate, candidate.runtime_bias
+                )
             except ValueError:
                 skipped += 1
                 continue

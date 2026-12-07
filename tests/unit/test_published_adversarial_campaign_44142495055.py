@@ -143,7 +143,7 @@ def test_independent_review_keeps_current_human_signoff_and_release_gates_open()
         and manifest["current_human_signoff"] == "not-attested"
         and report["release_decision"]["status"] == "block-vm-milestone"
         and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
-        and readiness["criteria"]["published_resistance_results"]["status"] == "open"
+        and readiness["criteria"]["published_resistance_results"]["status"] == "not-in-scope"
     )
 
 

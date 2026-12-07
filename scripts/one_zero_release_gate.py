@@ -34,6 +34,13 @@ def check_one_zero_release_gate(version: str, readiness_path: Path, evidence_roo
         raise ValueError("1.0 readiness report has an incomplete criterion inventory")
     if report.get("non_goals") != ["published_resistance_results"]:
         raise ValueError("resistance results must remain explicitly outside the 1.0 objectives")
+    resistance = criteria["published_resistance_results"]
+    if not isinstance(resistance, dict) or resistance.get("status") != "not-in-scope":
+        raise ValueError("published resistance results are excluded from 1.0 objectives")
+    evidence = resistance.get("evidence")
+    if not isinstance(evidence, list) or not evidence:
+        raise ValueError("historical resistance evidence must remain linked")
+    _validate_evidence_paths("published_resistance_results", evidence, evidence_root)
 
     blockers = _validate_criteria(criteria, evidence_root)
     expected_status = "blocked" if blockers else "ready"

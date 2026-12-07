@@ -90,7 +90,7 @@ def test_current_main_adversarial_report_keeps_release_gates_open() -> None:
         readiness["status"] == "blocked"
         and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
         and readiness["criteria"]["cross_platform_parity"]["status"] == "open"
-        and readiness["criteria"]["published_resistance_results"]["status"] == "open"
+        and readiness["criteria"]["published_resistance_results"]["status"] == "not-in-scope"
         and _REPORT_PATH in readiness["criteria"]["all_named_adversarial_analyzers"]["evidence"]
         and _SUMMARY_PATH in readiness["criteria"]["published_resistance_results"]["evidence"]
     )

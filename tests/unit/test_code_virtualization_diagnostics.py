@@ -66,8 +66,8 @@ def test_target_diagnostic_uses_exact_pass_support_cells() -> None:
     mutation_pass = SelfModifyingCodePass()
 
     expect(_target_diagnostic(mutation_pass, _TargetInfoBinary("PE", "x86", 32)) is None)
-    unsupported = _target_diagnostic(mutation_pass, _TargetInfoBinary("Mach-O", "arm64", 64))
-    expect(unsupported is not None and unsupported["format"] == "Mach-O")
+    unsupported = _target_diagnostic(mutation_pass, _TargetInfoBinary("ELF", "arm64", 64))
+    expect(unsupported is not None and unsupported["format"] == "ELF")
     expect(unsupported["architecture"] == "arm64")
     expect(
         unsupported["supported_target_cells"]
@@ -80,6 +80,8 @@ def test_target_diagnostic_uses_exact_pass_support_cells() -> None:
             {"format": "PE", "architecture": "arm64"},
             {"format": "Mach-O", "architecture": "x86_64"},
             {"format": "Mach-O", "architecture": "x86"},
+            {"format": "Mach-O", "architecture": "arm"},
+            {"format": "Mach-O", "architecture": "arm64"},
         ]
     )
 

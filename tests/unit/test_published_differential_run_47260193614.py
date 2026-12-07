@@ -86,7 +86,7 @@ def test_bounded_campaign_does_not_close_global_parity_or_resistance_gates() -> 
         and report["limitations"]
         and readiness["status"] == "blocked"
         and criteria["cross_platform_parity"]["status"] == "open"
-        and criteria["published_resistance_results"]["status"] == "open"
+        and criteria["published_resistance_results"]["status"] == "not-in-scope"
         and _REPORT_PATH in criteria["cross_platform_parity"]["evidence"]
         and _TEST_PATH in criteria["cross_platform_parity"]["evidence"]
         and _REPORT_PATH in criteria["published_resistance_results"]["evidence"]

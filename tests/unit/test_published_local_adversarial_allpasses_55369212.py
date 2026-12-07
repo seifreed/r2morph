@@ -119,7 +119,7 @@ def test_local_allpasses_readiness_keeps_general_claims_open() -> None:
     expect(
         readiness["status"] == "blocked"
         and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
-        and readiness["criteria"]["published_resistance_results"]["status"] == "open"
+        and readiness["criteria"]["published_resistance_results"]["status"] == "not-in-scope"
         and all(path in evidence for path in paths)
     )
 

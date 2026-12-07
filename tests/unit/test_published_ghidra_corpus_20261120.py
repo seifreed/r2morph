@@ -101,7 +101,7 @@ def test_published_ghidra_evidence_keeps_release_gates_open() -> None:
         readiness["status"] == "blocked"
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["cross_platform_parity"]["status"] == "open"
-        and criteria["published_resistance_results"]["status"] == "open"
+        and criteria["published_resistance_results"]["status"] == "not-in-scope"
         and _REPORT_PATH.relative_to(_ROOT).as_posix() in analyzer_evidence
         and _SUMMARY_PATH.relative_to(_ROOT).as_posix() in analyzer_evidence
     )

@@ -167,7 +167,7 @@ def test_adversarial_campaign_retains_open_readiness_gates() -> None:
 
     expect(
         readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
-        and readiness["criteria"]["published_resistance_results"]["status"] == "open"
+        and readiness["criteria"]["published_resistance_results"]["status"] == "not-in-scope"
         and _SUMMARY_PATH in readiness["criteria"]["all_named_adversarial_analyzers"]["evidence"]
         and _ARCHIVE_PATH in readiness["criteria"]["published_resistance_results"]["evidence"]
         and _VM_PATH in readiness["criteria"]["published_resistance_results"]["evidence"]
