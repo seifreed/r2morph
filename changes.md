@@ -1,5 +1,14 @@
 ## Avance — 2026-12-07
 
+`CodeMobility × Mach-O × ARM32 A32` mueve un bloque terminal de instrucciones
+register-only a una cave NOP en `__text`, solo en objetos `MH_OBJECT` little-endian.
+Rechaza relocations, unwind y referencias interiores. Unicorn compara GPR, SP,
+LR, CPSR y PC en 16 entradas; no se afirma ejecución nativa. Se añade el caso a
+CI y a la matriz: 194/242 evidencias no oficiales, 48 `not-supported` y 18
+celdas de paridad pendientes.
+
+## Avance — 2026-12-07
+
 `PolymorphicEngine × PE × ARMNT Thumb` añade soporte experimental limitado al
 perfil `PatternSubstitution`. La prueba verifica el cambio real, el estado ARM
 emulado en cuatro combinaciones de flags y el rechazo de patrones que modifican

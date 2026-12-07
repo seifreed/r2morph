@@ -791,6 +791,7 @@ jobs:
             --junitxml="${RUNNER_TEMP}/macho-arm32-a32-pattern-preview.xml" \
             tests/integration/test_pattern_substitution_macho_arm32.py::test_macho_arm32_a32_pattern_substitution_preserves_flags_and_execution \
             tests/unit/test_pattern_substitution_macho_arm32.py
+            tests/integration/test_code_mobility_macho_arm32.py
           python scripts/check_critical_skips.py "${RUNNER_TEMP}/macho-arm32-a32-pattern-preview.xml"
 
       - name: Require Mach-O ARM32 A32 parity preview evidence

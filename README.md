@@ -261,11 +261,11 @@ CodeMobility, Mach-O ARM64 AntiDisassembly, PE ARMNT Thumb ShortJumpPatching,
 PE ARMNT Thumb APIHashing, PE ARM64 FunctionOutlining, and Mach-O ARM64
 ImportTableObfuscation, PE ARMNT Thumb BlockReordering, PE ARM64 AntiDisassembly,
 and the Mach-O ARM64 and PE ARM64 substitution-only PolymorphicEngine profiles,
-Mach-O x86-64 SelfModifyingCode, Mach-O i386 APIHashing, PE ARMNT Thumb CodeMobility, PE ARMNT Thumb FunctionOutlining, PE ARMNT Thumb SelfModifyingCode, PE ARM64 APIHashing, PE ARMNT Thumb PolymorphicEngine, Mach-O ARM32 A32 AntiDisassembly,
+Mach-O x86-64 SelfModifyingCode, Mach-O i386 APIHashing, PE ARMNT Thumb CodeMobility, Mach-O ARM32 A32 CodeMobility, PE ARMNT Thumb FunctionOutlining, PE ARMNT Thumb SelfModifyingCode, PE ARM64 APIHashing, PE ARMNT Thumb PolymorphicEngine, Mach-O ARM32 A32 AntiDisassembly,
 PE ARMNT Thumb AntiDisassembly, Mach-O ARM64 CodeMobility, Mach-O ARM64
 FunctionOutlining, and PE ARM64 ImportTableObfuscation bring the matrix to
-193/242 (79.75%) evidenced non-official cells, with 49 marked `not-supported`;
-19 of those remain in
+194/242 (80.17%) evidenced non-official cells, with 48 marked `not-supported`;
+18 of those remain in
 the active PE/Mach-O parity scope for
 x86, ARM, and AArch64. Global gates remain open.
 
@@ -1064,8 +1064,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 193/242 evidenced cells for non-official
-targets (79.75% evidence); 49 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 194/242 evidenced cells for non-official
+targets (80.17% evidence); 48 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's
@@ -1844,7 +1844,7 @@ ineligible because it zero-extends into RAX.
 | **Data Flow Mutation** | engine-only; bounded Mach-O ARM32 A32 preview | Data flow analysis-driven safe substitutions; ARM32 accepts only MOV-register leaves ending in `bx lr` |
 | **Short Jump Patching** | engine-only | Expands short-only branches with flag-preserving local guards; experimental on ELF x86-64 and preview on PE x86/x86-64 and Mach-O x86-64 |
 | **Constant Unfolding** | engine-only | Unfolds constant expressions into multi-instruction equivalents |
-| **Code Mobility** | engine-only; ELF x86/x86-64 experimental; PE x86/x86-64 and Mach-O x86-64 preview | Relocates x86 blocks to code caves with trampolines; unsupported architectures are not declared |
+| **Code Mobility** | engine-only; ELF x86/x86-64 experimental; PE x86/x86-64 and Mach-O x86-64 preview; Mach-O ARM32 A32 bounded emulation preview | Relocates supported x86 blocks to code caves; the Mach-O ARM32 preview moves terminal register-only A32 blocks within `__text` in `MH_OBJECT` fixtures and compares architectural state under Unicorn |
 | **Function Outlining** | engine-only; ELF x86/x86-64 experimental; PE x86/x86-64 and Mach-O x86-64 preview | Distributes x86 function chunks across ELF, PE, and Mach-O code caves |
 | **API Hashing** | engine-only; ELF x86/x86-64 experimental; Mach-O x86-64 and PE x86/x86-64 bounded previews; Mach-O AArch64 bounded preview | Hash trampolines patch verified real imports on these bounded fixtures; ELF x86-32 is compared under Unicorn, Mach-O x86-64 under Rosetta, PE under Wine/Windows, and Mach-O AArch64 natively on Apple Silicon |
 | **Import Obfuscation** | engine-only; ELF x86-32/x86-64 and Mach-O x86-64 native-import previews; PE x86/x86-64 bounded previews | ELF x86-32, ELF x86-64, and Mach-O x86-64 discover `puts` from real import tables; PE fixtures discover `puts` thunks on both architectures. ELF32 preserves the imported call and exit status under Unicorn; Mach-O preserves stdout, stderr, and exit status under Rosetta. These bounded results do not establish general format parity |

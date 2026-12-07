@@ -101,6 +101,7 @@ _DIFFERENTIAL_PREVIEW_SMOKE_SCOPE = {
         "tests/integration/test_api_hashing_macho_i386.py",
         "tests/integration/test_code_mobility_pe_armnt_thumb.py",
         "tests/integration/test_polymorphic_engine_pe_armnt_thumb.py",
+        "tests/integration/test_code_mobility_macho_arm32.py",
     ],
     "status": "preview-smoke-only",
 }

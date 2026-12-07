@@ -79,6 +79,7 @@ _SIGNED_32_MAX = (1 << 31) - 1
 _PE_ARM64_MACHINE = 0xAA64
 _PE_ARMNT_MACHINE = 0x01C4
 _ARM64_BITS = 64
+_ARM32_BITS = 32
 _ARMNT_BITS = 16
 _PE32_MAGIC = 0x10B
 _PE_DLL_CHARACTERISTIC = 0x2000
@@ -105,6 +106,37 @@ _ARM64_RELOCATABLE_MNEMONICS = frozenset(
         "nop",
         "orr",
         "ret",
+        "sub",
+        "subs",
+        "tst",
+    }
+)
+_ARM32_INSTRUCTION_SIZE_BYTES = 4
+_ARM32_BRANCH_IMMEDIATE_MIN = -(1 << 23)
+_ARM32_BRANCH_IMMEDIATE_MAX = (1 << 23) - 1
+_ARM32_NOP = bytes.fromhex("00f020e3")
+_ARM32_MAX_BLOCK_SIZE_BYTES = 256
+_ARM32_RELOCATABLE_MNEMONICS = frozenset(
+    {
+        "add",
+        "adds",
+        "and",
+        "ands",
+        "asr",
+        "bics",
+        "cmp",
+        "cmn",
+        "eor",
+        "lsl",
+        "lsr",
+        "mov",
+        "movs",
+        "mvn",
+        "nop",
+        "orr",
+        "ror",
+        "rsb",
+        "rsbs",
         "sub",
         "subs",
         "tst",
@@ -218,6 +250,7 @@ class CodeMobilityPass(MutationPass):
                 ("Mach-O", "x86"),
                 ("Mach-O", "x86_64"),
                 ("Mach-O", "arm64"),
+                ("Mach-O", "arm"),
             ),
             notes=(
                 "moves code blocks to different sections",
@@ -228,6 +261,8 @@ class CodeMobilityPass(MutationPass):
                 "PE ARMNT Thumb evidence is limited to relocation-free images and 16-bit "
                 "register-only return blocks moved into .text NOP caves.",
                 "Mach-O ARM64 is limited to relocatable objects and terminal register-only blocks moved within __text.",
+                "Mach-O ARM is limited to A32 relocatable objects and terminal register-only blocks moved within "
+                "__text.",
             ),
         )
 
@@ -351,6 +386,8 @@ class CodeMobilityPass(MutationPass):
             return self._apply_pe_arm64(binary, functions)
         if self._is_macho_arm64_object(binary):
             return self._apply_macho_arm64_object(binary, functions)
+        if self._is_macho_arm32_object(binary):
+            return self._apply_macho_arm32_object(binary, functions)
         plan = self._safe_mobility_plan(binary, functions)
 
         if not plan.blocks:
@@ -474,6 +511,21 @@ class CodeMobilityPass(MutationPass):
             architecture.get("format") == "MACH064"
             and architecture.get("arch") == "arm"
             and architecture.get("bits") == _ARM64_BITS
+            and architecture.get("endian") == "little"
+            and file_type == "Relocatable object"
+        )
+
+    @staticmethod
+    def _is_macho_arm32_object(binary: Any) -> bool:
+        try:
+            architecture = binary.get_arch_info()
+            file_type = (binary.r2.cmdj("ij") or {}).get("core", {}).get("type")
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return False
+        return bool(
+            architecture.get("format") in {"MACH0", "MACH032"}
+            and architecture.get("arch") == "arm"
+            and architecture.get("bits") == _ARM32_BITS
             and architecture.get("endian") == "little"
             and file_type == "Relocatable object"
         )
@@ -894,6 +946,191 @@ class CodeMobilityPass(MutationPass):
                     mutated_disasm=f"b 0x{cave.address:x} (relocated terminal block)",
                     mutation_kind="code_mobility",
                     metadata={"cave_address": cave.address, "architecture_mode": "AArch64"},
+                )
+                return {"blocks_moved": 1, "sections_created": 0, "avg_block_size": size}
+        return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
+
+    @staticmethod
+    def _arm32_branch(source: int, target: int) -> bytes | None:
+        """Encode an unconditional A32 B, whose architectural PC is source + 8."""
+        delta = target - (source + 8)
+        if delta % _ARM32_INSTRUCTION_SIZE_BYTES:
+            return None
+        immediate = delta // _ARM32_INSTRUCTION_SIZE_BYTES
+        if not _ARM32_BRANCH_IMMEDIATE_MIN <= immediate <= _ARM32_BRANCH_IMMEDIATE_MAX:
+            return None
+        return (0xEA000000 | (immediate & 0x00FFFFFF)).to_bytes(_ARM32_INSTRUCTION_SIZE_BYTES, "little")
+
+    @staticmethod
+    def _arm32_block_instructions(
+        binary: Any, block: dict[str, Any], text_start: int, text_end: int
+    ) -> list[dict[str, Any]] | None:
+        address = block.get("addr")
+        size = block.get("size")
+        if (
+            not isinstance(address, int)
+            or not isinstance(size, int)
+            or size < _ARM32_INSTRUCTION_SIZE_BYTES
+            or size > _ARM32_MAX_BLOCK_SIZE_BYTES
+            or size % _ARM32_INSTRUCTION_SIZE_BYTES
+            or address % _ARM32_INSTRUCTION_SIZE_BYTES
+            or not text_start <= address < address + size <= text_end
+        ):
+            return None
+        try:
+            disassembly = binary.get_function_disasm(address) or []
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+        instructions = [
+            instruction
+            for instruction in disassembly
+            if isinstance(instruction.get("offset", instruction.get("addr")), int)
+            and address <= instruction.get("offset", instruction.get("addr")) < address + size
+        ]
+        if not instructions:
+            return None
+        cursor = address
+        for index, instruction in enumerate(instructions):
+            instruction_address = instruction.get("offset", instruction.get("addr"))
+            disasm_text = str(instruction.get("disasm", "")).lower()
+            parts = disasm_text.split(maxsplit=1)
+            mnemonic = parts[0] if parts else ""
+            operands = parts[1] if len(parts) > 1 else ""
+            registers = {token.strip("!,{}[]") for token in operands.replace(",", " ").split()}
+            is_return = index == len(instructions) - 1 and disasm_text == "bx lr"
+            if (
+                instruction_address != cursor
+                or instruction.get("size") != _ARM32_INSTRUCTION_SIZE_BYTES
+                or instruction.get("reloc") is not False
+                or (mnemonic not in _ARM32_RELOCATABLE_MNEMONICS and not is_return)
+                or "[" in disasm_text
+                or "pc" in registers
+            ):
+                return None
+            cursor += _ARM32_INSTRUCTION_SIZE_BYTES
+        if cursor != address + size or str(instructions[-1].get("disasm", "")).lower() != "bx lr":
+            return None
+        return instructions
+
+    @staticmethod
+    def _arm32_has_incoming_xrefs(binary: Any, address: int, size: int, *, include_entry: bool) -> bool | None:
+        start = address if include_entry else address + _ARM32_INSTRUCTION_SIZE_BYTES
+        try:
+            for target in range(start, address + size, _ARM32_INSTRUCTION_SIZE_BYTES):
+                xrefs = binary.r2.cmdj(f"axtj @ 0x{target:x}")
+                if not isinstance(xrefs, list):
+                    return None
+                if xrefs:
+                    return True
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+        return False
+
+    @staticmethod
+    def _arm32_zero_caves(binary: Any, text: dict[str, Any]) -> list[CodeCave]:
+        """Find file-backed, aligned zero words in executable Mach-O __text."""
+        start = text.get("vaddr")
+        raw_size = text.get("size")
+        virtual_size = text.get("vsize", raw_size)
+        if not isinstance(start, int) or not isinstance(raw_size, int) or not isinstance(virtual_size, int):
+            return []
+        size = min(raw_size, virtual_size)
+        if start % _ARM32_INSTRUCTION_SIZE_BYTES or size < _ARM32_INSTRUCTION_SIZE_BYTES:
+            return []
+        try:
+            data = binary.read_bytes(start, size)
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return []
+        if len(data) != size:
+            return []
+
+        caves: list[CodeCave] = []
+        run_start: int | None = None
+        for offset in range(0, size, _ARM32_INSTRUCTION_SIZE_BYTES):
+            word = data[offset : offset + _ARM32_INSTRUCTION_SIZE_BYTES]
+            if word == bytes(_ARM32_INSTRUCTION_SIZE_BYTES):
+                if run_start is None:
+                    run_start = offset
+            elif run_start is not None:
+                caves.append(CodeCave(start + run_start, offset - run_start, "__text", True))
+                run_start = None
+        if run_start is not None:
+            caves.append(CodeCave(start + run_start, size - run_start, "__text", True))
+        return caves
+
+    def _apply_macho_arm32_object(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, Any]:
+        """Move one terminal register-only A32 block into a zero cave in Mach-O __text."""
+        # shortcut: MH_OBJECT terminal blocks and zero caves only; relocation and unwind repair are unsupported.
+        try:
+            sections = binary.get_sections()
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
+        text = next(
+            (
+                section
+                for section in sections
+                if str(section.get("name", "")).endswith("__text") and "x" in str(section.get("perm", "")).lower()
+            ),
+            None,
+        )
+        if text is None or any(
+            str(section.get("name", "")).lower().endswith(("__eh_frame", "__compact_unwind", "__unwind_info"))
+            and int(section.get("size", 0)) > 0
+            for section in sections
+        ):
+            return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
+        text_start = int(text["vaddr"])
+        text_end = text_start + min(int(text.get("size", 0)), int(text.get("vsize") or text.get("size", 0)))
+        caves = self._arm32_zero_caves(binary, text)
+        candidates = [
+            block
+            for function in functions
+            if MINIMUM_FUNCTION_SIZE <= int(function.get("size", 0)) <= _ARM32_MAX_BLOCK_SIZE_BYTES
+            for block in self._get_basic_blocks(binary, int(function.get("addr", 0)))
+            if self._can_move_block(block)[0]
+        ]
+        for block in candidates:
+            address = int(block["addr"])
+            size = int(block["size"])
+            instructions = self._arm32_block_instructions(binary, block, text_start, text_end)
+            if (
+                instructions is None
+                or self._arm32_has_incoming_xrefs(binary, address, size, include_entry=False) is not False
+            ):
+                continue
+            original = binary.read_bytes(address, size)
+            if len(original) != size:
+                continue
+            for cave in caves:
+                if cave.size < size or not text_start <= cave.address < cave.address + size <= text_end:
+                    continue
+                if self._arm32_has_incoming_xrefs(binary, cave.address, size, include_entry=True) is not False:
+                    continue
+                cave_bytes = binary.read_bytes(cave.address, size)
+                if cave_bytes != bytes(size):
+                    continue
+                branch = self._arm32_branch(address, cave.address)
+                if branch is None:
+                    continue
+                trampoline = branch + _ARM32_NOP * (size // _ARM32_INSTRUCTION_SIZE_BYTES - 1)
+                if not binary.write_bytes(cave.address, original) or binary.read_bytes(cave.address, size) != original:
+                    binary.write_bytes(cave.address, cave_bytes)
+                    continue
+                if not binary.write_bytes(address, trampoline) or binary.read_bytes(address, size) != trampoline:
+                    binary.write_bytes(address, original)
+                    binary.write_bytes(cave.address, cave_bytes)
+                    continue
+                disasm_text = "; ".join(str(instruction.get("disasm", "")) for instruction in instructions)
+                self._record_mutation(
+                    function_address=address,
+                    start_address=address,
+                    end_address=address + size - 1,
+                    original_bytes=original,
+                    mutated_bytes=trampoline,
+                    original_disasm=disasm_text,
+                    mutated_disasm=f"b 0x{cave.address:x} (relocated terminal A32 block)",
+                    mutation_kind="code_mobility",
+                    metadata={"cave_address": cave.address, "architecture_mode": "A32"},
                 )
                 return {"blocks_moved": 1, "sections_created": 0, "avg_block_size": size}
         return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
