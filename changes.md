@@ -1,5 +1,16 @@
 ## Avance — 2026-12-07
 
+`ImportTableObfuscation × PE × AArch64` añade soporte experimental emulado para
+un `BL` directo con thunk `ADRP`/`LDR`/`BR` verificado y cave NOP de `.text`
+protegida por rama. Unicorn compara estado entero/vectorial, FP, flags, pila y
+PC en 64 combinaciones; una cave sin guard se rechaza sin escrituras. El thunk
+original sigue resolviendo la API: no se oculta el nombre ni se afirma ejecución
+nativa Windows ARM64. Pasan 2 pruebas nuevas, 7 regresiones, Ruff, Black, mypy y
+diff-check. La matriz sube de 186/242 a 187/242 y deja 55 `not-supported`, 25
+en paridad.
+
+## Avance — 2026-12-07
+
 `FunctionOutlining × Mach-O × AArch64` añade soporte experimental limitado a
 objetos `MH_OBJECT`: mueve un prefijo register-only a una cave cero ejecutable
 en `__text`. Rechaza relocations, unwind y referencias entrantes; Unicorn

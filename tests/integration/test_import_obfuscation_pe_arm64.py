@@ -1,0 +1,137 @@
+"""Bounded emulation evidence for PE AArch64 import indirection."""
+
+from __future__ import annotations
+
+import shutil
+from pathlib import Path
+from typing import Any
+
+import pytest
+import unicorn
+from unicorn import UC_ARCH_ARM64, UC_MODE_ARM, UC_PROT_ALL, arm64_const
+
+from r2morph.core.binary import Binary
+from r2morph.mutations.import_obfuscation import ImportTableObfuscationPass
+from tests.utils.assertions import expect
+
+_FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "api_hashing_pe_arm64.exe"
+_IMAGE_BASE = 0x140000000
+_TEXT_RVA = 0x1000
+_IAT_RVA = 0x2038
+_IMPORT_STUB = 0x50000000
+_STACK_BASE = 0x60000000
+_RETURN_ADDRESS = 0x70000000
+_ARM64_BRANCH_MASK = 0xFC000000
+_ARM64_B_OPCODE = 0x14000000
+_ARM64_BL_OPCODE = 0x94000000
+
+
+def _emulate(text: bytes, x0: int, nzcv: int) -> tuple[Any, ...]:
+    emulator: Any = unicorn.Uc(UC_ARCH_ARM64, UC_MODE_ARM)  # type: ignore[attr-defined, no-untyped-call]
+    emulator.mem_map(_IMAGE_BASE, 0x4000, UC_PROT_ALL)
+    emulator.mem_write(_IMAGE_BASE + _TEXT_RVA, text)
+    emulator.mem_write(_IMAGE_BASE + _IAT_RVA, _IMPORT_STUB.to_bytes(8, "little"))
+    emulator.mem_map(_IMPORT_STUB, 0x1000, UC_PROT_ALL)
+    emulator.mem_write(_IMPORT_STUB, bytes.fromhex("400580d2c0035fd6"))
+    emulator.mem_map(_STACK_BASE, 0x1000, UC_PROT_ALL)
+    stack_start = _STACK_BASE + 0x700
+    stack_before = bytes(range(64))
+    emulator.mem_write(stack_start, stack_before)
+    for index in range(31):
+        emulator.reg_write(getattr(arm64_const, f"UC_ARM64_REG_X{index}"), 0x100 + index * 0x101)
+    emulator.reg_write(arm64_const.UC_ARM64_REG_X0, x0)
+    emulator.reg_write(arm64_const.UC_ARM64_REG_X30, _RETURN_ADDRESS)
+    emulator.reg_write(arm64_const.UC_ARM64_REG_SP, _STACK_BASE + 0x800)
+    emulator.reg_write(arm64_const.UC_ARM64_REG_NZCV, nzcv << 28)
+    emulator.reg_write(arm64_const.UC_ARM64_REG_FPCR, 0x01000000)
+    emulator.reg_write(arm64_const.UC_ARM64_REG_FPSR, 0x00000008)
+    for index in range(32):
+        emulator.reg_write(getattr(arm64_const, f"UC_ARM64_REG_Q{index}"), (1 << (index % 127)) | index)
+    emulator.emu_start(_IMAGE_BASE + _TEXT_RVA, _RETURN_ADDRESS, count=64)
+    return (
+        tuple(emulator.reg_read(getattr(arm64_const, f"UC_ARM64_REG_X{index}")) for index in range(31)),
+        tuple(emulator.reg_read(getattr(arm64_const, f"UC_ARM64_REG_Q{index}")) for index in range(32)),
+        emulator.reg_read(arm64_const.UC_ARM64_REG_SP),
+        emulator.reg_read(arm64_const.UC_ARM64_REG_PC),
+        emulator.reg_read(arm64_const.UC_ARM64_REG_NZCV),
+        emulator.reg_read(arm64_const.UC_ARM64_REG_FPCR),
+        emulator.reg_read(arm64_const.UC_ARM64_REG_FPSR),
+        bytes(emulator.mem_read(stack_start, len(stack_before))),
+    )
+
+
+@pytest.mark.integration
+def test_pe_arm64_import_obfuscation_preserves_emulated_state(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original_file = target.read_bytes()
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = ImportTableObfuscationPass({"probability": 1.0, "max_imports": 1, "seed": 20261207})
+        imports = mutation_pass._get_imports_pe(binary)
+        expect(len(imports) == 1 and imports[0]["name"] == "GetTickCount", imports)
+        imported = imports[0]
+        xrefs = mutation_pass._find_call_xrefs(binary, imported["address"])
+        expect(len(xrefs) == 1, xrefs)
+        call_site = int(xrefs[0]["from"])
+        text = next(section for section in binary.get_sections() if section.get("name") == ".text")
+        text_start, text_size = int(text["vaddr"]), int(text["size"])
+        text_data = binary.read_bytes(text_start, text_size)
+        before = [_emulate(text_data, value, flags) for value in (0, 1, 0x12345678, 0xFFFFFFFF) for flags in range(16)]
+        caves = mutation_pass._find_arm64_pe_caves(binary)
+        expect(caves, "expected the guarded PE AArch64 text cave")
+        stub_address = caves[0].address
+
+        result = mutation_pass.apply(binary)
+        records = [record.to_dict() for record in mutation_pass.get_records()]
+        mutated_text = binary.read_bytes(text_start, text_size)
+        support = mutation_pass.get_support()
+        binary.save()
+
+    after_file = target.read_bytes()
+    after = [_emulate(mutated_text, value, flags) for value in (0, 1, 0x12345678, 0xFFFFFFFF) for flags in range(16)]
+    text_offset = int(text["paddr"])
+    changed = {offset for offset, (old, new) in enumerate(zip(original_file, after_file, strict=True)) if old != new}
+    expected_changed = set(range(text_offset + call_site - text_start, text_offset + call_site - text_start + 4)) | set(
+        range(text_offset + stub_address - text_start, text_offset + stub_address - text_start + 4)
+    )
+    call_word = int.from_bytes(mutated_text[call_site - text_start : call_site - text_start + 4], "little")
+    stub_word = int.from_bytes(mutated_text[stub_address - text_start : stub_address - text_start + 4], "little")
+    expect(support.supports("PE", "arm64"), support)
+    expect(
+        result["imports_found"] == 1
+        and result["imports_obfuscated"] == 1
+        and result["call_sites_patched"] == 1
+        and len(records) == 1
+        and records[0]["original_bytes"] == "1f2003d5"
+        and records[0]["metadata"]["stub_address"] == stub_address
+        and before == after
+        and [state[0][0] for state in after[::16]] == [42, 42, 42, 42]
+        and call_word & _ARM64_BRANCH_MASK == _ARM64_BL_OPCODE
+        and ImportTableObfuscationPass._arm64_branch_target(call_site, call_word) == stub_address
+        and stub_word & _ARM64_BRANCH_MASK == _ARM64_B_OPCODE
+        and ImportTableObfuscationPass._arm64_branch_target(stub_address, stub_word) == imported["address"]
+        and changed <= expected_changed
+        and len(original_file) == len(after_file),
+        f"{result=}, {records=}, {changed=}",
+    )
+
+
+@pytest.mark.integration
+def test_pe_arm64_import_obfuscation_rejects_unguarded_cave_without_writes(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    content = bytearray(_FIXTURE.read_bytes())
+    content[0x408:0x40C] = bytes.fromhex("1f2003d5")
+    target.write_bytes(content)
+    before = target.read_bytes()
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = ImportTableObfuscationPass({"probability": 1.0, "max_imports": 1, "seed": 20261207})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["imports_obfuscated"] == 0, result)
+    expect(mutation_pass.get_records() == [], mutation_pass.get_records())
+    expect(target.read_bytes() == before, "unguarded PE AArch64 cave rejection changed bytes")

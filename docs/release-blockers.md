@@ -3,7 +3,7 @@
 ## Active 1.0 scope — 2026-12-07
 
 The current readiness ledger has one active blocker: `cross_platform_parity`.
-That scope currently contains 26 unsupported cells across PE/Mach-O x86, ARM,
+That scope currently contains 25 unsupported cells across PE/Mach-O x86, ARM,
 and AArch64.
 Published resistance results and a current-tree human review of those results
 are explicit non-goals; they do not block release readiness. Automated
@@ -36,6 +36,16 @@ rejected. Unicorn compares full general/vector, FP, flags, stack, and PC state
 over 112 input/flag combinations. LIEF is needed to verify relocations, and the
 preview does not claim executable Mach-O support. The matrix records 186/242
 evidenced non-official cells and 56 `not-supported`; 26 parity cells remain.
+
+## PE AArch64 ImportTableObfuscation emulation preview — 2026-12-07
+
+The PE32+ fixture redirects one direct `BL` call through a stub in a guarded
+`.text` NOP cave, after verifying the imported thunk's `ADRP`/`LDR`/`BR` shape.
+Unicorn compares complete integer/vector, FP, flag, stack, and PC state over 64
+inputs/flags; an unguarded cave is rejected without writes. The original thunk
+still resolves the API, so no hidden-name resolver or native Windows execution
+is claimed. The matrix records 187/242 evidenced non-official cells and 55
+`not-supported`; 25 parity cells remain.
 
 ## Mach-O ARM32 A32 AntiDisassembly bounded preview — 2026-12-07
 
