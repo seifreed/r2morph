@@ -3674,3 +3674,17 @@ macOS x86-64 atribuye su fallo a una resolución DNS al instalar radare2; el
 diagnóstico del job macOS ARM64 y del shard 3 sigue pendiente de que termine la
 campaña. El shard 15 sí detectó el alcance obsoleto que corrige este cambio.
 `cross_platform_parity` continúa abierto.
+
+## Avance — 2026-12-07
+
+La campaña exact-main [`47913078867`](https://github.com/seifreed/r2morph/actions/runs/47913078867)
+detectó deriva en sus validadores, no fallos de transformación. Los shards 7 y
+9 completaron 230/230 ejecuciones cada uno, con 78 y 75 aplicaciones
+respectivamente y sin errores ni fallos semánticos; el generador omite
+dimensiones vacías de `platform_gap_scope` que el validador incluía al comparar
+blockers. El smoke Windows PE ejecutó 66 casos sin fallos, errores ni skips,
+pero el validador conservaba dos IDs antiguos de parametrización, omitía los
+casos IA-32 ELF/Mach-O añadidos recientemente y requería una composición que
+el selector `-k` no ejecutaba. Ambos validadores y sus contratos se alinearon
+con los artefactos generados. Falta revalidar en CI exact-main y completar la
+campaña; `cross_platform_parity` sigue abierto.

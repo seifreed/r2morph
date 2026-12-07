@@ -62,7 +62,10 @@ def test_campaign_shard_validator_matches_declared_platform_gap_scope() -> None:
     validator = _workflow_step(workflow, "Validate differential campaign summary")
     expected_scope = json.dumps(_DIFFERENTIAL_PLATFORM_GAP_SCOPE)
 
-    expect(f'if summary["platform_gap_scope"] != {expected_scope}:' in validator)
+    expect(
+        f'if summary["platform_gap_scope"] != {expected_scope}:' in validator
+        and 'key: value for key, value in summary["platform_gap_scope"].items() if value' in validator
+    )
 
 
 def test_macos_x86_64_differential_smoke_requires_block_reordering_evidence() -> None:
@@ -127,6 +130,20 @@ def test_windows_pe_differential_smoke_requires_stack_strings_preview() -> None:
     code_mobility_case_name = "test_code_mobility_pe_x86_preserves_native_observables"
     code_mobility_x64_case_name = "test_code_mobility_pe_x86_64_preserves_native_observables"
     x86_block_reordering = "test_pe_x86_block_reordering_preserves_native_observables"
+    ia32_cases = (
+        "test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_pe_x86.exe]",
+        "test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_macho_i386]",
+        "test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_elf_x86_32]",
+        "test_public_pass_rejects_relocatable_loader_targets[code_virtualization_pe_x86.exe]",
+        "test_public_pass_rejects_relocatable_loader_targets[code_virtualization_macho_i386]",
+        "test_public_pass_rejects_relocatable_loader_targets[code_virtualization_elf_x86_32]",
+        "test_public_pass_rolls_back_both_sites_after_post_install_read_failure[corrupt-code_virtualization_pe_x86.exe]",
+        "test_public_pass_rolls_back_both_sites_after_post_install_read_failure[corrupt-code_virtualization_macho_i386]",
+        "test_public_pass_rolls_back_both_sites_after_post_install_read_failure[corrupt-code_virtualization_elf_x86_32]",
+        "test_public_pass_rolls_back_both_sites_after_post_install_read_failure[raise-code_virtualization_pe_x86.exe]",
+        "test_public_pass_rolls_back_both_sites_after_post_install_read_failure[raise-code_virtualization_macho_i386]",
+        "test_public_pass_rolls_back_both_sites_after_post_install_read_failure[raise-code_virtualization_elf_x86_32]",
+    )
 
     expect(case_name in smoke and case_name.removeprefix("test_") in smoke.split("-k ", maxsplit=1)[1])
     expect(
@@ -138,7 +155,10 @@ def test_windows_pe_differential_smoke_requires_stack_strings_preview() -> None:
         and f'"{data_flow_x64_case_name}"' in validator
         and '"test_short_jump_patching_pe_x86_64_preserves_flags"' in validator
         and '"test_tier1_pass_composition_pe_x86_64_preserves_native_execution"' in validator
+        and "tier1_pass_composition_pe_x86_64_preserves_native_execution" in smoke.split("-k ", maxsplit=1)[1]
         and "$cases.Count -ne $required.Count" in validator
+        and all(f'"{case}"' in validator for case in ia32_cases)
+        and "-4102]" not in validator
         and anti_disassembly_case_name in smoke
         and anti_disassembly_x64_case_name in smoke
         and data_flow_case_name in smoke

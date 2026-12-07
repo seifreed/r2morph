@@ -1187,6 +1187,9 @@ allowing one active campaign and one replaceable pending run.
 Release workflows remain serialized per ref. Linux x86-64 CI
 installs the pinned radare2 6.2.6 Debian package after verifying its SHA-256;
 other hosts retain the source-build path.
+Differential shard validation drops empty platform-gap dimensions to match the
+report generator. The Windows PE smoke validates all parametrized IA-32
+virtualization cases and selects the required PE composition test.
 The 32-shard adversarial analyzer campaign runs at most eight shards at once
 and serializes campaigns by ref, leaving runner capacity for commit validation.
 Its Ghidra release download uses bounded timeouts and retries and still verifies
