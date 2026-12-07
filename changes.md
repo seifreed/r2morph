@@ -1,5 +1,15 @@
 ## Avance — 2026-12-07
 
+`ImportTableObfuscation × Mach-O × AArch64` añade un preview nativo acotado a
+llamadas `BL` verificadas y caves `__text` de cuatro bytes que una rama
+adyacente salta. La fixture compara stdout, stderr y código de salida del
+binario firmado antes/después; un guard inválido se rechaza sin cambios. Pasan
+3 pruebas nuevas y 2 regresiones, Ruff, Black, mypy y diff-check. No se afirma
+reescritura general de imports. La matriz sube de 176/242 a 177/242 y deja 65
+`not-supported`, 35 en paridad.
+
+## Avance — 2026-12-07
+
 `FunctionOutlining × PE × AArch64` añade soporte experimental limitado a
 PE32+ little-endian sin relocations ni unwind. Solo acepta funciones
 register-only cuyo bloque se puede mover a una cave de bytes cero en `.text`

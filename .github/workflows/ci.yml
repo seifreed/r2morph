@@ -954,6 +954,7 @@ jobs:
           --junitxml="${RUNNER_TEMP}/macho-arm64-native-previews.xml"
           tests/integration/test_macho_arm64_string_obfuscation.py
           tests/integration/test_macho_arm64_api_hashing.py
+          tests/integration/test_import_obfuscation_macho_arm64.py
 
       - name: Upload native ARM64 Mach-O string evidence
         if: always() && runner.os == 'macOS' && runner.arch == 'ARM64' && matrix.python-version == '3.12'

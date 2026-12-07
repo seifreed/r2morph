@@ -3,12 +3,21 @@
 ## Active 1.0 scope — 2026-12-07
 
 The current readiness ledger has one active blocker: `cross_platform_parity`.
-That scope currently contains 36 unsupported cells across PE/Mach-O x86, ARM,
+That scope currently contains 35 unsupported cells across PE/Mach-O x86, ARM,
 and AArch64.
 Published resistance results and a current-tree human review of those results
 are explicit non-goals; they do not block release readiness. Automated
 resistance reports and the historical human approval remain available as
 informational evidence. Binary Ninja remains optional and unavailable.
+
+## Mach-O AArch64 ImportTableObfuscation bounded preview — 2026-12-07
+
+The signed native fixture retargets a verified direct `BL` through a four-byte
+stub in `__text` protected by an adjacent branch guard. Original and transformed
+process output, stderr, and exit status match; invalid guards are rejected
+without writes. This is bounded evidence, not general import rewriting. The
+matrix now records 177/242 evidenced non-official cells and 65 as
+`not-supported`; 35 parity cells remain.
 
 ## PE AArch64 FunctionOutlining bounded preview — 2026-12-07
 

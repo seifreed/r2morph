@@ -21,14 +21,14 @@ _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
 _CODE_MOBILITY_ID = "code-mobility"
-_EXPECTED_EVIDENCED_CELLS = 198
-_EXPECTED_NOT_SUPPORTED_CELLS = 66
-_EXPECTED_DECLARED_SUPPORT_CELLS = 198
-_EXPECTED_UNCLAIMED_CELLS = 66
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 129, "preview": 64, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 176
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 66
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 66
+_EXPECTED_EVIDENCED_CELLS = 199
+_EXPECTED_NOT_SUPPORTED_CELLS = 65
+_EXPECTED_DECLARED_SUPPORT_CELLS = 199
+_EXPECTED_UNCLAIMED_CELLS = 65
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 129, "preview": 65, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 177
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 65
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 65
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -508,7 +508,6 @@ def test_support_matrix_records_macho_x86_64_import_obfuscation_preview() -> Non
         for cell in build_matrix(document)["cells"]
         if (cell["pass"], cell["format"], cell["architecture"]) == ("import-obfuscation", "Mach-O", "x86-64")
     )
-
     expect(
         cell["status"] == "evidenced"
         and cell["support_status"] == "preview"
@@ -516,6 +515,25 @@ def test_support_matrix_records_macho_x86_64_import_obfuscation_preview() -> Non
         == [
             "tests/integration/test_macho_x86_64_import_obfuscation.py::"
             "test_macho_x86_64_import_obfuscation_preserves_rosetta_observables"
+        ]
+    )
+
+
+def test_support_matrix_records_macho_arm64_import_obfuscation_preview() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("import-obfuscation", "Mach-O", "AArch64")
+    )
+
+    expect(
+        cell["support_status"] == "preview"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_import_obfuscation_macho_arm64.py::"
+            "test_macho_arm64_import_obfuscation_preserves_native_import_call"
         ]
     )
 
