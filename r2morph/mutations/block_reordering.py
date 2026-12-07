@@ -24,6 +24,8 @@ from r2morph.mutations.block_reordering_helpers import (
     should_consider_function,
 )
 from r2morph.mutations.block_reordering_relocation import reorder_function_blocks
+from r2morph.platform.macho_handler import LIEF_AVAILABLE as MACHO_LIEF_AVAILABLE
+from r2morph.platform.macho_handler import lief
 from r2morph.platform.pe_handler import LIEF_AVAILABLE, PEHandler
 from r2morph.platform.pe_handler_parsing import read_pe_header
 
@@ -31,6 +33,9 @@ logger = logging.getLogger(__name__)
 _X86_64_BITS = 64
 _X86_BITS = 32
 _ARM64_BITS = 64
+_ARM32_BITS = 32
+_MACHO32_OBJECT_FILE_TYPE = 1
+_MACHO32_CPU_TYPE_ARM = 12
 _MACHO64_HEADER_SIZE = 32
 _MACHO64_MAX_LOAD_COMMAND_BYTES = 16 * 1024 * 1024
 _MACHO64_OBJECT_FILE_TYPE = 1
@@ -56,6 +61,17 @@ _ARM64_BLOCK_PLAN = tuple[list[tuple[bytes, int | None]], int | None]
 _ARM64_SAFE_MNEMONICS = frozenset(
     {"add", "and", "cmp", "eor", "mov", "movk", "movn", "movz", "nop", "ret", "sub", "tst"}
 )
+_ARM32_INSTRUCTION_SIZE_BYTES = 4
+_ARM32_MIN_REORDER_BLOCKS = 3
+_ARM32_MAX_FUNCTION_BYTES = 256
+_ARM32_BRANCH_MASK = 0x0E000000
+_ARM32_BRANCH_OPCODE = 0x0A000000
+_ARM32_ALWAYS_CONDITION = 0xE
+_ARM32_SVC_MASK = 0x0F000000
+_ARM32_SVC_OPCODE = 0x0F000000
+_ARM32_LINK_MASK = 0x01000000
+_ARM32_RETURN = bytes.fromhex("1eff2fe1")
+_ARM32_SAFE_MNEMONICS = frozenset({"add", "and", "cmp", "eor", "lsl", "lsr", "mov", "mvn", "nop", "orr", "sub", "tst"})
 _PE_ARMNT_MACHINE = 0x1C4
 _IMAGE_SCN_MEM_EXECUTE = 0x20000000
 _ARMNT_ARCH_BITS = 16
@@ -83,6 +99,10 @@ class _Arm64ReorderRejectedError(Exception):
 
 class _ArmNTReorderRejectedError(Exception):
     """The bounded PE ARMNT Thumb block profile cannot relocate this function safely."""
+
+
+class _MachOArm32ReorderRejectedError(Exception):
+    """The bounded Mach-O ARM32/A32 block profile cannot relocate this function safely."""
 
 
 def _armnt_branch_target(instruction: bytes, address: int) -> int:
@@ -721,6 +741,218 @@ def _macho_arm64_metadata_is_safe(binary: Any) -> bool:
     return False
 
 
+def _is_macho_arm32_target(arch_info: dict[str, Any]) -> bool:
+    return (
+        str(arch_info.get("format", "")).upper() in {"MACH0", "MACH032"}
+        and str(arch_info.get("arch", "")).lower() == "arm"
+        and arch_info.get("bits") == _ARM32_BITS
+        and str(arch_info.get("endian", "")).lower() == "little"
+    )
+
+
+def _macho_arm32_metadata_is_safe(binary: Any) -> bool:
+    if not MACHO_LIEF_AVAILABLE or lief is None:
+        return False
+    try:
+        image = lief.parse(str(binary.path))
+        if (
+            not isinstance(image, lief.MachO.Binary)
+            or str(image.header.file_type).split(".")[-1] != "OBJECT"
+            or str(image.header.cpu_type).split(".")[-1] != "ARM"
+        ):
+            return False
+        for section in image.sections:
+            name = str(section.name).lower()
+            if name in {"__unwind_info", "__eh_frame", "__compact_unwind", "__gcc_except_tab"} and section.size:
+                return False
+            if section.relocations:
+                return False
+    except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+        return False
+    return True
+
+
+def _arm32_branch_target(instruction: bytes, address: int) -> int:
+    word = int.from_bytes(instruction, "little")
+    if word & _ARM32_BRANCH_MASK != _ARM32_BRANCH_OPCODE or word & _ARM32_LINK_MASK:
+        raise _MachOArm32ReorderRejectedError("unsupported A32 branch encoding")
+    immediate = word & 0x00FFFFFF
+    if immediate & 0x00800000:
+        immediate -= 1 << 24
+    return address + 8 + immediate * _ARM32_INSTRUCTION_SIZE_BYTES
+
+
+def _arm32_encode_branch(instruction: bytes, address: int, target: int) -> bytes:
+    displacement = target - address - 8
+    if len(instruction) != _ARM32_INSTRUCTION_SIZE_BYTES or displacement % 4:
+        raise _MachOArm32ReorderRejectedError("unaligned A32 branch")
+    immediate = displacement // 4
+    if not -(1 << 23) <= immediate < (1 << 23):
+        raise _MachOArm32ReorderRejectedError("A32 branch target is out of range")
+    word = int.from_bytes(instruction, "little")
+    if word & _ARM32_BRANCH_MASK != _ARM32_BRANCH_OPCODE or word & _ARM32_LINK_MASK:
+        raise _MachOArm32ReorderRejectedError("unsupported A32 branch encoding")
+    return struct.pack("<I", (word & 0xFF000000) | (immediate & 0x00FFFFFF))
+
+
+def _classify_macho_arm32_instruction(instruction: dict[str, Any]) -> tuple[bytes, int | None, str]:
+    try:
+        raw = bytes.fromhex(instruction.get("bytes", ""))
+    except (TypeError, ValueError) as exc:
+        raise _MachOArm32ReorderRejectedError("invalid A32 instruction bytes") from exc
+    if (
+        len(raw) != _ARM32_INSTRUCTION_SIZE_BYTES
+        or instruction.get("reloc")
+        or instruction.get("ptr")
+        or instruction.get("refptr")
+    ):
+        raise _MachOArm32ReorderRejectedError("instruction contains relocation or PC-relative data")
+
+    word = int.from_bytes(raw, "little")
+    kind = instruction.get("type")
+    if kind in {"jmp", "cjmp"}:
+        target = instruction.get("jump")
+        address = instruction.get("addr")
+        if not isinstance(target, int) or not isinstance(address, int):
+            raise _MachOArm32ReorderRejectedError("A32 branch target is unavailable")
+        if _arm32_branch_target(raw, address) != target:
+            raise _MachOArm32ReorderRejectedError("decoded and encoded A32 branch targets disagree")
+        conditional = word >> 28 != _ARM32_ALWAYS_CONDITION
+        if (kind == "cjmp") != conditional:
+            raise _MachOArm32ReorderRejectedError("A32 branch condition does not match the decoded control flow")
+        return raw, target, "conditional" if conditional else "branch"
+    if kind == "ret" and raw == _ARM32_RETURN and str(instruction.get("disasm", "")).strip().lower() == "bx lr":
+        return raw, None, "return"
+    if kind in {"jmp", "cjmp", "call", "ret"}:
+        raise _MachOArm32ReorderRejectedError("unsupported A32 control transfer")
+    disasm = str(instruction.get("disasm", "")).strip().lower()
+    mnemonic = disasm.split(None, 1)[0] if disasm else ""
+    if mnemonic not in _ARM32_SAFE_MNEMONICS or word & _ARM32_SVC_MASK == _ARM32_SVC_OPCODE:
+        raise _MachOArm32ReorderRejectedError(f"unsupported A32 instruction: {mnemonic}")
+    return raw, None, "normal"
+
+
+def _plan_macho_arm32_block(
+    binary: Any,
+    block: dict[str, Any],
+    next_address: int | None,
+) -> tuple[list[tuple[bytes, int | None]], int | None]:
+    address = int(block["addr"])
+    size = int(block["size"])
+    if address & 3 or size <= 0 or size & 3:
+        raise _MachOArm32ReorderRejectedError("unaligned or empty basic block")
+    instructions = binary.r2.cmdj(f"pdbj @ 0x{address:x}")
+    if (
+        not isinstance(instructions, list)
+        or not instructions
+        or any(item.get("size") != _ARM32_INSTRUCTION_SIZE_BYTES for item in instructions)
+        or sum(item["size"] for item in instructions) != size
+    ):
+        raise _MachOArm32ReorderRejectedError("basic-block instruction layout is incomplete")
+    items = [_classify_macho_arm32_instruction(item) for item in instructions]
+    if any(kind != "normal" for _raw, _target, kind in items[:-1]):
+        raise _MachOArm32ReorderRejectedError("control transfer is not the final block instruction")
+
+    last_kind = items[-1][2]
+    if last_kind in {"branch", "return"}:
+        fallthrough = None
+    elif last_kind == "conditional":
+        fallthrough = instructions[-1].get("fail")
+        if not isinstance(fallthrough, int) or fallthrough != next_address:
+            raise _MachOArm32ReorderRejectedError("conditional fallthrough is not the next block")
+    elif last_kind == "normal" and next_address is not None:
+        fallthrough = next_address
+    else:
+        raise _MachOArm32ReorderRejectedError("final block falls through outside the function")
+    return [(raw, target) for raw, target, _kind in items], fallthrough
+
+
+def _plan_macho_arm32_function(
+    binary: Any,
+    func: dict[str, Any],
+    ordered: list[dict[str, Any]],
+    start: int,
+) -> tuple[dict[int, tuple[list[tuple[bytes, int | None]], int | None]], int]:
+    plans: dict[int, tuple[list[tuple[bytes, int | None]], int | None]] = {}
+    expected_address = start
+    for index, block in enumerate(ordered):
+        address = int(block["addr"])
+        if address != expected_address:
+            raise _MachOArm32ReorderRejectedError("function blocks are not contiguous")
+        next_address = int(ordered[index + 1]["addr"]) if index + 1 < len(ordered) else None
+        plans[address] = _plan_macho_arm32_block(binary, block, next_address)
+        expected_address += int(block["size"])
+    budget = expected_address - start
+    if int(func.get("size", 0)) != budget or budget > _ARM32_MAX_FUNCTION_BYTES:
+        raise _MachOArm32ReorderRejectedError("function size is outside the bounded A32 span")
+
+    entries = set(plans)
+    for items, _fallthrough in plans.values():
+        if any(target is not None and target not in entries for _raw, target in items):
+            raise _MachOArm32ReorderRejectedError("branch target is outside a basic-block entry")
+    for target in range(start + _ARM32_INSTRUCTION_SIZE_BYTES, expected_address, _ARM32_INSTRUCTION_SIZE_BYTES):
+        try:
+            xrefs = binary.r2.cmdj(f"axtj @ 0x{target:x}")
+        except (OSError, RuntimeError, ValueError) as exc:
+            raise _MachOArm32ReorderRejectedError("block references could not be inspected") from exc
+        if not isinstance(xrefs, list) or any(
+            not isinstance(xref.get("from"), int) or not start <= xref["from"] < expected_address for xref in xrefs
+        ):
+            raise _MachOArm32ReorderRejectedError("block has an external reference")
+    return plans, budget
+
+
+def _encode_macho_arm32_layout(
+    new_order: list[dict[str, Any]],
+    plans: dict[int, tuple[list[tuple[bytes, int | None]], int | None]],
+    start: int,
+    budget: int,
+) -> bytes:
+    address_map: dict[int, int] = {}
+    cursor = start
+    for block in new_order:
+        address_map[int(block["addr"])] = cursor
+        cursor += int(block["size"])
+    output = bytearray()
+    for block in new_order:
+        old_block_address = int(block["addr"])
+        cursor = address_map[old_block_address]
+        for raw, old_target in plans[old_block_address][0]:
+            output.extend(raw if old_target is None else _arm32_encode_branch(raw, cursor, address_map[old_target]))
+            cursor += _ARM32_INSTRUCTION_SIZE_BYTES
+    if len(output) != budget:
+        raise _MachOArm32ReorderRejectedError("reordered code exceeds the original byte span")
+    return bytes(output)
+
+
+def _reorder_macho_arm32_function(
+    binary: Any,
+    func: dict[str, Any],
+    blocks: list[dict[str, Any]],
+    rng: Any,
+) -> int:
+    if not _ARM32_MIN_REORDER_BLOCKS <= len(blocks) <= _MAX_REORDER_BLOCKS:
+        return 0
+    ordered = sorted(blocks, key=lambda block: int(block["addr"]))
+    start = int(func["addr"])
+    if not ordered or int(ordered[0]["addr"]) != start or start & 3:
+        return 0
+    try:
+        plans, budget = _plan_macho_arm32_function(binary, func, ordered, start)
+        groups = _group_pe_arm64_blocks(ordered, plans)
+        tail = groups[1:]
+        shuffled = list(tail)
+        rng.shuffle(shuffled)
+        if shuffled == tail:
+            return 0
+        new_order = [block for run in (groups[0], *shuffled) for block in run]
+        encoded = _encode_macho_arm32_layout(new_order, plans, start, budget)
+    except _MachOArm32ReorderRejectedError as exc:
+        logger.debug("Skipping Mach-O ARM32/A32 block reordering for %s: %s", func.get("name"), exc)
+        return 0
+    return len(new_order) if binary.write_bytes(start, encoded) else 0
+
+
 def _reorder_function_for_target(  # noqa: PLR0913
     binary: Any,
     func: dict[str, Any],
@@ -728,6 +960,7 @@ def _reorder_function_for_target(  # noqa: PLR0913
     is_arm64_pe: bool,
     is_arm64_macho: bool,
     is_armnt_thumb: bool,
+    is_arm32_macho: bool,
 ) -> int:
     if is_arm64_pe:
         return _reorder_pe_arm64_function(binary, func, blocks, random)
@@ -735,6 +968,8 @@ def _reorder_function_for_target(  # noqa: PLR0913
         return _reorder_macho_arm64_function(binary, func, blocks, random)
     if is_armnt_thumb:
         return _reorder_pe_armnt_blocks(binary, func, blocks)
+    if is_arm32_macho:
+        return _reorder_macho_arm32_function(binary, func, blocks, random)
     return reorder_function_blocks(binary, func, blocks, random)
 
 
@@ -886,6 +1121,7 @@ class BlockReorderingPass(MutationPass):
                 ("PE", "arm64"),
                 ("PE", "arm"),
                 ("Mach-O", "arm64"),
+                ("Mach-O", "arm"),
             ),
             notes=(
                 "ELF x86-32 remains preview pending broader native corpus evidence.",
@@ -898,6 +1134,8 @@ class BlockReorderingPass(MutationPass):
                 "and no unwind metadata.",
                 "Mach-O ARM64 is experimental: contiguous relocation-free leaf functions "
                 "with internal direct branches only.",
+                "Mach-O ARM32/A32 evidence is limited to relocation-free MH_OBJECT leaf functions "
+                "with internal direct branches and register-only instructions.",
             ),
         )
 
@@ -937,7 +1175,7 @@ class BlockReorderingPass(MutationPass):
                         evidence = None
         return evidence
 
-    def apply(self, binary: Any) -> dict[str, Any]:
+    def apply(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0912, PLR0915
         """
         Apply block reordering mutations to the binary.
 
@@ -964,7 +1202,8 @@ class BlockReorderingPass(MutationPass):
         is_x86_target, is_arm64_pe = _is_supported_target(arch_info)
         is_arm64_macho = _is_macho_arm64_target(arch_info)
         is_armnt_thumb = _is_pe_armnt_thumb_target(binary, arch_info)
-        if not (is_x86_target or is_arm64_pe or is_arm64_macho or is_armnt_thumb):
+        is_arm32_macho = _is_macho_arm32_target(arch_info)
+        if not (is_x86_target or is_arm64_pe or is_arm64_macho or is_armnt_thumb or is_arm32_macho):
             logger.warning(
                 "Block reordering skipped for unsupported target: format=%s arch=%s bits=%s",
                 binary_format,
@@ -974,6 +1213,8 @@ class BlockReorderingPass(MutationPass):
             return _empty_result(len(functions))
 
         if is_arm64_macho and not _macho_arm64_metadata_is_safe(binary):
+            return _empty_result(len(functions))
+        if is_arm32_macho and not _macho_arm32_metadata_is_safe(binary):
             return _empty_result(len(functions))
 
         metadata = _read_reordering_metadata(binary, binary_format, is_arm64_pe)
@@ -1021,7 +1262,7 @@ class BlockReorderingPass(MutationPass):
 
             evidence = self._representative_instruction(binary, blocks)
             blocks_reordered = _reorder_function_for_target(
-                binary, func, blocks, is_arm64_pe, is_arm64_macho, is_armnt_thumb
+                binary, func, blocks, is_arm64_pe, is_arm64_macho, is_armnt_thumb, is_arm32_macho
             )
             if blocks_reordered:
                 functions_mutated += 1

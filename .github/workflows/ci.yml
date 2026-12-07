@@ -794,6 +794,7 @@ jobs:
             tests/unit/test_pattern_substitution_macho_arm32.py \
             tests/integration/test_function_outlining_macho_arm32.py \
             tests/integration/test_code_mobility_macho_arm32.py \
+            tests/integration/test_block_reordering_macho_arm32.py \
             tests/integration/test_control_flow_flattening_macho_arm32_a32.py
           python scripts/check_critical_skips.py "${RUNNER_TEMP}/macho-arm32-a32-pattern-preview.xml"
 

@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 from r2morph.mutations.api_hashing import APIHashingPass
+from r2morph.mutations.block_reordering import BlockReorderingPass
 from r2morph.mutations.code_mobility import CodeMobilityPass
 from r2morph.mutations.constant_unfolding import ConstantUnfoldingPass
 from r2morph.mutations.control_flow_flattening import ControlFlowFlatteningPass
@@ -24,14 +25,14 @@ _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
 _CODE_MOBILITY_ID = "code-mobility"
-_EXPECTED_EVIDENCED_CELLS = 219
-_EXPECTED_NOT_SUPPORTED_CELLS = 45
-_EXPECTED_DECLARED_SUPPORT_CELLS = 219
-_EXPECTED_UNCLAIMED_CELLS = 45
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 149, "preview": 65, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 197
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 45
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 45
+_EXPECTED_EVIDENCED_CELLS = 220
+_EXPECTED_NOT_SUPPORTED_CELLS = 44
+_EXPECTED_DECLARED_SUPPORT_CELLS = 220
+_EXPECTED_UNCLAIMED_CELLS = 44
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 150, "preview": 65, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 198
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 44
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 44
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -2866,5 +2867,25 @@ def test_support_matrix_records_macho_arm32_control_flow_flattening_as_experimen
         == [
             "tests/integration/test_control_flow_flattening_macho_arm32_a32.py::"
             "test_macho_arm32_a32_control_flow_flattening_preserves_emulated_state"
+        ]
+    )
+
+
+def test_support_matrix_records_macho_arm32_block_reordering_as_experimental() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("block-reordering", "Mach-O", "ARM")
+    )
+
+    expect(
+        BlockReorderingPass().get_support().supports("Mach-O", "arm")
+        and cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_block_reordering_macho_arm32.py::"
+            "test_macho_arm32_block_reordering_preserves_emulated_state"
         ]
     )

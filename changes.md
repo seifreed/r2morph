@@ -1,5 +1,14 @@
 ## Avance — 2026-12-07
 
+`BlockReordering × Mach-O × ARM32 A32` reordena CFG A32 cerrados de 3–50
+bloques en objetos little-endian `MH_OBJECT`, con instrucciones register-only,
+sin relocations/unwind/xrefs externos y ramas A32 reemitidas usando PC+8.
+Unicorn compara GPR, SP, LR, PC, CPSR y memoria en 25 pares valor/flags; los
+casos fuera del subconjunto se rechazan sin mutación. Matriz: 198/242 evidencias,
+44 `not-supported` y 15 celdas PE/Mach-O pendientes.
+
+## Avance — 2026-12-07
+
 `ControlFlowFlattening × Mach-O × ARM32 A32` sustituye solo runs A32 de NOP
 exactos por una rama sobre instrucciones muertas, en objetos `MH_OBJECT` little-endian
 sin relocations ni referencias interiores. Unicorn compara estado emulado en 64

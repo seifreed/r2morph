@@ -97,7 +97,7 @@ def _check_readme_pass_surface(matrix: dict[str, object]) -> None:
         "substitute": ("Instruction Substitution", "`-m substitute`"),
         "register": ("Register Substitution", "`-m register`"),
         "instruction-expansion": ("Instruction Expansion", "`-m expand`"),
-        "block-reordering": ("Block Reordering", "`-m block`"),
+        "block-reordering": ("Block Reordering", "`-m block`; Mach-O ARM32 A32 bounded emulation preview"),
         "dead-code-injection": ("Dead Code Injection", "engine-only"),
         "control-flow-flattening": (
             "Control Flow Flattening",
