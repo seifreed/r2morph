@@ -635,6 +635,7 @@ jobs:
           python -W error -m pytest -s -vv --no-cov --tb=short
           -o faulthandler_timeout=60
           tests/integration/test_api_hashing_macho_i386.py
+          tests/integration/test_import_obfuscation_macho_i386.py
 
       - name: Run Mach-O ARM64 parity preview smoke (Unicorn)
         id: macho-arm64-parity-previews

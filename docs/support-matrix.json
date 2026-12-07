@@ -2416,6 +2416,13 @@
           "evidence": [
             "tests/integration/test_import_obfuscation_pe_arm64.py::test_pe_arm64_import_obfuscation_preserves_emulated_state"
           ]
+        },
+        {
+          "format": "Mach-O",
+          "architecture": "x86",
+          "evidence": [
+            "tests/integration/test_import_obfuscation_macho_i386.py::test_synthetic_macho_i386_import_obfuscation_preserves_emulated_call_without_dyld"
+          ]
         }
       ],
       "evidence": [
@@ -2456,6 +2463,11 @@
         {
           "format": "PE",
           "architecture": "AArch64",
+          "support_status": "experimental"
+        },
+        {
+          "format": "Mach-O",
+          "architecture": "x86",
           "support_status": "experimental"
         }
       ]
@@ -3656,21 +3668,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 216,
-      "unclaimed_cells": 48,
+      "declared_support_cells": 217,
+      "unclaimed_cells": 47,
       "target_support_status_counts": {
-        "experimental": 146,
+        "experimental": 147,
         "preview": 65,
         "supported": 5
       },
-      "evidenced_cells": 216,
-      "not_supported_cells": 48,
+      "evidenced_cells": 217,
+      "not_supported_cells": 47,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 194,
-      "non_official_not_supported_cells": 48,
-      "non_official_evidence_percent": 80.17,
+      "non_official_evidenced_cells": 195,
+      "non_official_not_supported_cells": 47,
+      "non_official_evidence_percent": 80.58,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -3710,9 +3722,9 @@
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "evidenced_cells": 19,
-          "not_supported_cells": 3,
-          "evidence_percent": 86.36
+          "evidenced_cells": 20,
+          "not_supported_cells": 2,
+          "evidence_percent": 90.91
         },
         {
           "format": "Mach-O",
@@ -3801,9 +3813,9 @@
           {
             "format": "Mach-O",
             "architecture": "x86",
-            "evidenced_cells": 19,
-            "not_supported_cells": 3,
-            "evidence_percent": 86.36
+            "evidenced_cells": 20,
+            "not_supported_cells": 2,
+            "evidence_percent": 90.91
           },
           {
             "format": "Mach-O",
@@ -3883,9 +3895,9 @@
           {
             "format": "Mach-O",
             "architecture": "x86",
-            "evidenced_cells": 19,
-            "not_supported_cells": 3,
-            "evidence_percent": 86.36
+            "evidenced_cells": 20,
+            "not_supported_cells": 2,
+            "evidence_percent": 90.91
           },
           {
             "format": "Mach-O",
@@ -3936,7 +3948,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 48,
+        "non_official_missing_evidence_cells": 47,
         "non_official_gap_targets": 11,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
@@ -4096,7 +4108,8 @@
             "tests/integration/test_api_hashing_macho_i386.py",
             "tests/integration/test_code_mobility_pe_armnt_thumb.py",
             "tests/integration/test_polymorphic_engine_pe_armnt_thumb.py",
-            "tests/integration/test_code_mobility_macho_arm32.py"
+            "tests/integration/test_code_mobility_macho_arm32.py",
+            "tests/integration/test_import_obfuscation_macho_i386.py"
           ],
           "status": "preview-smoke-only"
         },
@@ -4159,7 +4172,8 @@
             "tests/integration/test_api_hashing_macho_i386.py",
             "tests/integration/test_code_mobility_pe_armnt_thumb.py",
             "tests/integration/test_polymorphic_engine_pe_armnt_thumb.py",
-            "tests/integration/test_code_mobility_macho_arm32.py"
+            "tests/integration/test_code_mobility_macho_arm32.py",
+            "tests/integration/test_import_obfuscation_macho_i386.py"
           ]
         },
         "platform_gap_scope": {
@@ -6690,10 +6704,12 @@
         "pass": "import-obfuscation",
         "format": "Mach-O",
         "architecture": "x86",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_import_obfuscation_macho_i386.py::test_synthetic_macho_i386_import_obfuscation_preserves_emulated_call_without_dyld"
+        ]
       },
       {
         "pass": "import-obfuscation",

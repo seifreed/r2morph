@@ -1,5 +1,15 @@
 ## Avance — 2026-12-07
 
+`ImportTableObfuscation × Mach-O × i386` añade un preview emulado para un
+`CALL rel32` a un import confirmado y una cave NOP protegida por salto de
+guardia. La fixture `MH_EXECUTE` sintética registra metadata que reconoce
+radare2; Unicorn modela el puntero lazy. El rechazo de una cave no protegida no
+escribe bytes. No demuestra binding de dyld ni ejecución nativa. Se añade a CI y
+a la matriz: 195/242 evidencias no oficiales, 47 `not-supported`, 17 celdas
+de paridad pendientes.
+
+## Avance — 2026-12-07
+
 `CodeMobility × Mach-O × ARM32 A32` mueve un bloque terminal de instrucciones
 register-only a una cave NOP en `__text`, solo en objetos `MH_OBJECT` little-endian.
 Rechaza relocations, unwind y referencias interiores. Unicorn compara GPR, SP,

@@ -10,6 +10,7 @@ from r2morph.mutations.constant_unfolding import ConstantUnfoldingPass
 from r2morph.mutations.control_flow_flattening import ControlFlowFlatteningPass
 from r2morph.mutations.data_flow_mutation import DataFlowMutationPass
 from r2morph.mutations.function_outlining import FunctionOutliningPass
+from r2morph.mutations.import_obfuscation import ImportTableObfuscationPass
 from r2morph.mutations.pattern_substitution import PatternSubstitutionPass
 from r2morph.mutations.polymorphic_engine import PolymorphicEnginePass
 from r2morph.mutations.self_modifying_code import SelfModifyingCodePass
@@ -23,14 +24,14 @@ _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
 _CODE_MOBILITY_ID = "code-mobility"
-_EXPECTED_EVIDENCED_CELLS = 216
-_EXPECTED_NOT_SUPPORTED_CELLS = 48
-_EXPECTED_DECLARED_SUPPORT_CELLS = 216
-_EXPECTED_UNCLAIMED_CELLS = 48
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 146, "preview": 65, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 194
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 48
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 48
+_EXPECTED_EVIDENCED_CELLS = 217
+_EXPECTED_NOT_SUPPORTED_CELLS = 47
+_EXPECTED_DECLARED_SUPPORT_CELLS = 217
+_EXPECTED_UNCLAIMED_CELLS = 47
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 147, "preview": 65, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 195
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 47
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 47
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -2805,5 +2806,25 @@ def test_support_matrix_records_macho_arm32_code_mobility_as_experimental() -> N
         == [
             "tests/integration/test_code_mobility_macho_arm32.py::"
             "test_macho_arm32_code_mobility_preserves_emulated_state"
+        ]
+    )
+
+
+def test_support_matrix_records_macho_i386_import_obfuscation_preview() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("import-obfuscation", "Mach-O", "x86")
+    )
+
+    expect(
+        ImportTableObfuscationPass().get_support().supports("Mach-O", "x86")
+        and cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_import_obfuscation_macho_i386.py::"
+            "test_synthetic_macho_i386_import_obfuscation_preserves_emulated_call_without_dyld"
         ]
     )

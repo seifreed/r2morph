@@ -21,12 +21,14 @@ logger = logging.getLogger(__name__)
 
 _X86_CALL_OPCODE = 0xE8
 _X86_RELATIVE_JUMP_OPCODE = 0xE9
+_X86_NOP_OPCODE = 0x90
 _RELATIVE_JUMP_SIZE_BYTES = 5
 _RELATIVE_CALL_SIZE_BYTES = 5
 _SIGNED_32_MIN = -(1 << 31)
 _SIGNED_32_MAX = (1 << 31) - 1
 _MIN_EXECUTABLE_CAVE_SIZE_BYTES = 8
 _X86_64_BITS = 64
+_X86_32_BITS = 32
 _ARM64_INSTRUCTION_SIZE_BYTES = 4
 _ARM64_BRANCH_MASK = 0xFC000000
 _ARM64_B_OPCODE = 0x14000000
@@ -75,6 +77,7 @@ class ImportTableObfuscationPass(MutationPass):
                 ("PE", "x86"),
                 ("PE", "arm64"),
                 ("Mach-O", "x86_64"),
+                ("Mach-O", "x86"),
                 ("Mach-O", "arm64"),
             ),
             notes=(
@@ -136,6 +139,84 @@ class ImportTableObfuscationPass(MutationPass):
         machine = str(arch_info.get("machine", "")).lower()
         bits = arch_info.get("bits")
         return bits == _X86_64_BITS and (arch in {"x86", "x86_64", "amd64"} or "x86 64" in machine)
+
+    @staticmethod
+    def _is_x86_macho(binary: Any) -> bool:
+        """Return whether the selected Mach-O slice is little-endian i386."""
+        try:
+            arch_info = binary.get_arch_info()
+        except (AttributeError, RuntimeError, TypeError):
+            return False
+        if not isinstance(arch_info, dict):
+            return False
+        return (
+            str(arch_info.get("arch", "")).lower() == "x86"
+            and arch_info.get("bits") == _X86_32_BITS
+            and str(arch_info.get("machine", "")).lower() == "386"
+            and str(arch_info.get("endian", "")).lower() in {"little", "le"}
+        )
+
+    @staticmethod
+    def _x86_relative_branch_target(address: int, instruction: bytes) -> int | None:
+        """Decode an x86 near JMP/CALL target when its complete rel32 is present."""
+        if len(instruction) != _RELATIVE_CALL_SIZE_BYTES or instruction[0] not in {
+            _X86_CALL_OPCODE,
+            _X86_RELATIVE_JUMP_OPCODE,
+        }:
+            return None
+        displacement = int.from_bytes(instruction[1:], "little", signed=True)
+        return address + _RELATIVE_CALL_SIZE_BYTES + displacement
+
+    def _find_x86_macho_caves(self, binary: Any) -> list[CodeCave]:
+        """Find only guarded, unreferenced NOP runs in executable i386 Mach-O text."""
+        caves: list[CodeCave] = []
+        for section in binary.get_sections():
+            name = str(section.get("name", ""))
+            address = int(section.get("vaddr", 0))
+            section_size = int(section.get("size", section.get("vsize", 0)))
+            size = min(section_size, int(section.get("vsize", section_size)))
+            if "__text" not in name.lower() or "x" not in str(section.get("perm", "")).lower():
+                continue
+            data = binary.read_bytes(address, size)
+            if len(data) != size:
+                continue
+            offset = 0
+            while offset < size:
+                if data[offset] != _X86_NOP_OPCODE:
+                    offset += 1
+                    continue
+                run_start = offset
+                while offset < size and data[offset] == _X86_NOP_OPCODE:
+                    offset += 1
+                run_size = offset - run_start
+                if run_size < _MIN_EXECUTABLE_CAVE_SIZE_BYTES:
+                    continue
+                cave_address = address + run_start
+                guard_address = cave_address - _RELATIVE_CALL_SIZE_BYTES
+                guard = binary.read_bytes(guard_address, _RELATIVE_CALL_SIZE_BYTES)
+                if (
+                    len(guard) != _RELATIVE_CALL_SIZE_BYTES
+                    or guard[0] != _X86_RELATIVE_JUMP_OPCODE
+                    or self._x86_relative_branch_target(guard_address, guard) != cave_address + run_size
+                ):
+                    continue
+                try:
+                    guard_instructions = binary.r2.cmdj(f"pdj 1 @ 0x{guard_address:x}") or []
+                    cave_instructions = binary.r2.cmdj(f"pdj {run_size} @ 0x{cave_address:x}") or []
+                    has_xrefs = any(
+                        binary.r2.cmdj(f"axtj @ 0x{item:x}") for item in range(cave_address, cave_address + run_size)
+                    )
+                except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+                    continue
+                if (
+                    len(guard_instructions) == 1
+                    and guard_instructions[0].get("reloc") is False
+                    and len(cave_instructions) == run_size
+                    and all(item.get("reloc") is False and item.get("type") == "nop" for item in cave_instructions)
+                    and not has_xrefs
+                ):
+                    caves.append(CodeCave(cave_address, run_size, name, True))
+        return caves
 
     @staticmethod
     def _is_arm64_macho(binary: Any) -> bool:
@@ -529,8 +610,12 @@ class ImportTableObfuscationPass(MutationPass):
                     ):
                         call_xrefs.append(xref)
                 else:
-                    opcode_bytes = binary.read_bytes(xref_addr, 1)
-                    if opcode_bytes and opcode_bytes[0] == _X86_CALL_OPCODE:
+                    instruction_bytes = binary.read_bytes(xref_addr, _RELATIVE_CALL_SIZE_BYTES)
+                    if (
+                        instruction_bytes
+                        and instruction_bytes[0] == _X86_CALL_OPCODE
+                        and self._x86_relative_branch_target(xref_addr, instruction_bytes) == plt_addr
+                    ):
                         call_xrefs.append(xref)
         except Exception as e:
             logger.debug(f"Failed to get xrefs for 0x{plt_addr:x}: {e}")
@@ -727,8 +812,10 @@ class ImportTableObfuscationPass(MutationPass):
             logger.warning(f"Import obfuscation not supported for {binary_format}")
             return {"mutations_applied": 0, "skipped": True, "reason": "unsupported format"}
 
-        if binary_format == "Mach-O" and not (self._is_x86_64_macho(binary) or self._is_arm64_macho(binary)):
-            logger.warning("Import obfuscation supports only x86-64 and AArch64 Mach-O slices")
+        if binary_format == "Mach-O" and not (
+            self._is_x86_64_macho(binary) or self._is_x86_macho(binary) or self._is_arm64_macho(binary)
+        ):
+            logger.warning("Import obfuscation supports only i386, x86-64, and AArch64 Mach-O slices")
             return {"mutations_applied": 0, "skipped": True, "reason": "unsupported architecture"}
 
         imports = self._get_imports(binary, binary_format)
@@ -744,12 +831,15 @@ class ImportTableObfuscationPass(MutationPass):
         selected = random.sample(imports, min(self.max_imports, len(imports)))
 
         # Find executable caves for stub placement
+        x86_macho = binary_format == "Mach-O" and self._is_x86_macho(binary)
         arm64_macho = binary_format == "Mach-O" and self._is_arm64_macho(binary)
         arm64_pe = binary_format == "PE" and self._is_arm64_pe(binary)
         arm64_target = arm64_macho or arm64_pe
         cave_finder = CaveFinder(binary, min_size=16)
         if arm64_macho:
             caves = self._find_arm64_macho_caves(binary)
+        elif x86_macho:
+            caves = self._find_x86_macho_caves(binary)
         elif arm64_pe:
             caves = self._find_arm64_pe_caves(binary)
         else:
