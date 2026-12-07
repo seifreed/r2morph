@@ -18,6 +18,7 @@ from typing import Any
 
 import r2morph.core.randomness as random
 from r2morph.mutations.base import MutationPass, MutationRollbackError
+from r2morph.platform.macho_handler import MachOHandler
 from r2morph.platform.pe_handler_parsing import read_pe_header
 from r2morph.relocations.cave_finder import CaveFinder, CodeCave
 
@@ -310,7 +311,8 @@ class ImportTableObfuscationPass(MutationPass):
         if not cls._is_arm32_macho(binary):
             return False
         try:
-            header = binary.read_bytes(0, 16)
+            with Path(binary.path).open("rb") as stream:
+                header = stream.read(_MACHO_HEADER_SIZE_BYTES)
         except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
             return False
         # MH_MAGIC (little-endian 32-bit) followed by cputype ARM and filetype MH_EXECUTE.
@@ -1427,6 +1429,202 @@ class ImportTableObfuscationPass(MutationPass):
                     caves.append(CodeCave(cave_address, run_size, name, True))
         return caves
 
+    def _find_arm32_macho_call_xrefs(self, binary: Any, plt_addr: int) -> list[dict[str, Any]]:
+        """Recover verified A32 BL sites when radare2 omitted call xrefs."""
+        sections = self._verified_arm32_macho_sections(binary)
+        if sections is None:
+            return []
+        image_base, text, stubs = sections
+        stub_offset = self._macho_arm32_file_offset(plt_addr, stubs, image_base)
+        if (
+            stub_offset is None
+            or stubs["r2_address"] + stub_offset - stubs["file_offset"] != plt_addr
+            or not self._macho_arm32_import_matches(binary, plt_addr, stub_offset, stubs, image_base)
+        ):
+            return []
+
+        call_xrefs: list[dict[str, Any]] = []
+        for offset in range(0, text["size"] - _ARM32_INSTRUCTION_SIZE_BYTES + 1, _ARM32_INSTRUCTION_SIZE_BYTES):
+            call_site_vm = text["virtual_address"] + offset
+            instruction_bytes = text["bytes"][offset : offset + _ARM32_INSTRUCTION_SIZE_BYTES]
+            instruction = int.from_bytes(instruction_bytes, "little")
+            if instruction & _ARM32_BRANCH_MASK != _ARM32_BL_OPCODE:
+                continue
+            target_vm = self._arm32_branch_target(call_site_vm, instruction)
+            target_offset = (
+                self._macho_arm32_file_offset(target_vm, stubs, image_base) if target_vm is not None else None
+            )
+            if target_offset != stub_offset:
+                continue
+            call_site = text["r2_address"] + offset
+            if binary.read_bytes(call_site, _ARM32_INSTRUCTION_SIZE_BYTES) != instruction_bytes:
+                continue
+            decoded = binary.r2.cmdj(f"pdj 1 @ 0x{call_site:x}") or []
+            decoded_target = decoded[0].get("jump") if len(decoded) == 1 else None
+            if (
+                isinstance(decoded_target, int)
+                and self._macho_arm32_file_offset(decoded_target, stubs, image_base) != stub_offset
+            ):
+                continue
+            if (
+                len(decoded) == 1
+                and decoded[0].get("size") == _ARM32_INSTRUCTION_SIZE_BYTES
+                and decoded[0].get("type") == "call"
+                and decoded[0].get("reloc") is False
+            ):
+                call_xrefs.append({"from": call_site, "type": "CALL", "_import_target": plt_addr})
+        return call_xrefs
+
+    @staticmethod
+    def _macho_arm32_file_offset(address: Any, section: dict[str, Any], image_base: int) -> int | None:
+        if not isinstance(address, int):
+            return None
+        file_offset = section["file_offset"]
+        relative_address = section["virtual_address"] - image_base
+        size = section["size"]
+        offsets = {
+            file_offset + address - base
+            for base in (file_offset, relative_address, section["virtual_address"])
+            if base <= address < base + size
+        }
+        return next(iter(offsets)) if len(offsets) == 1 else None
+
+    @classmethod
+    def _verified_arm32_macho_sections(  # noqa: PLR0911
+        cls, binary: Any
+    ) -> tuple[int, dict[str, Any], dict[str, Any]] | None:
+        try:
+            path = Path(binary.path)
+            macho = MachOHandler(path)
+            segments = [section for section in macho.get_segments() if section.get("name") == "__TEXT"]
+            sections = macho.get_sections()
+            r2_image = binary.r2.cmdj("ij")
+            r2_base = int(r2_image["bin"]["baddr"])
+            r2_sections = binary.get_sections()
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError, KeyError):
+            return None
+        if len(segments) != 1:
+            return None
+        try:
+            segment = segments[0]
+            image_base = int(segment["virtual_address"]) - int(segment["file_offset"])
+        except (KeyError, TypeError, ValueError):
+            return None
+        if image_base < 0 or r2_base not in {0, image_base}:
+            return None
+        text_meta = cls._macho_arm32_section_metadata(sections, "__text")
+        stubs_meta = cls._macho_arm32_section_metadata(sections, "__stubs")
+        if text_meta is None or stubs_meta is None:
+            return None
+        text = cls._verify_arm32_macho_section(binary, path, segment, text_meta, r2_sections, r2_base, image_base)
+        stubs = cls._verify_arm32_macho_section(binary, path, segment, stubs_meta, r2_sections, r2_base, image_base)
+        if text is None or stubs is None:
+            return None
+        return image_base, text, stubs
+
+    @staticmethod
+    def _macho_arm32_section_metadata(sections: list[dict[str, Any]], name: str) -> dict[str, Any] | None:
+        matches = [
+            section for section in sections if section.get("name") == name and section.get("segment") == "__TEXT"
+        ]
+        return matches[0] if len(matches) == 1 else None
+
+    @staticmethod
+    def _verify_arm32_macho_section(  # noqa: PLR0911, PLR0913
+        binary: Any,
+        path: Path,
+        segment: dict[str, Any],
+        section: dict[str, Any],
+        r2_sections: list[dict[str, Any]],
+        r2_base: int,
+        image_base: int,
+    ) -> dict[str, Any] | None:
+        try:
+            virtual_address = int(section["virtual_address"])
+            file_offset = int(section["file_offset"])
+            size = int(section["file_size"])
+            virtual_size = int(section["virtual_size"])
+            segment_offset = int(segment["file_offset"])
+            segment_address = int(segment["virtual_address"])
+            segment_size = int(segment["file_size"])
+        except (KeyError, TypeError, ValueError):
+            return None
+        if (
+            size <= 0
+            or size != virtual_size
+            or virtual_address - segment_address != file_offset - segment_offset
+            or file_offset < segment_offset
+            or file_offset + size > segment_offset + segment_size
+            or virtual_address < image_base
+        ):
+            return None
+        try:
+            with path.open("rb") as stream:
+                stream.seek(file_offset)
+                data = stream.read(size)
+        except OSError:
+            return None
+        if len(data) != size:
+            return None
+        valid_addresses = {file_offset, virtual_address - image_base, virtual_address}
+        matches = []
+        for row in r2_sections:
+            try:
+                if (
+                    str(row["name"]).lower().endswith(str(section["name"]).lower())
+                    and int(row["paddr"]) == file_offset
+                    and int(row["size"]) == size
+                    and int(row["vsize"]) == virtual_size
+                    and int(row["vaddr"]) in valid_addresses
+                    and "x" in str(row.get("perm", "")).lower()
+                ):
+                    matches.append(row)
+            except (KeyError, TypeError, ValueError):
+                continue
+        if len(matches) != 1:
+            return None
+        try:
+            r2_address = int(matches[0]["vaddr"])
+            expected_address = virtual_address if r2_base == image_base else virtual_address - image_base
+            if r2_address != expected_address or binary.read_bytes(r2_address, size) != data:
+                return None
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+        return {
+            "file_offset": file_offset,
+            "size": size,
+            "virtual_address": virtual_address,
+            "r2_address": r2_address,
+            "bytes": data,
+        }
+
+    @classmethod
+    def _macho_arm32_import_matches(
+        cls,
+        binary: Any,
+        plt_addr: int,
+        stub_offset: int,
+        stubs: dict[str, Any],
+        image_base: int,
+    ) -> bool:
+        try:
+            entries = binary.r2.cmdj("iij") or []
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return True
+        matches = []
+        for entry in entries:
+            addresses = [entry.get(key) for key in ("plt", "vaddr", "addr")]
+            mapped = {
+                offset
+                for address in addresses
+                if (offset := cls._macho_arm32_file_offset(address, stubs, image_base)) is not None
+            }
+            if stub_offset in mapped:
+                if len(mapped) != 1 or stubs["r2_address"] + stub_offset - stubs["file_offset"] != plt_addr:
+                    return False
+                matches.append(entry)
+        return len(matches) <= 1 and (not matches or bool(matches[0].get("name")))
+
     def _find_call_xrefs(self, binary: Any, plt_addr: int) -> list[dict[str, Any]]:  # noqa: PLR0912
         """
         Find cross-references to an import PLT address that are call instructions.
@@ -1440,7 +1638,8 @@ class ImportTableObfuscationPass(MutationPass):
         """
         call_xrefs: list[dict[str, Any]] = []
         arm64_target = self._is_arm64_target(binary)
-        arm32_target = self._is_arm32_macho_executable(binary) or self._is_elf_arm32_exec(binary)
+        arm32_macho = self._is_arm32_macho_executable(binary)
+        arm32_target = arm32_macho or self._is_elf_arm32_exec(binary)
         try:
             xrefs = binary.r2.cmdj(f"axtj @ {plt_addr}") or []
             for xref in xrefs:
@@ -1484,6 +1683,8 @@ class ImportTableObfuscationPass(MutationPass):
                         call_xrefs.append(xref)
         except Exception as e:
             logger.debug(f"Failed to get xrefs for 0x{plt_addr:x}: {e}")
+        if arm32_macho and not call_xrefs:
+            call_xrefs = self._find_arm32_macho_call_xrefs(binary, plt_addr)
         return call_xrefs
 
     def _patch_call_sites(

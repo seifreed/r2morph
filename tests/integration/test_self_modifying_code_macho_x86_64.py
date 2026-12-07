@@ -125,6 +125,31 @@ def _execute_target(  # noqa: PLR0913
     }
 
 
+def test_macho_x86_64_decrypt_stub_normalizes_radare2_address_domains() -> None:
+    mutation = SelfModifyingCodePass()
+    arguments = {
+        "func_size": 32,
+        "key_byte": 0x5A,
+        "saved_prologue": b"\x90" * 5,
+        "runtime_base": _RUNTIME_BASE,
+        "mprotect_stub_addr": _RUNTIME_BASE + 0x2000,
+    }
+    rva_stub = mutation._build_xor_decrypt_stub_macho_x64(
+        cave_addr=0x1700,
+        func_addr=0x1200,
+        analysis_base=0,
+        **arguments,
+    )
+    preferred_va_stub = mutation._build_xor_decrypt_stub_macho_x64(
+        cave_addr=_RUNTIME_BASE + 0x1700,
+        func_addr=_RUNTIME_BASE + 0x1200,
+        analysis_base=_RUNTIME_BASE,
+        **arguments,
+    )
+
+    expect(rva_stub is not None and preferred_va_stub == rva_stub, "radare2 address bias changed the stub")
+
+
 @pytest.mark.integration
 def test_macho_x86_64_fixed_image_self_modification_preserves_execution_and_rejects_unsafe_images(
     tmp_path: Path,

@@ -85,6 +85,8 @@ def test_synthetic_macho_i386_import_obfuscation_preserves_emulated_call_without
         binary.analyze("aaa")
         architecture = binary.get_arch_info()
         sections = binary.get_sections()
+        stub_section = next(section for section in sections if section["name"].endswith("__stubs"))
+        expected_stub_address = int(stub_section["vaddr"]) + _PUTS_STUB_ADDRESS - int(stub_section["paddr"])
         imports = ImportTableObfuscationPass()._get_imports_macho(binary)
         mutation_pass = ImportTableObfuscationPass({"probability": 1.0, "max_imports": 1, "seed": 20261207})
         imported = next(item for item in imports if item["name"] == "puts")
@@ -136,7 +138,7 @@ def test_synthetic_macho_i386_import_obfuscation_preserves_emulated_call_without
         )
         == ("MACH0", "x86", 32, "386")
         and len(imports) == 1
-        and imported["address"] == _PUTS_STUB_ADDRESS,
+        and imported["address"] == expected_stub_address,
         "i386 Mach-O is declared as an experimental target": support.supports("Mach-O", "x86"),
         "one direct call is redirected through a recorded rel32 trampoline": result["imports_obfuscated"] == 1
         and result["call_sites_patched"] == 1

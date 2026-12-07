@@ -2072,6 +2072,7 @@ class SelfModifyingCodePass(MutationPass):
                 cursor != commands_end
                 or runtime_base is None
                 or runtime_base == 0
+                or int(arch.get("baddr", 0)) not in {0, runtime_base}
                 or text_initprot != _MACHO_VM_PROT_READ_EXECUTE
                 or symtab is None
                 or dysymtab is None
@@ -2170,6 +2171,8 @@ class SelfModifyingCodePass(MutationPass):
                 cursor += command_size
             if runtime_base is None or runtime_base == 0:
                 return None
+            if int(arch.get("baddr", 0)) not in {0, runtime_base}:
+                return None
 
             imports = binary.r2.cmdj("iij") or []
             for entry in imports:
@@ -2209,6 +2212,13 @@ class SelfModifyingCodePass(MutationPass):
         if runtime_base <= address < runtime_base + image_size:
             return address
         return None
+
+    @staticmethod
+    def _macho_runtime_address(address: int, runtime_base: int, analysis_base: int) -> int | None:
+        """Map a radare2 address into the Mach-O runtime VA domain."""
+        if analysis_base not in {0, runtime_base} or address < analysis_base:
+            return None
+        return runtime_base + address - analysis_base
 
     @staticmethod
     def _macho_arm64_runtime_info(binary: Any) -> tuple[int, int, int] | None:  # noqa: PLR0911, PLR0912, PLR0915
@@ -3129,14 +3139,19 @@ class SelfModifyingCodePass(MutationPass):
         saved_prologue: bytes,
         *,
         runtime_base: int,
+        analysis_base: int,
         mprotect_stub_addr: int,
     ) -> bytes | None:
         """Build the x64 decryptor using a fixed Mach-O image's mprotect stub."""
         if runtime_base <= 0 or mprotect_stub_addr <= 0:
             return None
+        runtime_cave = self._macho_runtime_address(cave_addr, runtime_base, analysis_base)
+        runtime_function = self._macho_runtime_address(func_addr, runtime_base, analysis_base)
+        if runtime_cave is None or runtime_function is None:
+            return None
         return self._build_xor_decrypt_stub(
-            cave_addr=runtime_base + cave_addr,
-            func_addr=runtime_base + func_addr,
+            cave_addr=runtime_cave,
+            func_addr=runtime_function,
             func_size=func_size,
             key_byte=key_byte,
             saved_prologue=saved_prologue,
@@ -3152,6 +3167,7 @@ class SelfModifyingCodePass(MutationPass):
         saved_prologue: bytes,
         *,
         runtime_base: int,
+        analysis_base: int,
         mprotect_stub_addr: int,
     ) -> bytes | None:
         """Build a cdecl i386 stub for a fixed Mach-O image's imported mprotect.
@@ -3162,8 +3178,10 @@ class SelfModifyingCodePass(MutationPass):
         """
         if not (0 <= runtime_base <= _MAX_U32):
             return None
-        cave_addr += runtime_base
-        func_addr += runtime_base
+        cave_addr = SelfModifyingCodePass._macho_runtime_address(cave_addr, runtime_base, analysis_base)
+        func_addr = SelfModifyingCodePass._macho_runtime_address(func_addr, runtime_base, analysis_base)
+        if cave_addr is None or func_addr is None:
+            return None
         if not all(0 <= addr <= _MAX_U32 for addr in (cave_addr, func_addr, mprotect_stub_addr)):
             return None
         if not (0 <= key_byte <= _MAX_U8 and len(saved_prologue) == _RELATIVE_JUMP_SIZE_BYTES):
@@ -3528,6 +3546,10 @@ class SelfModifyingCodePass(MutationPass):
         except (AttributeError, OSError, RuntimeError, ValueError):
             image_info = {}
         image_format = str((image_info.get("core") or {}).get("format", "")).lower()
+        try:
+            macho_analysis_base = int((image_info.get("bin") or {}).get("baddr", 0))
+        except (TypeError, ValueError):
+            macho_analysis_base = -1
         pe_armnt_runtime_info = self._pe_armnt_runtime_info(binary) if image_format.startswith("pe") else None
         pe_arm64_runtime_info = self._pe_arm64_runtime_info(binary) if image_format.startswith("pe") else None
         pe_x86_runtime_info = self._pe_x86_runtime_info(binary) if image_format.startswith("pe") else None
@@ -3608,6 +3630,7 @@ class SelfModifyingCodePass(MutationPass):
             build_stub = partial(
                 self._build_xor_decrypt_stub_macho_x64,
                 runtime_base=runtime_base,
+                analysis_base=macho_analysis_base,
                 mprotect_stub_addr=mprotect_stub_addr,
             )
         elif image_format.startswith("mach") and macho_i386_runtime_info is not None:
@@ -3616,6 +3639,7 @@ class SelfModifyingCodePass(MutationPass):
             build_stub = partial(
                 self._build_xor_decrypt_stub_macho_i386,
                 runtime_base=runtime_base,
+                analysis_base=macho_analysis_base,
                 mprotect_stub_addr=mprotect_stub_addr,
             )
         elif image_format.startswith("mach") and macho_arm64_runtime_info is not None:

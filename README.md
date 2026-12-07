@@ -28,6 +28,17 @@
 
 **r2morph** is a metamorphic mutation engine that applies tracked binary transformations with validation, rollback, and machine-readable reports. The `0.4.0-alpha.3` support contract is intentionally narrow: Linux ELF x86-64 is the official target. Other formats and architectures remain preview or experimental.
 
+Recent cross-platform test fixes make bounded Mach-O and PE previews tolerate
+radare2 reporting file offsets, RVAs, or preferred VAs where the image metadata
+proves the mapping. Mach-O ARM32/A32 import obfuscation can recover a direct
+verified `BL` when radare2 omits xrefs; the fallback validates `__text` and
+`__stubs` against the file and radare2 and fails closed on ambiguous mappings.
+Mach-O i386/x86-64 self-modifying-code previews normalize their test addresses,
+and the PE ARM64 fixture explicitly registers its known leaf when radare2 does
+not discover it. These changes improve bounded preview reliability and do not
+expand the published format/architecture support contract or claim native ARM
+execution.
+
 Additional bounded ELF previews cover `BlockReordering`, `OpaquePredicates`,
 `CodeMobility`, `FunctionOutlining`, and `APIHashing` on static ELF32 ARM/A32,
 plus `CodeMobility`, `ShortJumpPatching`, `FunctionOutlining`, and `APIHashing`

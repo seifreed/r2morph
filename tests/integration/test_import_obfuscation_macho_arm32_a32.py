@@ -69,6 +69,18 @@ def _emulate_import_call(image: bytes, sections: list[dict[str, Any]]) -> tuple[
     )
 
 
+def test_arm32_macho_executable_check_reads_header_from_file_not_r2_address_zero(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    with Binary(target) as binary:
+        binary.analyze("aaa")
+        monkeypatch.setattr(binary, "read_bytes", lambda _address, _size: b"")
+
+        expect(ImportTableObfuscationPass._is_arm32_macho_executable(binary))
+
+
 def test_synthetic_macho_armv7_a32_import_obfuscation_preserves_call_semantics(tmp_path: Path, request: Any) -> None:
     request.node.user_properties.append(
         (
@@ -132,7 +144,7 @@ def test_synthetic_macho_armv7_a32_import_obfuscation_preserves_call_semantics(t
         )
         == ("MACH0", "arm", 32, "v7")
         and len(imports) == 1
-        and imported["address"] == _PUTS_STUB_ADDRESS,
+        and imported["address"] == expected_stub_address,
         "executable A32 Mach-O is declared as an experimental target": support.supports("Mach-O", "arm"),
         "one direct BL is redirected through a real unconditional A32 B stub": (
             result["imports_obfuscated"] == 1
@@ -156,6 +168,30 @@ def test_synthetic_macho_armv7_a32_import_obfuscation_preserves_call_semantics(t
         ),
     }
     expect(all(checks.values()), {"checks": checks, "result": result, "record": record})
+
+
+def test_arm32_import_call_is_verified_when_radare2_omits_xref(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    with Binary(target) as binary:
+        binary.analyze("aaa")
+        mutation_pass = ImportTableObfuscationPass()
+        imported = next(item for item in mutation_pass._get_imports_macho(binary) if item["name"] == "puts")
+        text_section = next(section for section in binary.get_sections() if section["name"].endswith("__text"))
+        expected_call_site = int(text_section["vaddr"]) + _CALL_SITE - 0x400
+        cmdj = binary.r2.cmdj
+
+        def omit_xrefs(command: str) -> Any:
+            if command.startswith("axtj @"):
+                return []
+            return cmdj(command)
+
+        monkeypatch.setattr(binary.r2, "cmdj", omit_xrefs)
+
+        xrefs = mutation_pass._find_call_xrefs(binary, imported["address"])
+
+    expect(len(xrefs) == 1 and xrefs[0]["from"] == expected_call_site)
+    expect(xrefs[0]["_import_target"] == imported["address"])
 
 
 @pytest.mark.integration

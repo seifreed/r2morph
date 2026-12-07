@@ -30,6 +30,7 @@ _FIXTURE_SHA256 = "2635e5d53972dcbd3eb4f014fc2c83c81d48b07d05a70360cc1149498797c
 _PREFERRED_BASE = 0x140000000
 _IMAGE_SIZE = 0x6000
 _TARGET_RVA = 0x1004
+_ENTRY_RVA = 0x1000
 _CAVE_RVA = 0x1024
 _PAGE_SIZE = 0x1000
 _FUNCTION_SIZE = 20
@@ -149,10 +150,24 @@ def test_pe_arm64_self_modifying_code_executes_equivalently_at_preferred_and_reb
 
     with Binary(mutated, writable=True) as binary:
         binary.analyze("aaa")
-        sections = binary.get_sections()
+        analysis_base = int((binary.r2.cmdj("ij") or {}).get("bin", {}).get("baddr", 0))
+        target_address = analysis_base + _TARGET_RVA
+        if not any(item["addr"] == target_address for item in binary.get_functions()):
+            # radare2 6.2.6 on Linux does not discover this unreachable leaf
+            # after the adjacent one-instruction entrypoint returns. Define
+            # the fixture's known function explicitly, clearing the entrypoint
+            # boundary first so `af` accepts the adjacent address.
+            binary.r2.cmd(f"af- {analysis_base + _ENTRY_RVA:#x}")
+            binary.r2.cmd(f"af @ {target_address:#x}")
+            binary.analyze("aaa")
+        expect(
+            any(item["addr"] == target_address and item["size"] == _FUNCTION_SIZE for item in binary.get_functions()),
+            f"radare2 did not register the synthetic target at {target_address:#x}",
+        )
+        sections = [{**section, "vaddr": int(section["vaddr"]) - analysis_base} for section in binary.get_sections()]
         imports = PEHandler(binary.path).get_arm64_self_modifying_code_imports()
         expect(imports is not None, "expected two verified KERNEL32 IAT imports")
-        before = bytes(binary.read_bytes(_TARGET_RVA, _FUNCTION_SIZE))
+        before = bytes(binary.read_bytes(target_address, _FUNCTION_SIZE))
         result = SelfModifyingCodePass({"probability": 1.0, "seed": 13, "max_functions": 1}).apply(binary)
         binary.save()
 

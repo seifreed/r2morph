@@ -1,3 +1,20 @@
+## Avance — 2026-12-08
+
+Se corrigieron supuestos de direccionamiento y descubrimiento de funciones que
+rompían las pruebas de previews acotados entre runners. `ImportObfuscation ×
+Mach-O × ARM32/A32` ahora puede recuperar un `BL` directo si radare2 omite los
+xrefs, tras verificar los bytes y las correspondencias de `__text` y `__stubs`
+contra el Mach-O y R2; rechaza ambigüedades. La detección del ejecutable lee el
+header del archivo, y las pruebas i386/ARM32 derivan la VA del stub desde la
+sección analizada. `SelfModifyingCode` normaliza RVA/VA probadas en Mach-O i386
+y x86-64, y su fixture PE ARM64 registra el leaf conocido si R2 no lo descubre.
+
+Las suites focalizadas de ImportObfuscation pasan 7/7 en Python 3.12 y 3.15;
+las de SelfModifyingCode pasan 12/12 en macOS y 12/12 en Linux, Python 3.12.
+Ruff, Black y `git diff --check` pasan. Esto corrige los casos de prueba
+afectados sin ampliar la matriz de soporte ni afirmar ejecución ARM nativa;
+queda pendiente CI exact-main de este avance.
+
 ## Avance — 2026-12-07
 
 El smoke diferencial PE x64 en macOS ARM64 fallaba porque la binding Python
