@@ -4,9 +4,11 @@ El CI exact-main `47941298528` encontró tres errores de mypy en el builder
 Mach-O i386: el helper de normalización devuelve `int | None`, mientras que
 las variables de entrada eran `int`. El builder ahora conserva direcciones
 validadas en variables separadas y usa esas coordenadas al codificar el stub;
-el rechazo de dominios no mapeables permanece. `mypy` pasa en el módulo,
-Ruff pasa excluyendo siete avisos `RUF100` preexistentes y Black y
-`git diff --check` pasan. Falta CI exact-main sobre este arreglo.
+el rechazo de dominios no mapeables permanece. El CI también encontró que
+`_verify_arm32_macho_section` requiere la excepción local de Ruff `PLR0917`
+por sus argumentos de contexto. `mypy` pasa en el módulo; Ruff pasa excluyendo
+siete avisos `RUF100` preexistentes en la versión local 0.14.14; Black y
+`git diff --check` pasan. Falta CI exact-main sobre estos arreglos.
 
 ## Avance — 2026-12-08
 
