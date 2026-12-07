@@ -3,12 +3,21 @@
 ## Active 1.0 scope — 2026-12-07
 
 The current readiness ledger has one active blocker: `cross_platform_parity`.
-That scope currently contains 22 unsupported cells across PE/Mach-O x86, ARM,
+That scope currently contains 21 unsupported cells across PE/Mach-O x86, ARM,
 and AArch64.
 Published resistance results and a current-tree human review of those results
 are explicit non-goals; they do not block release readiness. Automated
 resistance reports and the historical human approval remain available as
 informational evidence. Binary Ninja remains optional and unavailable.
+
+## Mach-O i386 APIHashing synthetic-metadata emulation preview — 2026-12-07
+
+The synthetic `MH_EXECUTE` fixture contains a `puts` import record and
+`CALL rel32`; radare2 recognizes the import metadata and Unicorn models the
+lazy pointer target. The test verifies trampoline semantics and rejects a `JMP`
+reference without writes. This does not demonstrate dyld binding or native i386
+execution. The matrix records 191/242 evidenced non-official cells and 51
+`not-supported`; 21 parity cells remain.
 
 ## PE ARMNT Thumb FunctionOutlining bounded preview — 2026-12-07
 

@@ -1,5 +1,15 @@
 ## Avance — 2026-12-07
 
+`APIHashing × Mach-O × i386` añade un preview emulado para llamadas directas
+`CALL rel32` a un import reconocido y una cave ejecutable alcanzable. La fixture
+`MH_EXECUTE` sintética incluye metadata de import detectada por radare2; Unicorn
+modela el destino del puntero lazy y compara registros, flags, pila y retorno.
+Una referencia `JMP` se rechaza sin escrituras. No demuestra binding de dyld ni
+ejecución nativa i386. Pasan 2 pruebas, Ruff, Black, mypy y diff-check. La
+matriz sube de 190/242 a 191/242 y deja 51 `not-supported`, 21 en paridad.
+
+## Avance — 2026-12-07
+
 `FunctionOutlining × PE × ARMNT Thumb` añade un preview que mueve solo una
 instrucción `MOVS` inmediata a una cave cero sin referencias, usando ramas
 Thumb cortas. Rechaza relocations, unwind, instrucciones no compatibles y

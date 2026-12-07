@@ -45,6 +45,7 @@ _SIGNED_32_MIN = -(1 << 31)
 _SIGNED_32_MAX = (1 << 31) - 1
 _RELATIVE_CALL_SIZE = 5
 _INDIRECT_IAT_CALL_SIZE = 6
+_I386_BITS = 32
 _ARM64_NOP = 0xD503201F
 _ARM64_BITS = 64
 _ARM64_INSTRUCTION_SIZE = 4
@@ -124,6 +125,7 @@ class APIHashingPass(MutationPass):
                 ("ELF", "x86_64"),
                 ("ELF", "x86"),
                 ("Mach-O", "x86_64"),
+                ("Mach-O", "x86"),
                 ("Mach-O", "arm64"),
                 ("PE", "x86_64"),
                 ("PE", "x86"),
@@ -134,7 +136,10 @@ class APIHashingPass(MutationPass):
                 "replaces import table entries with hash resolution",
                 "generates hash lookup stubs",
                 "supports ROR13, ROR7, DJB2, FNV1a, CRC32",
-                "Mach-O support is limited to x86_64; x86 Mach-O is not supported",
+                (
+                    "Mach-O i386 support requires a recognized import stub, direct rel32 CALL references, "
+                    "and a reachable executable cave"
+                ),
                 "PE x86/x86_64 support requires a verified import jump thunk",
                 "PE ARMNT Thumb support is limited to direct BL calls and branch-over .text NOP caves",
                 "Mach-O arm64 support is limited to unreachable, unreferenced __text NOP sleds",
@@ -284,6 +289,22 @@ class APIHashingPass(MutationPass):
             binary_info.get("bintype") == "mach0"
             and binary_info.get("bits") == _ARM64_BITS
             and binary_info.get("arch") in {"arm", "arm64", "aarch64"}
+        )
+
+    @staticmethod
+    def _is_macho_i386(binary: Any) -> bool:
+        r2 = getattr(binary, "r2", None)
+        if r2 is None:
+            return False
+        try:
+            binary_info = (r2.cmdj("ij") or {}).get("bin") or {}
+        except (ValueError, OSError, BrokenPipeError, RuntimeError):
+            return False
+        return (
+            binary_info.get("bintype") == "mach0"
+            and binary_info.get("bits") == _I386_BITS
+            and binary_info.get("arch") == "x86"
+            and binary_info.get("machine") == "386"
         )
 
     def _hash_known_api(self, api_name: str) -> int | None:
@@ -843,6 +864,7 @@ class APIHashingPass(MutationPass):
         logger.info("Applying API hashing mutation")
 
         arm64_macho = self._is_macho_arm64(binary)
+        i386_macho = self._is_macho_i386(binary)
         arm64_pe = self._is_pe_arm64(binary)
         armnt_pe = self._is_pe_armnt(binary)
         imports = self._find_imports(binary)
@@ -887,7 +909,9 @@ class APIHashingPass(MutationPass):
             "imports_hashed": hashed_count,
             "imports_skipped": skipped_count,
             "hash_algorithm": self.hash_algorithm,
-            "architecture": "arm64" if arm64_macho or arm64_pe else "armnt" if armnt_pe else self.arch,
+            "architecture": (
+                "arm64" if arm64_macho or arm64_pe else "armnt" if armnt_pe else "x86" if i386_macho else self.arch
+            ),
         }
 
     def get_api_hashes(self) -> dict[str, int]:

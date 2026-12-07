@@ -131,8 +131,12 @@ class TestCrossFormatPassContracts:
     def test_api_hashing_declares_elf_and_verified_format_trampolines(self):
         support = APIHashingPass().get_support()
         expect(support.formats == ("ELF", "Mach-O", "PE"))
-        expect(support.architectures == ("x86_64", "x86", "arm64"))
-        expect("Mach-O support is limited to x86_64; x86 Mach-O is not supported" in support.notes)
+        expect(support.architectures == ("x86_64", "x86", "arm", "arm64"))
+        expect(
+            "Mach-O i386 support requires a recognized import stub, direct rel32 CALL references, "
+            "and a reachable executable cave" in support.notes
+        )
+        expect(support.supports("Mach-O", "x86"))
         expect("Mach-O arm64 support is limited to unreachable, unreferenced __text NOP sleds" in support.notes)
         expect("PE x86/x86_64 support requires a verified import jump thunk" in support.notes)
 

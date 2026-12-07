@@ -255,11 +255,11 @@ CodeMobility, Mach-O ARM64 AntiDisassembly, PE ARMNT Thumb ShortJumpPatching,
 PE ARMNT Thumb APIHashing, PE ARM64 FunctionOutlining, and Mach-O ARM64
 ImportTableObfuscation, PE ARMNT Thumb BlockReordering, PE ARM64 AntiDisassembly,
 and the Mach-O ARM64 and PE ARM64 substitution-only PolymorphicEngine profiles,
-Mach-O x86-64 SelfModifyingCode, PE ARMNT Thumb FunctionOutlining, PE ARMNT Thumb SelfModifyingCode, PE ARM64 APIHashing, Mach-O ARM32 A32 AntiDisassembly,
+Mach-O x86-64 SelfModifyingCode, Mach-O i386 APIHashing, PE ARMNT Thumb FunctionOutlining, PE ARMNT Thumb SelfModifyingCode, PE ARM64 APIHashing, Mach-O ARM32 A32 AntiDisassembly,
 PE ARMNT Thumb AntiDisassembly, Mach-O ARM64 CodeMobility, Mach-O ARM64
 FunctionOutlining, and PE ARM64 ImportTableObfuscation bring the matrix to
-190/242 (78.51%) evidenced non-official cells, with 52 marked `not-supported`;
-22 of those remain in
+191/242 (78.93%) evidenced non-official cells, with 51 marked `not-supported`;
+21 of those remain in
 the active PE/Mach-O parity scope for
 x86, ARM, and AArch64. Global gates remain open.
 
@@ -374,6 +374,13 @@ Silicon tests check `malloc`/`free`, output, exit status, text-only changes,
 and ad-hoc signature verification. It loads the identifier into scratch `w16`
 and calls the original import; it does not hide import names or claim hash-based
 runtime resolution.
+
+`APIHashing × Mach-O × i386` is limited to direct `CALL rel32` references to a
+recognized import stub and a reachable executable cave. The synthetic
+`MH_EXECUTE` fixture carries import metadata recognized by radare2; Unicorn
+models the lazy pointer target and compares registers, flags, stack, and return.
+A `JMP` reference is rejected byte-invariantly. This does not demonstrate
+dyld binding or native i386 execution.
 
 `BlockReordering × PE32+ × AArch64` reorders contiguous leaf functions up to
 256 bytes when they use only a bounded register instruction set and direct
@@ -1051,8 +1058,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 190/242 evidenced cells for non-official
-targets (78.51% evidence); 52 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 191/242 evidenced cells for non-official
+targets (78.93% evidence); 51 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's

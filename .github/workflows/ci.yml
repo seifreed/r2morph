@@ -628,6 +628,14 @@ jobs:
           -o faulthandler_timeout=60
           tests/integration/test_self_modifying_code_macho_x86_64.py
 
+      - name: Run Mach-O i386 APIHashing emulation smoke (Unicorn)
+        if: runner.os == 'Linux' && matrix.python-version == '3.12'
+        timeout-minutes: 5
+        run: >-
+          python -W error -m pytest -s -vv --no-cov --tb=short
+          -o faulthandler_timeout=60
+          tests/integration/test_api_hashing_macho_i386.py
+
       - name: Run Mach-O ARM64 parity preview smoke (Unicorn)
         id: macho-arm64-parity-previews
         if: always() && runner.os == 'Linux' && matrix.python-version == '3.12'

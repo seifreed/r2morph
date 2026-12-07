@@ -4,6 +4,7 @@ import ast
 import json
 from pathlib import Path
 
+from r2morph.mutations.api_hashing import APIHashingPass
 from r2morph.mutations.code_mobility import CodeMobilityPass
 from r2morph.mutations.constant_unfolding import ConstantUnfoldingPass
 from r2morph.mutations.control_flow_flattening import ControlFlowFlatteningPass
@@ -22,14 +23,14 @@ _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
 _CODE_MOBILITY_ID = "code-mobility"
-_EXPECTED_EVIDENCED_CELLS = 212
-_EXPECTED_NOT_SUPPORTED_CELLS = 52
-_EXPECTED_DECLARED_SUPPORT_CELLS = 212
-_EXPECTED_UNCLAIMED_CELLS = 52
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 142, "preview": 65, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 190
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 52
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 52
+_EXPECTED_EVIDENCED_CELLS = 213
+_EXPECTED_NOT_SUPPORTED_CELLS = 51
+_EXPECTED_DECLARED_SUPPORT_CELLS = 213
+_EXPECTED_UNCLAIMED_CELLS = 51
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 143, "preview": 65, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 191
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 51
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 51
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -1900,7 +1901,6 @@ def test_support_matrix_records_macho_x86_64_api_hashing_as_experimental() -> No
         for cell in build_matrix(document)["cells"]
         if (cell["pass"], cell["format"], cell["architecture"]) == ("api-hashing", "Mach-O", "x86-64")
     )
-
     expect(
         cell["declared_support"]
         and cell["support_status"] == "experimental"
@@ -1909,6 +1909,26 @@ def test_support_matrix_records_macho_x86_64_api_hashing_as_experimental() -> No
         == [
             "tests/integration/test_macho_x86_64_native.py::"
             "test_macho_x86_64_api_hashing_preserves_native_observables"
+        ]
+    )
+
+
+def test_support_matrix_records_macho_i386_api_hashing_as_experimental() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == (_API_HASHING_ID, "Mach-O", "x86")
+    )
+
+    expect(
+        APIHashingPass().get_support().supports("Mach-O", "x86")
+        and cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_api_hashing_macho_i386.py::"
+            "test_macho_i386_api_hashing_preserves_import_observables"
         ]
     )
 
