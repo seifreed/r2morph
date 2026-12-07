@@ -1,5 +1,16 @@
 ## Avance — 2026-12-07
 
+`CodeVirtualization × PE × x86` y `CodeVirtualization × Mach-O × x86` añaden
+previews IA-32 emulados para funciones completas de un bloque con
+`MOV EAX, imm32` y `RET`, en imágenes PE32 fixed-base y Mach-O i386 no-PIE. El pass
+público verifica caves ejecutables sin xrefs, metadatos de loader, instalación
+y rollback transaccional. Unicorn cubre resultado, flags, stack y fallos; no se
+afirma ejecución nativa ni virtualización general x86. Las pruebas focalizadas
+pasan 17/17; Ruff y mypy pasan. La matriz registra 210/242 celdas no oficiales
+con evidencia (86.78%) y deja 5 gaps activos PE/Mach-O.
+
+## Avance — 2026-12-07
+
 `SelfModifyingCode × Mach-O × ARM64` añade un preview emulado para funciones
 ARM64 file-backed y locales a una página de `__TEXT,__text`, con imports
 verificados de `mprotect` y `sys_icache_invalidate`. Unicorn modela ambas ABI y

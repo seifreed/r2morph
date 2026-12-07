@@ -1344,7 +1344,8 @@
         "Mach-O"
       ],
       "architectures": [
-        "x86-64"
+        "x86-64",
+        "x86"
       ],
       "evidence_cells": [
         {
@@ -1368,6 +1369,24 @@
             "tests/integration/test_code_virtualization_macho_x64_preview.py::test_preview_rejects_pie_image_without_mutation",
             "tests/integration/test_code_virtualization_macho_x64_preview.py::test_preview_rejects_truncated_load_commands_without_mutation"
           ]
+        },
+        {
+          "format": "PE",
+          "architecture": "x86",
+          "evidence": [
+            "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_proves_and_virtualizes_complete_ia32_function",
+            "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rejects_relocatable_loader_targets",
+            "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rolls_back_both_sites_after_post_install_read_failure"
+          ]
+        },
+        {
+          "format": "Mach-O",
+          "architecture": "x86",
+          "evidence": [
+            "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_proves_and_virtualizes_complete_ia32_function",
+            "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rejects_relocatable_or_referenced_cave_images",
+            "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rolls_back_both_sites_after_post_install_read_failure"
+          ]
         }
       ],
       "evidence": [
@@ -1389,6 +1408,16 @@
         {
           "format": "Mach-O",
           "architecture": "x86-64",
+          "support_status": "experimental"
+        },
+        {
+          "format": "PE",
+          "architecture": "x86",
+          "support_status": "experimental"
+        },
+        {
+          "format": "Mach-O",
+          "architecture": "x86",
           "support_status": "experimental"
         }
       ]
@@ -3836,21 +3865,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 230,
-      "unclaimed_cells": 34,
+      "declared_support_cells": 232,
+      "unclaimed_cells": 32,
       "target_support_status_counts": {
-        "experimental": 160,
+        "experimental": 162,
         "preview": 65,
         "supported": 5
       },
-      "evidenced_cells": 230,
-      "not_supported_cells": 34,
+      "evidenced_cells": 232,
+      "not_supported_cells": 32,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 208,
-      "non_official_not_supported_cells": 34,
-      "non_official_evidence_percent": 85.95,
+      "non_official_evidenced_cells": 210,
+      "non_official_not_supported_cells": 32,
+      "non_official_evidence_percent": 86.78,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -3890,9 +3919,9 @@
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "evidenced_cells": 21,
-          "not_supported_cells": 1,
-          "evidence_percent": 95.45
+          "evidenced_cells": 22,
+          "not_supported_cells": 0,
+          "evidence_percent": 100.0
         },
         {
           "format": "Mach-O",
@@ -3918,9 +3947,9 @@
         {
           "format": "PE",
           "architecture": "x86",
-          "evidenced_cells": 21,
-          "not_supported_cells": 1,
-          "evidence_percent": 95.45
+          "evidenced_cells": 22,
+          "not_supported_cells": 0,
+          "evidence_percent": 100.0
         },
         {
           "format": "PE",
@@ -3981,9 +4010,9 @@
           {
             "format": "Mach-O",
             "architecture": "x86",
-            "evidenced_cells": 21,
-            "not_supported_cells": 1,
-            "evidence_percent": 95.45
+            "evidenced_cells": 22,
+            "not_supported_cells": 0,
+            "evidence_percent": 100.0
           },
           {
             "format": "Mach-O",
@@ -4009,9 +4038,9 @@
           {
             "format": "PE",
             "architecture": "x86",
-            "evidenced_cells": 21,
-            "not_supported_cells": 1,
-            "evidence_percent": 95.45
+            "evidenced_cells": 22,
+            "not_supported_cells": 0,
+            "evidence_percent": 100.0
           },
           {
             "format": "PE",
@@ -4061,13 +4090,6 @@
             "evidence_percent": 90.91
           },
           {
-            "format": "Mach-O",
-            "architecture": "x86",
-            "evidenced_cells": 21,
-            "not_supported_cells": 1,
-            "evidence_percent": 95.45
-          },
-          {
             "format": "PE",
             "architecture": "AArch64",
             "evidenced_cells": 21,
@@ -4077,13 +4099,6 @@
           {
             "format": "PE",
             "architecture": "ARM",
-            "evidenced_cells": 21,
-            "not_supported_cells": 1,
-            "evidence_percent": 95.45
-          },
-          {
-            "format": "PE",
-            "architecture": "x86",
             "evidenced_cells": 21,
             "not_supported_cells": 1,
             "evidence_percent": 95.45
@@ -4102,11 +4117,11 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 34,
-        "non_official_gap_targets": 9,
+        "non_official_missing_evidence_cells": 32,
+        "non_official_gap_targets": 7,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
-        "total_parity_blockers": 14
+        "total_parity_blockers": 12
       },
       "stability_counts": {
         "experimental": 17,
@@ -5801,10 +5816,14 @@
         "pass": "code-virtualization",
         "format": "PE",
         "architecture": "x86",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_proves_and_virtualizes_complete_ia32_function",
+          "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rejects_relocatable_loader_targets",
+          "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rolls_back_both_sites_after_post_install_read_failure"
+        ]
       },
       {
         "pass": "code-virtualization",
@@ -5841,10 +5860,14 @@
         "pass": "code-virtualization",
         "format": "Mach-O",
         "architecture": "x86",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_proves_and_virtualizes_complete_ia32_function",
+          "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rejects_relocatable_or_referenced_cave_images",
+          "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rolls_back_both_sites_after_post_install_read_failure"
+        ]
       },
       {
         "pass": "code-virtualization",

@@ -114,6 +114,15 @@ from r2morph.mutations.code_virtualization_region_memory_decoders import (
     _decode_riprel_mov,
 )
 from r2morph.mutations.code_virtualization_region_nesting import build_nested_region_blob
+from r2morph.mutations.code_virtualization_x86_32 import build_x86_32_blob
+from r2morph.mutations.code_virtualization_x86_32 import (
+    find_fixed_image_cave as find_x86_32_fixed_image_cave,
+)
+from r2morph.mutations.code_virtualization_x86_32 import (
+    fixed_image_runtime_bias as x86_32_fixed_image_runtime_bias,
+)
+from r2morph.mutations.code_virtualization_x86_32 import install_blob as install_x86_32_blob
+from r2morph.mutations.code_virtualization_x86_32 import restore_installation as restore_x86_32_installation
 from r2morph.mutations.instruction_substitution_helpers import flags_live_after
 from r2morph.platform.elf_unwind import VmEhFrameSpec, build_vm_eh_frame, build_vm_eh_frame_with_lsda
 
@@ -435,6 +444,12 @@ _MIN_RUN_LENGTH = 2
 _PE_MIN_TARGET_FUNCTION_SIZE = 10
 # A relative trampoline jump needs 5 bytes in the run's byte span.
 _TRAMPOLINE_SIZE = 5
+_X86_32_BITS = 32
+_X86_32_MOV_IMM_SIZE = 5
+_X86_32_MOV_EAX_IMM_OPCODE = 0xB8
+_X86_32_RET_SIZE = 1
+_X86_32_MIN_FUNCTION_SIZE = _X86_32_MOV_IMM_SIZE + _X86_32_RET_SIZE
+_X86_32_MIN_DISASM_INSTRUCTIONS = 2
 _FUNCTION_RNG_MIX = 0x9E3779B97F4A7C15
 _EH_FRAME_ALIGNMENT = 4
 # Signed absolute offsets keep native landing pads below the injected blob valid.
@@ -770,6 +785,16 @@ class _RunBuild:
     span: int
 
 
+@dataclass(frozen=True, slots=True)
+class _Ia32Run:
+    """Complete single-block IA-32 function body proven safe for replacement."""
+
+    start: int
+    continuation: int
+    immediates: tuple[int, ...]
+    original_bytes: bytes
+
+
 class CodeVirtualizationPass(MutationPass):
     """
     Mutation pass that virtualizes register runs into custom VM bytecode.
@@ -803,8 +828,14 @@ class CodeVirtualizationPass(MutationPass):
         self.virtualize_dispatch = self.config.get("virtualize_dispatch", True)
         self.set_support(
             formats=("ELF", "PE", "Mach-O"),
-            architectures=("x86_64",),
-            target_cells=(("ELF", "x86_64"), ("PE", "x86_64"), ("Mach-O", "x86_64")),
+            architectures=("x86_64", "x86"),
+            target_cells=(
+                ("ELF", "x86_64"),
+                ("PE", "x86_64"),
+                ("Mach-O", "x86_64"),
+                ("PE", "x86"),
+                ("Mach-O", "x86"),
+            ),
             validators=("structural",),
             stability="experimental",
             notes=(
@@ -813,6 +844,10 @@ class CodeVirtualizationPass(MutationPass):
                 (
                     "PE/Mach-O x86-64 previews require fixed-base images and a file-backed, unreferenced "
                     "executable code cave; unsupported images are left unchanged"
+                ),
+                (
+                    "PE32/Mach-O i386 previews only virtualize complete one-block functions of MOV EAX, imm32 "
+                    "instructions and RET in fixed-base/non-PIE images; unsupported images are left unchanged"
                 ),
                 "leaves functions untouched when correctness cannot be proven",
             ),
@@ -1899,6 +1934,17 @@ class CodeVirtualizationPass(MutationPass):
 
     def apply(self, binary: Any) -> dict[str, Any]:
         """Apply code virtualization to provable register runs."""
+        try:
+            arch_info = binary.get_arch_info()
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            arch_info = {}
+        image_format = str(arch_info.get("format", "")).lower()
+        if (
+            image_format.startswith(("pe", "mach"))
+            and arch_info.get("bits") == _X86_32_BITS
+            and str(arch_info.get("arch", "")).lower() in {"x86", "i386"}
+        ):
+            return self._apply_x86_32_fixed_image_preview(binary)
         if _target_diagnostic(self, binary) is not None:
             return apply_code_virtualization(self, binary)
         try:
@@ -1910,6 +1956,193 @@ class CodeVirtualizationPass(MutationPass):
         if target_format.lower().startswith("mach"):
             return self._apply_fixed_base_cave_preview(binary)
         return apply_code_virtualization(self, binary)
+
+    @staticmethod
+    def _prove_x86_32_complete_function(  # noqa: PLR0911
+        binary: Any,
+        function: dict[str, Any],
+        blocks: list[dict[str, Any]],
+        xrefs: list[dict[str, Any]],
+    ) -> _Ia32Run | None:
+        """Accept only a whole one-block ``mov eax, imm32`` function plus ``ret``."""
+        start = function.get("addr")
+        function_size = function.get("size")
+        if (
+            not isinstance(start, int)
+            or not isinstance(function_size, int)
+            or function_size < _X86_32_MIN_FUNCTION_SIZE
+            or len(blocks) != 1
+            or blocks[0].get("addr") != start
+            or blocks[0].get("size") != function_size
+        ):
+            return None
+        try:
+            disassembly = binary.r2.cmdj(f"pdfj @ {start}") or {}
+        except (AttributeError, BrokenPipeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+        instructions = disassembly.get("ops", []) if isinstance(disassembly, dict) else []
+        if not isinstance(instructions, list) or len(instructions) < _X86_32_MIN_DISASM_INSTRUCTIONS:
+            return None
+        terminal = instructions[-1]
+        if (
+            not isinstance(terminal, dict)
+            or terminal.get("addr") != start + function_size - 1
+            or terminal.get("size") != _X86_32_RET_SIZE
+            or terminal.get("type") != "ret"
+            or terminal.get("bytes") != "c3"
+        ):
+            return None
+        immediates: list[int] = []
+        body = bytearray()
+        cursor = start
+        for instruction in instructions[:-1]:
+            if (
+                not isinstance(instruction, dict)
+                or instruction.get("addr") != cursor
+                or instruction.get("type") != "mov"
+                or instruction.get("size") != _X86_32_MOV_IMM_SIZE
+                or not isinstance(instruction.get("opcode"), str)
+                or not instruction["opcode"].lower().startswith("mov eax,")
+            ):
+                return None
+            encoded = instruction.get("bytes")
+            try:
+                raw = bytes.fromhex(encoded) if isinstance(encoded, str) else b""
+            except ValueError:
+                return None
+            if len(raw) != _X86_32_MOV_IMM_SIZE or raw[0] != _X86_32_MOV_EAX_IMM_OPCODE:
+                return None
+            immediates.append(int.from_bytes(raw[1:], "little"))
+            body.extend(raw)
+            cursor += _X86_32_MOV_IMM_SIZE
+        if not immediates or cursor != terminal["addr"] or cursor - start < _TRAMPOLINE_SIZE:
+            return None
+        if binary.read_bytes(start, len(body)) != bytes(body):
+            return None
+        for reference in xrefs:
+            target = reference.get("to", reference.get("addr"))
+            if not isinstance(target, int) or start < target <= cursor:
+                return None
+        return _Ia32Run(start, cursor, tuple(immediates), bytes(body))
+
+    def _apply_x86_32_fixed_image_preview(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0911, PLR0912, PLR0915
+        """Apply only after proving the whole target function and install sites."""
+        self._reset_random()
+        cave = find_x86_32_fixed_image_cave(binary)
+        runtime_bias = x86_32_fixed_image_runtime_bias(binary)
+        if cave is None or runtime_bias is None:
+            return self._bounded_preview_result(skipped=1)
+        try:
+            binary.analyze("aaa")
+            entrypoints = binary.r2.cmdj("iej")
+            xrefs = binary.r2.cmdj("axlj")
+            functions = binary.get_functions()
+        except (AttributeError, BrokenPipeError, OSError, RuntimeError, TypeError, ValueError):
+            return self._bounded_preview_result(skipped=1)
+        if not isinstance(entrypoints, list) or not isinstance(xrefs, list) or not isinstance(functions, list):
+            return self._bounded_preview_result(skipped=1)
+        for reference in xrefs:
+            if not isinstance(reference, dict):
+                return self._bounded_preview_result(skipped=1)
+            target = reference.get("to", reference.get("addr"))
+            if not isinstance(target, int):
+                return self._bounded_preview_result(skipped=1)
+            if cave[0] <= target < cave[0] + cave[1]:
+                return self._bounded_preview_result(skipped=1)
+        entry_addresses = {
+            item.get("vaddr") for item in entrypoints if isinstance(item, dict) and isinstance(item.get("vaddr"), int)
+        }
+        virtualized = instructions_total = bytecode_total = skipped = 0
+        for function in sorted(functions, key=lambda item: int(item.get("addr", 0))):
+            if virtualized >= self.max_functions:
+                break
+            address = function.get("addr")
+            if (
+                not isinstance(address, int)
+                or address in entry_addresses
+                or int(function.get("size", 0)) > self.max_function_size
+            ):
+                continue
+            if self._rng_for_address(address).random() > self.probability:
+                skipped += 1
+                continue
+            try:
+                blocks = binary.get_basic_blocks(address)
+            except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+                skipped += 1
+                continue
+            if not isinstance(blocks, list):
+                skipped += 1
+                continue
+            run = self._prove_x86_32_complete_function(binary, function, blocks, xrefs)
+            if run is None or not (run.continuation - run.start >= _TRAMPOLINE_SIZE):
+                skipped += 1
+                continue
+            if not (cave[0] + cave[1] <= run.start or run.continuation <= cave[0]):
+                skipped += 1
+                continue
+            try:
+                blob = build_x86_32_blob(
+                    cave[0] + runtime_bias,
+                    run.continuation + runtime_bias,
+                    run.immediates,
+                )
+            except ValueError:
+                skipped += 1
+                continue
+            checkpoint = self._create_mutation_checkpoint("virtualize_x86_32")
+            if self._validation_manager is not None and checkpoint is None:
+                skipped += 1
+                continue
+            if not install_x86_32_blob(binary, run.start, run.original_bytes, cave, blob):
+                skipped += 1
+                continue
+            trampoline = b"\xe9" + struct.pack("<i", cave[0] - (run.start + _TRAMPOLINE_SIZE))
+            trampoline += b"\x90" * (len(run.original_bytes) - _TRAMPOLINE_SIZE)
+            try:
+                mutated = binary.read_bytes(run.start, len(run.original_bytes))
+                if mutated != trampoline:
+                    raise OSError("IA-32 post-install trampoline read-back mismatch")
+            except Exception as exc:
+                try:
+                    restore_x86_32_installation(binary, run.start, run.original_bytes, cave, blob)
+                except Exception as rollback_exc:
+                    raise RuntimeError("IA-32 post-install rollback verification failed") from rollback_exc
+                logger.warning("IA-32 installation did not pass post-install verification: %s", exc)
+                skipped += 1
+                continue
+            record = self._record_mutation(
+                function_address=run.start,
+                start_address=run.start,
+                end_address=run.continuation - 1,
+                original_bytes=run.original_bytes,
+                mutated_bytes=mutated,
+                original_disasm=f"; complete function: {len(run.immediates)} MOV EAX immediates + RET",
+                mutated_disasm=f"; IA-32 VM trampoline -> 0x{cave[0]:x}",
+                mutation_kind="code_virtualization",
+                metadata={
+                    "instructions_count": len(run.immediates),
+                    "affected_instruction_mnemonics": ["mov"],
+                    "bytecode_size": len(blob) - 44,
+                    "architecture": "x86-32",
+                    "candidate_proof": "complete_single_block_mov_eax_imm32_return",
+                    "function_instruction_count": len(run.immediates) + 1,
+                    "function_terminator": "ret",
+                    "runtime_base": runtime_bias,
+                },
+            )
+            if self._validate_mutation_or_rollback(binary, record, checkpoint):
+                skipped += 1
+                continue
+            virtualized += 1
+            instructions_total += len(run.immediates)
+            bytecode_total += len(blob) - 44
+        return self._bounded_preview_result(
+            virtualized=virtualized,
+            skipped=skipped,
+            instructions=instructions_total,
+            bytecode=bytecode_total,
+        )
 
     def _apply_fixed_base_cave_preview(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0912
         """Apply one straight-line non-entry run to a strict fixed-image preview."""

@@ -289,9 +289,9 @@ Mach-O i386 SelfModifyingCode, and Mach-O ARM32 Thumb ShortJumpPatching,
 Mach-O x86-64 SelfModifyingCode, Mach-O i386 APIHashing, PE ARMNT Thumb CodeMobility, PE ARMNT Thumb ImportObfuscation, PE ARM64 SelfModifyingCode, Mach-O ARM32 A32 CodeMobility, ImportObfuscation, BlockReordering, PolymorphicEngine, and APIHashing, Mach-O i386 ImportObfuscation, Mach-O ARM32 A32 FunctionOutlining, PE ARMNT Thumb FunctionOutlining, PE ARMNT Thumb SelfModifyingCode, PE ARM64 APIHashing, PE ARMNT Thumb PolymorphicEngine, Mach-O ARM32 A32 AntiDisassembly,
 PE ARMNT Thumb AntiDisassembly, Mach-O ARM64 CodeMobility and FunctionOutlining,
 PE ARM64 ImportTableObfuscation, and Mach-O ARM64 SelfModifyingCode bring the
-matrix to 208/242 (85.95%) evidenced non-official cells, with 34 marked
-`not-supported`; 7 of those remain in the active PE/Mach-O parity scope for
-x86, ARM, and AArch64. Global gates remain open.
+matrix to 210/242 (86.78%) evidenced non-official cells, with 32 marked
+`not-supported`; 5 of those remain in the active PE/Mach-O parity scope for
+ARM and AArch64. Global gates remain open.
 
 `CodeVirtualization × PE × x86-64` now has a bounded Unicorn preview for a
 fixed-base PE32+ image with relocations and unwind metadata absent. It requires
@@ -304,6 +304,15 @@ fixed `MH_EXECUTE` image without PIE, code signatures, relocations, or unwind
 sections. It requires a file-backed executable `__text` NOP cave after `RET`
 with no incoming xrefs. Tests compare ABI observables, constrain writes, verify
 rollback, and reject malformed images; native Mach-O execution is not claimed.
+
+`CodeVirtualization × PE × x86` and `CodeVirtualization × Mach-O × x86` have
+bounded IA-32 emulation previews. They accept only complete one-block functions
+made of `MOV EAX, imm32` instructions followed by `RET`, in fixed-base PE32 or
+non-PIE Mach-O images. Each image needs a file-backed executable cave with no
+incoming references; unsupported forms are rejected before writes. Unicorn
+checks the result, flags, stack, rollback, and unchanged bytes on injected
+failures. This does not claim native Windows or macOS execution, general x86
+virtualization, or support for other instruction forms.
 
 `DataFlowMutation × ELF × AArch64` is limited to static-linked, branch-free
 leaf code with a register-only instruction subset. The integration fixture
@@ -1104,8 +1113,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 208/242 evidenced cells for non-official
-targets (85.95% evidence); 34 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 210/242 evidenced cells for non-official
+targets (86.78% evidence); 32 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's

@@ -3,9 +3,12 @@
 ## Active 1.0 scope — 2026-12-07
 
 The current readiness ledger has one active blocker: `cross_platform_parity`.
-The current support matrix has 7 unsupported PE/Mach-O parity cells: six
-`CodeVirtualization` cells across x86, ARM, and AArch64, plus
-`SelfModifyingCode × Mach-O × ARM32`. The bounded Mach-O ARM64
+The current support matrix has 5 unsupported PE/Mach-O parity cells: four
+`CodeVirtualization` cells across ARM and AArch64, plus
+`SelfModifyingCode × Mach-O × ARM32`. PE32 and Mach-O i386 now have bounded
+`CodeVirtualization` previews for complete `MOV EAX, imm32`…`RET` functions;
+the tests verify loader/cave rejection and transactional rollback under Unicorn.
+The bounded Mach-O ARM64
 `SelfModifyingCode` preview now verifies the imported protection/cache APIs
 and executes under Unicorn with an ASLR slide. The bounded Mach-O i386
 `SelfModifyingCode` and Mach-O ARM32 Thumb `ShortJumpPatching` previews now
