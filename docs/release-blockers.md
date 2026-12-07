@@ -2,7 +2,7 @@
 
 ## Active 1.0 scope — 2026-12-07
 
-Current matrix evidence is 239/242 non-official cells (98.76%), with 3
+Current matrix evidence is 240/242 non-official cells (99.17%), with 2
 `not-supported` combinations; `cross_platform_parity` remains open.
 
 `CodeVirtualization × ELF64 AArch64` accepts a static `ET_EXEC` image with a
@@ -25,6 +25,15 @@ anonymous function range is accepted only when it exactly spans the guard, NOP
 run, and terminal `RET`. Unicorn intercepts the PLT and checks arguments/result;
 dynamic loader resolution and native AArch64 execution are not claimed. Seven
 focused tests pass on Python 3.14.10 and 3.15.2.
+
+`ImportObfuscation × ELF32 ARM/A32` handles direct A32 calls to verified
+`R_ARM_JUMP_SLOT` imports in little-endian fixed-address `ET_EXEC` images. It
+rejects PIE, unsupported relocation/call layouts, and caves claimed by the
+entrypoint, symbols, functions, or references. Partial callsite and stub writes
+are restored and verified; recovery failure raises `MutationRollbackError`.
+Unicorn intercepts the PLT, so dynamic loader resolution and native ARM
+execution are not claimed. Eight focused cases pass on Python 3.14.10 and
+3.15.2.
 
 `FunctionOutlining × ELF32 ARM/A32` moves only complete leaf functions of
 register-only A32 instructions ending in `BX LR`. It rejects dynamic-loader

@@ -256,6 +256,7 @@ _REQUIRED_CASES = {
         "test_elf_arm32_a32_hash_dispatch_preserves_import_calls_and_arguments",
         "test_elf_arm32_a32_code_mobility_preserves_machine_state",
         "test_elf_arm32_function_outlining_preserves_full_modeled_state",
+        "test_elf_arm32_import_obfuscation_preserves_emulated_call",
     ),
 }
 _PASS_CASES = {
@@ -449,6 +450,7 @@ _PASS_CASES = {
         "APIHashing": "test_elf_arm32_a32_hash_dispatch_preserves_import_calls_and_arguments",
         "CodeMobility": "test_elf_arm32_a32_code_mobility_preserves_machine_state",
         "FunctionOutlining": "test_elf_arm32_function_outlining_preserves_full_modeled_state",
+        "ImportObfuscation": "test_elf_arm32_import_obfuscation_preserves_emulated_call",
     },
 }
 

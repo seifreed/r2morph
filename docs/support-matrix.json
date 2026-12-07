@@ -2894,6 +2894,18 @@
             "tests/integration/test_import_obfuscation_elf_aarch64.py::test_elf_aarch64_import_obfuscation_rejects_unsupported_relocation_without_changes",
             "tests/integration/test_import_obfuscation_elf_aarch64.py::test_elf_aarch64_import_obfuscation_rolls_back_partial_write_failure"
           ]
+        },
+        {
+          "format": "ELF",
+          "architecture": "ARM",
+          "evidence": [
+            "tests/integration/test_import_obfuscation_elf_arm32.py::test_elf_arm32_import_obfuscation_preserves_emulated_call",
+            "tests/integration/test_import_obfuscation_elf_arm32.py::test_elf_arm32_import_obfuscation_rejects_pie_without_writes",
+            "tests/integration/test_import_obfuscation_elf_arm32.py::test_elf_arm32_import_obfuscation_rejects_claimed_cave_without_writes",
+            "tests/integration/test_import_obfuscation_elf_arm32.py::test_elf_arm32_import_obfuscation_rejects_shared_page_permission_mismatch",
+            "tests/integration/test_import_obfuscation_elf_arm32.py::test_elf_arm32_import_obfuscation_restores_partial_callsite_failure",
+            "tests/integration/test_import_obfuscation_elf_arm32.py::test_elf_arm32_import_obfuscation_restores_partial_stub_failure"
+          ]
         }
       ],
       "evidence": [
@@ -2954,6 +2966,11 @@
         {
           "format": "ELF",
           "architecture": "AArch64",
+          "support_status": "experimental"
+        },
+        {
+          "format": "ELF",
+          "architecture": "ARM",
           "support_status": "experimental"
         }
       ]
@@ -4276,21 +4293,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 261,
-      "unclaimed_cells": 3,
+      "declared_support_cells": 262,
+      "unclaimed_cells": 2,
       "target_support_status_counts": {
-        "experimental": 191,
+        "experimental": 192,
         "preview": 65,
         "supported": 5
       },
-      "evidenced_cells": 261,
-      "not_supported_cells": 3,
+      "evidenced_cells": 262,
+      "not_supported_cells": 2,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 239,
-      "non_official_not_supported_cells": 3,
-      "non_official_evidence_percent": 98.76,
+      "non_official_evidenced_cells": 240,
+      "non_official_not_supported_cells": 2,
+      "non_official_evidence_percent": 99.17,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -4302,9 +4319,9 @@
         {
           "format": "ELF",
           "architecture": "ARM",
-          "evidenced_cells": 20,
-          "not_supported_cells": 2,
-          "evidence_percent": 90.91
+          "evidenced_cells": 21,
+          "not_supported_cells": 1,
+          "evidence_percent": 95.45
         },
         {
           "format": "ELF",
@@ -4389,9 +4406,9 @@
           {
             "format": "ELF",
             "architecture": "ARM",
-            "evidenced_cells": 20,
-            "not_supported_cells": 2,
-            "evidence_percent": 90.91
+            "evidenced_cells": 21,
+            "not_supported_cells": 1,
+            "evidence_percent": 95.45
           },
           {
             "format": "ELF",
@@ -4471,9 +4488,9 @@
           {
             "format": "ELF",
             "architecture": "ARM",
-            "evidenced_cells": 20,
-            "not_supported_cells": 2,
-            "evidence_percent": 90.91
+            "evidenced_cells": 21,
+            "not_supported_cells": 1,
+            "evidence_percent": 95.45
           }
         ],
         "parity_gap_scope": {
@@ -4485,7 +4502,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 3,
+        "non_official_missing_evidence_cells": 2,
         "non_official_gap_targets": 2,
         "parity_gap_architectures": 2,
         "parity_gap_formats": 0,
@@ -7318,10 +7335,17 @@
         "pass": "import-obfuscation",
         "format": "ELF",
         "architecture": "ARM",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_import_obfuscation_elf_arm32.py::test_elf_arm32_import_obfuscation_preserves_emulated_call",
+          "tests/integration/test_import_obfuscation_elf_arm32.py::test_elf_arm32_import_obfuscation_rejects_pie_without_writes",
+          "tests/integration/test_import_obfuscation_elf_arm32.py::test_elf_arm32_import_obfuscation_rejects_claimed_cave_without_writes",
+          "tests/integration/test_import_obfuscation_elf_arm32.py::test_elf_arm32_import_obfuscation_rejects_shared_page_permission_mismatch",
+          "tests/integration/test_import_obfuscation_elf_arm32.py::test_elf_arm32_import_obfuscation_restores_partial_callsite_failure",
+          "tests/integration/test_import_obfuscation_elf_arm32.py::test_elf_arm32_import_obfuscation_restores_partial_stub_failure"
+        ]
       },
       {
         "pass": "import-obfuscation",

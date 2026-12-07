@@ -152,6 +152,13 @@ The bounded ELF64 AArch64 CodeVirtualization preview passes 15 focused tests on
 Python 3.14.10 and 3.15.2; its fixture checks modeled function state, text-page
 aliases, rejected layouts, and rollback under Unicorn.
 
+`ImportObfuscation × ELF32 ARM/A32` accepts only fixed-address little-endian
+`ET_EXEC` images with verified `R_ARM_JUMP_SLOT` calls and guarded `.text` NOP
+caves. Its Unicorn fixture intercepts the PLT; it does not demonstrate runtime
+loader resolution or native ARM execution. Eight focused cases pass on Python
+3.14.10 and 3.15.2, including unsupported-layout rejection and partial-write
+rollback.
+
 `SelfModifyingCode` has a bounded PE ARMNT Thumb emulation preview for fixed
 PE32 images with verified `KERNEL32!VirtualProtect` IAT, stripped relocations,
 and a supported Thumb leaf. The stub decrypts, executes, restores original
@@ -360,8 +367,9 @@ Mach-O ARM32/A32 SelfModifyingCode and bounded CodeVirtualization previews for
 Mach-O ARM32/A32 plus PE/Mach-O AArch64, followed by ELF ARM32/A32
 ShortJumpPatching, CodeVirtualization, CodeMobility, APIHashing, and
 FunctionOutlining, ELF AArch64 ImportObfuscation, and ELF ARM/A32 plus AArch64
-PolymorphicEngine and ELF64 AArch64 CodeVirtualization, bring the matrix to
-239/242 (98.76%) evidenced non-official cells, with 3 marked `not-supported`.
+PolymorphicEngine, ELF64 AArch64 CodeVirtualization, and ELF32 ARM/A32
+ImportObfuscation, bring the matrix to 240/242 (99.17%) evidenced non-official
+cells, with 2 marked `not-supported`.
 No scoped
 CodeVirtualization PE/Mach-O ARM/AArch64 gap remains; the other unclaimed
 matrix combinations remain explicitly unsupported. Exact-main CI is pending.
@@ -1274,8 +1282,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 239/242 evidenced cells for non-official
-targets (98.76% evidence); 3 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 240/242 evidenced cells for non-official
+targets (99.17% evidence); 2 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's
@@ -2057,7 +2065,7 @@ ineligible because it zero-extends into RAX.
 | **Code Mobility** | engine-only; ELF x86/x86-64 experimental; PE x86/x86-64 and Mach-O x86-64 preview; Mach-O ARM32 A32 bounded emulation preview | Relocates supported x86 blocks to code caves; the Mach-O ARM32 preview moves terminal register-only A32 blocks within `__text` in `MH_OBJECT` fixtures and compares architectural state under Unicorn |
 | **Function Outlining** | engine-only; ELF x86/x86-64 experimental; PE x86/x86-64 and Mach-O x86-64 preview; Mach-O ARM32 A32 bounded emulation preview | Distributes supported x86 chunks; Mach-O ARM32 moves only terminal register-only A32 blocks in little-endian `MH_OBJECT` fixtures to unreferenced `__text` caves and compares state under Unicorn |
 | **API Hashing** | engine-only; ELF x86/x86-64 experimental; Mach-O x86-64 and PE x86/x86-64 bounded previews; Mach-O AArch64 and ARM32 A32 bounded previews | Verified import hashes route to known imports; Mach-O ARM32 requires at least two imports and a guarded `__text` cave, then Unicorn checks distinct dispatch targets, arguments, LR, preserved registers, and returns. This does not resolve exports dynamically or demonstrate dyld/native execution |
-| **Import Obfuscation** | engine-only; ELF x86-32/x86-64 and Mach-O x86-64 native-import previews; PE x86/x86-64 bounded previews; PE ARMNT Thumb, Mach-O i386, and Mach-O ARM32 A32 synthetic-metadata emulation previews | ELF x86-32, ELF x86-64, and Mach-O x86-64 discover `puts` from real import tables; PE fixtures discover `puts` thunks on both architectures. The PE ARMNT fixture accepts only a verified import thunk and guarded NOP cave, then checks the redirected Thumb call under Unicorn; it does not claim native Windows ARM32 execution. The Mach-O i386 and ARM32 fixtures use synthetic import metadata and Unicorn models the lazy pointer target; the ARM32 A32 route redirects `BL` through a guarded branch cave to the existing `puts` stub. Neither demonstrates dyld binding or native execution. These bounded results do not establish general format parity |
+| **Import Obfuscation** | engine-only; ELF x86-32/x86-64 and Mach-O x86-64 native-import previews; ELF ARM32 A32 and ELF64 AArch64 bounded synthetic-PLT emulation previews; PE x86/x86-64 bounded previews; PE ARMNT Thumb, Mach-O i386, and Mach-O ARM32 A32 synthetic-metadata emulation previews | ELF x86-32/x86-64 and Mach-O x86-64 discover `puts` from real import tables; ELF ARM32/A32 and AArch64 fixtures model verified `R_ARM_JUMP_SLOT`/`R_AARCH64_JUMP_SLOT` calls with Unicorn PLT hooks and do not demonstrate runtime loader resolution or native ARM execution. PE fixtures discover `puts` thunks on both architectures. PE ARMNT checks a redirected Thumb call under Unicorn; Mach-O i386 and ARM32 use synthetic import metadata and model a lazy pointer target, so neither demonstrates dyld binding. These bounded results do not establish general format parity |
 | **Self-Modifying Code** | engine-only; bounded PE ARM64 emulation preview | XOR-encrypts eligible straight-line bodies on ELF x86/x86-64 and fixed-base PE x86/x86-64 with verified `VirtualProtect`; PE ARM64 requires a page-local register-only body and verified `VirtualProtect`/`FlushInstructionCache` imports, then checks preferred and rebased execution under Unicorn; this does not establish native Windows ARM64 behavior |
 | **Stack Strings** | engine-only; bounded ELF ARM32, PE ARMNT Thumb, and Mach-O ARM32 A32 previews | Rebuilds supported literals on the stack at runtime; ELF ARM32 accepts fixed, relocation-free A32 literal-pool `r0`/`BL` references; ARMNT accepts a direct `r0` literal reference followed by `BL`; Mach-O A32 accepts only fixed `MH_PRELOAD` files; the bounded ARM32 profiles support XOR_SINGLE or ADD_SHIFT |
 | **String Obfuscation** | engine-only | Encodes only unreferenced strings; PE reference checks normalize RVAs with ImageBase; experimental and no runtime decoder |

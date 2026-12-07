@@ -1,5 +1,19 @@
 ## Avance — 2026-12-07
 
+`ImportObfuscation × ELF32 ARM/A32` añade un preview experimental para
+ejecutables little-endian `ET_EXEC` con llamadas directas A32 a imports
+`R_ARM_JUMP_SLOT` verificados y caves NOP guardadas en `.text`. Rechaza PIE,
+caves reclamadas y layouts no compatibles; recupera y verifica escrituras
+parciales y aborta si no puede restaurar. Unicorn intercepta el PLT, por lo que
+no se afirma resolución dinámica real ni ejecución ARM nativa. Pasan 8 casos en
+Python 3.14.10 y 3.15.2; 18 pruebas de regresión relacionadas pasan en ambas
+versiones. La prueba positiva recarga el ELF guardado en Unicorn; el loader
+rechaza segmentos `PT_LOAD` que comparten páginas con permisos diferentes. La
+matriz sube de 239/242 (98.76%) a 240/242 (99.17%) celdas no
+oficiales con evidencia y deja 2 `not-supported`.
+
+## Avance — 2026-12-07
+
 `CodeVirtualization × ELF64 AArch64` añade un preview experimental para
 funciones hoja estáticas `ET_EXEC` con un prefijo acotado de instrucciones de
 registro. Rechaza dynamic loading, relocations, unwind, caves reclamadas,
