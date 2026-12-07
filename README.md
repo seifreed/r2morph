@@ -123,6 +123,12 @@ transition, restored bytes, and preserved registers/stack/flags. Failed
 protection calls trap before control returns to the target. It does not claim
 dyld binding or native macOS i386 execution.
 
+Mach-O ARM64 `SelfModifyingCode` has a bounded `MH_EXECUTE` preview for
+file-backed, page-local `__TEXT,__text` functions and verified
+`mprotect`/`sys_icache_invalidate` stubs. Unicorn models both imports and runs
+the PIE image at preferred and slid bases, checking restored code and caller
+state. The evidence does not establish dyld binding or native macOS execution.
+
 `APIHashing` has a bounded PE32+ AArch64 emulation preview for direct `BL`
 calls with a verified import thunk and guarded NOP cave. The fixture compares
 the full ARM64 integer/vector, stack, and FP/flag state for 64 input/flag
@@ -281,19 +287,17 @@ ImportTableObfuscation, PE ARMNT Thumb BlockReordering, PE ARM64 AntiDisassembly
 and the Mach-O ARM64 and PE ARM64 substitution-only PolymorphicEngine profiles,
 Mach-O i386 SelfModifyingCode, and Mach-O ARM32 Thumb ShortJumpPatching,
 Mach-O x86-64 SelfModifyingCode, Mach-O i386 APIHashing, PE ARMNT Thumb CodeMobility, PE ARMNT Thumb ImportObfuscation, PE ARM64 SelfModifyingCode, Mach-O ARM32 A32 CodeMobility, ImportObfuscation, BlockReordering, PolymorphicEngine, and APIHashing, Mach-O i386 ImportObfuscation, Mach-O ARM32 A32 FunctionOutlining, PE ARMNT Thumb FunctionOutlining, PE ARMNT Thumb SelfModifyingCode, PE ARM64 APIHashing, PE ARMNT Thumb PolymorphicEngine, Mach-O ARM32 A32 AntiDisassembly,
-PE ARMNT Thumb AntiDisassembly, Mach-O ARM64 CodeMobility, Mach-O ARM64
-FunctionOutlining, and PE ARM64 ImportTableObfuscation bring the matrix to
-207/242 (85.54%) evidenced non-official cells, with 35 marked `not-supported`;
-8 of those remain in
-the active PE/Mach-O parity scope for
+PE ARMNT Thumb AntiDisassembly, Mach-O ARM64 CodeMobility and FunctionOutlining,
+PE ARM64 ImportTableObfuscation, and Mach-O ARM64 SelfModifyingCode bring the
+matrix to 208/242 (85.95%) evidenced non-official cells, with 34 marked
+`not-supported`; 7 of those remain in the active PE/Mach-O parity scope for
 x86, ARM, and AArch64. Global gates remain open.
 
 `CodeVirtualization × PE × x86-64` now has a bounded Unicorn preview for a
 fixed-base PE32+ image with relocations and unwind metadata absent. It requires
 a straight-line non-entry function and a file-backed, executable, unreferenced
-`.text` cave; images outside this profile are left unchanged. Together, the two
-bounded previews bring the matrix to 207/242 (85.54%) evidenced non-official
-cells and leave 35 `not-supported` cells.
+`.text` cave; images outside this profile are left unchanged. The bounded PE
+and Mach-O x86-64 previews cover this format/architecture pair experimentally.
 
 `CodeVirtualization × Mach-O × x86-64` adds a bounded Unicorn preview for a
 fixed `MH_EXECUTE` image without PIE, code signatures, relocations, or unwind
@@ -1100,8 +1104,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 207/242 evidenced cells for non-official
-targets (85.54% evidence); 35 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 208/242 evidenced cells for non-official
+targets (85.95% evidence); 34 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's

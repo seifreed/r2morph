@@ -3,9 +3,11 @@
 ## Active 1.0 scope — 2026-12-07
 
 The current readiness ledger has one active blocker: `cross_platform_parity`.
-The current support matrix has 8 unsupported PE/Mach-O parity cells: six
+The current support matrix has 7 unsupported PE/Mach-O parity cells: six
 `CodeVirtualization` cells across x86, ARM, and AArch64, plus
-`SelfModifyingCode × Mach-O × AArch64/ARM`. The bounded Mach-O i386
+`SelfModifyingCode × Mach-O × ARM32`. The bounded Mach-O ARM64
+`SelfModifyingCode` preview now verifies the imported protection/cache APIs
+and executes under Unicorn with an ASLR slide. The bounded Mach-O i386
 `SelfModifyingCode` and Mach-O ARM32 Thumb `ShortJumpPatching` previews now
 have test-backed evidence and are no longer in that gap count. A fixed-base
 PE32+ x86-64 `CodeVirtualization` preview also has bounded Unicorn evidence.
@@ -15,6 +17,16 @@ Published resistance results and a current-tree human review of those results
 are explicit non-goals; they do not block release readiness. Automated
 resistance reports and the historical human approval remain available as
 informational evidence. Binary Ninja remains optional and unavailable.
+
+## Mach-O ARM64 SelfModifyingCode PIE emulation preview — 2026-12-07
+
+The preview accepts only file-backed, page-local ARM64 functions in `__TEXT,__text`
+and verifies the symbol, stub, and indirect pointer-table entries for both
+`mprotect` and `sys_icache_invalidate`. Unicorn models those imports and checks
+the result, caller state, restored bytes, and permission transitions at the
+preferred image base and with an ASLR slide. Malformed segment bounds, mismatched
+stub pointers, and failed or raising writes are rejected or rolled back. This
+does not establish real dyld binding or native macOS execution.
 
 ## Mach-O ARM32 Thumb ShortJumpPatching preview — 2026-12-07
 

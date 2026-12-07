@@ -67,7 +67,7 @@ and PE, Mach-O, ARM, and AArch64 parity gaps are visible without expanding every
 cell. It also records evidence percentages for official and non-official targets
 so preview coverage cannot look equivalent to the supported baseline. The
 official Linux ELF x86-64 target records 100.0% official evidence. The current
-matrix records 85.54% non-official evidence (207/242 cells) and 35
+matrix records 85.95% non-official evidence (208/242 cells) and 34
 `not-supported` cells. Nine non-official target pairs still have gaps, and they
 account for 14 total parity blockers across two formats and three
 architectures. Mach-O i386 BlockReordering, CodeMobility,
@@ -312,14 +312,14 @@ divergence, and progressive blob growth. Its `human_adversarial_review` field
 remains pending by contract, so the report is continuous automated evidence
 rather than a human signoff. The independent human signoff is recorded separately.
 
-The current matrix records 85.54% non-official evidence (207/242 cells) and 35
+The current matrix records 85.95% non-official evidence (208/242 cells) and 34
 not-supported cells after adding the PE and Mach-O x86-64 bounded CodeVirtualization previews, PE ARMNT Thumb CodeMobility, Mach-O i386 APIHashing, Mach-O ARM32 A32 CodeMobility, BlockReordering, FunctionOutlining, and ControlFlowFlattening, PE ARMNT Thumb FunctionOutlining and ImportObfuscation, Mach-O ARM32 A32 PolymorphicEngine, PE ARM64 SelfModifyingCode, Mach-O ARM32 A32 ImportObfuscation, Mach-O x86-64 SelfModifyingCode, PE AArch64 PolymorphicEngine, PE AArch64 ImportTableObfuscation, Mach-O AArch64 FunctionOutlining, Mach-O AArch64 CodeMobility, PE ARMNT Thumb AntiDisassembly, Mach-O ARM32 A32 AntiDisassembly, PE AArch64
 APIHashing, PE ARMNT Thumb
 SelfModifyingCode, Mach-O AArch64
 PolymorphicEngine, PE AArch64
 AntiDisassembly, PE ARMNT Thumb
-BlockReordering, Mach-O AArch64 ImportTableObfuscation, PE
-ARM64 FunctionOutlining, PE ARMNT Thumb APIHashing, PE ARMNT Thumb
+BlockReordering, Mach-O AArch64 ImportTableObfuscation, Mach-O ARM64
+SelfModifyingCode, PE ARM64 FunctionOutlining, PE ARMNT Thumb APIHashing, PE ARMNT Thumb
 ShortJumpPatching, Mach-O AArch64 AntiDisassembly, PE ARM64 CodeMobility,
 PE ARMNT Thumb ControlFlowFlattening, Mach-O AArch64
 BlockReordering, PE ARMNT Thumb OpaquePredicates, Mach-O AArch64

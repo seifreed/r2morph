@@ -1,3 +1,15 @@
+## Avance — 2026-12-07
+
+`SelfModifyingCode × Mach-O × ARM64` añade un preview emulado para funciones
+ARM64 file-backed y locales a una página de `__TEXT,__text`, con imports
+verificados de `mprotect` y `sys_icache_invalidate`. Unicorn modela ambas ABI y
+ejecuta la imagen PIE con y sin ASLR slide; comprueba el resultado, registros,
+vectores, pila, permisos y restauración del código. El rollback también cubre
+excepciones de escritura y el parser rechaza secciones fuera del tramo file-backed
+de su segmento. No demuestra binding de dyld ni ejecución macOS nativa. La
+matriz pasa a 208/242 celdas no oficiales con evidencia y deja 7 gaps
+PE/Mach-O; la paridad global continúa abierta.
+
 ## Corrección de portabilidad — 2026-12-07
 
 Las operaciones PE ARMNT ya no dependen de que radare2 entregue direcciones

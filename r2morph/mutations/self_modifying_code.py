@@ -82,13 +82,16 @@ _ARM64_BRANCH_MIN_BYTES = -(1 << 27)
 _ARM64_BRANCH_MAX_BYTES = (1 << 27) - 4
 _THUMB_INSTRUCTION_SIZE_BYTES = 2
 _WINDOWS_PAGE_SIZE = 0x1000
+_MACHO_ARM64_PAGE_SIZE = 0x4000
 _THUMB_ENTRY_PATCH_SIZE_BYTES = 4
 _MACHO_HEADER_SIZE_BYTES = 32
 _MACHO_I386_HEADER_SIZE_BYTES = 28
 _MACHO_MH_EXECUTE = 2
 _MACHO_MH_PIE = 0x200000
+_MACHO_MAX_LOAD_COMMAND_COUNT = 4096
 _MACHO_CPU_TYPE_X86_64 = 0x01000007
 _MACHO_CPU_TYPE_X86 = 7
+_MACHO_CPU_TYPE_ARM64 = 0x0100000C
 _MACHO_LC_SEGMENT = 1
 _MACHO_LC_SYMTAB = 2
 _MACHO_LC_DYSYMTAB = 0xB
@@ -100,11 +103,26 @@ _MACHO_SYMTAB_COMMAND_SIZE_BYTES = 24
 _MACHO_DYSYMTAB_COMMAND_SIZE_BYTES = 80
 _MACHO_SECTION_SIZE_BYTES = 68
 _MACHO_S_SYMBOL_STUBS = 0x8
+_MACHO_S_NON_LAZY_SYMBOL_POINTERS = 0x6
+_MACHO_S_LAZY_SYMBOL_POINTERS = 0x7
+_MACHO_SECTION_TYPE_MASK = 0xFF
+_MACHO_INDIRECT_SYMBOL_LOCAL = 0x80000000
+_MACHO_INDIRECT_SYMBOL_ABS = 0x40000000
+_MACHO_NLIST_64_SIZE_BYTES = 16
+_MACHO_POINTER_SIZE_BYTES = 8
 _MACHO_VM_PROT_READ_EXECUTE = 0x5
 _MACHO_N_STAB = 0xE0
 _MACHO_N_TYPE = 0x0E
 _MACHO_N_UNDF = 0x0
 _MACHO_N_EXT = 0x01
+_ARM64_MACHO_STUB_SIZE_BYTES = 12
+_ARM64_MACHO_STUB_ADRP_MASK = 0x9F00001F
+_ARM64_MACHO_STUB_ADRP_X16 = 0x90000010
+_ARM64_MACHO_STUB_LDR_X16_MASK = 0xFFC003FF
+_ARM64_MACHO_STUB_LDR_X16 = 0xF9400210
+_ARM64_MACHO_STUB_BR_X16 = 0xD61F0200
+_ARM64_CBZ_W0_MASK = 0x7F00001F
+_ARM64_CBZ_W0 = 0x34000000
 _XMM_REGISTER_COUNT = 16
 _XMM_LOW_REGISTER_COUNT = 8
 _XMM_REGISTER_SIZE_BYTES = 16
@@ -208,6 +226,7 @@ class SelfModifyingCodePass(MutationPass):
                 ("PE", "arm64"),
                 ("Mach-O", "x86_64"),
                 ("Mach-O", "x86"),
+                ("Mach-O", "arm64"),
             ),
             notes=(
                 "encrypts code sections at rest",
@@ -218,6 +237,8 @@ class SelfModifyingCodePass(MutationPass):
                 "KERNEL32 VirtualProtect",
                 "Mach-O x86-64 requires a fixed non-PIE 64-bit executable and an imported mprotect stub",
                 "Mach-O i386 preview requires a fixed non-PIE executable and a synthetic mprotect import model",
+                "Mach-O ARM64 requires file-backed executable text and imported mprotect and "
+                "sys_icache_invalidate stubs",
             ),
         )
 
@@ -262,6 +283,12 @@ class SelfModifyingCodePass(MutationPass):
             and arch_info.get("arch") == "arm"
             and arch_info.get("bits") == _ARM64_BITS
         )
+        is_macho_arm64 = (
+            str(arch_info.get("format", "")).lower().startswith("mach")
+            and arch_info.get("arch") == "arm"
+            and arch_info.get("bits") == _ARM64_BITS
+            and self._macho_arm64_runtime_info(binary) is not None
+        )
         encryptable = []
         functions = binary.get_functions()
 
@@ -277,7 +304,7 @@ class SelfModifyingCodePass(MutationPass):
                 if is_armnt_thumb
                 else (
                     self._has_straight_line_arm64_body(binary, func.get("addr", 0), func.get("size", 0))
-                    if is_pe_arm64
+                    if is_pe_arm64 or is_macho_arm64
                     else self._has_straight_line_body(binary, func.get("addr", 0), func.get("size", 0))
                 )
             )
@@ -380,6 +407,79 @@ class SelfModifyingCodePass(MutationPass):
             return False
         return not cls._pe_arm64_range_has_relocations(binary, function_address, function_size)
 
+    @classmethod
+    def _can_encrypt_macho_arm64_function(cls, binary: Any, function_address: int, function_size: int) -> bool:
+        return (
+            function_address % _ARM64_INSTRUCTION_SIZE_BYTES == 0
+            and _MIN_ENCRYPTABLE_FUNCTION_SIZE_BYTES <= function_size <= _WINDOWS_PAGE_SIZE
+            and function_size % _ARM64_INSTRUCTION_SIZE_BYTES == 0
+            and (function_address & (_MACHO_ARM64_PAGE_SIZE - 1)) + function_size <= _MACHO_ARM64_PAGE_SIZE
+            and cls._macho_arm64_text_range_is_file_backed(binary, function_address, function_size)
+            and cls._has_straight_line_arm64_body(binary, function_address, function_size)
+        )
+
+    @staticmethod
+    def _macho_arm64_text_range_is_file_backed(binary: Any, address: int, size: int) -> bool:
+        if size <= 0:
+            return False
+        try:
+            sections = binary.get_sections()
+            image_size = binary.path.stat().st_size
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return False
+        for section in sections:
+            name = str(section.get("name", ""))
+            start = section.get("vaddr")
+            virtual_size = section.get("vsize")
+            file_size = section.get("size")
+            file_offset = section.get("paddr")
+            permissions = str(section.get("perm", "")).lower()
+            if (
+                name.endswith(".__TEXT.__text")
+                and isinstance(start, int)
+                and isinstance(virtual_size, int)
+                and isinstance(file_size, int)
+                and isinstance(file_offset, int)
+                and "x" in permissions
+                and 0 <= file_offset <= image_size
+                and 0 <= file_size <= image_size - file_offset
+                and start <= address
+                and address + size <= start + min(virtual_size, file_size)
+            ):
+                return True
+        return False
+
+    @classmethod
+    def _find_macho_arm64_cave(cls, injector: CodeCaveInjector, binary: Any, function_address: int, size: int) -> Any:
+        try:
+            caves = injector.find_executable_caves(min_size=size)
+            xrefs = binary.r2.cmdj("axlj")
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+        if not isinstance(xrefs, list):
+            return None
+        for cave in sorted(caves, key=lambda item: (abs(item.address - function_address), -item.size)):
+            if (
+                not str(cave.section).endswith(".__TEXT.__text")
+                or cave.size < size
+                or cls._encode_arm64_branch(function_address, cave.address) is None
+                or not cls._macho_arm64_text_range_is_file_backed(binary, cave.address, size)
+            ):
+                continue
+            safe = True
+            for ref in xrefs:
+                if not isinstance(ref, dict):
+                    return None
+                target = ref.get("to", ref.get("addr"))
+                if not isinstance(target, int):
+                    return None
+                if cave.address <= target < cave.address + size:
+                    safe = False
+                    break
+            if safe:
+                return injector.allocate_from_cave(cave, size, alignment=_ARM64_INSTRUCTION_SIZE_BYTES)
+        return None
+
     @staticmethod
     def _pe_arm64_range_has_relocations(binary: Any, address: int, size: int) -> bool:
         runtime = SelfModifyingCodePass._pe_arm64_runtime_info(binary)
@@ -468,7 +568,78 @@ class SelfModifyingCodePass(MutationPass):
         return bytes(stub)
 
     @classmethod
-    def _write_transformation_pe_arm64(  # noqa: PLR0913, PLR0917
+    def _build_xor_decrypt_stub_macho_arm64(  # noqa: PLR0913
+        cls,
+        cave_addr: int,
+        func_addr: int,
+        func_size: int,
+        key_byte: int,
+        saved_prologue: bytes,
+        *,
+        runtime_base: int,
+        mprotect_stub_addr: int,
+        icache_stub_addr: int,
+    ) -> bytes | None:
+        """Adapt the state-preserving AArch64 decryptor to Darwin's mprotect ABI."""
+        if not (
+            runtime_base > 0
+            and 0 <= func_addr < _U64_ADDRESS_LIMIT - runtime_base
+            and 0 <= cave_addr < _U64_ADDRESS_LIMIT - runtime_base
+            and runtime_base < mprotect_stub_addr < _U64_ADDRESS_LIMIT
+            and runtime_base < icache_stub_addr < _U64_ADDRESS_LIMIT
+            and len(saved_prologue) == _ARM64_ENTRY_PATCH_SIZE_BYTES
+            and 0 <= key_byte <= _MAX_U8
+            and _MIN_ENCRYPTABLE_FUNCTION_SIZE_BYTES <= func_size <= _WINDOWS_PAGE_SIZE
+            and (func_addr & (_MACHO_ARM64_PAGE_SIZE - 1)) + func_size <= _MACHO_ARM64_PAGE_SIZE
+        ):
+            return None
+
+        stub = bytearray(_ARM64_PE_DECRYPT_STUB)
+        branch_marker = struct.pack("<I", 0x14000000)
+        branch_offset = stub.find(branch_marker)
+        if branch_offset < 0 or stub.find(branch_marker, branch_offset + 1) >= 0:
+            return None
+        replacements = (
+            (bytes.fromhex("11" * 8), struct.pack("<q", func_addr - cave_addr)),
+            (bytes.fromhex("22" * 8), struct.pack("<q", mprotect_stub_addr - runtime_base - cave_addr)),
+            (bytes.fromhex("33" * 8), struct.pack("<q", icache_stub_addr - runtime_base - cave_addr)),
+            (bytes.fromhex("44" * 8), struct.pack("<Q", func_size)),
+            (bytes.fromhex("55" * 4), struct.pack("<I", key_byte)),
+            (bytes.fromhex("66" * 4), saved_prologue),
+        )
+        for marker, value in replacements:
+            offset = stub.find(marker)
+            if offset < 0 or stub.find(marker, offset + 1) >= 0:
+                return None
+            stub[offset : offset + len(marker)] = value
+
+        # Darwin arm64 uses 16 KiB pages; mprotect returns zero on success.
+        struct.pack_into("<I", stub, 0xA4, 0x9272C695)  # and x21, x20, #0xffffffffffffc000
+        struct.pack_into("<I", stub, 0xB4, 0xD28000E2)  # mov x2, #7
+        for offset in range(0xD0, 0xE0, 4):
+            struct.pack_into("<I", stub, offset, 0xD503201F)  # nop; no VirtualProtect old-protection check
+        struct.pack_into("<I", stub, 0xE0, 0xD503201F)  # nop; no stale condition-flag check
+        for offset in (0xCC, 0x130):
+            branch = struct.unpack_from("<I", stub, offset)[0]
+            if branch & _ARM64_CBZ_W0_MASK != _ARM64_CBZ_W0:  # cbz w0, failure
+                return None
+            struct.pack_into("<I", stub, offset, branch | 0x01000000)  # cbnz: mprotect failure is -1
+        for offset in (0xC4, 0x128, 0x148):
+            struct.pack_into("<I", stub, offset, 0xAA1103F0)  # mov x16, x17; call the PC-relative import stub
+        struct.pack_into("<I", stub, 0x118, 0x528000A2)  # mov w2, #5; restore __TEXT RX
+        struct.pack_into("<I", stub, 0x134, 0xAA1403E0)  # mov x0, x20; icache start
+        struct.pack_into("<I", stub, 0x138, 0xD503201F)  # nop; discard VirtualProtect's failure value
+        size_load = struct.unpack_from("<I", stub, 0x13C)[0] & ~0x1F | 1
+        struct.pack_into("<I", stub, 0x13C, size_load)  # ldr x1, function size
+        struct.pack_into("<I", stub, 0x150, 0xD503201F)  # nop; sys_icache_invalidate returns void
+        branch = cls._encode_arm64_branch(runtime_base + cave_addr + branch_offset, runtime_base + func_addr)
+        if branch is None:
+            return None
+        stub[branch_offset : branch_offset + 4] = branch
+        return bytes(stub)
+
+    @classmethod
+    def _write_transformation_pe_arm64(  # noqa: PLR0913
         cls,
         binary: Any,
         func_addr: int,
@@ -496,8 +667,58 @@ class SelfModifyingCodePass(MutationPass):
         binary.write_bytes(cave_addr, original_cave)
         return None
 
+    @classmethod
+    def _write_transformation_macho_arm64(  # noqa: PLR0913
+        cls,
+        binary: Any,
+        func_addr: int,
+        cave_addr: int,
+        stub_bytes: bytes,
+        encrypted_body: bytes,
+        original_function: bytes,
+    ) -> bytes | None:
+        branch = cls._encode_arm64_branch(func_addr, cave_addr)
+        if branch is None:
+            return None
+        original_cave = binary.read_bytes(cave_addr, len(stub_bytes))
+        if len(original_cave) != len(stub_bytes):
+            return None
+
+        def restore_original() -> None:
+            restored_function = binary.write_bytes(func_addr, original_function) and (
+                binary.read_bytes(func_addr, len(original_function)) == original_function
+            )
+            restored_cave = binary.write_bytes(cave_addr, original_cave) and (
+                binary.read_bytes(cave_addr, len(original_cave)) == original_cave
+            )
+            if not (restored_function and restored_cave):
+                raise RuntimeError("Mach-O ARM64 self-modifying-code rollback verification failed")
+
+        try:
+            success = (
+                binary.write_bytes(cave_addr, stub_bytes)
+                and binary.write_bytes(func_addr + _ARM64_ENTRY_PATCH_SIZE_BYTES, encrypted_body)
+                and binary.write_bytes(func_addr, branch)
+            )
+            if (
+                success
+                and binary.read_bytes(cave_addr, len(stub_bytes)) == stub_bytes
+                and binary.read_bytes(func_addr, len(original_function)) == branch + encrypted_body
+            ):
+                return branch
+        except Exception:
+            logger.exception("Mach-O ARM64 self-modifying-code installation or rollback failed")
+            try:
+                restore_original()
+            except Exception as rollback_error:
+                logger.exception("Mach-O ARM64 self-modifying-code rollback failed")
+                raise RuntimeError("Mach-O ARM64 self-modifying-code rollback failed") from rollback_error
+            raise
+        restore_original()
+        return None
+
     @staticmethod
-    def _position_fixed_image_bits(binary: Any) -> int | None:  # noqa: PLR0911
+    def _position_fixed_image_bits(binary: Any) -> int | None:  # noqa: PLR0911, PLR0912
         """Return the supported execution mode when embedded addresses remain fixed."""
         try:
             image_info = binary.r2.cmdj("ij") or {}
@@ -538,6 +759,8 @@ class SelfModifyingCodePass(MutationPass):
         if binary_format.startswith("mach"):
             if arch == "x86" and bits == ARCH_BITS_32 and SelfModifyingCodePass._macho_i386_runtime_info(binary):
                 return ARCH_BITS_32
+            if arch == "arm" and bits == _ARM64_BITS and SelfModifyingCodePass._macho_arm64_runtime_info(binary):
+                return _ARM64_BITS
             info = SelfModifyingCodePass._macho_x64_runtime_info(binary)
             if arch == "x86" and bits == ARCH_BITS_64 and info is not None:
                 return ARCH_BITS_64
@@ -761,6 +984,264 @@ class SelfModifyingCodePass(MutationPass):
             return None
 
     @staticmethod
+    def _macho_arm64_runtime_info(binary: Any) -> tuple[int, int, int] | None:  # noqa: PLR0911, PLR0912, PLR0915
+        """Resolve PC-relative mprotect and instruction-cache import stubs."""
+        try:
+            image_info = binary.r2.cmdj("ij") or {}
+            core = image_info.get("core") or {}
+            arch = image_info.get("bin") or {}
+            if (
+                not str(core.get("format", "")).lower().startswith("mach")
+                or str(core.get("type", "")).lower() != "executable file"
+                or str(arch.get("arch", "")).lower() != "arm"
+                or arch.get("bits") != _ARM64_BITS
+            ):
+                return None
+            image = bytes(binary.path.read_bytes())
+            if len(image) < _MACHO_HEADER_SIZE_BYTES or image[:4] != b"\xcf\xfa\xed\xfe":
+                return None
+            _magic, cpu_type, _subtype, file_type, command_count, command_bytes, _flags, _reserved = struct.unpack_from(
+                "<IiiIIIII", image
+            )
+            if (
+                cpu_type != _MACHO_CPU_TYPE_ARM64
+                or file_type != _MACHO_MH_EXECUTE
+                or command_count > _MACHO_MAX_LOAD_COMMAND_COUNT
+            ):
+                return None
+            commands_end = _MACHO_HEADER_SIZE_BYTES + command_bytes
+            if commands_end > len(image):
+                return None
+
+            cursor = _MACHO_HEADER_SIZE_BYTES
+            runtime_base = None
+            text_sections: list[tuple[int, int, int, int]] = []
+            stubs_sections: list[tuple[int, int, int, int, int]] = []
+            pointer_sections: list[tuple[int, int, int, int]] = []
+            symbol_table: tuple[int, int, int, int] | None = None
+            indirect_table: tuple[int, int] | None = None
+            for _ in range(command_count):
+                if cursor + _MACHO_LOAD_COMMAND_HEADER_SIZE_BYTES > commands_end:
+                    return None
+                command, command_size = struct.unpack_from("<II", image, cursor)
+                if command_size < _MACHO_LOAD_COMMAND_HEADER_SIZE_BYTES or cursor + command_size > commands_end:
+                    return None
+                if command == _MACHO_LC_SYMTAB:
+                    if command_size < _MACHO_SYMTAB_COMMAND_SIZE_BYTES or symbol_table is not None:
+                        return None
+                    symbol_table = struct.unpack_from("<IIII", image, cursor + 8)
+                if command == _MACHO_LC_DYSYMTAB:
+                    if command_size < _MACHO_DYSYMTAB_COMMAND_SIZE_BYTES or indirect_table is not None:
+                        return None
+                    dysymtab = struct.unpack_from("<18I", image, cursor + 8)
+                    indirect_offset, indirect_count = dysymtab[12:14]
+                    if indirect_offset + indirect_count * 4 > len(image):
+                        return None
+                    indirect_table = (indirect_offset, indirect_count)
+                if command == _MACHO_LC_SEGMENT_64:
+                    if command_size < _MACHO_SEGMENT_64_SIZE_BYTES:
+                        return None
+                    (
+                        segment_name,
+                        vmaddr,
+                        vmsize,
+                        fileoff,
+                        filesize,
+                        _maxprot,
+                        initprot,
+                        section_count,
+                        _segment_flags,
+                    ) = struct.unpack_from("<16sQQQQIIII", image, cursor + _MACHO_LOAD_COMMAND_HEADER_SIZE_BYTES)
+                    if section_count > (command_size - _MACHO_SEGMENT_64_SIZE_BYTES) // 80:
+                        return None
+                    segment = segment_name.split(b"\0", 1)[0]
+                    if fileoff + filesize > len(image) or filesize > vmsize or vmaddr + vmsize > _U64_ADDRESS_LIMIT:
+                        return None
+                    if segment == b"__TEXT":
+                        if runtime_base is not None or vmaddr < fileoff or initprot != _MACHO_VM_PROT_READ_EXECUTE:
+                            return None
+                        runtime_base = vmaddr - fileoff
+                    for index in range(section_count):
+                        section_offset = cursor + _MACHO_SEGMENT_64_SIZE_BYTES + index * 80
+                        (
+                            section_name,
+                            section_segment,
+                            section_address,
+                            section_size,
+                            section_file_offset,
+                            _align,
+                            _relocation_offset,
+                            relocation_count,
+                            section_flags,
+                            reserved1,
+                            stub_size,
+                            _reserved3,
+                        ) = struct.unpack_from("<16s16sQQIIIIIIII", image, section_offset)
+                        name = section_name.split(b"\0", 1)[0]
+                        owner = section_segment.split(b"\0", 1)[0]
+                        if section_file_offset + section_size > len(image):
+                            return None
+                        if owner == b"__TEXT" and name == b"__text":
+                            if (
+                                relocation_count
+                                or section_address < vmaddr
+                                or section_address + section_size > vmaddr + filesize
+                                or section_file_offset < fileoff
+                                or section_file_offset + section_size > fileoff + filesize
+                            ):
+                                return None
+                            if section_address - vmaddr != section_file_offset - fileoff:
+                                return None
+                            text_sections.append((section_address, section_size, section_file_offset, section_flags))
+                        if owner == b"__TEXT" and name == b"__stubs":
+                            if (
+                                section_flags & 0xFF != _MACHO_S_SYMBOL_STUBS
+                                or stub_size != _ARM64_MACHO_STUB_SIZE_BYTES
+                                or section_size % stub_size
+                                or section_address < vmaddr
+                                or section_address + section_size > vmaddr + filesize
+                                or section_file_offset < fileoff
+                                or section_file_offset + section_size > fileoff + filesize
+                                or section_address - vmaddr != section_file_offset - fileoff
+                            ):
+                                return None
+                            stubs_sections.append(
+                                (section_address, section_size, section_file_offset, stub_size, reserved1)
+                            )
+                        if owner in {b"__DATA", b"__DATA_CONST"} and section_flags & _MACHO_SECTION_TYPE_MASK in {
+                            _MACHO_S_NON_LAZY_SYMBOL_POINTERS,
+                            _MACHO_S_LAZY_SYMBOL_POINTERS,
+                        }:
+                            if (
+                                section_size % _MACHO_POINTER_SIZE_BYTES
+                                or section_address < vmaddr
+                                or section_address + section_size > vmaddr + filesize
+                                or section_file_offset < fileoff
+                                or section_file_offset + section_size > fileoff + filesize
+                                or section_address - vmaddr != section_file_offset - fileoff
+                            ):
+                                return None
+                            pointer_sections.append((section_address, section_size, section_file_offset, reserved1))
+                cursor += command_size
+            if (
+                cursor != commands_end
+                or runtime_base is None
+                or runtime_base == 0
+                or runtime_base % _MACHO_ARM64_PAGE_SIZE
+                or len(text_sections) != 1
+                or not stubs_sections
+                or not pointer_sections
+                or symbol_table is None
+                or indirect_table is None
+            ):
+                return None
+
+            symbol_offset, symbol_count, string_offset, string_size = symbol_table
+            indirect_offset, indirect_count = indirect_table
+            if symbol_offset + symbol_count * _MACHO_NLIST_64_SIZE_BYTES > len(
+                image
+            ) or string_offset + string_size > len(image):
+                return None
+
+            def indirect_symbol(index: int) -> int | None:
+                if index < 0 or index >= indirect_count:
+                    return None
+                value = int(struct.unpack_from("<I", image, indirect_offset + index * 4)[0])
+                if value & (_MACHO_INDIRECT_SYMBOL_LOCAL | _MACHO_INDIRECT_SYMBOL_ABS):
+                    return None
+                return value
+
+            def undefined_symbol_name(index: int) -> bytes | None:
+                if index < 0 or index >= symbol_count:
+                    return None
+                string_index, symbol_type, _section, _description, _value = struct.unpack_from(
+                    "<IBBHQ", image, symbol_offset + index * _MACHO_NLIST_64_SIZE_BYTES
+                )
+                string_index = int(string_index)
+                symbol_type = int(symbol_type)
+                if (
+                    symbol_type & _MACHO_N_STAB
+                    or symbol_type & _MACHO_N_TYPE != _MACHO_N_UNDF
+                    or not symbol_type & _MACHO_N_EXT
+                    or string_index >= string_size
+                ):
+                    return None
+                start = string_offset + string_index
+                end = image.find(b"\0", start, string_offset + string_size)
+                if end < 0:
+                    return None
+                return image[start:end]
+
+            imports = binary.r2.cmdj("iij") or []
+            import_stubs: dict[str, int] = {}
+            for entry in imports:
+                if not isinstance(entry, dict):
+                    continue
+                name = str(entry.get("name", "")).lstrip("_")
+                stub_rva = entry.get("plt")
+                if name not in {"mprotect", "sys_icache_invalidate"}:
+                    continue
+                if not isinstance(stub_rva, int) or stub_rva <= 0 or name in import_stubs:
+                    return None
+                found_stub = False
+                for section_address, section_size, section_file_offset, stub_size, reserved1 in stubs_sections:
+                    section_rva = section_address - runtime_base
+                    if not section_rva <= stub_rva < section_rva + section_size:
+                        continue
+                    within_section = stub_rva - section_rva
+                    if within_section % stub_size:
+                        return None
+                    stub_file_offset = section_file_offset + within_section
+                    if stub_file_offset + stub_size > len(image):
+                        return None
+                    adrp, load, branch = struct.unpack_from("<III", image, stub_file_offset)
+                    if (
+                        adrp & _ARM64_MACHO_STUB_ADRP_MASK != _ARM64_MACHO_STUB_ADRP_X16
+                        or load & _ARM64_MACHO_STUB_LDR_X16_MASK != _ARM64_MACHO_STUB_LDR_X16
+                        or branch != _ARM64_MACHO_STUB_BR_X16
+                    ):
+                        return None
+                    stub_index = within_section // stub_size
+                    symbol_index = indirect_symbol(reserved1 + stub_index)
+                    if symbol_index is None or undefined_symbol_name(symbol_index) != f"_{name}".encode("ascii"):
+                        return None
+                    page_delta = (((adrp >> 5) & 0x7FFFF) << 2) | ((adrp >> 29) & 0x3)
+                    if page_delta & (1 << 20):
+                        page_delta -= 1 << 21
+                    stub_address = runtime_base + stub_rva
+                    pointer_address = (
+                        (stub_address & ~0xFFF)
+                        + (page_delta << 12)
+                        + (((load >> 10) & 0xFFF) * _MACHO_POINTER_SIZE_BYTES)
+                    )
+                    pointer_matches = 0
+                    for pointer_address_base, pointer_size, _pointer_file_offset, pointer_reserved1 in pointer_sections:
+                        if (
+                            not pointer_address_base
+                            <= pointer_address
+                            <= (pointer_address_base + pointer_size - _MACHO_POINTER_SIZE_BYTES)
+                        ):
+                            continue
+                        if (pointer_address - pointer_address_base) % _MACHO_POINTER_SIZE_BYTES:
+                            return None
+                        pointer_index = (pointer_address - pointer_address_base) // _MACHO_POINTER_SIZE_BYTES
+                        if indirect_symbol(pointer_reserved1 + pointer_index) != symbol_index:
+                            return None
+                        pointer_matches += 1
+                    if pointer_matches != 1:
+                        return None
+                    import_stubs[name] = runtime_base + stub_rva
+                    found_stub = True
+                    break
+                if not found_stub:
+                    return None
+            if set(import_stubs) != {"mprotect", "sys_icache_invalidate"}:
+                return None
+            return runtime_base, import_stubs["mprotect"], import_stubs["sys_icache_invalidate"]
+        except (AttributeError, OSError, RuntimeError, struct.error, TypeError, ValueError):
+            return None
+
+    @staticmethod
     def _pe_x86_runtime_info(binary: Any) -> tuple[int, int, int, int] | None:
         """Return the fixed PE image bounds and verified VirtualProtect IAT VA."""
         try:
@@ -935,7 +1416,7 @@ class SelfModifyingCodePass(MutationPass):
         return struct.pack("<HH", first, second)
 
     @classmethod
-    def _write_transformation_pe_armnt(  # noqa: PLR0913, PLR0917
+    def _write_transformation_pe_armnt(  # noqa: PLR0913
         cls,
         binary: Any,
         func_addr: int,
@@ -1031,7 +1512,7 @@ class SelfModifyingCodePass(MutationPass):
             binary, function_address
         )
 
-    def _build_xor_decrypt_stub(  # noqa: PLR0913, PLR0915, PLR0917
+    def _build_xor_decrypt_stub(  # noqa: PLR0913, PLR0915
         self,
         cave_addr: int,
         func_addr: int,
@@ -1578,8 +2059,10 @@ class SelfModifyingCodePass(MutationPass):
         pe_x64_runtime_info = self._pe_x64_runtime_info(binary) if image_format.startswith("pe") else None
         macho_i386_runtime_info = self._macho_i386_runtime_info(binary) if image_format.startswith("mach") else None
         macho_runtime_info = self._macho_x64_runtime_info(binary) if image_format.startswith("mach") else None
+        macho_arm64_runtime_info = self._macho_arm64_runtime_info(binary) if image_format.startswith("mach") else None
         armnt_thumb = pe_armnt_runtime_info is not None
         pe_arm64 = pe_arm64_runtime_info is not None
+        macho_arm64 = macho_arm64_runtime_info is not None
         build_stub: Any
         if image_format.startswith("pe") and pe_armnt_runtime_info is not None:
             image_base, image_size, virtual_protect_iat, address_base = pe_armnt_runtime_info
@@ -1639,6 +2122,14 @@ class SelfModifyingCodePass(MutationPass):
                 runtime_base=runtime_base,
                 mprotect_stub_addr=mprotect_stub_addr,
             )
+        elif image_format.startswith("mach") and macho_arm64_runtime_info is not None:
+            runtime_base, mprotect_stub_addr, icache_stub_addr = macho_arm64_runtime_info
+            build_stub = partial(
+                self._build_xor_decrypt_stub_macho_arm64,
+                runtime_base=runtime_base,
+                mprotect_stub_addr=mprotect_stub_addr,
+                icache_stub_addr=icache_stub_addr,
+            )
         elif self._position_fixed_image_bits(binary) == ARCH_BITS_32:
             build_stub = self._build_xor_decrypt_stub_x86
         else:
@@ -1664,7 +2155,11 @@ class SelfModifyingCodePass(MutationPass):
                 else (
                     self._can_encrypt_arm64_function(binary, func_addr, func_size)
                     if pe_arm64
-                    else self._can_encrypt_function(binary, func_addr, func_size)
+                    else (
+                        self._can_encrypt_macho_arm64_function(binary, func_addr, func_size)
+                        if macho_arm64
+                        else self._can_encrypt_function(binary, func_addr, func_size)
+                    )
                 )
             )
             if not can_encrypt:
@@ -1680,7 +2175,9 @@ class SelfModifyingCodePass(MutationPass):
                 logger.debug(f"Could not read function at 0x{func_addr:x}: {e}")
                 continue
 
-            entry_patch_size = _THUMB_ENTRY_PATCH_SIZE_BYTES if armnt_thumb or pe_arm64 else _RELATIVE_JUMP_SIZE_BYTES
+            entry_patch_size = (
+                _THUMB_ENTRY_PATCH_SIZE_BYTES if armnt_thumb or pe_arm64 or macho_arm64 else _RELATIVE_JUMP_SIZE_BYTES
+            )
             if not original_bytes or len(original_bytes) < entry_patch_size:
                 continue
 
@@ -1707,7 +2204,10 @@ class SelfModifyingCodePass(MutationPass):
             stub_size = len(provisional_stub)
 
             # Find a code cave for the stub
-            cave = injector.find_cave_for_code(stub_size, require_executable=True)
+            if macho_arm64:
+                cave = self._find_macho_arm64_cave(injector, binary, func_addr, stub_size)
+            else:
+                cave = injector.find_cave_for_code(stub_size, require_executable=True)
             if cave is None:
                 logger.debug(f"No code cave ({stub_size} bytes) for function at 0x{func_addr:x}")
                 continue
@@ -1736,11 +2236,17 @@ class SelfModifyingCodePass(MutationPass):
                 )
                 if armnt_thumb
                 else (
-                    self._write_transformation_pe_arm64(
+                    self._write_transformation_macho_arm64(
                         binary, func_addr, cave_addr, stub_bytes, encrypted_body, original_bytes
                     )
-                    if pe_arm64
-                    else self._write_transformation(binary, func_addr, cave_addr, stub_bytes, encrypted_body)
+                    if macho_arm64
+                    else (
+                        self._write_transformation_pe_arm64(
+                            binary, func_addr, cave_addr, stub_bytes, encrypted_body, original_bytes
+                        )
+                        if pe_arm64
+                        else self._write_transformation(binary, func_addr, cave_addr, stub_bytes, encrypted_body)
+                    )
                 )
             )
             if jmp_bytes is None:

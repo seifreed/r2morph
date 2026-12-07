@@ -2657,6 +2657,13 @@
           "evidence": [
             "tests/integration/test_self_modifying_code_macho_i386.py::test_synthetic_macho_i386_preview_preserves_semantics_and_models_mprotect"
           ]
+        },
+        {
+          "format": "Mach-O",
+          "architecture": "AArch64",
+          "evidence": [
+            "tests/integration/test_self_modifying_code_macho_arm64.py::test_macho_arm64_fixed_image_self_modification_preserves_execution_and_register_state"
+          ]
         }
       ],
       "evidence": [
@@ -2706,6 +2713,11 @@
         {
           "format": "Mach-O",
           "architecture": "x86",
+          "support_status": "experimental"
+        },
+        {
+          "format": "Mach-O",
+          "architecture": "AArch64",
           "support_status": "experimental"
         }
       ]
@@ -3824,21 +3836,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 229,
-      "unclaimed_cells": 35,
+      "declared_support_cells": 230,
+      "unclaimed_cells": 34,
       "target_support_status_counts": {
-        "experimental": 159,
+        "experimental": 160,
         "preview": 65,
         "supported": 5
       },
-      "evidenced_cells": 229,
-      "not_supported_cells": 35,
+      "evidenced_cells": 230,
+      "not_supported_cells": 34,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 207,
-      "non_official_not_supported_cells": 35,
-      "non_official_evidence_percent": 85.54,
+      "non_official_evidenced_cells": 208,
+      "non_official_not_supported_cells": 34,
+      "non_official_evidence_percent": 85.95,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -3864,9 +3876,9 @@
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "evidenced_cells": 20,
-          "not_supported_cells": 2,
-          "evidence_percent": 90.91
+          "evidenced_cells": 21,
+          "not_supported_cells": 1,
+          "evidence_percent": 95.45
         },
         {
           "format": "Mach-O",
@@ -3955,9 +3967,9 @@
           {
             "format": "Mach-O",
             "architecture": "AArch64",
-            "evidenced_cells": 20,
-            "not_supported_cells": 2,
-            "evidence_percent": 90.91
+            "evidenced_cells": 21,
+            "not_supported_cells": 1,
+            "evidence_percent": 95.45
           },
           {
             "format": "Mach-O",
@@ -4037,9 +4049,9 @@
           {
             "format": "Mach-O",
             "architecture": "AArch64",
-            "evidenced_cells": 20,
-            "not_supported_cells": 2,
-            "evidence_percent": 90.91
+            "evidenced_cells": 21,
+            "not_supported_cells": 1,
+            "evidence_percent": 95.45
           },
           {
             "format": "Mach-O",
@@ -4090,7 +4102,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 35,
+        "non_official_missing_evidence_cells": 34,
         "non_official_gap_targets": 9,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
@@ -7024,10 +7036,12 @@
         "pass": "self-modifying-code",
         "format": "Mach-O",
         "architecture": "AArch64",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_self_modifying_code_macho_arm64.py::test_macho_arm64_fixed_image_self_modification_preserves_execution_and_register_state"
+        ]
       },
       {
         "pass": "self-modifying-code",
