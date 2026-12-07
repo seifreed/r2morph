@@ -1,5 +1,16 @@
 ## Avance — 2026-12-07
 
+`APIHashing × PE × ARMNT Thumb` añade un preview emulado para llamadas directas
+`BL` con thunk de import verificado. Solo parchea la llamada y una cave `.text`
+no referenciada y protegida por rama, conservando el salto al thunk original.
+Unicorn compara GPR, SP, LR y CPSR; si la protección de la cave no puede
+probarse, el binario permanece intacto. Pasan 2 pruebas nuevas y 13 regresiones
+de APIHashing, Ruff, Black y mypy. No se afirma resolución de nombres oculta ni
+ejecución ARM32 nativa. La matriz sube de 174/242 a 175/242 y deja 67 celdas
+`not-supported`, 37 dentro de la paridad activa.
+
+## Avance — 2026-12-07
+
 `ShortJumpPatching × PE × ARMNT Thumb` añade un preview que amplía únicamente
 ramas condicionales Thumb de 16 bits, EQ–LE, cuando el target decodificado
 coincide, no hay relocation y existe slack NOP adyacente sin xrefs. El fixture

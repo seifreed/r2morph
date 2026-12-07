@@ -54,6 +54,16 @@ _ARM64_BL = 0x94000000
 _ARM64_STUB_SIZE = 12
 _ARM64_CAVE_GUARD_INSTRUCTIONS = 2
 _ARM64_MAX_CAVE_SIZE = 256
+_PE_ARMNT_MACHINE = 0x1C4
+_ARMNT_NOP = b"\x00\xbf"
+_ARMNT_RETURN = b"\x70\x47"
+_ARMNT_STUB_SIZE = 12
+_ARMNT_THUNK_INSTRUCTION_COUNT = 3
+_ARMNT_BRANCH_SIZE = 4
+_ARMNT_BRANCH_MASK = 0xF800
+_ARMNT_B_OPCODE = 0xE000
+_ARMNT_BL_FIRST_OPCODE = 0xF000
+_ARMNT_BL_SECOND_MASK = 0xD000
 
 COMMON_WINDOWS_APIS = _hashes.COMMON_WINDOWS_APIS
 COMMON_LINUX_APIS = _hashes.COMMON_LINUX_APIS
@@ -105,7 +115,7 @@ class APIHashingPass(MutationPass):
         self.generate_stubs = self.config.get("generate_stubs", True)
         self.set_support(
             formats=("ELF", "Mach-O", "PE"),
-            architectures=("x86_64", "x86", "arm64"),
+            architectures=("x86_64", "x86", "arm", "arm64"),
             validators=("structural",),
             stability="experimental",
             target_cells=(
@@ -115,6 +125,7 @@ class APIHashingPass(MutationPass):
                 ("Mach-O", "arm64"),
                 ("PE", "x86_64"),
                 ("PE", "x86"),
+                ("PE", "arm"),
             ),
             notes=(
                 "replaces import table entries with hash resolution",
@@ -122,6 +133,7 @@ class APIHashingPass(MutationPass):
                 "supports ROR13, ROR7, DJB2, FNV1a, CRC32",
                 "Mach-O support is limited to x86_64; x86 Mach-O is not supported",
                 "PE x86/x86_64 support requires a verified import jump thunk",
+                "PE ARMNT Thumb support is limited to direct BL calls and branch-over .text NOP caves",
                 "Mach-O arm64 support is limited to unreachable, unreferenced __text NOP sleds",
             ),
         )
@@ -151,7 +163,12 @@ class APIHashingPass(MutationPass):
                 xref_addresses = [addr]
                 if binary_type == "pe" and addr and self._hash_known_api(name) is not None:
                     iat_address = addr
-                    addr = self._resolve_pe_import_thunk(r2, name, iat_address, pe_header)
+                    if (pe_header or {}).get("machine") == _PE_ARMNT_MACHINE:
+                        image_base = int((pe_header or {}).get("image_base", 0))
+                        iat_addresses = {iat_address, image_base + iat_address}
+                        addr = self._armnt_import_thunk(r2, iat_addresses, image_base) or iat_address
+                    else:
+                        addr = self._resolve_pe_import_thunk(r2, name, iat_address, pe_header)
                     if addr != iat_address:
                         xref_addresses.insert(0, addr)
                 if name and addr:
@@ -169,6 +186,46 @@ class APIHashingPass(MutationPass):
             logger.debug(f"Failed to get imports: {e}")
 
         return imports
+
+    @staticmethod
+    def _armnt_import_thunk(r2: Any, iat_addresses: set[int], image_base: int) -> int | None:
+        """Find a Thumb import thunk that loads one known IAT slot then jumps through it."""
+        for function in r2.cmdj("aflj") or []:
+            address = function.get("addr", function.get("offset"))
+            if not isinstance(address, int):
+                continue
+            instructions = r2.cmdj(f"pdj {_ARMNT_THUNK_INSTRUCTION_COUNT} @ 0x{address:x}") or []
+            if len(instructions) != _ARMNT_THUNK_INSTRUCTION_COUNT or any(
+                instruction.get("reloc") is not False for instruction in instructions
+            ):
+                continue
+            first, second, third = (str(instruction.get("disasm", "")).lower() for instruction in instructions)
+            if (
+                not first.startswith("movw ip,")
+                or not second.startswith("movt ip,")
+                or third
+                not in {
+                    "ldr pc, [ip]",
+                    "ldr.w pc, [ip]",
+                }
+            ):
+                continue
+            try:
+                low = int(first.rsplit(",", 1)[1], 0)
+                high = int(second.rsplit(",", 1)[1], 0)
+            except (IndexError, ValueError):
+                continue
+            pointer = (high << 16) | low
+            if pointer in iat_addresses or pointer + image_base in iat_addresses:
+                return address
+        return None
+
+    @staticmethod
+    def _is_pe_armnt(binary: Any) -> bool:
+        try:
+            return (read_pe_header(binary.path) or {}).get("machine") == _PE_ARMNT_MACHINE
+        except (AttributeError, OSError, TypeError, ValueError):
+            return False
 
     @staticmethod
     def _is_macho_arm64(binary: Any) -> bool:
@@ -334,6 +391,160 @@ class APIHashingPass(MutationPass):
                 if APIHashingPass._arm64_cave_guard_is_safe(binary, r2, cave_start, run_size):
                     caves.append(CodeCave(cave_start, run_size, name, True))
         return caves
+
+    @staticmethod
+    def _thumb_branch_target(address: int, instruction: int) -> int | None:
+        if instruction & _ARMNT_BRANCH_MASK != _ARMNT_B_OPCODE:
+            return None
+        immediate = instruction & 0x07FF
+        if immediate & 0x0400:
+            immediate -= 0x0800
+        return address + 4 + (immediate << 1)
+
+    @staticmethod
+    def _encode_thumb_branch(address: int, target: int, *, link: bool) -> bytes | None:
+        displacement = target - (address + 4)
+        if displacement % 2 or not -(1 << 24) <= displacement < (1 << 24):
+            return None
+        sign = (displacement >> 24) & 1
+        imm25 = displacement & 0x1FFFFFF
+        i1, i2 = (imm25 >> 23) & 1, (imm25 >> 22) & 1
+        j1, j2 = 1 ^ i1 ^ sign, 1 ^ i2 ^ sign
+        first = 0xF000 | (sign << 10) | ((imm25 >> 12) & 0x03FF)
+        second = (0xD000 if link else 0x9000) | (j1 << 13) | (j2 << 11) | ((imm25 >> 1) & 0x07FF)
+        return first.to_bytes(2, "little") + second.to_bytes(2, "little")
+
+    @staticmethod
+    def _find_armnt_caves(binary: Any, min_size: int = _ARMNT_STUB_SIZE) -> list[CodeCave]:
+        """Accept only Thumb NOP runs skipped by a direct branch and ending in BX LR."""
+        r2 = getattr(binary, "r2", None)
+        if r2 is None:
+            return []
+        caves: list[CodeCave] = []
+        for section in binary.get_sections():
+            name = str(section.get("name", ""))
+            start = int(section.get("vaddr", 0))
+            size = min(int(section.get("size", 0)), int(section.get("vsize", section.get("size", 0))))
+            if name != ".text" or "x" not in str(section.get("perm", "")).lower():
+                continue
+            data = binary.read_bytes(start, size)
+            if len(data) != size:
+                continue
+            offset = 2
+            while offset + min_size + 2 <= size:
+                branch = int.from_bytes(data[offset - 2 : offset], "little")
+                if branch & _ARMNT_BRANCH_MASK != _ARMNT_B_OPCODE:
+                    offset += 2
+                    continue
+                run_start = offset
+                while data[offset : offset + 2] == _ARMNT_NOP and offset + 2 <= size:
+                    offset += 2
+                run_size = offset - run_start
+                branch_address = start + run_start - 2
+                cave_start = start + run_start
+                cave_end = cave_start + run_size
+                branch = int.from_bytes(data[run_start - 2 : run_start], "little")
+                if (
+                    run_size < min_size
+                    or run_size > _ARM64_MAX_CAVE_SIZE
+                    or data[offset : offset + 2] != _ARMNT_RETURN
+                    or APIHashingPass._thumb_branch_target(branch_address, branch) != cave_end
+                ):
+                    continue
+                try:
+                    if any(r2.cmdj(f"axtj @ 0x{address:x}") for address in range(cave_start, cave_end, 2)):
+                        continue
+                except (ValueError, OSError, BrokenPipeError, RuntimeError):
+                    continue
+                caves.append(CodeCave(cave_start, run_size, name, True))
+        return caves
+
+    @staticmethod
+    def _build_armnt_stub(hash_value: int, thunk_address: int, cave_address: int) -> bytes | None:
+        branch = APIHashingPass._encode_thumb_branch(cave_address + 8, thunk_address, link=False)
+        if branch is None:
+            return None
+        low, high = hash_value & 0xFFFF, (hash_value >> 16) & 0xFFFF
+
+        def mov16(base: int, immediate: int, register: int = 12) -> bytes:
+            first = base | (((immediate >> 11) & 1) << 10) | ((immediate >> 12) & 0xF)
+            second = (((immediate >> 8) & 7) << 12) | (register << 8) | (immediate & 0xFF)
+            return first.to_bytes(2, "little") + second.to_bytes(2, "little")
+
+        return mov16(0xF240, low) + mov16(0xF2C0, high) + branch
+
+    @staticmethod
+    def _patch_armnt_call_sites(
+        binary: Any, xrefs: list[dict[str, Any]], cave_address: int
+    ) -> tuple[list[dict[str, str]], dict[str, Any]]:
+        patched: list[dict[str, str]] = []
+        unsupported = 0
+        out_of_range = 0
+        write_failed = 0
+        for xref in xrefs:
+            call_site = xref.get("from", 0)
+            original = binary.read_bytes(call_site, _ARMNT_BRANCH_SIZE) if call_site else b""
+            if len(original) != _ARMNT_BRANCH_SIZE:
+                unsupported += 1
+                continue
+            first, second = int.from_bytes(original[:2], "little"), int.from_bytes(original[2:], "little")
+            if (
+                first & _ARMNT_BRANCH_MASK != _ARMNT_BL_FIRST_OPCODE
+                or second & _ARMNT_BL_SECOND_MASK != _ARMNT_BL_SECOND_MASK
+            ):
+                unsupported += 1
+                continue
+            replacement = APIHashingPass._encode_thumb_branch(call_site, cave_address, link=True)
+            if replacement is None:
+                out_of_range += 1
+            elif binary.write_bytes(call_site, replacement):
+                patched.append(
+                    {"address": hex(call_site), "original_bytes": original.hex(), "patched_bytes": replacement.hex()}
+                )
+            else:
+                write_failed += 1
+        diagnostics: dict[str, Any] = {"xref_count": len(xrefs)}
+        if unsupported:
+            diagnostics["unsupported_call"] = unsupported
+        if out_of_range:
+            diagnostics["out_of_range"] = out_of_range
+        if write_failed:
+            diagnostics["write_failed"] = write_failed
+        return patched, diagnostics
+
+    def _apply_armnt_hashed_import(
+        self, binary: Any, imported: dict[str, Any], hash_value: int, caves: list[CodeCave], cave_index: int
+    ) -> tuple[bool, int]:
+        cave_address, cave_index = self._allocate_stub(caves, cave_index, _ARMNT_STUB_SIZE)
+        if cave_address is None or cave_address % 2:
+            return False, cave_index
+        stub = self._build_armnt_stub(hash_value, imported.get("address", 0), cave_address)
+        original = binary.read_bytes(cave_address, _ARMNT_STUB_SIZE)
+        if stub is None or len(original) != _ARMNT_STUB_SIZE or not binary.write_bytes(cave_address, stub):
+            return False, cave_index
+        xrefs, diagnostics = self._find_import_xrefs(binary, imported)
+        patched, lookup = self._patch_armnt_call_sites(binary, xrefs, cave_address)
+        diagnostics.update(lookup)
+        if not patched:
+            binary.write_bytes(cave_address, original)
+            logger.warning(
+                "Skipping ARMNT API hashing for %s: no patchable call sites (%s)",
+                imported.get("name"),
+                diagnostics,
+            )
+            return False, cave_index
+        self._record_mutation(
+            function_address=None,
+            start_address=cave_address,
+            end_address=cave_address + _ARMNT_STUB_SIZE,
+            original_bytes=original,
+            mutated_bytes=stub,
+            original_disasm=f"import {imported.get('name')} @ 0x{imported.get('address', 0):x}",
+            mutated_disasm=f"movw/movt r12, 0x{hash_value:08x}; b.w import thunk",
+            mutation_kind="api_hashing",
+            metadata={"patched_call_sites": patched},
+        )
+        return True, cave_index
 
     @staticmethod
     def _build_arm64_stub(hash_value: int, plt_address: int, cave_address: int) -> bytes | None:
@@ -567,11 +778,17 @@ class APIHashingPass(MutationPass):
         logger.info("Applying API hashing mutation")
 
         arm64_macho = self._is_macho_arm64(binary)
+        armnt_pe = self._is_pe_armnt(binary)
         imports = self._find_imports(binary)
         hashed_count = 0
         skipped_count = 0
 
-        caves = self._find_arm64_caves(binary) if arm64_macho else CaveFinder(binary).find_caves()
+        if arm64_macho:
+            caves = self._find_arm64_caves(binary)
+        elif armnt_pe:
+            caves = self._find_armnt_caves(binary)
+        else:
+            caves = CaveFinder(binary).find_caves()
         cave_idx = 0
 
         if self._session is not None:
@@ -590,6 +807,8 @@ class APIHashingPass(MutationPass):
 
             if arm64_macho:
                 applied, cave_idx = self._apply_arm64_hashed_import(binary, imp, hash_value, caves, cave_idx)
+            elif armnt_pe:
+                applied, cave_idx = self._apply_armnt_hashed_import(binary, imp, hash_value, caves, cave_idx)
             else:
                 applied, cave_idx = self._apply_hashed_import(binary, imp, hash_value, caves, cave_idx)
             if applied:
@@ -602,7 +821,7 @@ class APIHashingPass(MutationPass):
             "imports_hashed": hashed_count,
             "imports_skipped": skipped_count,
             "hash_algorithm": self.hash_algorithm,
-            "architecture": "arm64" if arm64_macho else self.arch,
+            "architecture": "arm64" if arm64_macho else "armnt" if armnt_pe else self.arch,
         }
 
     def get_api_hashes(self) -> dict[str, int]:

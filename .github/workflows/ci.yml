@@ -665,8 +665,9 @@ jobs:
             tests/integration/test_pattern_substitution_pe_armnt_thumb.py::test_flag_setting_thumb_zero_move_is_rejected_without_writes \
             tests/integration/test_pe_armnt_thumb_opaque_predicates.py::test_pe_armnt_thumb_opaque_predicate_preserves_emulated_observables \
             tests/integration/test_pe_armnt_thumb_opaque_predicates.py::test_pe_armnt_thumb_opaque_predicate_rejects_non_nop_prefix_without_writes \
-            tests/integration/test_control_flow_flattening_pe_armnt_thumb.py
-            tests/integration/test_short_jump_patching_pe_armnt_thumb.py
+            tests/integration/test_control_flow_flattening_pe_armnt_thumb.py \
+            tests/integration/test_short_jump_patching_pe_armnt_thumb.py \
+            tests/integration/test_api_hashing_pe_armnt_thumb.py
           python scripts/check_critical_skips.py "${RUNNER_TEMP}/pe-armnt-thumb-parity-previews.xml"
 
       - name: Require PE ARMNT Thumb parity preview evidence

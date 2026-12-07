@@ -21,14 +21,14 @@ _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
 _CODE_MOBILITY_ID = "code-mobility"
-_EXPECTED_EVIDENCED_CELLS = 196
-_EXPECTED_NOT_SUPPORTED_CELLS = 68
-_EXPECTED_DECLARED_SUPPORT_CELLS = 196
-_EXPECTED_UNCLAIMED_CELLS = 68
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 127, "preview": 64, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 174
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 68
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 68
+_EXPECTED_EVIDENCED_CELLS = 197
+_EXPECTED_NOT_SUPPORTED_CELLS = 67
+_EXPECTED_DECLARED_SUPPORT_CELLS = 197
+_EXPECTED_UNCLAIMED_CELLS = 67
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 128, "preview": 64, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 175
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 67
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 67
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -1807,6 +1807,25 @@ def test_support_matrix_records_pe_x86_and_x86_64_api_hashing_as_experimental() 
         and pe_x86["status"] == "evidenced"
         and pe_x86["evidence"]
         == ["tests/integration/test_nop_insertion_pe_real.py::" "test_api_hashing_pe_x86_preserves_native_execution"]
+    )
+
+
+def test_support_matrix_records_pe_armnt_thumb_api_hashing_as_experimental() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"])
+        == ("api-hashing", "PE", "ARM")
+    )
+    expect(
+        cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_api_hashing_pe_armnt_thumb.py::"
+            "test_pe_armnt_thumb_api_hashing_preserves_imported_call_observables"
+        ]
     )
 
 

@@ -3,12 +3,21 @@
 ## Active 1.0 scope — 2026-12-07
 
 The current readiness ledger has one active blocker: `cross_platform_parity`.
-That scope currently contains 38 unsupported cells across PE/Mach-O x86, ARM,
+That scope currently contains 37 unsupported cells across PE/Mach-O x86, ARM,
 and AArch64.
 Published resistance results and a current-tree human review of those results
 are explicit non-goals; they do not block release readiness. Automated
 resistance reports and the historical human approval remain available as
 informational evidence. Binary Ninja remains optional and unavailable.
+
+## PE ARMNT Thumb APIHashing bounded preview — 2026-12-07
+
+The fixture exercises a direct imported `BL` call through a verified Thumb
+thunk. The patch is limited to the call and a branch-guarded, unreferenced
+`.text` cave; Unicorn checks GPR, stack, LR, and CPSR, and an unproven cave is
+rejected without writes. The existing hash identifier convention remains, and
+no native Windows ARM32 support is claimed. The matrix now records 175/242
+evidenced non-official cells and 67 as `not-supported`; 37 parity cells remain.
 
 ## PE ARMNT Thumb ShortJumpPatching bounded preview — 2026-12-07
 
