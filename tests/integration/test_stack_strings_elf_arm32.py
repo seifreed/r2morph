@@ -45,8 +45,23 @@ def _elf_load_layout(image: bytes) -> tuple[int, int, list[tuple[int, int, int, 
     return entry, bias, segments
 
 
+def _runtime_address(
+    address: int,
+    bias: int,
+    segments: list[tuple[int, int, int, int]],
+) -> int:
+    """Normalize radare2's ELF address to the address used by the loader."""
+    is_runtime_address = any(
+        segment_address <= address < segment_address + memory_size for _, segment_address, _, memory_size in segments
+    )
+    if is_runtime_address:
+        return address
+    return address + bias
+
+
 def _run_elf(image: bytes, consume_address: int) -> tuple[int, tuple[int, ...], bytes]:
     entry, bias, segments = _elf_load_layout(image)
+    runtime_consume_address = _runtime_address(consume_address, bias, segments)
     emulator: Any = unicorn.Uc(  # type: ignore[attr-defined, no-untyped-call]
         unicorn.UC_ARCH_ARM,
         unicorn.UC_MODE_ARM | unicorn.UC_MODE_LITTLE_ENDIAN,
@@ -73,7 +88,7 @@ def _run_elf(image: bytes, consume_address: int) -> tuple[int, tuple[int, ...], 
     calls: list[bytes] = []
 
     def consume_string(uc: Any, address: int, _size: int, _data: Any) -> None:
-        if address != consume_address + bias:
+        if address != runtime_consume_address:
             return
         pointer = int(uc.reg_read(UC_ARM_REG_R0))
         data = bytearray()
@@ -100,6 +115,15 @@ def _run_elf(image: bytes, consume_address: int) -> tuple[int, tuple[int, ...], 
         )
     )
     return int(emulator.reg_read(UC_ARM_REG_R0)), registers, calls[0] if calls else b""
+
+
+@pytest.mark.parametrize(
+    ("address", "expected"),
+    ((0x100B4, 0x100B4), (0xB4, 0x100B4)),
+)
+def test_elf_arm32_runtime_address_accepts_rva_and_preferred_va_forms(address: int, expected: int) -> None:
+    segments = [(0, 0x10000, 0x1000, 0x1000)]
+    expect(_runtime_address(address, 0x10000, segments) == expected)
 
 
 @pytest.mark.integration

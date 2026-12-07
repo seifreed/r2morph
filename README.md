@@ -425,7 +425,9 @@ checks full emulated state. `StackStrings × ELF × ARM32` supports fixed,
 relocation-free little-endian A32 literal-pool `r0`/`BL` references only when
 the direct callee is fully decoded and uses the incoming LR only as a direct return target (it may not copy or save LR); EHABI/unwind
 sections are rejected. Tests compare call results and register state and cover
-rejection and rollback under Unicorn.
+rejection and rollback under Unicorn. The ELF test harness resolves the callee
+hook against either RVA or preferred-VA addresses returned by radare2, so the
+emulator observes the same function on different radare2 hosts.
 These are bounded previews, not native execution or general format parity.
 
 ELF32 ARM A32 adds bounded previews: `DataFlowMutation` only rewrites

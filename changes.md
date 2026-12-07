@@ -13,6 +13,17 @@ El CI exact-main sigue pendiente.
 
 ## Avance — 2026-12-07
 
+Los harnesses de las pruebas `StackStrings × ELF × ARM32` y
+`SelfModifyingCode × ELF32 ARM/A32` ahora toman la dirección efectiva de las
+funciones analizadas por radare2 y normalizan RVA frente a VA preferida antes
+de llamar a Unicorn o inyectar el fallo de rollback. Esto elimina dos
+suposiciones de direcciones que diferían entre Linux y macOS sin alterar la
+lógica productiva ni las aserciones de semántica y rollback. Las 21 pruebas
+focalizadas pasan localmente en Python 3.14.10; CI exact-main debe confirmar el
+comportamiento en Linux/QEMU. No se afirma ejecución ARM32 nativa.
+
+## Avance — 2026-12-07
+
 El workflow diferencial añade la ejecución del fixture `SelfModifyingCode ×
 ELF64 AArch64` en Linux ARM64 y compara el código de salida y streams con el
 original. No añade una prueba ARM32 en QEMU user-mode: el entorno no ofrece la

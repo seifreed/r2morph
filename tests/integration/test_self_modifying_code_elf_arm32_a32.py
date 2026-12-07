@@ -38,7 +38,6 @@ _FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 _SOURCE = _FIXTURES / "self_modifying_code_elf_arm32_a32.s"
 _LINKER_SCRIPT = _FIXTURES / "self_modifying_code_elf_arm32_a32.ld"
 _TARGET = 0x11000
-_TARGET_R2 = 0x1000
 _ENTRY = 0x10054
 _STACK = 0x30000
 _STACK_SIZE = 0x4000
@@ -121,6 +120,13 @@ def _load_elf32(image: bytes, emulator: Any) -> None:
     emulator.mem_write(vaddr, image[offset : offset + file_size])
 
 
+def _target_function(binary: Binary) -> dict[str, Any]:
+    function = next((item for item in binary.get_functions() if item.get("name") == "sym.smc_target"), None)
+    if function is None:
+        raise AssertionError(f"SMC target symbol was not analyzed: {binary.get_functions()!r}")
+    return function
+
+
 def _emulate(image: bytes, *, nzcv: int, start: int = _TARGET) -> dict[str, Any]:
     emulator: Any = unicorn.Uc(unicorn.UC_ARCH_ARM, unicorn.UC_MODE_ARM | unicorn.UC_MODE_LITTLE_ENDIAN)
     _load_elf32(image, emulator)
@@ -199,11 +205,10 @@ def test_elf_arm32_a32_self_modifying_code_decrypts_with_wx_and_preserves_state(
     mutation = SelfModifyingCodePass(_RUNTIME_CONFIG)
     with Binary(path, writable=True) as binary:
         binary.analyze("aaa")
-        function = next((item for item in binary.get_functions() if item.get("addr") == _TARGET_R2), None)
-        expect(
-            function is not None and function.get("size") == _TARGET_SIZE, f"unexpected target analysis: {function!r}"
-        )
-        expect(mutation._can_encrypt_elf_arm32_function(binary, _TARGET_R2, _TARGET_SIZE))
+        function = _target_function(binary)
+        expect(function.get("size") == _TARGET_SIZE, f"unexpected target analysis: {function!r}")
+        target_address = int(function["addr"])
+        expect(mutation._can_encrypt_elf_arm32_function(binary, target_address, _TARGET_SIZE))
         result = mutation.apply(binary)
         binary.save()
     expect(result["functions_encrypted"] == 1, f"A32 ELF target was not encrypted: {result!r}")
@@ -237,12 +242,13 @@ def test_elf_arm32_a32_self_modifying_code_rolls_back_partial_install(
     mutation = SelfModifyingCodePass(_RUNTIME_CONFIG)
     with Binary(path, writable=True) as binary:
         binary.analyze("aaa")
+        target_address = int(_target_function(binary)["addr"])
         write_bytes = binary.write_bytes
         fail_once = True
 
         def partial_failure(address: int, data: bytes) -> bool:
             nonlocal fail_once
-            if address == _TARGET_R2 + 4 and fail_once:
+            if address == target_address + 4 and fail_once:
                 fail_once = False
                 return False
             return write_bytes(address, data)
