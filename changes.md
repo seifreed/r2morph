@@ -1,5 +1,15 @@
 ## Avance — 2026-12-07
 
+`PolymorphicEngine × PE × AArch64` añade soporte experimental limitado al perfil
+`PatternSubstitution`: la fixture PE32+ aplica un cambio real de cuatro bytes y
+reabre la imagen. Unicorn compara GPR, SP, NZCV, PC y pila en cuatro entradas;
+el patrón no compatible se rechaza sin escrituras. No valida el perfil
+multietapa predeterminado ni ejecución Windows nativa. Pasan 2 pruebas nuevas,
+Ruff, Black, mypy y diff-check. La matriz sube de 187/242 a 188/242 celdas
+evidenciadas y deja 54 `not-supported`, 24 en paridad.
+
+## Avance — 2026-12-07
+
 `ImportTableObfuscation × PE × AArch64` añade soporte experimental emulado para
 un `BL` directo con thunk `ADRP`/`LDR`/`BR` verificado y cave NOP de `.text`
 protegida por rama. Unicorn compara estado entero/vectorial, FP, flags, pila y

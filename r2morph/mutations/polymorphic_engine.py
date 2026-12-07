@@ -352,6 +352,7 @@ class PolymorphicEnginePass(MutationPass):
                 ("ELF", "x86"),
                 ("PE", "x86_64"),
                 ("PE", "x86"),
+                ("PE", "arm64"),
                 ("Mach-O", "x86"),
                 ("Mach-O", "x86_64"),
                 ("Mach-O", "arm64"),
@@ -362,6 +363,8 @@ class PolymorphicEnginePass(MutationPass):
                 "convergence detection",
                 "Mach-O i386 evidence is limited to substitution-only object emulation.",
                 "Mach-O ARM64 evidence is limited to a substitution-only profile on an emulated native-image fixture.",
+                "PE ARM64 evidence is limited to a pattern-substitution-only profile;",
+                "the default multi-stage pipeline is unvalidated.",
             ),
         )
 

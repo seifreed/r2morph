@@ -3,12 +3,21 @@
 ## Active 1.0 scope — 2026-12-07
 
 The current readiness ledger has one active blocker: `cross_platform_parity`.
-That scope currently contains 25 unsupported cells across PE/Mach-O x86, ARM,
+That scope currently contains 24 unsupported cells across PE/Mach-O x86, ARM,
 and AArch64.
 Published resistance results and a current-tree human review of those results
 are explicit non-goals; they do not block release readiness. Automated
 resistance reports and the historical human approval remain available as
 informational evidence. Binary Ninja remains optional and unavailable.
+
+## PE AArch64 PolymorphicEngine pattern-only emulation preview — 2026-12-07
+
+The pinned PE32+ fixture enables only PatternSubstitution, applies one verified
+four-byte rewrite, reopens with the same layout, and compares GPR, SP, NZCV, PC,
+and stack under Unicorn across four inputs. Unsupported patterns are rejected
+without writes. The default multi-stage profile and native Windows ARM64
+execution are not covered. The matrix records 188/242 evidenced non-official
+cells and 54 `not-supported`; 24 parity cells remain.
 
 ## PE ARMNT Thumb AntiDisassembly bounded preview — 2026-12-07
 

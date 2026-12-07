@@ -21,14 +21,14 @@ _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
 _CODE_MOBILITY_ID = "code-mobility"
-_EXPECTED_EVIDENCED_CELLS = 209
-_EXPECTED_NOT_SUPPORTED_CELLS = 55
-_EXPECTED_DECLARED_SUPPORT_CELLS = 209
-_EXPECTED_UNCLAIMED_CELLS = 55
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 139, "preview": 65, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 187
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 55
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 55
+_EXPECTED_EVIDENCED_CELLS = 210
+_EXPECTED_NOT_SUPPORTED_CELLS = 54
+_EXPECTED_DECLARED_SUPPORT_CELLS = 210
+_EXPECTED_UNCLAIMED_CELLS = 54
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 140, "preview": 65, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 188
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 54
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 54
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -2667,5 +2667,25 @@ def test_support_matrix_records_macho_arm64_polymorphic_engine_profile() -> None
         == [
             "tests/integration/test_macho_arm64_polymorphic_engine.py::"
             "test_macho_arm64_polymorphic_engine_pattern_profile_preserves_observables"
+        ]
+    )
+
+
+def test_support_matrix_records_pe_arm64_polymorphic_engine_profile() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("polymorphic-engine", "PE", "AArch64")
+    )
+
+    expect(
+        PolymorphicEnginePass().get_support().supports("PE", "arm64")
+        and cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_polymorphic_engine_pe_arm64.py::"
+            "test_pe_arm64_polymorphic_engine_pattern_profile_preserves_observables"
         ]
     )

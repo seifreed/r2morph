@@ -430,7 +430,8 @@ jobs:
             tests/integration/test_function_outlining_pe_arm64.py \
             tests/integration/test_anti_disassembly_pe_arm64.py \
             tests/integration/test_api_hashing_pe_arm64.py \
-            tests/integration/test_import_obfuscation_pe_arm64.py
+            tests/integration/test_import_obfuscation_pe_arm64.py \
+            tests/integration/test_polymorphic_engine_pe_arm64.py
           python scripts/check_critical_skips.py "$RUNNER_TEMP/windows-pe-arm64-parity-previews.xml"
 
       - name: Run native PE x86-64 CodeMobility smoke
