@@ -1,3 +1,13 @@
+## Corrección de CI — 2026-12-07
+
+Ruff 0.17.4 usado por CI activa `PLR0917` para helpers con parámetros
+posicionales que ya estaban justificados mediante `PLR0913`; se añadieron las
+supresiones explícitas. Black 26.10.1 también exigía alinear las expresiones
+condicionales de SelfModifyingCode y mover una supresión junto a la definición.
+No cambia el comportamiento. Ruff y Black pasan con las versiones del entorno
+de CI; pasan 85 pruebas focalizadas de BlockReordering y SelfModifyingCode en
+Python 3.14, la validación de support matrix y `git diff --check`.
+
 ## Avance — 2026-12-07
 
 `CodeVirtualization × Mach-O × ARM32/A32` añade un preview emulado para

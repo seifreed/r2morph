@@ -336,9 +336,9 @@ class SelfModifyingCodePass(MutationPass):
                     self._has_straight_line_macho_arm32_body(binary, func.get("addr", 0), func.get("size", 0))
                     if is_macho_arm32
                     else (
-                    self._has_straight_line_arm64_body(binary, func.get("addr", 0), func.get("size", 0))
-                    if is_pe_arm64 or is_macho_arm64
-                    else self._has_straight_line_body(binary, func.get("addr", 0), func.get("size", 0))
+                        self._has_straight_line_arm64_body(binary, func.get("addr", 0), func.get("size", 0))
+                        if is_pe_arm64 or is_macho_arm64
+                        else self._has_straight_line_body(binary, func.get("addr", 0), func.get("size", 0))
                     )
                 )
             )
@@ -351,7 +351,9 @@ class SelfModifyingCodePass(MutationPass):
         return encryptable
 
     @staticmethod
-    def _has_straight_line_macho_arm32_body(binary: Any, function_address: int, function_size: int) -> bool:  # noqa: PLR0911
+    def _has_straight_line_macho_arm32_body(  # noqa: PLR0911
+        binary: Any, function_address: int, function_size: int
+    ) -> bool:
         """Accept only contiguous A32 register-only leaf functions ending in BX LR."""
         try:
             instructions = binary.get_function_disasm(function_address)
@@ -505,7 +507,7 @@ class SelfModifyingCodePass(MutationPass):
         return bytes(stub)
 
     @classmethod
-    def _write_transformation_macho_arm32(  # noqa: PLR0913
+    def _write_transformation_macho_arm32(  # noqa: PLR0913, PLR0917
         cls,
         binary: Any,
         func_addr: int,
@@ -882,7 +884,7 @@ class SelfModifyingCodePass(MutationPass):
         return bytes(stub)
 
     @classmethod
-    def _write_transformation_pe_arm64(  # noqa: PLR0913
+    def _write_transformation_pe_arm64(  # noqa: PLR0913, PLR0917
         cls,
         binary: Any,
         func_addr: int,
@@ -911,7 +913,7 @@ class SelfModifyingCodePass(MutationPass):
         return None
 
     @classmethod
-    def _write_transformation_macho_arm64(  # noqa: PLR0913
+    def _write_transformation_macho_arm64(  # noqa: PLR0913, PLR0917
         cls,
         binary: Any,
         func_addr: int,
@@ -1884,7 +1886,7 @@ class SelfModifyingCodePass(MutationPass):
         return struct.pack("<HH", first, second)
 
     @classmethod
-    def _write_transformation_pe_armnt(  # noqa: PLR0913
+    def _write_transformation_pe_armnt(  # noqa: PLR0913, PLR0917
         cls,
         binary: Any,
         func_addr: int,
@@ -1980,7 +1982,7 @@ class SelfModifyingCodePass(MutationPass):
             binary, function_address
         )
 
-    def _build_xor_decrypt_stub(  # noqa: PLR0913, PLR0915
+    def _build_xor_decrypt_stub(  # noqa: PLR0913, PLR0915, PLR0917
         self,
         cave_addr: int,
         func_addr: int,
@@ -2634,13 +2636,13 @@ class SelfModifyingCodePass(MutationPass):
                     self._can_encrypt_macho_arm32_function(binary, func_addr, func_size)
                     if macho_arm32
                     else (
-                    self._can_encrypt_arm64_function(binary, func_addr, func_size)
-                    if pe_arm64
-                    else (
-                        self._can_encrypt_macho_arm64_function(binary, func_addr, func_size)
-                        if macho_arm64
-                        else self._can_encrypt_function(binary, func_addr, func_size)
-                    )
+                        self._can_encrypt_arm64_function(binary, func_addr, func_size)
+                        if pe_arm64
+                        else (
+                            self._can_encrypt_macho_arm64_function(binary, func_addr, func_size)
+                            if macho_arm64
+                            else self._can_encrypt_function(binary, func_addr, func_size)
+                        )
                     )
                 )
             )
@@ -2732,11 +2734,11 @@ class SelfModifyingCodePass(MutationPass):
                         )
                         if macho_arm32
                         else (
-                        self._write_transformation_pe_arm64(
-                            binary, func_addr, cave_addr, stub_bytes, encrypted_body, original_bytes
-                        )
-                        if pe_arm64
-                        else self._write_transformation(binary, func_addr, cave_addr, stub_bytes, encrypted_body)
+                            self._write_transformation_pe_arm64(
+                                binary, func_addr, cave_addr, stub_bytes, encrypted_body, original_bytes
+                            )
+                            if pe_arm64
+                            else self._write_transformation(binary, func_addr, cave_addr, stub_bytes, encrypted_body)
                         )
                     )
                 )
