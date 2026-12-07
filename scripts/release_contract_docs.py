@@ -83,7 +83,7 @@ def _check_readme_support_summary(matrix: dict[str, object]) -> None:
             f"{summary['decompiler_effectiveness_counts'].get('Not independently measured.', 0)} with no independent "
             "decompiler-effectiveness measurement"
         ),
-        (f"{compatibility_gap_count} " "without contractual composition support"),
+        (f"{compatibility_gap_count} without contractual composition support"),
         instruction_gap_fragment,
     ):
         if fragment not in readme:
@@ -130,6 +130,7 @@ def _check_readme_pass_surface(matrix: dict[str, object]) -> None:
         "function-outlining": (
             "Function Outlining",
             "engine-only; ELF x86/x86-64 experimental; PE x86/x86-64 and Mach-O x86-64 preview; "
+            "ELF32 ARM/A32 static `ET_EXEC` bounded emulation; "
             "Mach-O ARM32 A32 bounded emulation preview",
         ),
         "api-hashing": (
@@ -168,6 +169,29 @@ def _check_readme_pass_surface(matrix: dict[str, object]) -> None:
         row_prefix = f"| **{display_name}** | {surface} |"
         if row_prefix not in readme:
             raise ValueError(f"README pass surface is missing: {row_prefix}")
+        if name == "function-outlining":
+            evidence_cells = entry.get("evidence_cells", [])
+            arm32_cell = next(
+                (cell for cell in evidence_cells if cell.get("format") == "ELF" and cell.get("architecture") == "ARM"),
+                None,
+            )
+            required_evidence = (
+                "tests/integration/test_function_outlining_elf_arm32.py::"
+                "test_elf_arm32_function_outlining_preserves_full_modeled_state",
+                "tests/integration/test_function_outlining_elf_arm32.py::"
+                "test_elf_arm32_function_outlining_rejects_unsupported_layout_without_writes",
+            )
+            if arm32_cell is None or any(test not in arm32_cell.get("evidence", []) for test in required_evidence):
+                raise ValueError(
+                    "Function Outlining ELF ARM32 preview is missing bounded behavior and rejection evidence"
+                )
+            required_readme_evidence = (
+                "ELF ARM32 outlines supported A32 leaves and ignores a radare2 auto-function only when it is "
+                "unowned, all-zero, and unreferenced.",
+                "Its fixture injects that auto-function record because R2 builds differ in discovering zero padding.",
+            )
+            if any(fragment not in readme for fragment in required_readme_evidence):
+                raise ValueError("README Function Outlining ELF ARM32 claim is missing its bounded fixture evidence")
 
 
 def _check_readme_cross_platform_parity() -> None:
@@ -240,7 +264,7 @@ def _check_pass_maturity_gap_summary(matrix: dict[str, object]) -> None:
             f"{summary['decompiler_effectiveness_counts'].get('Not independently measured.', 0)} with no independent "
             "decompiler-effectiveness measurement"
         ),
-        (f"{compatibility_gap_count} " "without contractual composition support"),
+        (f"{compatibility_gap_count} without contractual composition support"),
         f"{summary['maturity_blocker_totals']['total_maturity_field_gaps']} total per-pass maturity field gaps",
         f"{maturity_gap_category_count} maturity gap {maturity_gap_category_label}",
         f"{summary['vm_semantic_blocker_totals']['total_vm_semantic_blockers']} VM semantic blockers",

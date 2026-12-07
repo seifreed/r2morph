@@ -251,6 +251,36 @@ def test_macos_arm64_differential_requires_dead_code_injection_evidence() -> Non
     )
 
 
+def test_macos_arm64_differential_installs_and_verifies_generated_fixture_toolchain() -> None:
+    workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
+    install = _workflow_step(workflow, "Install LLVM linkers for generated ARM64 fixtures")
+    verify = _workflow_step(workflow, "Verify generated ARM64 fixture toolchain")
+    validator = _workflow_step(workflow, "Validate native cross-platform differential evidence")
+
+    expect(
+        "brew install llvm lld" in install
+        and '"$(brew --prefix llvm)/bin" >> "$GITHUB_PATH"' in install
+        and '"$(brew --prefix lld)/bin" >> "$GITHUB_PATH"' in install
+        and "for tool in clang ld64.lld lld-link r2; do" in verify
+        and 'command -v "$tool"' in verify
+        and all(f"{tool} --version" in verify for tool in ("clang", "ld64.lld", "lld-link"))
+        and "r2 -v" in verify
+        and 'if suite.findall(".//skipped")' in validator
+    )
+
+
+def test_macos_x86_64_differential_selects_required_macho_i386_virtualization_cases() -> None:
+    workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
+    smoke = _workflow_step(workflow, "Run native x86-64 Mach-O differential smoke")
+    validator = _workflow_step(workflow, "Validate native x86-64 Mach-O evidence")
+    cases = (
+        "test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_macho_i386]",
+        "test_public_pass_rolls_back_both_sites_after_post_install_read_failure[corrupt-code_virtualization_macho_i386]",
+    )
+
+    expect(all(case in smoke and case in validator for case in cases))
+
+
 def test_full_differential_corpus_runs_on_schedule_or_manual_dispatch() -> None:
     workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
     triggers = workflow.split("jobs:", 1)[0]

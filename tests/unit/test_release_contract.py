@@ -371,7 +371,8 @@ def test_compatibility_corpus_documents_closed_virtualization_diagnostics() -> N
 
     expect(
         "Unsupported-virtualization diagnostics identify the function address, instruction address, "
-        "missing capability, reason, and severity" in contract
+        "missing capability, reason, and severity"
+        in contract
         and "Partial-virtualization diagnostics are rendered with the same bounded capability" in contract
         and "partial-only virtualization result is classified as an omitted pass with its diagnostic reason" in contract
         and "Each unsupported-function diagnostic keeps the rejected instruction address, mnemonic, type, size"
@@ -1121,6 +1122,53 @@ def test_readme_support_claims_match_release_artifacts() -> None:
     )
 
 
+def test_readme_function_outlining_elf_arm32_claim_requires_fixture_behavior_evidence(monkeypatch) -> None:
+    original_read_text = Path.read_text
+
+    def omit_arm32_fixture_description(path: Path, *args, **kwargs) -> str:
+        content = original_read_text(path, *args, **kwargs)
+        if path == _ROOT / "README.md":
+            content = content.replace(
+                "ELF ARM32 outlines supported A32 leaves and ignores a radare2 auto-function only when it is "
+                "unowned, all-zero, and unreferenced.",
+                "ELF ARM32 has a bounded preview.",
+            )
+        return content
+
+    monkeypatch.setattr(Path, "read_text", omit_arm32_fixture_description)
+    matrix = json.loads((_ROOT / "docs" / "support-matrix.json").read_text(encoding="utf-8"))
+
+    rejected = False
+    try:
+        _check_readme_pass_surface(matrix)
+    except ValueError as exc:
+        rejected = "fixture evidence" in str(exc)
+
+    expect(rejected)
+
+
+def test_readme_function_outlining_elf_arm32_claim_requires_positive_and_rejection_tests() -> None:
+    matrix = json.loads((_ROOT / "docs" / "support-matrix.json").read_text(encoding="utf-8"))
+    function_outlining = next(entry for entry in matrix["passes"] if entry["name"] == "function-outlining")
+    arm32_cell = next(
+        cell
+        for cell in function_outlining["evidence_cells"]
+        if cell.get("format") == "ELF" and cell.get("architecture") == "ARM"
+    )
+    arm32_cell["evidence"].remove(
+        "tests/integration/test_function_outlining_elf_arm32.py::"
+        "test_elf_arm32_function_outlining_rejects_unsupported_layout_without_writes"
+    )
+
+    rejected = False
+    try:
+        _check_readme_pass_surface(matrix)
+    except ValueError as exc:
+        rejected = "bounded behavior and rejection evidence" in str(exc)
+
+    expect(rejected)
+
+
 def test_support_matrix_summarizes_test_evidence_profiles() -> None:
     matrix = json.loads((_ROOT / "docs" / "support-matrix.json").read_text(encoding="utf-8"))
     summary = matrix["matrix"]["summary"]
@@ -1264,7 +1312,7 @@ def test_release_contract_rejects_human_review_blocker_without_release_decision_
 
 def test_release_contract_rejects_overstated_release_claims() -> None:
     claims = _forbidden_release_claims(
-        "This is production-ready with full parity and ready to ship. " "VM milestone approved; anti-tamper approved."
+        "This is production-ready with full parity and ready to ship. VM milestone approved; anti-tamper approved."
     )
 
     expect(

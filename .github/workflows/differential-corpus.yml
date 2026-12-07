@@ -1532,8 +1532,24 @@ jobs:
 
       - name: Install LLVM linkers for generated ARM64 fixtures
         run: |
-          brew install llvm
+          brew install llvm lld
           echo "$(brew --prefix llvm)/bin" >> "$GITHUB_PATH"
+          echo "$(brew --prefix lld)/bin" >> "$GITHUB_PATH"
+
+      - name: Verify generated ARM64 fixture toolchain
+        run: |
+          for tool in clang ld64.lld lld-link r2; do
+            tool_path="$(command -v "$tool" || true)"
+            if [ -z "$tool_path" ]; then
+              echo "Required ARM64 fixture tool is missing from PATH: $tool" >&2
+              exit 1
+            fi
+            echo "$tool_path"
+          done
+          clang --version
+          ld64.lld --version
+          lld-link --version
+          r2 -v
 
       - name: Install dependencies and package
         run: |
@@ -1689,6 +1705,8 @@ jobs:
             tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_polymorphic_engine_preserves_native_observables \
             tests/integration/test_code_virtualization_macho_x64_preview.py \
             tests/integration/test_code_virtualization_x86_32_backend.py \
+            'tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_macho_i386]' \
+            'tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rolls_back_both_sites_after_post_install_read_failure[corrupt-code_virtualization_macho_i386]' \
             tests/integration/test_mutations_x86_compiled_binary.py::test_x86_mutation_sequence_preserves_native_exit_code \
             tests/integration/test_mutations_x86_compiled_binary.py::test_x86_instruction_expansion_and_register_substitution_real \
             tests/integration/test_mutations_x86_compiled_binary.py::test_x86_block_reordering_preserves_native_exit_code
@@ -1704,8 +1722,8 @@ jobs:
           names = {case.attrib.get("name", "") for case in cases}
           required = {
               "test_fixed_image_macho_x64_preview_preserves_abi_observables_and_limits_writes",
-              "test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_macho_i386-4102]",
-              "test_public_pass_rolls_back_both_sites_after_post_install_read_failure[corrupt-code_virtualization_macho_i386-4102]",
+              "test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_macho_i386]",
+              "test_public_pass_rolls_back_both_sites_after_post_install_read_failure[corrupt-code_virtualization_macho_i386]",
               "test_macho_x86_64_instruction_substitution_preserves_native_observables",
               "test_macho_x86_64_data_flow_mutation_preserves_native_observables",
               "test_macho_x86_64_api_hashing_preserves_native_observables",

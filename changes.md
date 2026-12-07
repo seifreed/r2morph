@@ -3792,3 +3792,28 @@ lee el base de `__TEXT`, normaliza las direcciones de sección y ejecuta con ent
 y retorno en ese mapping; una regresión compara RVA y VA preferida. Las tres
 suites enfocadas pasan 12/12 en macOS/Python 3.14; Ruff y Black pasan. El runner
 Linux del run `47915485666` aún debe confirmar estas correcciones.
+
+## Avance — 2026-12-07
+
+El smoke diferencial macOS ARM64 instalaba LLVM, pero no pedía explícitamente
+el paquete Homebrew `lld` ni comprobaba que los cuatro ejecutables requeridos
+por las fixtures generadas (`clang`, `ld64.lld`, `lld-link` y `r2`) estuvieran
+en `PATH`. El workflow ahora instala `llvm` y `lld`, expone ambos directorios y
+falla en preparación con el nombre de la herramienta ausente, evitando que
+pytest convierta el faltante en casos omitidos. En macOS Intel, la selección
+ahora incluye explícitamente los casos Mach-O i386 de virtualización completa
+y rollback tras fallo de lectura; el validador ya exigía sus IDs exactos.
+Añadí contratos unitarios para ambos requisitos. La validación local está
+pendiente; esto corrige la selección y preparación de evidencias, no confirma
+todavía los resultados de los runners macOS.
+
+## Avance — 2026-12-07
+
+El contrato de README fijaba la superficie de `Function Outlining` antes de la
+ampliación acotada ELF32 ARM/A32 y por eso rechazaba una descripción que ya
+está respaldada por `support-matrix.json`. Ahora exige la fila del preview
+estático `ET_EXEC`, la nota del fixture sobre la detección de padding cero en
+radare2 y evidencia tanto de estado modelado como de rechazo seguro de layout.
+Dos regresiones comprueban que quitar la explicación del fixture o la prueba de
+rechazo vuelve a fallar el contrato. Los tres tests de README pasan en
+macOS/Python 3.14; Ruff y las suites de contratos de workflow también pasan.

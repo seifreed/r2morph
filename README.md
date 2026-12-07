@@ -2202,6 +2202,12 @@ The cross-platform Python unit-test job writes a JUnit report for each Windows
 runtime and uploads it as a five-day artifact, including when tests fail. This
 keeps runner-specific failures inspectable without relying on the Actions log
 stream.
+The macOS ARM64 differential smoke installs LLVM and LLD explicitly, adds both
+tool directories to `PATH`, and checks `clang`, `ld64.lld`, `lld-link`, and
+`radare2` before pytest; missing fixture prerequisites now fail setup instead
+of turning the generated-target suite into skipped evidence. The macOS Intel
+smoke also selects the two required Mach-O i386 CodeVirtualization proof and
+rollback cases directly, and its JUnit validator requires their exact node IDs.
 Native Windows PE mutation smokes also run separately with a five-minute limit;
 their current diagnostic configuration emits Python stack dumps every 60 seconds.
 On Windows, these bounded smokes and their JUnit upload run before the long
