@@ -71,7 +71,47 @@ _U32_ADDRESS_LIMIT = 1 << ARCH_BITS_32
 _MAX_U64 = (1 << ARCH_BITS_64) - 1
 _U64_ADDRESS_LIMIT = 1 << ARCH_BITS_64
 _MAX_U8 = (1 << 8) - 1
+_MAX_U16 = (1 << 16) - 1
+_MAX_THUMB_REGISTER = 12
+_THUMB_BITS = 16
+_THUMB_INSTRUCTION_SIZE_BYTES = 2
 _WINDOWS_PAGE_SIZE = 0x1000
+_THUMB_ENTRY_PATCH_SIZE_BYTES = 4
+_THUMB_BRANCH_MIN_BYTES = -0x1000000
+_THUMB_BRANCH_MAX_BYTES = 0xFFFFFE
+_THUMB_ARMNT_DECRYPT_STUB = bytes.fromhex(
+    "2de9ff5f84b0eff3008ccdf800c0"
+    "40f20000c0f2000040f20001402201ab"
+    "40f2000cc0f2000cdcf800c0e047002839d0"
+    "40f2000cc0f2000c40f20003acf80030"
+    "40f2000cc0f2000c40f20003acf80030"
+    "40f20000c0f2000040f20001002203785340037001300139f9d1"
+    "40f20000c0f2000040f20001019a02ab"
+    "40f2000cc0f2000cdcf800c0e04700280bd0"
+    "ddf800c08cf3008804b0bde8ff5f"
+    "dff804f000bf0000000000befde7"
+)
+_THUMB_ARMNT_MOVW_PATCHES = (
+    (0x0E, 0),
+    (0x12, 0),
+    (0x16, 1),
+    (0x1E, 12),
+    (0x22, 12),
+    (0x30, 12),
+    (0x34, 12),
+    (0x38, 3),
+    (0x40, 12),
+    (0x44, 12),
+    (0x48, 3),
+    (0x50, 0),
+    (0x54, 0),
+    (0x58, 1),
+    (0x6A, 0),
+    (0x6E, 0),
+    (0x72, 1),
+    (0x7A, 12),
+    (0x7E, 12),
+)
 
 
 class SelfModifyingCodePass(MutationPass):
@@ -110,7 +150,7 @@ class SelfModifyingCodePass(MutationPass):
         self.key_size = self.config.get("key_size", 8)
         self.set_support(
             formats=("ELF", "PE"),
-            architectures=("x86_64", "x86"),
+            architectures=("x86_64", "x86", "arm"),
             validators=("structural", "runtime"),
             stability="experimental",
             target_cells=(
@@ -118,6 +158,7 @@ class SelfModifyingCodePass(MutationPass):
                 ("ELF", "x86"),
                 ("PE", "x86"),
                 ("PE", "x86_64"),
+                ("PE", "arm"),
             ),
             notes=(
                 "encrypts code sections at rest",
@@ -156,6 +197,15 @@ class SelfModifyingCodePass(MutationPass):
         if not self._is_position_fixed_image(binary):
             logger.debug("Skipping self-modifying code: image addresses are not position-fixed")
             return []
+        try:
+            arch_info = binary.get_arch_info()
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return []
+        is_armnt_thumb = (
+            arch_info.get("format") == "PE32"
+            and arch_info.get("arch") == "arm"
+            and arch_info.get("bits") == _THUMB_BITS
+        )
         encryptable = []
         functions = binary.get_functions()
 
@@ -166,13 +216,66 @@ class SelfModifyingCodePass(MutationPass):
             flags = func.get("flags", [])
             if "sym.main" in flags or "entry" in str(flags):
                 continue
-            if not self._has_straight_line_body(binary, func.get("addr", 0), func.get("size", 0)):
+            has_supported_body = (
+                self._has_straight_line_thumb_body(binary, func.get("addr", 0), func.get("size", 0))
+                if is_armnt_thumb
+                else self._has_straight_line_body(binary, func.get("addr", 0), func.get("size", 0))
+            )
+            if not has_supported_body:
                 logger.debug("Skipping function at 0x%x: unsupported control-flow body", func.get("addr", 0))
                 continue
 
             encryptable.append(func)
 
         return encryptable
+
+    @staticmethod
+    def _has_straight_line_thumb_body(binary: Any, function_address: int, function_size: int) -> bool:  # noqa: PLR0911
+        """Accept only decoded Thumb leaf instructions ending in a return."""
+        try:
+            instructions = binary.get_function_disasm(function_address)
+            function_end = function_address + function_size
+            for address in range(function_address + _THUMB_ENTRY_PATCH_SIZE_BYTES, function_end, 2):
+                xrefs = binary.r2.cmdj(f"axtj @ {address}") or []
+                if any(not function_address <= int(xref.get("from", -1)) < function_end for xref in xrefs):
+                    return False
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return False
+        if not instructions:
+            return False
+        cursor = function_address
+        supported = {"adds", "eors", "mov", "movs", "nop", "pop", "push", "subs"}
+        for index, instruction in enumerate(instructions):
+            address = instruction.get("offset", instruction.get("addr"))
+            size = instruction.get("size")
+            disassembly = str(instruction.get("disasm", "")).lower().strip()
+            mnemonic = disassembly.split(maxsplit=1)[0]
+            operands = disassembly[len(mnemonic) :].strip()
+            if address != cursor or size != _THUMB_INSTRUCTION_SIZE_BYTES or mnemonic not in supported | {"bx"}:
+                return False
+            if "pc" in operands and not (index == len(instructions) - 1 and mnemonic == "pop"):
+                return False
+            if mnemonic == "bx":
+                if index != len(instructions) - 1 or operands != "lr":
+                    return False
+            elif mnemonic == "pop" and index == len(instructions) - 1 and "pc" in operands:
+                pass
+            elif index == len(instructions) - 1:
+                return False
+            cursor += size
+        last_instruction = instructions[-1]
+        last_disassembly = str(last_instruction.get("disasm", "")).lower().strip()
+        return cursor == function_end and (
+            last_disassembly.startswith("bx lr") or (last_disassembly.startswith("pop") and "pc" in last_disassembly)
+        )
+
+    @classmethod
+    def _can_encrypt_thumb_function(cls, binary: Any, function_address: int, function_size: int) -> bool:
+        return (
+            function_size >= _MIN_ENCRYPTABLE_FUNCTION_SIZE_BYTES
+            and function_size <= _WINDOWS_PAGE_SIZE
+            and cls._has_straight_line_thumb_body(binary, function_address, function_size)
+        )
 
     @staticmethod
     def _position_fixed_image_bits(binary: Any) -> int | None:  # noqa: PLR0911
@@ -199,6 +302,12 @@ class SelfModifyingCodePass(MutationPass):
                 and SelfModifyingCodePass._pe_x64_runtime_info(binary) is not None
             ):
                 return ARCH_BITS_64
+            if (
+                arch == "arm"
+                and bits == _THUMB_BITS
+                and SelfModifyingCodePass._pe_armnt_runtime_info(binary) is not None
+            ):
+                return ARCH_BITS_32
             return None
 
         image_type = str(core_info.get("type", "")).upper()
@@ -247,6 +356,152 @@ class SelfModifyingCodePass(MutationPass):
             return image_base, image_size, virtual_protect_iat, address_base
         except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
             return None
+
+    @staticmethod
+    def _pe_armnt_runtime_info(binary: Any) -> tuple[int, int, int, int] | None:
+        """Return fixed PE ARMNT bounds and a verified VirtualProtect IAT VA."""
+        try:
+            pe_info = PEHandler(binary.path).get_fixed_armnt_virtual_protect_iat()
+            if pe_info is None:
+                return None
+            image_base, image_size, virtual_protect_iat = pe_info
+            image_info = binary.r2.cmdj("ij") or {}
+            address_base = int((image_info.get("bin") or {}).get("baddr", 0))
+            if address_base not in (0, image_base):
+                return None
+            return image_base, image_size, virtual_protect_iat, address_base
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+
+    @staticmethod
+    def _encode_thumb_mov_immediate(register: int, immediate: int, *, top: bool = False) -> bytes:
+        """Encode a Thumb-2 MOVW/MOVT immediate without changing flags."""
+        if not 0 <= register <= _MAX_THUMB_REGISTER or not 0 <= immediate <= _MAX_U16:
+            raise ValueError("Thumb MOVW/MOVT operand is outside its supported range")
+        first = (0xF2C0 if top else 0xF240) | (((immediate >> 11) & 1) << 10) | (immediate >> 12)
+        second = (((immediate >> 8) & 7) << 12) | (register << 8) | (immediate & 0xFF)
+        return struct.pack("<HH", first, second)
+
+    @classmethod
+    def _build_xor_decrypt_stub_pe_armnt(  # noqa: PLR0913
+        cls,
+        cave_addr: int,
+        func_addr: int,
+        func_size: int,
+        key_byte: int,
+        saved_prologue: bytes,
+        *,
+        image_base: int,
+        image_size: int,
+        virtual_protect_iat: int,
+        address_base: int,
+    ) -> bytes | None:
+        """Build a Thumb decryptor that verifies and restores page protection."""
+        if not (
+            0 < image_base <= _MAX_U32
+            and 0 < image_size <= _U32_ADDRESS_LIMIT - image_base
+            and 0 < virtual_protect_iat <= _MAX_U32
+            and address_base in (0, image_base)
+            and 0 <= key_byte <= _MAX_U8
+            and len(saved_prologue) == _THUMB_ENTRY_PATCH_SIZE_BYTES
+            and _THUMB_ENTRY_PATCH_SIZE_BYTES < func_size <= _WINDOWS_PAGE_SIZE
+        ):
+            return None
+
+        if address_base == image_base:
+            func_va = func_addr
+        else:
+            if not (0 <= func_addr < image_size):
+                return None
+            func_va = image_base + func_addr
+        if not (image_base <= func_va < image_base + image_size and func_va + func_size <= image_base + image_size):
+            return None
+        if (func_va & (_WINDOWS_PAGE_SIZE - 1)) + func_size > _WINDOWS_PAGE_SIZE:
+            return None
+
+        page_address = func_va & ~(_WINDOWS_PAGE_SIZE - 1)
+        decrypt_start = func_va + _THUMB_ENTRY_PATCH_SIZE_BYTES
+        decrypt_size = func_size - _THUMB_ENTRY_PATCH_SIZE_BYTES
+        original_first_instruction = int.from_bytes(saved_prologue[:2], "little")
+        original_second_instruction = int.from_bytes(saved_prologue[2:], "little")
+        stub = bytearray(_THUMB_ARMNT_DECRYPT_STUB)
+        immediates = (
+            page_address,
+            page_address,
+            func_size,
+            virtual_protect_iat,
+            virtual_protect_iat,
+            func_va,
+            func_va,
+            original_first_instruction,
+            func_va + 2,
+            func_va + 2,
+            original_second_instruction,
+            decrypt_start,
+            decrypt_start,
+            decrypt_size,
+            page_address,
+            page_address,
+            func_size,
+            virtual_protect_iat,
+            virtual_protect_iat,
+            func_va | 1,
+            func_va | 1,
+        )
+        for (offset, register), immediate in zip(_THUMB_ARMNT_MOVW_PATCHES, immediates[:-2], strict=True):
+            stub[offset : offset + 4] = cls._encode_thumb_mov_immediate(register, immediate & 0xFFFF)
+            if offset in {0x12, 0x22, 0x34, 0x44, 0x54, 0x6E, 0x7E, 0x9E}:
+                stub[offset : offset + 4] = cls._encode_thumb_mov_immediate(
+                    register, (immediate >> 16) & 0xFFFF, top=True
+                )
+        stub[0x5C] = key_byte
+        # A PC-relative load transfers control without clobbering a saved GPR.
+        struct.pack_into("<I", stub, 0xA0, func_va | 1)
+        return bytes(stub)
+
+    @staticmethod
+    def _encode_thumb_branch_wide(address: int, target: int) -> bytes | None:
+        displacement = target - (address + 4)
+        if displacement & 1 or not _THUMB_BRANCH_MIN_BYTES <= displacement <= _THUMB_BRANCH_MAX_BYTES:
+            return None
+        immediate = displacement >> 1
+        sign = (immediate >> 23) & 1
+        i1 = (immediate >> 22) & 1
+        i2 = (immediate >> 21) & 1
+        j1 = 1 ^ i1 ^ sign
+        j2 = 1 ^ i2 ^ sign
+        first = 0xF000 | (sign << 10) | ((immediate >> 11) & 0x3FF)
+        second = 0x9000 | (j1 << 13) | (j2 << 11) | (immediate & 0x7FF)
+        return struct.pack("<HH", first, second)
+
+    @classmethod
+    def _write_transformation_pe_armnt(  # noqa: PLR0913
+        cls,
+        binary: Any,
+        func_addr: int,
+        cave_addr: int,
+        stub_bytes: bytes,
+        encrypted_body: bytes,
+        original_function: bytes,
+    ) -> bytes | None:
+        branch = cls._encode_thumb_branch_wide(func_addr, cave_addr)
+        if branch is None:
+            return None
+        try:
+            original_cave = binary.read_bytes(cave_addr, len(stub_bytes))
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+        if len(original_cave) != len(stub_bytes):
+            return None
+        if (
+            binary.write_bytes(cave_addr, stub_bytes)
+            and binary.write_bytes(func_addr + _THUMB_ENTRY_PATCH_SIZE_BYTES, encrypted_body)
+            and binary.write_bytes(func_addr, branch)
+        ):
+            return branch
+        binary.write_bytes(func_addr, original_function)
+        binary.write_bytes(cave_addr, original_cave)
+        return None
 
     @classmethod
     def _is_position_fixed_image(cls, binary: Any) -> bool:
@@ -742,10 +997,21 @@ class SelfModifyingCodePass(MutationPass):
         except (AttributeError, OSError, RuntimeError, ValueError):
             image_info = {}
         image_format = str((image_info.get("core") or {}).get("format", "")).lower()
+        pe_armnt_runtime_info = self._pe_armnt_runtime_info(binary) if image_format.startswith("pe") else None
         pe_x86_runtime_info = self._pe_x86_runtime_info(binary) if image_format.startswith("pe") else None
         pe_x64_runtime_info = self._pe_x64_runtime_info(binary) if image_format.startswith("pe") else None
+        armnt_thumb = pe_armnt_runtime_info is not None
         build_stub: Any
-        if image_format.startswith("pe") and pe_x86_runtime_info is not None:
+        if image_format.startswith("pe") and pe_armnt_runtime_info is not None:
+            image_base, image_size, virtual_protect_iat, address_base = pe_armnt_runtime_info
+            build_stub = partial(
+                self._build_xor_decrypt_stub_pe_armnt,
+                image_base=image_base,
+                image_size=image_size,
+                virtual_protect_iat=virtual_protect_iat,
+                address_base=address_base,
+            )
+        elif image_format.startswith("pe") and pe_x86_runtime_info is not None:
             image_base, image_size, virtual_protect_iat, address_base = pe_x86_runtime_info
             build_stub = partial(
                 self._build_xor_decrypt_stub_pe_x86,
@@ -782,7 +1048,12 @@ class SelfModifyingCodePass(MutationPass):
             func_addr = func.get("addr", 0)
             func_size = func.get("size", 0)
 
-            if not self._can_encrypt_function(binary, func_addr, func_size):
+            can_encrypt = (
+                self._can_encrypt_thumb_function(binary, func_addr, func_size)
+                if armnt_thumb
+                else self._can_encrypt_function(binary, func_addr, func_size)
+            )
+            if not can_encrypt:
                 logger.debug("Skipping function at 0x%x: entry patch precondition is unproven", func_addr)
                 continue
 
@@ -795,14 +1066,13 @@ class SelfModifyingCodePass(MutationPass):
                 logger.debug(f"Could not read function at 0x{func_addr:x}: {e}")
                 continue
 
-            if not original_bytes or len(original_bytes) < _RELATIVE_JUMP_SIZE_BYTES:
+            entry_patch_size = _THUMB_ENTRY_PATCH_SIZE_BYTES if armnt_thumb else _RELATIVE_JUMP_SIZE_BYTES
+            if not original_bytes or len(original_bytes) < entry_patch_size:
                 continue
 
-            # Save the first 5 bytes (will be overwritten by the jmp)
-            saved_prologue = original_bytes[:5]
+            saved_prologue = original_bytes[:entry_patch_size]
 
-            # Encrypt everything after the first 5 bytes
-            body_bytes = original_bytes[5:]
+            body_bytes = original_bytes[entry_patch_size:]
             encrypted_body = self._encrypt_data(body_bytes, key, EncryptionScheme.XOR_KEY)
 
             # Build a provisional stub only to measure its size before a
@@ -841,7 +1111,18 @@ class SelfModifyingCodePass(MutationPass):
             if stub_bytes is None:
                 continue
 
-            jmp_bytes = self._write_transformation(binary, func_addr, cave_addr, stub_bytes, encrypted_body)
+            jmp_bytes = (
+                self._write_transformation_pe_armnt(
+                    binary,
+                    func_addr,
+                    cave_addr,
+                    stub_bytes,
+                    encrypted_body,
+                    original_bytes,
+                )
+                if armnt_thumb
+                else self._write_transformation(binary, func_addr, cave_addr, stub_bytes, encrypted_body)
+            )
             if jmp_bytes is None:
                 continue
 

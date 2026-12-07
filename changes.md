@@ -1,5 +1,16 @@
 ## Avance — 2026-12-07
 
+`SelfModifyingCode × PE × ARMNT Thumb` añade un preview emulado para PE32 fijos
+sin relocations y con IAT `VirtualProtect` verificado. El stub cifra/descifra
+una hoja Thumb, restaura bytes originales y protección RX, y conserva registros,
+pila y CPSR comparado con ejecución original bajo Unicorn. El hook modela dos
+llamadas exitosas a `VirtualProtect`; no se afirma ejecución Windows ARM32
+nativa. Pasan 25 pruebas nuevas y 93 regresiones (1 omitida), Black, Ruff y
+mypy. La matriz sube de 180/242 a 181/242 y deja 61 `not-supported`, 31 en
+paridad.
+
+## Avance — 2026-12-07
+
 `PolymorphicEngine × Mach-O × AArch64` añade soporte experimental para un
 perfil que activa solo `PatternSubstitution`; no valida el perfil multi-stage
 predeterminado. La prueba fija la imagen y seed, exige mutación real dentro de

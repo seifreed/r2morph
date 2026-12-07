@@ -21,14 +21,14 @@ _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
 _CODE_MOBILITY_ID = "code-mobility"
-_EXPECTED_EVIDENCED_CELLS = 202
-_EXPECTED_NOT_SUPPORTED_CELLS = 62
-_EXPECTED_DECLARED_SUPPORT_CELLS = 202
-_EXPECTED_UNCLAIMED_CELLS = 62
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 132, "preview": 65, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 180
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 62
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 62
+_EXPECTED_EVIDENCED_CELLS = 203
+_EXPECTED_NOT_SUPPORTED_CELLS = 61
+_EXPECTED_DECLARED_SUPPORT_CELLS = 203
+_EXPECTED_UNCLAIMED_CELLS = 61
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 133, "preview": 65, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 181
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 61
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 61
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -680,7 +680,6 @@ def test_support_matrix_records_bounded_pe_x86_64_self_modifying_code_evidence()
         for cell in build_matrix(document)["cells"]
         if (cell["pass"], cell["format"], cell["architecture"]) == ("self-modifying-code", "PE", "x86-64")
     )
-
     expect(
         cell["declared_support"]
         and cell["status"] == "evidenced"
@@ -689,6 +688,25 @@ def test_support_matrix_records_bounded_pe_x86_64_self_modifying_code_evidence()
         == [
             "tests/integration/test_self_modifying_code_native.py::"
             "test_pe_x64_self_modifying_code_preserves_native_result_and_text_bounds"
+        ]
+    )
+
+
+def test_support_matrix_records_pe_armnt_thumb_self_modifying_code_preview() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("self-modifying-code", "PE", "ARM")
+    )
+
+    expect(
+        cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_self_modifying_code_pe_armnt_thumb.py::"
+            "test_pe_armnt_thumb_self_modification_preserves_execution_and_page_protection"
         ]
     )
 

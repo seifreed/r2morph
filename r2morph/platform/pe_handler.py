@@ -225,6 +225,44 @@ class PEHandler:
             return None
         return None
 
+    def get_fixed_armnt_virtual_protect_iat(self) -> tuple[int, int, int] | None:
+        """Return image base, image size, and VirtualProtect IAT VA for fixed PE ARMNT images."""
+        binary = self._parse_lief()
+        if binary is None:
+            return None
+
+        try:
+            image_base = int(binary.optional_header.imagebase)
+            image_size = int(binary.optional_header.sizeof_image)
+            characteristics = int(binary.header.characteristics)
+            dll_characteristics = int(binary.optional_header.dll_characteristics)
+            if (
+                int(binary.header.machine) != 0x1C4  # noqa: PLR2004  # IMAGE_FILE_MACHINE_ARMNT
+                or int(binary.optional_header.magic) != 0x10B  # noqa: PLR2004  # PE32
+                or characteristics & 0x2000  # IMAGE_FILE_DLL
+                or not characteristics & 0x0001  # IMAGE_FILE_RELOCS_STRIPPED
+                or dll_characteristics & 0x0040  # IMAGE_DLLCHARACTERISTICS_DYNAMIC_BASE
+                or bool(binary.has_relocations)
+                or image_base <= 0
+                or image_base % 0x10000
+                or image_base + image_size > 1 << 32
+            ):
+                return None
+
+            for imported_library in binary.imports:
+                if imported_library.name.lower() != "kernel32.dll":
+                    continue
+                for imported_function in imported_library.entries:
+                    if imported_function.name != "VirtualProtect":
+                        continue
+                    iat_rva = int(imported_function.iat_address)
+                    if not (0 < iat_rva <= image_size - 4):
+                        return None
+                    return image_base, image_size, image_base + iat_rva
+        except (AttributeError, TypeError, ValueError, OverflowError):
+            return None
+        return None
+
     def get_fixed_x64_virtual_protect_iat(self) -> tuple[int, int, int] | None:
         """Return image base, image size, and VirtualProtect IAT VA for fixed PE32+ executables."""
         binary = self._parse_lief()
