@@ -3875,3 +3875,20 @@ Se añadieron regresiones para los tres dominios admitidos, un destino no
 relacionado y el esquema de resultado al rechazar. Los seis casos de
 `test_api_hashing_macho_arm32_a32.py` pasan localmente; Ruff, Black y
 `git diff --check` pasan. La confirmación del runner Linux queda pendiente.
+
+## Avance — StackStrings Mach-O ARM64 sin xrefs de radare2
+
+El CI de Linux encontró el literal Mach-O ARM64, pero radare2 no entregó un xref
+usable y el pase lo dejó sin transformar. Añadí un fallback limitado a
+`MACH064`: recorre funciones analizadas, reconoce únicamente `ADR x0` o
+`ADRP/ADD x0`, y confirma que el puntero cae en el mismo offset file-backed de
+`__cstring` antes de aceptar un `BL`. Se rechazan referencias múltiples o
+formas no admitidas; no se supone que una ausencia de xrefs sea una referencia
+válida.
+
+Una regresión fuerza la ausencia de xrefs y una forma de puntero VA preferida
+frente a las direcciones de sección relativas; el pase aun muta la fixture y
+preserva su resultado emulado. Los cinco casos de
+`test_stack_strings_macho_arm64.py` pasan localmente con Python 3.12 y radare2
+6.2.6; Ruff, Black y `git diff --check` también pasan. Queda pendiente el nuevo
+CI Linux.

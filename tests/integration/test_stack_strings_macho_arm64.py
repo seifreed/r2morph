@@ -6,6 +6,7 @@ import hashlib
 import shutil
 import struct
 from pathlib import Path
+from typing import Any
 
 import pytest
 from unicorn import UC_ARCH_ARM64, UC_MODE_ARM, UC_PROT_ALL, Uc
@@ -80,7 +81,10 @@ def _run_image(image: bytes, sections: list[dict[str, int | str]]) -> tuple[int,
 
 
 @pytest.mark.integration
-def test_macho_arm64_stack_strings_mutates_literal_and_preserves_emulated_result(tmp_path: Path) -> None:
+@pytest.mark.parametrize("without_xrefs", [False, True], ids=["radare2-xrefs", "instruction-fallback"])
+def test_macho_arm64_stack_strings_mutates_literal_and_preserves_emulated_result(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, without_xrefs: bool
+) -> None:
     protected = tmp_path / "stack_strings_macho_arm64_mutated"
     shutil.copy2(_FIXTURE, protected)
     before_bytes = protected.read_bytes()
@@ -94,6 +98,19 @@ def test_macho_arm64_stack_strings_mutates_literal_and_preserves_emulated_result
         cave = next(section for section in sections if section["name"].endswith(".__cave"))
         cstring = next(section for section in sections if section["name"].endswith(".__cstring"))
         before = _run_image(before_bytes, sections)
+        image_base = _preferred_image_base(before_bytes)
+        original_disasm = binary.get_function_disasm
+
+        def preferred_va_disasm(address: int) -> list[dict[str, Any]]:
+            instructions = original_disasm(address)
+            for instruction in instructions:
+                if instruction.get("disasm", "").startswith("adr x0,"):
+                    instruction["ptr"] = int(instruction["ptr"]) + image_base
+            return instructions
+
+        monkeypatch.setattr(binary, "get_function_disasm", preferred_va_disasm)
+        if without_xrefs:
+            monkeypatch.setattr(binary, "get_xrefs_to", lambda _address: [])
         result = StackStringsPass(
             {"probability": 1.0, "seed": 4, "encoding": EncodingScheme.XOR_SINGLE, "interleave_junk": False}
         ).apply(binary)

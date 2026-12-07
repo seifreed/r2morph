@@ -89,11 +89,15 @@ _ARM32_BL_OPCODE = 0xEB000000
 _MACH0_HEADER_SIZE = 28
 _MACH0_MAGIC_32 = 0xFEEDFACE
 _MACH0_MAGIC_32_BYTES = b"\xce\xfa\xed\xfe"
+_MACH0_HEADER_SIZE_64 = 32
+_MACH0_MAGIC_64_BYTES = b"\xcf\xfa\xed\xfe"
 _MACH0_LOAD_COMMAND_HEADER_SIZE = 8
 _MACH0_FILETYPE_PRELOAD = 5
 _MACH0_CPU_TYPE_ARM = 12
 _MACH0_MAX_LOAD_COMMANDS = 4096
 _MACH0_LC_SEGMENT = 1
+_MACH0_LC_SEGMENT_64 = 0x19
+_MACH0_SEGMENT_64_COMMAND_SIZE = 72
 _MACH0_LC_DYSYMTAB = 0xB
 _MACH0_LC_DYLD_INFO = 0x22
 _MACH0_LC_DYLD_INFO_ONLY = 0x80000022
@@ -900,15 +904,13 @@ def _find_x86_string_reference(
 
 def _find_arm64_string_reference(binary: Any, string_address: int) -> _StringReference | None:
     references = binary.get_xrefs_to(string_address)
-    if not references:
-        return None
     candidates: dict[tuple[int, int, int], _StringReference] = {}
     instruction_cache: dict[int, list[dict[str, Any]]] = {}
     for reference in references:
         reference_address = reference.get("from")
         function_address = reference.get("fcn_addr")
         if not isinstance(reference_address, int) or not isinstance(function_address, int):
-            return None
+            continue
         if function_address not in instruction_cache:
             instruction_cache[function_address] = _find_function_instructions(binary, function_address)
         instructions = instruction_cache[function_address]
@@ -952,10 +954,16 @@ def _find_arm64_string_reference(binary: Any, string_address: int) -> _StringRef
             )
             break
         if candidate is None:
-            return None
+            continue
         key = (function_address, candidate.reference_address, candidate.call_target)
         candidates[key] = candidate
-    return next(iter(candidates.values())) if len(candidates) == 1 else None
+    if len(candidates) == 1:
+        return next(iter(candidates.values()))
+    if candidates:
+        return None
+    if str(binary.get_arch_info().get("format", "")).lower() == "mach064":
+        return _find_macho_arm64_string_reference_without_xrefs(binary, string_address)
+    return None
 
 
 def _arm64_string_setup_indices(instructions: list[dict[str, Any]], index: int) -> tuple[int, int] | None:
@@ -976,6 +984,147 @@ def _arm64_string_setup_indices(instructions: list[dict[str, Any]], index: int) 
     if text.startswith("adrp") and not re.fullmatch(add_pattern, _instruction_text(instructions[setup_index])):
         return None
     return site_index, setup_index
+
+
+def _macho_arm64_image_base(binary: Any) -> int | None:  # noqa: PLR0911
+    """Read the preferred __TEXT base for bounded Mach-O address normalization."""
+    try:
+        path = binary.path
+        file_size = path.stat().st_size
+        with path.open("rb") as source:
+            header = source.read(_MACH0_HEADER_SIZE_64)
+            if len(header) != _MACH0_HEADER_SIZE_64 or header[:4] != _MACH0_MAGIC_64_BYTES:
+                return None
+            command_count, command_bytes = struct.unpack_from("<II", header, 16)
+            if (
+                command_count > _MACH0_MAX_LOAD_COMMANDS
+                or command_bytes > file_size - _MACH0_HEADER_SIZE_64
+                or command_count * _MACH0_LOAD_COMMAND_HEADER_SIZE > command_bytes
+            ):
+                return None
+            remaining = command_bytes
+            for _ in range(command_count):
+                command_header = source.read(_MACH0_LOAD_COMMAND_HEADER_SIZE)
+                if len(command_header) != _MACH0_LOAD_COMMAND_HEADER_SIZE:
+                    return None
+                command, command_size = struct.unpack("<II", command_header)
+                if command_size < _MACH0_LOAD_COMMAND_HEADER_SIZE or command_size > remaining:
+                    return None
+                body = source.read(command_size - _MACH0_LOAD_COMMAND_HEADER_SIZE)
+                if len(body) != command_size - _MACH0_LOAD_COMMAND_HEADER_SIZE:
+                    return None
+                if command == _MACH0_LC_SEGMENT_64:
+                    if command_size < _MACH0_SEGMENT_64_COMMAND_SIZE:
+                        return None
+                    segment_name, vmaddr, _vmsize, file_offset = struct.unpack_from("<16sQQQ", body)
+                    if segment_name.split(b"\0", 1)[0] == b"__TEXT":
+                        return vmaddr - file_offset if vmaddr >= file_offset else None
+                remaining -= command_size
+    except (AttributeError, OSError, struct.error, ValueError):
+        return None
+    return None
+
+
+def _macho_section_file_offset(section: dict[str, Any], address: int, image_base: int) -> int | None:
+    try:
+        start = int(section["vaddr"])
+        file_offset = int(section["paddr"])
+        size = int(section["size"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    for domain_start in {start, file_offset, image_base + file_offset}:
+        if domain_start <= address < domain_start + size:
+            return file_offset + address - domain_start
+    return None
+
+
+def _macho_arm64_reference_target(instructions: list[dict[str, Any]], site_index: int, setup_index: int) -> int | None:
+    site = instructions[site_index]
+    target = site.get("ptr")
+    if not isinstance(target, int):
+        return None
+    if site_index == setup_index:
+        return target
+    immediate_match = re.fullmatch(
+        r"add\s+x0\s*,\s*x0\s*,\s*#?(0x[0-9a-f]+|[0-9]+)",
+        _instruction_text(instructions[setup_index]),
+    )
+    if immediate_match is None:
+        return None
+    return target + int(immediate_match.group(1), 0)
+
+
+def _find_macho_arm64_string_reference_without_xrefs(  # noqa: PLR0912
+    binary: Any, string_address: int
+) -> _StringReference | None:
+    """Verify AArch64 string references from instruction bytes when radare2 omits xrefs."""
+    try:
+        sections: Any = binary.r2.cmdj("iSj") or []
+    except Exception:
+        return None
+    if not isinstance(sections, list):
+        return None
+    text_section = next((item for item in sections if str(item.get("name", "")).endswith(".__text")), None)
+    string_section = next((item for item in sections if str(item.get("name", "")).endswith(".__cstring")), None)
+    if text_section is None or string_section is None:
+        return None
+    image_base = _macho_arm64_image_base(binary)
+    if image_base is None:
+        return None
+    string_file_offset = _macho_section_file_offset(string_section, string_address, image_base)
+    if string_file_offset is None:
+        return None
+
+    candidates: dict[tuple[int, int, int], _StringReference] = {}
+    unsupported_reference = False
+    for function in binary.get_functions():
+        function_address = function.get("addr")
+        if not isinstance(function_address, int):
+            continue
+        function_instructions = _find_function_instructions(binary, function_address)
+        seen_sites: set[int] = set()
+        for index in range(len(function_instructions)):
+            setup = _arm64_string_setup_indices(function_instructions, index)
+            if setup is None:
+                continue
+            site_index, setup_index = setup
+            site_instruction = function_instructions[site_index]
+            site_address = _instruction_address(site_instruction)
+            if site_address is None or site_address in seen_sites:
+                continue
+            seen_sites.add(site_address)
+            reference_target = _macho_arm64_reference_target(function_instructions, site_index, setup_index)
+            if reference_target is None:
+                continue
+            target_file_offset = _macho_section_file_offset(string_section, reference_target, image_base)
+            if target_file_offset != string_file_offset:
+                continue
+            call = function_instructions[setup_index + 1]
+            call_address = _instruction_address(call)
+            call_target = _direct_call_target(call)
+            if (
+                _macho_section_file_offset(text_section, site_address, image_base) is None
+                or _direct_transfer_kind(call) != "call"
+                or call_target is None
+                or call_address is None
+                or site_instruction.get("size") != _ARM64_INSTRUCTION_SIZE_BYTES
+                or function_instructions[setup_index].get("size") != _ARM64_INSTRUCTION_SIZE_BYTES
+                or call.get("size") != _ARM64_INSTRUCTION_SIZE_BYTES
+            ):
+                unsupported_reference = True
+                continue
+            candidate = _StringReference(
+                function_address,
+                site_address,
+                _instruction_text(site_instruction),
+                "x0",
+                call_target,
+                call_address + _ARM64_INSTRUCTION_SIZE_BYTES,
+                call_address + _ARM64_INSTRUCTION_SIZE_BYTES - site_address,
+                "call",
+            )
+            candidates[(function_address, site_address, call_target)] = candidate
+    return next(iter(candidates.values())) if len(candidates) == 1 and not unsupported_reference else None
 
 
 def _encoded_data(data: bytes, encoding: str, key: int, shift: int) -> bytes | None:

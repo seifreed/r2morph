@@ -628,7 +628,9 @@ Its pinned fixture checks literal removal, cave/text bounds, and result, SP,
 LR, and NZCV under Unicorn; plain and rolling modes leave the file unchanged.
 The emulation loader maps `__TEXT` at its preferred base and normalizes section
 addresses reported as RVAs or preferred VAs. This remains an emulated preview,
-not a native Apple Silicon execution claim.
+not a native Apple Silicon execution claim. If radare2 omits this xref, the pass
+rechecks the bounded `ADR`/`ADRP/ADD` instruction and maps its target to the
+file-backed `__cstring` section before accepting it.
 Linux CI requires all four Mach-O ARM64 smoke tests across these three previews
 to pass under Unicorn;
 the platform evidence report also includes all three bounded ARM64 cases.
