@@ -429,6 +429,7 @@ jobs:
             tests/integration/test_code_mobility_pe_arm64.py::test_pe_arm64_code_mobility_preserves_emulated_state
             tests/integration/test_function_outlining_pe_arm64.py
             tests/integration/test_anti_disassembly_pe_arm64.py
+            tests/integration/test_api_hashing_pe_arm64.py
           python scripts/check_critical_skips.py "$RUNNER_TEMP/windows-pe-arm64-parity-previews.xml"
 
       - name: Run native PE x86-64 CodeMobility smoke

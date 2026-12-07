@@ -52,6 +52,7 @@ _ARM64_BRANCH_MASK = 0xFC000000
 _ARM64_B = 0x14000000
 _ARM64_BL = 0x94000000
 _ARM64_STUB_SIZE = 12
+_ARM64_THUNK_INSTRUCTION_COUNT = 3
 _ARM64_CAVE_GUARD_INSTRUCTIONS = 2
 _ARM64_MAX_CAVE_SIZE = 256
 _PE_ARMNT_MACHINE = 0x1C4
@@ -64,6 +65,7 @@ _ARMNT_BRANCH_MASK = 0xF800
 _ARMNT_B_OPCODE = 0xE000
 _ARMNT_BL_FIRST_OPCODE = 0xF000
 _ARMNT_BL_SECOND_MASK = 0xD000
+_PE_ARM64_MACHINE = 0xAA64
 
 COMMON_WINDOWS_APIS = _hashes.COMMON_WINDOWS_APIS
 COMMON_LINUX_APIS = _hashes.COMMON_LINUX_APIS
@@ -126,6 +128,7 @@ class APIHashingPass(MutationPass):
                 ("PE", "x86_64"),
                 ("PE", "x86"),
                 ("PE", "arm"),
+                ("PE", "arm64"),
             ),
             notes=(
                 "replaces import table entries with hash resolution",
@@ -135,6 +138,8 @@ class APIHashingPass(MutationPass):
                 "PE x86/x86_64 support requires a verified import jump thunk",
                 "PE ARMNT Thumb support is limited to direct BL calls and branch-over .text NOP caves",
                 "Mach-O arm64 support is limited to unreachable, unreferenced __text NOP sleds",
+                "PE ARM64 support is limited to direct BL calls through verified import thunks",
+                "PE ARM64 mutation requires guarded .text NOP caves",
             ),
         )
 
@@ -163,10 +168,13 @@ class APIHashingPass(MutationPass):
                 xref_addresses = [addr]
                 if binary_type == "pe" and addr and self._hash_known_api(name) is not None:
                     iat_address = addr
-                    if (pe_header or {}).get("machine") == _PE_ARMNT_MACHINE:
+                    machine = (pe_header or {}).get("machine")
+                    if machine == _PE_ARMNT_MACHINE:
                         image_base = int((pe_header or {}).get("image_base", 0))
                         iat_addresses = {iat_address, image_base + iat_address}
                         addr = self._armnt_import_thunk(r2, iat_addresses, image_base) or iat_address
+                    elif machine == _PE_ARM64_MACHINE:
+                        addr = self._resolve_pe_arm64_import_thunk(r2, iat_address) or iat_address
                     else:
                         addr = self._resolve_pe_import_thunk(r2, name, iat_address, pe_header)
                     if addr != iat_address:
@@ -226,6 +234,42 @@ class APIHashingPass(MutationPass):
             return (read_pe_header(binary.path) or {}).get("machine") == _PE_ARMNT_MACHINE
         except (AttributeError, OSError, TypeError, ValueError):
             return False
+
+    @staticmethod
+    def _is_pe_arm64(binary: Any) -> bool:
+        try:
+            return (read_pe_header(binary.path) or {}).get("machine") == _PE_ARM64_MACHINE
+        except (AttributeError, OSError, TypeError, ValueError):
+            return False
+
+    @staticmethod
+    def _resolve_pe_arm64_import_thunk(r2: Any, iat_address: int) -> int | None:
+        """Find only a three-instruction ADRP/LDR/BR thunk for this IAT slot."""
+        for xref in r2.cmdj(f"axtj @ {iat_address}") or []:
+            load_address = xref.get("from")
+            if not isinstance(load_address, int) or load_address < _ARM64_INSTRUCTION_SIZE:
+                continue
+            # PE import xrefs commonly identify the LDR instruction, while
+            # radare2's fcn_addr can be skewed by nearby unreachable code.
+            function_address = load_address - _ARM64_INSTRUCTION_SIZE
+            instructions = r2.cmdj(f"pdj {_ARM64_THUNK_INSTRUCTION_COUNT} @ 0x{function_address:x}") or []
+            if len(instructions) != _ARM64_THUNK_INSTRUCTION_COUNT or any(
+                instruction.get("reloc") is not False for instruction in instructions
+            ):
+                continue
+            first, second, third = instructions
+            references = second.get("refs") or []
+            if (
+                first.get("addr") == function_address
+                and second.get("addr") == function_address + _ARM64_INSTRUCTION_SIZE
+                and third.get("addr") == function_address + 2 * _ARM64_INSTRUCTION_SIZE
+                and first.get("disasm", "").lower().startswith("adrp x16,")
+                and second.get("disasm", "").lower().startswith("ldr x16, [x16,")
+                and any(reference.get("addr") == iat_address for reference in references)
+                and third.get("disasm", "").lower() == "br x16"
+            ):
+                return function_address
+        return None
 
     @staticmethod
     def _is_macho_arm64(binary: Any) -> bool:
@@ -355,18 +399,22 @@ class APIHashingPass(MutationPass):
         )
 
     @staticmethod
-    def _find_arm64_caves(binary: Any, min_size: int = _ARM64_STUB_SIZE) -> list[CodeCave]:
-        """Find only branch-over, unreferenced AArch64 NOP sleds in Mach-O __text."""
+    def _find_arm64_caves(binary: Any, min_size: int = _ARM64_STUB_SIZE, *, pe: bool = False) -> list[CodeCave]:
+        """Find branch-over, unreferenced ARM64 NOP sleds in supported text sections."""
         r2 = getattr(binary, "r2", None)
         if r2 is None:
             return []
 
         caves: list[CodeCave] = []
-        for section in binary.get_sections():
+        sections = binary.get_sections()
+        if pe and any(str(section.get("name", "")).lower() in {".pdata", ".xdata"} for section in sections):
+            return caves
+        for section in sections:
             name = section.get("name", "")
             start = section.get("vaddr", 0)
             size = min(section.get("size", section.get("vsize", 0)), section.get("vsize", section.get("size", 0)))
-            if "x" not in section.get("perm", "").lower() or not name.endswith("__text") or size < min_size + 4:
+            is_text = name == ".text" if pe else name.endswith("__text")
+            if "x" not in section.get("perm", "").lower() or not is_text or size < min_size + 4:
                 continue
             data = binary.read_bytes(start, size)
             if len(data) != size:
@@ -388,7 +436,12 @@ class APIHashingPass(MutationPass):
                     continue
 
                 cave_start = start + run_start
+                candidate_instructions = r2.cmdj(f"pdj {run_size // _ARM64_INSTRUCTION_SIZE} @ 0x{cave_start:x}") or []
                 if APIHashingPass._arm64_cave_guard_is_safe(binary, r2, cave_start, run_size):
+                    if len(candidate_instructions) != run_size // _ARM64_INSTRUCTION_SIZE or any(
+                        instruction.get("reloc") is not False for instruction in candidate_instructions
+                    ):
+                        continue
                     caves.append(CodeCave(cave_start, run_size, name, True))
         return caves
 
@@ -559,7 +612,7 @@ class APIHashingPass(MutationPass):
 
     @staticmethod
     def _patch_arm64_call_sites(
-        binary: Any, xrefs: list[dict[str, Any]], cave_address: int
+        binary: Any, xrefs: list[dict[str, Any]], cave_address: int, *, require_no_reloc: bool = False
     ) -> tuple[list[dict[str, str]], dict[str, Any]]:
         patched_sites: list[dict[str, str]] = []
         unsupported = 0
@@ -575,6 +628,11 @@ class APIHashingPass(MutationPass):
             if original_word & _ARM64_BRANCH_MASK != _ARM64_BL:
                 unsupported += 1
                 continue
+            if require_no_reloc:
+                instructions = binary.r2.cmdj(f"pdj 1 @ 0x{call_site:x}") if binary.r2 is not None else []
+                if len(instructions or []) != 1 or instructions[0].get("reloc") is not False:
+                    unsupported += 1
+                    continue
             patched_call = APIHashingPass._encode_arm64_branch(call_site, cave_address, link=True)
             if patched_call is None:
                 out_of_range += 1
@@ -599,7 +657,12 @@ class APIHashingPass(MutationPass):
         return patched_sites, diagnostics
 
     def _apply_arm64_hashed_import(
-        self, binary: Any, imported: dict[str, Any], hash_value: int, caves: list[CodeCave], cave_index: int
+        self,
+        binary: Any,
+        imported: dict[str, Any],
+        hash_value: int,
+        caves: list[CodeCave],
+        cave_index: int,
     ) -> tuple[bool, int]:
         api_name = imported.get("name", "")
         plt_address = imported.get("address", 0)
@@ -615,7 +678,9 @@ class APIHashingPass(MutationPass):
         if not binary.write_bytes(cave_address, stub_bytes):
             return False, cave_index
         xrefs, lookup_diagnostics = self._find_import_xrefs(binary, imported)
-        patched_sites, diagnostics = self._patch_arm64_call_sites(binary, xrefs, cave_address)
+        patched_sites, diagnostics = self._patch_arm64_call_sites(
+            binary, xrefs, cave_address, require_no_reloc=self._is_pe_arm64(binary)
+        )
         diagnostics.update(lookup_diagnostics)
         if not patched_sites:
             if not binary.write_bytes(cave_address, original_cave):
@@ -778,13 +843,14 @@ class APIHashingPass(MutationPass):
         logger.info("Applying API hashing mutation")
 
         arm64_macho = self._is_macho_arm64(binary)
+        arm64_pe = self._is_pe_arm64(binary)
         armnt_pe = self._is_pe_armnt(binary)
         imports = self._find_imports(binary)
         hashed_count = 0
         skipped_count = 0
 
-        if arm64_macho:
-            caves = self._find_arm64_caves(binary)
+        if arm64_macho or arm64_pe:
+            caves = self._find_arm64_caves(binary, pe=arm64_pe)
         elif armnt_pe:
             caves = self._find_armnt_caves(binary)
         else:
@@ -805,7 +871,7 @@ class APIHashingPass(MutationPass):
                 skipped_count += 1
                 continue
 
-            if arm64_macho:
+            if arm64_macho or arm64_pe:
                 applied, cave_idx = self._apply_arm64_hashed_import(binary, imp, hash_value, caves, cave_idx)
             elif armnt_pe:
                 applied, cave_idx = self._apply_armnt_hashed_import(binary, imp, hash_value, caves, cave_idx)
@@ -821,7 +887,7 @@ class APIHashingPass(MutationPass):
             "imports_hashed": hashed_count,
             "imports_skipped": skipped_count,
             "hash_algorithm": self.hash_algorithm,
-            "architecture": "arm64" if arm64_macho else "armnt" if armnt_pe else self.arch,
+            "architecture": "arm64" if arm64_macho or arm64_pe else "armnt" if armnt_pe else self.arch,
         }
 
     def get_api_hashes(self) -> dict[str, int]:

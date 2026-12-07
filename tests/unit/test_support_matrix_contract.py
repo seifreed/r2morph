@@ -21,14 +21,14 @@ _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
 _CODE_MOBILITY_ID = "code-mobility"
-_EXPECTED_EVIDENCED_CELLS = 203
-_EXPECTED_NOT_SUPPORTED_CELLS = 61
-_EXPECTED_DECLARED_SUPPORT_CELLS = 203
-_EXPECTED_UNCLAIMED_CELLS = 61
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 133, "preview": 65, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 181
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 61
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 61
+_EXPECTED_EVIDENCED_CELLS = 204
+_EXPECTED_NOT_SUPPORTED_CELLS = 60
+_EXPECTED_DECLARED_SUPPORT_CELLS = 204
+_EXPECTED_UNCLAIMED_CELLS = 60
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 134, "preview": 65, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 182
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 60
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 60
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -1896,6 +1896,25 @@ def test_support_matrix_records_pe_armnt_thumb_api_hashing_as_experimental() -> 
         == [
             "tests/integration/test_api_hashing_pe_armnt_thumb.py::"
             "test_pe_armnt_thumb_api_hashing_preserves_imported_call_observables"
+        ]
+    )
+
+
+def test_support_matrix_records_pe_arm64_api_hashing_as_experimental() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("api-hashing", "PE", "AArch64")
+    )
+
+    expect(
+        cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_api_hashing_pe_arm64.py::"
+            "test_pe_arm64_api_hashing_mutation_preserves_observable_state"
         ]
     )
 

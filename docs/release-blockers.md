@@ -3,12 +3,22 @@
 ## Active 1.0 scope — 2026-12-07
 
 The current readiness ledger has one active blocker: `cross_platform_parity`.
-That scope currently contains 31 unsupported cells across PE/Mach-O x86, ARM,
+That scope currently contains 30 unsupported cells across PE/Mach-O x86, ARM,
 and AArch64.
 Published resistance results and a current-tree human review of those results
 are explicit non-goals; they do not block release readiness. Automated
 resistance reports and the historical human approval remain available as
 informational evidence. Binary Ninja remains optional and unavailable.
+
+## PE AArch64 APIHashing bounded preview — 2026-12-07
+
+The real PE32+ fixture resolves a verified import thunk and guarded executable
+`.text` cave. Unicorn compares full integer/vector, stack, FP, and flag state
+for 64 input/flag combinations and confirms an unguarded cave is rejected
+without writes. The stub embeds the existing hash value convention while the
+original import thunk resolves the API; no hidden-name runtime resolver or
+native Windows execution is claimed. The matrix now records 182/242 evidenced
+non-official cells and 60 as `not-supported`; 30 parity cells remain.
 
 ## PE ARMNT Thumb SelfModifyingCode bounded preview — 2026-12-07
 

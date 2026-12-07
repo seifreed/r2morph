@@ -1,5 +1,16 @@
 ## Avance — 2026-12-07
 
+`APIHashing × PE × AArch64` añade soporte experimental emulado para llamadas
+directas `BL` a imports cuyo thunk ARM64 y cave `.text` están verificados. El
+fixture PE32+ real compara registros, vectores, SP, PC, NZCV y estado FP para
+64 entradas/flags y rechaza caves sin guard sin escrituras. El stub conserva
+el identificador hash actual, pero el thunk original resuelve la API; no oculta
+el nombre ni demuestra Windows ARM64 nativo. Pasan 17 pruebas relacionadas,
+Ruff, Black, mypy y diff-check. La matriz sube de 181/242 a 182/242 y deja 60
+`not-supported`, 30 en paridad.
+
+## Avance — 2026-12-07
+
 `SelfModifyingCode × PE × ARMNT Thumb` añade un preview emulado para PE32 fijos
 sin relocations y con IAT `VirtualProtect` verificado. El stub cifra/descifra
 una hoja Thumb, restaura bytes originales y protección RX, y conserva registros,
