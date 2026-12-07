@@ -3706,6 +3706,20 @@
           "evidence": [
             "tests/integration/test_macho_arm32_polymorphic_engine.py::test_macho_arm32_polymorphic_engine_pattern_profile_preserves_observables"
           ]
+        },
+        {
+          "format": "ELF",
+          "architecture": "AArch64",
+          "evidence": [
+            "tests/integration/test_polymorphic_engine_elf_aarch64.py::test_elf_aarch64_polymorphic_engine_pattern_profile_preserves_observables"
+          ]
+        },
+        {
+          "format": "ELF",
+          "architecture": "ARM",
+          "evidence": [
+            "tests/integration/test_polymorphic_engine_elf_arm32.py::test_elf_arm32_polymorphic_engine_pattern_profile_preserves_a32_observables"
+          ]
         }
       ],
       "evidence": [
@@ -3762,10 +3776,21 @@
           "format": "Mach-O",
           "architecture": "ARM",
           "support_status": "experimental"
+        },
+        {
+          "format": "ELF",
+          "architecture": "AArch64",
+          "support_status": "experimental"
+        },
+        {
+          "format": "ELF",
+          "architecture": "ARM",
+          "support_status": "experimental"
         }
       ],
       "notes": [
-        "ELF x86-32 and Mach-O i386 fixtures enable only instruction substitution; the bounded PE x86 and x86-64 previews exercise only instruction substitution; the bounded Mach-O x86-64 preview exercises a default multi-stage profile with virtualization, mobility, and outlining disabled"
+        "ELF x86-32 and Mach-O i386 fixtures enable only instruction substitution; the bounded PE x86 and x86-64 previews exercise only instruction substitution; the bounded Mach-O x86-64 preview exercises a default multi-stage profile with virtualization, mobility, and outlining disabled",
+        "ELF ARM32/A32 and ELF64 AArch64 previews enable only pattern substitution; they emulate a single function and do not claim loader or native-process coverage"
       ]
     }
   ],
@@ -4235,35 +4260,35 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 258,
-      "unclaimed_cells": 6,
+      "declared_support_cells": 260,
+      "unclaimed_cells": 4,
       "target_support_status_counts": {
-        "experimental": 188,
+        "experimental": 190,
         "preview": 65,
         "supported": 5
       },
-      "evidenced_cells": 258,
-      "not_supported_cells": 6,
+      "evidenced_cells": 260,
+      "not_supported_cells": 4,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 236,
-      "non_official_not_supported_cells": 6,
-      "non_official_evidence_percent": 97.52,
+      "non_official_evidenced_cells": 238,
+      "non_official_not_supported_cells": 4,
+      "non_official_evidence_percent": 98.35,
       "non_official_gap_targets": [
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "evidenced_cells": 19,
-          "not_supported_cells": 3,
-          "evidence_percent": 86.36
+          "evidenced_cells": 20,
+          "not_supported_cells": 2,
+          "evidence_percent": 90.91
         },
         {
           "format": "ELF",
           "architecture": "ARM",
-          "evidenced_cells": 19,
-          "not_supported_cells": 3,
-          "evidence_percent": 86.36
+          "evidenced_cells": 20,
+          "not_supported_cells": 2,
+          "evidence_percent": 90.91
         },
         {
           "format": "ELF",
@@ -4341,16 +4366,16 @@
           {
             "format": "ELF",
             "architecture": "AArch64",
-            "evidenced_cells": 19,
-            "not_supported_cells": 3,
-            "evidence_percent": 86.36
+            "evidenced_cells": 20,
+            "not_supported_cells": 2,
+            "evidence_percent": 90.91
           },
           {
             "format": "ELF",
             "architecture": "ARM",
-            "evidenced_cells": 19,
-            "not_supported_cells": 3,
-            "evidence_percent": 86.36
+            "evidenced_cells": 20,
+            "not_supported_cells": 2,
+            "evidence_percent": 90.91
           },
           {
             "format": "ELF",
@@ -4423,16 +4448,16 @@
           {
             "format": "ELF",
             "architecture": "AArch64",
-            "evidenced_cells": 19,
-            "not_supported_cells": 3,
-            "evidence_percent": 86.36
+            "evidenced_cells": 20,
+            "not_supported_cells": 2,
+            "evidence_percent": 90.91
           },
           {
             "format": "ELF",
             "architecture": "ARM",
-            "evidenced_cells": 19,
-            "not_supported_cells": 3,
-            "evidence_percent": 86.36
+            "evidenced_cells": 20,
+            "not_supported_cells": 2,
+            "evidence_percent": 90.91
           }
         ],
         "parity_gap_scope": {
@@ -4444,7 +4469,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 6,
+        "non_official_missing_evidence_cells": 4,
         "non_official_gap_targets": 2,
         "parity_gap_architectures": 2,
         "parity_gap_formats": 0,
@@ -7949,19 +7974,23 @@
         "pass": "polymorphic-engine",
         "format": "ELF",
         "architecture": "AArch64",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_polymorphic_engine_elf_aarch64.py::test_elf_aarch64_polymorphic_engine_pattern_profile_preserves_observables"
+        ]
       },
       {
         "pass": "polymorphic-engine",
         "format": "ELF",
         "architecture": "ARM",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_polymorphic_engine_elf_arm32.py::test_elf_arm32_polymorphic_engine_pattern_profile_preserves_a32_observables"
+        ]
       },
       {
         "pass": "polymorphic-engine",

@@ -2,8 +2,14 @@
 
 ## Active 1.0 scope — 2026-12-07
 
-Current matrix evidence is 236/242 non-official cells (97.52%), with 6
+Current matrix evidence is 238/242 non-official cells (98.35%), with 4
 `not-supported` combinations; `cross_platform_parity` remains open.
+
+`PolymorphicEngine × ELF32 ARM/A32` and `× ELF64 AArch64` enable only the
+pattern-substitution stage. The ARM32 evidence uses an `ET_REL` function; the
+AArch64 image is `ET_EXEC`, but Unicorn emulates only the isolated function. Two
+tests per cell pass on Python 3.14.10 and 3.15.2. Loader behavior, the default
+multi-stage profile, and native ARM execution are not claimed.
 
 `ImportObfuscation × ELF64 AArch64` redirects direct calls to verified
 `R_AARCH64_JUMP_SLOT` imports in dynamic `ET_EXEC` images through guarded NOP

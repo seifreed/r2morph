@@ -183,6 +183,8 @@ _REQUIRED_CASES = {
         "test_elf_aarch64_import_obfuscation_rejects_unsupported_relocation_without_changes",
         "test_elf_aarch64_import_obfuscation_rejection_leaves_calls_and_caves_unchanged",
         "test_elf_aarch64_import_obfuscation_rolls_back_partial_write_failure",
+        "test_elf_aarch64_polymorphic_engine_pattern_profile_preserves_observables",
+        "test_elf_arm32_polymorphic_engine_pattern_profile_preserves_a32_observables",
         "test_arm64_cff_nop_sled_preserves_function_semantics",
     ),
     "elf-x86-32": (
@@ -389,6 +391,8 @@ _PASS_CASES = {
         "FunctionOutlining": "test_elf_aarch64_function_outlining_preserves_full_emulated_state",
         "APIHashing": "test_elf_aarch64_api_hashing_preserves_plt_observables_and_hash_marker",
         "ImportObfuscation": "test_elf_aarch64_import_obfuscation_preserves_plt_behavior",
+        "PolymorphicEngine (AArch64)": "test_elf_aarch64_polymorphic_engine_pattern_profile_preserves_observables",
+        "PolymorphicEngine (ARM)": "test_elf_arm32_polymorphic_engine_pattern_profile_preserves_a32_observables",
     },
     "elf-x86-32": {
         "NopInsertion": "test_elf_x86_32_nop_insertion_preserves_native_exit_code",

@@ -1,5 +1,15 @@
 ## Avance — 2026-12-07
 
+`PolymorphicEngine × ELF32 ARM/A32` y `× ELF64 AArch64` añaden previews
+experimentales de sustitución por patrones únicamente. ARM32 usa un fixture
+`ET_REL`; AArch64 compila `ET_EXEC` pero emula solo la función aislada. Unicorn
+compara el estado modelado; no se afirma cobertura de loader ni ejecución ARM
+nativa. Pasan dos pruebas focalizadas por celda en Python 3.14.10 y 3.15.2.
+La matriz sube de 236/242 (97.52%) a 238/242 (98.35%) celdas no oficiales con
+evidencia y deja 4 `not-supported`.
+
+## Avance — 2026-12-07
+
 `ImportObfuscation × ELF64 AArch64` añade un preview para llamadas directas a
 imports `R_AARCH64_JUMP_SLOT` en ejecutables dinámicos `ET_EXEC`. Solo utiliza
 caves NOP con salto guardián que no pertenecen a `e_entry`, símbolos ni

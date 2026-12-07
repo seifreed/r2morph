@@ -350,6 +350,8 @@ class PolymorphicEnginePass(MutationPass):
             target_cells=(
                 ("ELF", "x86_64"),
                 ("ELF", "x86"),
+                ("ELF", "arm64"),
+                ("ELF", "arm"),
                 ("PE", "x86_64"),
                 ("PE", "x86"),
                 ("PE", "arm64"),
@@ -368,6 +370,8 @@ class PolymorphicEnginePass(MutationPass):
                 "PE ARM64 evidence is limited to a pattern-substitution-only profile;",
                 "PE ARMNT Thumb evidence is limited to a pattern-substitution-only profile;",
                 "Mach-O ARM32 evidence is limited to a pattern-substitution-only A32 object-emulation profile;",
+                "ELF AArch64 evidence is limited to a pattern-substitution-only executable-emulation profile;",
+                "ELF ARM32 evidence is limited to a pattern-substitution-only A32 object-emulation profile;",
                 "the default multi-stage pipeline is unvalidated.",
             ),
         )

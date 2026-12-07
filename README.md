@@ -134,6 +134,13 @@ reopens the image, and compares GPR, SP, NZCV, PC, and stack under Unicorn
 across four inputs. Unsupported patterns are rejected without writes. The
 default multi-stage pipeline and native Windows execution are not covered.
 
+ELF32 ARM/A32 and ELF64 AArch64 `PolymorphicEngine` previews use a pattern-only
+profile. The ARM32 fixture is an `ET_REL` object; the AArch64 fixture is an
+`ET_EXEC`, but Unicorn runs only the isolated function in both cases. Tests
+compare modeled integer registers, stack, PC, and flags. These results do not
+cover an ELF loader, the default multi-stage profile, or native ARM execution.
+Their two focused tests pass under Python 3.14.10 and 3.15.2.
+
 `SelfModifyingCode` has a bounded PE ARMNT Thumb emulation preview for fixed
 PE32 images with verified `KERNEL32!VirtualProtect` IAT, stripped relocations,
 and a supported Thumb leaf. The stub decrypts, executes, restores original
@@ -341,8 +348,9 @@ PE ARM64 ImportTableObfuscation, Mach-O ARM64 SelfModifyingCode, and synthetic
 Mach-O ARM32/A32 SelfModifyingCode and bounded CodeVirtualization previews for
 Mach-O ARM32/A32 plus PE/Mach-O AArch64, followed by ELF ARM32/A32
 ShortJumpPatching, CodeVirtualization, CodeMobility, APIHashing, and
-FunctionOutlining, and ELF AArch64 ImportObfuscation, bring the matrix to 236/242 (97.52%) evidenced non-official cells, with 6 marked
-`not-supported`. No scoped
+FunctionOutlining, ELF AArch64 ImportObfuscation, and ELF ARM/A32 plus AArch64
+PolymorphicEngine, bring the matrix to 238/242 (98.35%) evidenced non-official
+cells, with 4 marked `not-supported`. No scoped
 CodeVirtualization PE/Mach-O ARM/AArch64 gap remains; the other unclaimed
 matrix combinations remain explicitly unsupported. Exact-main CI is pending.
 The latest ELF ARM32/A32 ShortJumpPatching and CodeVirtualization previews, plus
@@ -1254,8 +1262,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 236/242 evidenced cells for non-official
-targets (97.52% evidence); 6 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 238/242 evidenced cells for non-official
+targets (98.35% evidence); 4 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's
