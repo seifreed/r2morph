@@ -1,5 +1,19 @@
 ## Avance — 2026-12-07
 
+Se añaden dos previews ELF de rechazo cerrado: `BlockReordering × AArch64`
+para funciones hoja completas en ELF64 `ET_EXEC` estático y
+`AntiDisassembly × ARM32/A32` para pares verificados de NOPs en ELF32
+`ET_EXEC`. Ambos validan cabeceras, relocations, unwind, alineación y mapeos
+`PT_LOAD`; Unicorn comprueba estado y rollback, incluido un write parcial para
+BlockReordering. Se rechazan Thumb y layouts no probados; no se afirma
+ejecución nativa ARM. Las 442 pruebas focalizadas pasan en Python 3.14.10 y
+3.15.2; Ruff, Black, mypy, actionlint, matriz y release contract pasan. La
+matriz sube de 219/242 (90.50%) a 221/242 (91.32%) y deja 21
+combinaciones `not-supported`, todas en ELF ARM/AArch64. CI exact-main queda
+pendiente.
+
+## Avance — 2026-12-07
+
 Se integran tres previews ELF con pruebas de límites: `CodeVirtualization`
 para funciones ELF32 i386 estáticas `MOV EAX, imm32; RET` que rechaza segmentos
 que contengan alias exactos o redondeados por página de `.text`, valida `p_align` y rechaza valores no potencia de dos o incongruentes, `AntiDisassembly` para ELF64 AArch64 con un par verificado

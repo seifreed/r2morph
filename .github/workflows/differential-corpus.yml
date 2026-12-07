@@ -2360,7 +2360,8 @@ jobs:
             --junitxml=elf-arm64-native.xml \
             tests/integration/test_elf_arm64_native.py \
             tests/integration/test_stack_strings_elf_arm64.py \
-            tests/integration/test_anti_disassembly_elf_arm64.py
+            tests/integration/test_anti_disassembly_elf_arm64.py \
+            tests/integration/test_block_reordering_elf_aarch64.py
 
       - name: Validate native ELF ARM64 evidence
         run: |
@@ -2451,6 +2452,14 @@ jobs:
           missing = [name for name in required_anti_disassembly if not any(value.startswith(name) for value in names)]
           if missing:
               raise SystemExit(f"native ELF ARM64 anti-disassembly evidence is incomplete: {missing}")
+          required_reordering = {
+              "test_elf_aarch64_block_reordering_preserves_full_emulated_state",
+              "test_elf_aarch64_partial_write_failure_restores_original_bytes",
+              "test_elf_aarch64_unsafe_metadata_is_rejected_without_writes",
+          }
+          missing = [name for name in required_reordering if not any(value.startswith(name) for value in names)]
+          if missing:
+              raise SystemExit(f"ELF AArch64 block-reordering evidence is incomplete: {missing}")
           PY
 
       - name: Upload native ELF ARM64 evidence
@@ -2593,7 +2602,8 @@ jobs:
             --junitxml=elf-arm-32-native.xml \
             tests/integration/test_elf_arm32_native.py \
             tests/integration/test_pattern_substitution_elf_arm32.py \
-            tests/integration/test_stack_strings_elf_arm32.py
+            tests/integration/test_stack_strings_elf_arm32.py \
+            tests/integration/test_anti_disassembly_elf_arm32_a32.py
 
       - name: Validate native ELF ARM32 evidence
         run: |
@@ -2624,6 +2634,13 @@ jobs:
               "test_elf_arm32_a32_unsupported_loader_contract_is_rejected_without_writes",
               "test_elf_arm32_a32_callee_that_reads_or_saves_lr_is_rejected_without_writes",
               "test_elf_arm32_a32_install_failure_restores_all_file_bytes",
+              "test_elf_arm32_a32_anti_disassembly_preserves_full_state",
+              "test_elf_arm32_a32_anti_disassembly_rejects_non_nops_without_writes",
+              "test_elf_arm32_a32_anti_disassembly_rejects_malformed_load_mapping_without_writes",
+              "test_elf_arm32_thumb_anti_disassembly_is_not_treated_as_x86",
+              "test_elf_arm32_a32_anti_disassembly_rejects_unsupported_loader_metadata_without_writes",
+              "test_elf_arm32_a32_anti_disassembly_restores_partial_write",
+              "test_elf_arm32_a32_anti_disassembly_restores_validator_rejection",
           }
           names = {case.attrib.get("name", "") for case in cases}
           missing = [name for name in required if not any(value.startswith(name) for value in names)]

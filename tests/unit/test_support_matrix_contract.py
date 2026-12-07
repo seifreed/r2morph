@@ -26,14 +26,14 @@ _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
 _CODE_MOBILITY_ID = "code-mobility"
-_EXPECTED_EVIDENCED_CELLS = 241
-_EXPECTED_NOT_SUPPORTED_CELLS = 23
-_EXPECTED_DECLARED_SUPPORT_CELLS = 241
-_EXPECTED_UNCLAIMED_CELLS = 23
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 171, "preview": 65, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 219
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 23
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 23
+_EXPECTED_EVIDENCED_CELLS = 243
+_EXPECTED_NOT_SUPPORTED_CELLS = 21
+_EXPECTED_DECLARED_SUPPORT_CELLS = 243
+_EXPECTED_UNCLAIMED_CELLS = 21
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 173, "preview": 65, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 221
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 21
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 21
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -2302,6 +2302,22 @@ def test_support_matrix_limits_code_virtualization_to_verified_targets() -> None
         and "test_code_virtualization_macho_arm32_a32.py" in " ".join(macho_arm_preview[0]["evidence"])
         and all(cell["status"] == "not-supported" and cell["evidence"] == [] for cell in unsupported)
     )
+
+
+def test_support_matrix_records_bounded_elf_arm_and_aarch64_previews() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cells = build_matrix(document)["cells"]
+    expected = (
+        ("block-reordering", "AArch64", "test_block_reordering_elf_aarch64.py"),
+        ("anti-disassembly", "ARM", "test_anti_disassembly_elf_arm32_a32.py"),
+    )
+    for pass_name, architecture, evidence_fragment in expected:
+        cell = next(
+            item
+            for item in cells
+            if item.get("pass") == pass_name and item["format"] == "ELF" and item["architecture"] == architecture
+        )
+        expect(cell["status"] == "evidenced" and evidence_fragment in " ".join(cell["evidence"]), cell)
 
 
 def test_support_matrix_honors_explicit_evidence_cells() -> None:

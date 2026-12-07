@@ -785,6 +785,13 @@
           "evidence": [
             "tests/integration/test_block_reordering_macho_arm32.py::test_macho_arm32_block_reordering_preserves_emulated_state"
           ]
+        },
+        {
+          "format": "ELF",
+          "architecture": "AArch64",
+          "evidence": [
+            "tests/integration/test_block_reordering_elf_aarch64.py::test_elf_aarch64_block_reordering_preserves_full_emulated_state"
+          ]
         }
       ],
       "evidence": [
@@ -849,6 +856,11 @@
         {
           "format": "Mach-O",
           "architecture": "ARM",
+          "support_status": "experimental"
+        },
+        {
+          "format": "ELF",
+          "architecture": "AArch64",
           "support_status": "experimental"
         }
       ],
@@ -1601,6 +1613,13 @@
             "tests/integration/test_anti_disassembly_elf_arm64.py::test_elf_arm64_anti_disassembly_restores_validator_rejection_without_checkpoint",
             "tests/integration/test_anti_disassembly_elf_arm64.py::test_elf_arm64_anti_disassembly_restores_validator_exception_without_checkpoint"
           ]
+        },
+        {
+          "format": "ELF",
+          "architecture": "ARM",
+          "evidence": [
+            "tests/integration/test_anti_disassembly_elf_arm32_a32.py::test_elf_arm32_a32_anti_disassembly_preserves_full_state"
+          ]
         }
       ],
       "evidence": [
@@ -1661,6 +1680,11 @@
         {
           "format": "ELF",
           "architecture": "AArch64",
+          "support_status": "experimental"
+        },
+        {
+          "format": "ELF",
+          "architecture": "ARM",
           "support_status": "experimental"
         }
       ],
@@ -4015,35 +4039,35 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 241,
-      "unclaimed_cells": 23,
+      "declared_support_cells": 243,
+      "unclaimed_cells": 21,
       "target_support_status_counts": {
-        "experimental": 171,
+        "experimental": 173,
         "preview": 65,
         "supported": 5
       },
-      "evidenced_cells": 241,
-      "not_supported_cells": 23,
+      "evidenced_cells": 243,
+      "not_supported_cells": 21,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 219,
-      "non_official_not_supported_cells": 23,
-      "non_official_evidence_percent": 90.5,
+      "non_official_evidenced_cells": 221,
+      "non_official_not_supported_cells": 21,
+      "non_official_evidence_percent": 91.32,
       "non_official_gap_targets": [
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "evidenced_cells": 12,
-          "not_supported_cells": 10,
-          "evidence_percent": 54.55
+          "evidenced_cells": 13,
+          "not_supported_cells": 9,
+          "evidence_percent": 59.09
         },
         {
           "format": "ELF",
           "architecture": "ARM",
-          "evidenced_cells": 9,
-          "not_supported_cells": 13,
-          "evidence_percent": 40.91
+          "evidenced_cells": 10,
+          "not_supported_cells": 12,
+          "evidence_percent": 45.45
         },
         {
           "format": "ELF",
@@ -4121,16 +4145,16 @@
           {
             "format": "ELF",
             "architecture": "AArch64",
-            "evidenced_cells": 12,
-            "not_supported_cells": 10,
-            "evidence_percent": 54.55
+            "evidenced_cells": 13,
+            "not_supported_cells": 9,
+            "evidence_percent": 59.09
           },
           {
             "format": "ELF",
             "architecture": "ARM",
-            "evidenced_cells": 9,
-            "not_supported_cells": 13,
-            "evidence_percent": 40.91
+            "evidenced_cells": 10,
+            "not_supported_cells": 12,
+            "evidence_percent": 45.45
           },
           {
             "format": "ELF",
@@ -4203,16 +4227,16 @@
           {
             "format": "ELF",
             "architecture": "AArch64",
-            "evidenced_cells": 12,
-            "not_supported_cells": 10,
-            "evidence_percent": 54.55
+            "evidenced_cells": 13,
+            "not_supported_cells": 9,
+            "evidence_percent": 59.09
           },
           {
             "format": "ELF",
             "architecture": "ARM",
-            "evidenced_cells": 9,
-            "not_supported_cells": 13,
-            "evidence_percent": 40.91
+            "evidenced_cells": 10,
+            "not_supported_cells": 12,
+            "evidence_percent": 45.45
           }
         ],
         "parity_gap_scope": {
@@ -4224,7 +4248,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 23,
+        "non_official_missing_evidence_cells": 21,
         "non_official_gap_targets": 2,
         "parity_gap_architectures": 2,
         "parity_gap_formats": 0,
@@ -5352,10 +5376,12 @@
         "pass": "block-reordering",
         "format": "ELF",
         "architecture": "AArch64",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_block_reordering_elf_aarch64.py::test_elf_aarch64_block_reordering_preserves_full_emulated_state"
+        ]
       },
       {
         "pass": "block-reordering",
@@ -6068,10 +6094,12 @@
         "pass": "anti-disassembly",
         "format": "ELF",
         "architecture": "ARM",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_anti_disassembly_elf_arm32_a32.py::test_elf_arm32_a32_anti_disassembly_preserves_full_state"
+        ]
       },
       {
         "pass": "anti-disassembly",

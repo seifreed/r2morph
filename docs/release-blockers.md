@@ -6,11 +6,13 @@ The bounded `CodeVirtualization` parity gap that blocked this release scope is
 now covered by experimental, test-backed PE/Mach-O previews for ARMNT Thumb,
 AArch64, and Mach-O ARM32/A32; no scoped CodeVirtualization PE/Mach-O parity
 cell remains unsupported. Exact-main CI for this combined advance is pending.
-ELF x86-32 CodeVirtualization, ELF AArch64 AntiDisassembly, and ELF ARM32
-StackStrings add three further bounded preview cells with fail-closed and
-emulated evidence. Local validation passed 263 focused tests under Python
-3.14.10 and 3.15.2; exact-main CI has not yet run. The matrix now records 219/242
-non-official cells (90.50%), with 23 `not-supported` combinations.
+ELF x86-32 CodeVirtualization, ELF AArch64 AntiDisassembly and BlockReordering,
+and ELF ARM32 StackStrings and A32 AntiDisassembly add five further bounded
+preview cells with fail-closed and emulated evidence. Local validation passed
+442 focused tests under Python 3.14.10 and 3.15.2; exact-main CI has not yet
+run. The matrix now
+records 221/242 non-official cells (91.32%), with 21 `not-supported`
+combinations.
 The ELF ARM32/A32 `PatternSubstitution` preview now adds one bounded evidence
 cell: it rewrites only an unconditional zeroing `MOV` in a 32-bit A32 function
 and verifies the result and all NZCV states under Unicorn. Flag-setting,
@@ -19,7 +21,7 @@ retained; native ARM32 execution is not claimed. At that update, the matrix
 recorded 216/242 non-official cells (89.26%), with 26 `not-supported`
 combinations.
 
-The broader support matrix now records 23 non-official `not-supported`
+The broader support matrix now records 21 non-official `not-supported`
 combinations outside this scoped release gap. PE32 and Mach-O i386 have bounded
 `CodeVirtualization` previews for complete `MOV EAX, imm32`…`RET` functions;
 PE ARMNT Thumb supports only complete `MOVS r0,#imm8; NOP; BX LR` functions.

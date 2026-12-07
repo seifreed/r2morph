@@ -299,8 +299,8 @@ Mach-O x86-64 SelfModifyingCode, Mach-O i386 APIHashing, PE ARMNT Thumb CodeMobi
 PE ARMNT Thumb AntiDisassembly, Mach-O ARM64 CodeMobility and FunctionOutlining,
 PE ARM64 ImportTableObfuscation, Mach-O ARM64 SelfModifyingCode, and synthetic
 Mach-O ARM32/A32 SelfModifyingCode and bounded CodeVirtualization previews for
-Mach-O ARM32/A32 plus PE/Mach-O AArch64 bring the matrix to 219/242 (90.50%)
-evidenced non-official cells, with 23 marked `not-supported`. No scoped
+Mach-O ARM32/A32 plus PE/Mach-O AArch64 bring the matrix to 221/242 (91.32%)
+evidenced non-official cells, with 21 marked `not-supported`. No scoped
 CodeVirtualization PE/Mach-O ARM/AArch64 gap remains; the other unclaimed
 matrix combinations remain explicitly unsupported. Exact-main CI is pending.
 
@@ -308,9 +308,13 @@ matrix combinations remain explicitly unsupported. Exact-main CI is pending.
 fixture rewrites `mov r4, #0` to `eor r4, r4, r4`, then Unicorn compares the
 result and NZCV across all 16 flag states. Flag-setting, relocation-bearing,
 and non-A32 cases are rejected. The ELF object layout remains unchanged; this does not claim native
-ARM32 execution. With the ELF x86-32 CodeVirtualization, ELF AArch64
-AntiDisassembly, and ELF ARM32 StackStrings previews, the matrix records
-219/242 (90.50%) evidenced non-official cells and 23 `not-supported` cells.
+ARM32 execution. ELF AArch64 `BlockReordering` now reorders only bounded,
+relocation-free static `ET_EXEC` functions and restores partial writes. ELF32
+ARM A32 `AntiDisassembly` accepts only verified NOP pairs and rejects Thumb,
+loader metadata, relocations, unsafe load mappings, and write/validation failures.
+Together with the previous ELF x86-32 `CodeVirtualization`, ELF AArch64
+`AntiDisassembly`, and ELF ARM32 `StackStrings` previews, the matrix records
+221/242 (91.32%) evidenced non-official cells and 21 `not-supported` cells.
 
 `CodeVirtualization × ELF × x86-32` supports only fixed-image static ELF32 i386
 functions made of `MOV EAX, imm32` operations and `RET`; it rejects dynamic
@@ -1175,8 +1179,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 219/242 evidenced cells for non-official
-targets (90.5% evidence); 23 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 221/242 evidenced cells for non-official
+targets (91.32% evidence); 21 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's
@@ -1937,7 +1941,7 @@ That earlier run is not completion evidence; a run on the fix is still needed.
 | **Instruction Substitution** | `-m substitute` | Replaces instructions with semantically equivalent alternatives |
 | **Register Substitution** | `-m register` | Substitutes registers via liveness analysis |
 | **Instruction Expansion** | `-m expand` | Expands supported instructions into validated equivalent sequences |
-| **Block Reordering** | `-m block`; Mach-O ARM32 A32 bounded emulation preview | Reorders eligible basic blocks with validated jump repair; Mach-O ARM32 accepts only closed A32 CFGs in little-endian `MH_OBJECT` fixtures without relocation, unwind metadata, or external xrefs, then checks architectural state under Unicorn; rejection fixtures are included; no native execution is claimed |
+| **Block Reordering** | `-m block`; ELF AArch64 and Mach-O ARM32 A32 bounded emulation previews | Reorders eligible basic blocks with validated jump repair; ELF AArch64 accepts only relocation-free static `ET_EXEC` leaf functions and verifies full machine state and rollback under Unicorn. Mach-O ARM32 accepts only closed A32 CFGs in little-endian `MH_OBJECT` fixtures without relocation, unwind metadata, or external xrefs, then checks architectural state under Unicorn; no native ARM execution is claimed |
 
 The x86-64 ELF and native macOS Mach-O NOP smoke fixtures use `mov rax, rax`
 for a redundant self-move candidate; `mov eax, eax` is intentionally
@@ -1951,7 +1955,7 @@ ineligible because it zero-extends into RAX.
 | **Control Flow Flattening** | engine-only; ELF x86-32, PE x86/x86-64, and Mach-O x86-64 bounded previews plus Mach-O ARM32 A32 emulation preview | Inserts flag-safe predicates and jump obfuscation; Mach-O ARM32 replaces only verified A32 NOP runs with a branch over dead instructions in `MH_OBJECT` fixtures; Unicorn checks registers, CPSR, stack, and PC across 64 inputs. No native ARM32 execution claim |
 | **Opaque Predicates** | engine-only; ELF x86-32 experimental, PE x86/x86-64, and Mach-O x86-64 bounded previews | Writes liveness-safe opaque predicates into basic blocks; PE fixtures preserve six runtime inputs under Wine and the Mach-O fixture preserves six outputs under Rosetta |
 | **Code Virtualization** | engine-only; bounded ELF x86-32, PE/Mach-O x86, PE ARMNT Thumb, and PE/Mach-O AArch64 previews | Translates supported instructions to VM bytecode; ELF x86-32 is limited to fixed-image static ELF32 i386 functions made of `MOV EAX, imm32` operations and `RET`, and rejects malformed `p_align` and exact or page-rounded `PT_LOAD` aliases of `.text` |
-| **Anti-Disassembly** | engine-only; ELF AArch64 emulation and PE/Mach-O x86 previews | Replaces verified executable NOP padding with a bounded branch-over-decoy sequence; ELF AArch64 validates full emulated state and rolls back partial writes or validator rejection |
+| **Anti-Disassembly** | engine-only; ELF AArch64 and ARM32 A32 emulation, and PE/Mach-O x86 previews | Replaces verified executable NOP padding with a bounded branch-over-decoy sequence; ELF AArch64 and ELF ARM32 A32 validate emulated state and reject unsafe loader mappings, relocations, or partial writes; no native ARM execution is claimed |
 | **Data Flow Mutation** | engine-only; bounded Mach-O ARM32 A32 preview | Data flow analysis-driven safe substitutions; ARM32 accepts only MOV-register leaves ending in `bx lr` |
 | **Short Jump Patching** | engine-only | Expands short-only branches with flag-preserving local guards; experimental on ELF x86-64 and preview on PE x86/x86-64 and Mach-O x86-64 |
 | **Constant Unfolding** | engine-only | Unfolds constant expressions into multi-instruction equivalents |

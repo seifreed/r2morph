@@ -97,7 +97,10 @@ def _check_readme_pass_surface(matrix: dict[str, object]) -> None:
         "substitute": ("Instruction Substitution", "`-m substitute`"),
         "register": ("Register Substitution", "`-m register`"),
         "instruction-expansion": ("Instruction Expansion", "`-m expand`"),
-        "block-reordering": ("Block Reordering", "`-m block`; Mach-O ARM32 A32 bounded emulation preview"),
+        "block-reordering": (
+            "Block Reordering",
+            "`-m block`; ELF AArch64 and Mach-O ARM32 A32 bounded emulation previews",
+        ),
         "dead-code-injection": ("Dead Code Injection", "engine-only"),
         "control-flow-flattening": (
             "Control Flow Flattening",
@@ -114,7 +117,7 @@ def _check_readme_pass_surface(matrix: dict[str, object]) -> None:
         ),
         "anti-disassembly": (
             "Anti-Disassembly",
-            "engine-only; ELF AArch64 emulation and PE/Mach-O x86 previews",
+            "engine-only; ELF AArch64 and ARM32 A32 emulation, and PE/Mach-O x86 previews",
         ),
         "data-flow-mutation": ("Data Flow Mutation", "engine-only; bounded Mach-O ARM32 A32 preview"),
         "short-jump-patching": ("Short Jump Patching", "engine-only"),

@@ -33,6 +33,31 @@ logger = logging.getLogger(__name__)
 _X86_64_BITS = 64
 _X86_BITS = 32
 _ARM64_BITS = 64
+_ELF64_HEADER_SIZE = 64
+_ELF64_PROGRAM_HEADER_SIZE = 56
+_ELF64_SECTION_HEADER_SIZE = 64
+_ELF64_ET_EXEC = 2
+_ELF64_MACHINE_AARCH64 = 183
+_ELF64_PT_LOAD = 1
+_ELF64_PT_DYNAMIC = 2
+_ELF64_PT_INTERP = 3
+_ELF64_PT_GNU_EH_FRAME = 0x6474E550
+_ELF64_PT_ARM_EXIDX = 0x70000001
+_ELF64_PF_X = 1
+_ELF64_PF_W = 2
+_ELF64_SHT_DYNAMIC = 6
+_ELF64_SHT_REL = 9
+_ELF64_SHT_DYNSYM = 11
+_ELF64_SHT_RELA = 4
+_ELF64_SHT_RELR = 19
+_ELF64_SHT_NOBITS = 8
+_ELF64_SHF_WRITE = 1
+_ELF64_SHF_ALLOC = 2
+_ELF64_SHF_EXECINSTR = 4
+# shortcut: use 4 KiB pages for ELF64/AArch64; parameterize when other loaders are supported.
+_ELF64_PAGE_SIZE = 0x1000
+_ELF64_MAX_PROGRAM_HEADERS = 256
+_ELF64_MAX_SECTION_HEADERS = 8192
 _ARM32_BITS = 32
 _MACHO32_OBJECT_FILE_TYPE = 1
 _MACHO32_CPU_TYPE_ARM = 12
@@ -596,6 +621,15 @@ def _is_macho_arm64_target(arch_info: dict[str, Any]) -> bool:
     )
 
 
+def _is_elf_arm64_target(arch_info: dict[str, Any]) -> bool:
+    return (
+        str(arch_info.get("format", "")).upper().startswith("ELF")
+        and str(arch_info.get("arch", "")).lower() in {"arm", "arm64", "aarch64"}
+        and arch_info.get("bits") == _ARM64_BITS
+        and str(arch_info.get("endian", "")).lower() == "little"
+    )
+
+
 def _macho_arm64_has_unwind_sections(binary: Any) -> bool | None:
     """Reject Mach-O unwind sections because relocating their function ranges is unsupported."""
     try:
@@ -744,6 +778,238 @@ def _macho_arm64_metadata_is_safe(binary: Any) -> bool:
         return True
     logger.warning("Mach-O ARM64 block reordering skipped because unwind or relocation data is present or unreadable")
     return False
+
+
+def _reorder_elf_arm64_function(  # noqa: PLR0911
+    binary: Any,
+    func: dict[str, Any],
+    blocks: list[dict[str, Any]],
+    text_range: tuple[int, int] | None,
+    rng: Any,
+) -> int:
+    if text_range is None or not _ARM64_MIN_REORDER_BLOCKS <= len(blocks) <= _MAX_REORDER_BLOCKS:
+        return 0
+    ordered = sorted(blocks, key=lambda block: int(block["addr"]))
+    start = int(func["addr"])
+    size = int(func.get("size", 0))
+    text_start, text_size = text_range
+    if (
+        int(ordered[0]["addr"]) != start
+        or start & 3
+        or size <= 0
+        or start < text_start
+        or start + size > text_start + text_size
+    ):
+        return 0
+    try:
+        plans, budget = _plan_macho_arm64_function(binary, func, ordered, start)
+        groups = _group_pe_arm64_blocks(ordered, plans)
+        tail = groups[1:]
+        shuffled = list(tail)
+        rng.shuffle(shuffled)
+        if shuffled == tail:
+            return 0
+        new_order = [block for run in (groups[0], *shuffled) for block in run]
+        encoded = _encode_pe_arm64_layout(new_order, plans, start, budget)
+    except _Arm64ReorderRejectedError as exc:
+        logger.debug("Skipping ELF AArch64 block reordering for %s: %s", func.get("name"), exc)
+        return 0
+    original = binary.read_bytes(start, budget)
+    if len(original) != budget:
+        return 0
+    if binary.write_bytes(start, encoded):
+        return len(new_order)
+    if not binary.write_bytes(start, original) or binary.read_bytes(start, budget) != original:
+        logger.critical("Failed to restore ELF AArch64 code after a rejected block-reordering write")
+    return 0
+
+
+def _elf_arm64_text_range_if_safe(binary: Any) -> tuple[int, int] | None:  # noqa: PLR0911, PLR0912, PLR0915
+    """Return the unique file-backed .text range for static, relocation-free ELF64."""
+    try:
+        path = Path(binary.path)
+        file_size = path.stat().st_size
+        with path.open("rb") as source:
+            header = source.read(_ELF64_HEADER_SIZE)
+            if (
+                len(header) != _ELF64_HEADER_SIZE
+                or header[:6] != b"\x7fELF\x02\x01"
+                or struct.unpack_from("<H", header, 16)[0] != _ELF64_ET_EXEC
+                or struct.unpack_from("<H", header, 18)[0] != _ELF64_MACHINE_AARCH64
+            ):
+                return None
+            program_offset = struct.unpack_from("<Q", header, 32)[0]
+            section_offset = struct.unpack_from("<Q", header, 40)[0]
+            program_entry_size, program_count = struct.unpack_from("<HH", header, 54)
+            section_entry_size, section_count, string_index = struct.unpack_from("<HHH", header, 58)
+            if (
+                program_entry_size < _ELF64_PROGRAM_HEADER_SIZE
+                or not program_count
+                or program_count > _ELF64_MAX_PROGRAM_HEADERS
+                or program_offset + program_entry_size * program_count > file_size
+                or section_entry_size < _ELF64_SECTION_HEADER_SIZE
+                or not section_count
+                or section_count > _ELF64_MAX_SECTION_HEADERS
+                or string_index >= section_count
+                or section_offset + section_entry_size * section_count > file_size
+            ):
+                return None
+
+            segments: list[tuple[int, int, int, int, int]] = []
+            executable_segment = False
+            for index in range(program_count):
+                source.seek(program_offset + index * program_entry_size)
+                program = source.read(_ELF64_PROGRAM_HEADER_SIZE)
+                if len(program) != _ELF64_PROGRAM_HEADER_SIZE:
+                    return None
+                kind, flags, offset, address, _physical, file_bytes, memory_bytes, alignment = struct.unpack(
+                    "<IIQQQQQQ", program
+                )
+                if kind in {_ELF64_PT_DYNAMIC, _ELF64_PT_INTERP, _ELF64_PT_GNU_EH_FRAME, _ELF64_PT_ARM_EXIDX}:
+                    return None
+                if kind != _ELF64_PT_LOAD:
+                    continue
+                if (
+                    offset + file_bytes > file_size
+                    or file_bytes > memory_bytes
+                    or flags & (_ELF64_PF_W | _ELF64_PF_X) == (_ELF64_PF_W | _ELF64_PF_X)
+                    or (
+                        alignment not in {0, 1}
+                        and (alignment & (alignment - 1) or address % alignment != offset % alignment)
+                    )
+                ):
+                    return None
+                segments.append((address, memory_bytes, offset, file_bytes, flags))
+                executable_segment |= bool(flags & _ELF64_PF_X)
+            if not executable_segment:
+                return None
+
+            section_headers = []
+            for index in range(section_count):
+                source.seek(section_offset + index * section_entry_size)
+                section = source.read(_ELF64_SECTION_HEADER_SIZE)
+                if len(section) != _ELF64_SECTION_HEADER_SIZE:
+                    return None
+                name, kind, flags, address, offset, size, *_tail = struct.unpack("<IIQQQQIIQQ", section)
+                if kind in {_ELF64_SHT_DYNAMIC, _ELF64_SHT_DYNSYM, _ELF64_SHT_REL, _ELF64_SHT_RELA, _ELF64_SHT_RELR}:
+                    return None
+                if kind != _ELF64_SHT_NOBITS and offset + size > file_size:
+                    return None
+                section_headers.append((name, kind, flags, address, offset, size))
+
+            names_header = section_offset + string_index * section_entry_size
+            source.seek(names_header)
+            names_section = source.read(_ELF64_SECTION_HEADER_SIZE)
+            names_offset, names_size = struct.unpack_from("<QQ", names_section, 24)
+            if names_offset + names_size > file_size:
+                return None
+            source.seek(names_offset)
+            names = source.read(names_size)
+            text_sections = []
+            for name_offset, kind, flags, address, offset, size in section_headers:
+                if name_offset >= len(names):
+                    return None
+                name_end = names.find(b"\0", name_offset)
+                if name_end < 0:
+                    return None
+                name = names[name_offset:name_end]
+                if (
+                    name
+                    in {
+                        b".eh_frame",
+                        b".eh_frame_hdr",
+                        b".gcc_except_table",
+                        b".ARM.exidx",
+                        b".ARM.extab",
+                    }
+                    and size
+                ):
+                    return None
+                if name != b".text":
+                    continue
+                if (
+                    kind != 1
+                    or flags & (_ELF64_SHF_ALLOC | _ELF64_SHF_EXECINSTR) != (_ELF64_SHF_ALLOC | _ELF64_SHF_EXECINSTR)
+                    or flags & _ELF64_SHF_WRITE
+                    or not size
+                    or not any(
+                        segment_address <= address
+                        and address + size <= segment_address + file_size_segment
+                        and segment_offset <= offset
+                        and offset + size <= segment_offset + file_size_segment
+                        and address - segment_address == offset - segment_offset
+                        and segment_flags & _ELF64_PF_X
+                        for segment_address, _memory_size, segment_offset, file_size_segment, segment_flags in segments
+                    )
+                ):
+                    return None
+                text_sections.append((address, offset, size))
+            if len(text_sections) != 1:
+                return None
+            text_address, text_offset, text_size = text_sections[0]
+            for segment_address, memory_size, segment_offset, file_size_segment, _segment_flags in segments:
+                file_start = max(text_offset, segment_offset)
+                file_end = min(text_offset + text_size, segment_offset + file_size_segment)
+                if (
+                    file_start < file_end
+                    and segment_address + file_start - segment_offset != text_address + file_start - text_offset
+                ):
+                    return None
+                virtual_start = max(text_address, segment_address)
+                virtual_end = min(text_address + text_size, segment_address + memory_size)
+                if virtual_start < virtual_end:
+                    if virtual_end - segment_address > file_size_segment:
+                        return None
+                    if segment_offset + virtual_start - segment_address != text_offset + virtual_start - text_address:
+                        return None
+                page_mask = _ELF64_PAGE_SIZE - 1
+                if file_size_segment:
+                    file_page_start = segment_offset & ~page_mask
+                    file_page_end = (segment_offset + file_size_segment + page_mask) & ~page_mask
+                    text_file_page_start = text_offset & ~page_mask
+                    text_file_page_end = (text_offset + text_size + page_mask) & ~page_mask
+                    common_file_page = max(file_page_start, text_file_page_start)
+                    if common_file_page < min(file_page_end, text_file_page_end):
+                        mapped_page = (segment_address & ~page_mask) + common_file_page - file_page_start
+                        expected_page = (text_address & ~page_mask) + common_file_page - text_file_page_start
+                        if mapped_page != expected_page:
+                            return None
+                segment_page_start = segment_address & ~page_mask
+                segment_page_end = (segment_address + memory_size + page_mask) & ~page_mask
+                text_page_start = text_address & ~page_mask
+                text_page_end = (text_address + text_size + page_mask) & ~page_mask
+                common_page = max(segment_page_start, text_page_start)
+                if common_page < min(segment_page_end, text_page_end):
+                    mapped_page = (segment_offset & ~page_mask) + common_page - segment_page_start
+                    expected_page = (text_offset & ~page_mask) + common_page - text_page_start
+                    backed_page_end = (segment_address + file_size_segment + page_mask) & ~page_mask
+                    if mapped_page != expected_page or common_page >= backed_page_end:
+                        return None
+        sections = binary.r2.cmdj("iSj")
+        if not isinstance(sections, list):
+            return None
+        matches = [
+            section
+            for section in sections
+            if isinstance(section, dict)
+            and section.get("name") == ".text"
+            and section.get("paddr") == text_offset
+            and section.get("size") == text_size
+            and isinstance(section.get("vaddr"), int)
+        ]
+        if len(matches) != 1:
+            return None
+        runtime_text_address = int(matches[0]["vaddr"])
+        if text_address - runtime_text_address < 0:
+            return None
+        if (
+            binary.read_bytes(runtime_text_address, text_size)
+            != path.read_bytes()[text_offset : text_offset + text_size]
+        ):
+            return None
+        return runtime_text_address, text_size
+    except (AttributeError, OSError, struct.error, TypeError, ValueError):
+        return None
 
 
 def _is_macho_arm32_target(arch_info: dict[str, Any]) -> bool:
@@ -958,7 +1224,7 @@ def _reorder_macho_arm32_function(
     return len(new_order) if binary.write_bytes(start, encoded) else 0
 
 
-def _reorder_function_for_target(  # noqa: PLR0913, PLR0917
+def _reorder_function_for_target(  # noqa: PLR0913
     binary: Any,
     func: dict[str, Any],
     blocks: list[dict[str, Any]],
@@ -1119,6 +1385,7 @@ class BlockReorderingPass(MutationPass):
             target_cells=(
                 ("ELF", "x86_64"),
                 ("ELF", "x86"),
+                ("ELF", "arm64"),
                 ("Mach-O", "x86_64"),
                 ("Mach-O", "x86"),
                 ("PE", "x86_64"),
@@ -1130,6 +1397,7 @@ class BlockReorderingPass(MutationPass):
             ),
             notes=(
                 "ELF x86-32 remains preview pending broader native corpus evidence.",
+                "ELF AArch64 is limited to static ET_EXEC files with relocation-free leaf functions.",
                 "Mach-O x86_64 remains preview pending broader native corpus evidence.",
                 "Mach-O i386 evidence is limited to object-level emulation.",
                 "PE x86_64 remains preview pending broader native corpus evidence.",
@@ -1206,9 +1474,10 @@ class BlockReorderingPass(MutationPass):
         bits = arch_info.get("bits")
         is_x86_target, is_arm64_pe = _is_supported_target(arch_info)
         is_arm64_macho = _is_macho_arm64_target(arch_info)
+        is_elf_arm64 = _is_elf_arm64_target(arch_info)
         is_armnt_thumb = _is_pe_armnt_thumb_target(binary, arch_info)
         is_arm32_macho = _is_macho_arm32_target(arch_info)
-        if not (is_x86_target or is_arm64_pe or is_arm64_macho or is_armnt_thumb or is_arm32_macho):
+        if not (is_x86_target or is_arm64_pe or is_arm64_macho or is_elf_arm64 or is_armnt_thumb or is_arm32_macho):
             logger.warning(
                 "Block reordering skipped for unsupported target: format=%s arch=%s bits=%s",
                 binary_format,
@@ -1218,6 +1487,10 @@ class BlockReorderingPass(MutationPass):
             return _empty_result(len(functions))
 
         if is_arm64_macho and not _macho_arm64_metadata_is_safe(binary):
+            return _empty_result(len(functions))
+        elf_text_range = _elf_arm64_text_range_if_safe(binary) if is_elf_arm64 else None
+        if is_elf_arm64 and elf_text_range is None:
+            logger.warning("ELF AArch64 block reordering skipped because its fixed-image contract is unsafe")
             return _empty_result(len(functions))
         if is_arm32_macho and not _macho_arm32_metadata_is_safe(binary):
             return _empty_result(len(functions))
@@ -1266,9 +1539,12 @@ class BlockReorderingPass(MutationPass):
                 continue
 
             evidence = self._representative_instruction(binary, blocks)
-            blocks_reordered = _reorder_function_for_target(
-                binary, func, blocks, is_arm64_pe, is_arm64_macho, is_armnt_thumb, is_arm32_macho
-            )
+            if is_elf_arm64:
+                blocks_reordered = _reorder_elf_arm64_function(binary, func, blocks, elf_text_range, random)
+            else:
+                blocks_reordered = _reorder_function_for_target(
+                    binary, func, blocks, is_arm64_pe, is_arm64_macho, is_armnt_thumb, is_arm32_macho
+                )
             if blocks_reordered:
                 functions_mutated += 1
                 total_blocks_reordered += blocks_reordered

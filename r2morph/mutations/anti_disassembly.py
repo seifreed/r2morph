@@ -19,6 +19,7 @@ Anti-disassembly makes static analysis difficult by:
 from __future__ import annotations
 
 import logging
+import struct
 from typing import Any
 
 import r2morph.core.randomness as random
@@ -58,6 +59,29 @@ _MACHO_ARM32_DECODED_INSTRUCTIONS = 3
 _MACHO_ARM32_NOP_PAIR = bytes.fromhex("00f020e300f020e3")
 _MACHO_ARM32_PATCH_SIZE = len(_MACHO_ARM32_NOP_PAIR)
 _MACHO_ARM32_DECOY = bytes.fromhex("000000ea1eff2fe1")  # b +8; unreachable bx lr
+_ELF_ARM32_BITS = 32
+_ELF_ARM32_MACHINE = 40
+_ELF_ARM32_INSTRUCTION_SIZE = 4
+_ELF_ARM32_DECODED_INSTRUCTIONS = 3
+_ELF_ARM32_NOP_PAIR = _MACHO_ARM32_NOP_PAIR
+_ELF_ARM32_PATCH_SIZE = len(_ELF_ARM32_NOP_PAIR)
+_ELF_ARM32_DECOY = _MACHO_ARM32_DECOY
+_ELF32_HEADER_SIZE = 52
+_ELF32_PROGRAM_HEADER_SIZE = 32
+_ELF32_SECTION_HEADER_SIZE = 40
+_ELF32_PT_LOAD = 1
+_ELF32_PT_DYNAMIC = 2
+_ELF32_PT_INTERP = 3
+_ELF32_PT_ARM_EXIDX = 0x70000001
+_ELF32_PT_GNU_EH_FRAME = 0x6474E550
+_ELF32_PF_W = 2
+_ELF32_PF_X = 1
+_ELF32_SHT_RELA = 4
+_ELF32_SHT_REL = 9
+_ELF32_SHT_RELR = 19
+# shortcut: use 4 KiB pages for supported ELF32/ARM loaders; parameterize when other loaders are supported.
+_ELF32_PAGE_SIZE = 0x1000
+_ELF32_ADDRESS_LIMIT = 1 << 32
 _PE_ARMNT_MACHINE = 0x1C4
 _PE_ARMNT_BITS = 16
 _PE_ARMNT_INSTRUCTION_SIZE = 2
@@ -105,6 +129,106 @@ def _restore_arm64_patch(binary: Any, address: int, original: bytes) -> None:
             raise RuntimeError("AArch64 anti-disassembly rollback verification failed")
     except Exception as error:
         raise RuntimeError("AArch64 anti-disassembly rollback failed") from error
+
+
+def _is_static_elf32_arm_executable(binary: Any) -> bool:  # noqa: PLR0911, PLR0912
+    """Accept only fixed, little-endian ELF32 ARM executables without loader or relocation metadata."""
+    path = getattr(binary, "path", None)
+    if path is None:
+        return False
+    try:
+        file_size = path.stat().st_size
+        with path.open("rb") as source:
+            header = source.read(_ELF32_HEADER_SIZE)
+            if (
+                len(header) != _ELF32_HEADER_SIZE
+                or header[:6] != b"\x7fELF\x01\x01"
+                or struct.unpack_from("<HH", header, 16) != (2, _ELF_ARM32_MACHINE)
+            ):
+                return False
+            entry = struct.unpack_from("<I", header, 24)[0]
+            phoff, shoff = struct.unpack_from("<II", header, 28)
+            phentsize, phnum, shentsize, shnum = struct.unpack_from("<HHHH", header, 42)
+            if (
+                phentsize < _ELF32_PROGRAM_HEADER_SIZE
+                or not phnum
+                or phoff > file_size
+                or phnum * phentsize > file_size - phoff
+                or shentsize < _ELF32_SECTION_HEADER_SIZE
+                or not shnum
+                or shoff > file_size
+                or shnum * shentsize > file_size - shoff
+            ):
+                return False
+            load_segments: list[tuple[int, int, int, int, int]] = []
+            executable_entry = False
+            for index in range(phnum):
+                source.seek(phoff + index * phentsize)
+                fields = source.read(_ELF32_PROGRAM_HEADER_SIZE)
+                if len(fields) != _ELF32_PROGRAM_HEADER_SIZE:
+                    return False
+                kind, offset, address, _physical, file_bytes, memory_bytes, flags, alignment = struct.unpack(
+                    "<IIIIIIII", fields
+                )
+                if kind in {_ELF32_PT_DYNAMIC, _ELF32_PT_INTERP, _ELF32_PT_ARM_EXIDX, _ELF32_PT_GNU_EH_FRAME}:
+                    return False
+                if kind != _ELF32_PT_LOAD:
+                    continue
+                if (
+                    offset > file_size
+                    or file_bytes > file_size - offset
+                    or file_bytes > memory_bytes
+                    or address + memory_bytes > _ELF32_ADDRESS_LIMIT
+                    or address % _ELF32_PAGE_SIZE != offset % _ELF32_PAGE_SIZE
+                    or flags & (_ELF32_PF_W | _ELF32_PF_X) == (_ELF32_PF_W | _ELF32_PF_X)
+                    or (
+                        alignment not in {0, 1}
+                        and (alignment & (alignment - 1) or address % alignment != offset % alignment)
+                    )
+                ):
+                    return False
+                load_segments.append((address, memory_bytes, offset, file_bytes, flags))
+                executable_entry |= bool(flags & _ELF32_PF_X and address <= entry < address + file_bytes)
+            if not executable_entry:
+                return False
+            for index, (address, memory_bytes, offset, file_bytes, _flags) in enumerate(load_segments):
+                for other_address, other_memory_bytes, other_offset, other_file_bytes, _other_flags in load_segments[
+                    index + 1 :
+                ]:
+                    if file_bytes and other_file_bytes:
+                        file_start = max(offset & ~(_ELF32_PAGE_SIZE - 1), other_offset & ~(_ELF32_PAGE_SIZE - 1))
+                        file_end = min(
+                            (offset + file_bytes + _ELF32_PAGE_SIZE - 1) & ~(_ELF32_PAGE_SIZE - 1),
+                            (other_offset + other_file_bytes + _ELF32_PAGE_SIZE - 1) & ~(_ELF32_PAGE_SIZE - 1),
+                        )
+                        if file_start < file_end:
+                            return False
+                    virtual_start = max(address & ~(_ELF32_PAGE_SIZE - 1), other_address & ~(_ELF32_PAGE_SIZE - 1))
+                    virtual_end = min(
+                        (address + memory_bytes + _ELF32_PAGE_SIZE - 1) & ~(_ELF32_PAGE_SIZE - 1),
+                        (other_address + other_memory_bytes + _ELF32_PAGE_SIZE - 1) & ~(_ELF32_PAGE_SIZE - 1),
+                    )
+                    if virtual_start < virtual_end:
+                        return False
+            for index in range(shnum):
+                source.seek(shoff + index * shentsize)
+                section = source.read(_ELF32_SECTION_HEADER_SIZE)
+                if len(section) != _ELF32_SECTION_HEADER_SIZE:
+                    return False
+                kind = struct.unpack_from("<I", section, 4)[0]
+                if kind in {_ELF32_SHT_REL, _ELF32_SHT_RELA, _ELF32_SHT_RELR}:
+                    return False
+        return True
+    except (AttributeError, OSError, struct.error, ValueError):
+        return False
+
+
+def _restore_arm32_patch(binary: Any, address: int, original: bytes) -> None:
+    try:
+        if not binary.write_bytes(address, original) or binary.read_bytes(address, len(original)) != original:
+            raise RuntimeError("ARM32 anti-disassembly rollback verification failed")
+    except Exception as error:
+        raise RuntimeError("ARM32 anti-disassembly rollback failed") from error
 
 
 def _pe_armnt_thumb_candidate(binary: Any, address: int) -> bytes | None:
@@ -166,6 +290,7 @@ class AntiDisassemblyPass(MutationPass):
                 ("ELF", "x86_64"),
                 ("ELF", "x86"),
                 ("ELF", "arm64"),
+                ("ELF", "arm"),
                 ("PE", "x86_64"),
                 ("PE", "x86"),
                 ("PE", "arm64"),
@@ -183,6 +308,7 @@ class AntiDisassemblyPass(MutationPass):
                 "PE ARM64 evidence is limited to verified NOP pairs in executable .text",
                 "PE ARM32 evidence is limited to verified Thumb NOP pairs in executable .text",
                 "Mach-O ARM32 evidence is limited to verified A32 NOP pairs in __text objects",
+                "ELF ARM32 evidence is limited to fixed, static ELF32 A32 executables with non-aliasing PT_LOAD pages",
             ),
         )
 
@@ -241,7 +367,7 @@ class AntiDisassemblyPass(MutationPass):
             logger.debug(f"Failed to inject snippet: {e}")
             return None
 
-    def apply(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0911, PLR0912
+    def apply(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0911, PLR0912, PLR0915
         """
         Apply anti-disassembly techniques.
 
@@ -283,6 +409,16 @@ class AntiDisassemblyPass(MutationPass):
             if macho_file_type != "Relocatable object":
                 return self._empty_result("arm")
             return self._apply_macho_arm32(binary, functions)
+        if arch_info.get("format") in {"ELF", "ELF32"} and arch_info.get("arch") == "arm":
+            if (
+                arch_info.get("bits") != _ELF_ARM32_BITS
+                or arch_info.get("endian") != "little"
+                or arch_info.get("machine") != "ARM"
+            ):
+                return self._empty_result("arm")
+            if not _is_static_elf32_arm_executable(binary):
+                return self._empty_result("arm")
+            return self._apply_macho_arm32(binary, functions, elf=True)
         if (
             arch_info.get("format") == "PE32+"
             and arch_info.get("machine") == "ARM64"
@@ -361,12 +497,17 @@ class AntiDisassemblyPass(MutationPass):
             "architecture": arch,
         }
 
-    def _apply_macho_arm32(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, Any]:  # noqa: PLR0912
+    def _apply_macho_arm32(  # noqa: PLR0912, PLR0915
+        self, binary: Any, functions: list[dict[str, Any]], *, elf: bool = False
+    ) -> dict[str, Any]:
         """Hide an unreachable A32 return behind a branch while preserving two NOPs."""
         text_ranges = [
             (int(section.get("vaddr", 0)), int(section.get("vaddr", 0)) + int(section.get("size", 0)))
             for section in binary.get_sections()
-            if str(section.get("name", "")).endswith("__text") and "x" in str(section.get("perm", ""))
+            if (
+                (str(section.get("name", "")) == ".text" if elf else str(section.get("name", "")).endswith("__text"))
+                and "x" in str(section.get("perm", ""))
+            )
         ]
         injected_count = 0
         for function in functions:
@@ -420,14 +561,21 @@ class AntiDisassemblyPass(MutationPass):
                         or instructions[2].get("size") != _MACHO_ARM32_INSTRUCTION_SIZE
                     ):
                         continue
-                    mutation_checkpoint = self._create_mutation_checkpoint("anti_disasm_macho_arm32")
+                    mutation_checkpoint = self._create_mutation_checkpoint(
+                        "anti_disasm_elf_arm32" if elf else "anti_disasm_macho_arm32"
+                    )
                     baseline = {}
                     if self._validation_manager is not None:
                         baseline = self._validation_manager.capture_structural_baseline(binary, function_start)
-                    if not binary.write_bytes(address, _MACHO_ARM32_DECOY):
-                        continue
-                    if binary.read_bytes(address, len(_MACHO_ARM32_DECOY)) != _MACHO_ARM32_DECOY:
-                        binary.write_bytes(address, original_bytes)
+                    try:
+                        if not binary.write_bytes(address, _MACHO_ARM32_DECOY):
+                            _restore_arm32_patch(binary, address, original_bytes)
+                            continue
+                        if binary.read_bytes(address, len(_MACHO_ARM32_DECOY)) != _MACHO_ARM32_DECOY:
+                            _restore_arm32_patch(binary, address, original_bytes)
+                            continue
+                    except Exception:
+                        _restore_arm32_patch(binary, address, original_bytes)
                         continue
                     self._record_mutation(
                         function_address=function_start,
@@ -441,9 +589,21 @@ class AntiDisassemblyPass(MutationPass):
                         metadata={"disasm_type": "false_branch", "structural_baseline": baseline},
                     )
                     if self._validation_manager is not None:
-                        outcome = self._validation_manager.validate_mutation(binary, self._records[-1].to_dict())
-                        if not outcome.passed and mutation_checkpoint is not None:
-                            self._rollback_mutation(binary, mutation_checkpoint)
+                        try:
+                            outcome = self._validation_manager.validate_mutation(binary, self._records[-1].to_dict())
+                        except Exception:
+                            if mutation_checkpoint is not None:
+                                self._rollback_mutation(binary, mutation_checkpoint)
+                            else:
+                                _restore_arm32_patch(binary, address, original_bytes)
+                                self._records.pop()
+                            raise
+                        if not outcome.passed:
+                            if mutation_checkpoint is not None:
+                                self._rollback_mutation(binary, mutation_checkpoint)
+                            else:
+                                _restore_arm32_patch(binary, address, original_bytes)
+                                self._records.pop()
                             continue
                     injected_count += 1
                     break

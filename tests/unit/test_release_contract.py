@@ -910,8 +910,8 @@ def test_support_matrix_names_parity_gap_scope() -> None:
     expect(
         summary["parity_gap_scope"]
         == {
-            "formats": ["Mach-O", "PE"],
-            "architectures": ["AArch64", "ARM", "x86"],
+            "formats": [],
+            "architectures": ["AArch64", "ARM"],
         }
     )
 

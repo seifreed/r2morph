@@ -165,6 +165,9 @@ _REQUIRED_CASES = {
         "test_elf_arm64_anti_disassembly_restores_partial_write",
         "test_elf_arm64_anti_disassembly_restores_validator_rejection_without_checkpoint",
         "test_elf_arm64_anti_disassembly_restores_validator_exception_without_checkpoint",
+        "test_elf_aarch64_block_reordering_preserves_full_emulated_state",
+        "test_elf_aarch64_partial_write_failure_restores_original_bytes",
+        "test_elf_aarch64_unsafe_metadata_is_rejected_without_writes",
         "test_arm64_cff_nop_sled_preserves_function_semantics",
     ),
     "elf-x86-32": (
@@ -209,6 +212,11 @@ _REQUIRED_CASES = {
         "test_elf_arm32_a32_pattern_substitution_preserves_flags_and_execution",
         "test_elf_arm32_a32_stack_strings_rewrites_literal_call_and_preserves_state",
         "test_elf_arm32_a32_callee_that_reads_or_saves_lr_is_rejected_without_writes",
+        "test_elf_arm32_a32_anti_disassembly_preserves_full_state",
+        "test_elf_arm32_a32_anti_disassembly_rejects_non_nops_without_writes",
+        "test_elf_arm32_a32_anti_disassembly_rejects_malformed_load_mapping_without_writes",
+        "test_elf_arm32_a32_anti_disassembly_restores_partial_write",
+        "test_elf_arm32_a32_anti_disassembly_restores_validator_rejection",
     ),
 }
 _PASS_CASES = {
@@ -343,6 +351,7 @@ _PASS_CASES = {
         "PatternSubstitution": "test_elf_arm64_pattern_substitution_rewrites_zero_move_and_preserves_results",
         "StackStrings": "test_elf_arm64_stack_strings_preserves_exit_code_and_hides_string",
         "AntiDisassembly (AArch64)": "test_elf_arm64_anti_disassembly_preserves_full_state",
+        "BlockReordering": "test_elf_aarch64_block_reordering_preserves_full_emulated_state",
     },
     "elf-x86-32": {
         "NopInsertion": "test_elf_x86_32_nop_insertion_preserves_native_exit_code",
@@ -382,6 +391,7 @@ _PASS_CASES = {
         "Composition": "test_elf_arm32_complex_pass_sequence_preserves_emulated_exit_code",
         "PatternSubstitution": "test_elf_arm32_a32_pattern_substitution_preserves_flags_and_execution",
         "StackStrings": "test_elf_arm32_a32_stack_strings_rewrites_literal_call_and_preserves_state",
+        "AntiDisassembly": "test_elf_arm32_a32_anti_disassembly_preserves_full_state",
     },
 }
 
