@@ -900,51 +900,62 @@ def _find_x86_string_reference(
 
 def _find_arm64_string_reference(binary: Any, string_address: int) -> _StringReference | None:
     references = binary.get_xrefs_to(string_address)
-    if len(references) != 1 or not isinstance(references[0].get("from"), int):
+    if not references:
         return None
-    reference_address = references[0]["from"]
-    function_address = references[0].get("fcn_addr")
-    if not isinstance(function_address, int):
-        return None
-    instructions = _find_function_instructions(binary, function_address)
-    for index, instruction in enumerate(instructions):
-        if _instruction_address(instruction) != reference_address:
-            continue
-        setup = _arm64_string_setup_indices(instructions, index)
-        if setup is None:
+    candidates: dict[tuple[int, int, int], _StringReference] = {}
+    instruction_cache: dict[int, list[dict[str, Any]]] = {}
+    for reference in references:
+        reference_address = reference.get("from")
+        function_address = reference.get("fcn_addr")
+        if not isinstance(reference_address, int) or not isinstance(function_address, int):
             return None
-        site_index, setup_index = setup
-        argument_setup = instructions[setup_index]
-        call = instructions[setup_index + 1]
-        call_target = _direct_call_target(call)
-        call_address = _instruction_address(call)
-        site_instruction = instructions[site_index]
-        site_address = _instruction_address(site_instruction)
-        setup_address = _instruction_address(argument_setup)
-        if (
-            _direct_transfer_kind(call) != "call"
-            or call_target is None
-            or call_address is None
-            or site_address is None
-            or setup_address is None
-            or site_instruction.get("size") != _ARM64_INSTRUCTION_SIZE_BYTES
-            or argument_setup.get("size") != _ARM64_INSTRUCTION_SIZE_BYTES
-            or call.get("size") != _ARM64_INSTRUCTION_SIZE_BYTES
-            or setup_address != site_address + (_ARM64_INSTRUCTION_SIZE_BYTES if site_index != setup_index else 0)
-            or call_address != setup_address + _ARM64_INSTRUCTION_SIZE_BYTES
-        ):
+        if function_address not in instruction_cache:
+            instruction_cache[function_address] = _find_function_instructions(binary, function_address)
+        instructions = instruction_cache[function_address]
+        candidate: _StringReference | None = None
+        for index, instruction in enumerate(instructions):
+            if _instruction_address(instruction) != reference_address:
+                continue
+            setup = _arm64_string_setup_indices(instructions, index)
+            if setup is None:
+                break
+            site_index, setup_index = setup
+            argument_setup = instructions[setup_index]
+            call = instructions[setup_index + 1]
+            call_target = _direct_call_target(call)
+            call_address = _instruction_address(call)
+            site_instruction = instructions[site_index]
+            site_address = _instruction_address(site_instruction)
+            setup_address = _instruction_address(argument_setup)
+            if (
+                _direct_transfer_kind(call) != "call"
+                or call_target is None
+                or call_address is None
+                or site_address is None
+                or setup_address is None
+                or site_instruction.get("size") != _ARM64_INSTRUCTION_SIZE_BYTES
+                or argument_setup.get("size") != _ARM64_INSTRUCTION_SIZE_BYTES
+                or call.get("size") != _ARM64_INSTRUCTION_SIZE_BYTES
+                or setup_address != site_address + (_ARM64_INSTRUCTION_SIZE_BYTES if site_index != setup_index else 0)
+                or call_address != setup_address + _ARM64_INSTRUCTION_SIZE_BYTES
+            ):
+                break
+            candidate = _StringReference(
+                function_address,
+                site_address,
+                _instruction_text(instructions[site_index]),
+                "x0",
+                call_target,
+                call_address + _ARM64_INSTRUCTION_SIZE_BYTES,
+                call_address + _ARM64_INSTRUCTION_SIZE_BYTES - site_address,
+                "call",
+            )
+            break
+        if candidate is None:
             return None
-        return _StringReference(
-            function_address,
-            site_address,
-            _instruction_text(instructions[site_index]),
-            "x0",
-            call_target,
-            call_address + _ARM64_INSTRUCTION_SIZE_BYTES,
-            call_address + _ARM64_INSTRUCTION_SIZE_BYTES - site_address,
-            "call",
-        )
-    return None
+        key = (function_address, candidate.reference_address, candidate.call_target)
+        candidates[key] = candidate
+    return next(iter(candidates.values())) if len(candidates) == 1 else None
 
 
 def _arm64_string_setup_indices(instructions: list[dict[str, Any]], index: int) -> tuple[int, int] | None:

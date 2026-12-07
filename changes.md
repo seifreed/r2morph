@@ -1,5 +1,17 @@
 ## Avance — 2026-12-07
 
+`StackStrings × PE32+ × AArch64` ya tolera que radare2 reporte un xref para
+`ADRP` y otro para el `ADD` del mismo setup de argumento: valida ambos contra
+la misma secuencia continua `ADRP/ADD/BL` y deduplica por función, inicio y
+destino de llamada. Sigue rechazando xrefs inválidos o llamadas distintas.
+El caso Windows mostraba el literal, el setup y el `BL` correctos; la
+precondición anterior `len(references) == 1` impedía la mutación. Se añadieron
+regresiones para duplicados válidos y llamadas distintas; pasan 7 pruebas
+focalizadas en Python 3.14.10, Ruff, Black, mypy del módulo y
+`git diff --check`. Falta confirmar el comportamiento en Linux/Windows CI.
+
+## Avance — 2026-12-07
+
 `RegisterSubstitution` omite funciones PE inferidas fuera de bytes ejecutables
 respaldados por archivo. Radare2 podía extender una función sobre la cola virtual
 de `.text`, y el writer rechazaba escrituras fuera del contenido del archivo,

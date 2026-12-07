@@ -559,9 +559,11 @@ instruction forms remain unsupported; this is emulated evidence.
 
 `StackStrings × PE32+ × AArch64` accepts a unique direct `ADR` or `ADRP/ADD`
 reference into `x0` followed by `BL`, and only XOR_SINGLE or ADD_SHIFT
-encoding. The hash-pinned fixture uses an executable cave, hides the literal,
-and checks result, SP, LR, and flags under Unicorn. Plain and rolling modes
-remain rejected; no native Windows ARM64 execution is claimed.
+encoding. Repeated xrefs from one argument setup are deduplicated; distinct or
+invalid call sites remain rejected. The hash-pinned fixture uses an executable
+cave, hides the literal, and checks result, SP, LR, and flags under Unicorn.
+Plain and rolling modes remain rejected; no native Windows ARM64 execution is
+claimed.
 
 `StackStrings × PE × ARMNT Thumb` accepts one direct literal reference into
 `r0` followed immediately by `BL`, and permits only XOR_SINGLE or ADD_SHIFT.

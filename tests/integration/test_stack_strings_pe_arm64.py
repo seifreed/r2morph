@@ -63,6 +63,8 @@ def _run_image(image: bytes, sections: list[dict[str, int | str]]) -> tuple[int,
 def _reference_diagnostics(binary: Binary, string_info: dict[str, Any]) -> dict[str, Any]:
     address = int(string_info["address"])
     size = int(string_info["size"])
+    readback: str
+    xrefs: Any
     try:
         readback = binary.read_bytes(address, size + 1).hex()
     except Exception as error:
@@ -82,7 +84,7 @@ def _reference_diagnostics(binary: Binary, string_info: dict[str, Any]) -> dict[
         for xref in (xrefs if isinstance(xrefs, list) else [])
         if isinstance(xref, dict) and isinstance(xref.get("fcn_addr"), int)
     )
-    setup_calls = []
+    setup_calls: list[dict[str, Any]] = []
     for function_address in sorted(function_addresses):
         try:
             instructions = _find_function_instructions(binary, function_address)
@@ -138,18 +140,18 @@ def test_pe_arm64_stack_strings_mutates_secret_and_preserves_emulated_result(tmp
         for address in (0x1000, 0x1018):
             binary.r2.cmd(f"af @ {pe_arm64_address(address, text_start)}")
         before = _run_image(before_bytes, sections)
-        result = StackStringsPass(
+        mutation_pass = StackStringsPass(
             {"probability": 1.0, "seed": 4, "encoding": EncodingScheme.XOR_SINGLE, "interleave_junk": False}
         )
         string_info = next(
             string
             for section in binary.r2.cmdj("iSj") or []
             if str(section.get("name", "")).startswith((".rdata", ".rodata", ".data.rel.ro"))
-            for string in result._find_strings_in_section(binary, section)
+            for string in mutation_pass._find_strings_in_section(binary, section)
             if string["data"] == _STRING
         )
         diagnostics = _reference_diagnostics(binary, string_info)
-        result = result.apply(binary)
+        result = mutation_pass.apply(binary)
         binary.save()
 
     after_bytes = protected.read_bytes()
@@ -168,7 +170,7 @@ def test_pe_arm64_stack_strings_mutates_secret_and_preserves_emulated_result(tmp
         and architecture.get("bits") == _ARM64_BITS,
         f"architecture={architecture}",
     )
-    expect(result["strings_transformed"] == 1 and changed, f"result={result}; diagnostics={diagnostics}")
+    expect(result["strings_transformed"] == 1 and bool(changed), f"result={result}; diagnostics={diagnostics}")
     expect(
         all(
             text_start <= offset < text_end or data_start <= offset < data_end or cave_start <= offset < cave_end
