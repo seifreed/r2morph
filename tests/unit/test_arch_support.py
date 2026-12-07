@@ -141,7 +141,12 @@ class TestCrossFormatPassContracts:
             "and a reachable executable cave" in support.notes
         )
         expect(support.supports("Mach-O", "x86"))
+        expect(support.supports("Mach-O", "arm"))
         expect("Mach-O arm64 support is limited to unreachable, unreferenced __text NOP sleds" in support.notes)
+        expect(
+            "Mach-O ARM32/A32 is limited to hash dispatch among verified imports in guarded __text caves"
+            in support.notes
+        )
         expect("PE x86/x86_64 support requires a verified import jump thunk" in support.notes)
 
     def test_code_mobility_declares_tested_x86_formats(self):

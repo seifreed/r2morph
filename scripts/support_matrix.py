@@ -109,6 +109,7 @@ _DIFFERENTIAL_PREVIEW_SMOKE_SCOPE = {
         "tests/integration/test_block_reordering_macho_arm32.py",
         "tests/integration/test_macho_arm32_polymorphic_engine.py",
         "tests/integration/test_import_obfuscation_macho_arm32_a32.py",
+        "tests/integration/test_api_hashing_macho_arm32_a32.py",
         "tests/integration/test_control_flow_flattening_macho_arm32_a32.py",
     ],
     "status": "preview-smoke-only",

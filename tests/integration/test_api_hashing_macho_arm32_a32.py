@@ -1,0 +1,292 @@
+"""Bounded hash dispatch to verified Mach-O ARM32/A32 import stubs."""
+
+from __future__ import annotations
+
+import hashlib
+import shutil
+from pathlib import Path
+from typing import Any
+
+import pytest
+import unicorn
+from unicorn.arm_const import (
+    UC_ARM_REG_LR,
+    UC_ARM_REG_PC,
+    UC_ARM_REG_R0,
+    UC_ARM_REG_R1,
+    UC_ARM_REG_R2,
+    UC_ARM_REG_R3,
+    UC_ARM_REG_R4,
+    UC_ARM_REG_R5,
+    UC_ARM_REG_R6,
+    UC_ARM_REG_R7,
+    UC_ARM_REG_R8,
+    UC_ARM_REG_R9,
+    UC_ARM_REG_R10,
+    UC_ARM_REG_R11,
+    UC_ARM_REG_R12,
+    UC_ARM_REG_SP,
+)
+
+from r2morph.core.binary import Binary
+from r2morph.mutations.api_hashing import APIHashingPass
+from tests.utils.assertions import expect
+
+_FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "api_hashing_macho_arm32"
+_SOURCE = Path(__file__).resolve().parents[1] / "fixtures" / "api_hashing_macho_arm32.s"
+_FIXTURE_SHA256 = "4aba6ad89ab9daf984b31c34261c763fdc27d3c25c0cbc4bbb8e9594cf39554b"
+_SOURCE_SHA256 = "5741aef730d0ee30bec7e75d2b7619eae39423e4f2e3b56d930406108ee49fc7"
+_MAP_BASE = 0x1000
+_MAP_SIZE = 0x5000
+_STACK_BASE = 0x700000
+_STOP = 0x5000
+_PUTS_TARGET = 0x3000
+_WRITE_TARGET = 0x3100
+_PUTS_STUB = 0x500
+_WRITE_STUB = 0x50C
+_IMPORT_COUNT = 2
+_PUTS_RETURN = 42
+_WRITE_RETURN = 77
+_INITIAL_R4 = 0x55555555
+_PUTS_RETURN_ADDRESS = _MAP_BASE + 0x418
+_WRITE_RETURN_ADDRESS = _MAP_BASE + 0x42C
+_REGISTERS = (
+    UC_ARM_REG_R0,
+    UC_ARM_REG_R1,
+    UC_ARM_REG_R2,
+    UC_ARM_REG_R3,
+    UC_ARM_REG_R4,
+    UC_ARM_REG_R5,
+    UC_ARM_REG_R6,
+    UC_ARM_REG_R7,
+    UC_ARM_REG_R8,
+    UC_ARM_REG_R9,
+    UC_ARM_REG_R10,
+    UC_ARM_REG_R11,
+    UC_ARM_REG_R12,
+    UC_ARM_REG_SP,
+    UC_ARM_REG_LR,
+)
+
+
+def _sections(binary: Binary) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+    sections = binary.get_sections()
+    text = next(section for section in sections if section["name"].endswith("__text"))
+    stubs = next(section for section in sections if section["name"].endswith("__stubs"))
+    pointers = next(section for section in sections if section["name"].endswith("__la_symbol_ptr"))
+    return text, stubs, pointers
+
+
+def _target_code(value: int, clobber: int) -> bytes:
+    words = (
+        0xE3A00000 | value,
+        0xE3A01000 | (clobber + 1),
+        0xE3A02000 | (clobber + 2),
+        0xE3A03000 | (clobber + 3),
+        0xE3A0C000 | (clobber + 12),
+        0xE12FFF1E,
+    )
+    return b"".join(word.to_bytes(4, "little") for word in words)
+
+
+def _emulate(image: bytes, sections: list[dict[str, Any]]) -> tuple[tuple[int, ...], tuple[int, ...], tuple[int, ...]]:
+    emulator = unicorn.Uc(unicorn.UC_ARCH_ARM, unicorn.UC_MODE_ARM | unicorn.UC_MODE_LITTLE_ENDIAN)
+    emulator.mem_map(_MAP_BASE, _MAP_SIZE, unicorn.UC_PROT_ALL)
+    for section in sections:
+        if section.get("name", "").endswith(("__text", "__stubs", "__la_symbol_ptr")):
+            offset = int(section["paddr"])
+            address = _MAP_BASE + int(section["vaddr"])
+            size = int(section["size"])
+            emulator.mem_write(address, image[offset : offset + size])
+
+    text = next(section for section in sections if section["name"].endswith("__text"))
+    pointer_section = next(section for section in sections if section["name"].endswith("__la_symbol_ptr"))
+    pointer_base = _MAP_BASE + int(pointer_section["vaddr"])
+    emulator.mem_write(pointer_base, _PUTS_TARGET.to_bytes(4, "little") + _WRITE_TARGET.to_bytes(4, "little"))
+    emulator.mem_write(_PUTS_TARGET, _target_code(_PUTS_RETURN, 0x90))
+    emulator.mem_write(_WRITE_TARGET, _target_code(_WRITE_RETURN, 0xA0))
+    emulator.mem_map(_STACK_BASE, 0x1000, unicorn.UC_PROT_ALL)
+
+    observed_calls: list[tuple[int, int, int, int, int, int]] = []
+    targets = {_PUTS_TARGET, _WRITE_TARGET}
+
+    def record_call(uc: Any, address: int, _size: int, _data: Any) -> None:
+        if address in targets:
+            observed_calls.append(
+                (
+                    address,
+                    uc.reg_read(UC_ARM_REG_R0),
+                    uc.reg_read(UC_ARM_REG_R1),
+                    uc.reg_read(UC_ARM_REG_R2),
+                    uc.reg_read(UC_ARM_REG_R3),
+                    uc.reg_read(UC_ARM_REG_LR),
+                )
+            )
+
+    emulator.hook_add(unicorn.UC_HOOK_CODE, record_call)
+    initial = {
+        UC_ARM_REG_R0: 0x11111111,
+        UC_ARM_REG_R1: 0x22222222,
+        UC_ARM_REG_R2: 0x33333333,
+        UC_ARM_REG_R3: 0x44444444,
+        UC_ARM_REG_R4: 0x55555555,
+        UC_ARM_REG_R5: 0x66666666,
+        UC_ARM_REG_R6: 0x77777777,
+        UC_ARM_REG_R7: 0x88888888,
+        UC_ARM_REG_R8: 0x99999999,
+        UC_ARM_REG_R9: 0xAAAAAAAA,
+        UC_ARM_REG_R10: 0xBBBBBBBB,
+        UC_ARM_REG_R11: 0xCCCCCCCC,
+        UC_ARM_REG_R12: 0xDDDDDDDD,
+        UC_ARM_REG_SP: _STACK_BASE + 0x800,
+        UC_ARM_REG_LR: _STOP,
+    }
+    for register, value in initial.items():
+        emulator.reg_write(register, value)
+    start = _MAP_BASE + int(text["vaddr"])
+    emulator.emu_start(start, _STOP, count=512)
+    final_registers = tuple(emulator.reg_read(register) for register in _REGISTERS)
+    final_pc = emulator.reg_read(UC_ARM_REG_PC)
+    stack = tuple(emulator.mem_read(_STACK_BASE + 0x7F8, 8))
+    return (*final_registers, final_pc), tuple(observed_calls), stack
+
+
+def _emulate_unknown_hash(image: bytes, sections: list[dict[str, Any]], dispatcher: int) -> bool:
+    emulator = unicorn.Uc(unicorn.UC_ARCH_ARM, unicorn.UC_MODE_ARM | unicorn.UC_MODE_LITTLE_ENDIAN)
+    emulator.mem_map(_MAP_BASE, _MAP_SIZE, unicorn.UC_PROT_ALL)
+    for section in sections:
+        if section.get("name", "").endswith(("__text", "__stubs", "__la_symbol_ptr")):
+            offset = int(section["paddr"])
+            address = _MAP_BASE + int(section["vaddr"])
+            emulator.mem_write(address, image[offset : offset + int(section["size"])])
+    pointer_section = next(section for section in sections if section["name"].endswith("__la_symbol_ptr"))
+    pointer_base = _MAP_BASE + int(pointer_section["vaddr"])
+    emulator.mem_write(pointer_base, _PUTS_TARGET.to_bytes(4, "little") + _WRITE_TARGET.to_bytes(4, "little"))
+    emulator.mem_write(_PUTS_TARGET, _target_code(_PUTS_RETURN, 0x90))
+    emulator.mem_write(_WRITE_TARGET, _target_code(_WRITE_RETURN, 0xA0))
+    emulator.mem_map(_STACK_BASE, 0x1000, unicorn.UC_PROT_ALL)
+    emulator.reg_write(UC_ARM_REG_SP, _STACK_BASE + 0x800)
+    emulator.reg_write(UC_ARM_REG_R12, 0xDEADBEEF)
+    hit_target = False
+
+    def record_target(_uc: Any, address: int, _size: int, _data: Any) -> None:
+        nonlocal hit_target
+        if address in {_PUTS_TARGET, _WRITE_TARGET}:
+            hit_target = True
+
+    emulator.hook_add(unicorn.UC_HOOK_CODE, record_target)
+    try:
+        emulator.emu_start(dispatcher, _STOP, count=128)
+    except unicorn.UcError:
+        return not hit_target
+    return False
+
+
+@pytest.mark.integration
+def test_macho_arm32_a32_api_hash_dispatch_preserves_calls_and_selects_imports(
+    tmp_path: Path,
+) -> None:
+    original_file = _FIXTURE.read_bytes()
+    source = _SOURCE.read_bytes()
+    expect(
+        hashlib.sha256(original_file).hexdigest() == _FIXTURE_SHA256,
+        "fixture digest changed",
+    )
+    expect(
+        hashlib.sha256(source).hexdigest() == _SOURCE_SHA256,
+        "fixture source digest changed",
+    )
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        text, stubs, pointers = _sections(binary)
+        imports = APIHashingPass({"api_list": ["puts", "write"]})._find_imports(binary)
+        before_state = _emulate(original_file, [text, stubs, pointers])
+        mutation_pass = APIHashingPass({"api_list": ["puts", "write"]})
+        result = mutation_pass.apply(binary)
+        records = [record.to_dict() for record in mutation_pass.get_records()]
+        updated_sections = _sections(binary)
+        binary.save()
+
+    mutated_file = target.read_bytes()
+    after_state = _emulate(mutated_file, list(updated_sections))
+    record = records[0] if records else {}
+    start = int(record.get("start_address", 0))
+    cave_offset = int(text["paddr"]) + start - int(text["vaddr"])
+    allowed_offsets = set(range(cave_offset, cave_offset + len(record.get("mutated_bytes", "")) // 2))
+    expected_calls = (
+        (_PUTS_TARGET, 11, 22, 33, 44, _PUTS_RETURN_ADDRESS),
+        (_WRITE_TARGET, 55, 66, 77, 88, _WRITE_RETURN_ADDRESS),
+    )
+    site_records = record.get("metadata", {}).get("patched_call_sites", [])
+    for site in site_records:
+        address = int(site["address"], 16)
+        offset = int(text["paddr"]) + address - int(text["vaddr"])
+        allowed_offsets.update(range(offset, offset + 4))
+    changed_offsets = {
+        offset
+        for offset, (before, after) in enumerate(zip(original_file, mutated_file, strict=True))
+        if before != after
+    }
+    pass_instance = APIHashingPass({"api_list": ["puts", "write"]})
+    checks = {
+        "fixture contains two recognized Mach-O ARMv7 imports": len(imports) == _IMPORT_COUNT
+        and [(item["name"], item["address"]) for item in imports] == [("puts", _PUTS_STUB), ("write", _WRITE_STUB)],
+        "A32 target is declared and both imports are routed through one dispatcher": (
+            pass_instance.get_support().supports("Mach-O", "arm")
+        )
+        and result["architecture"] == "arm32-a32-dispatch"
+        and result["imports_hashed"] == _IMPORT_COUNT
+        and record.get("metadata", {}).get("dispatch") == "known-import-hash-table"
+        and len(site_records) == _IMPORT_COUNT,
+        "Unicorn proves r12 hash selection, arguments, LR, returns, registers, and stack": before_state == after_state
+        and before_state[1] == after_state[1] == expected_calls
+        and after_state[0][0] == _WRITE_RETURN
+        and after_state[0][4] == _INITIAL_R4
+        and after_state[0][-1] == _STOP,
+        "unknown runtime hash traps instead of entering either import": _emulate_unknown_hash(
+            mutated_file,
+            list(updated_sections),
+            _MAP_BASE + start + 24,
+        ),
+        "only the guarded cave and the two A32 BL instructions changed": bool(changed_offsets)
+        and changed_offsets <= allowed_offsets,
+        "Mach-O headers, import metadata, and file size remain unchanged": len(original_file) == len(mutated_file)
+        and original_file[:28] == mutated_file[:28]
+        and original_file[4096:4104] == mutated_file[4096:4104],
+    }
+    expect(all(checks.values()), {"checks": checks, "result": result, "record": record})
+
+
+@pytest.mark.integration
+def test_macho_arm32_api_hashing_rejects_unguarded_cave_without_writes(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        text, _stubs, _pointers = _sections(binary)
+        cave_start = int(text["vaddr"]) + 0x34
+        expect(binary.write_bytes(cave_start, b"\0\0\0\0"), "failed to corrupt guarded cave")
+        binary.save()
+    before = target.read_bytes()
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        result = APIHashingPass({"api_list": ["puts", "write"]}).apply(binary)
+        binary.save()
+    expect(target.read_bytes() == before and result["imports_hashed"] == 0)
+
+
+@pytest.mark.integration
+def test_macho_arm32_api_hashing_rejects_non_executable_macho_without_writes(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    data = bytearray(_FIXTURE.read_bytes())
+    data[12:16] = (1).to_bytes(4, "little")  # MH_OBJECT
+    target.write_bytes(data)
+    before = target.read_bytes()
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        result = APIHashingPass({"api_list": ["puts", "write"]}).apply(binary)
+        binary.save()
+    expect(target.read_bytes() == before and result["imports_hashed"] == 0)

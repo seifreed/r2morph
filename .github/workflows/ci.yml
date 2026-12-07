@@ -806,6 +806,7 @@ jobs:
             tests/integration/test_block_reordering_macho_arm32.py \
             tests/integration/test_macho_arm32_polymorphic_engine.py \
             tests/integration/test_import_obfuscation_macho_arm32_a32.py \
+            tests/integration/test_api_hashing_macho_arm32_a32.py \
             tests/integration/test_control_flow_flattening_macho_arm32_a32.py
           python scripts/check_critical_skips.py "${RUNNER_TEMP}/macho-arm32-a32-pattern-preview.xml"
 

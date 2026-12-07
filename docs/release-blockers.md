@@ -3,12 +3,23 @@
 ## Active 1.0 scope — 2026-12-07
 
 The current readiness ledger has one active blocker: `cross_platform_parity`.
-That scope currently contains 11 unsupported cells across PE/Mach-O x86, ARM,
+That scope currently contains 10 unsupported cells across PE/Mach-O x86, ARM,
 and AArch64.
 Published resistance results and a current-tree human review of those results
 are explicit non-goals; they do not block release readiness. Automated
 resistance reports and the historical human approval remain available as
 informational evidence. Binary Ninja remains optional and unavailable.
+
+## Mach-O ARM32 A32 APIHashing known-import dispatch preview — 2026-12-07
+
+The synthetic `MH_EXECUTE` fixture has two verified import stubs and a guarded
+`__text` NOP cave. The pass loads each known hash into `r12`; an A32 dispatcher
+compares it against a known-import table and branches to the selected stub.
+Unicorn checks distinct targets, arguments, LR, preserved registers, SP, and
+returns; an unknown hash reaches UDF. This demonstrates dispatch among known
+imports only, not dynamic export resolution, dyld binding, or native execution.
+The matrix records 203/242 evidenced non-official cells and 39
+`not-supported`; 10 parity cells remain.
 
 ## PE ARMNT Thumb CodeMobility bounded preview — 2026-12-07
 

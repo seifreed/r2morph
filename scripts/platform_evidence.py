@@ -37,6 +37,14 @@ _REQUIRED_CASES = {
         "test_macho_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state",
         "test_macho_arm64_stack_strings_mutates_literal_and_preserves_emulated_result",
         "test_macho_arm64_opaque_predicates_preserve_emulated_observables",
+        "test_macho_arm64_anti_disassembly_preserves_full_state",
+        "test_macho_arm64_api_hashing_preserves_native_observables",
+        "test_macho_aarch64_block_reordering_mutates_real_function_and_preserves_full_state",
+        "test_macho_arm64_code_mobility_preserves_emulated_state",
+        "test_macho_arm64_function_outlining_preserves_emulated_state",
+        "test_macho_arm64_import_obfuscation_preserves_native_import_call",
+        "test_macho_arm64_polymorphic_engine_pattern_profile_preserves_observables",
+        "test_macho_arm64_short_jump_patching_preserves_emulated_observables",
     ),
     "macos-x86-64": (
         "test_macho_x86_64_instruction_substitution_preserves_native_observables",
@@ -56,6 +64,7 @@ _REQUIRED_CASES = {
         "test_macho_x86_64_function_outlining_preserves_native_observables",
         "test_macho_x86_64_code_mobility_preserves_native_observables",
         "test_macho_x86_64_polymorphic_engine_preserves_native_observables",
+        "test_macho_x86_64_fixed_image_self_modification_preserves_execution_and_rejects_unsafe_images",
         "test_x86_mutation_sequence_preserves_native_exit_code",
         "test_x86_instruction_expansion_and_register_substitution_real",
         "test_x86_block_reordering_preserves_native_exit_code",
@@ -182,6 +191,16 @@ _PASS_CASES = {
         ),
         "StackStrings (AArch64)": "test_macho_arm64_stack_strings_mutates_literal_and_preserves_emulated_result",
         "OpaquePredicates (AArch64)": "test_macho_arm64_opaque_predicates_preserve_emulated_observables",
+        "AntiDisassembly (AArch64)": "test_macho_arm64_anti_disassembly_preserves_full_state",
+        "APIHashing (AArch64)": "test_macho_arm64_api_hashing_preserves_native_observables",
+        "BlockReordering (AArch64)": (
+            "test_macho_aarch64_block_reordering_mutates_real_function_and_preserves_full_state"
+        ),
+        "CodeMobility (AArch64)": "test_macho_arm64_code_mobility_preserves_emulated_state",
+        "FunctionOutlining (AArch64)": "test_macho_arm64_function_outlining_preserves_emulated_state",
+        "ImportObfuscation (AArch64)": "test_macho_arm64_import_obfuscation_preserves_native_import_call",
+        "PolymorphicEngine (AArch64)": "test_macho_arm64_polymorphic_engine_pattern_profile_preserves_observables",
+        "ShortJumpPatching (AArch64)": "test_macho_arm64_short_jump_patching_preserves_emulated_observables",
     },
     "macos-x86-64": {
         "InstructionSubstitution": "test_macho_x86_64_instruction_substitution_preserves_native_observables",
@@ -204,6 +223,9 @@ _PASS_CASES = {
         "NopInsertion": "test_x86_mutation_sequence_preserves_native_exit_code",
         "InstructionExpansion": "test_x86_instruction_expansion_and_register_substitution_real",
         "BlockReordering": "test_x86_block_reordering_preserves_native_exit_code",
+        "SelfModifyingCode": (
+            "test_macho_x86_64_fixed_image_self_modification_preserves_execution_and_rejects_unsafe_images"
+        ),
     },
     "windows-pe": {
         "NopInsertion": "test_nop_insertion_pe_x86_64_preserves_repaired_integrity",

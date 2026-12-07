@@ -67,6 +67,36 @@ _ARMNT_B_OPCODE = 0xE000
 _ARMNT_BL_FIRST_OPCODE = 0xF000
 _ARMNT_BL_SECOND_MASK = 0xD000
 _PE_ARM64_MACHINE = 0xAA64
+_MACHO_ARM32_EXECUTE = 2
+_MACHO_ARM32_NOP = 0xE320F000
+_MACHO_ARM32_BRANCH_MASK = 0x0E000000
+_MACHO_ARM32_BRANCH_OPCODE = 0x0A000000
+_MACHO_ARM32_STUB_SIZE = 12
+_MACHO_ARM32_MAX_CAVE_SIZE = 1024
+_MACHO32_HEADER_SIZE = 28
+_MACHO32_LOAD_COMMAND_SIZE = 8
+_MACHO32_SEGMENT_COMMAND = 1
+_MACHO32_SEGMENT_HEADER_SIZE = 56
+_MACHO32_SECTION_SIZE = 68
+_ARM32_BITS = 32
+_ARM32_BRANCH_CONDITION_MASK = 0xF0000000
+_ARM32_CONDITION_AL = 0xE0000000
+_ARM32_IMPORT_STUB_LOAD_IP = 0xE59FC000
+_ARM32_IMPORT_STUB_LOAD_PC = 0xE59CF000
+_ARM32_STUB_SECTION_TYPE = 0x8
+_ARM32_LAZY_POINTER_SECTION_TYPE = 0x7
+_ARM32_WORD_SIZE = 4
+_ARM32_BRANCH_LINK_BIT = 0x01000000
+_ARM32_LITERAL_MAX_DISPLACEMENT = 0xFFF
+_ARM32_BNE_CONDITION = 0x1
+_ARM32_STUB_IMPORT_COUNT = 2
+_ARM32_CONDITIONAL_BRANCH_SKIP_BYTES = 12
+_ARM32_CMP_R12_R4 = 0xE15C0004
+_ARM32_PUSH_R4 = 0xE92D0010
+_ARM32_POP_R4 = 0xE8BD0010
+_ARM32_UDF = 0xE7F000F0
+_ARM32_UNCONDITIONAL_BRANCH_MASK = 0xFF000000
+_ARM32_UNCONDITIONAL_BRANCH = 0xEA000000
 
 COMMON_WINDOWS_APIS = _hashes.COMMON_WINDOWS_APIS
 COMMON_LINUX_APIS = _hashes.COMMON_LINUX_APIS
@@ -127,6 +157,7 @@ class APIHashingPass(MutationPass):
                 ("Mach-O", "x86_64"),
                 ("Mach-O", "x86"),
                 ("Mach-O", "arm64"),
+                ("Mach-O", "arm"),
                 ("PE", "x86_64"),
                 ("PE", "x86"),
                 ("PE", "arm"),
@@ -145,6 +176,7 @@ class APIHashingPass(MutationPass):
                 "Mach-O arm64 support is limited to unreachable, unreferenced __text NOP sleds",
                 "PE ARM64 support is limited to direct BL calls through verified import thunks",
                 "PE ARM64 mutation requires guarded .text NOP caves",
+                "Mach-O ARM32/A32 is limited to hash dispatch among verified imports in guarded __text caves",
             ),
         )
 
@@ -306,6 +338,391 @@ class APIHashingPass(MutationPass):
             and binary_info.get("arch") == "x86"
             and binary_info.get("machine") == "386"
         )
+
+    @staticmethod
+    def _macho_arm32_metadata(binary: Any) -> dict[str, Any] | None:  # noqa: PLR0911
+        path = getattr(binary, "path", None)
+        if path is None:
+            return None
+        try:
+            raw = path.read_bytes()
+        except (AttributeError, OSError, TypeError):
+            return None
+        if len(raw) < _MACHO32_HEADER_SIZE or raw[:4] != b"\xce\xfa\xed\xfe":
+            return None
+        filetype = int.from_bytes(raw[12:16], "little")
+        command_count = int.from_bytes(raw[16:20], "little")
+        command_offset = _MACHO32_HEADER_SIZE
+        segments: list[dict[str, int]] = []
+        sections: list[dict[str, Any]] = []
+        for _ in range(command_count):
+            if command_offset + _MACHO32_LOAD_COMMAND_SIZE > len(raw):
+                return None
+            command = int.from_bytes(raw[command_offset : command_offset + 4], "little")
+            command_size = int.from_bytes(raw[command_offset + 4 : command_offset + 8], "little")
+            if command_size < _MACHO32_LOAD_COMMAND_SIZE or command_offset + command_size > len(raw):
+                return None
+            if command == _MACHO32_SEGMENT_COMMAND:
+                if command_size < _MACHO32_SEGMENT_HEADER_SIZE:
+                    return None
+                segment_name = (
+                    raw[command_offset + 8 : command_offset + 24].split(b"\0", 1)[0].decode("ascii", errors="ignore")
+                )
+                segment = {
+                    "name": segment_name,
+                    "vmaddr": int.from_bytes(raw[command_offset + 24 : command_offset + 28], "little"),
+                    "vmsize": int.from_bytes(raw[command_offset + 28 : command_offset + 32], "little"),
+                    "fileoff": int.from_bytes(raw[command_offset + 32 : command_offset + 36], "little"),
+                    "filesize": int.from_bytes(raw[command_offset + 36 : command_offset + 40], "little"),
+                }
+                section_count = int.from_bytes(raw[command_offset + 48 : command_offset + 52], "little")
+                if _MACHO32_SEGMENT_HEADER_SIZE + section_count * _MACHO32_SECTION_SIZE > command_size:
+                    return None
+                segments.append(segment)
+                for index in range(section_count):
+                    section_offset = command_offset + _MACHO32_SEGMENT_HEADER_SIZE + index * _MACHO32_SECTION_SIZE
+                    sections.append(
+                        {
+                            "name": raw[section_offset : section_offset + 16]
+                            .split(b"\0", 1)[0]
+                            .decode("ascii", errors="ignore"),
+                            "segment": raw[section_offset + 16 : section_offset + 32]
+                            .split(b"\0", 1)[0]
+                            .decode("ascii", errors="ignore"),
+                            "addr": int.from_bytes(raw[section_offset + 32 : section_offset + 36], "little"),
+                            "size": int.from_bytes(raw[section_offset + 36 : section_offset + 40], "little"),
+                            "offset": int.from_bytes(raw[section_offset + 40 : section_offset + 44], "little"),
+                            "flags": int.from_bytes(raw[section_offset + 56 : section_offset + 60], "little"),
+                            "reserved1": int.from_bytes(raw[section_offset + 60 : section_offset + 64], "little"),
+                            "reserved2": int.from_bytes(raw[section_offset + 64 : section_offset + 68], "little"),
+                        }
+                    )
+            command_offset += command_size
+        if command_offset > len(raw) or filetype != _MACHO_ARM32_EXECUTE:
+            return None
+        return {"raw": raw, "segments": segments, "sections": sections}
+
+    @staticmethod
+    def _is_macho_arm32_slice(binary: Any) -> bool:
+        r2 = getattr(binary, "r2", None)
+        if r2 is None:
+            return False
+        try:
+            info = (r2.cmdj("ij") or {}).get("bin") or {}
+        except (ValueError, OSError, BrokenPipeError, RuntimeError):
+            return False
+        return (
+            info.get("bintype") == "mach0"
+            and info.get("bits") == _ARM32_BITS
+            and info.get("arch") == "arm"
+            and info.get("machine") == "v7"
+        )
+
+    @staticmethod
+    def _is_macho_arm32(binary: Any) -> bool:
+        return APIHashingPass._is_macho_arm32_slice(binary) and APIHashingPass._macho_arm32_metadata(binary) is not None
+
+    @staticmethod
+    def _macho_arm32_runtime_address(metadata: dict[str, Any], file_offset: int) -> int | None:
+        for segment in metadata["segments"]:
+            start = segment["fileoff"]
+            end = start + segment["filesize"]
+            if start <= file_offset < end:
+                return int(segment["vmaddr"]) + file_offset - int(start)
+        return None
+
+    @staticmethod
+    def _macho_arm32_import_stub(metadata: dict[str, Any], imported: dict[str, Any]) -> int | None:  # noqa: PLR0911
+        sections = metadata["sections"]
+        stubs = next(
+            (section for section in sections if section["segment"] == "__TEXT" and section["name"] == "__stubs"),
+            None,
+        )
+        lazy_pointers = next(
+            (
+                section
+                for section in sections
+                if section["segment"] == "__DATA" and section["name"] == "__la_symbol_ptr"
+            ),
+            None,
+        )
+        if (
+            stubs is None
+            or lazy_pointers is None
+            or stubs["flags"] & 0xFF != _ARM32_STUB_SECTION_TYPE
+            or lazy_pointers["flags"] & 0xFF != _ARM32_LAZY_POINTER_SECTION_TYPE
+            or stubs["reserved2"] != _MACHO_ARM32_STUB_SIZE
+        ):
+            return None
+        ordinal = imported.get("ordinal")
+        stub_address = imported.get("address")
+        if not isinstance(ordinal, int) or not isinstance(stub_address, int):
+            return None
+        index = ordinal - stubs["reserved1"]
+        if index < 0 or index * _MACHO_ARM32_STUB_SIZE >= stubs["size"]:
+            return None
+        stub_offset = stubs["offset"] + index * _MACHO_ARM32_STUB_SIZE
+        if stub_address != stub_offset or stub_offset + _MACHO_ARM32_STUB_SIZE > len(metadata["raw"]):
+            return None
+        stub = metadata["raw"][stub_offset : stub_offset + _MACHO_ARM32_STUB_SIZE]
+        if (
+            int.from_bytes(stub[:4], "little") != _ARM32_IMPORT_STUB_LOAD_IP
+            or int.from_bytes(stub[4:8], "little") != _ARM32_IMPORT_STUB_LOAD_PC
+        ):
+            return None
+        lazy_index = ordinal - lazy_pointers["reserved1"]
+        if lazy_index < 0 or (lazy_index + 1) * 4 > lazy_pointers["size"]:
+            return None
+        pointer_address = lazy_pointers["addr"] + lazy_index * 4
+        if int.from_bytes(stub[8:12], "little") != pointer_address:
+            return None
+        return APIHashingPass._macho_arm32_runtime_address(metadata, stub_offset)
+
+    @staticmethod
+    def _arm32_branch_target(address: int, instruction: int) -> int | None:
+        if (
+            instruction & _ARM32_BRANCH_CONDITION_MASK != _ARM32_CONDITION_AL
+            or instruction & _MACHO_ARM32_BRANCH_MASK != _MACHO_ARM32_BRANCH_OPCODE
+        ):
+            return None
+        displacement = instruction & 0x00FFFFFF
+        if displacement & 0x00800000:
+            displacement -= 1 << 24
+        return address + 8 + (displacement << 2)
+
+    @staticmethod
+    def _encode_arm32_branch(source: int, target: int, *, link: bool, condition: int = 0xE) -> bytes | None:
+        displacement = target - (source + 8)
+        if displacement % _ARM32_WORD_SIZE or not -(1 << 25) <= displacement < (1 << 25):
+            return None
+        opcode = (condition << 28) | _MACHO_ARM32_BRANCH_OPCODE | (_ARM32_BRANCH_LINK_BIT if link else 0)
+        return (opcode | ((displacement >> 2) & 0x00FFFFFF)).to_bytes(4, "little")
+
+    @staticmethod
+    def _encode_arm32_mov16(register: int, immediate: int, *, top: bool) -> bytes:
+        opcode = 0xE3400000 if top else 0xE3000000
+        word = opcode | (register << 12) | ((immediate & 0xF000) << 4) | (immediate & 0x0FFF)
+        return word.to_bytes(4, "little")
+
+    @staticmethod
+    def _build_arm32_dispatch_blob(  # noqa: PLR0911
+        imports: list[dict[str, Any]], cave_address: int, runtime_stubs: list[int]
+    ) -> tuple[bytes, list[int]] | None:
+        count = len(imports)
+        if count < _ARM32_STUB_IMPORT_COUNT or len(runtime_stubs) != count:
+            return None
+        hashes = [int(imported["hash"]) for imported in imports]
+        if len(set(hashes)) != count:
+            return None
+        dispatcher = cave_address + count * 12
+        code = bytearray()
+        trampoline_offsets: list[int] = []
+        for imported in imports:
+            trampoline_offsets.append(len(code))
+            hash_value = int(imported["hash"])
+            code.extend(APIHashingPass._encode_arm32_mov16(12, hash_value & 0xFFFF, top=False))
+            code.extend(APIHashingPass._encode_arm32_mov16(12, hash_value >> 16, top=True))
+            branch_address = cave_address + len(code)
+            branch = APIHashingPass._encode_arm32_branch(branch_address, dispatcher, link=False)
+            if branch is None:
+                return None
+            code.extend(branch)
+
+        code.extend(_ARM32_PUSH_R4.to_bytes(_ARM32_WORD_SIZE, "little"))
+        group_addresses: list[int] = []
+        for imported in imports:
+            group_addresses.append(cave_address + len(code))
+            hash_value = int(imported["hash"])
+            code.extend(APIHashingPass._encode_arm32_mov16(4, hash_value & 0xFFFF, top=False))
+            code.extend(APIHashingPass._encode_arm32_mov16(4, hash_value >> 16, top=True))
+            code.extend(_ARM32_CMP_R12_R4.to_bytes(_ARM32_WORD_SIZE, "little"))
+            branch_address = cave_address + len(code)
+            next_group = branch_address + _ARM32_CONDITIONAL_BRANCH_SKIP_BYTES
+            branch = APIHashingPass._encode_arm32_branch(
+                branch_address, next_group, link=False, condition=_ARM32_BNE_CONDITION
+            )
+            if branch is None:
+                return None
+            code.extend(branch)
+            code.extend(_ARM32_POP_R4.to_bytes(_ARM32_WORD_SIZE, "little"))
+            ldr_address = cave_address + len(code)
+            literal_address = dispatcher + 8 + count * 24 + (len(group_addresses) - 1) * 4
+            displacement = literal_address - (ldr_address + 8)
+            if not 0 <= displacement <= _ARM32_LITERAL_MAX_DISPLACEMENT:
+                return None
+            code.extend((0xE59FF000 | displacement).to_bytes(4, "little"))  # ldr pc, [pc, #literal]
+        code.extend(_ARM32_UDF.to_bytes(_ARM32_WORD_SIZE, "little"))
+        code.extend(b"".join(address.to_bytes(4, "little") for address in runtime_stubs))
+        expected_size = count * 40 + 8
+        if len(code) != expected_size:
+            return None
+        return bytes(code), trampoline_offsets
+
+    @staticmethod
+    def _find_arm32_caves(binary: Any, min_size: int) -> list[CodeCave]:  # noqa: PLR0912
+        caves: list[CodeCave] = []
+        if binary.r2 is None:
+            return caves
+        for section in binary.get_sections():
+            if not section.get("name", "").endswith("__text") or "x" not in str(section.get("perm", "")):
+                continue
+            start, size = int(section.get("vaddr", 0)), int(section.get("size", 0))
+            data = binary.read_bytes(start, size)
+            if len(data) != size:
+                continue
+            offset = 0
+            while offset + min_size <= size:
+                run_start = offset
+                while (
+                    offset + _ARM32_WORD_SIZE <= size
+                    and int.from_bytes(data[offset : offset + _ARM32_WORD_SIZE], "little") == _MACHO_ARM32_NOP
+                ):
+                    offset += _ARM32_WORD_SIZE
+                run_size = offset - run_start
+                if min_size <= run_size <= _MACHO_ARM32_MAX_CAVE_SIZE and run_start >= _ARM32_WORD_SIZE:
+                    guard_address = start + run_start - _ARM32_WORD_SIZE
+                    guard = int.from_bytes(data[run_start - _ARM32_WORD_SIZE : run_start], "little")
+                    cave_start, cave_end = start + run_start, start + offset
+                    safe = (
+                        guard & _ARM32_UNCONDITIONAL_BRANCH_MASK == _ARM32_UNCONDITIONAL_BRANCH
+                        and APIHashingPass._arm32_branch_target(guard_address, guard) == cave_end
+                    )
+                    if safe:
+                        for address in range(cave_start, cave_end, _ARM32_WORD_SIZE):
+                            try:
+                                if binary.r2.cmdj(f"axtj @ 0x{address:x}"):
+                                    safe = False
+                                    break
+                            except (ValueError, OSError, BrokenPipeError, RuntimeError):
+                                safe = False
+                                break
+                    if safe:
+                        caves.append(CodeCave(cave_start, run_size, section["name"], True))
+                if offset == run_start:
+                    offset += _ARM32_WORD_SIZE
+        return caves
+
+    def _apply_macho_arm32_hashed_imports(  # noqa: PLR0911, PLR0912, PLR0915
+        self, binary: Any, imports: list[dict[str, Any]]
+    ) -> dict[str, Any]:
+        metadata = self._macho_arm32_metadata(binary)
+        if metadata is None or binary.r2 is None:
+            return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}
+
+        selected: list[dict[str, Any]] = []
+        call_sites: dict[int, tuple[int, bytes]] = {}
+        for ordinal, source_import in enumerate(imports):
+            name = source_import.get("name", "")
+            hash_value = self._hash_known_api(name)
+            if hash_value is None:
+                continue
+            imported = {**source_import, "ordinal": source_import.get("ordinal", ordinal), "hash": hash_value}
+            runtime_stub = self._macho_arm32_import_stub(metadata, imported)
+            if runtime_stub is None:
+                logger.warning("Skipping Mach-O ARM32 API hashing: import stub is not verified for %s", name)
+                return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}
+            xrefs, _diagnostics = self._find_import_xrefs(binary, imported)
+            if not xrefs:
+                continue
+            for xref in xrefs:
+                call_site = xref.get("from", 0)
+                original = binary.read_bytes(call_site, 4) if call_site else b""
+                if len(original) != _ARM32_WORD_SIZE:
+                    logger.warning("Skipping Mach-O ARM32 API hashing: unreadable call site for %s", name)
+                    return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}
+                instruction = int.from_bytes(original, "little")
+                decoded = binary.r2.cmdj(f"pdj 1 @ 0x{call_site:x}") or []
+                if (
+                    instruction & _ARM32_BRANCH_CONDITION_MASK != _ARM32_CONDITION_AL
+                    or instruction & _MACHO_ARM32_BRANCH_MASK != _MACHO_ARM32_BRANCH_OPCODE
+                    or instruction & _ARM32_BRANCH_LINK_BIT == 0
+                    or self._arm32_branch_target(call_site, instruction) != imported["address"]
+                    or len(decoded) != 1
+                    or decoded[0].get("reloc") is not False
+                ):
+                    logger.warning("Skipping Mach-O ARM32 API hashing: unverified A32 BL for %s", name)
+                    return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}
+                if call_site in call_sites:
+                    logger.warning("Skipping Mach-O ARM32 API hashing: call site maps to multiple imports")
+                    return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}
+                call_sites[call_site] = (len(selected), original)
+            imported["runtime_stub"] = runtime_stub
+            selected.append(imported)
+
+        if len(selected) < _ARM32_STUB_IMPORT_COUNT or len({item["hash"] for item in selected}) != len(selected):
+            logger.warning("Skipping Mach-O ARM32 API hashing: dispatch requires two distinct verified imports")
+            return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}
+
+        blob_size = len(selected) * 40 + 8
+        caves = self._find_arm32_caves(binary, blob_size)
+        if not caves:
+            logger.warning("Skipping Mach-O ARM32 API hashing: no guarded __text cave fits the dispatcher")
+            return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}
+        cave = caves[0]
+        cave_address = cave.address
+        built = self._build_arm32_dispatch_blob(
+            selected, cave_address, [int(item["runtime_stub"]) for item in selected]
+        )
+        if built is None:
+            return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}
+        blob, trampoline_offsets = built
+
+        patched: list[tuple[int, bytes, bytes]] = []
+        for call_site, (import_index, original) in call_sites.items():
+            target = cave_address + trampoline_offsets[import_index]
+            replacement = self._encode_arm32_branch(call_site, target, link=True)
+            if replacement is None:
+                logger.warning("Skipping Mach-O ARM32 API hashing: A32 call is out of branch range")
+                return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}
+            patched.append((call_site, original, replacement))
+
+        original_cave = binary.read_bytes(cave_address, len(blob))
+        if len(original_cave) != len(blob):
+            return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}
+        if not binary.write_bytes(cave_address, blob):
+            return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}
+        written: list[tuple[int, bytes]] = []
+        for call_site, original, replacement in patched:
+            if not binary.write_bytes(call_site, replacement):
+                for rollback_address, rollback_bytes in reversed(written):
+                    binary.write_bytes(rollback_address, rollback_bytes)
+                if not binary.write_bytes(cave_address, original_cave):
+                    logger.error("Failed to restore Mach-O ARM32 API hashing cave at 0x%x", cave_address)
+                return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}
+            written.append((call_site, original))
+
+        selected_names = [str(item["name"]) for item in selected]
+        self._record_mutation(
+            function_address=None,
+            start_address=cave_address,
+            end_address=cave_address + len(blob),
+            original_bytes=original_cave,
+            mutated_bytes=blob,
+            original_disasm=f"verified Mach-O ARM32 imports: {', '.join(selected_names)}",
+            mutated_disasm="A32 r12 hash dispatcher selects verified import stubs",
+            mutation_kind="api_hashing",
+            metadata={
+                "dispatch": "known-import-hash-table",
+                "imports": selected_names,
+                "hashes": {str(item["name"]): f"0x{item['hash']:08x}" for item in selected},
+                "patched_call_sites": [
+                    {
+                        "address": hex(address),
+                        "original_bytes": original.hex(),
+                        "patched_bytes": replacement.hex(),
+                        "import": selected[call_sites[address][0]]["name"],
+                    }
+                    for address, original, replacement in patched
+                ],
+            },
+        )
+        return {
+            "imports_found": len(imports),
+            "imports_hashed": len(selected),
+            "imports_skipped": len(imports) - len(selected),
+            "hash_algorithm": self.hash_algorithm,
+            "architecture": "arm32-a32-dispatch",
+        }
 
     def _hash_known_api(self, api_name: str) -> int | None:
         """Check if API is in our list and return its hash."""
@@ -851,7 +1268,7 @@ class APIHashingPass(MutationPass):
         logger.debug(f"Hashed {api_name} -> 0x{hash_value:08X} ({len(patched_sites)} call sites patched)")
         return True, cave_index
 
-    def apply(self, binary: Any) -> dict[str, Any]:
+    def apply(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0912
         """
         Apply API hashing mutation.
 
@@ -865,13 +1282,25 @@ class APIHashingPass(MutationPass):
 
         arm64_macho = self._is_macho_arm64(binary)
         i386_macho = self._is_macho_i386(binary)
+        arm32_macho_slice = self._is_macho_arm32_slice(binary)
+        arm32_macho = self._is_macho_arm32(binary)
         arm64_pe = self._is_pe_arm64(binary)
         armnt_pe = self._is_pe_armnt(binary)
         imports = self._find_imports(binary)
         hashed_count = 0
         skipped_count = 0
 
-        if arm64_macho or arm64_pe:
+        if arm32_macho_slice and not arm32_macho:
+            return {
+                "imports_found": len(imports),
+                "imports_hashed": 0,
+                "imports_skipped": len(imports),
+                "reason": "unsupported Mach-O ARM32 file type",
+            }
+
+        if arm32_macho:
+            caves = []
+        elif arm64_macho or arm64_pe:
             caves = self._find_arm64_caves(binary, pe=arm64_pe)
         elif armnt_pe:
             caves = self._find_armnt_caves(binary)
@@ -881,6 +1310,9 @@ class APIHashingPass(MutationPass):
 
         if self._session is not None:
             self._create_mutation_checkpoint("api_hashing")
+
+        if arm32_macho:
+            return self._apply_macho_arm32_hashed_imports(binary, imports)
 
         for imp in imports:
             api_name = imp.get("name", "")

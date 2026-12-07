@@ -123,9 +123,9 @@ def test_arm64_macho_smoke_is_bounded_and_uploads_junit_evidence() -> None:
     expect(
         smoke["if"] == "runner.os == 'macOS' && runner.arch == 'ARM64' && matrix.python-version == '3.12'"
         and smoke["timeout-minutes"] == _EXPECTED_NATIVE_MACHO_SMOKE_TIMEOUT_MINUTES
-        and "macho-arm64-string.xml" in smoke["run"]
+        and "macho-arm64-native-previews.xml" in smoke["run"]
         and "always()" in upload["if"]
-        and upload["with"]["path"] == "${{ runner.temp }}/macho-arm64-string.xml"
+        and upload["with"]["path"] == "${{ runner.temp }}/macho-arm64-native-previews.xml"
     )
 
 

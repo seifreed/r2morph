@@ -1,5 +1,16 @@
 ## Avance — 2026-12-07
 
+`APIHashing × Mach-O × ARM32 A32` añade despacho acotado entre dos imports
+verificados. Cada llamada carga su hash en `r12`; un dispatcher compara contra
+los hashes conocidos y salta al stub correspondiente. Unicorn demuestra que
+`puts` y `write` eligen destinos distintos, preservan argumentos, LR, `r4`, SP
+y retorno; un hash desconocido termina en UDF. La prueba rechaza una cave sin
+guarda y `MH_OBJECT` sin mutar el archivo. No resuelve exports dinámicamente ni
+demuestra dyld o ejecución nativa. Matriz: 203/242 evidencias, 39
+`not-supported`, 10 celdas PE/Mach-O pendientes.
+
+## Avance — 2026-12-07
+
 `ImportTableObfuscation × Mach-O × ARM32 A32` redirige el `BL` de una fixture
 `MH_EXECUTE` sintética por un trampoline A32 en una cave NOP protegida y desde
 allí al stub original `puts`. Unicorn modela el puntero lazy; la prueba limita

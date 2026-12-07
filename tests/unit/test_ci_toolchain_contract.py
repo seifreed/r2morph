@@ -416,7 +416,7 @@ def test_linux_ci_requires_macho_arm32_a32_stack_strings_evidence() -> None:
 def test_linux_ci_requires_pe_armnt_thumb_emulated_parity_preview_evidence() -> None:
     workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
     steps = workflow["jobs"]["cross-platform-tests"]["steps"]
-    smoke = next(step for step in steps if step.get("id") == "pe-armnt-thumb-pattern-preview")
+    smoke = next(step for step in steps if step.get("id") == "pe-armnt-thumb-parity-previews")
     require = next(step for step in steps if step["name"] == "Require PE ARMNT Thumb parity preview evidence")
     upload = next(step for step in steps if step["name"] == "Upload PE ARMNT Thumb parity preview evidence")
     cases = (
@@ -431,12 +431,12 @@ def test_linux_ci_requires_pe_armnt_thumb_emulated_parity_preview_evidence() -> 
         and "pytest -s -vv" in smoke["run"]
         and all(case in smoke["run"] for case in cases)
         and "check_critical_skips.py" in smoke["run"]
-        and "${RUNNER_TEMP}/pe-armnt-thumb-pattern-preview.xml" in smoke["run"]
+        and "${RUNNER_TEMP}/pe-armnt-thumb-parity-previews.xml" in smoke["run"]
         and require["if"] == "always() && runner.os == 'Linux' && matrix.python-version == '3.12'"
-        and require["env"]["PREVIEW_SMOKE_OUTCOME"] == "${{ steps.pe-armnt-thumb-pattern-preview.outcome }}"
+        and require["env"]["PREVIEW_SMOKE_OUTCOME"] == "${{ steps.pe-armnt-thumb-parity-previews.outcome }}"
         and "PREVIEW_SMOKE_OUTCOME" in require["run"]
         and upload["if"] == "always() && runner.os == 'Linux' && matrix.python-version == '3.12'"
-        and upload["with"]["path"] == "${{ runner.temp }}/pe-armnt-thumb-pattern-preview.xml"
+        and upload["with"]["path"] == "${{ runner.temp }}/pe-armnt-thumb-parity-previews.xml"
     )
 
 
