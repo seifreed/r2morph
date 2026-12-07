@@ -5,13 +5,22 @@ from __future__ import annotations
 import hashlib
 import shutil
 from pathlib import Path
+from typing import Any
 
 import pytest
 from unicorn import UC_ARCH_ARM64, UC_MODE_ARM, UC_PROT_ALL, Uc
 from unicorn.arm64_const import UC_ARM64_REG_NZCV, UC_ARM64_REG_SP, UC_ARM64_REG_X0, UC_ARM64_REG_X30
 
 from r2morph.core.binary import Binary
-from r2morph.mutations.stack_strings import EncodingScheme, StackStringsPass
+from r2morph.mutations.stack_strings import (
+    EncodingScheme,
+    StackStringsPass,
+    _arm64_string_setup_indices,
+    _find_arm64_string_reference,
+    _find_function_instructions,
+    _instruction_address,
+    _instruction_text,
+)
 from tests.utils.assertions import expect
 from tests.utils.pe_arm64_addresses import pe_arm64_address, pe_arm64_va
 
@@ -51,6 +60,65 @@ def _run_image(image: bytes, sections: list[dict[str, int | str]]) -> tuple[int,
     )
 
 
+def _reference_diagnostics(binary: Binary, string_info: dict[str, Any]) -> dict[str, Any]:
+    address = int(string_info["address"])
+    size = int(string_info["size"])
+    try:
+        readback = binary.read_bytes(address, size + 1).hex()
+    except Exception as error:
+        readback = f"{type(error).__name__}: {error}"
+    try:
+        xrefs = binary.get_xrefs_to(address)
+    except Exception as error:
+        xrefs = f"{type(error).__name__}: {error}"
+    functions = binary.r2.cmdj("aflj") or []
+    function_addresses = {
+        int(function["addr"])
+        for function in [*functions, *binary.get_functions()]
+        if isinstance(function.get("addr"), int)
+    }
+    function_addresses.update(
+        int(xref["fcn_addr"])
+        for xref in (xrefs if isinstance(xrefs, list) else [])
+        if isinstance(xref, dict) and isinstance(xref.get("fcn_addr"), int)
+    )
+    setup_calls = []
+    for function_address in sorted(function_addresses):
+        try:
+            instructions = _find_function_instructions(binary, function_address)
+        except Exception as error:
+            setup_calls.append({"function": hex(function_address), "error": f"{type(error).__name__}: {error}"})
+            continue
+        for index in range(len(instructions)):
+            setup = _arm64_string_setup_indices(instructions, index)
+            if setup is None or setup[1] + 1 >= len(instructions):
+                continue
+            site_index, setup_index = setup
+            instruction_addresses = [
+                _instruction_address(instructions[item]) for item in (site_index, setup_index, setup_index + 1)
+            ]
+            setup_calls.append(
+                {
+                    "function": hex(function_address),
+                    "reference": _instruction_text(instructions[index]),
+                    "setup": _instruction_text(instructions[setup_index]),
+                    "call": _instruction_text(instructions[setup_index + 1]),
+                    "addresses": [hex(address) if address is not None else None for address in instruction_addresses],
+                }
+            )
+    try:
+        reference = repr(_find_arm64_string_reference(binary, address))
+    except Exception as error:
+        reference = f"{type(error).__name__}: {error}"
+    return {
+        "string": hex(address),
+        "readback": readback,
+        "xrefs": xrefs,
+        "reference_parser": reference,
+        "setup_call_instructions": setup_calls,
+    }
+
+
 @pytest.mark.integration
 def test_pe_arm64_stack_strings_mutates_secret_and_preserves_emulated_result(tmp_path: Path) -> None:
     original = _FIXTURE
@@ -72,7 +140,16 @@ def test_pe_arm64_stack_strings_mutates_secret_and_preserves_emulated_result(tmp
         before = _run_image(before_bytes, sections)
         result = StackStringsPass(
             {"probability": 1.0, "seed": 4, "encoding": EncodingScheme.XOR_SINGLE, "interleave_junk": False}
-        ).apply(binary)
+        )
+        string_info = next(
+            string
+            for section in binary.r2.cmdj("iSj") or []
+            if str(section.get("name", "")).startswith((".rdata", ".rodata", ".data.rel.ro"))
+            for string in result._find_strings_in_section(binary, section)
+            if string["data"] == _STRING
+        )
+        diagnostics = _reference_diagnostics(binary, string_info)
+        result = result.apply(binary)
         binary.save()
 
     after_bytes = protected.read_bytes()
@@ -91,7 +168,7 @@ def test_pe_arm64_stack_strings_mutates_secret_and_preserves_emulated_result(tmp
         and architecture.get("bits") == _ARM64_BITS,
         f"architecture={architecture}",
     )
-    expect(result["strings_transformed"] == 1 and changed, f"result={result}")
+    expect(result["strings_transformed"] == 1 and changed, f"result={result}; diagnostics={diagnostics}")
     expect(
         all(
             text_start <= offset < text_end or data_start <= offset < data_end or cave_start <= offset < cave_end

@@ -459,7 +459,9 @@ non-PIE Mach-O images. Each image needs a file-backed executable cave with no
 incoming references; unsupported forms are rejected before writes. Unicorn
 checks the result, flags, stack, rollback, and unchanged bytes on injected
 failures. This does not claim native Windows or macOS execution, general x86
-virtualization, or support for other instruction forms.
+virtualization, or support for other instruction forms. Cross-format fixture
+tests derive the pinned entry address from the executable section's file offset
+and radare2 address, rather than assuming one global PE, Mach-O, or ELF base.
 
 `CodeVirtualization × PE × ARM` has a bounded Thumb emulation preview for a
 complete one-block `MOVS r0,#imm8; NOP; BX LR` function in fixed-base ARMNT

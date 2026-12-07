@@ -22,14 +22,15 @@ from tests.utils.assertions import expect
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 _EXPECTED_RETURN = 42
 _PE_TEXT_START = 0x1000
+_ENTRY_BYTES = b"\xb8\x0b\0\0\0\xb8\x2a\0\0\0"
 _EXPECTED_VIRTUALIZED_INSTRUCTIONS = 2
 _EXPECTED_TOTAL_FUNCTION_INSTRUCTIONS = 3
 _MAX_PREVIEW_FUNCTIONS = 3
 _POST_INSTALL_VERIFICATION_READ = 2
 TARGETS = (
-    ("code_virtualization_pe_x86.exe", _PE_TEXT_START + 6),
-    ("code_virtualization_macho_i386", 0x1006),
-    ("code_virtualization_elf_x86_32", 0x07C4800E),
+    "code_virtualization_pe_x86.exe",
+    "code_virtualization_macho_i386",
+    "code_virtualization_elf_x86_32",
 )
 
 
@@ -70,6 +71,24 @@ def _run_segments(segments: tuple[tuple[int, bytes], ...], entry: int, continuat
     return engine.reg_read(regs.UC_X86_REG_EAX), preserved
 
 
+def _entry_address(binary: Binary) -> int:
+    """Find the pinned MOV sequence in R2's own executable-section address space."""
+    image = Path(binary.path).read_bytes()
+    matches = []
+    for section in binary.get_sections():
+        if "x" not in str(section.get("perm", "")).lower():
+            continue
+        file_offset = int(section.get("paddr", -1))
+        size = min(int(section.get("size", 0)), len(image) - file_offset)
+        if file_offset < 0 or size < len(_ENTRY_BYTES):
+            continue
+        offset = image.find(_ENTRY_BYTES, file_offset, file_offset + size)
+        if offset >= 0:
+            matches.append(int(section["vaddr"]) + offset - file_offset)
+    expect(len(matches) == 1, f"expected one pinned IA-32 entry, found {matches}")
+    return matches[0]
+
+
 def test_mov_eax_vm_executes_with_abi_and_flags_preserved() -> None:
     entry, continuation = 0x100000, 0x101000
     result, state = _run_blob(build_x86_32_blob(entry, continuation, (11, 42)), entry, continuation)
@@ -85,17 +104,18 @@ def test_bytecode_rejects_empty_or_out_of_range_operations() -> None:
         encode_mov_eax_bytecode((1 << 32,))
 
 
-@pytest.mark.parametrize(("filename", "target"), TARGETS)
-def test_fixed_image_cave_and_installation_on_supported_ia32_images(filename: str, target: int, tmp_path: Path) -> None:
+@pytest.mark.parametrize("filename", TARGETS)
+def test_fixed_image_cave_and_installation_on_supported_ia32_images(filename: str, tmp_path: Path) -> None:
     path = tmp_path / filename
     shutil.copyfile(FIXTURES / filename, path)
     with Binary(path, writable=True) as binary:
+        target = _entry_address(binary)
         cave = find_fixed_image_cave(binary)
         expect(cave is not None)
         runtime_bias = fixed_image_runtime_bias(binary)
         expect(runtime_bias is not None)
         original = binary.read_bytes(target, 10)
-        expect(original == b"\xb8\x0b\0\0\0\xb8\x2a\0\0\0")
+        expect(original == _ENTRY_BYTES)
         runtime_cave = cave[0] + runtime_bias
         runtime_continuation = target + 10 + runtime_bias
         blob = build_x86_32_blob(runtime_cave, runtime_continuation, (11, 42))
@@ -140,11 +160,12 @@ def test_installation_rolls_back_both_sites_when_trampoline_write_fails() -> Non
     expect(binary.read_bytes(0x2000, 64) == cave_original)
 
 
-@pytest.mark.parametrize(("filename", "target"), TARGETS)
-def test_public_pass_proves_and_virtualizes_complete_ia32_function(filename: str, target: int, tmp_path: Path) -> None:
+@pytest.mark.parametrize("filename", TARGETS)
+def test_public_pass_proves_and_virtualizes_complete_ia32_function(filename: str, tmp_path: Path) -> None:
     path = tmp_path / filename
     shutil.copyfile(FIXTURES / filename, path)
     with Binary(path, writable=True) as binary:
+        target = _entry_address(binary)
         cave = find_fixed_image_cave(binary)
         runtime_bias = fixed_image_runtime_bias(binary)
         expect(cave is not None and runtime_bias is not None)
@@ -170,13 +191,14 @@ def test_public_pass_proves_and_virtualizes_complete_ia32_function(filename: str
         expect(result_eax == _EXPECTED_RETURN)
 
 
-@pytest.mark.parametrize(("filename", "target"), TARGETS)
+@pytest.mark.parametrize("filename", TARGETS)
 def test_public_pass_rejects_relocatable_or_referenced_cave_images(
-    filename: str, target: int, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    filename: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     path = tmp_path / filename
     shutil.copyfile(FIXTURES / filename, path)
     with Binary(path, writable=True) as binary:
+        target = _entry_address(binary)
         original = binary.read_bytes(target, 10)
         cave = find_fixed_image_cave(binary)
         expect(cave is not None)
@@ -197,8 +219,8 @@ def test_public_pass_rejects_relocatable_or_referenced_cave_images(
         expect(binary.read_bytes(target, 10) == original)
 
 
-@pytest.mark.parametrize(("filename", "target"), TARGETS)
-def test_public_pass_rejects_relocatable_loader_targets(filename: str, target: int, tmp_path: Path) -> None:
+@pytest.mark.parametrize("filename", TARGETS)
+def test_public_pass_rejects_relocatable_loader_targets(filename: str, tmp_path: Path) -> None:
     path = tmp_path / filename
     image = bytearray((FIXTURES / filename).read_bytes())
     if filename.endswith(".exe"):
@@ -213,6 +235,7 @@ def test_public_pass_rejects_relocatable_loader_targets(filename: str, target: i
         image[24:28] = (macho_flags | 0x00200000).to_bytes(4, "little")
     path.write_bytes(image)
     with Binary(path, writable=True) as binary:
+        target = _entry_address(binary)
         original = binary.read_bytes(target, 10)
         result = CodeVirtualizationPass(
             config={"probability": 1.0, "max_functions": _MAX_PREVIEW_FUNCTIONS, "seed": 31}
@@ -230,12 +253,13 @@ def test_public_pass_rejects_elf_interpreter_loader_without_writes(tmp_path: Pat
     path.write_bytes(image)
     path.chmod(0o755)
     with Binary(path, writable=True) as binary:
-        original = binary.read_bytes(0x07C4800E, 10)
+        target = _entry_address(binary)
+        original = binary.read_bytes(target, 10)
         result = CodeVirtualizationPass(
             config={"probability": 1.0, "max_functions": _MAX_PREVIEW_FUNCTIONS, "seed": 31}
         ).apply(binary)
         expect(result["functions_virtualized"] == 0)
-        expect(binary.read_bytes(0x07C4800E, 10) == original)
+        expect(binary.read_bytes(target, 10) == original)
 
 
 @pytest.mark.parametrize("segment_flags", (4, 5))
@@ -366,13 +390,14 @@ def test_public_pass_rejects_malformed_elf_load_alignment_without_writes(alignme
     expect(path.read_bytes() == before)
 
 
-@pytest.mark.parametrize(("filename", "target"), TARGETS)
+@pytest.mark.parametrize("filename", TARGETS)
 def test_public_pass_rolls_back_after_trampoline_write_failure(
-    filename: str, target: int, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    filename: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     path = tmp_path / filename
     shutil.copyfile(FIXTURES / filename, path)
     with Binary(path, writable=True) as binary:
+        target = _entry_address(binary)
         cave = find_fixed_image_cave(binary)
         expect(cave is not None)
         original = binary.read_bytes(target, 10)
@@ -398,11 +423,10 @@ def test_public_pass_rolls_back_after_trampoline_write_failure(
         expect(binary.read_bytes(cave[0], 128) == cave_original)
 
 
-@pytest.mark.parametrize(("filename", "target"), TARGETS)
+@pytest.mark.parametrize("filename", TARGETS)
 @pytest.mark.parametrize("verification_failure", ("corrupt", "raise"))
 def test_public_pass_rolls_back_both_sites_after_post_install_read_failure(
     filename: str,
-    target: int,
     verification_failure: str,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -411,6 +435,7 @@ def test_public_pass_rolls_back_both_sites_after_post_install_read_failure(
     shutil.copyfile(FIXTURES / filename, path)
     original_image = path.read_bytes()
     with Binary(path, writable=True) as binary:
+        target = _entry_address(binary)
         cave = find_fixed_image_cave(binary)
         expect(cave is not None)
         original_body = binary.read_bytes(target, 10)

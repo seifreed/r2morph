@@ -3560,3 +3560,16 @@ por la mutación esté dentro de los bytes cero reservados, después de la funci
 y separado de ella; las comparaciones de estado, tamaño de imagen y bytes
 modificados siguen activas. La suite focalizada pasa en macOS/Python 3.14.10.
 El CI exact-main nuevo aún debe confirmar este ajuste.
+
+## Avance — 2026-12-07
+
+Las pruebas IA-32 de `CodeVirtualization` localizan la secuencia fijada dentro
+de la sección ejecutable del artefacto y convierten su offset de archivo a la
+dirección que publica radare2. Esto reemplaza tres direcciones PE/Mach-O/ELF
+hardcodeadas y se aplica también a los casos de rollback e imagen relocatable.
+El test PE ARM64 de StackStrings ahora adjunta bytes, xrefs, parser de
+referencias y setup/call al fallo, sin cambiar la ruta productiva ni relajar su
+expectativa. Las 31 pruebas focalizadas pasan en macOS/Python 3.14.10; Ruff,
+Black y `git diff --check` pasan. Falta que CI Linux/Windows confirme la
+conversión IA-32 e informe el diagnóstico de StackStrings; no se afirma que
+este último no-op esté corregido.
