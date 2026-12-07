@@ -1002,6 +1002,7 @@ def _pe_preview_cave(binary: Any) -> tuple[int, int] | None:  # noqa: PLR0911, P
         from r2morph.relocations.cave_finder import CaveFinder  # noqa: PLC0415
 
         refs = binary.r2.cmdj("axlj")
+        r2_sections = binary.get_sections()
         if not isinstance(refs, list):
             return None
         caves = CaveFinder(binary, min_size=1, protect_nop_instructions=True).find_caves()
@@ -1016,10 +1017,26 @@ def _pe_preview_cave(binary: Any) -> tuple[int, int] | None:  # noqa: PLR0911, P
         name, rva, raw_size, _raw_offset, characteristics = section
         if name != ".text" or not characteristics & _PE_SECTION_EXECUTE or not cave.is_executable:
             continue
+        try:
+            r2_matches = [
+                item
+                for item in r2_sections
+                if str(item.get("name", "")) == name and int(item.get("paddr", -1)) == _raw_offset
+            ]
+        except (AttributeError, TypeError, ValueError):
+            continue
+        if len(r2_matches) != 1:
+            continue
+        try:
+            r2_start = int(r2_matches[0]["vaddr"])
+        except (KeyError, TypeError, ValueError):
+            continue
         start = int(cave.address)
         end = start + int(cave.size)
-        if start < rva or end > rva + raw_size or int(cave.size) > _PE_MAX_CAVE_SIZE:
+        if start < r2_start or end > r2_start + raw_size or int(cave.size) > _PE_MAX_CAVE_SIZE:
             continue
+        start_rva = rva + start - r2_start
+        end_rva = start_rva + int(cave.size)
         incoming = False
         for ref in refs:
             if not isinstance(ref, dict):
@@ -1027,7 +1044,8 @@ def _pe_preview_cave(binary: Any) -> tuple[int, int] | None:  # noqa: PLR0911, P
             target = ref.get("to", ref.get("addr"))
             if not isinstance(target, int):
                 return None
-            if start <= target < end:
+            target_rva = rva + target - r2_start if r2_start <= target < r2_start + raw_size else target
+            if start_rva <= target_rva < end_rva:
                 incoming = True
                 break
         if not incoming:

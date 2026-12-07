@@ -43,7 +43,9 @@ def _target_functions(binary: Binary) -> list[dict[str, Any]]:
     for address in _TARGET_FUNCTION_RVAS:
         binary.r2.cmd(f"af @ {pe_arm64_address(address, text_start)}")
     return [
-        function for function in binary.get_functions() if pe_arm64_rva(int(function["addr"])) in _TARGET_FUNCTION_RVAS
+        function
+        for function in (binary.r2.cmdj("aflj") or [])
+        if pe_arm64_rva(int(function["addr"])) in _TARGET_FUNCTION_RVAS
     ]
 
 

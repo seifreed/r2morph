@@ -3535,3 +3535,19 @@ RVA a la forma de dirección del host y los tests establecen los límites de las
 funciones del fixture. APIHashing verifica el salto guard y el `RET` leyendo
 bytes, sin exigir que radare2 registre una función en esa dirección. La suite
 focalizada pasa localmente; queda la revalidación del próximo CI exact-main.
+
+## Avance — 2026-12-07
+
+El CI exact-main `47899292081` mostró que el detector del cave PE para
+CodeVirtualization comparaba direcciones de radare2 directamente con el RVA
+del parser PE. Ahora relaciona las secciones por nombre y offset de archivo y
+normaliza límites y referencias entrantes en coordenadas RVA, conservando las
+comprobaciones de bytes respaldados, permiso ejecutable y ausencia de xrefs.
+También se corrigió el fixture ARM64 de OpaquePredicates: tras declarar las
+funciones con `af`, el test lee el `aflj` vivo y no la caché antigua creada por
+`analyze("aaa")`. En macOS/Python 3.14.10 pasan 40 pruebas focalizadas; Ruff,
+Black, mypy del módulo y `git diff --check` pasan. El job de integración Linux
+del mismo CI tuvo 60 fallos, todos presentes en el run anterior (72 fallos); no
+aparecieron IDs de fallo nuevos. El StackStrings PE ARM64 que devuelve no-op
+en Linux/Windows sigue requiriendo diagnóstico; este avance no lo resuelve ni
+cierra `cross_platform_parity`.

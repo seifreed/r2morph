@@ -476,7 +476,10 @@ relocations must not overlap the function or emitted code. The Mach-O image
 must be PIE, unsigned, and free of unwind metadata; emitted instructions are
 PC-relative and verified at preferred and slid bases. Both paths require
 file-backed executable text, a verified cave without incoming xrefs, and
-transactional installation with rollback on validation or write failure.
+transactional installation with rollback on validation or write failure. PE
+cave bounds and incoming xrefs are normalized against the parsed section, so
+radare2 may report the same section as an RVA or preferred-base VA without
+changing the file-backed and no-incoming-xref checks.
 Unicorn compares result and ABI/flags state; this is not general AArch64
 virtualization and does not claim native PE or Mach-O execution.
 
@@ -514,10 +517,12 @@ register, stack, link, and flag state under Unicorn for three inputs. This is
 emulated evidence and does not claim native Windows ARM64 execution.
 Its focused tests normalize the RVA and preferred-base VA forms reported by
 radare2 on different hosts; mutation behavior remains verified against the
-same PE fixture and Unicorn state checks. The Windows preview job also pins the
-fixture's ARM64 function boundaries before analysis, checks changed file offsets
-after RVA/VA conversion, and verifies API hashing's branch guard from bytes
-instead of radare2's function-discovery result.
+same PE fixture and Unicorn state checks. OpaquePredicates tests read the live
+radare2 function list after explicitly adding the fixture's ARM64 function
+boundaries, avoiding the stale `Binary.get_functions()` cache. The Windows
+preview job also checks changed file offsets after RVA/VA conversion and
+verifies API hashing's branch guard from bytes instead of radare2's
+function-discovery result.
 
 `StackStrings × ELF × AArch64` supports little-endian static ELF64 functions
 with one direct `ADR` or `ADRP/ADD` string reference followed by `BL`. It uses

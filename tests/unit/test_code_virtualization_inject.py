@@ -24,6 +24,7 @@ import shutil
 import struct
 from dataclasses import astuple, replace
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -34,6 +35,7 @@ from r2morph.mutations.code_virtualization_inject import (
     _SEGMENT_ALIGN,
     _file_size,
     _fragment_sizes,
+    _pe_preview_cave,
     _read_physical,
     _replacement_note_index,
     _write_physical,
@@ -46,6 +48,7 @@ from r2morph.platform.elf_unwind import (
     build_vm_eh_frame,
     build_vm_eh_frame_with_lsda,
 )
+from r2morph.relocations.cave_finder import CaveFinder, CodeCave
 from tests.utils.assertions import expect
 from tests.utils.elf_load_invariants import (
     ELF64_HEADER_SIZE,
@@ -142,6 +145,73 @@ def _predict_for(path: Path) -> int | None:
         return predict_blob_vaddr(binary)
     finally:
         binary.close()
+
+
+@pytest.mark.parametrize("preferred_va", (False, True))
+def test_pe_preview_cave_normalizes_r2_addresses(preferred_va: bool, monkeypatch: pytest.MonkeyPatch) -> None:
+    image = bytearray(0x400)
+    pe_offset = 0x80
+    optional_size = 0xF0
+    text_rva = 0x1000
+    text_file_offset = 0x200
+    text_size = 0x200
+    image_base = 0x140000000
+    image[:2] = b"MZ"
+    struct.pack_into("<I", image, 0x3C, pe_offset)
+    image[pe_offset : pe_offset + 4] = b"PE\0\0"
+    struct.pack_into("<HHIIIHH", image, pe_offset + 4, 0x8664, 1, 0, 0, 0, optional_size, 1)
+    optional = pe_offset + 24
+    struct.pack_into("<H", image, optional, 0x20B)
+    struct.pack_into("<Q", image, optional + 24, image_base)
+    struct.pack_into("<I", image, optional + 56, 0x3000)
+    struct.pack_into("<I", image, optional + 108, 16)
+    section_header = optional + optional_size
+    image[section_header : section_header + 8] = b".text\0\0\0"
+    struct.pack_into("<IIII", image, section_header + 8, text_size, text_rva, text_size, text_file_offset)
+    struct.pack_into("<I", image, section_header + 36, 0x60000020)
+
+    section_vaddr = text_rva + (image_base if preferred_va else 0)
+    cave_address = section_vaddr + 0x100
+
+    class _R2:
+        def __init__(self) -> None:
+            self.refs: list[dict[str, int]] = []
+
+        def cmd(self, command: str) -> str:
+            if not command.startswith("p8 "):
+                return ""
+            size, offset = (int(value) for value in command[3:].replace("@", "").split())
+            return image[offset : offset + size].hex()
+
+        def cmdj(self, command: str) -> object:
+            if command == "ij":
+                return {"core": {"size": len(image)}}
+            if command == "axlj":
+                return self.refs
+            raise AssertionError(command)
+
+    binary = SimpleNamespace(
+        r2=_R2(),
+        get_sections=lambda: [
+            {
+                "name": ".text",
+                "vaddr": section_vaddr,
+                "paddr": text_file_offset,
+                "size": text_size,
+                "vsize": text_size,
+                "perm": "r-x",
+            }
+        ],
+    )
+    monkeypatch.setattr(
+        CaveFinder,
+        "find_caves",
+        lambda _self: [CodeCave(cave_address, 0x40, ".text", True)],
+    )
+
+    expect(_pe_preview_cave(binary) == (cave_address, 0x40))
+    binary.r2.refs = [{"to": cave_address + 8}]
+    expect(_pe_preview_cave(binary) is None)
 
 
 def _phdr_entry(*values: int) -> bytes:
