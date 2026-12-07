@@ -79,7 +79,7 @@ def test_pe_armnt_thumb_pattern_substitution_preserves_flags_and_execution(tmp_p
         for index, (before, after) in enumerate(zip(original_image, mutated_image, strict=True))
         if before != after
     }
-    instruction_file_offset = int(text["paddr"]) + _MUTATION_ADDRESS - int(text["vaddr"])
+    instruction_file_offset = int(text["paddr"]) + _MUTATION_ADDRESS - _ENTRY_ADDRESS
     expected_offsets = {
         instruction_file_offset + index
         for index, (before, after) in enumerate(zip(_BEFORE, _AFTER, strict=True))

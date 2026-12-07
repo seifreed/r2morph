@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 import shutil
+import struct
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -16,6 +17,16 @@ if TYPE_CHECKING:
     from r2morph.protocols import DisassemblerInterface
 
 logger = logging.getLogger(__name__)
+_DOS_HEADER_SIZE = 0x40
+_DOS_LFANEW_OFFSET = 0x3C
+_PE_SIGNATURE = b"PE\0\0"
+_PE_HEADER_SIZE = 24
+_PE_OPTIONAL_SIZE_OFFSET = 20
+_PE32_MAGIC = 0x10B
+_PE32_PLUS_MAGIC = 0x20B
+_PE32_IMAGE_BASE_OFFSET = 28
+_PE32_PLUS_IMAGE_BASE_OFFSET = 24
+_PE32_PLUS_IMAGE_BASE_SIZE = 8
 
 
 class BinaryWriter:
@@ -132,6 +143,9 @@ class BinaryWriter:
                 "virtual address as file offset)"
             )
             return False
+        if physical_offset < 0 or physical_offset + len(data) > self._path.stat().st_size:
+            logger.error("Refusing write outside the file at physical offset 0x%x", physical_offset)
+            return False
         try:
             with open(self._path, "r+b") as output:
                 output.seek(physical_offset)
@@ -146,6 +160,82 @@ class BinaryWriter:
         except (ValueError, OSError) as error:
             logger.error(f"Failed to write bytes at 0x{address:x}: {error}")
         return False
+
+    def _pe_image_base(self) -> tuple[bool, int | None]:
+        """Return whether the file is PE and its optional-header image base."""
+        try:
+            with self._path.open("rb") as binary:
+                dos_header = binary.read(_DOS_HEADER_SIZE)
+                if len(dos_header) < _DOS_HEADER_SIZE or dos_header[:2] != b"MZ":
+                    return False, None
+                pe_offset = struct.unpack_from("<I", dos_header, _DOS_LFANEW_OFFSET)[0]
+                binary.seek(pe_offset)
+                headers = binary.read(_PE_HEADER_SIZE)
+                if len(headers) < _PE_HEADER_SIZE or headers[:4] != _PE_SIGNATURE:
+                    return False, None
+                optional_header_size = struct.unpack_from("<H", headers, _PE_OPTIONAL_SIZE_OFFSET)[0]
+                optional_header = binary.read(optional_header_size)
+        except (OSError, struct.error):
+            return False, None
+
+        image_base = None
+        if len(optional_header) >= _PE32_IMAGE_BASE_OFFSET + 4:
+            magic = struct.unpack_from("<H", optional_header)[0]
+            if magic == _PE32_MAGIC:
+                image_base = struct.unpack_from("<I", optional_header, _PE32_IMAGE_BASE_OFFSET)[0]
+            elif (
+                magic == _PE32_PLUS_MAGIC
+                and len(optional_header) >= _PE32_PLUS_IMAGE_BASE_OFFSET + _PE32_PLUS_IMAGE_BASE_SIZE
+            ):
+                image_base = struct.unpack_from("<Q", optional_header, _PE32_PLUS_IMAGE_BASE_OFFSET)[0]
+        return True, image_base
+
+    def _resolve_pe_physical_offset(
+        self, address: int, data_len: int, sections: list[dict[str, Any]] | None = None
+    ) -> tuple[bool, int | None]:
+        """Resolve RVA/VA inputs through one unambiguous in-file PE mapping."""
+        is_pe, image_base = self._pe_image_base()
+        if not is_pe:
+            return False, None
+        if sections is None and self._r2 is not None:
+            try:
+                sections = self._r2.cmdj("iSj") or []
+            except (AttributeError, OSError, ValueError):
+                sections = []
+        if not isinstance(sections, list):
+            return True, None
+
+        candidates = [address]
+        if image_base:
+            candidates.extend((address + image_base, address - image_base))
+        file_size = self._path.stat().st_size
+        mappings = []
+        for candidate in dict.fromkeys(candidates):
+            if candidate < 0:
+                continue
+            for section in sections:
+                if not isinstance(section, dict) or not all(key in section for key in ("paddr", "vaddr", "size")):
+                    continue
+                try:
+                    physical_start, section_start, section_size = (
+                        int(section[key]) for key in ("paddr", "vaddr", "size")
+                    )
+                except (TypeError, ValueError):
+                    continue
+                section_offset = candidate - section_start
+                physical_offset = physical_start + section_offset
+                if (
+                    physical_start >= 0
+                    and section_size > 0
+                    and section_offset >= 0
+                    and section_offset + data_len <= section_size
+                    and physical_offset <= file_size - data_len
+                ):
+                    mappings.append((candidate, physical_offset))
+        offsets = {offset for _, offset in mappings}
+        if len(offsets) != 1:
+            return True, None
+        return True, next(iter(offsets))
 
     def write_bytes(
         self,
@@ -175,6 +265,16 @@ class BinaryWriter:
 
         if not self._writable:
             logger.warning("Binary opened in read-only mode, write may fail")
+
+        is_pe, physical_offset = self._resolve_pe_physical_offset(address, len(data), sections)
+        if is_pe:
+            if physical_offset is None:
+                logger.error("Refusing ambiguous or unresolved PE write at 0x%x", address)
+                return False
+            write_success = self._write_at_physical_offset(address, data, lambda _address: physical_offset)
+            if write_success:
+                self._mutation_counter += 1
+            return write_success
 
         if not self._validate_address_bounds(address, len(data), sections):
             logger.warning(f"Address 0x{address:x} is outside valid bounds, write rejected")

@@ -1,3 +1,12 @@
+## Corrección de portabilidad — 2026-12-07
+
+`BinaryWriter` ahora resuelve escrituras PE tanto si radare2 informa RVA como
+VA absoluta, en PE32 y PE32+, y rechaza mappings ambiguos o fuera del archivo.
+Esto corrige divergencias reproducibles entre radare2 6.2.2 (Linux) y 6.2.6
+(macOS). Las 10 pruebas del writer y del preview PE ARMNT pasan localmente;
+también pasaron en Docker Linux con el entorno del CI. El CI de `main` está en
+curso.
+
 ## Avance — 2026-12-07
 
 `ShortJumpPatching × Mach-O × ARM32 Thumb` añade una vista previa acotada a

@@ -471,6 +471,10 @@ smoke, installed-wheel, lint, typecheck, and property/fuzz jobs. Cross-platform
 parity remains the active 1.0 blocker. Published resistance results and a
 current-tree human resistance review are outside the active 1.0 objectives;
 their reports remain informational and this CI run does not close the parity gap.
+The binary writer also normalizes PE section writes when radare2 reports either
+RVA or absolute VA addresses (PE32 and PE32+), and refuses ambiguous or
+out-of-file mappings. The 10 focused writer/ARMNT tests pass on macOS and in the
+Linux CI environment; the current exact-main workflow is still running.
 The StackStrings ELF header probe also rejects truncated headers; its 18
 focused tests and mypy over 606 source files pass locally.
 
