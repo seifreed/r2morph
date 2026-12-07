@@ -1,0 +1,221 @@
+"""Bounded PE32+ ARM64 self-modifying-code runtime evidence with Unicorn."""
+
+from __future__ import annotations
+
+import hashlib
+import shutil
+from pathlib import Path
+
+import pytest
+import unicorn.arm64_const as arm64_regs
+from unicorn import UC_ARCH_ARM64, UC_HOOK_CODE, UC_MODE_ARM, UC_PROT_ALL, UC_PROT_EXEC, UC_PROT_READ, Uc
+from unicorn.arm64_const import (
+    UC_ARM64_REG_NZCV,
+    UC_ARM64_REG_PC,
+    UC_ARM64_REG_SP,
+    UC_ARM64_REG_X0,
+    UC_ARM64_REG_X1,
+    UC_ARM64_REG_X2,
+    UC_ARM64_REG_X3,
+    UC_ARM64_REG_X30,
+)
+
+from r2morph.core.binary import Binary
+from r2morph.mutations.self_modifying_code import SelfModifyingCodePass
+from r2morph.platform.pe_handler import PEHandler
+from tests.utils.assertions import expect
+
+_FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "self_modifying_code_pe_arm64.exe"
+_FIXTURE_SHA256 = "2635e5d53972dcbd3eb4f014fc2c83c81d48b07d05a70360cc1149498797c0c4"
+_PREFERRED_BASE = 0x140000000
+_IMAGE_SIZE = 0x6000
+_TARGET_RVA = 0x1004
+_CAVE_RVA = 0x1024
+_PAGE_SIZE = 0x1000
+_FUNCTION_SIZE = 20
+_PAGE_EXECUTE_READ = 0x20
+_PAGE_EXECUTE_READWRITE = 0x40
+_CURRENT_PROCESS = 0xFFFFFFFFFFFFFFFF
+_STACK_BASE = 0x70000000
+_SENTINEL = 0x80000000
+_VIRTUAL_PROTECT = 0x60000000
+_FLUSH_CACHE = 0x60000100
+
+
+def _image_sections(image: bytes, sections: list[dict[str, int | str]], base: int) -> Uc:
+    emulator = Uc(UC_ARCH_ARM64, UC_MODE_ARM)
+    emulator.mem_map(base, _IMAGE_SIZE, UC_PROT_ALL)
+    for section in sections:
+        file_offset = int(section["paddr"])
+        address = base + int(section["vaddr"])
+        size = min(int(section["size"]), len(image) - file_offset)
+        emulator.mem_write(address, image[file_offset : file_offset + size])
+    emulator.mem_map(_STACK_BASE, 0x10000, UC_PROT_ALL)
+    emulator.mem_map(_VIRTUAL_PROTECT, 0x1000, UC_PROT_ALL)
+    emulator.reg_write(UC_ARM64_REG_SP, _STACK_BASE + 0x8000)
+    emulator.reg_write(UC_ARM64_REG_X30, _SENTINEL)
+    return emulator
+
+
+def _run_target(
+    image: bytes,
+    sections: list[dict[str, int | str]],
+    *,
+    base: int,
+    imports: tuple[int, int, int, int],
+) -> tuple[Uc, list[tuple[int, ...]], bytes, tuple[int, ...]]:
+    emulator = _image_sections(image, sections, base)
+    _image_base, _image_size, virtual_protect_iat, flush_iat = imports
+    emulator.mem_write(base + virtual_protect_iat - _PREFERRED_BASE, _VIRTUAL_PROTECT.to_bytes(8, "little"))
+    emulator.mem_write(base + flush_iat - _PREFERRED_BASE, _FLUSH_CACHE.to_bytes(8, "little"))
+    calls: list[tuple[int, ...]] = []
+    target = base + _TARGET_RVA
+
+    def api_hook(uc: Uc, address: int, _size: int, _data: object) -> None:
+        return_address = uc.reg_read(UC_ARM64_REG_X30)
+        if address == _VIRTUAL_PROTECT:
+            page = uc.reg_read(UC_ARM64_REG_X0)
+            size = uc.reg_read(UC_ARM64_REG_X1)
+            protection = uc.reg_read(UC_ARM64_REG_X2)
+            old_protection_ptr = uc.reg_read(UC_ARM64_REG_X3)
+            calls.append((address, page, protection, size))
+            expect(
+                size == _FUNCTION_SIZE,
+                f"VirtualProtect call={len(calls)} page={page:#x} size={size:#x} prot={protection:#x}",
+            )
+            uc.mem_write(
+                old_protection_ptr,
+                (_PAGE_EXECUTE_READ if len(calls) == 1 else _PAGE_EXECUTE_READWRITE).to_bytes(4, "little"),
+            )
+            uc.mem_protect(
+                page,
+                _PAGE_SIZE,
+                UC_PROT_ALL if protection == _PAGE_EXECUTE_READWRITE else UC_PROT_READ | UC_PROT_EXEC,
+            )
+            uc.reg_write(UC_ARM64_REG_X0, 1)
+        elif address == _FLUSH_CACHE:
+            process = uc.reg_read(UC_ARM64_REG_X0)
+            cache_target = uc.reg_read(UC_ARM64_REG_X1)
+            cache_size = uc.reg_read(UC_ARM64_REG_X2)
+            calls.append((address, cache_target, cache_size))
+            expect(process == _CURRENT_PROCESS)
+            expect(cache_target == target)
+            uc.reg_write(UC_ARM64_REG_X0, 1)
+        else:
+            expect(False, f"unexpected API call at 0x{address:x}")
+        # Model ABI-permitted volatile register/vector clobbers.
+        for register in range(1, 18):
+            uc.reg_write(getattr(arm64_regs, f"UC_ARM64_REG_X{register}"), 0xBAD00000 + register)
+        for register in (*range(8), *range(16, 32)):
+            vector = int.from_bytes(bytes([register + 1]) * 16, "little")
+            uc.reg_write(getattr(arm64_regs, f"UC_ARM64_REG_Q{register}"), vector)
+        uc.reg_write(UC_ARM64_REG_X30, return_address)
+        uc.reg_write(UC_ARM64_REG_PC, return_address)
+
+    emulator.hook_add(UC_HOOK_CODE, api_hook, begin=_VIRTUAL_PROTECT, end=_VIRTUAL_PROTECT)
+    emulator.hook_add(UC_HOOK_CODE, api_hook, begin=_FLUSH_CACHE, end=_FLUSH_CACHE)
+    emulator.reg_write(UC_ARM64_REG_X0, 7)
+    emulator.reg_write(UC_ARM64_REG_X1, 0x55)
+    emulator.reg_write(UC_ARM64_REG_X2, 0xA)
+    emulator.reg_write(UC_ARM64_REG_NZCV, 0xA0000000)
+    for register in range(32):
+        vector = int.from_bytes(bytes([0x80 + register]) * 16, "little")
+        emulator.reg_write(getattr(arm64_regs, f"UC_ARM64_REG_Q{register}"), vector)
+    before_function = emulator.mem_read(target, _FUNCTION_SIZE)
+    emulator.emu_start(target, _SENTINEL, count=20000)
+    after_function = bytes(emulator.mem_read(target, _FUNCTION_SIZE))
+    state = (
+        tuple(emulator.reg_read(getattr(arm64_regs, f"UC_ARM64_REG_X{register}")) for register in range(31))
+        + tuple(emulator.reg_read(getattr(arm64_regs, f"UC_ARM64_REG_Q{register}")) for register in range(32))
+        + tuple(
+            emulator.reg_read(register)
+            for register in (
+                UC_ARM64_REG_SP,
+                UC_ARM64_REG_NZCV,
+                arm64_regs.UC_ARM64_REG_FPCR,
+                arm64_regs.UC_ARM64_REG_FPSR,
+            )
+        )
+    )
+    return emulator, calls, bytes(before_function) + after_function, state
+
+
+@pytest.mark.integration
+def test_pe_arm64_self_modifying_code_executes_equivalently_at_preferred_and_rebased_bases(tmp_path: Path) -> None:
+    original_bytes = _FIXTURE.read_bytes()
+    expect(hashlib.sha256(original_bytes).hexdigest() == _FIXTURE_SHA256, "PE ARM64 SMC fixture changed")
+    mutated = tmp_path / "self_modifying_code_pe_arm64.exe"
+    shutil.copy2(_FIXTURE, mutated)
+
+    with Binary(mutated, writable=True) as binary:
+        binary.analyze("aaa")
+        sections = binary.get_sections()
+        imports = PEHandler(binary.path).get_arm64_self_modifying_code_imports()
+        expect(imports is not None, "expected two verified KERNEL32 IAT imports")
+        before = bytes(binary.read_bytes(_TARGET_RVA, _FUNCTION_SIZE))
+        result = SelfModifyingCodePass({"probability": 1.0, "seed": 13, "max_functions": 1}).apply(binary)
+        binary.save()
+
+    after_bytes = mutated.read_bytes()
+    expect(result["functions_encrypted"] == 1, f"transformation result={result}")
+    expect(after_bytes != original_bytes and after_bytes[_TARGET_RVA + 4 : _TARGET_RVA + 20] != before[4:])
+
+    original_runs = []
+    mutated_runs = []
+    for runtime_base in (_PREFERRED_BASE, 0x180000000):
+        original_emu, original_calls, _, original_state = _run_target(
+            original_bytes, sections, base=runtime_base, imports=imports
+        )
+        mutated_emu, mutated_calls, target_bytes, mutated_state = _run_target(
+            after_bytes, sections, base=runtime_base, imports=imports
+        )
+        output_registers = (UC_ARM64_REG_X0, UC_ARM64_REG_X1, UC_ARM64_REG_SP, UC_ARM64_REG_NZCV)
+        original_result = tuple(original_emu.reg_read(reg) for reg in output_registers)
+        mutated_result = tuple(mutated_emu.reg_read(reg) for reg in output_registers)
+        expect(
+            mutated_result == original_result,
+            f"runtime base=0x{runtime_base:x}: {mutated_result} != {original_result}",
+        )
+        expect(
+            mutated_calls
+            == [
+                (_VIRTUAL_PROTECT, runtime_base + 0x1000, _PAGE_EXECUTE_READWRITE, _FUNCTION_SIZE),
+                (_VIRTUAL_PROTECT, runtime_base + 0x1000, _PAGE_EXECUTE_READ, _FUNCTION_SIZE),
+                (_FLUSH_CACHE, runtime_base + _TARGET_RVA, _FUNCTION_SIZE),
+            ],
+            f"API calls={mutated_calls}",
+        )
+        expect(
+            original_calls == [] and target_bytes[_FUNCTION_SIZE:] == before,
+            "original bytes must match and target must decrypt in place",
+        )
+        expect(mutated_state == original_state, "mutation must preserve caller architectural state")
+        target_page = runtime_base + 0x1000
+        target_permissions = next(
+            permissions for start, end, permissions in mutated_emu.mem_regions() if start <= target_page <= end
+        )
+        expect(target_permissions == UC_PROT_READ | UC_PROT_EXEC, f"target page permissions={target_permissions:#x}")
+        expect(mutated_emu.mem_read(runtime_base + 0x1000, 1) == original_emu.mem_read(runtime_base + 0x1000, 1))
+        original_runs.append(original_result)
+        mutated_runs.append(mutated_result)
+    expect(original_runs == mutated_runs, "preferred and rebased execution results diverged")
+
+
+@pytest.mark.integration
+def test_pe_arm64_self_modifying_code_rejects_missing_imports_without_writes(tmp_path: Path) -> None:
+    mutated = tmp_path / "self_modifying_code_pe_arm64_no_flush.exe"
+    image = bytearray(_FIXTURE.read_bytes())
+    image[0:2] = b"MZ"
+    shutil.copy2(_FIXTURE, mutated)
+    # Rename the imported symbol so the required pair fails closed.
+    import_name = image.find(b"FlushInstructionCache\0")
+    expect(import_name >= 0, "fixture should contain the import name")
+    image[import_name] = ord("X")
+    mutated.write_bytes(image)
+    before = mutated.read_bytes()
+    with Binary(mutated, writable=True) as binary:
+        binary.analyze("aaa")
+        result = SelfModifyingCodePass({"probability": 1.0, "seed": 13}).apply(binary)
+        binary.save()
+    expect(result["functions_encrypted"] == 0, f"rejected image result={result}")
+    expect(mutated.read_bytes() == before, "rejected PE machine must remain byte-identical")

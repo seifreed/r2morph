@@ -129,6 +129,53 @@ class TestFixedX64VirtualProtectIat:
         expect(handler.get_fixed_x64_virtual_protect_iat() is None)
 
 
+class TestArm64SelfModifyingCodeImports:
+    @staticmethod
+    def _binary():
+        imports = SimpleNamespace(
+            name="KERNEL32.dll",
+            entries=[
+                SimpleNamespace(name="VirtualProtect", iat_address=0x3048),
+                SimpleNamespace(name="FlushInstructionCache", iat_address=0x3040),
+            ],
+        )
+        return SimpleNamespace(
+            header=SimpleNamespace(machine=0xAA64, characteristics=0x0003),
+            optional_header=SimpleNamespace(
+                imagebase=0x140000000,
+                sizeof_image=0x6000,
+                dll_characteristics=0x8160,
+                magic=0x20B,
+            ),
+            has_relocations=True,
+            imports=[imports],
+        )
+
+    def test_accepts_arm64_pe32_plus_with_protection_and_cache_imports(self, tmp_path, monkeypatch):
+        binary = self._binary()
+        monkeypatch.setattr(PEHandler, "_parse_lief", lambda _handler: binary)
+        handler = PEHandler(tmp_path / "arm64.exe")
+
+        expect(handler.get_arm64_self_modifying_code_imports() == (0x140000000, 0x6000, 0x140003048, 0x140003040))
+
+    def test_rejects_wrong_machine_missing_imports_and_out_of_range_iat(self, tmp_path, monkeypatch):
+        binary = self._binary()
+        monkeypatch.setattr(PEHandler, "_parse_lief", lambda _handler: binary)
+        handler = PEHandler(tmp_path / "arm64.exe")
+
+        binary.header.machine = 0x8664
+        expect(handler.get_arm64_self_modifying_code_imports() is None)
+        binary.header.machine = 0xAA64
+        binary.header.characteristics = 0x0001
+        expect(handler.get_arm64_self_modifying_code_imports() is None)
+        binary.header.characteristics = 0x0003
+        binary.imports = []
+        expect(handler.get_arm64_self_modifying_code_imports() is None)
+        binary.imports = [self._binary().imports[0]]
+        binary.imports[0].entries[0].iat_address = binary.optional_header.sizeof_image - 7
+        expect(handler.get_arm64_self_modifying_code_imports() is None)
+
+
 class TestCalculateChecksum:
     def test_calculate_checksum_simple(self, tmp_path):
         binary_path = tmp_path / "test.exe"

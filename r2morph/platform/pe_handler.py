@@ -302,6 +302,43 @@ class PEHandler:
             return None
         return None
 
+    def get_arm64_self_modifying_code_imports(self) -> tuple[int, int, int, int] | None:
+        """Return PE32+ ARM64 image bounds and verified protection/cache IAT VAs."""
+        binary = self._parse_lief()
+        if binary is None:
+            return None
+
+        try:
+            image_base = int(binary.optional_header.imagebase)
+            image_size = int(binary.optional_header.sizeof_image)
+            if (
+                int(binary.header.machine) != 0xAA64  # noqa: PLR2004  # IMAGE_FILE_MACHINE_ARM64
+                or int(binary.optional_header.magic) != 0x20B  # noqa: PLR2004  # PE32+
+                or int(binary.header.characteristics) & 0x2000  # IMAGE_FILE_DLL
+                or not int(binary.header.characteristics) & 0x0002  # IMAGE_FILE_EXECUTABLE_IMAGE
+                or image_base <= 0
+                or image_base % 0x10000
+                or image_base + image_size > 1 << 64
+                or image_size < _PE32_PLUS_POINTER_SIZE
+            ):
+                return None
+
+            iat_vas: dict[str, int] = {}
+            for library in binary.imports:
+                if library.name.lower() != "kernel32.dll":
+                    continue
+                for entry in library.entries:
+                    if entry.name in {"VirtualProtect", "FlushInstructionCache"}:
+                        iat_rva = int(entry.iat_address)
+                        if not (0 < iat_rva <= image_size - 8):
+                            return None
+                        iat_vas[entry.name] = image_base + iat_rva
+            if set(iat_vas) != {"VirtualProtect", "FlushInstructionCache"}:
+                return None
+            return image_base, image_size, iat_vas["VirtualProtect"], iat_vas["FlushInstructionCache"]
+        except (AttributeError, TypeError, ValueError, OverflowError):
+            return None
+
     def get_exports(self) -> list[dict[str, Any]]:
         """Get PE exports."""
         binary = self._parse_lief()

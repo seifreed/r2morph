@@ -133,7 +133,7 @@ def _check_readme_pass_surface(matrix: dict[str, object]) -> None:
             "engine-only; ELF x86-32/x86-64 and Mach-O x86-64 native-import previews; "
             "PE x86/x86-64 bounded previews; PE ARMNT Thumb and Mach-O i386 synthetic-metadata emulation previews",
         ),
-        "self-modifying-code": ("Self-Modifying Code", "engine-only"),
+        "self-modifying-code": ("Self-Modifying Code", "engine-only; bounded PE ARM64 emulation preview"),
         "stack-strings": (
             "Stack Strings",
             "engine-only; bounded PE ARMNT Thumb and Mach-O ARM32 A32 previews",
@@ -142,7 +142,8 @@ def _check_readme_pass_surface(matrix: dict[str, object]) -> None:
         "pattern-substitution": ("Pattern Substitution", "engine-only"),
         "polymorphic-engine": (
             "Polymorphic Engine",
-            "engine-only; Mach-O x86-64 and PE ARMNT Thumb emulation previews; Mach-O ARM32 A32 substitution-only preview",
+            "engine-only; Mach-O x86-64 and PE ARMNT Thumb emulation previews; "
+            "Mach-O ARM32 A32 substitution-only preview",
         ),
     }
     for entry in matrix["passes"]:

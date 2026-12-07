@@ -74,6 +74,11 @@ _MAX_U8 = (1 << 8) - 1
 _MAX_U16 = (1 << 16) - 1
 _MAX_THUMB_REGISTER = 12
 _THUMB_BITS = 16
+_ARM64_BITS = 64
+_ARM64_INSTRUCTION_SIZE_BYTES = 4
+_ARM64_ENTRY_PATCH_SIZE_BYTES = 4
+_ARM64_BRANCH_MIN_BYTES = -(1 << 27)
+_ARM64_BRANCH_MAX_BYTES = (1 << 27) - 4
 _THUMB_INSTRUCTION_SIZE_BYTES = 2
 _WINDOWS_PAGE_SIZE = 0x1000
 _THUMB_ENTRY_PATCH_SIZE_BYTES = 4
@@ -90,6 +95,20 @@ _XMM_REGISTER_SIZE_BYTES = 16
 _XMM_SAVE_SIZE_BYTES = _XMM_REGISTER_COUNT * _XMM_REGISTER_SIZE_BYTES
 _THUMB_BRANCH_MIN_BYTES = -0x1000000
 _THUMB_BRANCH_MAX_BYTES = 0xFFFFFE
+_ARM64_PE_DECRYPT_STUB = bytes.fromhex(
+    "ff430cd1e00700a9e20f01a9e41702a9e61f03a9e82704a9ea2f05a9ec3706a9ee3f07a9f04708a9f35309a9f55b0aa9"
+    "f7630ba9f96b0ca9fb730da9fd7b0ea9e08707ade28f08ade49709ade69f0aade8a70badeaaf0cadecb70dadeebf0ead"
+    "f0c70fadf2cf10adf4d711adf6df12adf8e713adfaef14adfcf715adfeff16ad09423bd5e97b01f909443bd5e98301f9"
+    "29443bd5e98701f953fbff10f00a00587402108b95ce7492560b0058e00315aae10316aa020880d2e3e30b91300a0058"
+    "7102108b300240f900023fd620090034ebfb42b97f810071600000547f01017181080054c9090018890200b989120091"
+    "0a0900584a1100d1160900182b0140396b01164a2b1500384a0500f181ffff54e00315aae1070058e2fb42b9e3f30b91"
+    "100700587102108b300240f900023fd60006003400008092e10314aaa2060058500600587102108b300240f900023fd6"
+    "00050034feff56adfcf755adfaef54adf8e753adf6df52adf4d751adf2cf50adf0c74fadeebf4eadecb74dadeaaf4cad"
+    "e8a74bade69f4aade49749ade28f48ade08747ade98741f929441bd5e98341f909441bd5e97b41f909421bd5fd7b4ea9"
+    "fb734da9f96b4ca9f7634ba9f55b4aa9f35349a9f04748a9ee3f47a9ec3746a9ea2f45a9e82744a9e61f43a9e41742a9"
+    "e20f41a9e00740a9ff430c9102000014000020d400000014111111111111111122222222222222223333333333333333"
+    "44444444444444445555555566666666"
+)
 _THUMB_ARMNT_DECRYPT_STUB = bytes.fromhex(
     "2de9ff5f84b0eff3008ccdf800c0"
     "40f20000c0f2000040f20001402201ab"
@@ -161,7 +180,7 @@ class SelfModifyingCodePass(MutationPass):
         self.key_size = self.config.get("key_size", 8)
         self.set_support(
             formats=("ELF", "PE", "Mach-O"),
-            architectures=("x86_64", "x86", "arm"),
+            architectures=("x86_64", "x86", "arm", "arm64"),
             validators=("structural", "runtime"),
             stability="experimental",
             target_cells=(
@@ -170,6 +189,7 @@ class SelfModifyingCodePass(MutationPass):
                 ("PE", "x86"),
                 ("PE", "x86_64"),
                 ("PE", "arm"),
+                ("PE", "arm64"),
                 ("Mach-O", "x86_64"),
             ),
             notes=(
@@ -219,6 +239,11 @@ class SelfModifyingCodePass(MutationPass):
             and arch_info.get("arch") == "arm"
             and arch_info.get("bits") == _THUMB_BITS
         )
+        is_pe_arm64 = (
+            arch_info.get("format") == "PE32+"
+            and arch_info.get("arch") == "arm"
+            and arch_info.get("bits") == _ARM64_BITS
+        )
         encryptable = []
         functions = binary.get_functions()
 
@@ -232,7 +257,11 @@ class SelfModifyingCodePass(MutationPass):
             has_supported_body = (
                 self._has_straight_line_thumb_body(binary, func.get("addr", 0), func.get("size", 0))
                 if is_armnt_thumb
-                else self._has_straight_line_body(binary, func.get("addr", 0), func.get("size", 0))
+                else (
+                    self._has_straight_line_arm64_body(binary, func.get("addr", 0), func.get("size", 0))
+                    if is_pe_arm64
+                    else self._has_straight_line_body(binary, func.get("addr", 0), func.get("size", 0))
+                )
             )
             if not has_supported_body:
                 logger.debug("Skipping function at 0x%x: unsupported control-flow body", func.get("addr", 0))
@@ -291,6 +320,165 @@ class SelfModifyingCodePass(MutationPass):
         )
 
     @staticmethod
+    def _has_straight_line_arm64_body(binary: Any, function_address: int, function_size: int) -> bool:  # noqa: PLR0911
+        """Accept only register-only PE ARM64 instructions ending in RET."""
+        try:
+            instructions = binary.get_function_disasm(function_address)
+            function_end = function_address + function_size
+            for address in range(function_address + _ARM64_ENTRY_PATCH_SIZE_BYTES, function_end, 4):
+                xrefs = binary.r2.cmdj(f"axtj @ {address}") or []
+                if any(not function_address <= int(xref.get("from", -1)) < function_end for xref in xrefs):
+                    return False
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return False
+        if not instructions:
+            return False
+        cursor = function_address
+        supported = {"add", "and", "eor", "mov", "movk", "movn", "movz", "mvn", "nop", "orr", "sub"}
+        for index, instruction in enumerate(instructions):
+            address = instruction.get("offset", instruction.get("addr"))
+            disassembly = str(instruction.get("disasm", "")).lower().strip()
+            mnemonic = disassembly.split(maxsplit=1)[0]
+            if address != cursor or instruction.get("size") != _ARM64_INSTRUCTION_SIZE_BYTES:
+                return False
+            if index == len(instructions) - 1:
+                if mnemonic != "ret":
+                    return False
+            elif mnemonic not in supported or "sp" in disassembly or "pc" in disassembly:
+                return False
+            cursor += _ARM64_INSTRUCTION_SIZE_BYTES
+        return cursor == function_end
+
+    @classmethod
+    def _can_encrypt_arm64_function(cls, binary: Any, function_address: int, function_size: int) -> bool:
+        if (
+            function_address % _ARM64_INSTRUCTION_SIZE_BYTES
+            or function_size < _MIN_ENCRYPTABLE_FUNCTION_SIZE_BYTES
+            or function_size > _WINDOWS_PAGE_SIZE
+            or function_size % _ARM64_INSTRUCTION_SIZE_BYTES
+            or (function_address & (_WINDOWS_PAGE_SIZE - 1)) + function_size > _WINDOWS_PAGE_SIZE
+            or not cls._has_straight_line_arm64_body(binary, function_address, function_size)
+        ):
+            return False
+        return not cls._pe_arm64_range_has_relocations(binary, function_address, function_size)
+
+    @staticmethod
+    def _pe_arm64_range_has_relocations(binary: Any, address: int, size: int) -> bool:
+        runtime = SelfModifyingCodePass._pe_arm64_runtime_info(binary)
+        if runtime is None:
+            return True
+        _image_base, _image_size, _vp_iat, _flush_iat, address_base = runtime
+        start_rva = address - address_base if address_base else address
+        try:
+            return any(
+                start_rva <= int(item["address"]) < start_rva + size
+                for item in PEHandler(binary.path).get_relocations()
+            )
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return True
+
+    @staticmethod
+    def _encode_arm64_branch(address: int, target: int) -> bytes | None:
+        displacement = target - address
+        if (
+            displacement % _ARM64_INSTRUCTION_SIZE_BYTES
+            or not _ARM64_BRANCH_MIN_BYTES <= displacement <= _ARM64_BRANCH_MAX_BYTES
+        ):
+            return None
+        return struct.pack("<I", 0x14000000 | ((displacement >> 2) & 0x03FFFFFF))
+
+    @classmethod
+    def _build_xor_decrypt_stub_pe_arm64(  # noqa: PLR0913
+        cls,
+        cave_addr: int,
+        func_addr: int,
+        func_size: int,
+        key_byte: int,
+        saved_prologue: bytes,
+        *,
+        image_base: int,
+        image_size: int,
+        virtual_protect_iat: int,
+        flush_instruction_cache_iat: int,
+        address_base: int,
+    ) -> bytes | None:
+        """Build a position-independent ARM64 decryptor with protection/cache calls."""
+        if not (
+            image_base > 0
+            and image_size > 0
+            and image_base + image_size <= _U64_ADDRESS_LIMIT
+            and address_base in (0, image_base)
+            and len(saved_prologue) == _ARM64_ENTRY_PATCH_SIZE_BYTES
+            and 0 <= key_byte <= _MAX_U8
+            and _MIN_ENCRYPTABLE_FUNCTION_SIZE_BYTES <= func_size <= _WINDOWS_PAGE_SIZE
+        ):
+            return None
+        function_rva = func_addr - address_base
+        cave_rva = cave_addr - address_base
+        if not (
+            0 <= function_rva < image_size
+            and function_rva + func_size <= image_size
+            and 0 <= cave_rva <= image_size - len(_ARM64_PE_DECRYPT_STUB)
+            and image_base < virtual_protect_iat < image_base + image_size - 8
+            and image_base < flush_instruction_cache_iat < image_base + image_size - 8
+        ):
+            return None
+
+        stub = bytearray(_ARM64_PE_DECRYPT_STUB)
+        branch_marker = struct.pack("<I", 0x14000000)
+        branch_offset = stub.find(branch_marker)
+        if branch_offset < 0 or stub.find(branch_marker, branch_offset + 1) >= 0:
+            return None
+        replacements = (
+            (bytes.fromhex("11" * 8), struct.pack("<q", function_rva - cave_rva)),
+            (bytes.fromhex("22" * 8), struct.pack("<q", virtual_protect_iat - image_base - cave_rva)),
+            (bytes.fromhex("33" * 8), struct.pack("<q", flush_instruction_cache_iat - image_base - cave_rva)),
+            (bytes.fromhex("44" * 8), struct.pack("<Q", func_size)),
+            (bytes.fromhex("55" * 4), struct.pack("<I", key_byte)),
+            (bytes.fromhex("66" * 4), saved_prologue),
+        )
+        for marker, value in replacements:
+            offset = stub.find(marker)
+            if offset < 0 or stub.find(marker, offset + 1) >= 0:
+                return None
+            stub[offset : offset + len(marker)] = value
+
+        branch = cls._encode_arm64_branch(cave_addr + branch_offset, func_addr)
+        if branch is None:
+            return None
+        stub[branch_offset : branch_offset + 4] = branch
+        return bytes(stub)
+
+    @classmethod
+    def _write_transformation_pe_arm64(  # noqa: PLR0913
+        cls,
+        binary: Any,
+        func_addr: int,
+        cave_addr: int,
+        stub_bytes: bytes,
+        encrypted_body: bytes,
+        original_function: bytes,
+    ) -> bytes | None:
+        branch = cls._encode_arm64_branch(func_addr, cave_addr)
+        if branch is None:
+            return None
+        try:
+            original_cave = binary.read_bytes(cave_addr, len(stub_bytes))
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+        if len(original_cave) != len(stub_bytes):
+            return None
+        if (
+            binary.write_bytes(cave_addr, stub_bytes)
+            and binary.write_bytes(func_addr + _ARM64_ENTRY_PATCH_SIZE_BYTES, encrypted_body)
+            and binary.write_bytes(func_addr, branch)
+        ):
+            return branch
+        binary.write_bytes(func_addr, original_function)
+        binary.write_bytes(cave_addr, original_cave)
+        return None
+
+    @staticmethod
     def _position_fixed_image_bits(binary: Any) -> int | None:  # noqa: PLR0911
         """Return the supported execution mode when embedded addresses remain fixed."""
         try:
@@ -321,6 +509,12 @@ class SelfModifyingCodePass(MutationPass):
                 and SelfModifyingCodePass._pe_armnt_runtime_info(binary) is not None
             ):
                 return ARCH_BITS_32
+            if (
+                arch == "arm"
+                and bits == _ARM64_BITS
+                and SelfModifyingCodePass._pe_arm64_runtime_info(binary) is not None
+            ):
+                return ARCH_BITS_64
             return None
 
         if binary_format.startswith("mach"):
@@ -446,6 +640,31 @@ class SelfModifyingCodePass(MutationPass):
             if address_base not in (0, image_base):
                 return None
             return image_base, image_size, virtual_protect_iat, address_base
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+
+    @staticmethod
+    def _pe_arm64_runtime_info(binary: Any) -> tuple[int, int, int, int, int] | None:
+        """Return PE ARM64 bounds, both runtime imports, and radare2 address base."""
+        try:
+            image_info = binary.r2.cmdj("ij") or {}
+            image_base, image_size, virtual_protect_iat, flush_instruction_cache_iat = PEHandler(
+                binary.path
+            ).get_arm64_self_modifying_code_imports() or (0, 0, 0, 0)
+            if not image_base or not image_size:
+                return None
+            binary_info = image_info.get("bin") or {}
+            if (
+                str((image_info.get("core") or {}).get("format", "")).lower() not in {"pe", "pe64"}
+                or str(binary_info.get("arch", "")).lower() != "arm"
+                or binary_info.get("bits") != _ARM64_BITS
+                or str(binary_info.get("class", "")).upper() != "PE32+"
+            ):
+                return None
+            address_base = int(binary_info.get("baddr", 0))
+            if address_base not in (0, image_base):
+                return None
+            return image_base, image_size, virtual_protect_iat, flush_instruction_cache_iat, address_base
         except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
             return None
 
@@ -1113,10 +1332,12 @@ class SelfModifyingCodePass(MutationPass):
             image_info = {}
         image_format = str((image_info.get("core") or {}).get("format", "")).lower()
         pe_armnt_runtime_info = self._pe_armnt_runtime_info(binary) if image_format.startswith("pe") else None
+        pe_arm64_runtime_info = self._pe_arm64_runtime_info(binary) if image_format.startswith("pe") else None
         pe_x86_runtime_info = self._pe_x86_runtime_info(binary) if image_format.startswith("pe") else None
         pe_x64_runtime_info = self._pe_x64_runtime_info(binary) if image_format.startswith("pe") else None
         macho_runtime_info = self._macho_x64_runtime_info(binary) if image_format.startswith("mach") else None
         armnt_thumb = pe_armnt_runtime_info is not None
+        pe_arm64 = pe_arm64_runtime_info is not None
         build_stub: Any
         if image_format.startswith("pe") and pe_armnt_runtime_info is not None:
             image_base, image_size, virtual_protect_iat, address_base = pe_armnt_runtime_info
@@ -1125,6 +1346,22 @@ class SelfModifyingCodePass(MutationPass):
                 image_base=image_base,
                 image_size=image_size,
                 virtual_protect_iat=virtual_protect_iat,
+                address_base=address_base,
+            )
+        elif image_format.startswith("pe") and pe_arm64_runtime_info is not None:
+            (
+                image_base,
+                image_size,
+                virtual_protect_iat,
+                flush_instruction_cache_iat,
+                address_base,
+            ) = pe_arm64_runtime_info
+            build_stub = partial(
+                self._build_xor_decrypt_stub_pe_arm64,
+                image_base=image_base,
+                image_size=image_size,
+                virtual_protect_iat=virtual_protect_iat,
+                flush_instruction_cache_iat=flush_instruction_cache_iat,
                 address_base=address_base,
             )
         elif image_format.startswith("pe") and pe_x86_runtime_info is not None:
@@ -1174,7 +1411,11 @@ class SelfModifyingCodePass(MutationPass):
             can_encrypt = (
                 self._can_encrypt_thumb_function(binary, func_addr, func_size)
                 if armnt_thumb
-                else self._can_encrypt_function(binary, func_addr, func_size)
+                else (
+                    self._can_encrypt_arm64_function(binary, func_addr, func_size)
+                    if pe_arm64
+                    else self._can_encrypt_function(binary, func_addr, func_size)
+                )
             )
             if not can_encrypt:
                 logger.debug("Skipping function at 0x%x: entry patch precondition is unproven", func_addr)
@@ -1189,7 +1430,7 @@ class SelfModifyingCodePass(MutationPass):
                 logger.debug(f"Could not read function at 0x{func_addr:x}: {e}")
                 continue
 
-            entry_patch_size = _THUMB_ENTRY_PATCH_SIZE_BYTES if armnt_thumb else _RELATIVE_JUMP_SIZE_BYTES
+            entry_patch_size = _THUMB_ENTRY_PATCH_SIZE_BYTES if armnt_thumb or pe_arm64 else _RELATIVE_JUMP_SIZE_BYTES
             if not original_bytes or len(original_bytes) < entry_patch_size:
                 continue
 
@@ -1244,7 +1485,13 @@ class SelfModifyingCodePass(MutationPass):
                     original_bytes,
                 )
                 if armnt_thumb
-                else self._write_transformation(binary, func_addr, cave_addr, stub_bytes, encrypted_body)
+                else (
+                    self._write_transformation_pe_arm64(
+                        binary, func_addr, cave_addr, stub_bytes, encrypted_body, original_bytes
+                    )
+                    if pe_arm64
+                    else self._write_transformation(binary, func_addr, cave_addr, stub_bytes, encrypted_body)
+                )
             )
             if jmp_bytes is None:
                 continue

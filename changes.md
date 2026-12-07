@@ -1,5 +1,15 @@
 ## Avance — 2026-12-07
 
+`SelfModifyingCode × PE32+ × ARM64` añade XOR de un cuerpo leaf register-only
+y page-local con stub position-independent. La fixture conserva DynamicBase y
+relocations de imagen; Unicorn confirma ejecución equivalente en base preferida
+y reubicada, estado X0–X30/Q0–Q31/SP/NZCV/FPCR/FPSR, restauración RX y
+`FlushInstructionCache`. Exige imports verificados de Kernel32 y rechaza sin
+escrituras cuando falta uno. No afirma ejecución Windows ARM64 nativa. Matriz:
+201/242 evidencias, 41 `not-supported`, 12 celdas PE/Mach-O pendientes.
+
+## Avance — 2026-12-07
+
 `PolymorphicEngine × Mach-O × ARM32 A32` habilita solo el perfil
 `PatternSubstitution` sobre un objeto `MH_OBJECT` fijado por SHA. La prueba
 verifica el cambio MOV→EOR, layout y bytes, y compara GPR, SP, LR, CPSR, PC y

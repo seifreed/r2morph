@@ -98,6 +98,7 @@ _DIFFERENTIAL_PREVIEW_SMOKE_SCOPE = {
         "tests/integration/test_import_obfuscation_pe_arm64.py",
         "tests/integration/test_polymorphic_engine_pe_arm64.py",
         "tests/integration/test_self_modifying_code_macho_x86_64.py",
+        "tests/integration/test_self_modifying_code_pe_arm64.py",
         "tests/integration/test_api_hashing_macho_i386.py",
         "tests/integration/test_code_mobility_pe_armnt_thumb.py",
         "tests/integration/test_polymorphic_engine_pe_armnt_thumb.py",

@@ -25,14 +25,14 @@ _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
 _CODE_MOBILITY_ID = "code-mobility"
-_EXPECTED_EVIDENCED_CELLS = 222
-_EXPECTED_NOT_SUPPORTED_CELLS = 42
-_EXPECTED_DECLARED_SUPPORT_CELLS = 222
-_EXPECTED_UNCLAIMED_CELLS = 42
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 152, "preview": 65, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 200
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 42
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 42
+_EXPECTED_EVIDENCED_CELLS = 223
+_EXPECTED_NOT_SUPPORTED_CELLS = 41
+_EXPECTED_DECLARED_SUPPORT_CELLS = 223
+_EXPECTED_UNCLAIMED_CELLS = 41
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 153, "preview": 65, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 201
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 41
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 41
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -2927,5 +2927,25 @@ def test_support_matrix_records_macho_arm32_polymorphic_engine_profile() -> None
         == [
             "tests/integration/test_macho_arm32_polymorphic_engine.py::"
             "test_macho_arm32_polymorphic_engine_pattern_profile_preserves_observables"
+        ]
+    )
+
+
+def test_support_matrix_records_pe_arm64_self_modifying_code_preview() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("self-modifying-code", "PE", "AArch64")
+    )
+
+    expect(
+        SelfModifyingCodePass().get_support().supports("PE", "arm64")
+        and cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_self_modifying_code_pe_arm64.py::"
+            "test_pe_arm64_self_modifying_code_executes_equivalently_at_preferred_and_rebased_bases"
         ]
     )
