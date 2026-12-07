@@ -12,10 +12,12 @@ count-branch instruction to skip a near jump when the count reaches zero.
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 from typing import Any
 
 import r2morph.core.randomness as random
 from r2morph.mutations.base import MutationPass
+from r2morph.platform.pe_handler_parsing import read_pe_header
 
 logger = logging.getLogger(__name__)
 
@@ -34,6 +36,47 @@ _ARM64_NOP = bytes.fromhex("1f2003d5")
 _ARM64_CB_BRANCH_CLASS = 0x34000000
 _ARM64_TB_BRANCH_CLASS = 0x36000000
 _ARM64_B_OPCODE = 0x14000000
+_PE_ARMNT_MACHINE = 0x1C4
+_THUMB_BITS = 16
+_THUMB_BRANCH_SIZE = 2
+_THUMB_PATCH_SIZE = 6
+_THUMB_NOP = bytes.fromhex("00bf")
+_THUMB_CONDITIONAL_BRANCH_OPCODE = 0xD
+_THUMB_RESERVED_CONDITION = 0xE
+_THUMB_CONDITIONS = {
+    "beq": 0,
+    "bne": 1,
+    "bcs": 2,
+    "bhs": 2,
+    "bcc": 3,
+    "blo": 3,
+    "bmi": 4,
+    "bpl": 5,
+    "bvs": 6,
+    "bvc": 7,
+    "bhi": 8,
+    "bls": 9,
+    "bge": 10,
+    "blt": 11,
+    "bgt": 12,
+    "ble": 13,
+}
+_THUMB_CONDITION_NAMES = (
+    "beq",
+    "bne",
+    "bcs",
+    "bcc",
+    "bmi",
+    "bpl",
+    "bvs",
+    "bvc",
+    "bhi",
+    "bls",
+    "bge",
+    "blt",
+    "bgt",
+    "ble",
+)
 
 SHORT_JUMP_EXCLUSIVE = {
     "loop": ("jrcxz", "jmp"),
@@ -81,7 +124,7 @@ class ShortJumpPatchingPass(MutationPass):
         self.patch_probability = self.config.get("probability", 1.0)
         self.set_support(
             formats=("ELF", "PE", "Mach-O"),
-            architectures=("x86_64", "x86", "arm64"),
+            architectures=("x86_64", "x86", "arm64", "arm"),
             validators=("structural", "runtime"),
             stability="experimental",
             target_cells=(
@@ -90,6 +133,7 @@ class ShortJumpPatchingPass(MutationPass):
                 ("PE", "x86_64"),
                 ("PE", "x86"),
                 ("PE", "arm64"),
+                ("PE", "arm"),
                 ("Mach-O", "x86_64"),
                 ("Mach-O", "x86"),
                 ("Mach-O", "arm64"),
@@ -159,6 +203,89 @@ class ShortJumpPatchingPass(MutationPass):
             and architecture.get("endian") == "little"
         )
         return bool((is_pe_arm64 or is_macho_arm64) and architecture.get("bits") == _ARM64_BITS)
+
+    @staticmethod
+    def _is_pe_armnt_thumb_target(binary: Any) -> bool:
+        try:
+            architecture = binary.get_arch_info()
+            header = read_pe_header(Path(binary.path))
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return False
+        return bool(
+            architecture.get("format") == "PE32"
+            and architecture.get("arch") == "arm"
+            and architecture.get("bits") == _THUMB_BITS
+            and architecture.get("endian") == "little"
+            and header
+            and header.get("machine") == _PE_ARMNT_MACHINE
+        )
+
+    @staticmethod
+    def _encode_thumb_wide_branch(address: int, target: int) -> bytes | None:
+        """Encode a Thumb-2 B.W with an even, signed 25-bit PC-relative offset."""
+        displacement = target - (address + 4)
+        if address % 2 or target % 2 or displacement % 2 or not -(1 << 24) <= displacement <= (1 << 24) - 2:
+            return None
+        immediate = displacement & 0x01FFFFFF
+        sign = (immediate >> 24) & 1
+        i1 = (immediate >> 23) & 1
+        i2 = (immediate >> 22) & 1
+        j1 = 1 ^ i1 ^ sign
+        j2 = 1 ^ i2 ^ sign
+        first = 0xF000 | (sign << 10) | ((immediate >> 12) & 0x03FF)
+        second = 0x9000 | (j1 << 13) | (j2 << 11) | ((immediate >> 1) & 0x07FF)
+        return first.to_bytes(2, "little") + second.to_bytes(2, "little")
+
+    @staticmethod
+    def _assemble_pe_armnt_thumb_patch(
+        binary: Any, address: int, instruction: dict[str, Any], mnemonic: str
+    ) -> tuple[bytes, str, str, str] | None:
+        """Widen one exact Thumb B<cond> through two adjacent NOP halfwords."""
+        condition = _THUMB_CONDITIONS.get(mnemonic)
+        if condition is None or instruction.get("size") != _THUMB_BRANCH_SIZE or instruction.get("reloc") is not False:
+            return None
+        try:
+            target_value = instruction["jump"]
+            target = int(target_value, 0) if isinstance(target_value, str) else int(target_value)
+            sections = binary.get_sections()
+            text = next(section for section in sections if section.get("name") == ".text")
+            text_start = int(text["vaddr"])
+            text_end = text_start + int(text.get("vsize") or text.get("size", 0))
+            branch = binary.read_bytes(address, _THUMB_BRANCH_SIZE)
+            slack = binary.read_bytes(address + _THUMB_BRANCH_SIZE, _THUMB_PATCH_SIZE - _THUMB_BRANCH_SIZE)
+            word = int.from_bytes(branch, "little")
+            xrefs_to = binary.get_xrefs_to
+            slack_has_xref = any(xrefs_to(address + offset) for offset in (2, 4))
+        except (AttributeError, KeyError, OSError, RuntimeError, StopIteration, TypeError, ValueError):
+            return None
+
+        encoded_condition = (word >> 8) & 0xF
+        immediate = word & 0xFF
+        if immediate & 0x80:
+            immediate -= 0x100
+        encoded_target = address + 4 + (immediate << 1)
+        if (
+            address % 2
+            or not text_start <= address < address + _THUMB_PATCH_SIZE <= text_end
+            or target % 2
+            or target != encoded_target
+            or word >> 12 != _THUMB_CONDITIONAL_BRANCH_OPCODE
+            or encoded_condition != condition
+            or condition >= _THUMB_RESERVED_CONDITION
+            or slack != _THUMB_NOP * 2
+            or slack_has_xref
+        ):
+            return None
+
+        wide_branch = ShortJumpPatchingPass._encode_thumb_wide_branch(address + 2, target)
+        if wide_branch is None:
+            return None
+        # Invert the original predicate and branch over B.W when it is false.
+        inverse_branch = (0xD000 | ((condition ^ 1) << 8) | 1).to_bytes(2, "little")
+        encoded = inverse_branch + wide_branch
+        inverse_mnemonic = _THUMB_CONDITION_NAMES[condition ^ 1]
+        description = f"{inverse_mnemonic} 0x{address + 6:x}; b.w 0x{target:x}"
+        return encoded, description, f"b.w 0x{target:x}", f"0x{target:x}"
 
     @staticmethod
     def _assemble_pe_arm64_patch(
@@ -417,6 +544,7 @@ class ShortJumpPatchingPass(MutationPass):
 
         functions = binary.get_functions()
         arm64_target = self._is_arm64_target(binary)
+        armnt_thumb_target = self._is_pe_armnt_thumb_target(binary)
         total_patched = 0
         functions_patched = 0
 
@@ -428,8 +556,9 @@ class ShortJumpPatchingPass(MutationPass):
                 for insn in self._disassemble_block(binary, block):
                     mnemonic = self._instruction_mnemonic(insn)
                     is_arm64_branch = arm64_target and mnemonic in _ARM64_BRANCHES
+                    is_armnt_thumb_branch = armnt_thumb_target and mnemonic in _THUMB_CONDITIONS
                     if (
-                        (mnemonic not in SHORT_JUMP_EXCLUSIVE and not is_arm64_branch)
+                        (mnemonic not in SHORT_JUMP_EXCLUSIVE and not is_arm64_branch and not is_armnt_thumb_branch)
                         or random.random() > self.patch_probability
                         or insn.get("size", 0) == 0
                     ):
@@ -437,9 +566,11 @@ class ShortJumpPatchingPass(MutationPass):
                     patch = (
                         self._assemble_pe_arm64_patch(binary, insn.get("addr", 0), insn, mnemonic)
                         if is_arm64_branch
+                        else self._assemble_pe_armnt_thumb_patch(binary, insn.get("addr", 0), insn, mnemonic)
+                        if is_armnt_thumb_branch
                         else self._assemble_patch(binary, insn.get("addr", 0), insn)
                     )
-                    padding_nop = _ARM64_NOP if is_arm64_branch else b"\x90"
+                    padding_nop = _ARM64_NOP if is_arm64_branch else _THUMB_NOP if is_armnt_thumb_branch else b"\x90"
                     if patch is None or not self._write_patch(binary, func.get("addr", 0), insn, patch, padding_nop):
                         continue
                     patches_in_func += 1

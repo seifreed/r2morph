@@ -1,5 +1,16 @@
 ## Avance — 2026-12-07
 
+`ShortJumpPatching × PE × ARMNT Thumb` añade un preview que amplía únicamente
+ramas condicionales Thumb de 16 bits, EQ–LE, cuando el target decodificado
+coincide, no hay relocation y existe slack NOP adyacente sin xrefs. El fixture
+compara registros y CPSR para tres entradas y 16 estados NZCV; prueba rechazos
+por máquina, target, relocation, rango y slack sin cambios de bytes. Pasan 4
+pruebas nuevas y 54 del conjunto de regresión; Ruff, formato y mypy pasan. No
+se afirma ejecución Windows ARM32 nativa. La matriz sube de 173/242 a 174/242
+y deja 68 `not-supported`, 38 en la paridad activa.
+
+## Avance — 2026-12-07
+
 `AntiDisassembly × Mach-O × AArch64` añade soporte experimental limitado a
 `MH_OBJECT` little-endian. En una función se sustituyen dos NOP exactos por
 `B +8; RET`, cuya instrucción `RET` queda inalcanzable. La fixture compara el

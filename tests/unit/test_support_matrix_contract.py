@@ -21,14 +21,14 @@ _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
 _CODE_MOBILITY_ID = "code-mobility"
-_EXPECTED_EVIDENCED_CELLS = 195
-_EXPECTED_NOT_SUPPORTED_CELLS = 69
-_EXPECTED_DECLARED_SUPPORT_CELLS = 195
-_EXPECTED_UNCLAIMED_CELLS = 69
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 126, "preview": 64, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 173
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 69
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 69
+_EXPECTED_EVIDENCED_CELLS = 196
+_EXPECTED_NOT_SUPPORTED_CELLS = 68
+_EXPECTED_DECLARED_SUPPORT_CELLS = 196
+_EXPECTED_UNCLAIMED_CELLS = 68
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 127, "preview": 64, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 174
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 68
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 68
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -1018,7 +1018,6 @@ def test_support_matrix_records_pe_armnt_thumb_pattern_substitution() -> None:
         for cell in build_matrix(document)["cells"]
         if (cell["pass"], cell["format"], cell["architecture"]) == ("pattern-substitution", "PE", "ARM")
     )
-
     expect(
         cell["support_status"] == "preview"
         and cell["status"] == "evidenced"
@@ -1029,6 +1028,25 @@ def test_support_matrix_records_pe_armnt_thumb_pattern_substitution() -> None:
         ]
     )
 
+
+def test_support_matrix_records_pe_armnt_thumb_short_jump_patching() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"])
+        == ("short-jump-patching", "PE", "ARM")
+    )
+
+    expect(
+        cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_short_jump_patching_pe_armnt_thumb.py::"
+            "test_pe_armnt_thumb_short_jump_patch_preserves_execution_and_image_identity"
+        ]
+    )
 
 def test_support_matrix_records_pe_armnt_thumb_data_flow_mutation() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
