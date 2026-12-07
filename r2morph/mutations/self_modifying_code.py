@@ -1757,16 +1757,23 @@ class SelfModifyingCodePass(MutationPass):
         icache_stub_addr: int,
     ) -> bytes | None:
         """Adapt the state-preserving AArch64 decryptor to Darwin's mprotect ABI."""
+        func_is_preferred_va = func_addr >= runtime_base
+        cave_is_preferred_va = cave_addr >= runtime_base
+        func_rva = func_addr - runtime_base if func_is_preferred_va else func_addr
+        cave_rva = cave_addr - runtime_base if cave_addr >= runtime_base else cave_addr
         if not (
             runtime_base > 0
-            and 0 <= func_addr < _U64_ADDRESS_LIMIT - runtime_base
-            and 0 <= cave_addr < _U64_ADDRESS_LIMIT - runtime_base
+            and func_is_preferred_va == cave_is_preferred_va
+            and 0 <= func_addr < _U64_ADDRESS_LIMIT
+            and 0 <= cave_addr < _U64_ADDRESS_LIMIT
+            and 0 <= func_rva < _U64_ADDRESS_LIMIT - runtime_base
+            and 0 <= cave_rva < _U64_ADDRESS_LIMIT - runtime_base
             and runtime_base < mprotect_stub_addr < _U64_ADDRESS_LIMIT
             and runtime_base < icache_stub_addr < _U64_ADDRESS_LIMIT
             and len(saved_prologue) == _ARM64_ENTRY_PATCH_SIZE_BYTES
             and 0 <= key_byte <= _MAX_U8
             and _MIN_ENCRYPTABLE_FUNCTION_SIZE_BYTES <= func_size <= _WINDOWS_PAGE_SIZE
-            and (func_addr & (_MACHO_ARM64_PAGE_SIZE - 1)) + func_size <= _MACHO_ARM64_PAGE_SIZE
+            and (func_rva & (_MACHO_ARM64_PAGE_SIZE - 1)) + func_size <= _MACHO_ARM64_PAGE_SIZE
         ):
             return None
 
@@ -1776,9 +1783,9 @@ class SelfModifyingCodePass(MutationPass):
         if branch_offset < 0 or stub.find(branch_marker, branch_offset + 1) >= 0:
             return None
         replacements = (
-            (bytes.fromhex("11" * 8), struct.pack("<q", func_addr - cave_addr)),
-            (bytes.fromhex("22" * 8), struct.pack("<q", mprotect_stub_addr - runtime_base - cave_addr)),
-            (bytes.fromhex("33" * 8), struct.pack("<q", icache_stub_addr - runtime_base - cave_addr)),
+            (bytes.fromhex("11" * 8), struct.pack("<q", func_rva - cave_rva)),
+            (bytes.fromhex("22" * 8), struct.pack("<q", mprotect_stub_addr - runtime_base - cave_rva)),
+            (bytes.fromhex("33" * 8), struct.pack("<q", icache_stub_addr - runtime_base - cave_rva)),
             (bytes.fromhex("44" * 8), struct.pack("<Q", func_size)),
             (bytes.fromhex("55" * 4), struct.pack("<I", key_byte)),
             (bytes.fromhex("66" * 4), saved_prologue),
@@ -1808,7 +1815,7 @@ class SelfModifyingCodePass(MutationPass):
         size_load = struct.unpack_from("<I", stub, 0x13C)[0] & ~0x1F | 1
         struct.pack_into("<I", stub, 0x13C, size_load)  # ldr x1, function size
         struct.pack_into("<I", stub, 0x150, 0xD503201F)  # nop; sys_icache_invalidate returns void
-        branch = cls._encode_arm64_branch(runtime_base + cave_addr + branch_offset, runtime_base + func_addr)
+        branch = cls._encode_arm64_branch(runtime_base + cave_rva + branch_offset, runtime_base + func_rva)
         if branch is None:
             return None
         stub[branch_offset : branch_offset + 4] = branch

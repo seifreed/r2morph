@@ -144,19 +144,39 @@ def test_preview_normalizes_absolute_radare2_section_addresses(monkeypatch: pyte
     with Binary(_FIXTURE, writable=False) as binary:
         binary.analyze("aaa")
         original_cmdj = binary.r2.cmdj
+        preferred_vmaddr, _vmsize, segment_fileoff, _filesize = _text_segment(_FIXTURE.read_bytes())
+        preferred_base = preferred_vmaddr - segment_fileoff
+        sections = original_cmdj("iSj")
+        text_section = next(
+            section
+            for section in sections
+            if isinstance(section, dict) and str(section.get("name", "")).endswith("__text")
+        )
+        relative_section_vaddr = int(text_section["paddr"]) - segment_fileoff
+        preferred_section_vaddr = preferred_base + relative_section_vaddr
 
-        def absolute_sections(command: str) -> object:
-            result = original_cmdj(command)
-            if command == "iSj" and isinstance(result, list):
-                for section in result:
-                    if isinstance(section, dict) and str(section.get("name", "")).endswith("__text"):
-                        section["vaddr"] += 0x100000000
-            return result
+        def sections_with_vaddr(section_vaddr: int):
+            def command_with_address_domain(command: str) -> object:
+                result = original_cmdj(command)
+                if command == "iSj" and isinstance(result, list):
+                    for section in result:
+                        if isinstance(section, dict) and str(section.get("name", "")).endswith("__text"):
+                            section["vaddr"] = section_vaddr
+                return result
 
-        monkeypatch.setattr(binary.r2, "cmdj", absolute_sections)
-        expect(is_macho_x64_fixed_image_preview_target(binary))
-        expect(predict_blob_vaddr(binary) == 0x100000000 + _CAVE_RVA)
-        expect(macho_x64_fixed_image_runtime_bias(binary) == 0)
+            return command_with_address_domain
+
+        # Exercise the file-relative form and the preferred-VA form explicitly,
+        # independent of which form this host's radare2 build returns natively.
+        for section_vaddr, expected_cave_vaddr, expected_runtime_bias in (
+            (relative_section_vaddr, _CAVE_RVA, preferred_base),
+            (preferred_section_vaddr, preferred_base + _CAVE_RVA, 0),
+        ):
+            with monkeypatch.context() as patch:
+                patch.setattr(binary.r2, "cmdj", sections_with_vaddr(section_vaddr))
+                expect(is_macho_x64_fixed_image_preview_target(binary))
+                expect(predict_blob_vaddr(binary) == expected_cave_vaddr)
+                expect(macho_x64_fixed_image_runtime_bias(binary) == expected_runtime_bias)
 
 
 def test_preview_rejects_truncated_load_commands_without_mutation(tmp_path: Path) -> None:

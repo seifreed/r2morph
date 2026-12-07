@@ -50,6 +50,39 @@ def test_macho_arm64_rva_normalization_accepts_relative_and_preferred_addresses(
     expect(_macho_address_to_rva(address, _RUNTIME_BASE) == _TARGET_RVA)
 
 
+def test_macho_arm64_decrypt_stub_is_identical_for_rva_and_preferred_va_addresses() -> None:
+    with Binary(_FIXTURE, writable=False) as binary:
+        binary.analyze("aaa")
+        runtime_info = SelfModifyingCodePass._macho_arm64_runtime_info(binary)
+        expect(runtime_info is not None, "fixture lacks verified Mach-O import stubs")
+        if runtime_info is None:
+            raise AssertionError("fixture lacks verified Mach-O import stubs")
+        runtime_base, mprotect_stub, icache_stub = runtime_info
+
+    build_stub = SelfModifyingCodePass._build_xor_decrypt_stub_macho_arm64
+    arguments = {
+        "func_size": 16,
+        "key_byte": 0x5A,
+        "saved_prologue": b"\x00" * 4,
+        "runtime_base": runtime_base,
+        "mprotect_stub_addr": mprotect_stub,
+        "icache_stub_addr": icache_stub,
+    }
+    cave_rva = 0x508
+    rva_stub = build_stub(cave_addr=cave_rva, func_addr=_TARGET_RVA, **arguments)
+    preferred_va_stub = build_stub(
+        cave_addr=runtime_base + cave_rva,
+        func_addr=runtime_base + _TARGET_RVA,
+        **arguments,
+    )
+    mixed_cave_va = build_stub(cave_addr=runtime_base + cave_rva, func_addr=_TARGET_RVA, **arguments)
+    mixed_function_va = build_stub(cave_addr=cave_rva, func_addr=runtime_base + _TARGET_RVA, **arguments)
+
+    expect(rva_stub is not None and preferred_va_stub is not None)
+    expect(rva_stub == preferred_va_stub, "address domain changed the PC-relative stub bytes")
+    expect(mixed_cave_va is None and mixed_function_va is None, "mixed RVA/VA inputs must fail closed")
+
+
 def _emulate_target(  # noqa: PLR0913
     *,
     runtime_base: int,

@@ -3702,3 +3702,19 @@ ABI y equivalencia permanecen intactas. En macOS/Python 3.14 pasaron 47 pruebas
 entre ambas integraciones y las tres suites unitarias SMC; Ruff (con la regla
 RUF100 preexistente excluida), formato Ruff y `git diff --check` pasaron. Falta
 la confirmación de los runners y la campaña sobre el nuevo `main`.
+
+## Avance — 2026-12-07
+
+La campaña [`47915598630`](https://github.com/seifreed/r2morph/actions/runs/47915598630)
+confirmó Windows PE 67/67 casos y ELF ARM64 59/59. En macOS ARM64, el caso SMC
+positivo ejecutaba el stub fuera del mapping porque los deltas a `mprotect` y
+`sys_icache_invalidate` mezclaban una cave en VA preferida con offsets relativos.
+El builder convierte target y cave al mismo dominio RVA, rechaza entradas
+mixtas y genera el mismo stub para RVA/RVA y VA/VA; el JUnit reportó este fallo
+antes del arreglo. En macOS x86-64, un test de normalización sumaba una base fija
+a cualquier dirección que devolviera radare2, duplicando la base en hosts que
+ya entregan VAs preferidas; ahora construye cada dominio desde `paddr` y el
+segmento `__TEXT` del fixture. Las suites enfocadas pasan 71 pruebas en Python
+3.14; Ruff, formato, mypy del módulo y `git diff --check` pasan. Falta revalidar
+los dos fixes en runners y terminar la campaña; `cross_platform_parity` sigue
+abierto.

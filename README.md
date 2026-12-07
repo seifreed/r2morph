@@ -1192,9 +1192,11 @@ report generator. The Windows PE smoke validates all parametrized IA-32
 virtualization cases and selects the required PE composition test.
 The Mach-O ARM32 self-modification preview determines the `__text` address
 domain from section mapping, applies the runtime base only to relative
-addresses, and rejects ambiguous mappings. Its ARM64 emulator smoke likewise
-normalizes radare2's relative or preferred-VA addresses before applying the
-emulated load slide.
+addresses, and rejects ambiguous mappings. The ARM64 stub normalizes both the
+function and cave to RVAs before calculating PC-relative import and return
+targets, and rejects mixed address domains. Its emulator smoke normalizes
+radare2's relative or preferred-VA addresses before applying the load slide;
+the Mach-O x86-64 smoke deterministically exercises both section address forms.
 The 32-shard adversarial analyzer campaign runs at most eight shards at once
 and serializes campaigns by ref, leaving runner capacity for commit validation.
 Its Ghidra release download uses bounded timeouts and retries and still verifies
