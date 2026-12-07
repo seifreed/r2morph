@@ -3859,3 +3859,19 @@ comprueba el objetivo real Mach-O sin modificar la muestra cuando no hay una
 función elegible. El contrato unitario verifica que el workflow use ese ID y
 que el viejo no vuelva a aparecer. Este arreglo alinea el gate con la prueba
 ejecutada; no cambia el comportamiento del mutador.
+
+## Avance — APIHashing Mach-O ARM32/A32
+
+El CI de Linux 3.12 mostró que radare2 puede informar el mismo stub Mach-O
+como offset de archivo, RVA o VA preferida. El resolver ya verificaba esas
+formas al encontrar el stub, pero la comprobación del `BL` solo comparaba el
+valor crudo con la dirección del import; por eso rechazaba un destino A32
+válido como no verificado. Ahora compara únicamente las formas derivadas del
+stub ya validado y rechaza destinos ajenos. Los rechazos también devuelven el
+mismo esquema de resultado (`architecture`, algoritmo y contadores), evitando
+que un `KeyError` oculte la causa real.
+
+Se añadieron regresiones para los tres dominios admitidos, un destino no
+relacionado y el esquema de resultado al rechazar. Los seis casos de
+`test_api_hashing_macho_arm32_a32.py` pasan localmente; Ruff, Black y
+`git diff --check` pasan. La confirmación del runner Linux queda pendiente.

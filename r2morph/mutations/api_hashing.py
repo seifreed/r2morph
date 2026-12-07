@@ -852,6 +852,30 @@ class APIHashingPass(MutationPass):
         return runtime_stub
 
     @staticmethod
+    def _macho_arm32_branch_targets_import(
+        metadata: dict[str, Any], imported: dict[str, Any], branch_target: int | None
+    ) -> bool:
+        """Verify a direct A32 branch targets this import stub in a supported address domain."""
+        runtime_stub = APIHashingPass._macho_arm32_import_stub(metadata, imported)
+        if runtime_stub is None or branch_target is None:
+            return False
+        image_base = min((int(segment["vmaddr"]) for segment in metadata["segments"]), default=0)
+        # radare2 releases can expose the same loaded stub as a file offset,
+        # preferred VA, or image-relative address. _macho_arm32_import_stub
+        # has already verified that imported["address"] is one of those domains.
+        return branch_target in {int(imported["address"]), runtime_stub, runtime_stub - image_base}
+
+    def _macho_arm32_result(self, imports_found: int, imports_hashed: int = 0) -> dict[str, Any]:
+        """Return a stable result shape for both successful and rejected ARM32 runs."""
+        return {
+            "imports_found": imports_found,
+            "imports_hashed": imports_hashed,
+            "imports_skipped": max(0, imports_found - imports_hashed),
+            "hash_algorithm": self.hash_algorithm,
+            "architecture": "arm32-a32-dispatch",
+        }
+
+    @staticmethod
     def _arm32_branch_target(address: int, instruction: int) -> int | None:
         if (
             instruction & _ARM32_BRANCH_CONDITION_MASK != _ARM32_CONDITION_AL
@@ -980,7 +1004,7 @@ class APIHashingPass(MutationPass):
     ) -> dict[str, Any]:
         metadata = self._macho_arm32_metadata(binary)
         if metadata is None or binary.r2 is None:
-            return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}
+            return self._macho_arm32_result(len(imports))
 
         selected: list[dict[str, Any]] = []
         call_sites: dict[int, tuple[int, bytes]] = {}
@@ -993,7 +1017,7 @@ class APIHashingPass(MutationPass):
             runtime_stub = self._macho_arm32_import_stub(metadata, imported)
             if runtime_stub is None:
                 logger.warning("Skipping Mach-O ARM32 API hashing: import stub is not verified for %s", name)
-                return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}
+                return self._macho_arm32_result(len(imports))
             xrefs, _diagnostics = self._find_import_xrefs(binary, imported)
             if not xrefs:
                 continue
@@ -1002,42 +1026,44 @@ class APIHashingPass(MutationPass):
                 original = binary.read_bytes(call_site, 4) if call_site else b""
                 if len(original) != _ARM32_WORD_SIZE:
                     logger.warning("Skipping Mach-O ARM32 API hashing: unreadable call site for %s", name)
-                    return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}
+                    return self._macho_arm32_result(len(imports))
                 instruction = int.from_bytes(original, "little")
                 decoded = binary.r2.cmdj(f"pdj 1 @ 0x{call_site:x}") or []
                 if (
                     instruction & _ARM32_BRANCH_CONDITION_MASK != _ARM32_CONDITION_AL
                     or instruction & _MACHO_ARM32_BRANCH_MASK != _MACHO_ARM32_BRANCH_OPCODE
                     or instruction & _ARM32_BRANCH_LINK_BIT == 0
-                    or self._arm32_branch_target(call_site, instruction) != imported["address"]
+                    or not self._macho_arm32_branch_targets_import(
+                        metadata, imported, self._arm32_branch_target(call_site, instruction)
+                    )
                     or len(decoded) != 1
                     or decoded[0].get("reloc") is not False
                 ):
                     logger.warning("Skipping Mach-O ARM32 API hashing: unverified A32 BL for %s", name)
-                    return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}
+                    return self._macho_arm32_result(len(imports))
                 if call_site in call_sites:
                     logger.warning("Skipping Mach-O ARM32 API hashing: call site maps to multiple imports")
-                    return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}
+                    return self._macho_arm32_result(len(imports))
                 call_sites[call_site] = (len(selected), original)
             imported["runtime_stub"] = runtime_stub
             selected.append(imported)
 
         if len(selected) < _ARM32_STUB_IMPORT_COUNT or len({item["hash"] for item in selected}) != len(selected):
             logger.warning("Skipping Mach-O ARM32 API hashing: dispatch requires two distinct verified imports")
-            return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}
+            return self._macho_arm32_result(len(imports))
 
         blob_size = len(selected) * 40 + 8
         caves = self._find_arm32_caves(binary, blob_size)
         if not caves:
             logger.warning("Skipping Mach-O ARM32 API hashing: no guarded __text cave fits the dispatcher")
-            return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}
+            return self._macho_arm32_result(len(imports))
         cave = caves[0]
         cave_address = cave.address
         built = self._build_arm32_dispatch_blob(
             selected, cave_address, [int(item["runtime_stub"]) for item in selected]
         )
         if built is None:
-            return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}
+            return self._macho_arm32_result(len(imports))
         blob, trampoline_offsets = built
 
         patched: list[tuple[int, bytes, bytes]] = []
@@ -1046,14 +1072,14 @@ class APIHashingPass(MutationPass):
             replacement = self._encode_arm32_branch(call_site, target, link=True)
             if replacement is None:
                 logger.warning("Skipping Mach-O ARM32 API hashing: A32 call is out of branch range")
-                return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}
+                return self._macho_arm32_result(len(imports))
             patched.append((call_site, original, replacement))
 
         original_cave = binary.read_bytes(cave_address, len(blob))
         if len(original_cave) != len(blob):
-            return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}
+            return self._macho_arm32_result(len(imports))
         if not binary.write_bytes(cave_address, blob):
-            return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}
+            return self._macho_arm32_result(len(imports))
         written: list[tuple[int, bytes]] = []
         for call_site, original, replacement in patched:
             if not binary.write_bytes(call_site, replacement):
@@ -1061,7 +1087,7 @@ class APIHashingPass(MutationPass):
                     binary.write_bytes(rollback_address, rollback_bytes)
                 if not binary.write_bytes(cave_address, original_cave):
                     logger.error("Failed to restore Mach-O ARM32 API hashing cave at 0x%x", cave_address)
-                return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}
+                return self._macho_arm32_result(len(imports))
             written.append((call_site, original))
 
         selected_names = [str(item["name"]) for item in selected]
@@ -1089,13 +1115,7 @@ class APIHashingPass(MutationPass):
                 ],
             },
         )
-        return {
-            "imports_found": len(imports),
-            "imports_hashed": len(selected),
-            "imports_skipped": len(imports) - len(selected),
-            "hash_algorithm": self.hash_algorithm,
-            "architecture": "arm32-a32-dispatch",
-        }
+        return self._macho_arm32_result(len(imports), len(selected))
 
     @staticmethod
     def _find_elf_arm32_caves(binary: Any, min_size: int) -> list[CodeCave]:

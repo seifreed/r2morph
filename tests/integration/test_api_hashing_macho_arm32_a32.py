@@ -299,6 +299,55 @@ def test_macho_arm32_import_stub_accepts_radare2_address_domains(tmp_path: Path)
 
 
 @pytest.mark.integration
+def test_macho_arm32_api_hash_branch_target_accepts_radare2_address_domains(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    with Binary(target) as binary:
+        binary.analyze("aaa")
+        mutation = APIHashingPass({"api_list": ["puts", "write"]})
+        imports = mutation._find_imports(binary)
+        metadata = mutation._macho_arm32_metadata(binary)
+    expect(len(imports) == _IMPORT_COUNT, f"unexpected Mach-O ARM32 imports: {imports!r}")
+    expect(metadata is not None, "fixture did not produce bounded Mach-O ARM32 metadata")
+    if metadata is None:
+        return
+
+    image_base = min(int(segment["vmaddr"]) for segment in metadata["segments"])
+    for ordinal, imported in enumerate(imports):
+        verified_import = {**imported, "ordinal": ordinal}
+        runtime_stub = mutation._macho_arm32_import_stub(metadata, verified_import)
+        expect(runtime_stub is not None, f"could not resolve import stub for {imported!r}")
+        if runtime_stub is None:
+            continue
+        for branch_target in {int(imported["address"]), runtime_stub, runtime_stub - image_base}:
+            expect(
+                mutation._macho_arm32_branch_targets_import(metadata, verified_import, branch_target),
+                f"valid import target domain {branch_target:#x} was rejected for {imported!r}",
+            )
+        expect(
+            not mutation._macho_arm32_branch_targets_import(metadata, verified_import, runtime_stub + 4),
+            f"unrelated branch target was accepted for {imported!r}",
+        )
+
+
+@pytest.mark.integration
+def test_macho_arm32_api_hashing_failure_results_keep_architecture(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    with Binary(target) as binary:
+        binary.analyze("aaa")
+        imports = APIHashingPass({"api_list": ["puts", "write"]})._find_imports(binary)
+        mutation = APIHashingPass({"api_list": ["puts", "write"]})
+        monkeypatch.setattr(APIHashingPass, "_macho_arm32_import_stub", staticmethod(lambda _metadata, _imported: None))
+        result = mutation._apply_macho_arm32_hashed_imports(binary, imports)
+
+    expect(result["architecture"] == "arm32-a32-dispatch", f"missing target metadata: {result!r}")
+    expect(result["imports_hashed"] == 0 and result["imports_skipped"] == _IMPORT_COUNT)
+
+
+@pytest.mark.integration
 def test_macho_arm32_api_hashing_rejects_unguarded_cave_without_writes(tmp_path: Path) -> None:
     target = tmp_path / _FIXTURE.name
     shutil.copyfile(_FIXTURE, target)

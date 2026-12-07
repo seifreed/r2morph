@@ -680,6 +680,13 @@ models the lazy pointer target and compares registers, flags, stack, and return.
 A `JMP` reference is rejected byte-invariantly. This does not demonstrate
 dyld binding or native i386 execution.
 
+`APIHashing × Mach-O × ARM32/A32` validates direct `BL` targets against the
+resolved import stub across radare2's verified file-offset, image-relative,
+and preferred-VA address forms. Unverified targets are rejected without
+patching; results retain the same architecture and counters on rejection.
+Unicorn evidence is bounded to the checked-in fixed-image A32 fixture and does
+not demonstrate dyld binding or native ARM32 execution.
+
 `BlockReordering × PE32+ × AArch64` reorders contiguous leaf functions up to
 256 bytes when they use only a bounded register instruction set and direct
 in-range `B`/`B.cond` branches. Relocations, unwind metadata, PC-relative data,
