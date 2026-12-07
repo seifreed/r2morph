@@ -13,6 +13,7 @@ _INTEGRATION_REPRO_RETENTION_DAYS = 5
 _EXPECTED_ANGR_OPTIONAL_EXTRA_COUNT = 3
 _WINDOWS_TEST_REPORT_RETENTION_DAYS = 5
 _NATIVE_PE_SMOKE_STEP_TIMEOUT_MINUTES = 5
+_WINDOWS_RADARE2_INSTALLER_COUNT = 2
 
 
 def test_ubuntu_ci_installs_clang_for_compiler_generated_corpus() -> None:
@@ -23,6 +24,23 @@ def test_ubuntu_ci_installs_clang_for_compiler_generated_corpus() -> None:
 
     required_tools = {"build-essential", "clang", "gcc-arm-linux-gnueabihf", "gcc-aarch64-linux-gnu"}
     expect(required_tools <= set(ubuntu_setup.split()))
+
+
+def test_ci_radare2_installers_pin_verified_release_626() -> None:
+    shell_installer = (_ROOT / ".github" / "scripts" / "install_radare2.sh").read_text(encoding="utf-8")
+    ci_workflow = (_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    differential_workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
+
+    expect(
+        'readonly version="6.2.6"' in shell_installer
+        and '"0dddf90e217e38a6a658881b9ec7e217198487c75b7f82a332b3cbd30834636f"' in shell_installer
+        and ci_workflow.count('$version = "6.2.6"') == _WINDOWS_RADARE2_INSTALLER_COUNT
+        and ci_workflow.count('$expectedSha256 = "c648e354dd584b14ba31d0244feb338c7506eb5b55b8cb4f09b06ee0507de54f"')
+        == _WINDOWS_RADARE2_INSTALLER_COUNT
+        and '$version = "6.2.6"' in differential_workflow
+        and '$expectedSha256 = "c648e354dd584b14ba31d0244feb338c7506eb5b55b8cb4f09b06ee0507de54f"'
+        in differential_workflow
+    )
 
 
 def test_unicorn_is_unconditionally_installed_by_test_extras() -> None:

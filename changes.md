@@ -1,5 +1,28 @@
 ## Avance — 2026-12-07
 
+`RegisterSubstitution` omite funciones PE inferidas fuera de bytes ejecutables
+respaldados por archivo. Radare2 podía extender una función sobre la cola virtual
+de `.text`, y el writer rechazaba escrituras fuera del contenido del archivo,
+provocando además que fallara la restauración. El test ARMNT Thumb confirma que
+el preview solo reescribe los dos registros locales previstos. También actualicé
+el contrato de madurez obsoleto que aún esperaba gaps de PE/Mach-O ya cubiertos.
+La suite unitaria completa pasa en Python 3.15.2 (6.371 pasaron, 7 omitidos) y
+la integración completa en Python 3.14.10 (2.010 pasaron, 249 omitidos). Ruff,
+Black, mypy del módulo afectado, actionlint, matriz y contrato de release pasan.
+El CI exact-main sigue pendiente.
+
+## Avance — 2026-12-07
+
+El workflow diferencial añade la ejecución del fixture `SelfModifyingCode ×
+ELF64 AArch64` en Linux ARM64 y compara el código de salida y streams con el
+original. No añade una prueba ARM32 en QEMU user-mode: el entorno no ofrece la
+operación `cacheflush` necesaria, por lo que la transformación aborta de forma
+segura. ARM32 continúa validado con Unicorn, que modela la solicitud pero no el
+efecto del kernel. La nueva ejecución AArch64 requiere CI exact-main; la paridad
+global continúa abierta.
+
+## Avance — 2026-12-07
+
 `SelfModifyingCode × ELF64 AArch64` y `× ELF32 ARM/A32` añaden previews
 experimentales de `ET_EXEC` estático. AArch64 acepta cuerpos hoja lineales
 locales a página; ARM32 requiere EABI v5 y acepta hojas A32 con código y cave

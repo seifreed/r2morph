@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import platform
 import shutil
 import struct
 from pathlib import Path
@@ -226,6 +227,32 @@ def test_elf_aarch64_self_modifying_code_mutates_and_preserves_exit_code(tmp_pat
     expect(
         all(result[4] == (0x201000, 0x201004, 0x201008, 0x20100C) for result in after),
         f"ELF AArch64 instruction cache range was not invalidated: {after!r}",
+    )
+
+
+@pytest.mark.integration
+def test_elf_aarch64_self_modifying_code_preserves_native_exit_code_and_syscalls(tmp_path: Path) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"aarch64", "arm64"}:
+        pytest.skip("native Linux AArch64 is required to exercise the kernel mprotect and cache instructions")
+
+    path = _build_fixture(tmp_path)
+    original_bytes = path.read_bytes()
+    original = run_command([path], text=True, timeout=30)
+    mutation = SelfModifyingCodePass(config=_RUNTIME_CONFIG)
+    with Binary(path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation.apply(binary)
+        binary.save()
+
+    mutated_bytes = path.read_bytes()
+    mutated = run_command([path], text=True, timeout=30)
+    expect(result["functions_encrypted"] == 1, f"native AArch64 mutation was not applied: {result!r}")
+    expect(mutated_bytes != original_bytes, "native AArch64 mutation produced no file changes")
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (mutated.returncode, mutated.stdout, mutated.stderr)
+        == (_EXPECTED_EXIT, "", ""),
+        f"native AArch64 kernel transition changed execution: {original!r} != {mutated!r}",
     )
 
 

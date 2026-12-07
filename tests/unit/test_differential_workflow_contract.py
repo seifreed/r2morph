@@ -173,7 +173,7 @@ def test_windows_pe_differential_smoke_requires_armnt_thumb_data_flow_evidence()
 def test_elf_arm_evidence_validators_require_declared_string_obfuscation() -> None:
     workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
     arm64 = _workflow_step(workflow, "Validate native ELF ARM64 evidence")
-    arm32 = _workflow_step(workflow, "Validate native ELF ARM32 evidence")
+    arm32 = _workflow_step(workflow, "Validate ELF ARM32 QEMU user-mode evidence")
 
     expect(
         "test_elf_arm64_string_obfuscation_preserves_emulated_exit_code" in arm64

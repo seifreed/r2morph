@@ -170,6 +170,11 @@ decrypted execution state and exercise rejection/rollback paths. These fixtures
 do not establish native kernel behavior, Thumb support, PIE/dynamic ELF support,
 or general ARM support. The combined 20 focused tests pass on Python 3.14.10 and
 3.15.2. Example: `SelfModifyingCodePass({"single_threaded_initialization": True})`.
+The differential workflow additionally executes the transformed AArch64 fixture
+on a Linux ARM64 runner, comparing its exit status and standard streams with the
+original. ARM32 runtime evidence remains Unicorn-based: QEMU user-mode does not
+provide the `cacheflush` behavior required by this transformation. Neither path
+establishes general ELF/ARM parity.
 
 `SelfModifyingCode` has a bounded PE ARMNT Thumb emulation preview for fixed
 PE32 images with verified `KERNEL32!VirtualProtect` IAT, stripped relocations,
@@ -1087,7 +1092,7 @@ cases, including the required PE CodeMobility x86/x86-64 previews.
 ### Prerequisites
 
 - Python 3.12, 3.13, 3.14, or 3.15
-- radare2 installed
+- radare2 6.2.6
 - On macOS, the Keystone shared library must be discoverable for virtualization,
   extended assembly, and rewrite operations:
 
@@ -1150,7 +1155,7 @@ Pull requests and differential campaigns keep distinct concurrency keys where
 their evidence should be retained. Adversarial campaigns serialize by ref,
 allowing one active campaign and one replaceable pending run.
 Release workflows remain serialized per ref. Linux x86-64 CI
-installs the pinned radare2 6.2.2 Debian package after verifying its SHA-256;
+installs the pinned radare2 6.2.6 Debian package after verifying its SHA-256;
 other hosts retain the source-build path.
 The 32-shard adversarial analyzer campaign runs at most eight shards at once
 and serializes campaigns by ref, leaving runner capacity for commit validation.
@@ -1323,8 +1328,9 @@ PE ARMNT Thumb also has one structural DeadCodeInjection experiment: a two-byte
 NOP becomes `mov r6, r6`, with image size and headers preserved; no native
 Windows ARM32 runtime claim is made. RegisterSubstitution has an ARMNT Thumb
 experiment that renames a local register in two instructions while preserving
-the return-value instruction and PE structure; it also makes no native runtime
-claim. The
+the return-value instruction and PE structure. It limits candidates to
+file-backed executable sections, ignoring analysis functions inferred from
+zero-filled virtual tails; it makes no native runtime claim. The
 InstructionSubstitution has one structural PE ARMNT Thumb experiment that
 replaces the pinned two-byte NOP with `mov r8, r8`, preserving the other bytes,
 image size, and headers; it makes no native Windows ARM32 runtime claim. The

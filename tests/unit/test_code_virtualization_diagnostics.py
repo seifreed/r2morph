@@ -34,7 +34,6 @@ from r2morph.mutations.code_virtualization_region import (
     region_supports_unwind_contract,
 )
 from r2morph.mutations.code_virtualization_region_models import Region
-from r2morph.mutations.self_modifying_code import SelfModifyingCodePass
 from tests.utils.assertions import expect
 
 _EXPECTED_DIAGNOSTIC_OPCODE_CHARS = 96
@@ -63,25 +62,27 @@ class _TargetInfoBinary:
 
 
 def test_target_diagnostic_uses_exact_pass_support_cells() -> None:
-    mutation_pass = SelfModifyingCodePass()
+    mutation_pass = CodeVirtualizationPass()
 
     expect(_target_diagnostic(mutation_pass, _TargetInfoBinary("PE", "x86", 32)) is None)
-    unsupported = _target_diagnostic(mutation_pass, _TargetInfoBinary("ELF", "arm64", 64))
+    unsupported = _target_diagnostic(mutation_pass, _TargetInfoBinary("ELF", "mips", 32))
     expect(unsupported is not None and unsupported["format"] == "ELF")
-    expect(unsupported["architecture"] == "arm64")
+    expect(unsupported["architecture"] == "mips")
     expect(
         unsupported["supported_target_cells"]
         == [
             {"format": "ELF", "architecture": "x86_64"},
-            {"format": "ELF", "architecture": "x86"},
-            {"format": "PE", "architecture": "x86"},
             {"format": "PE", "architecture": "x86_64"},
+            {"format": "Mach-O", "architecture": "x86_64"},
+            {"format": "PE", "architecture": "x86"},
+            {"format": "Mach-O", "architecture": "x86"},
+            {"format": "ELF", "architecture": "x86"},
             {"format": "PE", "architecture": "arm"},
             {"format": "PE", "architecture": "arm64"},
-            {"format": "Mach-O", "architecture": "x86_64"},
-            {"format": "Mach-O", "architecture": "x86"},
-            {"format": "Mach-O", "architecture": "arm"},
             {"format": "Mach-O", "architecture": "arm64"},
+            {"format": "Mach-O", "architecture": "arm"},
+            {"format": "ELF", "architecture": "arm"},
+            {"format": "ELF", "architecture": "arm64"},
         ]
     )
 

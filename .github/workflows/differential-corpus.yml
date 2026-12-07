@@ -1776,11 +1776,11 @@ jobs:
       - name: Install radare2 (Windows)
         shell: pwsh
         run: |
-          $version = "6.2.2"
+          $version = "6.2.6"
           $archiveName = "radare2-$version-w64.zip"
           $archive = Join-Path $env:RUNNER_TEMP $archiveName
           $url = "https://github.com/radareorg/radare2/releases/download/$version/$archiveName"
-          $expectedSha256 = "913e7d95e7458226a5e783240877f2c1d405398ab38ba176ce9b12e046e31f34"
+          $expectedSha256 = "c648e354dd584b14ba31d0244feb338c7506eb5b55b8cb4f09b06ee0507de54f"
           & ".github/scripts/download_verified_artifact.ps1" -Url $url -Output $archive -Sha256 $expectedSha256
           $destination = Join-Path $env:RUNNER_TEMP "radare2-$version"
           Expand-Archive -Path $archive -DestinationPath $destination -Force
@@ -2366,7 +2366,8 @@ jobs:
             tests/integration/test_code_mobility_elf_arm64.py \
             tests/integration/test_short_jump_patching_elf_aarch64.py \
             tests/integration/test_function_outlining_elf_aarch64.py \
-            tests/integration/test_api_hashing_elf_aarch64.py
+            tests/integration/test_api_hashing_elf_aarch64.py \
+            tests/integration/test_self_modifying_code_elf_aarch64.py
 
       - name: Validate native ELF ARM64 evidence
         run: |
@@ -2382,6 +2383,13 @@ jobs:
               for case in cases
           ):
               raise SystemExit("native ELF ARM64 test name is missing")
+          if not any(
+              case.attrib.get("name", "").startswith(
+                  "test_elf_aarch64_self_modifying_code_preserves_native_exit_code_and_syscalls"
+              )
+              for case in cases
+          ):
+              raise SystemExit("native ELF AArch64 self-modifying-code test name is missing")
           if not any(
               case.attrib.get("name", "").startswith(
                   "test_elf_arm64_instruction_substitution_preserves_native_exit_code"
@@ -2593,7 +2601,7 @@ jobs:
           path: elf-x86-32-native.xml
 
   elf-arm-32-native:
-    name: Native ELF ARM32 differential
+    name: ELF ARM32 QEMU user-mode differential
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -2619,10 +2627,10 @@ jobs:
           python -m build
           python -m pip install --force-reinstall dist/*.whl
 
-      - name: Run native ELF ARM32 differential
+      - name: Run ELF ARM32 QEMU user-mode differential
         run: |
           pytest -W error -q --no-cov --tb=short \
-            --junitxml=elf-arm-32-native.xml \
+            --junitxml=elf-arm-32-qemu-user.xml \
             tests/integration/test_elf_arm32_native.py \
             tests/integration/test_pattern_substitution_elf_arm32.py \
             tests/integration/test_stack_strings_elf_arm32.py \
@@ -2632,24 +2640,25 @@ jobs:
             tests/integration/test_block_reordering_elf_arm32_a32.py \
             tests/integration/test_opaque_predicates_elf_arm32_a32.py \
             tests/integration/test_short_jump_patching_elf_arm32_a32.py \
-            tests/integration/test_code_virtualization_elf_arm32_a32.py
+            tests/integration/test_code_virtualization_elf_arm32_a32.py \
+            tests/integration/test_self_modifying_code_elf_arm32_a32.py
 
-      - name: Validate native ELF ARM32 evidence
+      - name: Validate ELF ARM32 QEMU user-mode evidence
         run: |
           python - <<'PY'
           import xml.etree.ElementTree as ET
 
-          suite = ET.parse("elf-arm-32-native.xml").getroot()
+          suite = ET.parse("elf-arm-32-qemu-user.xml").getroot()
           cases = suite.findall(".//testcase")
           if suite.findall(".//failure") or suite.findall(".//error") or suite.findall(".//skipped"):
-              raise SystemExit("native ELF ARM32 evidence is incomplete")
+              raise SystemExit("ELF ARM32 QEMU user-mode evidence is incomplete")
           if not any(
               case.attrib.get("name", "").startswith(
                   "test_elf_arm32_instruction_substitution_preserves_emulated_exit_code"
               )
               for case in cases
           ):
-              raise SystemExit("native ELF ARM32 test name is missing")
+              raise SystemExit("ELF ARM32 QEMU user-mode test name is missing")
           required = {
               "test_elf_arm32_nop_insertion_preserves_emulated_exit_code",
               "test_elf_arm32_register_substitution_preserves_emulated_exit_code",
@@ -2687,20 +2696,20 @@ jobs:
           names = {case.attrib.get("name", "") for case in cases}
           missing = [name for name in required if not any(value.startswith(name) for value in names)]
           if missing:
-              raise SystemExit(f"native ELF ARM32 test names are missing: {missing}")
+              raise SystemExit(f"ELF ARM32 QEMU user-mode test names are missing: {missing}")
           if not any(
               value.startswith("test_elf_arm32_complex_pass_sequence_preserves_emulated_exit_code")
               for value in names
           ):
-              raise SystemExit("native ELF ARM32 composition test name is missing")
+              raise SystemExit("ELF ARM32 QEMU user-mode composition test name is missing")
           PY
 
-      - name: Upload native ELF ARM32 evidence
+      - name: Upload ELF ARM32 QEMU user-mode evidence
         uses: actions/upload-artifact@v7
         if: always() && !cancelled()
         with:
-          name: elf-arm-32-native-${{ github.run_id }}-${{ github.run_attempt }}
-          path: elf-arm-32-native.xml
+          name: elf-arm-32-qemu-user-${{ github.run_id }}-${{ github.run_attempt }}
+          path: elf-arm-32-qemu-user.xml
 
   aggregate-platform-differential:
     name: Aggregate platform differential evidence
@@ -2758,7 +2767,7 @@ jobs:
       - name: Download ELF ARM32 evidence
         uses: actions/download-artifact@v8
         with:
-          name: elf-arm-32-native-${{ github.run_id }}-${{ github.run_attempt }}
+          name: elf-arm-32-qemu-user-${{ github.run_id }}-${{ github.run_attempt }}
           path: platform-evidence/elf-arm-32
 
       - name: Validate aggregated platform evidence

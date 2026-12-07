@@ -3072,7 +3072,8 @@
             "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_rejects_entry_function",
             "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_rolls_back_partial_write",
             "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_requires_single_threaded_initialization",
-            "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_rejects_execute_only_pages"
+            "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_rejects_execute_only_pages",
+            "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_preserves_native_exit_code_and_syscalls"
           ]
         },
         {
@@ -7483,7 +7484,8 @@
           "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_rejects_entry_function",
           "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_rolls_back_partial_write",
           "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_requires_single_threaded_initialization",
-          "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_rejects_execute_only_pages"
+          "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_rejects_execute_only_pages",
+          "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_preserves_native_exit_code_and_syscalls"
         ]
       },
       {

@@ -36,7 +36,7 @@ def _check_ci_contract() -> None:
         "runner.os == 'Windows'",
         "Install radare2 (Windows)",
         '"https://github.com/radareorg/radare2/releases/download/$version/$archiveName"',
-        '"913e7d95e7458226a5e783240877f2c1d405398ab38ba176ce9b12e046e31f34"',
+        '"c648e354dd584b14ba31d0244feb338c7506eb5b55b8cb4f09b06ee0507de54f"',
         '& ".github/scripts/download_verified_artifact.ps1" -Url $url -Output $archive -Sha256 $expectedSha256',
         "Expand-Archive -Path $archive -DestinationPath $destination -Force",
         "$env:GITHUB_PATH",

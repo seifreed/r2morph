@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-readonly version="6.2.2"
+readonly version="6.2.6"
 readonly source_url="https://github.com/radareorg/radare2.git"
 readonly destination="/tmp/radare2"
 readonly max_attempts=3
@@ -25,7 +25,7 @@ if [[ "$(uname -s)" == "Linux" && "$(uname -m)" == "x86_64" ]]; then
     curl --fail --location --retry 3 --retry-all-errors --max-time 120 \
         "https://github.com/radareorg/radare2/releases/download/${version}/radare2_${version}_amd64.deb" \
         --output "$package"
-    printf '%s  %s\n' "09234e4139bf8dfcbb7fc1fdb2519859ad516e63c19d3c27d92aaecdf463b1ad" "$package" \
+    printf '%s  %s\n' "0dddf90e217e38a6a658881b9ec7e217198487c75b7f82a332b3cbd30834636f" "$package" \
         | sha256sum --check --status
     sudo apt-get install -y "$package"
     r2 -v

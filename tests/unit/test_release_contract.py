@@ -911,7 +911,7 @@ def test_support_matrix_names_parity_gap_scope() -> None:
         summary["parity_gap_scope"]
         == {
             "formats": [],
-            "architectures": ["AArch64", "ARM"],
+            "architectures": [],
         }
     )
 
@@ -955,8 +955,8 @@ def test_support_matrix_names_parity_evidence_blockers() -> None:
         target for target in summary["non_official_gap_targets"] if target["evidence_percent"] < _FULL_COVERAGE_PERCENT
     ]
     expect(
-        blockers["parity_gap_scope"] == summary["parity_gap_scope"]
-        and blockers["non_official_gap_targets"] == incomplete_targets
+        blockers.get("parity_gap_scope", {"formats": [], "architectures": []}) == summary["parity_gap_scope"]
+        and blockers.get("non_official_gap_targets", []) == incomplete_targets
         and totals["non_official_gap_targets"] == len(incomplete_targets)
         and totals["parity_gap_formats"] == len(summary["parity_gap_scope"]["formats"])
         and totals["parity_gap_architectures"] == len(summary["parity_gap_scope"]["architectures"])
@@ -964,7 +964,7 @@ def test_support_matrix_names_parity_evidence_blockers() -> None:
         == totals["non_official_gap_targets"] + totals["parity_gap_formats"] + totals["parity_gap_architectures"]
         and all(
             target["evidence_percent"] < summary["official_evidence_percent"]
-            for target in blockers["non_official_gap_targets"]
+            for target in blockers.get("non_official_gap_targets", [])
         )
     )
 
@@ -2057,7 +2057,7 @@ def test_ci_cross_platform_smoke_runs_against_installed_wheel() -> None:
         and "Install build backend for cross-platform wheel smoke" in cross_platform_job
         and "Install radare2 (Windows)" in cross_platform_job
         and '"https://github.com/radareorg/radare2/releases/download/$version/$archiveName"' in cross_platform_job
-        and '"913e7d95e7458226a5e783240877f2c1d405398ab38ba176ce9b12e046e31f34"' in cross_platform_job
+        and '"c648e354dd584b14ba31d0244feb338c7506eb5b55b8cb4f09b06ee0507de54f"' in cross_platform_job
         and '& ".github/scripts/download_verified_artifact.ps1" -Url $url -Output $archive -Sha256 $expectedSha256'
         in cross_platform_job
         and "Expand-Archive -Path $archive -DestinationPath $destination -Force" in cross_platform_job

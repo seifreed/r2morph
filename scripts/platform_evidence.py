@@ -170,6 +170,7 @@ _REQUIRED_CASES = {
         "test_elf_arm64_code_mobility_preserves_full_emulated_state",
         "test_elf_aarch64_function_outlining_preserves_full_emulated_state",
         "test_elf_aarch64_api_hashing_preserves_plt_observables_and_hash_marker",
+        "test_elf_aarch64_self_modifying_code_preserves_native_exit_code_and_syscalls",
         "test_elf_aarch64_partial_write_failure_restores_original_bytes",
         "test_elf_aarch64_unsafe_metadata_is_rejected_without_writes",
         "test_elf_arm64_opaque_predicate_preserves_emulated_state_and_bounds_writes",
@@ -403,7 +404,7 @@ _PASS_CASES = {
         "PolymorphicEngine (AArch64)": "test_elf_aarch64_polymorphic_engine_pattern_profile_preserves_observables",
         "PolymorphicEngine (ARM)": "test_elf_arm32_polymorphic_engine_pattern_profile_preserves_a32_observables",
         "CodeVirtualization (AArch64)": "test_public_elf64_aarch64_virtualization_preserves_unicorn_state",
-        "SelfModifyingCode": "test_elf_aarch64_self_modifying_code_mutates_and_preserves_exit_code",
+        "SelfModifyingCode": "test_elf_aarch64_self_modifying_code_preserves_native_exit_code_and_syscalls",
     },
     "elf-x86-32": {
         "NopInsertion": "test_elf_x86_32_nop_insertion_preserves_native_exit_code",

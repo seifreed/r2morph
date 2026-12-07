@@ -35,6 +35,9 @@ class _WindowsPEBinary:
     def get_arch_info(self):
         return {"format": "PE"}
 
+    def get_sections(self):
+        return [{"name": ".text", "vaddr": 0x1000, "size": 64, "perm": "-r-x"}]
+
     def get_function_disasm(self, addr: int):
         expect(addr == _EXPECTED_ADDR_4096)
         return [
@@ -82,7 +85,7 @@ def test_get_register_class_for_pe_x64_uses_windows_abi() -> None:
 
 def test_register_substitution_selector_forwards_pe_x64_abi() -> None:
     pass_obj = RegisterSubstitutionPass({"probability": 1.0, "max_substitutions_per_function": 100})
-    functions = [{"name": "pe_x64", "offset": _EXPECTED_ADDR_4096, "size": 64}]
+    functions = [{"name": "pe_x64", "addr": _EXPECTED_ADDR_4096, "size": 64}]
 
     selected = pass_obj._select_candidates(_WindowsPEBinary(), functions, "x64")
     targets = {target for _, _, substitutions in selected for _, target in substitutions}

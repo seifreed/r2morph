@@ -214,7 +214,7 @@ _EXPECTED_CONTINUOUS_EVIDENCE_BLOCKERS = {
     "passes_with_runtime_observable_failures": ["CodeVirtualization"],
     "behavioral_validation_missing_observations_by_pass": {"CodeVirtualization": 1},
     "passes_with_missing_affected_instruction_evidence": ["CodeVirtualization"],
-    "platform_gap_scope": {"formats": ["Mach-O", "PE"], "architectures": ["AArch64", "ARM", "x86"]},
+    "platform_gap_scope": {"architectures": ["AArch64", "ARM"]},
     "corpus_gap_scope": {
         "corpus_families": ["additional-corpus-families"],
         "input_sources": ["generated-inputs"],
@@ -231,8 +231,8 @@ _EXPECTED_CONTINUOUS_EVIDENCE_BLOCKER_TOTALS = {
     "passes_with_semantic_failures": 1,
     "passes_with_missing_affected_instruction_evidence": 1,
     "passes_without_applied_runs": 1,
-    "platform_gap_scope": 2,
-    "total_continuous_evidence_blockers": 29,
+    "platform_gap_scope": 1,
+    "total_continuous_evidence_blockers": 28,
 }
 _EXPECTED_EXTENDED_MATURITY_BLOCKERS = {"missing_extended_passes": _EXPECTED_MISSING_EXTENDED_PASSES}
 _EXPECTED_EXTENDED_MATURITY_BLOCKER_TOTALS = {
@@ -820,8 +820,7 @@ def test_render_multi_pass_result_summarizes_campaign_coverage() -> None:
     expect(
         report["campaign_summary"]["pass_count"] == _EXPECTED_MULTI_PASS_COUNT
         and report["campaign_summary"]["platform_scope"] == {"os": "linux", "format": "ELF", "architecture": "x86-64"}
-        and report["campaign_summary"]["platform_gap_scope"]
-        == {"formats": ["Mach-O", "PE"], "architectures": ["AArch64", "ARM", "x86"]}
+        and report["campaign_summary"]["platform_gap_scope"] == {"formats": [], "architectures": ["AArch64", "ARM"]}
         and report["campaign_summary"]["corpus_gap_scope"]
         == {"corpus_families": ["additional-corpus-families"], "input_sources": ["generated-inputs"]}
         and report["campaign_summary"]["corpus_scope"] == {"dataset": "explicit-fixtures"}

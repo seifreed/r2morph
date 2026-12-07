@@ -20,6 +20,12 @@ case is skipped on macOS. This was verified on Python 3.14.10 and 3.15.2 with
 `lief` installed. Native kernel behavior, PIE/dynamic ELF, Thumb, and general
 ARM execution are not claimed.
 
+The differential workflow now requires the SMC ELF64 AArch64 fixture to run on
+the Linux ARM64 runner and compare exit status and streams with the original.
+ARM32 remains Unicorn-only: QEMU user-mode does not provide the `cacheflush`
+behavior required by the transformation. Neither result closes the broader
+parity gate; the exact-main workflow result must pass.
+
 `CodeVirtualization × ELF64 AArch64` accepts a static `ET_EXEC` image with a
 bounded register-only leaf prefix and a validated executable cave. It rejects
 dynamic loading, relocations, unwind records, owned/referenced caves, and exact

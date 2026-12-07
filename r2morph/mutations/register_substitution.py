@@ -138,7 +138,27 @@ class RegisterSubstitutionPass(MutationPass):
         functions: list[dict[str, Any]],
         arch: str,
     ) -> list[tuple[dict[str, Any], list[dict[str, Any]], list[tuple[str, str]]]]:
+        if binary.get_arch_info().get("format") in {"PE", "PE32", "PE32+"}:
+            functions = self._file_backed_pe_functions(binary, functions)
         return select_candidates(binary, functions, arch, self.probability, self.max_substitutions)
+
+    @staticmethod
+    def _file_backed_pe_functions(binary: Any, functions: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        ranges = []
+        for section in binary.get_sections():
+            try:
+                start, size = int(section["vaddr"]), int(section["size"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if size > 0 and "x" in str(section.get("perm", "")):
+                ranges.append((start, start + size))
+        return [
+            function
+            for function in functions
+            if isinstance(function.get("addr"), int)
+            and isinstance(function.get("size"), int)
+            and any(start <= function["addr"] < function["addr"] + function["size"] <= end for start, end in ranges)
+        ]
 
     @staticmethod
     def _register_only_in_memory(disasm: str, register: str) -> bool:
