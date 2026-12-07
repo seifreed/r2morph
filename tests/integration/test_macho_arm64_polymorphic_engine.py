@@ -1,0 +1,165 @@
+"""Bounded substitution-only PolymorphicEngine evidence for Mach-O ARM64."""
+
+from __future__ import annotations
+
+import hashlib
+import shutil
+from pathlib import Path
+from typing import Any
+
+import pytest
+from unicorn import UC_ARCH_ARM64, UC_MODE_ARM, UC_PROT_ALL, Uc, arm64_const
+
+from r2morph.core.binary import Binary
+from r2morph.mutations.polymorphic_engine import PolymorphicEnginePass
+from tests.utils.assertions import expect
+
+_FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "macho_arm64_pattern_substitution"
+_FIXTURE_SHA256 = "241faa8ed61d4391cc6bde28ab56766c855ed3da2b56e2373f7fe9463f106e37"
+_ARCHITECTURE = ("arm", 64, "MACH064")
+_CODE_BASE = 0x100000
+_CODE_SIZE = 0x1000
+_STACK_BASE = 0x104000
+_STACK_SIZE = 0x1000
+_STACK_TOP = _STACK_BASE + 0x800
+_STOP_ADDRESS = _CODE_BASE + 0x800
+_ARM64_NOP = bytes.fromhex("1f2003d5")
+_OBSERVED_REGISTERS = (
+    *(getattr(arm64_const, f"UC_ARM64_REG_X{index}") for index in range(31)),
+    arm64_const.UC_ARM64_REG_SP,
+    arm64_const.UC_ARM64_REG_NZCV,
+    arm64_const.UC_ARM64_REG_PC,
+)
+_ENGINE_CONFIG = {
+    "seed": 20261206,
+    "force_different": True,
+    "max_iterations": 2,
+    "enable_substitution": False,
+    "enable_pattern_substitution": True,
+    "enable_dead_code": False,
+    "enable_reordering": False,
+    "enable_flattening": False,
+    "enable_virtualization": False,
+    "enable_string_obfuscation": False,
+    "enable_mobility": False,
+    "enable_outlining": False,
+}
+
+
+def _architecture(binary: Binary) -> tuple[Any, Any, Any]:
+    info = binary.get_arch_info()
+    return info["arch"], info["bits"], info["format"]
+
+
+def _execute(code: bytes, x0: int, x5: int) -> tuple[tuple[int, ...], bytes]:
+    emulator: Any = Uc(UC_ARCH_ARM64, UC_MODE_ARM)
+    emulator.mem_map(_CODE_BASE, _CODE_SIZE, UC_PROT_ALL)
+    emulator.mem_map(_STACK_BASE, _STACK_SIZE, UC_PROT_ALL)
+    emulator.mem_write(_CODE_BASE, code)
+    stack_pointer = _STACK_TOP - 8
+    emulator.mem_write(stack_pointer, _STOP_ADDRESS.to_bytes(8, "little"))
+    for index in range(31):
+        emulator.reg_write(getattr(arm64_const, f"UC_ARM64_REG_X{index}"), 0x100 + index)
+    emulator.reg_write(arm64_const.UC_ARM64_REG_X0, x0)
+    emulator.reg_write(arm64_const.UC_ARM64_REG_X5, x5)
+    emulator.reg_write(arm64_const.UC_ARM64_REG_SP, stack_pointer)
+    emulator.reg_write(arm64_const.UC_ARM64_REG_X30, _STOP_ADDRESS)
+    emulator.reg_write(arm64_const.UC_ARM64_REG_NZCV, 0xA0000000)
+    emulator.emu_start(_CODE_BASE, _STOP_ADDRESS, count=128)
+    return (
+        tuple(emulator.reg_read(register) for register in _OBSERVED_REGISTERS),
+        bytes(emulator.mem_read(_STACK_BASE, _STACK_SIZE)),
+    )
+
+
+@pytest.mark.integration
+def test_macho_arm64_polymorphic_engine_pattern_profile_preserves_observables(tmp_path: Path) -> None:
+    source_bytes = _FIXTURE.read_bytes()
+    expect(hashlib.sha256(source_bytes).hexdigest() == _FIXTURE_SHA256, "Mach-O ARM64 fixture digest changed")
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        architecture = _architecture(binary)
+        function = next(function for function in binary.get_functions() if function.get("name") == "main")
+        address, size = int(function["addr"]), int(function["size"])
+        text = next(
+            section for section in binary.get_sections() if str(section.get("name", "")).endswith("__TEXT.__text")
+        )
+        text_file_start = int(text["paddr"])
+        text_file_end = text_file_start + int(text["size"])
+        function_file_start = text_file_start + address - int(text["vaddr"])
+        function_file_end = function_file_start + size
+        original = binary.read_bytes(address, size)
+        inputs = ((0, 0), (1, 0xFFFFFFFFFFFFFFFF), (0xFFFFFFFE, 1), (0x12345678, 0x87654321))
+        before = [_execute(original, x0, x5) for x0, x5 in inputs]
+
+        mutation_pass = PolymorphicEnginePass(_ENGINE_CONFIG)
+        result = mutation_pass.apply(binary)
+        records = [record.to_dict() for record in mutation_pass.get_records()]
+        support = mutation_pass.get_support()
+        mutated = binary.read_bytes(address, size)
+        after = [_execute(mutated, x0, x5) for x0, x5 in inputs]
+        binary.save()
+
+    final_bytes = target.read_bytes()
+    changed_offsets = {
+        offset for offset, (old, new) in enumerate(zip(source_bytes, final_bytes, strict=True)) if old != new
+    }
+    expected_mutated = bytes.fromhex("a500054a")
+    expected_instruction_offset = function_file_start
+    with Binary(target) as reopened:
+        reopened.analyze("aa")
+        reopened_architecture = _architecture(reopened)
+        reopened_text = next(
+            section for section in reopened.get_sections() if str(section.get("name", "")).endswith("__TEXT.__text")
+        )
+
+    checks = {
+        "pinned Mach-O ARM64 fixture": hashlib.sha256(source_bytes).hexdigest() == _FIXTURE_SHA256,
+        "Mach-O ARM64 image reopened": architecture == reopened_architecture == _ARCHITECTURE,
+        "pattern-only profile made one actual mutation": result["PatternSubstitution_count"] == 1
+        and result["mutations_applied"] == 1
+        and len(records) == 1
+        and support.supports("Mach-O", "arm64")
+        and records[0]["original_disasm"] == "mov w5, wzr"
+        and records[0]["mutated_bytes"] == expected_mutated.hex(),
+        "write stayed in the target instruction and __text": changed_offsets
+        == set(range(expected_instruction_offset, expected_instruction_offset + 4))
+        and changed_offsets <= set(range(function_file_start, function_file_end))
+        and changed_offsets <= set(range(text_file_start, text_file_end))
+        and len(final_bytes) == len(source_bytes)
+        and final_bytes[:32] == source_bytes[:32]
+        and reopened_text["paddr"] == text["paddr"]
+        and reopened_text["size"] == text["size"],
+        "all GPRs, SP, NZCV, PC, and stack match under Unicorn": after == before
+        and all(state[0][5] == 0 for state in after),
+    }
+    expect(all(checks.values()), {"checks": checks, "result": result, "records": records})
+
+
+@pytest.mark.integration
+def test_macho_arm64_polymorphic_engine_rejects_unsupported_zero_move_without_writes(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        function = next(function for function in binary.get_functions() if function.get("name") == "main")
+        address = int(function["addr"])
+        expect(binary.write_bytes(address, _ARM64_NOP))
+        binary.save()
+
+    before = target.read_bytes()
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = PolymorphicEnginePass(_ENGINE_CONFIG)
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+        binary.save()
+
+    expect(
+        target.read_bytes() == before and result["mutations_applied"] == 0 and not records,
+        {"result": result, "records": [record.to_dict() for record in records]},
+    )

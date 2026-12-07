@@ -344,7 +344,7 @@ class PolymorphicEnginePass(MutationPass):
 
         self.set_support(
             formats=("ELF", "PE", "Mach-O"),
-            architectures=("x86_64", "x86"),
+            architectures=("x86_64", "x86", "arm64"),
             validators=("structural", "runtime"),
             stability="experimental",
             target_cells=(
@@ -354,12 +354,14 @@ class PolymorphicEnginePass(MutationPass):
                 ("PE", "x86"),
                 ("Mach-O", "x86"),
                 ("Mach-O", "x86_64"),
+                ("Mach-O", "arm64"),
             ),
             notes=(
                 "iterative polymorphic transformations",
                 "state machine driven mutations",
                 "convergence detection",
                 "Mach-O i386 evidence is limited to substitution-only object emulation.",
+                "Mach-O ARM64 evidence is limited to a substitution-only profile on an emulated native-image fixture.",
             ),
         )
 

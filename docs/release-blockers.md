@@ -3,12 +3,21 @@
 ## Active 1.0 scope — 2026-12-07
 
 The current readiness ledger has one active blocker: `cross_platform_parity`.
-That scope currently contains 33 unsupported cells across PE/Mach-O x86, ARM,
+That scope currently contains 32 unsupported cells across PE/Mach-O x86, ARM,
 and AArch64.
 Published resistance results and a current-tree human review of those results
 are explicit non-goals; they do not block release readiness. Automated
 resistance reports and the historical human approval remain available as
 informational evidence. Binary Ninja remains optional and unavailable.
+
+## Mach-O AArch64 PolymorphicEngine bounded profile — 2026-12-07
+
+The experimental profile enables only PatternSubstitution. Its fixture requires
+a mutation in `__text`, reopens the Mach-O image, and compares register, stack,
+flag, and PC state under Unicorn; unsupported rewrites are rejected unchanged.
+This does not validate the default multi-stage profile or native execution.
+The matrix now records 180/242 evidenced non-official cells and 62 as
+`not-supported`; 32 parity cells remain.
 
 ## PE AArch64 AntiDisassembly bounded preview — 2026-12-07
 

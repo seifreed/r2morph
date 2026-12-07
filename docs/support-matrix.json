@@ -2923,7 +2923,8 @@
       ],
       "architectures": [
         "x86-64",
-        "x86"
+        "x86",
+        "AArch64"
       ],
       "evidence_cells": [
         {
@@ -2964,6 +2965,13 @@
           "evidence": [
             "tests/integration/test_macho_x86_polymorphic_engine.py::test_macho_x86_polymorphic_engine_substitution_profile_preserves_observables"
           ]
+        },
+        {
+          "format": "Mach-O",
+          "architecture": "AArch64",
+          "evidence": [
+            "tests/integration/test_macho_arm64_polymorphic_engine.py::test_macho_arm64_polymorphic_engine_pattern_profile_preserves_observables"
+          ]
         }
       ],
       "evidence": [
@@ -2999,6 +3007,11 @@
         {
           "format": "Mach-O",
           "architecture": "x86",
+          "support_status": "experimental"
+        },
+        {
+          "format": "Mach-O",
+          "architecture": "AArch64",
           "support_status": "experimental"
         }
       ],
@@ -3469,21 +3482,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 201,
-      "unclaimed_cells": 63,
+      "declared_support_cells": 202,
+      "unclaimed_cells": 62,
       "target_support_status_counts": {
-        "experimental": 131,
+        "experimental": 132,
         "preview": 65,
         "supported": 5
       },
-      "evidenced_cells": 201,
-      "not_supported_cells": 63,
+      "evidenced_cells": 202,
+      "not_supported_cells": 62,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 179,
-      "non_official_not_supported_cells": 63,
-      "non_official_evidence_percent": 73.97,
+      "non_official_evidenced_cells": 180,
+      "non_official_not_supported_cells": 62,
+      "non_official_evidence_percent": 74.38,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -3509,9 +3522,9 @@
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "evidenced_cells": 17,
-          "not_supported_cells": 5,
-          "evidence_percent": 77.27
+          "evidenced_cells": 18,
+          "not_supported_cells": 4,
+          "evidence_percent": 81.82
         },
         {
           "format": "Mach-O",
@@ -3600,9 +3613,9 @@
           {
             "format": "Mach-O",
             "architecture": "AArch64",
-            "evidenced_cells": 17,
-            "not_supported_cells": 5,
-            "evidence_percent": 77.27
+            "evidenced_cells": 18,
+            "not_supported_cells": 4,
+            "evidence_percent": 81.82
           },
           {
             "format": "Mach-O",
@@ -3682,9 +3695,9 @@
           {
             "format": "Mach-O",
             "architecture": "AArch64",
-            "evidenced_cells": 17,
-            "not_supported_cells": 5,
-            "evidence_percent": 77.27
+            "evidenced_cells": 18,
+            "not_supported_cells": 4,
+            "evidence_percent": 81.82
           },
           {
             "format": "Mach-O",
@@ -3749,7 +3762,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 63,
+        "non_official_missing_evidence_cells": 62,
         "non_official_gap_targets": 11,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
@@ -3894,7 +3907,8 @@
             "tests/integration/test_function_outlining_pe_arm64.py",
             "tests/integration/test_import_obfuscation_macho_arm64.py",
             "tests/integration/test_block_reordering_pe_armnt_thumb.py",
-            "tests/integration/test_anti_disassembly_pe_arm64.py"
+            "tests/integration/test_anti_disassembly_pe_arm64.py",
+            "tests/integration/test_macho_arm64_polymorphic_engine.py"
           ],
           "status": "preview-smoke-only"
         },
@@ -3942,7 +3956,8 @@
             "tests/integration/test_function_outlining_pe_arm64.py",
             "tests/integration/test_import_obfuscation_macho_arm64.py",
             "tests/integration/test_block_reordering_pe_armnt_thumb.py",
-            "tests/integration/test_anti_disassembly_pe_arm64.py"
+            "tests/integration/test_anti_disassembly_pe_arm64.py",
+            "tests/integration/test_macho_arm64_polymorphic_engine.py"
           ]
         },
         "platform_gap_scope": {
@@ -7122,10 +7137,12 @@
         "pass": "polymorphic-engine",
         "format": "Mach-O",
         "architecture": "AArch64",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_macho_arm64_polymorphic_engine.py::test_macho_arm64_polymorphic_engine_pattern_profile_preserves_observables"
+        ]
       },
       {
         "pass": "polymorphic-engine",

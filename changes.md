@@ -1,5 +1,15 @@
 ## Avance — 2026-12-07
 
+`PolymorphicEngine × Mach-O × AArch64` añade soporte experimental para un
+perfil que activa solo `PatternSubstitution`; no valida el perfil multi-stage
+predeterminado. La prueba fija la imagen y seed, exige mutación real dentro de
+`__text`, reabre Mach-O y compara registros, SP, NZCV, PC y stack bajo Unicorn.
+También verifica rechazo byte-invariante de una sustitución no admitida. Pasan
+56 pruebas y se omiten 2 por plataforma; Ruff, Black, mypy y diff-check pasan.
+La matriz sube de 179/242 a 180/242 y deja 62 `not-supported`, 32 en paridad.
+
+## Avance — 2026-12-07
+
 `AntiDisassembly × PE × AArch64` añade soporte experimental limitado a
 PE32+ little-endian. Reemplaza dos NOP exactos de `.text` ejecutable por una
 rama sobre un `RET` inalcanzable y rechaza bytes incompatibles y xrefs al decoy
