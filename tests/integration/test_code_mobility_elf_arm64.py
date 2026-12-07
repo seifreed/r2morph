@@ -19,7 +19,6 @@ _CODE_BASE = 0x100000
 _STACK_BASE = 0x200000
 _STACK_SIZE = 0x1000
 _FUNCTION_SIZE = 12
-_CAVE_OFFSET = _FUNCTION_SIZE + 8  # reserve mapping data and exact zero-only function ranges
 
 
 def _build_elf_arm64(tmp_path: Path) -> Path:
@@ -124,11 +123,14 @@ def test_elf_arm64_code_mobility_preserves_full_emulated_state(tmp_path: Path) -
     ]
     changed = {offset for offset, (old, new) in enumerate(zip(original_file, updated_file, strict=True)) if old != new}
     file_text_start = int(text["paddr"])
-    allowed = set(range(file_text_start, file_text_start + _FUNCTION_SIZE)) | set(
-        range(file_text_start + _CAVE_OFFSET, file_text_start + _CAVE_OFFSET + _FUNCTION_SIZE)
-    )
     expect(result["blocks_moved"] == 1 and len(records) == 1, result)
-    expect(records[0]["metadata"]["cave_address"] == text_start + _CAVE_OFFSET)
+    cave_address = int(records[0]["metadata"]["cave_address"])
+    cave_offset = cave_address - text_start
+    expect(_FUNCTION_SIZE <= cave_offset <= text_size - _FUNCTION_SIZE, f"cave offset={cave_offset}")
+    expect(text_before[cave_offset : cave_offset + _FUNCTION_SIZE] == b"\x00" * _FUNCTION_SIZE)
+    allowed = set(range(file_text_start, file_text_start + _FUNCTION_SIZE)) | set(
+        range(file_text_start + cave_offset, file_text_start + cave_offset + _FUNCTION_SIZE)
+    )
     expect(records[0]["metadata"]["architecture_mode"] == "AArch64")
     expect(before == after, "ELF AArch64 code mobility changed architectural state")
     expect(

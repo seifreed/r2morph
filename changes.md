@@ -3551,3 +3551,12 @@ del mismo CI tuvo 60 fallos, todos presentes en el run anterior (72 fallos); no
 aparecieron IDs de fallo nuevos. El StackStrings PE ARM64 que devuelve no-op
 en Linux/Windows sigue requiriendo diagnóstico; este avance no lo resuelve ni
 cierra `cross_platform_parity`.
+
+## Avance — 2026-12-07
+
+La prueba de `CodeMobility × ELF64 AArch64` ya no exige que el cave elegido
+coincida con un offset fijo dentro de `.text`. Verifica que el rango notificado
+por la mutación esté dentro de los bytes cero reservados, después de la función
+y separado de ella; las comparaciones de estado, tamaño de imagen y bytes
+modificados siguen activas. La suite focalizada pasa en macOS/Python 3.14.10.
+El CI exact-main nuevo aún debe confirmar este ajuste.

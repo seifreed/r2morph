@@ -36,6 +36,9 @@ modeled machine state and verify rejection or rollback paths. These previews do
 not claim native ARM execution or general ELF parity. ELF API-hashing fixtures
 intercept at the PLT entry to check import arguments and the hash marker; they
 do not implement a dynamic loader or prove symbol resolution.
+The ELF64 AArch64 `CodeMobility` fixture accepts any selected cave within its
+reserved zero-filled `.text` range and verifies that the mutation stays inside
+the function and cave; it does not depend on a linker-specific cave offset.
 
 ELF32 ARM/A32 `CodeMobility` accepts only little-endian static `ET_EXEC` images
 with one unambiguous executable `.text` mapping. It moves one terminal
