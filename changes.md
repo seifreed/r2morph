@@ -1,5 +1,17 @@
 ## Avance — 2026-12-07
 
+`CodeVirtualization × PE × ARM` añade un preview Thumb emulado para la función
+completa `MOVS r0,#imm8; NOP; BX LR` en imágenes PE ARMNT de base fija. La
+integración prueba loader sin relocations, cave `.text` ejecutable/file-backed
+sin xrefs y sin referencias en los bytes reemplazados. Mantiene RVA para
+lecturas, escrituras y branches, y VA runtime (incluido el bit Thumb) para los
+literales. Casos parciales, relocatables, xrefs entrantes y rechazos del
+validador revierten entry y cave; Unicorn compara el comportamiento. No afirma
+ejecución nativa Windows ARM32. Pasan 33 pruebas ARMNT e IA-32, Ruff y mypy.
+La matriz pasa a 211/242 (87.19%) con 31 `not-supported` y 4 gaps activos.
+
+## Avance — 2026-12-07
+
 `CodeVirtualization × PE × x86` y `CodeVirtualization × Mach-O × x86` añaden
 previews IA-32 emulados para funciones completas de un bloque con
 `MOV EAX, imm32` y `RET`, en imágenes PE32 fixed-base y Mach-O i386 no-PIE. El pass

@@ -34,6 +34,10 @@ from r2morph.mutations.code_virtualization_apply import (
     _target_diagnostic,
     apply_code_virtualization,
 )
+from r2morph.mutations.code_virtualization_arm32 import (
+    apply_thumb_vm_patch,
+    build_thumb_vm_patch,
+)
 from r2morph.mutations.code_virtualization_dispatch_lifting import (
     RegionOptions,
     block_ops,
@@ -125,6 +129,8 @@ from r2morph.mutations.code_virtualization_x86_32 import install_blob as install
 from r2morph.mutations.code_virtualization_x86_32 import restore_installation as restore_x86_32_installation
 from r2morph.mutations.instruction_substitution_helpers import flags_live_after
 from r2morph.platform.elf_unwind import VmEhFrameSpec, build_vm_eh_frame, build_vm_eh_frame_with_lsda
+from r2morph.platform.pe_handler import PEHandler
+from r2morph.platform.pe_handler_parsing import read_pe_header
 
 logger = logging.getLogger(__name__)
 
@@ -450,6 +456,23 @@ _X86_32_MOV_EAX_IMM_OPCODE = 0xB8
 _X86_32_RET_SIZE = 1
 _X86_32_MIN_FUNCTION_SIZE = _X86_32_MOV_IMM_SIZE + _X86_32_RET_SIZE
 _X86_32_MIN_DISASM_INSTRUCTIONS = 2
+_PE_ARMNT_MACHINE = 0x01C4
+_PE32_MAGIC = 0x010B
+_PE_RELOCS_STRIPPED = 0x0001
+_PE_DLL_DYNAMIC_BASE = 0x0040
+_PE_DIRECTORY_RELOCATIONS = 5
+_PE32_OPTIONAL_HEADER_MIN_SIZE = 96
+_ARM32_THUMB_BITS = 16
+_ARM32_MOVS_R0_MASK = 0xFF00
+_ARM32_MOVS_R0_OPCODE = 0x2000
+_ARM32_INSTRUCTION_SIZE = 2
+_ARM32_ENTRY_SIZE = 4
+_ARM32_FUNCTION_SIZE = 6
+_ARM32_FUNCTION_INSTRUCTION_COUNT = 3
+_ARM32_MAX_CAVE_SIZE = 1 << 20
+_ARM32_NOP = bytes.fromhex("00bf")
+_ARM32_BX_LR = bytes.fromhex("7047")
+_ARM32_VM_PATCH_SIZE = 36
 _FUNCTION_RNG_MIX = 0x9E3779B97F4A7C15
 _EH_FRAME_ALIGNMENT = 4
 # Signed absolute offsets keep native landing pads below the injected blob valid.
@@ -828,13 +851,14 @@ class CodeVirtualizationPass(MutationPass):
         self.virtualize_dispatch = self.config.get("virtualize_dispatch", True)
         self.set_support(
             formats=("ELF", "PE", "Mach-O"),
-            architectures=("x86_64", "x86"),
+            architectures=("x86_64", "x86", "arm"),
             target_cells=(
                 ("ELF", "x86_64"),
                 ("PE", "x86_64"),
                 ("Mach-O", "x86_64"),
                 ("PE", "x86"),
                 ("Mach-O", "x86"),
+                ("PE", "arm"),
             ),
             validators=("structural",),
             stability="experimental",
@@ -848,6 +872,10 @@ class CodeVirtualizationPass(MutationPass):
                 (
                     "PE32/Mach-O i386 previews only virtualize complete one-block functions of MOV EAX, imm32 "
                     "instructions and RET in fixed-base/non-PIE images; unsupported images are left unchanged"
+                ),
+                (
+                    "PE ARMNT Thumb preview only virtualizes complete MOVS r0,#imm8; NOP; BX LR functions in "
+                    "fixed-base images with file-backed executable NOP caves; all other forms are rejected"
                 ),
                 "leaves functions untouched when correctness cannot be proven",
             ),
@@ -1945,6 +1973,12 @@ class CodeVirtualizationPass(MutationPass):
             and str(arch_info.get("arch", "")).lower() in {"x86", "i386"}
         ):
             return self._apply_x86_32_fixed_image_preview(binary)
+        if (
+            image_format == "pe32"
+            and arch_info.get("bits") == _ARM32_THUMB_BITS
+            and str(arch_info.get("arch", "")).lower() == "arm"
+        ):
+            return self._apply_pe_armnt_thumb_preview(binary)
         if _target_diagnostic(self, binary) is not None:
             return apply_code_virtualization(self, binary)
         try:
@@ -1956,6 +1990,316 @@ class CodeVirtualizationPass(MutationPass):
         if target_format.lower().startswith("mach"):
             return self._apply_fixed_base_cave_preview(binary)
         return apply_code_virtualization(self, binary)
+
+    @staticmethod
+    def _pe_armnt_fixed_image_base(binary: Any) -> int | None:  # noqa: PLR0911
+        """Validate the PE32 ARMNT fixed-base loader assumptions for absolute VM literals."""
+        try:
+            header = read_pe_header(binary.path)
+            if (
+                header is None
+                or header["machine"] != _PE_ARMNT_MACHINE
+                or header["is_pe32_plus"]
+                or not int(header["characteristics"]) & _PE_RELOCS_STRIPPED
+                or int(header["size_optional"]) < _PE32_OPTIONAL_HEADER_MIN_SIZE + (_PE_DIRECTORY_RELOCATIONS + 1) * 8
+            ):
+                return None
+            image = binary.path.read_bytes()
+            optional_offset = int(header["optional_header_offset"])
+            optional_size = int(header["size_optional"])
+            optional = image[optional_offset : optional_offset + optional_size]
+            if len(optional) != optional_size or int.from_bytes(optional[:2], "little") != _PE32_MAGIC:
+                return None
+            dll_characteristics = int.from_bytes(optional[70:72], "little")
+            if dll_characteristics & _PE_DLL_DYNAMIC_BASE:
+                return None
+            directory_count = int.from_bytes(optional[92:96], "little")
+            directory_end = _PE32_OPTIONAL_HEADER_MIN_SIZE + directory_count * 8
+            if directory_count <= _PE_DIRECTORY_RELOCATIONS or directory_end > optional_size:
+                return None
+            reloc_offset = _PE32_OPTIONAL_HEADER_MIN_SIZE + _PE_DIRECTORY_RELOCATIONS * 8
+            if any(optional[reloc_offset : reloc_offset + 8]):
+                return None
+            image_base = int.from_bytes(optional[28:32], "little")
+            image_size = int.from_bytes(optional[56:60], "little")
+            if not image_base or image_base & 0xFFFF or image_base + image_size > 1 << 32:
+                return None
+            return image_base
+        except (AttributeError, OSError, TypeError, ValueError, KeyError):
+            return None
+
+    @staticmethod
+    def _pe_armnt_rva(address: int, image_base: int) -> int:
+        """Normalize radare2's RVA or preferred-base VA coordinates."""
+        return address - image_base if address >= image_base else address
+
+    @staticmethod
+    def _prove_armnt_thumb_complete_function(  # noqa: PLR0911
+        binary: Any,
+        function: dict[str, Any],
+        blocks: list[dict[str, Any]],
+        xrefs: list[dict[str, Any]],
+        image_base: int,
+    ) -> tuple[int, bytes] | None:
+        """Accept only the complete one-block MOVS r0,#imm8; NOP; BX LR function."""
+        raw_start = function.get("addr")
+        start = CodeVirtualizationPass._pe_armnt_rva(raw_start, image_base) if isinstance(raw_start, int) else None
+        if (
+            not isinstance(start, int)
+            or function.get("size") != _ARM32_FUNCTION_SIZE
+            or len(blocks) != 1
+            or not isinstance(blocks[0].get("addr"), int)
+            or CodeVirtualizationPass._pe_armnt_rva(int(blocks[0]["addr"]), image_base) != start
+            or blocks[0].get("size") != _ARM32_FUNCTION_SIZE
+        ):
+            return None
+        try:
+            disassembly = binary.r2.cmdj(f"pdfj @ {start}") or {}
+        except (AttributeError, BrokenPipeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+        instructions = disassembly.get("ops", []) if isinstance(disassembly, dict) else []
+        if not isinstance(instructions, list) or len(instructions) != _ARM32_FUNCTION_INSTRUCTION_COUNT:
+            return None
+        mov, nop, ret = instructions
+        if not all(isinstance(item, dict) for item in (mov, nop, ret)):
+            return None
+        if (
+            not isinstance(mov.get("addr"), int)
+            or CodeVirtualizationPass._pe_armnt_rva(int(mov["addr"]), image_base) != start
+            or mov.get("size") != _ARM32_INSTRUCTION_SIZE
+            or mov.get("type") != "mov"
+            or not str(mov.get("opcode", "")).lower().startswith("movs r0,")
+            or not isinstance(nop.get("addr"), int)
+            or CodeVirtualizationPass._pe_armnt_rva(int(nop["addr"]), image_base) != start + 2
+            or nop.get("size") != _ARM32_INSTRUCTION_SIZE
+            or nop.get("bytes") != _ARM32_NOP.hex()
+            or nop.get("type") != "null"
+            or not isinstance(ret.get("addr"), int)
+            or CodeVirtualizationPass._pe_armnt_rva(int(ret["addr"]), image_base) != start + 4
+            or ret.get("size") != _ARM32_INSTRUCTION_SIZE
+            or ret.get("bytes") != _ARM32_BX_LR.hex()
+            or ret.get("type") != "ret"
+            or str(ret.get("opcode", "")).lower() != "bx lr"
+        ):
+            return None
+        try:
+            mov_bytes = bytes.fromhex(mov.get("bytes", ""))
+        except (TypeError, ValueError):
+            return None
+        if (
+            len(mov_bytes) != _ARM32_INSTRUCTION_SIZE
+            or int.from_bytes(mov_bytes, "little") & _ARM32_MOVS_R0_MASK != _ARM32_MOVS_R0_OPCODE
+        ):
+            return None
+        if binary.read_bytes(start, _ARM32_FUNCTION_SIZE) != mov_bytes + _ARM32_NOP + _ARM32_BX_LR:
+            return None
+        for reference in xrefs:
+            target = reference.get("to", reference.get("addr"))
+            if not isinstance(target, int):
+                return None
+            target_rva = CodeVirtualizationPass._pe_armnt_rva(target, image_base)
+            if start < target_rva < start + _ARM32_FUNCTION_SIZE:
+                return None
+        return start, mov_bytes + _ARM32_NOP + _ARM32_BX_LR
+
+    @staticmethod
+    def _find_pe_armnt_thumb_cave(binary: Any, image_base: int, xrefs: list[dict[str, Any]]) -> tuple[int, int] | None:
+        """Find aligned file-backed executable Thumb NOP padding immediately after BX LR."""
+        image = binary.path.read_bytes()
+        targets: set[int] = set()
+        for reference in xrefs:
+            target = reference.get("to", reference.get("addr"))
+            if not isinstance(target, int):
+                return None
+            targets.add(CodeVirtualizationPass._pe_armnt_rva(target, image_base))
+        candidates: list[tuple[int, int]] = []
+        try:
+            sections = PEHandler(binary.path).get_sections()
+            for section in sections:
+                characteristics = int(section.get("characteristics", 0))
+                raw_size = int(section.get("raw_size", 0))
+                file_offset = int(section.get("offset", -1))
+                section_rva = int(section.get("virtual_address", -1))
+                virtual_size = int(section.get("virtual_size", 0))
+                if (
+                    not characteristics & 0x20000000
+                    or raw_size < _ARM32_VM_PATCH_SIZE
+                    or file_offset < 0
+                    or section_rva < 0
+                    or file_offset + raw_size > len(image)
+                    or section_rva + raw_size > 1 << 32
+                ):
+                    continue
+                raw = image[file_offset : file_offset + raw_size]
+                for offset in range(0, len(raw) - 2, 2):
+                    if raw[offset : offset + 2] != _ARM32_BX_LR:
+                        continue
+                    cave_rva = (section_rva + offset + 2 + 3) & ~3
+                    cave_offset = cave_rva - section_rva
+                    cave_end = cave_offset
+                    while raw[cave_end : cave_end + 2] == _ARM32_NOP:
+                        cave_end += 2
+                    cave_size = min(cave_end - cave_offset, _ARM32_MAX_CAVE_SIZE)
+                    if (
+                        cave_offset < offset + 2
+                        or cave_size < _ARM32_VM_PATCH_SIZE
+                        or cave_rva + cave_size > section_rva + max(virtual_size, raw_size)
+                        or any(cave_rva <= target < cave_rva + cave_size for target in targets)
+                    ):
+                        continue
+                    if binary.read_bytes(cave_rva, cave_size) != raw[cave_offset:cave_end]:
+                        continue
+                    candidates.append((cave_rva, cave_size))
+        except (AttributeError, OSError, TypeError, ValueError, KeyError):
+            return None
+        return max(candidates, key=lambda item: (item[1], -item[0])) if candidates else None
+
+    @staticmethod
+    def _restore_pe_armnt_thumb_patch(binary: Any, start: int, original: bytes, patch: Any) -> None:
+        """Restore and verify entry and cave independently, collecting every failure."""
+        sites = (
+            (start, original, "entry"),
+            (patch.cave_address, patch.cave_original, "cave"),
+        )
+        errors: list[Exception] = []
+        for address, expected, description in sites:
+            try:
+                write_ok = bool(binary.write_bytes(address, expected))
+            except Exception as error:
+                write_ok = False
+                errors.append(error)
+            if not write_ok:
+                errors.append(OSError(f"ARMNT Thumb {description} rollback write failed"))
+            try:
+                actual = binary.read_bytes(address, len(expected))
+                if actual != expected:
+                    errors.append(OSError(f"ARMNT Thumb {description} rollback read-back mismatch"))
+            except Exception as error:
+                errors.append(error)
+        if errors:
+            raise RuntimeError(f"ARMNT Thumb rollback could not verify both sites: {errors}") from errors[0]
+
+    def _apply_pe_armnt_thumb_preview(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0912, PLR0915
+        """Virtualize only complete fixed-base ARMNT Thumb MOVS/NOP/return functions."""
+        self._reset_random()
+        image_base = self._pe_armnt_fixed_image_base(binary)
+        if image_base is None:
+            return self._bounded_preview_result(skipped=1)
+        try:
+            binary.analyze("aaa")
+            xrefs = binary.r2.cmdj("axlj")
+            functions = binary.get_functions()
+        except (AttributeError, BrokenPipeError, OSError, RuntimeError, TypeError, ValueError):
+            return self._bounded_preview_result(skipped=1)
+        if not isinstance(xrefs, list) or not isinstance(functions, list):
+            return self._bounded_preview_result(skipped=1)
+        if any(
+            not isinstance(reference, dict) or not isinstance(reference.get("to", reference.get("addr")), int)
+            for reference in xrefs
+        ):
+            return self._bounded_preview_result(skipped=1)
+        cave = self._find_pe_armnt_thumb_cave(binary, image_base, xrefs)
+        if cave is None:
+            return self._bounded_preview_result(skipped=1)
+        virtualized = skipped = 0
+        instructions_total = bytecode_total = 0
+        valid_functions = [item for item in functions if isinstance(item, dict) and isinstance(item.get("addr"), int)]
+        for raw_function in sorted(
+            valid_functions,
+            key=lambda item: self._pe_armnt_rva(int(item["addr"]), image_base),
+        ):
+            address = self._pe_armnt_rva(int(raw_function["addr"]), image_base)
+            function = {**raw_function, "addr": address}
+            if int(function.get("size", 0)) > self.max_function_size:
+                continue
+            if self._rng_for_address(address).random() > self.probability:
+                skipped += 1
+                continue
+            try:
+                blocks = binary.get_basic_blocks(address)
+            except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+                skipped += 1
+                continue
+            if not isinstance(blocks, list):
+                skipped += 1
+                continue
+            proved = self._prove_armnt_thumb_complete_function(binary, function, blocks, xrefs, image_base)
+            if proved is None:
+                skipped += 1
+                continue
+            start, original = proved
+            if start < cave[0] + cave[1] and cave[0] < start + len(original):
+                skipped += 1
+                continue
+            checkpoint = self._create_mutation_checkpoint("virtualize_pe_armnt_thumb")
+            if self._validation_manager is not None and checkpoint is None:
+                skipped += 1
+                continue
+            patch = build_thumb_vm_patch(
+                entry_address=start,
+                continuation_address=start + _ARM32_ENTRY_SIZE,
+                cave_address=cave[0],
+                runtime_bias=image_base,
+                entry_original=original[:_ARM32_ENTRY_SIZE],
+                cave_original=binary.read_bytes(cave[0], _ARM32_VM_PATCH_SIZE),
+            )
+            if patch is None or not apply_thumb_vm_patch(binary, patch):
+                skipped += 1
+                continue
+            trampoline = patch.entry_replacement + original[_ARM32_ENTRY_SIZE:]
+            try:
+                mutated = binary.read_bytes(start, len(original))
+                cave_after_install = binary.read_bytes(cave[0], len(patch.cave_replacement))
+            except Exception:
+                self._restore_pe_armnt_thumb_patch(binary, start, original, patch)
+                skipped += 1
+                continue
+            if mutated != trampoline or cave_after_install != patch.cave_replacement:
+                self._restore_pe_armnt_thumb_patch(binary, start, original, patch)
+                skipped += 1
+                continue
+            record = self._record_mutation(
+                function_address=start,
+                start_address=start,
+                end_address=start + len(original) - 1,
+                original_bytes=original,
+                mutated_bytes=mutated,
+                original_disasm="; complete function: MOVS r0,#imm8; NOP; BX LR",
+                mutated_disasm=f"; Thumb VM trampoline -> 0x{cave[0]:x}",
+                mutation_kind="code_virtualization",
+                metadata={
+                    "instructions_count": 1,
+                    "affected_instruction_mnemonics": ["movs"],
+                    "bytecode_size": 3,
+                    "architecture": "arm32-thumb",
+                    "candidate_proof": "complete_single_block_movs_nop_bx_lr",
+                    "function_instruction_count": 3,
+                    "function_terminator": "bx lr",
+                    "runtime_base": image_base,
+                },
+            )
+            if self._validate_mutation_or_rollback(binary, record, checkpoint):
+                try:
+                    entry_after_rollback = binary.read_bytes(start, len(original))
+                    cave_after_rollback = binary.read_bytes(cave[0], len(patch.cave_original))
+                except Exception:
+                    self._restore_pe_armnt_thumb_patch(binary, start, original, patch)
+                    skipped += 1
+                    continue
+                if entry_after_rollback != original or cave_after_rollback != patch.cave_original:
+                    self._restore_pe_armnt_thumb_patch(binary, start, original, patch)
+                skipped += 1
+                continue
+            virtualized += 1
+            instructions_total += 1
+            bytecode_total += 3
+            break
+        return self._bounded_preview_result(
+            virtualized=virtualized,
+            skipped=skipped,
+            instructions=instructions_total,
+            bytecode=bytecode_total,
+        )
 
     @staticmethod
     def _prove_x86_32_complete_function(  # noqa: PLR0911

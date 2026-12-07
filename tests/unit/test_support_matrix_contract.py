@@ -26,14 +26,14 @@ _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
 _CODE_MOBILITY_ID = "code-mobility"
-_EXPECTED_EVIDENCED_CELLS = 232
-_EXPECTED_NOT_SUPPORTED_CELLS = 32
-_EXPECTED_DECLARED_SUPPORT_CELLS = 232
-_EXPECTED_UNCLAIMED_CELLS = 32
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 162, "preview": 65, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 210
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 32
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 32
+_EXPECTED_EVIDENCED_CELLS = 233
+_EXPECTED_NOT_SUPPORTED_CELLS = 31
+_EXPECTED_DECLARED_SUPPORT_CELLS = 233
+_EXPECTED_UNCLAIMED_CELLS = 31
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 163, "preview": 65, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 211
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 31
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 31
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -2208,12 +2208,13 @@ def test_support_matrix_limits_code_virtualization_to_verified_targets() -> None
     macho_preview = [cell for cell in cells if cell["format"] == "Mach-O" and cell["architecture"] == "x86-64"]
     pe_x86_preview = [cell for cell in cells if cell["format"] == "PE" and cell["architecture"] == "x86"]
     macho_x86_preview = [cell for cell in cells if cell["format"] == "Mach-O" and cell["architecture"] == "x86"]
-    supported = [*official, *pe_preview, *macho_preview, *pe_x86_preview, *macho_x86_preview]
+    pe_arm_preview = [cell for cell in cells if cell["format"] == "PE" and cell["architecture"] == "ARM"]
+    supported = [*official, *pe_preview, *macho_preview, *pe_x86_preview, *macho_x86_preview, *pe_arm_preview]
     unsupported = [cell for cell in cells if cell not in supported]
 
     expect(
         entry["formats"] == ["ELF", "PE", "Mach-O"]
-        and entry["architectures"] == ["x86-64", "x86"]
+        and entry["architectures"] == ["x86-64", "x86", "ARM"]
         and len(official) == 1
         and official[0]["status"] == "evidenced"
         and len(pe_preview) == 1
@@ -2228,6 +2229,9 @@ def test_support_matrix_limits_code_virtualization_to_verified_targets() -> None
         and len(macho_x86_preview) == 1
         and macho_x86_preview[0]["status"] == "evidenced"
         and "test_code_virtualization_x86_32_backend.py" in " ".join(macho_x86_preview[0]["evidence"])
+        and len(pe_arm_preview) == 1
+        and pe_arm_preview[0]["status"] == "evidenced"
+        and "test_code_virtualization_pe_armnt_thumb.py" in " ".join(pe_arm_preview[0]["evidence"])
         and all(cell["status"] == "not-supported" and cell["evidence"] == [] for cell in unsupported)
     )
 

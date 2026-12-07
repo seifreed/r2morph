@@ -6,6 +6,8 @@ from pathlib import Path
 from scripts.platform_evidence import _PASS_CASES, _REQUIRED_CASES, summarize_platform_reports
 from tests.utils.assertions import expect
 
+_CODE_VIRTUALIZATION_ID = "code-virtualization"
+
 
 def _write_report(path: Path, case_names: str | tuple[str, ...], *, skipped: bool = False) -> None:
     skipped_node = "<skipped message='unavailable'/>" if skipped else ""
@@ -71,6 +73,7 @@ def test_platform_evidence_publishes_pass_level_status(tmp_path: Path) -> None:
         and set(report["platforms"]["elf-arm64"]["pass_evidence"]) == set(_PASS_CASES["elf-arm64"])
         and report["platforms"]["macos-arm64"]["pass_evidence"]["Composition"]["status"] == "complete"
         and report["platforms"]["windows-pe"]["pass_evidence"]["NopInsertion (x86)"]["status"] == "complete"
+        and report["platforms"]["windows-pe"]["pass_evidence"]["CodeVirtualization (ARM)"]["status"] == "complete"
         and report["platforms"]["windows-pe"]["pass_evidence"]["StackStrings (x86)"]["status"] == "complete"
         and report["platforms"]["windows-pe"]["pass_evidence"]["BlockReordering (x86)"]["status"] == "complete"
         and report["platforms"]["windows-pe"]["pass_evidence"]["OpaquePredicates (x86)"]["status"] == "complete"
@@ -423,9 +426,12 @@ def test_every_declared_nonofficial_cell_has_required_pass_evidence() -> None:
                 continue
             x86_cell = label.endswith(" (x86)")
             arm64_cell = label.endswith(" (AArch64)")
-            pass_label = label.removesuffix(" (x86)").removesuffix(" (AArch64)")
+            arm_cell = label.endswith(" (ARM)")
+            pass_label = label.removesuffix(" (x86)").removesuffix(" (AArch64)").removesuffix(" (ARM)")
             pass_name = pass_names.get(pass_label)
-            pass_architecture = "AArch64" if arm64_cell else "x86" if x86_cell else (architecture or "x86-64")
+            pass_architecture = (
+                "AArch64" if arm64_cell else "ARM" if arm_cell else "x86" if x86_cell else (architecture or "x86-64")
+            )
             if pass_name is None or case_name not in _REQUIRED_CASES[platform]:
                 unrequired.append(f"{platform}:{label}")
                 continue
@@ -437,6 +443,11 @@ def test_every_declared_nonofficial_cell_has_required_pass_evidence() -> None:
         if cell["declared_support"] and (
             target in {target for target in targets.values() if target[1] is not None}
             or (cell["format"] == "PE" and cell["architecture"] in {"x86", "x86-64"})
+            or (
+                cell["pass"] == _CODE_VIRTUALIZATION_ID
+                and cell["format"] == "PE"
+                and cell["architecture"] == "ARM"
+            )
             or (
                 cell["pass"] in {"data-flow-mutation", "opaque-predicates"}
                 and cell["format"] == "PE"

@@ -1345,7 +1345,8 @@
       ],
       "architectures": [
         "x86-64",
-        "x86"
+        "x86",
+        "ARM"
       ],
       "evidence_cells": [
         {
@@ -1387,6 +1388,16 @@
             "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rejects_relocatable_or_referenced_cave_images",
             "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rolls_back_both_sites_after_post_install_read_failure"
           ]
+        },
+        {
+          "format": "PE",
+          "architecture": "ARM",
+          "evidence": [
+            "tests/integration/test_code_virtualization_pe_armnt_thumb.py::test_public_pass_virtualizes_only_complete_fixed_base_armnt_function",
+            "tests/integration/test_code_virtualization_pe_armnt_thumb.py::test_public_pass_rejects_partial_function_and_relocatable_loader_without_mutation",
+            "tests/integration/test_code_virtualization_pe_armnt_thumb.py::test_public_pass_rolls_back_both_sites_after_corrupt_post_install_readback",
+            "tests/integration/test_code_virtualization_pe_armnt_thumb.py::test_public_pass_validator_rejection_restores_entry_and_cave"
+          ]
         }
       ],
       "evidence": [
@@ -1418,6 +1429,11 @@
         {
           "format": "Mach-O",
           "architecture": "x86",
+          "support_status": "experimental"
+        },
+        {
+          "format": "PE",
+          "architecture": "ARM",
           "support_status": "experimental"
         }
       ]
@@ -3865,21 +3881,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 232,
-      "unclaimed_cells": 32,
+      "declared_support_cells": 233,
+      "unclaimed_cells": 31,
       "target_support_status_counts": {
-        "experimental": 162,
+        "experimental": 163,
         "preview": 65,
         "supported": 5
       },
-      "evidenced_cells": 232,
-      "not_supported_cells": 32,
+      "evidenced_cells": 233,
+      "not_supported_cells": 31,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 210,
-      "non_official_not_supported_cells": 32,
-      "non_official_evidence_percent": 86.78,
+      "non_official_evidenced_cells": 211,
+      "non_official_not_supported_cells": 31,
+      "non_official_evidence_percent": 87.19,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -3940,9 +3956,9 @@
         {
           "format": "PE",
           "architecture": "ARM",
-          "evidenced_cells": 21,
-          "not_supported_cells": 1,
-          "evidence_percent": 95.45
+          "evidenced_cells": 22,
+          "not_supported_cells": 0,
+          "evidence_percent": 100.0
         },
         {
           "format": "PE",
@@ -4031,9 +4047,9 @@
           {
             "format": "PE",
             "architecture": "ARM",
-            "evidenced_cells": 21,
-            "not_supported_cells": 1,
-            "evidence_percent": 95.45
+            "evidenced_cells": 22,
+            "not_supported_cells": 0,
+            "evidence_percent": 100.0
           },
           {
             "format": "PE",
@@ -4095,13 +4111,6 @@
             "evidenced_cells": 21,
             "not_supported_cells": 1,
             "evidence_percent": 95.45
-          },
-          {
-            "format": "PE",
-            "architecture": "ARM",
-            "evidenced_cells": 21,
-            "not_supported_cells": 1,
-            "evidence_percent": 95.45
           }
         ],
         "parity_gap_scope": {
@@ -4117,11 +4126,11 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 32,
-        "non_official_gap_targets": 7,
+        "non_official_missing_evidence_cells": 31,
+        "non_official_gap_targets": 6,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
-        "total_parity_blockers": 12
+        "total_parity_blockers": 11
       },
       "stability_counts": {
         "experimental": 17,
@@ -5838,10 +5847,15 @@
         "pass": "code-virtualization",
         "format": "PE",
         "architecture": "ARM",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_code_virtualization_pe_armnt_thumb.py::test_public_pass_virtualizes_only_complete_fixed_base_armnt_function",
+          "tests/integration/test_code_virtualization_pe_armnt_thumb.py::test_public_pass_rejects_partial_function_and_relocatable_loader_without_mutation",
+          "tests/integration/test_code_virtualization_pe_armnt_thumb.py::test_public_pass_rolls_back_both_sites_after_corrupt_post_install_readback",
+          "tests/integration/test_code_virtualization_pe_armnt_thumb.py::test_public_pass_validator_rejection_restores_entry_and_cave"
+        ]
       },
       {
         "pass": "code-virtualization",

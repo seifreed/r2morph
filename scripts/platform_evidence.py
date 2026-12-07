@@ -75,6 +75,8 @@ _REQUIRED_CASES = {
     ),
     "windows-pe": (
         "test_fixed_base_pe_x64_straight_line_preview_preserves_semantics",
+        "test_public_pass_virtualizes_only_complete_fixed_base_armnt_function",
+        "test_public_pass_rolls_back_both_sites_after_corrupt_post_install_readback",
         "test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_pe_x86.exe-4102]",
         "test_public_pass_rolls_back_both_sites_after_post_install_read_failure[corrupt-code_virtualization_pe_x86.exe-4102]",
         "test_pe_handler_checksum",
@@ -241,6 +243,7 @@ _PASS_CASES = {
     },
     "windows-pe": {
         "CodeVirtualization": "test_fixed_base_pe_x64_straight_line_preview_preserves_semantics",
+        "CodeVirtualization (ARM)": "test_public_pass_virtualizes_only_complete_fixed_base_armnt_function",
         "CodeVirtualization (x86)": (
             "test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_pe_x86.exe-4102]"
         ),
