@@ -33,6 +33,7 @@ from r2morph.core.binary import Binary
 from r2morph.mutations.code_mobility import CodeMobilityPass
 from r2morph.platform.pe_handler_parsing import read_pe_header
 from tests.utils.assertions import expect
+from tests.utils.pe_addressing import pe_rva, pe_va
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "code_mobility_pe_armnt_thumb.exe"
 _FIXTURE_SHA256 = "a354948ba36534e76b25994ba8e3a41dc7ed7d94d2fa698468bf7b9949d97a94"
@@ -84,7 +85,7 @@ def test_thumb_branch_encoder_checks_alignment_and_signed_range() -> None:
 def _emulate(image: bytes, text: dict[str, Any], value: int, flags: int) -> tuple[tuple[int, ...], bytes]:
     emulator: Any = unicorn.Uc(unicorn.UC_ARCH_ARM, unicorn.UC_MODE_THUMB)  # type: ignore[attr-defined, no-untyped-call]
     emulator.mem_map(_IMAGE_BASE, _IMAGE_SIZE, unicorn.UC_PROT_ALL)
-    text_address = _IMAGE_BASE + int(text["vaddr"])
+    text_address = pe_va(int(text["vaddr"]), _IMAGE_BASE)
     text_offset = int(text["paddr"])
     text_size = int(text["size"])
     emulator.mem_write(text_address, image[text_offset : text_offset + text_size])
@@ -164,8 +165,8 @@ def test_pe_armnt_thumb_code_mobility_moves_return_block_and_preserves_state(tmp
         "one terminal block moved into the known NOP cave": original_function["size"] == _ENTRY_FUNCTION_SIZE
         and result["blocks_moved"] == 1
         and len(records) == 1
-        and records[0]["start_address"] == _MOVED_BLOCK_RVA
-        and records[0]["metadata"]["cave_address"] == _CAVE_RVA
+        and pe_rva(records[0]["start_address"], _IMAGE_BASE) == _MOVED_BLOCK_RVA
+        and pe_rva(records[0]["metadata"]["cave_address"], _IMAGE_BASE) == _CAVE_RVA
         and records[0]["metadata"]["architecture_mode"] == "Thumb"
         and records[0]["mutated_bytes"] == "02e000bf",
         "writes are confined to the block trampoline and NOP cave": changed_offsets == expected_changed_offsets
@@ -188,7 +189,7 @@ def test_pe_armnt_thumb_code_mobility_rejects_pc_relative_return_block_without_w
     shutil.copyfile(_FIXTURE, target)
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
-        expect(binary.write_bytes(_MOVED_BLOCK_RVA, bytes.fromhex("0048")))  # ldr r0, [pc, #0]
+        expect(binary.write_bytes(pe_va(_MOVED_BLOCK_RVA, _IMAGE_BASE), bytes.fromhex("0048")))  # ldr r0, [pc, #0]
         binary.save()
 
     before = target.read_bytes()

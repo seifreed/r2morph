@@ -15,11 +15,13 @@ from r2morph.core.binary import Binary
 from r2morph.mutations.polymorphic_engine import PolymorphicEnginePass
 from r2morph.platform.pe_handler_parsing import read_pe_header
 from tests.utils.assertions import expect
+from tests.utils.pe_addressing import pe_section_file_offset
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_armnt_pattern_substitution_thumb.exe"
 _FIXTURE_SHA256 = "c7732e7d9a1c2e06d8ac333165c0c7974c3a2ec4672d38617132fc685cf13ea9"
 _PE_ARMNT_MACHINE = 0x1C4
 _THUMB_ARCH_BITS = 16
+_IMAGE_BASE = 0x400000
 _ENTRY_ADDRESS = 0x1000
 _FUNCTION_SIZE = 16
 _MUTATION_ADDRESS = _ENTRY_ADDRESS + 2
@@ -98,7 +100,7 @@ def test_pe_armnt_thumb_polymorphic_engine_pattern_profile_preserves_observables
         for index, (before, after) in enumerate(zip(original_image, mutated_image, strict=True))
         if before != after
     }
-    instruction_file_offset = int(text["paddr"]) + _MUTATION_ADDRESS - int(text["vaddr"])
+    instruction_file_offset = pe_section_file_offset(text, _MUTATION_ADDRESS, _IMAGE_BASE)
     expected_offsets = {
         instruction_file_offset + index
         for index, (before, after) in enumerate(zip(_BEFORE, _AFTER, strict=True))

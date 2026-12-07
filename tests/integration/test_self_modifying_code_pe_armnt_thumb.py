@@ -34,6 +34,7 @@ from r2morph.core.binary import Binary
 from r2morph.mutations.self_modifying_code import SelfModifyingCodePass
 from r2morph.platform.pe_handler import PEHandler
 from tests.utils.assertions import expect
+from tests.utils.pe_addressing import pe_rva
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "self_modifying_code_pe_armnt_thumb.exe"
 _FIXTURE_SHA256 = "3a66a1c5f6233640910ef5e82583c5c673403e94bbaa3866f2e7c782b14dc32f"
@@ -184,7 +185,7 @@ def test_pe_armnt_thumb_self_modification_preserves_execution_and_page_protectio
     expect(result["functions_encrypted"] == 1, "The ARMNT target was not encrypted")
     expect(len(mutation_pass.get_records()) == 1, "The pass did not record exactly one mutation")
     expect(
-        mutation_pass.get_records()[0].function_address == _TARGET_RVA,
+        pe_rva(mutation_pass.get_records()[0].function_address, _IMAGE_BASE) == _TARGET_RVA,
         "The pass encrypted an unexpected function",
     )
     expect(mutated["registers"] == original["registers"], "Mutated execution changed ARM registers")

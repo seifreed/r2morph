@@ -1,3 +1,13 @@
+## Corrección de portabilidad — 2026-12-07
+
+Las operaciones PE ARMNT ya no dependen de que radare2 entregue direcciones
+como RVA o VA absoluta: BlockReordering normaliza la dirección de función para
+comprobar que el código está respaldado por bytes, StackStrings evita sumar dos
+veces la base de imagen y las pruebas usan la convención correcta para Unicorn
+y para cada backend de radare2. La suite ARMNT completa pasa: 67 pruebas en
+macOS (radare2 6.2.6); los casos corregidos pasan también en Linux (radare2
+6.2.2). No amplía el soporte de mutaciones ni afirma ejecución ARMNT nativa.
+
 ## Avance — 2026-12-07
 
 `CodeVirtualization × Mach-O × x86-64` añade un preview emulado para

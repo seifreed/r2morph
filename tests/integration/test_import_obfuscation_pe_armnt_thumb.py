@@ -32,6 +32,7 @@ from r2morph.core.binary import Binary
 from r2morph.mutations.import_obfuscation import ImportTableObfuscationPass
 from r2morph.platform.pe_handler_parsing import read_pe_header
 from tests.utils.assertions import expect
+from tests.utils.pe_addressing import pe_rva, pe_va
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "api_hashing_pe_armnt_thumb.exe"
 _FIXTURE_SHA256 = "7a03a1f45b4b6fbbcffdce47b75ff4a4a08e9994d51356bb0a3574e7befff26c"
@@ -63,14 +64,12 @@ _REGISTERS = (
 
 
 def _emulate(image: bytes, sections: list[dict[str, Any]], seed: int, flags: int) -> tuple[Any, ...]:
-    emulator: Any = unicorn.Uc(
-        unicorn.UC_ARCH_ARM, unicorn.UC_MODE_THUMB | unicorn.UC_MODE_LITTLE_ENDIAN
-    )  # type: ignore[attr-defined, no-untyped-call]
+    emulator: Any = unicorn.Uc(unicorn.UC_ARCH_ARM, unicorn.UC_MODE_THUMB | unicorn.UC_MODE_LITTLE_ENDIAN)  # type: ignore[attr-defined, no-untyped-call]
     emulator.mem_map(_IMAGE_BASE, _IMAGE_SIZE, unicorn.UC_PROT_ALL)
     for section in sections:
         if section.get("name") in {".text", ".rdata", ".reloc"}:
             file_offset = int(section["paddr"])
-            address = _IMAGE_BASE + int(section["vaddr"])
+            address = pe_va(int(section["vaddr"]), _IMAGE_BASE)
             size = int(section["size"])
             emulator.mem_write(address, image[file_offset : file_offset + size])
     emulator.mem_map(_IMPORT_STUB, 0x1000, unicorn.UC_PROT_ALL)
@@ -112,9 +111,9 @@ def test_pe_armnt_thumb_import_obfuscation_preserves_emulated_call(tmp_path: Pat
         expect(len(imports) == 1 and imports[0]["name"] == "GetTickCount", imports)
         imported = imports[0]
         call_xrefs = mutation_pass._find_call_xrefs(binary, imported["address"])
-        expect(len(call_xrefs) == 1 and call_xrefs[0]["from"] == _CALL_RVA, call_xrefs)
+        expect(len(call_xrefs) == 1 and pe_rva(call_xrefs[0]["from"], _IMAGE_BASE) == _CALL_RVA, call_xrefs)
         caves = mutation_pass._find_armnt_pe_caves(binary)
-        expect(len(caves) == 1 and caves[0].address == _CAVE_RVA, caves)
+        expect(len(caves) == 1 and pe_rva(caves[0].address, _IMAGE_BASE) == _CAVE_RVA, caves)
         before = [_emulate(source, sections, seed, flags) for seed in (0x1234, 0x87654321) for flags in range(16)]
 
         result = mutation_pass.apply(binary)
@@ -136,13 +135,13 @@ def test_pe_armnt_thumb_import_obfuscation_preserves_emulated_call(tmp_path: Pat
         and result["call_sites_patched"] == 1
         and len(records) == 1
         and records[0]["original_bytes"] == "00bf00bf"
-        and records[0]["metadata"]["stub_address"] == _CAVE_RVA
+        and pe_rva(records[0]["metadata"]["stub_address"], _IMAGE_BASE) == _CAVE_RVA
         and before == after
         and [state[0][0] for state in after[::16]] == [42, 42]
         and ImportTableObfuscationPass._thumb_wide_branch_target(_IMAGE_BASE + _CALL_RVA, call, link=True)
         == _IMAGE_BASE + _CAVE_RVA
         and ImportTableObfuscationPass._thumb_wide_branch_target(_IMAGE_BASE + _CAVE_RVA, stub, link=False)
-        == _IMAGE_BASE + imported["address"]
+        == pe_va(imported["address"], _IMAGE_BASE)
         and changed == expected_changed
         and len(source) == len(after_image),
         f"{result=}, {records=}, {changed=}",

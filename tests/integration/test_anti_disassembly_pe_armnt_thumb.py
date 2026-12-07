@@ -32,6 +32,7 @@ from unicorn.arm_const import (
 from r2morph.core.binary import Binary
 from r2morph.mutations.anti_disassembly import AntiDisassemblyPass
 from tests.utils.assertions import expect
+from tests.utils.pe_addressing import pe_section_address, pe_va
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_armnt_opaque_predicates_thumb.exe"
 _FIXTURE_SHA256 = "0c206b0ea27c1e19af63e5ad60b0a81ad3d6b76c8e121cc0c352e236d99355d0"
@@ -71,7 +72,7 @@ def _emulate(image: bytes, sections: list[dict[str, Any]], r0: int, nzcv: int) -
     for section in sections:
         if section.get("name") == ".text":
             file_offset = int(section["paddr"])
-            address = _IMAGE_BASE + int(section["vaddr"])
+            address = pe_va(int(section["vaddr"]), _IMAGE_BASE)
             size = int(section["size"])
             emulator.mem_write(address, image[file_offset : file_offset + size])
     emulator.mem_map(_STACK_BASE, _STACK_SIZE, unicorn.UC_PROT_ALL)
@@ -107,7 +108,7 @@ def test_pe_armnt_thumb_anti_disassembly_preserves_emulated_state(
         result = mutation_pass.apply(binary)
         records = [record.to_dict() for record in mutation_pass.get_records()]
         text = next(section for section in sections if section.get("name") == ".text")
-        mutated_text = binary.read_bytes(int(text["vaddr"]), int(text["size"]))
+        mutated_text = binary.read_bytes(pe_section_address(text, int(text["vaddr"]), _IMAGE_BASE), int(text["size"]))
         mutated_image = source[: int(text["paddr"])] + mutated_text + source[int(text["paddr"]) + int(text["size"]) :]
         states_after = {
             (value, flags): _emulate(mutated_image, sections, value, flags) for value in inputs for flags in range(16)

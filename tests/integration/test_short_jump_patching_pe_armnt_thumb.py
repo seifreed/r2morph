@@ -33,6 +33,7 @@ from r2morph.core.binary import Binary
 from r2morph.mutations.short_jump_patching import ShortJumpPatchingPass
 from r2morph.platform.pe_handler_parsing import read_pe_header
 from tests.utils.assertions import expect
+from tests.utils.pe_addressing import pe_rva, pe_section_address, pe_section_file_offset
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "short_jump_patching_pe_armnt_thumb.exe"
 _FIXTURE_SHA256 = "ab1d8ac0e1d858200e05e02dfb57364b1631f16183624753bc198832f45838cb"
@@ -93,9 +94,8 @@ def test_pe_armnt_thumb_short_jump_patch_preserves_execution_and_image_identity(
         architecture = binary.get_arch_info()
         sections = binary.get_sections()
         text = next(section for section in sections if section.get("name") == ".text")
-        text_start = int(text["vaddr"])
+        text_start = pe_section_address(text, int(text["vaddr"]), _IMAGE_BASE)
         text_size = int(text["size"])
-        text_file_start = int(text["paddr"])
         original_text = binary.read_bytes(text_start, text_size)
         before = {(r0, nzcv): _emulate(original_text, r0, nzcv) for r0 in (0, 1, 0x12345678) for nzcv in range(16)}
 
@@ -110,7 +110,7 @@ def test_pe_armnt_thumb_short_jump_patch_preserves_execution_and_image_identity(
     final = target.read_bytes()
     changed = {index for index, (old, new) in enumerate(zip(source, final, strict=True)) if old != new}
     final_header = read_pe_header(target)
-    patch_start = text_file_start + _BRANCH_RVA - text_start
+    patch_start = pe_section_file_offset(text, _BRANCH_RVA, _IMAGE_BASE)
     patch_end = patch_start + _PATCH_SIZE
     expected_changes = {index for index in range(patch_start, patch_end) if source[index] != final[index]}
     expect(
@@ -123,7 +123,7 @@ def test_pe_armnt_thumb_short_jump_patch_preserves_execution_and_image_identity(
         and result["total_patched"] == 1
         and result["functions_patched"] == 1
         and len(records) == 1
-        and records[0]["start_address"] == _BRANCH_RVA
+        and pe_rva(int(records[0]["start_address"]), _IMAGE_BASE) == _BRANCH_RVA
         and records[0]["original_bytes"] == "03d000bf00bf"
         and records[0]["mutated_bytes"] == "01d100f002b8"
         and changed == expected_changes
@@ -140,7 +140,8 @@ def test_pe_armnt_thumb_short_jump_patch_rejects_non_nop_slack_without_writes(tm
     shutil.copyfile(_FIXTURE, target)
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
-        expect(binary.write_bytes(_BRANCH_RVA + 4, bytes.fromhex("0020")))
+        text = next(section for section in binary.get_sections() if section.get("name") == ".text")
+        expect(binary.write_bytes(pe_section_address(text, _BRANCH_RVA + 4, _IMAGE_BASE), bytes.fromhex("0020")))
         binary.save()
     unsupported_image = target.read_bytes()
 

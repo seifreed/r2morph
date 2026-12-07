@@ -30,10 +30,12 @@ from r2morph.core.binary import Binary
 from r2morph.mutations.data_flow_mutation import DataFlowMutationPass
 from r2morph.platform.pe_handler_parsing import read_pe_header
 from tests.utils.assertions import expect
+from tests.utils.pe_addressing import pe_section_file_offset, pe_va
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_arm32_data_flow_thumb.exe"
 _FIXTURE_SOURCE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_arm32_data_flow_thumb.s"
 _FIXTURE_SHA256 = "41bfd8c51ab049523cd2cbf2833181a296cb1d352d9eaa6978e6909fee3e7bd8"
+_IMAGE_BASE = 0x400000
 _PE_ARMNT_MACHINE = 0x1C4
 _PE_ARM_MACHINE = 0x1C0
 _BRANCH_FUNCTION_ADDRESS = 0x100A
@@ -96,8 +98,11 @@ def test_pe_armnt_thumb_data_flow_mutates_only_supported_leaf_and_preserves_abi(
         text = next(section for section in sections if section.get("name") == ".text")
         functions = binary.get_functions()
         function = next(function for function in functions if function.get("name") == "entry0")
-        branch_function = next(function for function in functions if function.get("addr") == _BRANCH_FUNCTION_ADDRESS)
-        memory_function = next(function for function in functions if function.get("addr") == _MEMORY_FUNCTION_ADDRESS)
+        # Linux r2 6.2.2 does not create separate function records for the
+        # local labels in this fixture; query their known source ranges directly
+        # so the unsupported branch and memory gates remain covered.
+        branch_function = {"name": "branchy", "addr": pe_va(_BRANCH_FUNCTION_ADDRESS, _IMAGE_BASE), "size": 14}
+        memory_function = {"name": "memory", "addr": pe_va(_MEMORY_FUNCTION_ADDRESS, _IMAGE_BASE), "size": 10}
         address, size = int(function["addr"]), int(function["size"])
         branch_bytes = binary.read_bytes(branch_function["addr"], branch_function["size"])
         memory_bytes = binary.read_bytes(memory_function["addr"], memory_function["size"])
@@ -122,7 +127,7 @@ def test_pe_armnt_thumb_data_flow_mutates_only_supported_leaf_and_preserves_abi(
         for offset, (before_byte, after_byte) in enumerate(zip(original, mutated, strict=True))
         if before_byte != after_byte
     }
-    function_file_start = int(text["paddr"]) + address - int(text["vaddr"])
+    function_file_start = pe_section_file_offset(text, address, _IMAGE_BASE)
     function_file_end = function_file_start + size
     text_file_start = int(text["paddr"])
     text_file_end = text_file_start + int(text["size"])

@@ -333,6 +333,11 @@ def _pe_armnt_code_range_is_file_backed(binary: Any, start: int, size: int) -> b
     try:
         sections = PEHandler(Path(binary.path)).get_sections()
         file_size = Path(binary.path).stat().st_size
+        header = read_pe_header(Path(binary.path)) or {}
+        image_base = int(header.get("image_base", 0))
+        # radare2 versions differ on whether PE section/function addresses are
+        # reported as RVAs or image VAs. PEHandler always reports section RVAs.
+        start_rva = start - image_base if image_base and start >= image_base else start
         for section in sections:
             if str(section.get("name", "")).lower() != ".text":
                 continue
@@ -346,8 +351,8 @@ def _pe_armnt_code_range_is_file_backed(binary: Any, start: int, size: int) -> b
                 and raw_offset >= 0
                 and raw_size > 0
                 and raw_offset + raw_size <= file_size
-                and section_start <= start
-                and start + size <= section_start + backed_size
+                and section_start <= start_rva
+                and start_rva + size <= section_start + backed_size
             )
     except (AttributeError, KeyError, OSError, TypeError, ValueError):
         return False
@@ -953,7 +958,7 @@ def _reorder_macho_arm32_function(
     return len(new_order) if binary.write_bytes(start, encoded) else 0
 
 
-def _reorder_function_for_target(  # noqa: PLR0913, PLR0917
+def _reorder_function_for_target(  # noqa: PLR0913
     binary: Any,
     func: dict[str, Any],
     blocks: list[dict[str, Any]],

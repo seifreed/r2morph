@@ -507,9 +507,8 @@ def _find_pe_armnt_thumb_string_reference(binary: Any, string_address: int) -> _
             if literal_address is None:
                 continue
             pointer = binary.read_bytes(literal_address, _ARM32_WORD_SIZE_BYTES)
-            if (
-                len(pointer) != _ARM32_WORD_SIZE_BYTES
-                or int.from_bytes(pointer, "little") != image_base + string_address
+            if len(pointer) != _ARM32_WORD_SIZE_BYTES or int.from_bytes(pointer, "little") != (
+                string_address if string_address >= image_base else image_base + string_address
             ):
                 continue
             reference_address = _instruction_address(instruction)

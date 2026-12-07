@@ -33,6 +33,7 @@ from r2morph.core.binary import Binary
 from r2morph.mutations.opaque_predicates import OpaquePredicatePass
 from r2morph.platform.pe_handler_parsing import read_pe_header
 from tests.utils.assertions import expect
+from tests.utils.pe_addressing import pe_rva, pe_section_address, pe_section_file_offset, pe_va
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_armnt_opaque_predicates_thumb.exe"
 _FIXTURE_SHA256 = "0c206b0ea27c1e19af63e5ad60b0a81ad3d6b76c8e121cc0c352e236d99355d0"
@@ -77,7 +78,7 @@ def _emulate(image: bytes, sections: list[dict[str, Any]], r0: int, nzcv: int) -
         if section.get("name") != ".text":
             continue
         file_offset = int(section["paddr"])
-        address = _IMAGE_BASE + int(section["vaddr"])
+        address = pe_va(int(section["vaddr"]), _IMAGE_BASE)
         size = int(section["size"])
         emulator.mem_write(address, image[file_offset : file_offset + size])
     emulator.mem_map(_STACK_BASE, 0x10000, unicorn.UC_PROT_ALL)
@@ -107,18 +108,19 @@ def test_pe_armnt_thumb_opaque_predicate_preserves_emulated_observables(tmp_path
         architecture = binary.get_arch_info()
         sections = binary.get_sections()
         text = next(section for section in sections if section.get("name") == ".text")
-        expect(any(int(function["addr"]) == _ENTRY_RVA for function in binary.get_functions()))
+        expect(any(pe_rva(int(function["addr"]), _IMAGE_BASE) == _ENTRY_RVA for function in binary.get_functions()))
         text_start = int(text["vaddr"])
+        text_rva = pe_rva(text_start, _IMAGE_BASE)
         text_size = int(text["size"])
         text_file_start = int(text["paddr"])
-        original_text = binary.read_bytes(text_start, text_size)
+        original_text = binary.read_bytes(pe_section_address(text, text_start, _IMAGE_BASE), text_size)
         inputs = (0, 1, 0x12345678, 0xFFFFFFFF)
         states_before = {(r0, nzcv): _emulate(source, sections, r0, nzcv) for r0 in inputs for nzcv in range(16)}
 
         mutation_pass = OpaquePredicatePass({"probability": 1.0, "max_predicates_per_function": 1, "seed": 20261207})
         result = mutation_pass.apply(binary)
         records = [record.to_dict() for record in mutation_pass.get_records()]
-        mutated_text = binary.read_bytes(text_start, text_size)
+        mutated_text = binary.read_bytes(pe_section_address(text, text_start, _IMAGE_BASE), text_size)
         states_after = {
             (r0, nzcv): _emulate(
                 source[:text_file_start] + mutated_text + source[text_file_start + text_size :],
@@ -136,7 +138,7 @@ def test_pe_armnt_thumb_opaque_predicate_preserves_emulated_observables(tmp_path
     changed_offsets = {
         offset for offset, (before, after) in enumerate(zip(source, final, strict=True)) if before != after
     }
-    predicate_file_start = text_file_start + _PREDICATE_RVA - text_start
+    predicate_file_start = pe_section_file_offset(text, _PREDICATE_RVA, _IMAGE_BASE)
     expected_changed_offsets = {
         predicate_file_start + index
         for index, (before, after) in enumerate(zip(_ORIGINAL_PREDICATE, _MUTATED_PREDICATE, strict=True))
@@ -145,7 +147,7 @@ def test_pe_armnt_thumb_opaque_predicate_preserves_emulated_observables(tmp_path
     with Binary(target) as reopened:
         reopened.analyze("aa")
         reopened_architecture = reopened.get_arch_info()
-        mutated_disassembly = reopened.r2.cmdj(f"pdj 3 @ {_PREDICATE_RVA}")
+        mutated_disassembly = reopened.r2.cmdj(f"pdj 3 @ {pe_section_address(text, _PREDICATE_RVA, _IMAGE_BASE)}")
 
     checks = {
         "pinned PE32 ARMNT Thumb fixture": hashlib.sha256(source).hexdigest() == _FIXTURE_SHA256
@@ -157,7 +159,7 @@ def test_pe_armnt_thumb_opaque_predicate_preserves_emulated_observables(tmp_path
         "one real six-byte in-place mutation": result["mutations_applied"] == 1
         and result["functions_mutated"] == 1
         and len(records) == 1
-        and records[0]["start_address"] == _PREDICATE_RVA
+        and pe_rva(records[0]["start_address"], _IMAGE_BASE) == _PREDICATE_RVA
         and records[0]["original_bytes"] == _ORIGINAL_PREDICATE.hex()
         and records[0]["mutated_bytes"] == _MUTATED_PREDICATE.hex()
         and records[0]["metadata"]["architecture_mode"] == "Thumb"
@@ -165,7 +167,11 @@ def test_pe_armnt_thumb_opaque_predicate_preserves_emulated_observables(tmp_path
         "BEQ and BNE converge on the following instruction and MOV does not set flags": [
             item["disasm"] for item in mutated_disassembly
         ]
-        == ["beq 0x1018", "bne 0x1018", "mov ip, ip"],
+        == [
+            f"beq {pe_section_address(text, 0x1018, _IMAGE_BASE):#x}",
+            f"bne {pe_section_address(text, 0x1018, _IMAGE_BASE):#x}",
+            "mov ip, ip",
+        ],
         "only changed bytes are within the selected six-byte prefix": changed_offsets == expected_changed_offsets,
         "R0-R12, SP, LR, CPSR, and PC match for four inputs and all incoming NZCV values": states_before
         == states_after,
@@ -178,7 +184,7 @@ def test_pe_armnt_thumb_opaque_predicate_preserves_emulated_observables(tmp_path
         and read_pe_header(target)["machine"] == _MACHINE_ARMNT,
         "the support declaration exposes the target PE ARM cell": support.supports("PE", "arm"),
         "the selected candidate started with three unrelocated two-byte NOPs": original_text[
-            _PREDICATE_RVA - text_start : _PREDICATE_RVA - text_start + len(_ORIGINAL_PREDICATE)
+            _PREDICATE_RVA - text_rva : _PREDICATE_RVA - text_rva + len(_ORIGINAL_PREDICATE)
         ]
         == _ORIGINAL_PREDICATE
         and len(mutated_disassembly) == _BASIC_BLOCK_COUNT
@@ -195,7 +201,13 @@ def test_pe_armnt_thumb_opaque_predicate_rejects_non_nop_prefix_without_writes(t
         binary.analyze("aaa")
         # A Thumb MOVS halfword at the candidate entry is unsupported; keep this
         # edited image as the byte-for-byte baseline for the pass.
-        expect(binary.write_bytes(_PREDICATE_RVA, bytes.fromhex("0720") + _ORIGINAL_PREDICATE[2:]))
+        text = next(section for section in binary.get_sections() if section.get("name") == ".text")
+        expect(
+            binary.write_bytes(
+                pe_section_address(text, _PREDICATE_RVA, _IMAGE_BASE),
+                bytes.fromhex("0720") + _ORIGINAL_PREDICATE[2:],
+            )
+        )
         binary.save()
 
     unsupported_image = target.read_bytes()

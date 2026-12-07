@@ -15,6 +15,7 @@ from r2morph.core.binary import Binary
 from r2morph.mutations.stack_strings import EncodingScheme, StackStringsPass
 from r2morph.platform.pe_handler_parsing import read_pe_header
 from tests.utils.assertions import expect
+from tests.utils.pe_addressing import pe_va
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_armnt_stack_strings_thumb.exe"
 _FIXTURE_SHA256 = "91583206157dd9e6026c9a0af3642d07067c9cf61de470af2aa748f14892d5fb"
@@ -40,7 +41,7 @@ def _emulate(image: bytes, sections: list[dict[str, Any]]) -> tuple[int, int, in
         if section.get("name") not in {".text", ".rdata", ".cave"}:
             continue
         file_offset = int(section["paddr"])
-        address = _IMAGE_BASE + int(section["vaddr"])
+        address = pe_va(int(section["vaddr"]), _IMAGE_BASE)
         size = int(section["size"])
         emulator.mem_write(address, image[file_offset : file_offset + size])
     emulator.mem_map(_STACK_BASE, 0x10000, unicorn.UC_PROT_ALL)

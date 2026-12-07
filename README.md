@@ -54,6 +54,10 @@ free PE32 image without unwind metadata or DLL characteristics, plus an in-range
 Thumb branch. Unicorn compares GPR, SP, LR, PC, CPSR, and stack over 64
 input/flag combinations. Native Windows ARM32 execution is not claimed.
 
+PE address handling accepts the RVA and absolute-VA conventions used by
+radare2 across versions. The ARMNT integration suite passes with radare2 6.2.2
+on Linux and 6.2.6 on macOS.
+
 The Mach-O AArch64 preview is limited to relocatable objects. It moves one
 terminal register-only block into a zero-filled `__text` cave and rejects
 relocations, unwind sections, and inbound references. Unicorn compares all

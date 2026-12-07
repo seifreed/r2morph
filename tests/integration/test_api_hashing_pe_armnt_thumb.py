@@ -31,6 +31,7 @@ from r2morph.core.binary import Binary
 from r2morph.mutations.api_hashing import APIHashingPass
 from r2morph.platform.pe_handler_parsing import read_pe_header
 from tests.utils.assertions import expect
+from tests.utils.pe_addressing import pe_rva, pe_va
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "api_hashing_pe_armnt_thumb.exe"
 _FIXTURE_SHA256 = "7a03a1f45b4b6fbbcffdce47b75ff4a4a08e9994d51356bb0a3574e7befff26c"
@@ -70,7 +71,7 @@ def _emulate(image: bytes, sections: list[dict[str, Any]]) -> tuple[int, ...]:
     for section in sections:
         if section.get("name") in {".text", ".rdata", ".reloc"}:
             file_offset = int(section["paddr"])
-            address = _IMAGE_BASE + int(section["vaddr"])
+            address = pe_va(int(section["vaddr"]), _IMAGE_BASE)
             size = int(section["size"])
             emulator.mem_write(address, image[file_offset : file_offset + size])
     emulator.mem_map(_IMPORT_STUB, 0x1000, unicorn.UC_PROT_ALL)
@@ -117,7 +118,7 @@ def test_pe_armnt_thumb_api_hashing_preserves_imported_call_observables(tmp_path
         and result["imports_hashed"] == 1
         and result["architecture"] == "armnt"
         and len(records) == 1
-        and records[0]["metadata"]["patched_call_sites"][0]["address"] == hex(_CALL_RVA)
+        and pe_rva(int(records[0]["metadata"]["patched_call_sites"][0]["address"], 16), _IMAGE_BASE) == _CALL_RVA
         and original == mutated_state
         and changed
         and changed <= expected_regions,

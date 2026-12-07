@@ -33,6 +33,7 @@ from r2morph.core.binary import Binary
 from r2morph.mutations.function_outlining import FunctionOutliningPass
 from r2morph.platform.pe_handler_parsing import read_pe_header
 from tests.utils.assertions import expect
+from tests.utils.pe_addressing import pe_va
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "block_reordering_pe_armnt_thumb.exe"
 _FIXTURE_SHA256 = "812ce528ab3270997774aa86f3a1e014e9d51af76146b12a0119578a10871c0e"
@@ -76,7 +77,7 @@ def _emulate(image: bytes, sections: list[dict[str, Any]], value: int, flags: in
     for section in sections:
         if section.get("name") == ".text":
             file_offset = int(section["paddr"])
-            address = _IMAGE_BASE + int(section["vaddr"])
+            address = pe_va(int(section["vaddr"]), _IMAGE_BASE)
             size = int(section["size"])
             emulator.mem_write(address, image[file_offset : file_offset + size])
     emulator.mem_map(_STACK_BASE, 0x10000, unicorn.UC_PROT_ALL)
