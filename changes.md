@@ -1,5 +1,38 @@
 ## Avance — 2026-12-07
 
+`CodeVirtualization × Mach-O × ARM32/A32` añade un preview emulado para
+ejecutables estáticos ARMv7 `MH_EXECUTE` no-PIE y funciones completas
+`MOV r0,#imm8; BX LR`. Rechaza load commands no probados, relocations, PIE,
+funciones parciales, caves referenciados y segmentos con mapeo de archivo
+solapado; valida el mapeo ejecutable/file-backed de `__text` y restaura
+entry+cave ante errores de escritura o rechazo de
+`MorphSession`. Unicorn compara el resultado y los registros/caller state con
+cuatro estados NZCV. Pasan seis pruebas nuevas y 53 pruebas combinadas de
+CodeVirtualization (A32, AArch64, ARMNT Thumb e IA-32) en Python 3.14; el CI
+macOS ARM64 exige los casos positivos, rechazos y rollback. No se afirma
+ejecución nativa, binding dyld ni soporte general ARM32. La matriz pasa de
+214/242 (88.43%) a 215/242 (88.84%), con 27 `not-supported` y ningún gap activo
+de CodeVirtualization en el alcance PE/Mach-O de esta release; exact-main CI
+está pendiente.
+
+## Avance — 2026-12-07
+
+`CodeVirtualization × PE × AArch64` y `CodeVirtualization × Mach-O × AArch64`
+añaden previews ejecutables con Unicorn para funciones hoja completas que
+empiezan en la entrada y usan solo operaciones inmediatas W0 admitidas seguidas
+de `RET X30`. PE32+ ARM64 exige Dynamic Base, relocalizaciones válidas sin
+solapamiento con el código, y ausencia de firma y metadatos unwind; Mach-O
+requiere PIE, código PC-relative seguro ante ASLR y ausencia de firma/unwind.
+Ambos validan el cave ejecutable sin xrefs entrantes y revierten entry y cave
+ante fallos de instalación o validación. La prueba compara resultado y estado
+ABI/flags bajo Unicorn; no implica virtualización AArch64 general ni ejecución
+nativa PE/macOS. Pasan 25 pruebas focalizadas en Python 3.14; el workflow CI
+mantiene la validación del runtime Python 3.15 y exige casos de éxito, rechazo de xrefs y rollback
+para ambos formatos. La matriz pasa de 212/242 (87.60%) a 214/242 (88.43%),
+con 28 `not-supported` y un gap PE/Mach-O activo restante: Mach-O ARM.
+
+## Avance — 2026-12-07
+
 `SelfModifyingCode × Mach-O × ARM32 A32` añade un preview emulado acotado
 para una fixture `MH_EXECUTE` con imports sintéticos de `mprotect` y
 `sys_icache_invalidate`. Unicorn modela explícitamente ambas llamadas y valida

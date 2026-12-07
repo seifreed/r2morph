@@ -1,0 +1,380 @@
+# ruff: noqa: I001, S101
+"""Generated PE/Mach-O ARM64 target-contract and execution checks.
+
+These integration tests require clang, the LLVM linkers, radare2, r2pipe, and
+Unicorn. They skip cleanly when one of those optional native tools is absent.
+"""
+
+from __future__ import annotations
+
+import shutil
+import struct
+import subprocess
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+pytest.importorskip("r2pipe")
+pytest.importorskip("unicorn")
+import r2pipe
+from unicorn import Uc, UC_ARCH_ARM64, UC_MODE_ARM
+from unicorn.arm64_const import (
+    UC_ARM64_REG_LR,
+    UC_ARM64_REG_NZCV,
+    UC_ARM64_REG_SP,
+    UC_ARM64_REG_X0,
+    UC_ARM64_REG_X19,
+    UC_ARM64_REG_X20,
+    UC_ARM64_REG_X29,
+)
+
+from r2morph.mutations.code_virtualization_aarch64_target import (
+    build_and_install_candidate,
+    find_complete_leaf_candidate,
+    predict_cave,
+    validate_target_image,
+)
+from r2morph.mutations.code_virtualization_aarch64 import build_vm_blob
+from r2morph.core.binary import Binary
+from r2morph.mutations.code_virtualization import CodeVirtualizationPass
+from r2morph.session import MorphSession
+from r2morph.validation.manager_models import ValidationOutcome
+
+_ROOT = Path(__file__).resolve().parents[2]
+_SOURCE = _ROOT / "tests" / "fixtures" / "code_virtualization_arm64_leaf.s"
+_RETURN_VALUE = 0x56781234 + 0x20 - 3
+_ENTRY = 0x100000
+_EXIT = 0x300000
+_MACHO_LC_SYMTAB = 0x2
+_MACHO_LC_CODE_SIGNATURE = 0x1D
+
+
+class _R2Proxy:
+    def __init__(self, process: Any, owner: _R2Binary) -> None:
+        self._process = process
+        self._owner = owner
+
+    def cmd(self, command: str) -> str:
+        return self._process.cmd(command)
+
+    def cmdj(self, command: str) -> Any:
+        if command == "axlj" and self._owner.references_override is not None:
+            return self._owner.references_override
+        return self._process.cmdj(command)
+
+    def quit(self) -> None:
+        self._process.quit()
+
+
+class _R2Binary:
+    """Small integration adapter exposing the methods used by the target API."""
+
+    def __init__(
+        self,
+        path: Path,
+        *,
+        fail_entry_write: bool = False,
+        references_override: list[dict[str, int]] | None = None,
+    ) -> None:
+        self.path = path
+        process = r2pipe.open(str(path), flags=["-w"])
+        self.references_override = references_override
+        self.r2 = _R2Proxy(process, self)
+        self.r2.cmd("aaa")
+        info = self.r2.cmdj("ij")["bin"]
+        self.arch_info = {
+            "format": info["class"],
+            "arch": info["arch"],
+            "bits": info["bits"],
+            "machine": info["machine"],
+        }
+        self.entry_address = int((self.r2.cmdj("aflj") or [])[0]["addr"])
+        self.fail_entry_write = fail_entry_write
+        self._did_fail = False
+
+    def close(self) -> None:
+        self.r2.quit()
+
+    def get_arch_info(self) -> dict[str, Any]:
+        return self.arch_info
+
+    def analyze(self, level: str = "aaa") -> None:
+        self.r2.cmd(level)
+
+    def get_functions(self) -> list[dict[str, Any]]:
+        return self.r2.cmdj("aflj") or []
+
+    def read_bytes(self, address: int, size: int) -> bytes:
+        value = self.r2.cmd(f"p8 {size} @ 0x{address:x}").strip()
+        return bytes.fromhex(value) if value else b""
+
+    def write_bytes(self, address: int, data: bytes) -> bool:
+        if self.fail_entry_write and address == self.entry_address and not self._did_fail:
+            self._did_fail = True
+            return False
+        self.r2.cmd(f"wx {data.hex()} @ 0x{address:x}")
+        return self.read_bytes(address, len(data)) == data
+
+
+@pytest.fixture(scope="module")
+def arm64_images(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
+    clang = shutil.which("clang")
+    macho_linker = shutil.which("ld64.lld")
+    pe_linker = shutil.which("lld-link")
+    r2 = shutil.which("r2")
+    if not all((clang, macho_linker, pe_linker, r2)):
+        pytest.skip("clang, ld64.lld, lld-link, and radare2 are required for generated ARM64 loader fixtures")
+    build = tmp_path_factory.mktemp("aarch64-targets")
+    macho_object = build / "arm64.o"
+    pe_object = build / "arm64.obj"
+    macho = build / "arm64-macho"
+    pe = build / "arm64-pe.exe"
+    commands = (
+        [clang, "-target", "arm64-apple-macos11", "-c", str(_SOURCE), "-o", str(macho_object)],
+        [
+            macho_linker,
+            "-arch",
+            "arm64",
+            "-platform_version",
+            "macos",
+            "11.0",
+            "11.0",
+            "-no_adhoc_codesign",
+            "-e",
+            "cv_arm64_leaf",
+            "-o",
+            str(macho),
+            str(macho_object),
+        ],
+        [clang, "-target", "aarch64-pc-windows-msvc", "-c", str(_SOURCE), "-o", str(pe_object)],
+        [pe_linker, "/entry:cv_arm64_leaf", "/subsystem:console", "/nodefaultlib", f"/out:{pe}", str(pe_object)],
+    )
+    for command in commands:
+        subprocess.run(command, check=True, capture_output=True, text=True)  # noqa: S603
+    return {"Mach-O": macho, "PE": pe}
+
+
+def _emulate(text: bytes, entry_offset: int, base: int = _ENTRY) -> tuple[int, int, int, int, int]:
+    emu = Uc(UC_ARCH_ARM64, UC_MODE_ARM)
+    emu.mem_map(base, 0x4000)
+    emu.mem_map(_EXIT, 0x1000)
+    emu.mem_write(base, text)
+    entry = base + entry_offset
+    emu.reg_write(UC_ARM64_REG_X0, 0xA5A51357)
+    emu.reg_write(UC_ARM64_REG_SP, base + 0x3FF0)
+    emu.reg_write(UC_ARM64_REG_LR, _EXIT)
+    emu.reg_write(UC_ARM64_REG_NZCV, 0x60000000)
+    for register, value in ((UC_ARM64_REG_X19, 0x1919), (UC_ARM64_REG_X20, 0x2020), (UC_ARM64_REG_X29, 0x2929)):
+        emu.reg_write(register, value)
+    emu.emu_start(entry, _EXIT, count=2000)
+    return (
+        emu.reg_read(UC_ARM64_REG_X0),
+        emu.reg_read(UC_ARM64_REG_NZCV),
+        emu.reg_read(UC_ARM64_REG_SP),
+        emu.reg_read(UC_ARM64_REG_X19),
+        emu.reg_read(UC_ARM64_REG_X20) ^ emu.reg_read(UC_ARM64_REG_X29),
+    )
+
+
+@pytest.mark.parametrize("format_name", ["PE", "Mach-O"])
+def test_generated_arm64_loader_candidate_installs_and_executes(
+    arm64_images: dict[str, Path], format_name: str, tmp_path: Path
+) -> None:
+    copied = tmp_path / arm64_images[format_name].name
+    copied.write_bytes(arm64_images[format_name].read_bytes())
+    binary = _R2Binary(copied)
+    try:
+        image = validate_target_image(binary)
+        assert image is not None
+        if format_name == "PE":
+            assert image.relocation_sites
+        entry = binary.entry_address
+        candidate = find_complete_leaf_candidate(binary, entry)
+        assert candidate is not None
+        assert find_complete_leaf_candidate(binary, entry + 4) is None
+        original_text = image.text_bytes
+        before = _emulate(original_text, entry - image.text_address)
+        assert before[0] == _RETURN_VALUE
+
+        installed = build_and_install_candidate(binary, candidate)
+        assert installed is not None
+        mutated_image = validate_target_image(binary)
+        assert mutated_image is not None
+        for slide in (_ENTRY, 0x500000):
+            before_at_slide = _emulate(original_text, entry - image.text_address, slide)
+            after_at_slide = _emulate(mutated_image.text_bytes, entry - mutated_image.text_address, slide)
+            assert after_at_slide == before_at_slide
+        assert binary.read_bytes(candidate.entry, 4) == installed.trampoline[:4]
+        assert binary.read_bytes(installed.cave, len(installed.blob)) == installed.blob
+    finally:
+        binary.close()
+
+
+@pytest.mark.parametrize("format_name", ["PE", "Mach-O"])
+def test_public_pass_virtualizes_generated_arm64_leaf(
+    arm64_images: dict[str, Path], format_name: str, tmp_path: Path
+) -> None:
+    copied = tmp_path / arm64_images[format_name].name
+    copied.write_bytes(arm64_images[format_name].read_bytes())
+    with Binary(copied, writable=True) as binary:
+        binary.analyze("aaa")
+        image = validate_target_image(binary)
+        assert image is not None
+        entry = int(binary.r2.cmdj("aflj")[0]["addr"])
+        before = _emulate(image.text_bytes, entry - image.text_address)
+        mutation_pass = CodeVirtualizationPass(config={"probability": 1.0, "seed": 31})
+        result = mutation_pass.run(binary)
+        assert result["functions_virtualized"] == 1
+        assert result["mutations_applied"] == 1
+        assert result["mutations"][0]["metadata"]["architecture"] == "aarch64"
+        mutated_image = validate_target_image(binary)
+        assert mutated_image is not None
+        after = _emulate(mutated_image.text_bytes, entry - mutated_image.text_address)
+        assert after == before
+
+
+@pytest.mark.parametrize("format_name", ["PE", "Mach-O"])
+def test_public_pass_validator_rejection_restores_arm64_entry_and_cave(
+    arm64_images: dict[str, Path], format_name: str, tmp_path: Path
+) -> None:
+    source = arm64_images[format_name]
+    original_image = source.read_bytes()
+    session = MorphSession(tmp_path / "session")
+    working_path = session.start(source)
+
+    class RejectValidation:
+        def validate_mutation(self, _binary: Any, _record: dict[str, Any]) -> ValidationOutcome:
+            return ValidationOutcome(validator_type="test", passed=False, scope="mutation")
+
+    with Binary(working_path, writable=True) as binary:
+        mutation_pass = CodeVirtualizationPass(config={"probability": 1.0, "seed": 31})
+        mutation_pass.bind_runtime(
+            validation_manager=RejectValidation(),
+            session=session,
+            checkpoint_per_mutation=True,
+        )
+        result = mutation_pass.run(binary)
+        assert result["functions_virtualized"] == 0
+        assert result["mutations_applied"] == 0
+        binary.save()
+    assert working_path.read_bytes() == original_image
+
+
+@pytest.mark.parametrize("format_name", ["PE", "Mach-O"])
+def test_arm64_cave_with_incoming_reference_is_rejected(
+    arm64_images: dict[str, Path], format_name: str, tmp_path: Path
+) -> None:
+    copied = tmp_path / arm64_images[format_name].name
+    copied.write_bytes(arm64_images[format_name].read_bytes())
+    binary = _R2Binary(copied)
+    try:
+        entry = binary.entry_address
+        candidate = find_complete_leaf_candidate(binary, entry)
+        assert candidate is not None
+        binary.references_override = []
+        blob = build_vm_blob(list(candidate.ops), candidate.entry, candidate.continuation)
+        cave = predict_cave(binary, candidate, len(blob))
+        assert cave is not None
+    finally:
+        binary.close()
+    referenced = _R2Binary(copied, references_override=[{"from": entry, "to": cave[0]}])
+    try:
+        candidate = find_complete_leaf_candidate(referenced, entry)
+        assert candidate is not None
+        assert build_and_install_candidate(referenced, candidate) is None
+    finally:
+        referenced.close()
+
+
+@pytest.mark.parametrize(
+    "directory_index,value",
+    [
+        (3, (0x1000, 8)),  # exception/unwind records
+        (4, (0x2000, 0x100)),  # Authenticode certificate table
+    ],
+)
+def test_pe_arm64_rejects_unwind_and_signed_images(
+    arm64_images: dict[str, Path], tmp_path: Path, directory_index: int, value: tuple[int, int]
+) -> None:
+    source = arm64_images["PE"].read_bytes()
+    mutated = bytearray(source)
+    pe_offset = struct.unpack_from("<I", mutated, 0x3C)[0]
+    optional_offset = pe_offset + 24
+    struct.pack_into("<II", mutated, optional_offset + 112 + directory_index * 8, *value)
+    target = tmp_path / "rejected-arm64.exe"
+    target.write_bytes(mutated)
+    binary = _R2Binary(target)
+    try:
+        assert validate_target_image(binary) is None
+    finally:
+        binary.close()
+
+
+def test_pe_arm64_rejects_missing_dynamic_base(arm64_images: dict[str, Path], tmp_path: Path) -> None:
+    source = bytearray(arm64_images["PE"].read_bytes())
+    pe_offset = struct.unpack_from("<I", source, 0x3C)[0]
+    optional_offset = pe_offset + 24
+    dll_characteristics = struct.unpack_from("<H", source, optional_offset + 70)[0]
+    struct.pack_into("<H", source, optional_offset + 70, dll_characteristics & ~0x0040)
+    target = tmp_path / "fixed-base-arm64.exe"
+    target.write_bytes(source)
+    binary = _R2Binary(target)
+    try:
+        assert validate_target_image(binary) is None
+    finally:
+        binary.close()
+
+
+def test_macho_arm64_rejects_non_pie_and_code_signature(arm64_images: dict[str, Path], tmp_path: Path) -> None:
+    source = arm64_images["Mach-O"].read_bytes()
+    no_pie = bytearray(source)
+    flags = struct.unpack_from("<I", no_pie, 24)[0]
+    struct.pack_into("<I", no_pie, 24, flags & ~0x00200000)
+    non_pie_path = tmp_path / "non-pie-arm64"
+    non_pie_path.write_bytes(no_pie)
+    non_pie = _R2Binary(non_pie_path)
+    try:
+        assert validate_target_image(non_pie) is None
+    finally:
+        non_pie.close()
+
+    signed = bytearray(source)
+    command_count = struct.unpack_from("<I", signed, 16)[0]
+    cursor = 32
+    for _ in range(command_count):
+        command, command_size = struct.unpack_from("<II", signed, cursor)
+        if command == _MACHO_LC_SYMTAB:
+            struct.pack_into("<I", signed, cursor, _MACHO_LC_CODE_SIGNATURE)
+            break
+        cursor += command_size
+    signed_path = tmp_path / "signed-arm64"
+    signed_path.write_bytes(signed)
+    signed_binary = _R2Binary(signed_path)
+    try:
+        assert validate_target_image(signed_binary) is None
+    finally:
+        signed_binary.close()
+
+
+@pytest.mark.parametrize("format_name", ["PE", "Mach-O"])
+def test_arm64_entry_write_failure_restores_cave_and_function(
+    arm64_images: dict[str, Path], format_name: str, tmp_path: Path
+) -> None:
+    copied = tmp_path / arm64_images[format_name].name
+    copied.write_bytes(arm64_images[format_name].read_bytes())
+    binary = _R2Binary(copied, fail_entry_write=True)
+    try:
+        image = validate_target_image(binary)
+        assert image is not None
+        entry = binary.entry_address
+        candidate = find_complete_leaf_candidate(binary, entry)
+        assert candidate is not None
+        original_text = image.text_bytes
+        assert build_and_install_candidate(binary, candidate) is None
+        restored = validate_target_image(binary)
+        assert restored is not None
+        assert restored.text_bytes == original_text
+        assert binary.read_bytes(candidate.entry, len(candidate.original_bytes)) == candidate.original_bytes
+    finally:
+        binary.close()

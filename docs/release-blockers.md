@@ -2,9 +2,12 @@
 
 ## Active 1.0 scope — 2026-12-07
 
-The current readiness ledger has one active blocker: `cross_platform_parity`.
-The current support matrix has 3 unsupported PE/Mach-O parity cells, all
-`CodeVirtualization` cells across ARM and AArch64. PE32 and Mach-O i386 have bounded
+The bounded `CodeVirtualization` parity gap that blocked this release scope is
+now covered by experimental, test-backed PE/Mach-O previews for ARMNT Thumb,
+AArch64, and Mach-O ARM32/A32; no scoped CodeVirtualization PE/Mach-O parity
+cell remains unsupported. Exact-main CI for this combined advance is pending.
+The broader support matrix still records 27 non-official `not-supported`
+combinations outside this scoped release gap. PE32 and Mach-O i386 have bounded
 `CodeVirtualization` previews for complete `MOV EAX, imm32`…`RET` functions;
 PE ARMNT Thumb supports only complete `MOVS r0,#imm8; NOP; BX LR` functions.
 The previews verify loader/cave rejection and rollback under Unicorn.
@@ -15,7 +18,16 @@ bounded Mach-O i386 and ARM32/A32 `SelfModifyingCode` and Mach-O ARM32 Thumb
 in that gap count. A fixed-base
 PE32+ x86-64 `CodeVirtualization` preview also has bounded Unicorn evidence.
 Mach-O x86-64 `CodeVirtualization` now has a fixed-image preview with ABI,
-write-bound, rejection, and rollback evidence.
+write-bound, rejection, and rollback evidence. Bounded AArch64 Unicorn previews
+now cover PE32+ ARM64 and Mach-O arm64 for complete entry leaf functions using
+only supported W0 immediate operations and `RET X30`. PE requires dynamic-base,
+relocation-safe code; Mach-O requires PIE and slide-safe PC-relative code.
+Both reject signatures/unwind metadata, verify executable caves without
+incoming xrefs, and roll back entry/cave writes on validation or installation
+failure. They do not claim native execution or general AArch64 support. The
+Mach-O ARM32/A32 preview accepts only static non-PIE `MH_EXECUTE` functions of
+`MOV r0,#imm8; BX LR`, preserves CPSR flags and registers, and tests entry/cave
+rollback under Unicorn. It does not claim dyld binding or general ARM support.
 Published resistance results and a current-tree human review of those results
 are explicit non-goals; they do not block release readiness. Automated
 resistance reports and the historical human approval remain available as
@@ -28,9 +40,10 @@ file-backed A32 leaf and synthetic import metadata for `mprotect` and
 `sys_icache_invalidate`. Unicorn hooks model both imports, check the RWX-to-RX
 transition and restored code/caller state, and verify byte-identical rollback
 after an injected write failure. This does not prove dyld binding or native
-macOS ARM32 execution. The support matrix now records 212/242 evidenced
-non-official cells (87.60%), with 30 `not-supported`; three bounded
-CodeVirtualization PE/Mach-O cells remain in the active parity gap.
+macOS ARM32 execution. At that step the support matrix recorded 214/242
+evidenced non-official cells (88.43%), with 28 `not-supported`; the subsequent
+CodeVirtualization AArch64 and ARM32 previews raise it to 215/242 (88.84%),
+with 27 `not-supported` and no scoped CodeVirtualization PE/Mach-O gap.
 
 ## Mach-O ARM64 SelfModifyingCode PIE emulation preview — 2026-12-07
 

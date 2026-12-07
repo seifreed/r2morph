@@ -433,15 +433,32 @@ def test_every_declared_nonofficial_cell_has_required_pass_evidence() -> None:
             x86_cell = label.endswith(" (x86)")
             arm64_cell = label.endswith(" (AArch64)")
             arm_cell = label.endswith(" (ARM)")
-            pass_label = label.removesuffix(" (x86)").removesuffix(" (AArch64)").removesuffix(" (ARM)")
+            pe_arm64_cell = label.endswith(" (PE AArch64)")
+            macho_arm64_cell = label.endswith(" (Mach-O AArch64)")
+            macho_arm_cell = label.endswith(" (Mach-O ARM32/A32)")
+            pass_label = (
+                label.removesuffix(" (PE AArch64)")
+                .removesuffix(" (Mach-O AArch64)")
+                .removesuffix(" (Mach-O ARM32/A32)")
+                .removesuffix(" (x86)")
+                .removesuffix(" (AArch64)")
+                .removesuffix(" (ARM)")
+            )
             pass_name = pass_names.get(pass_label)
+            pass_format = "PE" if pe_arm64_cell else "Mach-O" if macho_arm64_cell or macho_arm_cell else file_format
             pass_architecture = (
-                "AArch64" if arm64_cell else "ARM" if arm_cell else "x86" if x86_cell else (architecture or "x86-64")
+                "AArch64"
+                if arm64_cell
+                else "ARM"
+                if arm_cell or macho_arm_cell
+                else "x86"
+                if x86_cell
+                else (architecture or "x86-64")
             )
             if pass_name is None or case_name not in _REQUIRED_CASES[platform]:
                 unrequired.append(f"{platform}:{label}")
                 continue
-            mapped.add((file_format, pass_architecture, pass_name))
+            mapped.add((pass_format, pass_architecture, pass_name))
 
     expected: set[tuple[str, str, str]] = set()
     for cell in cells:
@@ -458,6 +475,16 @@ def test_every_declared_nonofficial_cell_has_required_pass_evidence() -> None:
                 cell["pass"] in {"data-flow-mutation", "opaque-predicates"}
                 and cell["format"] == "PE"
                 and cell["architecture"] == "AArch64"
+            )
+            or (
+                cell["pass"] == _CODE_VIRTUALIZATION_ID
+                and cell["format"] == "PE"
+                and cell["architecture"] == "AArch64"
+            )
+            or (
+                cell["pass"] == _CODE_VIRTUALIZATION_ID
+                and cell["format"] == "Mach-O"
+                and cell["architecture"] == "ARM"
             )
         ):
             expected.add((*target, cell["pass"]))

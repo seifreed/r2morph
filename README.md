@@ -297,10 +297,11 @@ Mach-O i386 SelfModifyingCode, and Mach-O ARM32 Thumb ShortJumpPatching,
 Mach-O x86-64 SelfModifyingCode, Mach-O i386 APIHashing, PE ARMNT Thumb CodeMobility, PE ARMNT Thumb ImportObfuscation, PE ARM64 SelfModifyingCode, Mach-O ARM32 A32 CodeMobility, ImportObfuscation, BlockReordering, PolymorphicEngine, and APIHashing, Mach-O i386 ImportObfuscation, Mach-O ARM32 A32 FunctionOutlining, PE ARMNT Thumb FunctionOutlining, PE ARMNT Thumb SelfModifyingCode, PE ARM64 APIHashing, PE ARMNT Thumb PolymorphicEngine, Mach-O ARM32 A32 AntiDisassembly,
 PE ARMNT Thumb AntiDisassembly, Mach-O ARM64 CodeMobility and FunctionOutlining,
 PE ARM64 ImportTableObfuscation, Mach-O ARM64 SelfModifyingCode, and synthetic
-Mach-O ARM32/A32 SelfModifyingCode bring the matrix to 212/242 (87.60%)
-evidenced non-official cells, with 30 marked `not-supported`; 3 unsupported
-CodeVirtualization PE/Mach-O cells remain in the active parity scope for ARM
-and AArch64. Global gates remain open.
+Mach-O ARM32/A32 SelfModifyingCode and bounded CodeVirtualization previews for
+Mach-O ARM32/A32 plus PE/Mach-O AArch64 bring the matrix to 215/242 (88.84%)
+evidenced non-official cells, with 27 marked `not-supported`. No scoped
+CodeVirtualization PE/Mach-O ARM/AArch64 gap remains; the other unclaimed
+matrix combinations remain explicitly unsupported. Exact-main CI is pending.
 
 `CodeVirtualization × PE × x86-64` now has a bounded Unicorn preview for a
 fixed-base PE32+ image with relocations and unwind metadata absent. It requires
@@ -332,6 +333,27 @@ use RVA while runtime literals use the image VA, including the Thumb bit.
 Unicorn checks behavior and rollback, including rejected post-install
 validation. Other Thumb forms and native Windows ARM32 execution are not
 claimed.
+
+`CodeVirtualization × PE × AArch64` and `CodeVirtualization × Mach-O × AArch64`
+have a bounded Unicorn preview for complete, entry-starting leaf functions
+containing only supported W0 immediate operations and `RET X30`. The PE32+
+image must be ARM64, dynamic-base, unsigned, and free of unwind metadata; its
+relocations must not overlap the function or emitted code. The Mach-O image
+must be PIE, unsigned, and free of unwind metadata; emitted instructions are
+PC-relative and verified at preferred and slid bases. Both paths require
+file-backed executable text, a verified cave without incoming xrefs, and
+transactional installation with rollback on validation or write failure.
+Unicorn compares result and ABI/flags state; this is not general AArch64
+virtualization and does not claim native PE or Mach-O execution.
+
+`CodeVirtualization × Mach-O × ARM32/A32` has a bounded Unicorn preview for a
+static, non-PIE ARMv7 `MH_EXECUTE` with a complete `MOV r0,#imm8; BX LR` leaf.
+It requires file-backed executable `__text` and an unreferenced NOP cave;
+unsupported load commands, relocations, overlapping segment mappings, PIE
+images, partial functions, and unsafe caves are rejected before writes. The A32 VM preserves caller registers
+and CPSR flags; tests cover semantic equivalence, write rollback, and
+`MorphSession` validation rollback. This does not claim dynamic Mach-O loading,
+dyld binding, or general ARM32 virtualization.
 
 `DataFlowMutation × ELF × AArch64` is limited to static-linked, branch-free
 leaf code with a register-only instruction subset. The integration fixture
@@ -1132,8 +1154,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 212/242 evidenced cells for non-official
-targets (87.60% evidence); 30 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 215/242 evidenced cells for non-official
+targets (88.84% evidence); 27 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's

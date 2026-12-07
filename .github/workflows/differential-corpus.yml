@@ -1523,6 +1523,11 @@ jobs:
       - name: Install radare2
         run: bash .github/scripts/install_radare2.sh
 
+      - name: Install LLVM linkers for generated ARM64 fixtures
+        run: |
+          brew install llvm
+          echo "$(brew --prefix llvm)/bin" >> "$GITHUB_PATH"
+
       - name: Install dependencies and package
         run: |
           python -m pip install --upgrade pip
@@ -1554,7 +1559,9 @@ jobs:
             tests/integration/test_code_virtualization_target_support_real.py \
             tests/integration/test_code_virtualization_pe_x64_preview.py \
             tests/integration/test_self_modifying_code_macho_arm64.py \
-            tests/integration/test_self_modifying_code_macho_arm32.py
+            tests/integration/test_self_modifying_code_macho_arm32.py \
+            tests/integration/test_code_virtualization_aarch64_targets.py \
+            tests/integration/test_code_virtualization_macho_arm32_a32.py
 
       - name: Validate native cross-platform differential evidence
         run: |
@@ -1592,6 +1599,23 @@ jobs:
               "test_code_virtualization_macho_arm64_target_is_rejected_before_mutation",
               "test_macho_arm64_fixed_image_self_modification_preserves_execution_and_register_state",
               "test_synthetic_macho_arm32_preview_decrypts_leaf_with_explicit_import_hooks",
+              "test_public_preview_preserves_a32_leaf_semantics_under_unicorn",
+              "test_partial_function_and_referenced_cave_fail_closed",
+              "test_install_write_failure_restores_entry_and_cave",
+              "test_public_preview_validator_rejection_restores_entry_and_cave",
+              "test_pie_loader_contract_is_rejected_without_writes",
+              "test_overlapping_segment_file_mappings_are_rejected_without_writes",
+              "test_generated_arm64_loader_candidate_installs_and_executes[PE]",
+              "test_generated_arm64_loader_candidate_installs_and_executes[Mach-O]",
+              "test_public_pass_virtualizes_generated_arm64_leaf[PE]",
+              "test_public_pass_virtualizes_generated_arm64_leaf[Mach-O]",
+              "test_arm64_cave_with_incoming_reference_is_rejected[PE]",
+              "test_arm64_cave_with_incoming_reference_is_rejected[Mach-O]",
+              "test_arm64_entry_write_failure_restores_cave_and_function[PE]",
+              "test_arm64_entry_write_failure_restores_cave_and_function[Mach-O]",
+              "test_pe_arm64_rejects_unwind_and_signed_images",
+              "test_pe_arm64_rejects_missing_dynamic_base",
+              "test_macho_arm64_rejects_non_pie_and_code_signature",
           }
           missing = [prefix for prefix in required if not any(name.startswith(prefix) for name in names)]
           if missing:

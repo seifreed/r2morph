@@ -29,6 +29,22 @@ import r2morph.core.randomness as random
 from r2morph.core.constants import MAX_FUNCTION_ANALYSIS_COUNT
 from r2morph.mutations import code_virtualization_region_classification as classification
 from r2morph.mutations.base import MutationPass
+from r2morph.mutations.code_virtualization_aarch64 import build_vm_blob as build_aarch64_vm_blob
+from r2morph.mutations.code_virtualization_aarch64_target import (
+    build_and_install_candidate as install_aarch64_candidate,
+)
+from r2morph.mutations.code_virtualization_aarch64_target import (
+    find_complete_leaf_candidate as find_aarch64_candidate,
+)
+from r2morph.mutations.code_virtualization_aarch64_target import (
+    predict_cave as predict_aarch64_cave,
+)
+from r2morph.mutations.code_virtualization_aarch64_target import (
+    restore_installation as restore_aarch64_installation,
+)
+from r2morph.mutations.code_virtualization_aarch64_target import (
+    validate_target_image as validate_aarch64_target,
+)
 from r2morph.mutations.code_virtualization_apply import (
     _DEFAULT_MAX_FUNCTION_SIZE,
     _target_diagnostic,
@@ -37,6 +53,21 @@ from r2morph.mutations.code_virtualization_apply import (
 from r2morph.mutations.code_virtualization_arm32 import (
     apply_thumb_vm_patch,
     build_thumb_vm_patch,
+)
+from r2morph.mutations.code_virtualization_arm32_macho import (
+    build_vm_blob as build_macho_arm32_vm_blob,
+)
+from r2morph.mutations.code_virtualization_arm32_macho import (
+    find_candidate as find_macho_arm32_candidate,
+)
+from r2morph.mutations.code_virtualization_arm32_macho import (
+    find_cave as find_macho_arm32_cave,
+)
+from r2morph.mutations.code_virtualization_arm32_macho import (
+    install as install_macho_arm32_candidate,
+)
+from r2morph.mutations.code_virtualization_arm32_macho import (
+    restore as restore_macho_arm32_installation,
 )
 from r2morph.mutations.code_virtualization_dispatch_lifting import (
     RegionOptions,
@@ -463,6 +494,7 @@ _PE_DLL_DYNAMIC_BASE = 0x0040
 _PE_DIRECTORY_RELOCATIONS = 5
 _PE32_OPTIONAL_HEADER_MIN_SIZE = 96
 _ARM32_THUMB_BITS = 16
+_ARM64_BITS = 64
 _ARM32_MOVS_R0_MASK = 0xFF00
 _ARM32_MOVS_R0_OPCODE = 0x2000
 _ARM32_INSTRUCTION_SIZE = 2
@@ -851,7 +883,7 @@ class CodeVirtualizationPass(MutationPass):
         self.virtualize_dispatch = self.config.get("virtualize_dispatch", True)
         self.set_support(
             formats=("ELF", "PE", "Mach-O"),
-            architectures=("x86_64", "x86", "arm"),
+            architectures=("x86_64", "x86", "arm", "arm64"),
             target_cells=(
                 ("ELF", "x86_64"),
                 ("PE", "x86_64"),
@@ -859,6 +891,9 @@ class CodeVirtualizationPass(MutationPass):
                 ("PE", "x86"),
                 ("Mach-O", "x86"),
                 ("PE", "arm"),
+                ("PE", "arm64"),
+                ("Mach-O", "arm64"),
+                ("Mach-O", "arm"),
             ),
             validators=("structural",),
             stability="experimental",
@@ -876,6 +911,15 @@ class CodeVirtualizationPass(MutationPass):
                 (
                     "PE ARMNT Thumb preview only virtualizes complete MOVS r0,#imm8; NOP; BX LR functions in "
                     "fixed-base images with file-backed executable NOP caves; all other forms are rejected"
+                ),
+                (
+                    "PE32+ ARM64 and Mach-O arm64 previews accept only complete entry leaf functions of "
+                    "supported W0 immediate operations ending in RET X30; loader metadata, cave, xref, "
+                    "and installation rollback checks are fail-closed"
+                ),
+                (
+                    "Mach-O ARM32/A32 preview accepts only static non-PIE MH_EXECUTE functions of "
+                    "MOV r0,#imm8; BX LR with a file-backed unreferenced NOP cave"
                 ),
                 "leaves functions untouched when correctness cannot be proven",
             ),
@@ -1960,13 +2004,20 @@ class CodeVirtualizationPass(MutationPass):
             "body_ranges": tuple(region.body_ranges),
         }
 
-    def apply(self, binary: Any) -> dict[str, Any]:
+    def apply(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0911
         """Apply code virtualization to provable register runs."""
         try:
             arch_info = binary.get_arch_info()
         except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
             arch_info = {}
         image_format = str(arch_info.get("format", "")).lower()
+        architecture = str(arch_info.get("arch", "")).lower()
+        if (
+            image_format.startswith(("pe", "mach"))
+            and arch_info.get("bits") == _ARM64_BITS
+            and architecture in {"arm", "arm64", "aarch64"}
+        ):
+            return self._apply_aarch64_preview(binary)
         if (
             image_format.startswith(("pe", "mach"))
             and arch_info.get("bits") == _X86_32_BITS
@@ -1979,6 +2030,12 @@ class CodeVirtualizationPass(MutationPass):
             and str(arch_info.get("arch", "")).lower() == "arm"
         ):
             return self._apply_pe_armnt_thumb_preview(binary)
+        if (
+            image_format.startswith("mach")
+            and arch_info.get("bits") == _X86_32_BITS
+            and str(arch_info.get("arch", "")).lower() == "arm"
+        ):
+            return self._apply_macho_arm32_a32_preview(binary)
         if _target_diagnostic(self, binary) is not None:
             return apply_code_virtualization(self, binary)
         try:
@@ -1990,6 +2047,210 @@ class CodeVirtualizationPass(MutationPass):
         if target_format.lower().startswith("mach"):
             return self._apply_fixed_base_cave_preview(binary)
         return apply_code_virtualization(self, binary)
+
+    def _apply_aarch64_preview(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0912, PLR0915
+        """Virtualize only complete AArch64 leaf functions admitted by the target contract."""
+        self._reset_random()
+        if validate_aarch64_target(binary) is None:
+            return self._bounded_preview_result(skipped=1)
+        try:
+            binary.analyze("aaa")
+            references = binary.r2.cmdj("axlj")
+            functions = binary.get_functions()
+        except (AttributeError, BrokenPipeError, OSError, RuntimeError, TypeError, ValueError):
+            return self._bounded_preview_result(skipped=1)
+        if not isinstance(references, list) or not isinstance(functions, list):
+            return self._bounded_preview_result(skipped=1)
+        reference_targets: set[int] = set()
+        for reference in references:
+            if not isinstance(reference, dict):
+                return self._bounded_preview_result(skipped=1)
+            target = reference.get("to", reference.get("addr"))
+            if not isinstance(target, int):
+                return self._bounded_preview_result(skipped=1)
+            reference_targets.add(target)
+
+        virtualized = skipped = instructions_total = bytecode_total = 0
+        for function in sorted(
+            (item for item in functions if isinstance(item, dict) and isinstance(item.get("addr"), int)),
+            key=lambda item: int(item["addr"]),
+        ):
+            if virtualized >= self.max_functions:
+                break
+            entry = int(function["addr"])
+            if int(function.get("size", 0)) > self.max_function_size:
+                continue
+            if self._rng_for_address(entry).random() > self.probability:
+                skipped += 1
+                continue
+            candidate = find_aarch64_candidate(binary, entry)
+            if candidate is None or any(
+                candidate.entry < target < candidate.continuation for target in reference_targets
+            ):
+                skipped += 1
+                continue
+            try:
+                provisional = build_aarch64_vm_blob(list(candidate.ops), candidate.entry, candidate.continuation)
+            except ValueError:
+                skipped += 1
+                continue
+            cave = predict_aarch64_cave(binary, candidate, len(provisional))
+            if cave is None:
+                skipped += 1
+                continue
+            checkpoint = self._create_mutation_checkpoint("virtualize_aarch64")
+            if self._validation_manager is not None and checkpoint is None:
+                skipped += 1
+                continue
+            installation = install_aarch64_candidate(binary, candidate)
+            if installation is None or installation.cave != cave[0]:
+                if installation is not None:
+                    restore_aarch64_installation(binary, installation)
+                skipped += 1
+                continue
+            try:
+                mutated = binary.read_bytes(candidate.entry, len(installation.trampoline))
+                cave_after = binary.read_bytes(installation.cave, len(installation.blob))
+            except Exception:
+                restore_aarch64_installation(binary, installation)
+                skipped += 1
+                continue
+            if mutated != installation.trampoline or cave_after != installation.blob:
+                restore_aarch64_installation(binary, installation)
+                skipped += 1
+                continue
+            mnemonic_names = {1: "movz", 2: "movk", 3: "add", 4: "sub"}
+            record = self._record_mutation(
+                function_address=candidate.entry,
+                start_address=candidate.entry,
+                end_address=candidate.continuation - 1,
+                original_bytes=candidate.original_bytes,
+                mutated_bytes=mutated,
+                original_disasm=f"; complete AArch64 W0 leaf: {len(candidate.ops)} operations + RET X30",
+                mutated_disasm=f"; AArch64 VM trampoline -> 0x{installation.cave:x}",
+                mutation_kind="code_virtualization",
+                metadata={
+                    "instructions_count": len(candidate.ops),
+                    "affected_instruction_mnemonics": sorted({mnemonic_names[op.opcode] for op in candidate.ops}),
+                    "bytecode_size": len(installation.blob),
+                    "architecture": "aarch64",
+                    "candidate_proof": "complete_single_block_w0_leaf_return_x30",
+                    "function_instruction_count": len(candidate.ops) + 1,
+                    "function_terminator": "ret x30",
+                },
+            )
+            try:
+                rejected = self._validate_mutation_or_rollback(binary, record, checkpoint)
+            except Exception:
+                restore_aarch64_installation(binary, installation)
+                raise
+            if rejected:
+                restore_aarch64_installation(binary, installation)
+                skipped += 1
+                continue
+            virtualized += 1
+            instructions_total += len(candidate.ops)
+            bytecode_total += len(installation.blob)
+        return self._bounded_preview_result(
+            virtualized=virtualized,
+            skipped=skipped,
+            instructions=instructions_total,
+            bytecode=bytecode_total,
+        )
+
+    def _apply_macho_arm32_a32_preview(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0912, PLR0915
+        """Virtualize only complete static Mach-O A32 MOV-immediate leaf functions."""
+        self._reset_random()
+        try:
+            binary.analyze("aaa")
+            functions = binary.get_functions()
+        except (AttributeError, BrokenPipeError, OSError, RuntimeError, TypeError, ValueError):
+            return self._bounded_preview_result(skipped=1)
+        if not isinstance(functions, list):
+            return self._bounded_preview_result(skipped=1)
+
+        virtualized = skipped = bytecode_total = 0
+        for function in sorted(
+            (item for item in functions if isinstance(item, dict) and isinstance(item.get("addr"), int)),
+            key=lambda item: int(item["addr"]),
+        ):
+            if virtualized >= self.max_functions:
+                break
+            entry = int(function["addr"])
+            if int(function.get("size", 0)) > self.max_function_size:
+                continue
+            if self._rng_for_address(entry).random() > self.probability:
+                skipped += 1
+                continue
+            candidate = find_macho_arm32_candidate(binary, entry)
+            if candidate is None:
+                skipped += 1
+                continue
+            try:
+                provisional = build_macho_arm32_vm_blob(candidate.entry, candidate.continuation, candidate.immediate)
+            except ValueError:
+                skipped += 1
+                continue
+            cave = find_macho_arm32_cave(binary, candidate, len(provisional))
+            if cave is None:
+                skipped += 1
+                continue
+            checkpoint = self._create_mutation_checkpoint("virtualize_macho_arm32_a32")
+            if self._validation_manager is not None and checkpoint is None:
+                skipped += 1
+                continue
+            installation = install_macho_arm32_candidate(binary, candidate, expected_cave=cave[0])
+            if installation is None:
+                skipped += 1
+                continue
+            try:
+                entry_after = binary.read_bytes(candidate.entry, len(installation.trampoline))
+                cave_after = binary.read_bytes(installation.cave, len(installation.blob))
+            except Exception:
+                restore_macho_arm32_installation(binary, installation)
+                skipped += 1
+                continue
+            if entry_after != installation.trampoline or cave_after != installation.blob:
+                restore_macho_arm32_installation(binary, installation)
+                skipped += 1
+                continue
+            record = self._record_mutation(
+                function_address=candidate.entry,
+                start_address=candidate.entry,
+                end_address=candidate.entry + 3,
+                original_bytes=installation.original_entry,
+                mutated_bytes=entry_after,
+                original_disasm="mov r0, #imm8; bx lr (complete A32 leaf)",
+                mutated_disasm=f"b 0x{installation.cave:x} (Mach-O A32 VM preview)",
+                mutation_kind="code_virtualization",
+                metadata={
+                    "instructions_count": 1,
+                    "affected_instruction_mnemonics": ["mov"],
+                    "bytecode_size": len(installation.blob),
+                    "architecture": "arm32_a32",
+                    "candidate_proof": "complete_single_block_mov_r0_imm8_bx_lr",
+                    "function_instruction_count": 2,
+                    "function_terminator": "bx lr",
+                    "loader_contract": "static_macho_execute_non_pie_no_dyld_fixups",
+                },
+            )
+            try:
+                rejected = self._validate_mutation_or_rollback(binary, record, checkpoint)
+            except Exception:
+                restore_macho_arm32_installation(binary, installation)
+                raise
+            if rejected:
+                restore_macho_arm32_installation(binary, installation)
+                skipped += 1
+                continue
+            virtualized += 1
+            bytecode_total += len(installation.blob)
+        return self._bounded_preview_result(
+            virtualized=virtualized,
+            skipped=skipped,
+            instructions=virtualized,
+            bytecode=bytecode_total,
+        )
 
     @staticmethod
     def _pe_armnt_fixed_image_base(binary: Any) -> int | None:  # noqa: PLR0911
