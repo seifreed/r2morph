@@ -13,7 +13,7 @@ from unicorn.arm64_const import UC_ARM64_REG_NZCV, UC_ARM64_REG_SP, UC_ARM64_REG
 from r2morph.core.binary import Binary
 from r2morph.mutations.stack_strings import EncodingScheme, StackStringsPass
 from tests.utils.assertions import expect
-from tests.utils.pe_arm64_addresses import pe_arm64_va
+from tests.utils.pe_arm64_addresses import pe_arm64_address, pe_arm64_va
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_arm64_stack_strings.exe"
 _FIXTURE_SHA256 = "1ede01533457b18f6eed79487f84fedfbe4f8ffd8dc8ded3dfff7174d4581f17"
@@ -66,6 +66,9 @@ def test_pe_arm64_stack_strings_mutates_secret_and_preserves_emulated_result(tmp
         text = next(section for section in sections if section.get("name") == ".text")
         rdata = next(section for section in sections if section.get("name") == ".rdata")
         cave = next(section for section in sections if section.get("name") == ".cave")
+        text_start = int(text["vaddr"])
+        for address in (0x1000, 0x1018):
+            binary.r2.cmd(f"af @ {pe_arm64_address(address, text_start)}")
         before = _run_image(before_bytes, sections)
         result = StackStringsPass(
             {"probability": 1.0, "seed": 4, "encoding": EncodingScheme.XOR_SINGLE, "interleave_junk": False}

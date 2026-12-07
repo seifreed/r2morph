@@ -3525,3 +3525,13 @@ direcciones de sección de radare2 únicamente cuando la dirección traducida ca
 dentro de una sección y su segmento `PT_LOAD`. También normaliza los destinos
 absolutos de sus entradas. Se añadió una prueba unitaria de contrato y se
 conserva la integración generada con Clang como validación real de ET_EXEC.
+
+## Avance — 2026-12-07
+
+El CI exact-main `47895479605` encontró que las comprobaciones PE ARM64
+calculaban offsets desde RVA aunque Windows publicaba VA, y que dos fixtures
+dependían de funciones auto-detectadas por radare2. Los offsets ahora convierten
+RVA a la forma de dirección del host y los tests establecen los límites de las
+funciones del fixture. APIHashing verifica el salto guard y el `RET` leyendo
+bytes, sin exigir que radare2 registre una función en esa dirección. La suite
+focalizada pasa localmente; queda la revalidación del próximo CI exact-main.

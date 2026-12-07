@@ -55,7 +55,7 @@ _ARM64_B = 0x14000000
 _ARM64_BL = 0x94000000
 _ARM64_STUB_SIZE = 12
 _ARM64_THUNK_INSTRUCTION_COUNT = 3
-_ARM64_CAVE_GUARD_INSTRUCTIONS = 2
+_ARM64_RET = bytes.fromhex("c0035fd6")
 _ARM64_MAX_CAVE_SIZE = 256
 _PE_ARMNT_MACHINE = 0x1C4
 _ARMNT_NOP = b"\x00\xbf"
@@ -1280,20 +1280,12 @@ class APIHashingPass(MutationPass):
         if branch_target != cave_end:
             return False
         try:
-            guard = binary.get_function_disasm(branch_address)
             has_incoming_references = any(
                 r2.cmdj(f"axtj @ 0x{address:x}") for address in range(cave_start, cave_end, _ARM64_INSTRUCTION_SIZE)
             )
         except (AttributeError, ValueError, OSError, BrokenPipeError, RuntimeError):
             return False
-        return (
-            len(guard) == _ARM64_CAVE_GUARD_INSTRUCTIONS
-            and guard[0].get("addr") == branch_address
-            and guard[0].get("type") == "jmp"
-            and guard[1].get("addr") == branch_target
-            and guard[1].get("disasm") == "ret"
-            and not has_incoming_references
-        )
+        return binary.read_bytes(branch_target, _ARM64_INSTRUCTION_SIZE) == _ARM64_RET and not has_incoming_references
 
     @staticmethod
     def _find_arm64_caves(

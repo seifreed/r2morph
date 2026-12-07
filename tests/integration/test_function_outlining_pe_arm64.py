@@ -82,8 +82,8 @@ def test_pe_arm64_function_outlining_preserves_emulated_state(tmp_path: Path) ->
 
     after_file = target.read_bytes()
     after = [_emulate(mutated_text, value, flags) for value, flags in cases]
-    cave_offset = int(text["paddr"]) + _CAVE_ADDRESS - text_start
-    block_offset = int(text["paddr"]) + _OUTLINED_ADDRESS - text_start
+    cave_offset = int(text["paddr"]) + pe_arm64_address(_CAVE_ADDRESS, text_start) - text_start
+    block_offset = int(text["paddr"]) + pe_arm64_address(_OUTLINED_ADDRESS, text_start) - text_start
     changed = {offset for offset, (old, new) in enumerate(zip(original_file, after_file, strict=True)) if old != new}
     expect(support.supports("PE", "arm64"), support)
     expect(result["functions_outlined"] == 1 and result["chunks_relocated"] == 1 and len(records) == 1, result)

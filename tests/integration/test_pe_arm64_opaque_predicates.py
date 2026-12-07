@@ -22,7 +22,7 @@ from unicorn.arm64_const import (
 from r2morph.core.binary import Binary
 from r2morph.mutations.opaque_predicates import OpaquePredicatePass
 from tests.utils.assertions import expect
-from tests.utils.pe_arm64_addresses import pe_arm64_rva
+from tests.utils.pe_arm64_addresses import pe_arm64_address, pe_arm64_rva
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_arm64_opaque_predicates.exe"
 _FIXTURE_SOURCE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_arm64_opaque_predicates.s"
@@ -38,6 +38,10 @@ _TARGET_FUNCTION_RVAS = {0x1000, 0x1018}
 
 
 def _target_functions(binary: Binary) -> list[dict[str, Any]]:
+    text = next(section for section in binary.get_sections() if section.get("name") == ".text")
+    text_start = int(text["vaddr"])
+    for address in _TARGET_FUNCTION_RVAS:
+        binary.r2.cmd(f"af @ {pe_arm64_address(address, text_start)}")
     return [
         function for function in binary.get_functions() if pe_arm64_rva(int(function["addr"])) in _TARGET_FUNCTION_RVAS
     ]
@@ -84,7 +88,10 @@ def test_pe_arm64_opaque_predicates_preserve_emulated_observables(
         binary.analyze("aaa")
         architecture = binary.get_arch_info()
         functions = _target_functions(binary)
-        expect({pe_arm64_rva(int(function["addr"])) for function in functions} == _TARGET_FUNCTION_RVAS)
+        expect(
+            {pe_arm64_rva(int(function["addr"])) for function in functions} == _TARGET_FUNCTION_RVAS,
+            functions,
+        )
         monkeypatch.setattr(OpaquePredicatePass, "_sample_functions", staticmethod(lambda _functions: functions))
         text = next(section for section in binary.get_sections() if section.get("name") == ".text")
         text_start = int(text["vaddr"])

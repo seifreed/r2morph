@@ -514,7 +514,10 @@ register, stack, link, and flag state under Unicorn for three inputs. This is
 emulated evidence and does not claim native Windows ARM64 execution.
 Its focused tests normalize the RVA and preferred-base VA forms reported by
 radare2 on different hosts; mutation behavior remains verified against the
-same PE fixture and Unicorn state checks.
+same PE fixture and Unicorn state checks. The Windows preview job also pins the
+fixture's ARM64 function boundaries before analysis, checks changed file offsets
+after RVA/VA conversion, and verifies API hashing's branch guard from bytes
+instead of radare2's function-discovery result.
 
 `StackStrings × ELF × AArch64` supports little-endian static ELF64 functions
 with one direct `ADR` or `ADRP/ADD` string reference followed by `BL`. It uses
