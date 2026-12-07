@@ -1254,6 +1254,9 @@ If the generated Clang switch-table integration case fails, CI uploads that
 case's temporary C source and ELF binary for five days to make the compiler and
 resolver behavior reproducible. The glob accounts for pytest shortening the
 temporary directory name derived from the test function.
+ELF switch-table resolution maps preferred-base addresses back to radare2's
+section address space when the address is confirmed inside a parsed loadable
+section. The generated Clang integration case covers this ET_EXEC behavior.
 macOS jobs install Keystone's native shared library and expose it to Python
 before collecting tests that depend on the assembler binding. The x86-64
 Mach-O native smoke runs on GitHub's Intel `macos-15-intel` runner; Apple

@@ -3517,3 +3517,11 @@ hosts, evitando que funciones auxiliares detectadas en Windows alteren el
 muestreo. Las pruebas siguen exigiendo cambios de bytes, límites del fixture y
 equivalencia emulada. El CI de Windows detectó estos fallos; el resto del job
 PE x86/x64 había pasado. Pendiente revalidar en CI exact-main tras el arreglo.
+
+## Avance — 2026-12-07
+
+La resolución de tablas ELF ahora traduce las direcciones con base preferida a
+direcciones de sección de radare2 únicamente cuando la dirección traducida cae
+dentro de una sección cargable. También normaliza los destinos absolutos de sus
+entradas. Se añadió una prueba unitaria de contrato y se conserva la integración
+generada con Clang como validación real de ET_EXEC.

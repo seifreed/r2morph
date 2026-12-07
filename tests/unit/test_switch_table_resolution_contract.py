@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import struct
+from pathlib import Path
 
 from r2morph.analysis.switch_table_models import IndirectJump, JumpTableType
 from r2morph.analysis.switch_table_resolution import (
@@ -9,6 +10,8 @@ from r2morph.analysis.switch_table_resolution import (
     reconstruct_switch_cases,
     resolve_jump_table,
 )
+from r2morph.platform.elf_handler import ELFHandler
+from r2morph.platform.elf_structs import PT_LOAD
 from tests._doubles.in_memory_jump_table_binary import InMemoryJumpTableBinary
 from tests.utils.assertions import expect
 
@@ -62,3 +65,35 @@ def test_switch_table_resolution_contract() -> None:
     )
     expect(not (cases[0]["is_block_start"] is not True))
     expect(not (cases[1]["is_block_start"] is not True))
+
+
+def test_elf_preferred_base_addresses_are_normalized_to_radare2_sections() -> None:
+    path = Path(__file__).resolve().parents[2] / "fixtures" / "dataset" / "elf_x86_64"
+    handler = ELFHandler(path)
+    bias = min(segment["vaddr"] for segment in handler.get_segments() if segment["type"] == PT_LOAD)
+    text = next(section for section in handler.get_sections() if section["name"] == ".text")
+    text_rva = text["vaddr"] - bias
+
+    class RebasedElfBinary(InMemoryJumpTableBinary):
+        def __init__(self) -> None:
+            super().__init__(
+                bits=64,
+                table_address=text_rva,
+                blob=_blob([bias + text_rva, bias + text_rva + 4]),
+            )
+            self.path = path
+
+        def get_arch_info(self) -> dict[str, int | str]:
+            return {"bits": 64, "format": "ELF"}
+
+        def get_sections(self) -> list[dict[str, int]]:
+            return [{"vaddr": text_rva, "size": text["size"]}]
+
+    binary = RebasedElfBinary()
+    jump = _jump(table_address=bias + text_rva, displacement=bias + text_rva)
+    table = resolve_jump_table(binary, jump)  # type: ignore[arg-type]
+
+    expect(table is not None and table.table_address == text_rva)
+    if table is None:
+        return
+    expect([entry.target_address for entry in table.entries] == [text_rva, text_rva + 4])

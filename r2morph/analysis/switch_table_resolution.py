@@ -7,6 +7,8 @@ from typing import Any
 
 from r2morph.analysis.switch_table_models import IndirectJump, JumpTable, JumpTableEntry, JumpTableType
 from r2morph.core.binary import Binary
+from r2morph.platform.elf_handler import ELFHandler
+from r2morph.platform.elf_structs import PT_LOAD
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +30,9 @@ def resolve_jump_table(
         logger.debug("No table address for jump at 0x%x", jump.address)
         return None
 
+    address_bias = _elf_address_bias(binary, effective_address)
+    effective_address -= address_bias
+
     arch_info = binary.get_arch_info()
     bits = arch_info.get("bits", 64)
     ptr_size = bits // 8
@@ -35,6 +40,8 @@ def resolve_jump_table(
     entries = read_jump_table_entries(binary, effective_address, ptr_size, bits, max_entries)
     if not entries:
         return None
+    for entry in entries:
+        entry.target_address = normalize_address(entry.target_address - address_bias, bits)
 
     table_type = JumpTableType.DIRECT
     if jump.base_register and jump.index_register:
@@ -92,6 +99,31 @@ def read_jump_table_entries(
         logger.debug("Failed to read jump table at 0x%x: %s", effective_address, e)
 
     return entries
+
+
+def _elf_address_bias(binary: Binary, address: int) -> int:
+    """Return the ELF load bias only when removing it maps an address into an R2 section."""
+    if not str(binary.get_arch_info().get("format", "")).lower().startswith("elf"):
+        return 0
+
+    sections = binary.get_sections()
+
+    def is_mapped(candidate: int) -> bool:
+        return any(
+            int(section.get("vaddr", 0)) <= candidate < int(section.get("vaddr", 0)) + int(section.get("size", 0))
+            for section in sections
+        )
+
+    if is_mapped(address):
+        return 0
+
+    segments = ELFHandler(binary.path).get_segments()
+    load_addresses = [int(segment["vaddr"]) for segment in segments if int(segment.get("type", -1)) == PT_LOAD]
+    if not load_addresses:
+        return 0
+
+    bias = min(load_addresses)
+    return bias if address >= bias and is_mapped(address - bias) else 0
 
 
 def normalize_address(addr: int, bits: int) -> int:
