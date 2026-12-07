@@ -1,0 +1,142 @@
+"""Bounded emulated evidence for PE ARM64 anti-disassembly."""
+
+from __future__ import annotations
+
+import hashlib
+import shutil
+from pathlib import Path
+from typing import Any
+
+import pytest
+from unicorn import UC_ARCH_ARM64, UC_MODE_ARM, UC_PROT_ALL, Uc, arm64_const
+
+from r2morph.core.binary import Binary
+from r2morph.mutations.anti_disassembly import AntiDisassemblyPass
+from tests.utils.assertions import expect
+
+_FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "anti_disassembly_pe_arm64.exe"
+_FIXTURE_SOURCE = Path(__file__).resolve().parents[1] / "fixtures" / "anti_disassembly_pe_arm64.s"
+_FIXTURE_SHA256 = "0949b90a886532b02e5a9d7cac25ced5e275fc66329fd3bbcaad821442507abc"
+_CODE_BASE = 0x100000
+_STACK_BASE = 0x200000
+_STACK_SIZE = 0x1000
+_ENTRY_ADDRESS = 0x1000
+_PATCH_ADDRESS = _ENTRY_ADDRESS + 4
+_ORIGINAL_BYTES = bytes.fromhex("1f2003d51f2003d5")
+_PATCH_BYTES = bytes.fromhex("02000014c0035fd6")
+
+
+def _run(code: bytes, function_offset: int, value: int, nzcv: int) -> tuple[Any, ...]:
+    code_map_size = ((len(code) + 0xFFF) // 0x1000 + 1) * 0x1000
+    emulator = Uc(UC_ARCH_ARM64, UC_MODE_ARM)
+    emulator.mem_map(_CODE_BASE, code_map_size, UC_PROT_ALL)
+    emulator.mem_write(_CODE_BASE, code)
+    emulator.mem_map(_STACK_BASE, _STACK_SIZE, UC_PROT_ALL)
+    stack_start = _STACK_BASE + 0x700
+    stack_before = bytes(range(64))
+    emulator.mem_write(stack_start, stack_before)
+    stop = _CODE_BASE + code_map_size - 4
+    for index in range(31):
+        emulator.reg_write(getattr(arm64_const, f"UC_ARM64_REG_X{index}"), 0x100 + index * 0x11)
+    emulator.reg_write(arm64_const.UC_ARM64_REG_X0, value)
+    emulator.reg_write(arm64_const.UC_ARM64_REG_X30, stop)
+    emulator.reg_write(arm64_const.UC_ARM64_REG_SP, _STACK_BASE + 0x800)
+    emulator.reg_write(arm64_const.UC_ARM64_REG_NZCV, nzcv << 28)
+    emulator.emu_start(_CODE_BASE + function_offset, stop, count=32)
+    return (
+        tuple(emulator.reg_read(getattr(arm64_const, f"UC_ARM64_REG_X{index}")) for index in range(31)),
+        emulator.reg_read(arm64_const.UC_ARM64_REG_SP),
+        emulator.reg_read(arm64_const.UC_ARM64_REG_NZCV),
+        emulator.reg_read(arm64_const.UC_ARM64_REG_PC),
+        bytes(emulator.mem_read(stack_start, len(stack_before))),
+    )
+
+
+@pytest.mark.integration
+def test_pe_arm64_anti_disassembly_preserves_full_state(tmp_path: Path) -> None:
+    original = _FIXTURE.read_bytes()
+    expect(_FIXTURE_SOURCE.is_file() and hashlib.sha256(original).hexdigest() == _FIXTURE_SHA256)
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        arch_info = binary.get_arch_info()
+        functions = binary.get_functions()
+        text = next(section for section in binary.get_sections() if section.get("name") == ".text")
+        text_start = int(text["vaddr"])
+        text_bytes = binary.read_bytes(text_start, int(text["size"]))
+        function = next(function for function in functions if int(function["addr"]) == _ENTRY_ADDRESS)
+        before = [
+            _run(text_bytes, int(function["addr"]) - text_start, value, flags)
+            for value in (0, 1, 0x12345678, 0xFFFFFFFF)
+            for flags in range(16)
+        ]
+        mutation_pass = AntiDisassemblyPass({"probability": 1.0, "max_injections": 1, "seed": 4})
+        result = mutation_pass.apply(binary)
+        records = [record.to_dict() for record in mutation_pass.get_records()]
+        updated_text = binary.read_bytes(text_start, int(text["size"]))
+        support = mutation_pass.get_support()
+        binary.save()
+
+    updated = target.read_bytes()
+    changed = {
+        offset
+        for offset, (before_byte, after_byte) in enumerate(zip(original, updated, strict=True))
+        if before_byte != after_byte
+    }
+    file_patch_start = int(text["paddr"]) + _PATCH_ADDRESS - text_start
+    after = [
+        _run(updated_text, int(function["addr"]) - text_start, value, flags)
+        for value in (0, 1, 0x12345678, 0xFFFFFFFF)
+        for flags in range(16)
+    ]
+    expect(arch_info == {"arch": "arm", "bits": 64, "endian": "little", "format": "PE32+", "machine": "ARM64"})
+    expect(support.supports("PE", "arm64"), support)
+    expect(result["total_injections"] == 1 and len(records) == 1, result)
+    expect(records[0]["start_address"] == _PATCH_ADDRESS)
+    expect(records[0]["original_bytes"] == _ORIGINAL_BYTES.hex())
+    expect(records[0]["mutated_bytes"] == _PATCH_BYTES.hex())
+    expect(before == after, "the branch-over-decoy changed architectural state")
+    expect([state[0][0] for state in after[::16]] == [3, 4, 0x1234567B, 0x100000002])
+    expect(changed == set(range(file_patch_start, file_patch_start + len(_PATCH_BYTES))))
+    expect(len(original) == len(updated))
+
+
+@pytest.mark.integration
+def test_pe_arm64_anti_disassembly_rejects_non_nop_bytes_without_writes(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        expect(binary.write_bytes(_PATCH_ADDRESS + 4, bytes.fromhex("e10301aa")))
+        binary.save()
+
+    before = target.read_bytes()
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        result = AntiDisassemblyPass({"probability": 1.0, "max_injections": 1, "max_functions": 1, "seed": 4}).apply(
+            binary
+        )
+        binary.save()
+
+    expect(result["total_injections"] == 0)
+    expect(target.read_bytes() == before, "unsupported bytes were modified")
+
+
+@pytest.mark.integration
+def test_pe_arm64_anti_disassembly_rejects_xref_into_decoy_without_writes(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    before = target.read_bytes()
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        binary.r2.cmd(f"s {_ENTRY_ADDRESS}; ax {_PATCH_ADDRESS + 4}")
+        expect(binary.r2.cmdj(f"axtj @ {_PATCH_ADDRESS + 4}"), "fixture must expose a reference to the decoy")
+        result = AntiDisassemblyPass({"probability": 1.0, "max_injections": 1, "max_functions": 1, "seed": 4}).apply(
+            binary
+        )
+        binary.save()
+
+    expect(result["total_injections"] == 0)
+    expect(target.read_bytes() == before, "referenced decoy bytes were modified")

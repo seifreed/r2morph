@@ -1,5 +1,15 @@
 ## Avance — 2026-12-07
 
+`AntiDisassembly × PE × AArch64` añade soporte experimental limitado a
+PE32+ little-endian. Reemplaza dos NOP exactos de `.text` ejecutable por una
+rama sobre un `RET` inalcanzable y rechaza bytes incompatibles y xrefs al decoy
+sin mutar. La fixture compara GPR, SP, LR, PC, NZCV y stack en 64 combinaciones.
+Pasan 3 pruebas nuevas y 25 regresiones, Ruff, Black, mypy y diff-check; clang
+y lld-link reproducen la fixture. No se afirma ejecución Windows ARM64 nativa.
+La matriz sube de 178/242 a 179/242 y deja 63 `not-supported`, 33 en paridad.
+
+## Avance — 2026-12-07
+
 `BlockReordering × PE × ARMNT Thumb` añade un preview emulado para CFGs
 contiguos de hasta 256 bytes, ramas Thumb internas de 16 bits verificadas e
 instrucciones register-only. Rechaza relocations, unwind, operaciones PC-relative

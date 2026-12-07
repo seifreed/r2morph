@@ -21,14 +21,14 @@ _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
 _CODE_MOBILITY_ID = "code-mobility"
-_EXPECTED_EVIDENCED_CELLS = 200
-_EXPECTED_NOT_SUPPORTED_CELLS = 64
-_EXPECTED_DECLARED_SUPPORT_CELLS = 200
-_EXPECTED_UNCLAIMED_CELLS = 64
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 130, "preview": 65, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 178
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 64
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 64
+_EXPECTED_EVIDENCED_CELLS = 201
+_EXPECTED_NOT_SUPPORTED_CELLS = 63
+_EXPECTED_DECLARED_SUPPORT_CELLS = 201
+_EXPECTED_UNCLAIMED_CELLS = 63
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 131, "preview": 65, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 179
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 63
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 63
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -1499,6 +1499,23 @@ def test_support_matrix_records_macho_arm64_anti_disassembly_as_experimental() -
     )
 
 
+def test_support_matrix_records_pe_arm64_anti_disassembly_as_experimental() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"])
+        == ("anti-disassembly", "PE", "AArch64")
+    )
+    expect(
+        cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_anti_disassembly_pe_arm64.py::"
+            "test_pe_arm64_anti_disassembly_preserves_full_state"
+        ]
+    )
 def test_support_matrix_records_pe_x86_pattern_substitution_as_preview() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(

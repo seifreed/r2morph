@@ -45,12 +45,12 @@ from r2morph.relocations.cave_injector import CodeCaveInjector
 logger = logging.getLogger(__name__)
 
 _BLOCK_INJECTION_PROBABILITY = 0.3
-_MACHO_ARM64_BITS = 64
-_MACHO_ARM64_INSTRUCTION_SIZE = 4
-_MACHO_ARM64_DECODED_INSTRUCTIONS = 3
-_MACHO_ARM64_NOP_PAIR = bytes.fromhex("1f2003d51f2003d5")
-_MACHO_ARM64_PATCH_SIZE = len(_MACHO_ARM64_NOP_PAIR)
-_MACHO_ARM64_DECOY = bytes.fromhex("02000014c0035fd6")  # b +8; unreachable ret
+_AARCH64_BITS = 64
+_AARCH64_INSTRUCTION_SIZE = 4
+_AARCH64_DECODED_INSTRUCTIONS = 3
+_AARCH64_NOP_PAIR = bytes.fromhex("1f2003d51f2003d5")
+_AARCH64_PATCH_SIZE = len(_AARCH64_NOP_PAIR)
+_AARCH64_DECOY = bytes.fromhex("02000014c0035fd6")  # b +8; unreachable ret
 
 
 def _cave_is_unreferenced(binary: Any, address: int, size: int) -> bool:
@@ -113,6 +113,7 @@ class AntiDisassemblyPass(MutationPass):
                 ("ELF", "x86"),
                 ("PE", "x86_64"),
                 ("PE", "x86"),
+                ("PE", "arm64"),
                 ("Mach-O", "x86_64"),
                 ("Mach-O", "x86"),
                 ("Mach-O", "arm64"),
@@ -122,6 +123,7 @@ class AntiDisassemblyPass(MutationPass):
                 "confuses linear and recursive disassemblers",
                 "SEH techniques may cause issues on some platforms",
                 "Mach-O i386 evidence is object-only; native execution is not claimed",
+                "PE ARM64 evidence is limited to verified NOP pairs in executable .text",
             ),
         )
 
@@ -205,10 +207,17 @@ class AntiDisassemblyPass(MutationPass):
         if (
             arch_info.get("format") == "MACH064"
             and arch_info.get("arch") in {"arm", "arm64"}
-            and arch_info.get("bits") == _MACHO_ARM64_BITS
+            and arch_info.get("bits") == _AARCH64_BITS
             and arch_info.get("endian") == "little"
         ):
             return self._apply_macho_arm64(binary, functions)
+        if (
+            arch_info.get("format") == "PE32+"
+            and arch_info.get("machine") == "ARM64"
+            and arch_info.get("bits") == _AARCH64_BITS
+            and arch_info.get("endian") == "little"
+        ):
+            return self._apply_pe_arm64(binary, functions)
 
         arch = "x64" if arch_info.get("arch") in ("x86_64", "x64", "amd64") else "x86"
         snippets = self._get_snippets_for_arch(arch)
@@ -278,12 +287,25 @@ class AntiDisassemblyPass(MutationPass):
             "architecture": arch,
         }
 
-    def _apply_macho_arm64(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, Any]:  # noqa: PLR0912
+    def _apply_macho_arm64(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, Any]:
+        return self._apply_arm64(binary, functions, macho=True)
+
+    def _apply_pe_arm64(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, Any]:
+        return self._apply_arm64(binary, functions, macho=False)
+
+    def _apply_arm64(  # noqa: PLR0912
+        self,
+        binary: Any,
+        functions: list[dict[str, Any]],
+        *,
+        macho: bool,
+    ) -> dict[str, Any]:
         """Hide a false RET behind a branch while preserving two executable NOPs."""
         text_ranges = [
             (int(section.get("vaddr", 0)), int(section.get("vaddr", 0)) + int(section.get("size", 0)))
             for section in binary.get_sections()
-            if str(section.get("name", "")).endswith("__text") and "x" in str(section.get("perm", ""))
+            if (str(section.get("name", "")).endswith("__text") if macho else str(section.get("name", "")) == ".text")
+            and "x" in str(section.get("perm", ""))
         ]
         injected_count = 0
         for function in functions:
@@ -305,49 +327,47 @@ class AntiDisassemblyPass(MutationPass):
                     continue
                 if not function_start <= block_start < block_end <= function_end:
                     continue
-                for address in range(block_start, block_end - _MACHO_ARM64_PATCH_SIZE, _MACHO_ARM64_INSTRUCTION_SIZE):
+                for address in range(block_start, block_end - _AARCH64_PATCH_SIZE, _AARCH64_INSTRUCTION_SIZE):
                     try:
                         if not any(
-                            start <= address
-                            and address + _MACHO_ARM64_PATCH_SIZE + _MACHO_ARM64_INSTRUCTION_SIZE <= end
+                            start <= address and address + _AARCH64_PATCH_SIZE + _AARCH64_INSTRUCTION_SIZE <= end
                             for start, end in text_ranges
                         ):
                             continue
-                        instructions = binary.r2.cmdj(f"pdj {_MACHO_ARM64_DECODED_INSTRUCTIONS} @ {address}") or []
-                        xrefs = binary.r2.cmdj(f"axtj @ {address + _MACHO_ARM64_INSTRUCTION_SIZE}") or []
-                        original_bytes = binary.read_bytes(address, _MACHO_ARM64_PATCH_SIZE)
+                        instructions = binary.r2.cmdj(f"pdj {_AARCH64_DECODED_INSTRUCTIONS} @ {address}") or []
+                        xrefs = binary.r2.cmdj(f"axtj @ {address + _AARCH64_INSTRUCTION_SIZE}") or []
+                        original_bytes = binary.read_bytes(address, _AARCH64_PATCH_SIZE)
                     except (AttributeError, KeyError, OSError, RuntimeError, TypeError, ValueError):
                         continue
                     if (
-                        original_bytes != _MACHO_ARM64_NOP_PAIR
+                        original_bytes != _AARCH64_NOP_PAIR
                         or xrefs
-                        or len(instructions) != _MACHO_ARM64_DECODED_INSTRUCTIONS
+                        or len(instructions) != _AARCH64_DECODED_INSTRUCTIONS
                         or any(
-                            instruction.get("size") != _MACHO_ARM64_INSTRUCTION_SIZE
+                            instruction.get("size") != _AARCH64_INSTRUCTION_SIZE
                             or instruction.get("reloc") is not False
                             or str(instruction.get("disasm", "")).lower().split(maxsplit=1)[:1] != ["nop"]
                             for instruction in instructions[:2]
                         )
-                        or instructions[2].get("offset", instructions[2].get("addr"))
-                        != address + _MACHO_ARM64_PATCH_SIZE
-                        or instructions[2].get("size") != _MACHO_ARM64_INSTRUCTION_SIZE
+                        or instructions[2].get("offset", instructions[2].get("addr")) != address + _AARCH64_PATCH_SIZE
+                        or instructions[2].get("size") != _AARCH64_INSTRUCTION_SIZE
                     ):
                         continue
-                    mutation_checkpoint = self._create_mutation_checkpoint("anti_disasm_macho_arm64")
+                    mutation_checkpoint = self._create_mutation_checkpoint("anti_disasm_arm64")
                     baseline = {}
                     if self._validation_manager is not None:
                         baseline = self._validation_manager.capture_structural_baseline(binary, function_start)
-                    if not binary.write_bytes(address, _MACHO_ARM64_DECOY):
+                    if not binary.write_bytes(address, _AARCH64_DECOY):
                         continue
-                    if binary.read_bytes(address, len(_MACHO_ARM64_DECOY)) != _MACHO_ARM64_DECOY:
+                    if binary.read_bytes(address, len(_AARCH64_DECOY)) != _AARCH64_DECOY:
                         binary.write_bytes(address, original_bytes)
                         continue
                     self._record_mutation(
                         function_address=function_start,
                         start_address=address,
-                        end_address=address + len(_MACHO_ARM64_DECOY) - 1,
+                        end_address=address + len(_AARCH64_DECOY) - 1,
                         original_bytes=original_bytes,
-                        mutated_bytes=_MACHO_ARM64_DECOY,
+                        mutated_bytes=_AARCH64_DECOY,
                         original_disasm="nop; nop",
                         mutated_disasm="b over unreachable ret",
                         mutation_kind="anti_disassembly",
