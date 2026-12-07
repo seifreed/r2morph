@@ -14,6 +14,7 @@ from unicorn import UC_ARCH_ARM64, UC_MODE_ARM, UC_PROT_ALL, arm64_const
 from r2morph.core.binary import Binary
 from r2morph.mutations.function_outlining import FunctionOutliningPass
 from tests.utils.assertions import expect
+from tests.utils.pe_arm64_addresses import pe_arm64_address, pe_arm64_rva
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "function_outlining_pe_arm64.exe"
 _FIXTURE_SHA256 = "663d71c6a81d8e55702d43db0f31e439799bbcd0919b0c7d8b595b58a642a041"
@@ -86,7 +87,7 @@ def test_pe_arm64_function_outlining_preserves_emulated_state(tmp_path: Path) ->
     changed = {offset for offset, (old, new) in enumerate(zip(original_file, after_file, strict=True)) if old != new}
     expect(support.supports("PE", "arm64"), support)
     expect(result["functions_outlined"] == 1 and result["chunks_relocated"] == 1 and len(records) == 1, result)
-    expect(records[0]["start_address"] == _OUTLINED_ADDRESS)
+    expect(pe_arm64_rva(records[0]["start_address"]) == _OUTLINED_ADDRESS)
     expect(records[0]["size"] == _OUTLINED_SIZE)
     expect(before == after, "outlined PE AArch64 chunk changed architectural state")
     expect([state[0][0] for state in after[::16]] == [0xFFFFFFFD, 0xFFFFFFFE, 6, 7, 13, 0x1234567A, 0xFFFFFFFC])
@@ -146,10 +147,12 @@ def test_pe_arm64_function_outlining_rejects_interior_xrefs_without_writes(
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
         cmdj = binary.r2.cmdj
+        text = next(section for section in binary.get_sections() if section.get("name") == ".text")
+        interior_address = pe_arm64_address(_OUTLINED_ADDRESS + 4, int(text["vaddr"]))
 
         def cmdj_with_interior_xref(command: str) -> Any:
-            if command == "axtj @ 0x1008":
-                return [{"from": 0x1100, "type": "CODE"}]
+            if command == f"axtj @ 0x{interior_address:x}":
+                return [{"from": interior_address + 0xFC, "type": "CODE"}]
             return cmdj(command)
 
         monkeypatch.setattr(binary.r2, "cmdj", cmdj_with_interior_xref)

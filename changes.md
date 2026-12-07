@@ -3508,3 +3508,12 @@ El orden óptimo sería:
 La conclusión importante es que **no necesitas añadir veinte protecciones nuevas ahora**. El mayor salto de madurez vendrá de demostrar de forma reproducible que un subconjunto más pequeño funciona correctamente, en binarios reales y frente a herramientas reales. Después podrás ampliar formatos y arquitecturas sin que la superficie experimental crezca más rápido que la evidencia.
 
 No pude ejecutar personalmente toda la suite en un clon local debido a las restricciones de red del entorno; por eso trato las 4.868 pruebas del informe interno como una cifra declarada por el repositorio. La situación del workflow público y sus errores sí corresponde al `HEAD` inspeccionado.
+## Avance — 2026-12-07
+
+Las pruebas de previews PE ARM64 ahora normalizan los RVA y las VA con
+ImageBase que radare2 devuelve según el host. La selección de funciones para
+OpaquePredicates queda fijada a las dos funciones del fixture en todos los
+hosts, evitando que funciones auxiliares detectadas en Windows alteren el
+muestreo. Las pruebas siguen exigiendo cambios de bytes, límites del fixture y
+equivalencia emulada. El CI de Windows detectó estos fallos; el resto del job
+PE x86/x64 había pasado. Pendiente revalidar en CI exact-main tras el arreglo.

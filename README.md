@@ -512,6 +512,9 @@ using register-only instructions. Its hash-pinned PE fixture requires real
 mutations confined to the target function and `.text`, then compares ARM64
 register, stack, link, and flag state under Unicorn for three inputs. This is
 emulated evidence and does not claim native Windows ARM64 execution.
+Its focused tests normalize the RVA and preferred-base VA forms reported by
+radare2 on different hosts; mutation behavior remains verified against the
+same PE fixture and Unicorn state checks.
 
 `StackStrings × ELF × AArch64` supports little-endian static ELF64 functions
 with one direct `ADR` or `ADRP/ADD` string reference followed by `BL`. It uses

@@ -14,6 +14,7 @@ from unicorn import UC_ARCH_ARM64, UC_MODE_ARM, UC_PROT_ALL, arm64_const
 from r2morph.core.binary import Binary
 from r2morph.mutations.code_mobility import CodeMobilityPass
 from tests.utils.assertions import expect
+from tests.utils.pe_arm64_addresses import pe_arm64_rva
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "code_mobility_pe_arm64.exe"
 _FIXTURE_SHA256 = "3315c8df77222c12d4956ed578a4f3ba47bc7166680ed53fe1a07c71d71de40d"
@@ -86,8 +87,8 @@ def test_pe_arm64_code_mobility_preserves_emulated_state(tmp_path: Path) -> None
     changed = {offset for offset, (old, new) in enumerate(zip(original_file, after_file, strict=True)) if old != new}
     expect(support.supports("PE", "arm64"), support)
     expect(result["blocks_moved"] == 1 and len(records) == 1, result)
-    expect(records[0]["start_address"] == _MOVED_BLOCK_ADDRESS)
-    expect(records[0]["metadata"]["cave_address"] == _CAVE_ADDRESS)
+    expect(pe_arm64_rva(records[0]["start_address"]) == _MOVED_BLOCK_ADDRESS)
+    expect(pe_arm64_rva(records[0]["metadata"]["cave_address"]) == _CAVE_ADDRESS)
     expect(before == after, "relocated PE AArch64 block changed architectural state")
     expect([state[0][0] for state in after[::16]] == [0xFFFFFFFD, 0xFFFFFFFE, 6, 7, 13, 0x1234567A, 0xFFFFFFFC])
     expect(

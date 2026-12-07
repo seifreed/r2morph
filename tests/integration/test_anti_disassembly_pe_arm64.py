@@ -13,6 +13,7 @@ from unicorn import UC_ARCH_ARM64, UC_MODE_ARM, UC_PROT_ALL, Uc, arm64_const
 from r2morph.core.binary import Binary
 from r2morph.mutations.anti_disassembly import AntiDisassemblyPass
 from tests.utils.assertions import expect
+from tests.utils.pe_arm64_addresses import pe_arm64_address, pe_arm64_rva
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "anti_disassembly_pe_arm64.exe"
 _FIXTURE_SOURCE = Path(__file__).resolve().parents[1] / "fixtures" / "anti_disassembly_pe_arm64.s"
@@ -66,7 +67,7 @@ def test_pe_arm64_anti_disassembly_preserves_full_state(tmp_path: Path) -> None:
         text = next(section for section in binary.get_sections() if section.get("name") == ".text")
         text_start = int(text["vaddr"])
         text_bytes = binary.read_bytes(text_start, int(text["size"]))
-        function = next(function for function in functions if int(function["addr"]) == _ENTRY_ADDRESS)
+        function = next(function for function in functions if pe_arm64_rva(int(function["addr"])) == _ENTRY_ADDRESS)
         before = [
             _run(text_bytes, int(function["addr"]) - text_start, value, flags)
             for value in (0, 1, 0x12345678, 0xFFFFFFFF)
@@ -85,7 +86,8 @@ def test_pe_arm64_anti_disassembly_preserves_full_state(tmp_path: Path) -> None:
         for offset, (before_byte, after_byte) in enumerate(zip(original, updated, strict=True))
         if before_byte != after_byte
     }
-    file_patch_start = int(text["paddr"]) + _PATCH_ADDRESS - text_start
+    patch_address = pe_arm64_address(_PATCH_ADDRESS, text_start)
+    file_patch_start = int(text["paddr"]) + patch_address - text_start
     after = [
         _run(updated_text, int(function["addr"]) - text_start, value, flags)
         for value in (0, 1, 0x12345678, 0xFFFFFFFF)
@@ -94,7 +96,7 @@ def test_pe_arm64_anti_disassembly_preserves_full_state(tmp_path: Path) -> None:
     expect(arch_info == {"arch": "arm", "bits": 64, "endian": "little", "format": "PE32+", "machine": "ARM64"})
     expect(support.supports("PE", "arm64"), support)
     expect(result["total_injections"] == 1 and len(records) == 1, result)
-    expect(records[0]["start_address"] == _PATCH_ADDRESS)
+    expect(pe_arm64_rva(records[0]["start_address"]) == _PATCH_ADDRESS)
     expect(records[0]["original_bytes"] == _ORIGINAL_BYTES.hex())
     expect(records[0]["mutated_bytes"] == _PATCH_BYTES.hex())
     expect(before == after, "the branch-over-decoy changed architectural state")
@@ -109,7 +111,9 @@ def test_pe_arm64_anti_disassembly_rejects_non_nop_bytes_without_writes(tmp_path
     shutil.copyfile(_FIXTURE, target)
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
-        expect(binary.write_bytes(_PATCH_ADDRESS + 4, bytes.fromhex("e10301aa")))
+        text = next(section for section in binary.get_sections() if section.get("name") == ".text")
+        patch_address = pe_arm64_address(_PATCH_ADDRESS, int(text["vaddr"]))
+        expect(binary.write_bytes(patch_address + 4, bytes.fromhex("e10301aa")))
         binary.save()
 
     before = target.read_bytes()
@@ -131,8 +135,12 @@ def test_pe_arm64_anti_disassembly_rejects_xref_into_decoy_without_writes(tmp_pa
     before = target.read_bytes()
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
-        binary.r2.cmd(f"s {_ENTRY_ADDRESS}; ax {_PATCH_ADDRESS + 4}")
-        expect(binary.r2.cmdj(f"axtj @ {_PATCH_ADDRESS + 4}"), "fixture must expose a reference to the decoy")
+        text = next(section for section in binary.get_sections() if section.get("name") == ".text")
+        text_start = int(text["vaddr"])
+        entry_address = pe_arm64_address(_ENTRY_ADDRESS, text_start)
+        decoy_address = pe_arm64_address(_PATCH_ADDRESS + 4, text_start)
+        binary.r2.cmd(f"s {entry_address}; ax {decoy_address}")
+        expect(binary.r2.cmdj(f"axtj @ {decoy_address}"), "fixture must expose a reference to the decoy")
         result = AntiDisassemblyPass({"probability": 1.0, "max_injections": 1, "max_functions": 1, "seed": 4}).apply(
             binary
         )

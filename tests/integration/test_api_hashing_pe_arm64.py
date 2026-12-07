@@ -14,6 +14,7 @@ from unicorn import UC_ARCH_ARM64, UC_MODE_ARM, UC_PROT_ALL, arm64_const
 from r2morph.core.binary import Binary
 from r2morph.mutations.api_hashing import APIHashingPass
 from tests.utils.assertions import expect
+from tests.utils.pe_arm64_addresses import pe_arm64_rva
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "api_hashing_pe_arm64.exe"
 _FIXTURE_SHA256 = "b7af32dbebc0ba787600b80c8c7eca9deb723a61be7d346d15e868a8fc4f7f8c"
@@ -72,8 +73,16 @@ def test_pe_arm64_api_hashing_mutation_preserves_observable_state(tmp_path: Path
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
         imports = APIHashingPass()._find_imports(binary)
+        normalized_imports = [
+            {
+                **item,
+                "address": pe_arm64_rva(int(item["address"])),
+                "xref_addresses": [pe_arm64_rva(int(address)) for address in item["xref_addresses"]],
+            }
+            for item in imports
+        ]
         expect(
-            imports
+            normalized_imports
             == [
                 {
                     "name": "GetTickCount",
@@ -101,14 +110,18 @@ def test_pe_arm64_api_hashing_mutation_preserves_observable_state(tmp_path: Path
     after_file = target.read_bytes()
     after = [_emulate(mutated_text, value, flags) for value, flags in cases]
     changed = {offset for offset, (old, new) in enumerate(zip(original_file, after_file, strict=True)) if old != new}
-    cave_offset = int(text["paddr"]) + 0x100C - text_start
+    cave_offset = int(text["paddr"]) + 0x100C - _TEXT_RVA
     call_offset = int(text["paddr"])
     expect(support.supports("PE", "arm64"), support)
     expect(
         result["imports_found"] == 1 and result["imports_hashed"] == 1 and result["imports_skipped"] == 0,
         result,
     )
-    expect(len(records) == 1 and records[0]["metadata"]["patched_call_sites"][0]["address"] == "0x1000", records)
+    expect(
+        len(records) == 1
+        and pe_arm64_rva(int(records[0]["metadata"]["patched_call_sites"][0]["address"], 16)) == _TEXT_RVA,
+        records,
+    )
     expect(before == after, "API hashing PE AArch64 mutation changed architectural state")
     expect([state[0][0] for state in after[::16]] == [42, 42, 42, 42])
     expect(

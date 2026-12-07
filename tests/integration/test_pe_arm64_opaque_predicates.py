@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import shutil
 from pathlib import Path
+from typing import Any
 
 import pytest
 from unicorn import UC_ARCH_ARM64, UC_MODE_ARM, UC_PROT_ALL, Uc
@@ -21,6 +22,7 @@ from unicorn.arm64_const import (
 from r2morph.core.binary import Binary
 from r2morph.mutations.opaque_predicates import OpaquePredicatePass
 from tests.utils.assertions import expect
+from tests.utils.pe_arm64_addresses import pe_arm64_rva
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_arm64_opaque_predicates.exe"
 _FIXTURE_SOURCE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_arm64_opaque_predicates.s"
@@ -32,6 +34,13 @@ _ARM64_BITS = 64
 _ARM64_INSTRUCTION_SIZE_BYTES = 4
 _ARM64_PREDICATE_CAVE_SIZE_BYTES = 24
 _EXPECTED_MUTATION_COUNT = 2
+_TARGET_FUNCTION_RVAS = {0x1000, 0x1018}
+
+
+def _target_functions(binary: Binary) -> list[dict[str, Any]]:
+    return [
+        function for function in binary.get_functions() if pe_arm64_rva(int(function["addr"])) in _TARGET_FUNCTION_RVAS
+    ]
 
 
 def _run_arm64_function(code: bytes, function_offset: int, x0: int, x16: int) -> tuple[int, ...]:
@@ -63,7 +72,9 @@ def _run_arm64_function(code: bytes, function_offset: int, x0: int, x16: int) ->
 
 
 @pytest.mark.integration
-def test_pe_arm64_opaque_predicates_preserve_emulated_observables(tmp_path: Path) -> None:
+def test_pe_arm64_opaque_predicates_preserve_emulated_observables(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     source = _FIXTURE.read_bytes()
     expect(hashlib.sha256(source).hexdigest() == _FIXTURE_SHA256, "PE ARM64 fixture digest changed")
     target = tmp_path / _FIXTURE.name
@@ -72,7 +83,9 @@ def test_pe_arm64_opaque_predicates_preserve_emulated_observables(tmp_path: Path
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
         architecture = binary.get_arch_info()
-        functions = binary.get_functions()
+        functions = _target_functions(binary)
+        expect({pe_arm64_rva(int(function["addr"])) for function in functions} == _TARGET_FUNCTION_RVAS)
+        monkeypatch.setattr(OpaquePredicatePass, "_sample_functions", staticmethod(lambda _functions: functions))
         text = next(section for section in binary.get_sections() if section.get("name") == ".text")
         text_start = int(text["vaddr"])
         text_bytes = binary.read_bytes(text_start, int(text["size"]))
@@ -173,8 +186,7 @@ def test_pe_arm64_opaque_predicates_reject_when_no_block_starts_with_nop(tmp_pat
 
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
-        functions = binary.get_functions()
-        for function in functions[:2]:
+        for function in _target_functions(binary):
             address = int(function["addr"])
             binary.write_bytes(address, binary.assemble("mov w0, #7", address))
         unsupported = target.read_bytes()
