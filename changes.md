@@ -1,5 +1,16 @@
 ## Avance — 2026-12-07
 
+El smoke diferencial PE x64 en macOS ARM64 fallaba porque la binding Python
+`keystone-engine` podía estar instalada mientras su `libkeystone.dylib` no era
+visible para Python. El job instala la biblioteca Homebrew y exporta su ruta
+antes de instalar/probar el wheel. El contrato de workflow exige este paso.
+El test de cave entrante también verifica que la cave señalada concretamente
+se excluye, sin asumir que no quede otra cave elegible cuando varía el análisis
+de radare2. Las 5 pruebas PE x64 y los 25 contratos de toolchain pasan localmente
+con la ruta nativa configurada; Windows/macOS hosted CI debe confirmar.
+
+## Avance — 2026-12-07
+
 `SelfModifyingCode × Mach-O × ARM64` ya obtiene direcciones de stubs desde
 `__stubs` y las tablas de símbolos indirectos del Mach-O, en vez de depender
 de que `iij` exponga `plt`. Solo acepta los dos símbolos indefinidos requeridos

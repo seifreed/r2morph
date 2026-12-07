@@ -1285,8 +1285,10 @@ ELF switch-table resolution maps preferred-base addresses back to radare2's
 section address space when the address is confirmed inside both a parsed
 section and its `PT_LOAD` segment. The generated Clang integration case covers
 this ET_EXEC behavior.
-macOS jobs install Keystone's native shared library and expose it to Python
-before collecting tests that depend on the assembler binding. The x86-64
+macOS unit and differential jobs install Keystone's native shared library and
+expose it to Python before collecting tests that depend on the assembler
+binding; the PyPI Python binding alone does not provide the native library on
+the hosted Apple Silicon runner. The x86-64
 Mach-O native smoke runs on GitHub's Intel `macos-15-intel` runner; Apple
 Silicon runs the cross-platform package checks without executing x86-64 Mach-O.
 Rosetta execution on Apple Silicon is not currently validated by CI.

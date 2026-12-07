@@ -530,6 +530,24 @@ def test_macos_ci_exposes_native_keystone_shared_library() -> None:
     expect("brew install keystone" in macos_setup and "DYLD_LIBRARY_PATH=$(brew --prefix keystone)/lib" in macos_setup)
 
 
+def test_macos_differential_wheel_smoke_exposes_native_keystone_shared_library() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["cross-platform-differential"]["steps"]
+    keystone_index = next(
+        index for index, step in enumerate(steps) if step["name"] == "Install Keystone shared library (macOS)"
+    )
+    dependencies_index = next(
+        index for index, step in enumerate(steps) if step["name"] == "Install dependencies and package"
+    )
+    keystone_setup = steps[keystone_index]["run"]
+
+    expect(
+        keystone_index < dependencies_index
+        and "brew install keystone" in keystone_setup
+        and "DYLD_LIBRARY_PATH=$(brew --prefix keystone)/lib${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}" in keystone_setup
+    )
+
+
 def test_macos_native_macho_smoke_uses_intel_runner_without_rosetta() -> None:
     workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
     job = workflow["jobs"]["cross-platform-tests"]

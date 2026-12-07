@@ -12,6 +12,7 @@ import pytest
 from r2morph.core.binary import Binary
 from r2morph.mutations.code_virtualization import CodeVirtualizationPass
 from r2morph.mutations.code_virtualization_inject import (
+    _pe_preview_cave,
     is_pe_fixed_base_preview_target,
     predict_blob_vaddr,
 )
@@ -127,7 +128,22 @@ def test_pe_preview_rejects_loader_relocation_targets_without_mutation(tmp_path:
 def test_pe_preview_refuses_cave_with_incoming_xref() -> None:
     with Binary(_FIXTURE, writable=False) as binary:
         binary.analyze("aaa")
-        cave = predict_blob_vaddr(binary)
-        expect(cave is not None)
-        binary.r2.cmd(f"ax {cave} @ 0x1000")
-        expect(predict_blob_vaddr(binary) is None)
+        candidate = _pe_preview_cave(binary)
+        expect(candidate is not None)
+        cave_address = candidate[0]
+        text = next(section for section in binary.r2.cmdj("iSj") if section.get("name") == ".text")
+        binary.r2.cmd(f"ax {cave_address} @ 0x{text['vaddr']:x}")
+        references = binary.r2.cmdj("axlj")
+        expect(
+            any(
+                isinstance(reference, dict) and reference.get("to", reference.get("addr")) == cave_address
+                for reference in references
+            )
+        )
+
+        remaining_candidate = _pe_preview_cave(binary)
+        expect(
+            remaining_candidate is None
+            or not remaining_candidate[0] <= cave_address < remaining_candidate[0] + remaining_candidate[1]
+        )
+        expect(predict_blob_vaddr(binary) == (None if remaining_candidate is None else remaining_candidate[0]))
