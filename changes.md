@@ -1,5 +1,19 @@
 ## Avance — 2026-12-07
 
+`CodeMobility × ELF32 ARM/A32` añade un preview experimental limitado a ELF
+little-endian estático `ET_EXEC`: mueve un bloque terminal A32 de solo registros
+a una cueva `.text` validada, y rechaza relocations, unwind, carga dinámica,
+alias de páginas, funciones/símbolos/entrypoints reclamados y referencias
+entrantes. También se hace fatal e irrecuperable un rollback parcial: el
+pipeline propaga `MutationRollbackError` y no guarda el resultado. La prueba
+Unicorn y los límites de rollback pasan junto con regresiones cercanas: 48
+pruebas en Python 3.14.10 y 3.15.2; Ruff, Black y mypy pasan. La matriz sube de
+232/242 a 233/242 celdas no oficiales con evidencia (96.28%) y deja 9
+`not-supported`. No se afirma ejecución ARM nativa ni paridad general; CI
+exact-main queda pendiente.
+
+## Avance — 2026-12-07
+
 Se añaden `ShortJumpPatching × ELF32 ARM/A32` y
 `CodeVirtualization × ELF32 ARM/A32`, ambos con perfiles conservadores y
 pruebas de equivalencia, rechazos y rollback bajo Unicorn. También se corrige

@@ -20,6 +20,13 @@ import r2morph.core.randomness as random
 
 logger = logging.getLogger(__name__)
 
+
+class MutationRollbackError(RuntimeError):
+    """Fatal mutation failure when an in-progress write cannot be restored."""
+
+    must_abort_pipeline = True
+
+
 _DISASSEMBLY_PREFIXES = frozenset({"lock", "rep", "repe", "repz", "repne", "repnz"})
 _HEX_TOKEN = re.compile(r"^(?:0x)?[0-9a-f]+$", re.IGNORECASE)
 

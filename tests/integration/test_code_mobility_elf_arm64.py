@@ -19,7 +19,7 @@ _CODE_BASE = 0x100000
 _STACK_BASE = 0x200000
 _STACK_SIZE = 0x1000
 _FUNCTION_SIZE = 12
-_CAVE_OFFSET = _FUNCTION_SIZE
+_CAVE_OFFSET = _FUNCTION_SIZE + 8  # reserve mapping data and exact zero-only function ranges
 
 
 def _build_elf_arm64(tmp_path: Path) -> Path:

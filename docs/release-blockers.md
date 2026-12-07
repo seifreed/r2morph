@@ -2,6 +2,17 @@
 
 ## Active 1.0 scope — 2026-12-07
 
+`CodeMobility × ELF32 ARM/A32` adds a bounded little-endian static `ET_EXEC`
+preview. It moves one terminal register-only block into a validated `.text`
+cave, rejects relocations, unwind, dynamic loading, page aliases, claimed
+functions/symbols/entry points, and incoming references, and verifies emulated
+state with Unicorn. An unrecoverable partial rollback now raises
+`MutationRollbackError` and aborts the pipeline before output is saved. The
+focused regression set passes 48 tests on Python 3.14.10 and 3.15.2; Ruff,
+Black, and mypy pass. The matrix records 233/242 non-official cells (96.28%),
+with 9 `not-supported` combinations. Native ARM execution is not claimed.
+Exact-main CI remains pending.
+
 ELF32 ARM/A32 adds bounded `ShortJumpPatching` and `CodeVirtualization`
 previews; both use Unicorn to check equivalence and reject unsafe executable
 layouts, with partial installation rollback verified. The Mach-O ARM32/A32

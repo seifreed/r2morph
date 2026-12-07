@@ -2363,6 +2363,15 @@
           "evidence": [
             "tests/integration/test_code_mobility_elf_arm64.py::test_elf_arm64_code_mobility_preserves_full_emulated_state"
           ]
+        },
+        {
+          "format": "ELF",
+          "architecture": "ARM",
+          "evidence": [
+            "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_code_mobility_preserves_machine_state",
+            "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_et_dyn_without_writes",
+            "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_unrecoverable_cave_rollback_aborts_pipeline_without_saving"
+          ]
         }
       ],
       "evidence": [
@@ -2423,6 +2432,11 @@
         {
           "format": "ELF",
           "architecture": "AArch64",
+          "support_status": "experimental"
+        },
+        {
+          "format": "ELF",
+          "architecture": "ARM",
           "support_status": "experimental"
         }
       ]
@@ -4174,21 +4188,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 254,
-      "unclaimed_cells": 10,
+      "declared_support_cells": 255,
+      "unclaimed_cells": 9,
       "target_support_status_counts": {
-        "experimental": 184,
+        "experimental": 185,
         "preview": 65,
         "supported": 5
       },
-      "evidenced_cells": 254,
-      "not_supported_cells": 10,
+      "evidenced_cells": 255,
+      "not_supported_cells": 9,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 232,
-      "non_official_not_supported_cells": 10,
-      "non_official_evidence_percent": 95.87,
+      "non_official_evidenced_cells": 233,
+      "non_official_not_supported_cells": 9,
+      "non_official_evidence_percent": 96.28,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -4200,9 +4214,9 @@
         {
           "format": "ELF",
           "architecture": "ARM",
-          "evidenced_cells": 16,
-          "not_supported_cells": 6,
-          "evidence_percent": 72.73
+          "evidenced_cells": 17,
+          "not_supported_cells": 5,
+          "evidence_percent": 77.27
         },
         {
           "format": "ELF",
@@ -4287,9 +4301,9 @@
           {
             "format": "ELF",
             "architecture": "ARM",
-            "evidenced_cells": 16,
-            "not_supported_cells": 6,
-            "evidence_percent": 72.73
+            "evidenced_cells": 17,
+            "not_supported_cells": 5,
+            "evidence_percent": 77.27
           },
           {
             "format": "ELF",
@@ -4369,9 +4383,9 @@
           {
             "format": "ELF",
             "architecture": "ARM",
-            "evidenced_cells": 16,
-            "not_supported_cells": 6,
-            "evidence_percent": 72.73
+            "evidenced_cells": 17,
+            "not_supported_cells": 5,
+            "evidence_percent": 77.27
           }
         ],
         "parity_gap_scope": {
@@ -4383,7 +4397,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 10,
+        "non_official_missing_evidence_cells": 9,
         "non_official_gap_targets": 2,
         "parity_gap_architectures": 2,
         "parity_gap_formats": 0,
@@ -6795,10 +6809,14 @@
         "pass": "code-mobility",
         "format": "ELF",
         "architecture": "ARM",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_code_mobility_preserves_machine_state",
+          "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_et_dyn_without_writes",
+          "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_unrecoverable_cave_rollback_aborts_pipeline_without_saving"
+        ]
       },
       {
         "pass": "code-mobility",

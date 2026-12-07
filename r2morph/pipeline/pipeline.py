@@ -477,7 +477,7 @@ class Pipeline:
                     pass_ctx,
                     e,
                 )
-                if options.rollback_policy == "fail-fast":
+                if options.rollback_policy == "fail-fast" or getattr(e, "must_abort_pipeline", False):
                     mutation_pass.clear_runtime()
                     raise
             finally:

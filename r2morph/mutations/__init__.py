@@ -14,7 +14,7 @@ from r2morph.mutations.abi_hook import (
     ABIViolationAction,
     create_abi_hook,
 )
-from r2morph.mutations.base import MutationPass, MutationRecord, MutationResult, PassSupport
+from r2morph.mutations.base import MutationPass, MutationRecord, MutationResult, MutationRollbackError, PassSupport
 from r2morph.mutations.block_reordering import BlockReorderingPass
 from r2morph.mutations.cfg_aware import CFGAwareMutationPass
 from r2morph.mutations.conflict_detector import (
@@ -99,6 +99,7 @@ __all__ = [
     "MutationRecord",
     "MutationRegion",
     "MutationResult",
+    "MutationRollbackError",
     "MutationTask",
     "NopInsertionPass",
     "ParallelMutationResult",

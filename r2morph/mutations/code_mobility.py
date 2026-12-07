@@ -56,7 +56,7 @@ from typing import Any
 import r2morph.core.randomness as random
 from r2morph.analysis.exception_reader import ExceptionInfoReader
 from r2morph.core.constants import MINIMUM_FUNCTION_SIZE
-from r2morph.mutations.base import MutationPass
+from r2morph.mutations.base import MutationPass, MutationRollbackError
 from r2morph.mutations.code_mobility_helpers import (
     can_move_block,
     interleave_blocks,
@@ -171,10 +171,18 @@ _ELF64_SECTION_HEADER_SIZE = 64
 _ELF64_MAX_PROGRAM_HEADERS = 128
 _ELF64_MAX_SECTION_HEADERS = 8192
 _ELF_AARCH64_MACHINE = 183
+_ELF32_HEADER_SIZE = 52
+_ELF32_PROGRAM_HEADER_SIZE = 32
+_ELF32_SECTION_HEADER_SIZE = 40
+_ELF32_MAX_PROGRAM_HEADERS = 128
+_ELF32_MAX_SECTION_HEADERS = 8192
+_ELF_ARM_MACHINE = 40
 _ELF_ET_EXEC = 2
 _ELF_PT_LOAD = 1
 _ELF_FORBIDDEN_PROGRAM_TYPES = frozenset({2, 3, 0x6474E550, 0x70000001})
 _ELF_FORBIDDEN_SECTION_TYPES = frozenset({4, 6, 9, 11, 19})
+_ELF_SHT_SYMTAB = 2
+_ELF_SHT_STRTAB = 3
 _ELF_SHT_NOBITS = 8
 _ELF_SHT_PROGBITS = 1
 _ELF_SHF_ALLOC = 0x2
@@ -219,6 +227,137 @@ def _function_overlaps_exception_frame(function: dict[str, Any], frames: dict[in
     )
 
 
+def _elf_symbol_ranges_if_safe(
+    raw: bytes,
+    sections: list[dict[str, int]],
+    text_start: int,
+    text_end: int,
+    *,
+    bits: int,
+) -> tuple[list[tuple[int, int]], list[tuple[int, int]]] | None:
+    """Return (all symbol ranges, strong symbol ranges), or reject malformed tables."""
+    entry_size = 16 if bits == _ARM32_BITS else 24
+    symbol_format = "<IIIBBH" if bits == _ARM32_BITS else "<IBBHQQ"
+    ranges: list[tuple[int, int]] = []
+    strong_ranges: list[tuple[int, int]] = []
+    try:
+        for section in sections:
+            if section["type"] != _ELF_SHT_SYMTAB:
+                continue
+            link = section["link"]
+            if (
+                link >= len(sections)
+                or sections[link]["type"] != _ELF_SHT_STRTAB
+                or section.get("entsize") != entry_size
+                or section["size"] % entry_size
+            ):
+                return None
+            strings = sections[link]
+            string_data = raw[strings["offset"] : strings["offset"] + strings["size"]]
+            symbol_data = raw[section["offset"] : section["offset"] + section["size"]]
+            for offset in range(0, len(symbol_data), entry_size):
+                values = struct.unpack_from(symbol_format, symbol_data, offset)
+                if bits == _ARM32_BITS:
+                    name_offset, value, size, _info, _other, section_index = values
+                else:
+                    name_offset, _info, _other, section_index, value, size = values
+                name_end = string_data.find(b"\0", name_offset)
+                if name_offset >= len(string_data) or name_end < 0:
+                    return None
+                symbol_name = string_data[name_offset:name_end]
+                if section_index == 0:
+                    continue
+                if value > (1 << bits) - 1 or size > (1 << bits) - value:
+                    return None
+                symbol_end = value + max(size, 1)
+                if value < text_end and text_start < symbol_end:
+                    symbol_range = (max(value, text_start), min(symbol_end, text_end))
+                    ranges.append(symbol_range)
+                    if symbol_name not in {b"$d"} and not symbol_name.startswith(b"$d."):
+                        strong_ranges.append(symbol_range)
+    except (IndexError, OverflowError, struct.error, TypeError, ValueError):
+        return None
+    return ranges, strong_ranges
+
+
+def _function_ranges_if_safe(  # noqa: PLR0911, PLR0912, PLR0913
+    binary: Any,
+    functions: Any,
+    text_start: int,
+    text_end: int,
+    instruction_size: int,
+    strong_reserved_ranges: list[tuple[int, int]],
+    max_data_function_size: int,
+) -> list[tuple[int, int]] | None:
+    """Return analyzed function ranges that overlap text, or fail closed on incomplete metadata."""
+    if not isinstance(functions, list) or not isinstance(strong_reserved_ranges, list):
+        return None
+    ranges: list[tuple[int, int]] = []
+    text_data: bytes | None = None
+    for function in functions:
+        if not isinstance(function, dict):
+            return None
+        address, size = function.get("addr"), function.get("size")
+        if type(address) is not int or type(size) is not int or size < 0:
+            return None
+        if address < text_end and text_start < address + max(size, instruction_size):
+            if address % instruction_size:
+                return None
+            end = min(address + max(size, instruction_size), text_end)
+            function_range = (max(address, text_start), end)
+            name = function.get("name")
+            anonymous_zero_data = (
+                isinstance(name, str)
+                and name.startswith("fcn.")
+                and size > 0
+                and size <= max_data_function_size
+                and size % instruction_size == 0
+                and address >= text_start
+                and end <= text_end
+                and not any(
+                    function_range[0] < reserved_end and reserved_start < function_range[1]
+                    for reserved_start, reserved_end in strong_reserved_ranges
+                )
+            )
+            if anonymous_zero_data:
+                if text_data is None:
+                    try:
+                        text_data = binary.read_bytes(text_start, text_end - text_start)
+                    except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+                        return None
+                    if len(text_data) != text_end - text_start:
+                        return None
+                offset = address - text_start
+                zero_run_start = offset
+                zero_run_end = offset + size
+                while zero_run_start >= instruction_size and text_data[
+                    zero_run_start - instruction_size : zero_run_start
+                ] == bytes(instruction_size):
+                    zero_run_start -= instruction_size
+                while zero_run_end + instruction_size <= len(text_data) and text_data[
+                    zero_run_end : zero_run_end + instruction_size
+                ] == bytes(instruction_size):
+                    zero_run_end += instruction_size
+                zero_run_matches_function = zero_run_start == offset and zero_run_end == offset + size
+                if not zero_run_matches_function:
+                    ranges.append(function_range)
+                    continue
+                data = b""
+                try:
+                    data = binary.read_bytes(address, size)
+                    xrefs_are_clear = all(
+                        isinstance(xrefs, list) and not xrefs
+                        for location in range(address, address + size, instruction_size)
+                        for xrefs in [binary.r2.cmdj(f"axtj @ 0x{location:x}")]
+                    )
+                except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+                    xrefs_are_clear = False
+                if data == bytes(size) and xrefs_are_clear:
+                    continue
+            ranges.append(function_range)
+    return ranges
+
+
 def _relocation_bytes(block: MobileBlock, cave_addr: int) -> tuple[bytes, bytes, bytes] | None:
     return_target = block.original_address + block.size
     return_offset = return_target - (cave_addr + block.size + _RELATIVE_JUMP_SIZE_BYTES)
@@ -261,6 +400,7 @@ class CodeMobilityPass(MutationPass):
             validators=("structural",),
             stability="experimental",
             target_cells=(
+                ("ELF", "arm"),
                 ("ELF", "arm64"),
                 ("ELF", "x86_64"),
                 ("ELF", "x86"),
@@ -280,6 +420,8 @@ class CodeMobilityPass(MutationPass):
                 "Mach-O i386 evidence is limited to object-level emulation.",
                 "PE ARM64 is limited to relocation-free images and terminal register-only blocks moved within .text.",
                 "ELF AArch64 is limited to static ET_EXEC images with one bounded .text PT_LOAD and terminal "
+                "register-only blocks moved within .text.",
+                "ELF ARM is limited to static ET_EXEC A32 images with one bounded .text PT_LOAD and terminal "
                 "register-only blocks moved within .text.",
                 "PE ARMNT Thumb evidence is limited to relocation-free images and 16-bit "
                 "register-only return blocks moved into .text NOP caves.",
@@ -403,6 +545,11 @@ class CodeMobilityPass(MutationPass):
         logger.info("Applying code mobility")
 
         functions = binary.get_functions()
+        if self._is_elf_arm32_architecture(binary):
+            if self._is_elf_arm32_executable(binary):
+                return self._apply_elf_arm32(binary, functions)
+            logger.warning("Skipping unsupported ELF ARM code mobility input")
+            return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
         if self._is_pe_armnt_thumb(binary):
             return self._apply_pe_armnt_thumb(binary, functions)
         if self._is_pe_arm64(binary):
@@ -525,6 +672,216 @@ class CodeMobilityPass(MutationPass):
         return file_type in {"EXEC (Executable file)", "Executable file"}
 
     @staticmethod
+    def _is_elf_arm32_architecture(binary: Any) -> bool:
+        """Recognize ELF32 ARM; A32-only instruction checks reject Thumb functions later."""
+        try:
+            architecture = binary.get_arch_info()
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return False
+        return bool(
+            architecture.get("format") in {"ELF", "ELF32"}
+            and architecture.get("arch") == "arm"
+            and architecture.get("bits") == _ARM32_BITS
+            and architecture.get("endian") == "little"
+        )
+
+    @staticmethod
+    def _is_elf_arm32_executable(binary: Any) -> bool:
+        """Match only little-endian ELF32 ARM ET_EXEC images."""
+        if not CodeMobilityPass._is_elf_arm32_architecture(binary):
+            return False
+        try:
+            file_type = (binary.r2.cmdj("ij") or {}).get("core", {}).get("type")
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return False
+        return file_type in {"EXEC (Executable file)", "Executable file"}
+
+    @staticmethod
+    def _elf_arm32_text_range_if_safe(binary: Any) -> dict[str, Any] | None:  # noqa: PLR0911, PLR0912, PLR0915
+        """Return a uniquely mapped static ELF32 A32 .text range or fail closed."""
+        try:
+            raw = Path(binary.path).read_bytes()
+        except (AttributeError, OSError, TypeError, ValueError):
+            return None
+        if len(raw) < _ELF32_HEADER_SIZE or raw[:6] != b"\x7fELF\x01\x01" or raw[6] != 1:
+            return None
+        try:
+            header = struct.unpack_from("<16sHHIIIIIHHHHHH", raw, 0)
+            elf_type, machine = header[1:3]
+            phoff, shoff = header[5:7]
+            ehsize, phentsize, phnum, shentsize, shnum, shstrndx = header[8:14]
+            if (
+                elf_type != _ELF_ET_EXEC
+                or machine != _ELF_ARM_MACHINE
+                or ehsize != _ELF32_HEADER_SIZE
+                or phentsize != _ELF32_PROGRAM_HEADER_SIZE
+                or shentsize != _ELF32_SECTION_HEADER_SIZE
+                or not 0 < phnum <= _ELF32_MAX_PROGRAM_HEADERS
+                or not 0 < shnum <= _ELF32_MAX_SECTION_HEADERS
+                or shstrndx >= shnum
+                or phoff > len(raw)
+                or phnum * phentsize > len(raw) - phoff
+                or shoff > len(raw)
+                or shnum * shentsize > len(raw) - shoff
+            ):
+                return None
+            program_headers: list[dict[str, int]] = []
+            for index in range(phnum):
+                p_type, p_offset, p_vaddr, _paddr, p_filesz, p_memsz, p_flags, p_align = struct.unpack_from(
+                    "<IIIIIIII", raw, phoff + index * phentsize
+                )
+                if (
+                    p_offset > len(raw)
+                    or p_filesz > len(raw) - p_offset
+                    or p_filesz > p_memsz
+                    or p_vaddr + p_memsz > 1 << 32
+                    or (p_align not in {0, 1} and p_align & (p_align - 1))
+                    or (p_align not in {0, 1} and p_offset % p_align != p_vaddr % p_align)
+                    or p_type in _ELF_FORBIDDEN_PROGRAM_TYPES
+                ):
+                    return None
+                program_headers.append(
+                    {
+                        "type": p_type,
+                        "flags": p_flags,
+                        "offset": p_offset,
+                        "vaddr": p_vaddr,
+                        "filesz": p_filesz,
+                        "memsz": p_memsz,
+                    }
+                )
+            sections: list[dict[str, int]] = []
+            for index in range(shnum):
+                name_offset, section_type, flags, address, offset, size, link, _info, alignment, _entsize = (
+                    struct.unpack_from("<IIIIIIIIII", raw, shoff + index * shentsize)
+                )
+                if (section_type != _ELF_SHT_NOBITS and (offset > len(raw) or size > len(raw) - offset)) or (
+                    link >= shnum and link != 0
+                ):
+                    return None
+                sections.append(
+                    {
+                        "name_offset": name_offset,
+                        "type": section_type,
+                        "flags": flags,
+                        "address": address,
+                        "offset": offset,
+                        "size": size,
+                        "link": link,
+                        "alignment": alignment,
+                        "entsize": _entsize,
+                    }
+                )
+            strings = sections[shstrndx]
+            if strings["type"] == _ELF_SHT_NOBITS:
+                return None
+            string_data = raw[strings["offset"] : strings["offset"] + strings["size"]]
+
+            def section_name(section: dict[str, int]) -> str | None:
+                start = section["name_offset"]
+                if start >= len(string_data):
+                    return None
+                end = string_data.find(b"\0", start)
+                return string_data[start:end].decode("ascii", errors="strict") if end >= 0 else None
+
+            named = [(section_name(section), section) for section in sections]
+            if any(name is None for name, _ in named) or any(
+                section["type"] in _ELF_FORBIDDEN_SECTION_TYPES or str(name).lower() in _UNWIND_SECTION_NAMES_LOWER
+                for name, section in named
+            ):
+                return None
+            text_sections = [
+                section
+                for name, section in named
+                if name == ".text"
+                and section["type"] == _ELF_SHT_PROGBITS
+                and section["flags"] == (_ELF_SHF_ALLOC | _ELF_SHF_EXECINSTR)
+                and section["size"] > 0
+            ]
+            if len(text_sections) != 1:
+                return None
+            text = text_sections[0]
+            vstart, vend = text["address"], text["address"] + text["size"]
+            fstart, fend = text["offset"], text["offset"] + text["size"]
+            if (
+                vend > 1 << 32
+                or fend > len(raw)
+                or vstart % _ARM32_INSTRUCTION_SIZE_BYTES
+                or fstart % _ARM32_INSTRUCTION_SIZE_BYTES
+                or text["size"] % _ARM32_INSTRUCTION_SIZE_BYTES
+                or text["alignment"] < _ARM32_INSTRUCTION_SIZE_BYTES
+            ):
+                return None
+            loads = [segment for segment in program_headers if segment["type"] == _ELF_PT_LOAD]
+            text_loads = [
+                segment
+                for segment in loads
+                if segment["flags"] & _ELF_PF_X
+                and not segment["flags"] & 0x2
+                and segment["offset"] <= fstart
+                and fend <= segment["offset"] + segment["filesz"]
+                and segment["vaddr"] <= vstart
+                and vend <= segment["vaddr"] + segment["filesz"]
+                and segment["vaddr"] + fstart - segment["offset"] == vstart
+            ]
+            if len(text_loads) != 1:
+                return None
+            text_load = text_loads[0]
+            file_pages = (fstart // _ELF_PAGE_SIZE, (fend - 1) // _ELF_PAGE_SIZE)
+            virtual_pages = (vstart // _ELF_PAGE_SIZE, (vend - 1) // _ELF_PAGE_SIZE)
+            for segment in loads:
+                if segment is text_load:
+                    continue
+                if segment["filesz"]:
+                    other_file = (
+                        segment["offset"] // _ELF_PAGE_SIZE,
+                        (segment["offset"] + segment["filesz"] - 1) // _ELF_PAGE_SIZE,
+                    )
+                    if max(file_pages[0], other_file[0]) <= min(file_pages[1], other_file[1]):
+                        return None
+                if segment["memsz"]:
+                    other_virtual = (
+                        segment["vaddr"] // _ELF_PAGE_SIZE,
+                        (segment["vaddr"] + segment["memsz"] - 1) // _ELF_PAGE_SIZE,
+                    )
+                    if max(virtual_pages[0], other_virtual[0]) <= min(virtual_pages[1], other_virtual[1]):
+                        return None
+            if binary.read_bytes(vstart, text["size"]) != raw[fstart:fend]:
+                return None
+            symbol_ranges = _elf_symbol_ranges_if_safe(raw, sections, vstart, vend, bits=_ARM32_BITS)
+            if symbol_ranges is None:
+                return None
+            reserved_ranges, strong_symbol_ranges = symbol_ranges
+            entry = header[4]
+            if entry & 1:
+                return None
+            if vstart <= entry < vend:
+                entry_range = (entry, min(entry + _ARM32_INSTRUCTION_SIZE_BYTES, vend))
+                reserved_ranges.append(entry_range)
+                strong_symbol_ranges.append(entry_range)
+            return {
+                "vaddr": vstart,
+                "paddr": fstart,
+                "size": text["size"],
+                "vsize": text["size"],
+                "perm": "r-x",
+                "reserved_ranges": reserved_ranges,
+                "strong_reserved_ranges": strong_symbol_ranges,
+            }
+        except (
+            IndexError,
+            OverflowError,
+            struct.error,
+            UnicodeDecodeError,
+            AttributeError,
+            OSError,
+            RuntimeError,
+            TypeError,
+            ValueError,
+        ):
+            return None
+
+    @staticmethod
     def _elf_arm64_text_range_if_safe(binary: Any) -> dict[str, Any] | None:  # noqa: PLR0911, PLR0912, PLR0915
         """Return a uniquely mapped static ELF64 AArch64 .text or fail closed.
 
@@ -604,6 +961,7 @@ class CodeMobilityPass(MutationPass):
                         "size": size,
                         "link": link,
                         "alignment": alignment,
+                        "entsize": _entsize,
                     }
                 )
             string_section = sections[shstrndx]
@@ -689,12 +1047,23 @@ class CodeMobilityPass(MutationPass):
                     return None
             if binary.read_bytes(text_vstart, text["size"]) != raw[text_fstart:text_fend]:
                 return None
+            symbol_ranges = _elf_symbol_ranges_if_safe(raw, sections, text_vstart, text_vend, bits=_ARM64_BITS)
+            if symbol_ranges is None:
+                return None
+            reserved_ranges, strong_symbol_ranges = symbol_ranges
+            entry = header[4]
+            if text_vstart <= entry < text_vend:
+                entry_range = (entry, min(entry + _ARM64_INSTRUCTION_SIZE_BYTES, text_vend))
+                reserved_ranges.append(entry_range)
+                strong_symbol_ranges.append(entry_range)
             return {
                 "vaddr": text_vstart,
                 "paddr": text_fstart,
                 "size": text["size"],
                 "vsize": text["size"],
                 "perm": "r-x",
+                "reserved_ranges": reserved_ranges,
+                "strong_reserved_ranges": strong_symbol_ranges,
             }
         except (
             IndexError,
@@ -1080,7 +1449,11 @@ class CodeMobilityPass(MutationPass):
         return False
 
     @staticmethod
-    def _arm64_zero_caves(binary: Any, text: dict[str, Any]) -> list[CodeCave]:
+    def _arm64_zero_caves(
+        binary: Any,
+        text: dict[str, Any],
+        reserved_ranges: tuple[tuple[int, int], ...] | list[tuple[int, int]] = (),
+    ) -> list[CodeCave]:
         """Find file-backed, aligned zero words in executable .text."""
         start = text.get("vaddr")
         raw_size = text.get("size")
@@ -1101,7 +1474,12 @@ class CodeMobilityPass(MutationPass):
         run_start: int | None = None
         for offset in range(0, size, _ARM64_INSTRUCTION_SIZE_BYTES):
             word = data[offset : offset + _ARM64_INSTRUCTION_SIZE_BYTES]
-            if word == bytes(_ARM64_INSTRUCTION_SIZE_BYTES):
+            address = start + offset
+            reserved = any(
+                address < end and start_range < address + _ARM64_INSTRUCTION_SIZE_BYTES
+                for start_range, end in reserved_ranges
+            )
+            if word == bytes(_ARM64_INSTRUCTION_SIZE_BYTES) and not reserved:
                 if run_start is None:
                     run_start = offset
             elif run_start is not None:
@@ -1188,7 +1566,9 @@ class CodeMobilityPass(MutationPass):
                 return {"blocks_moved": 1, "sections_created": 0, "avg_block_size": size}
         return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
 
-    def _apply_elf_arm64(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, Any]:  # noqa: PLR0912
+    def _apply_elf_arm64(  # noqa: PLR0912, PLR0915
+        self, binary: Any, functions: list[dict[str, Any]]
+    ) -> dict[str, Any]:
         """Move one terminal register-only block inside a narrowly validated ELF .text."""
         # shortcut: static ET_EXEC only; no dynamic loader, relocations, unwind records, or layout repair.
         text = self._elf_arm64_text_range_if_safe(binary)
@@ -1197,7 +1577,24 @@ class CodeMobilityPass(MutationPass):
             return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
         text_start = text["vaddr"]
         text_end = text_start + text["size"]
-        caves = self._arm64_zero_caves(binary, text)
+        symbol_ranges = text.get("reserved_ranges")
+        strong_reserved_ranges = text.get("strong_reserved_ranges")
+        if not isinstance(symbol_ranges, list) or not isinstance(strong_reserved_ranges, list):
+            logger.warning("Skipping ELF AArch64 code mobility because symbol metadata is unavailable")
+            return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
+        function_ranges = _function_ranges_if_safe(
+            binary,
+            functions,
+            text_start,
+            text_end,
+            _ARM64_INSTRUCTION_SIZE_BYTES,
+            strong_reserved_ranges,
+            _ARM64_MAX_BLOCK_SIZE_BYTES,
+        )
+        if function_ranges is None:
+            logger.warning("Skipping ELF AArch64 code mobility because cave reservation metadata is unavailable")
+            return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
+        caves = self._arm64_zero_caves(binary, text, [*symbol_ranges, *function_ranges])
         candidates = [
             block
             for function in functions
@@ -1241,7 +1638,8 @@ class CodeMobilityPass(MutationPass):
                 except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
                     cave_verified = False
                 if not cave_verified:
-                    self._restore_elf_arm64_bytes(binary, cave.address, cave_bytes)
+                    if not self._restore_elf_arm64_bytes(binary, cave.address, cave_bytes):
+                        raise MutationRollbackError(f"ELF AArch64 cave rollback failed at 0x{cave.address:x}")
                     continue
                 try:
                     trampoline_written = binary.write_bytes(address, trampoline)
@@ -1252,7 +1650,7 @@ class CodeMobilityPass(MutationPass):
                     source_restored = self._restore_elf_arm64_bytes(binary, address, original)
                     cave_restored = self._restore_elf_arm64_bytes(binary, cave.address, cave_bytes)
                     if not source_restored or not cave_restored:
-                        logger.critical("ELF AArch64 code mobility rollback failed at 0x%x", address)
+                        raise MutationRollbackError(f"ELF AArch64 code mobility rollback failed at 0x{address:x}")
                     continue
                 disasm_text = "; ".join(str(instruction.get("disasm", "")) for instruction in instructions)
                 self._record_mutation(
@@ -1275,6 +1673,105 @@ class CodeMobilityPass(MutationPass):
             return bool(binary.write_bytes(address, data)) and binary.read_bytes(address, len(data)) == data
         except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
             return False
+
+    def _apply_elf_arm32(  # noqa: PLR0912, PLR0915
+        self, binary: Any, functions: list[dict[str, Any]]
+    ) -> dict[str, Any]:
+        """Move one terminal register-only A32 block within a validated ELF32 .text."""
+        # shortcut: static ET_EXEC only; reject relocations, unwind records, and dynamic loading.
+        text = self._elf_arm32_text_range_if_safe(binary)
+        if text is None:
+            logger.warning("Skipping ELF ARM code mobility for unsupported or ambiguous ELF layout")
+            return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
+        text_start, text_end = text["vaddr"], text["vaddr"] + text["size"]
+        symbol_ranges = text.get("reserved_ranges")
+        strong_reserved_ranges = text.get("strong_reserved_ranges")
+        if not isinstance(symbol_ranges, list) or not isinstance(strong_reserved_ranges, list):
+            logger.warning("Skipping ELF ARM code mobility because symbol metadata is unavailable")
+            return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
+        function_ranges = _function_ranges_if_safe(
+            binary,
+            functions,
+            text_start,
+            text_end,
+            _ARM32_INSTRUCTION_SIZE_BYTES,
+            strong_reserved_ranges,
+            _ARM32_MAX_BLOCK_SIZE_BYTES,
+        )
+        if function_ranges is None:
+            logger.warning("Skipping ELF ARM code mobility because cave reservation metadata is unavailable")
+            return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
+        caves = self._arm32_zero_caves(binary, text, [*symbol_ranges, *function_ranges])
+        candidates = [
+            block
+            for function in functions
+            if MINIMUM_FUNCTION_SIZE <= int(function.get("size", 0)) <= _ARM32_MAX_BLOCK_SIZE_BYTES
+            for block in self._get_basic_blocks(binary, int(function.get("addr", 0)))
+            if self._can_move_block(block)[0]
+        ]
+        for block in candidates:
+            address, size = block.get("addr"), block.get("size")
+            if not isinstance(address, int) or not isinstance(size, int):
+                continue
+            instructions = self._arm32_block_instructions(binary, block, text_start, text_end)
+            if (
+                instructions is None
+                or self._arm32_has_incoming_xrefs(binary, address, size, include_entry=False) is not False
+                or random.random() > self.probability
+            ):
+                continue
+            original = binary.read_bytes(address, size)
+            if len(original) != size:
+                continue
+            for cave in caves:
+                if (
+                    cave.size < size
+                    or not text_start <= cave.address < cave.address + size <= text_end
+                    or (address < cave.address + size and cave.address < address + size)
+                    or self._arm32_has_incoming_xrefs(binary, cave.address, size, include_entry=True) is not False
+                ):
+                    continue
+                cave_bytes = binary.read_bytes(cave.address, size)
+                if cave_bytes != bytes(size):
+                    continue
+                branch = self._arm32_branch(address, cave.address)
+                if branch is None:
+                    continue
+                trampoline = branch + _ARM32_NOP * (size // _ARM32_INSTRUCTION_SIZE_BYTES - 1)
+                try:
+                    cave_written = binary.write_bytes(cave.address, original)
+                    cave_verified = cave_written and binary.read_bytes(cave.address, size) == original
+                except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+                    cave_verified = False
+                if not cave_verified:
+                    if not self._restore_elf_arm64_bytes(binary, cave.address, cave_bytes):
+                        raise MutationRollbackError(f"ELF ARM cave rollback failed at 0x{cave.address:x}")
+                    continue
+                try:
+                    source_written = binary.write_bytes(address, trampoline)
+                    source_verified = source_written and binary.read_bytes(address, size) == trampoline
+                except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+                    source_verified = False
+                if not source_verified:
+                    source_restored = self._restore_elf_arm64_bytes(binary, address, original)
+                    cave_restored = self._restore_elf_arm64_bytes(binary, cave.address, cave_bytes)
+                    if not source_restored or not cave_restored:
+                        raise MutationRollbackError(f"ELF ARM code mobility rollback failed at 0x{address:x}")
+                    continue
+                disasm_text = "; ".join(str(instruction.get("disasm", "")) for instruction in instructions)
+                self._record_mutation(
+                    function_address=address,
+                    start_address=address,
+                    end_address=address + size - 1,
+                    original_bytes=original,
+                    mutated_bytes=trampoline,
+                    original_disasm=disasm_text,
+                    mutated_disasm=f"b 0x{cave.address:x} (relocated terminal A32 block)",
+                    mutation_kind="code_mobility",
+                    metadata={"cave_address": cave.address, "architecture_mode": "A32"},
+                )
+                return {"blocks_moved": 1, "sections_created": 0, "avg_block_size": size}
+        return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
 
     @staticmethod
     def _arm32_branch(source: int, target: int) -> bytes | None:
@@ -1353,8 +1850,12 @@ class CodeMobilityPass(MutationPass):
         return False
 
     @staticmethod
-    def _arm32_zero_caves(binary: Any, text: dict[str, Any]) -> list[CodeCave]:
-        """Find file-backed, aligned zero words in executable Mach-O __text."""
+    def _arm32_zero_caves(
+        binary: Any,
+        text: dict[str, Any],
+        reserved_ranges: tuple[tuple[int, int], ...] | list[tuple[int, int]] = (),
+    ) -> list[CodeCave]:
+        """Find file-backed, aligned zero words in executable text, excluding reserved code ranges."""
         start = text.get("vaddr")
         raw_size = text.get("size")
         virtual_size = text.get("vsize", raw_size)
@@ -1374,7 +1875,12 @@ class CodeMobilityPass(MutationPass):
         run_start: int | None = None
         for offset in range(0, size, _ARM32_INSTRUCTION_SIZE_BYTES):
             word = data[offset : offset + _ARM32_INSTRUCTION_SIZE_BYTES]
-            if word == bytes(_ARM32_INSTRUCTION_SIZE_BYTES):
+            address = start + offset
+            reserved = any(
+                address < end and start_range < address + _ARM32_INSTRUCTION_SIZE_BYTES
+                for start_range, end in reserved_ranges
+            )
+            if word == bytes(_ARM32_INSTRUCTION_SIZE_BYTES) and not reserved:
                 if run_start is None:
                     run_start = offset
             elif run_start is not None:
