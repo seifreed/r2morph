@@ -1,5 +1,15 @@
 ## Avance — 2026-12-07
 
+`CodeMobility × PE × ARMNT Thumb` añade un preview que mueve un bloque terminal
+register-only de 16 bits terminado en `bx lr` a una cave NOP sin referencias
+dentro de `.text`. Requiere PE32 ARMNT sin relocations, unwind ni atributo DLL;
+rechaza código PC-relative y ramas fuera de rango. Unicorn compara GPR, SP, LR,
+PC, CPSR y pila en 64 estados. No se afirma ejecución Windows ARM32. Pasan 4
+pruebas nuevas, 8 regresiones, Ruff, Black, mypy y diff-check. La matriz sube de
+191/242 a 192/242 y deja 50 `not-supported`, 20 en paridad.
+
+## Avance — 2026-12-07
+
 `APIHashing × Mach-O × i386` añade un preview emulado para llamadas directas
 `CALL rel32` a un import reconocido y una cave ejecutable alcanzable. La fixture
 `MH_EXECUTE` sintética incluye metadata de import detectada por radare2; Unicorn

@@ -68,6 +68,7 @@ from r2morph.mutations.code_mobility_models import (
 )
 from r2morph.mutations.relocation_safety import instructions_are_relocatable
 from r2morph.platform.pe_handler import LIEF_AVAILABLE, PEHandler
+from r2morph.platform.pe_handler_parsing import read_pe_header
 from r2morph.relocations.cave_finder import CaveFinder, CodeCave
 
 logger = logging.getLogger(__name__)
@@ -76,7 +77,11 @@ _RELATIVE_JUMP_SIZE_BYTES = 5
 _SIGNED_32_MIN = -(1 << 31)
 _SIGNED_32_MAX = (1 << 31) - 1
 _PE_ARM64_MACHINE = 0xAA64
+_PE_ARMNT_MACHINE = 0x01C4
 _ARM64_BITS = 64
+_ARMNT_BITS = 16
+_PE32_MAGIC = 0x10B
+_PE_DLL_CHARACTERISTIC = 0x2000
 _ARM64_INSTRUCTION_SIZE_BYTES = 4
 _ARM64_BRANCH_IMMEDIATE_MIN = -(1 << 25)
 _ARM64_BRANCH_IMMEDIATE_MAX = (1 << 25) - 1
@@ -104,6 +109,14 @@ _ARM64_RELOCATABLE_MNEMONICS = frozenset(
         "subs",
         "tst",
     }
+)
+_THUMB_INSTRUCTION_SIZE_BYTES = 2
+_THUMB_BRANCH_IMMEDIATE_MIN = -(1 << 10)
+_THUMB_BRANCH_IMMEDIATE_MAX = (1 << 10) - 1
+_THUMB_NOP = bytes.fromhex("00bf")
+_THUMB_MAX_BLOCK_SIZE_BYTES = 128
+_THUMB_RELOCATABLE_MNEMONICS = frozenset(
+    {"adds", "ands", "asrs", "cmp", "cmn", "eors", "lsls", "lsrs", "mov", "movs", "orrs", "subs", "tst"}
 )
 _UNWIND_SECTION_NAMES = frozenset(
     {
@@ -192,7 +205,7 @@ class CodeMobilityPass(MutationPass):
         self.preserve_order = self.config.get("preserve_order", False)
         self.set_support(
             formats=("ELF", "Mach-O", "PE"),
-            architectures=("x86_64", "x86", "arm64"),
+            architectures=("x86_64", "x86", "arm64", "arm"),
             validators=("structural",),
             stability="experimental",
             target_cells=(
@@ -201,6 +214,7 @@ class CodeMobilityPass(MutationPass):
                 ("PE", "x86_64"),
                 ("PE", "x86"),
                 ("PE", "arm64"),
+                ("PE", "arm"),
                 ("Mach-O", "x86"),
                 ("Mach-O", "x86_64"),
                 ("Mach-O", "arm64"),
@@ -211,6 +225,8 @@ class CodeMobilityPass(MutationPass):
                 "updates jumps between blocks",
                 "Mach-O i386 evidence is limited to object-level emulation.",
                 "PE ARM64 is limited to relocation-free images and terminal register-only blocks moved within .text.",
+                "PE ARMNT Thumb evidence is limited to relocation-free images and 16-bit "
+                "register-only return blocks moved into .text NOP caves.",
                 "Mach-O ARM64 is limited to relocatable objects and terminal register-only blocks moved within __text.",
             ),
         )
@@ -329,6 +345,8 @@ class CodeMobilityPass(MutationPass):
         logger.info("Applying code mobility")
 
         functions = binary.get_functions()
+        if self._is_pe_armnt_thumb(binary):
+            return self._apply_pe_armnt_thumb(binary, functions)
         if self._is_pe_arm64(binary):
             return self._apply_pe_arm64(binary, functions)
         if self._is_macho_arm64_object(binary):
@@ -430,6 +448,22 @@ class CodeMobilityPass(MutationPass):
         )
 
     @staticmethod
+    def _is_pe_armnt_thumb(binary: Any) -> bool:
+        try:
+            architecture = binary.get_arch_info()
+            header = read_pe_header(binary.path)
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return False
+        return bool(
+            architecture.get("format") == "PE32"
+            and architecture.get("arch") == "arm"
+            and architecture.get("bits") == _ARMNT_BITS
+            and architecture.get("endian") == "little"
+            and header is not None
+            and header.get("machine") == _PE_ARMNT_MACHINE
+        )
+
+    @staticmethod
     def _is_macho_arm64_object(binary: Any) -> bool:
         try:
             architecture = binary.get_arch_info()
@@ -462,6 +496,229 @@ class CodeMobilityPass(MutationPass):
             )
         except (AttributeError, TypeError, ValueError, OverflowError):
             return False
+
+    @staticmethod
+    def _pe_armnt_thumb_has_no_relocations(binary: Any) -> bool:
+        if not LIEF_AVAILABLE:
+            return False
+        try:
+            image = PEHandler(binary.path)._parse_lief()
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return False
+        if image is None:
+            return False
+        try:
+            image_base = int(image.optional_header.imagebase)
+            image_size = int(image.optional_header.sizeof_image)
+            characteristics = int(image.header.characteristics)
+            return bool(
+                int(image.header.machine) == _PE_ARMNT_MACHINE
+                and int(image.optional_header.magic) == _PE32_MAGIC
+                and not characteristics & _PE_DLL_CHARACTERISTIC
+                and not image.has_relocations
+                and image_base > 0
+                and image_base % 0x10000 == 0
+                and image_base + image_size <= 1 << 32
+            )
+        except (AttributeError, TypeError, ValueError, OverflowError):
+            return False
+
+    @staticmethod
+    def _thumb_branch(source: int, target: int) -> bytes | None:
+        delta = target - (source + 4)
+        if delta % _THUMB_INSTRUCTION_SIZE_BYTES:
+            return None
+        immediate = delta // _THUMB_INSTRUCTION_SIZE_BYTES
+        if not _THUMB_BRANCH_IMMEDIATE_MIN <= immediate <= _THUMB_BRANCH_IMMEDIATE_MAX:
+            return None
+        return (0xE000 | (immediate & 0x7FF)).to_bytes(_THUMB_INSTRUCTION_SIZE_BYTES, "little")
+
+    @staticmethod
+    def _thumb_nop_caves(binary: Any, text: dict[str, Any]) -> list[CodeCave]:
+        """Find file-backed runs of genuine 16-bit Thumb NOPs in executable .text."""
+        start = text.get("vaddr")
+        raw_size = text.get("size")
+        virtual_size = text.get("vsize", raw_size)
+        if not isinstance(start, int) or not isinstance(raw_size, int) or not isinstance(virtual_size, int):
+            return []
+        size = min(raw_size, virtual_size)
+        if start % _THUMB_INSTRUCTION_SIZE_BYTES or size < _THUMB_INSTRUCTION_SIZE_BYTES:
+            return []
+        try:
+            data = binary.read_bytes(start, size)
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return []
+        if len(data) != size:
+            return []
+
+        caves: list[CodeCave] = []
+        run_start: int | None = None
+        for offset in range(0, size, _THUMB_INSTRUCTION_SIZE_BYTES):
+            instruction = data[offset : offset + _THUMB_INSTRUCTION_SIZE_BYTES]
+            if instruction == _THUMB_NOP:
+                if run_start is None:
+                    run_start = offset
+            elif run_start is not None:
+                caves.append(CodeCave(start + run_start, offset - run_start, ".text", True))
+                run_start = None
+        if run_start is not None:
+            caves.append(CodeCave(start + run_start, size - run_start, ".text", True))
+        return caves
+
+    @staticmethod
+    def _thumb_block_instructions(
+        binary: Any, block: dict[str, Any], text_start: int, text_end: int
+    ) -> list[dict[str, Any]] | None:
+        address = block.get("addr")
+        size = block.get("size")
+        if (
+            not isinstance(address, int)
+            or not isinstance(size, int)
+            or size < _THUMB_INSTRUCTION_SIZE_BYTES
+            or size > _THUMB_MAX_BLOCK_SIZE_BYTES
+            or size % _THUMB_INSTRUCTION_SIZE_BYTES
+            or address % _THUMB_INSTRUCTION_SIZE_BYTES
+            or not text_start <= address < address + size <= text_end
+        ):
+            return None
+        try:
+            disassembly = binary.get_function_disasm(address) or []
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+        instructions = [
+            instruction
+            for instruction in disassembly
+            if isinstance(instruction.get("offset", instruction.get("addr")), int)
+            and address <= instruction.get("offset", instruction.get("addr")) < address + size
+        ]
+        if not instructions:
+            return None
+        cursor = address
+        for index, instruction in enumerate(instructions):
+            instruction_address = instruction.get("offset", instruction.get("addr"))
+            disasm = str(instruction.get("disasm", "")).lower().strip()
+            mnemonic, _, operands = disasm.partition(" ")
+            is_return = mnemonic == "bx" and operands.strip() in {"lr", "r14"}
+            if (
+                instruction_address != cursor
+                or instruction.get("size") != _THUMB_INSTRUCTION_SIZE_BYTES
+                or instruction.get("reloc") is not False
+                or (index == len(instructions) - 1 and not is_return)
+                or (index < len(instructions) - 1 and mnemonic not in _THUMB_RELOCATABLE_MNEMONICS)
+                or "[" in operands
+                or "pc" in operands
+                or "sp" in operands
+            ):
+                return None
+            cursor += _THUMB_INSTRUCTION_SIZE_BYTES
+        if cursor != address + size:
+            return None
+        return instructions
+
+    @staticmethod
+    def _thumb_has_incoming_xrefs(binary: Any, address: int, size: int, *, include_entry: bool) -> bool | None:
+        start = address if include_entry else address + _THUMB_INSTRUCTION_SIZE_BYTES
+        try:
+            for target in range(start, address + size, _THUMB_INSTRUCTION_SIZE_BYTES):
+                xrefs = binary.r2.cmdj(f"axtj @ 0x{target:x}")
+                if not isinstance(xrefs, list):
+                    return None
+                if xrefs:
+                    return True
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+        return False
+
+    def _apply_pe_armnt_thumb(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, Any]:  # noqa: PLR0912
+        """Move one 16-bit register-only return block into an unreferenced .text NOP run."""
+        # shortcut: no PE relocation/unwind repair; only direct Thumb branches inside one section.
+        if not self._pe_armnt_thumb_has_no_relocations(binary):
+            logger.warning("Skipping PE ARMNT Thumb code mobility for relocated or unreadable images")
+            return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
+
+        try:
+            sections = binary.get_sections()
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
+        text = next(
+            (
+                section
+                for section in sections
+                if section.get("name") == ".text" and "x" in str(section.get("perm", "")).lower()
+            ),
+            None,
+        )
+        if text is None or any(
+            str(section.get("name", "")).rstrip("\x00").lower() in {".pdata", ".xdata", ".arm.exidx", ".arm.extab"}
+            and int(section.get("size", 0)) > 0
+            for section in sections
+        ):
+            return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
+        text_start = text.get("vaddr")
+        raw_size = text.get("size")
+        virtual_size = text.get("vsize", raw_size)
+        if not all(isinstance(value, int) for value in (text_start, raw_size, virtual_size)):
+            return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
+        text_end = text_start + min(raw_size, virtual_size)
+        caves = self._thumb_nop_caves(binary, text)
+        candidates = [
+            block
+            for function in functions
+            if MINIMUM_FUNCTION_SIZE <= int(function.get("size", 0)) <= _THUMB_MAX_BLOCK_SIZE_BYTES
+            for block in self._get_basic_blocks(binary, int(function.get("addr", 0)))
+            if self._can_move_block(block)[0]
+        ]
+        for block in candidates:
+            address = block.get("addr")
+            size = block.get("size")
+            if not isinstance(address, int) or not isinstance(size, int):
+                continue
+            instructions = self._thumb_block_instructions(binary, block, text_start, text_end)
+            if (
+                instructions is None
+                or self._thumb_has_incoming_xrefs(binary, address, size, include_entry=False) is not False
+                or random.random() > self.probability
+            ):
+                continue
+            original = binary.read_bytes(address, size)
+            if len(original) != size:
+                continue
+            for cave in caves:
+                if (
+                    cave.size < size
+                    or not text_start <= cave.address < cave.address + size <= text_end
+                    or self._thumb_has_incoming_xrefs(binary, cave.address, size, include_entry=True) is not False
+                ):
+                    continue
+                cave_bytes = binary.read_bytes(cave.address, size)
+                if cave_bytes != _THUMB_NOP * (size // _THUMB_INSTRUCTION_SIZE_BYTES):
+                    continue
+                branch = self._thumb_branch(address, cave.address)
+                if branch is None:
+                    continue
+                padding_size = (size - _THUMB_INSTRUCTION_SIZE_BYTES) // _THUMB_INSTRUCTION_SIZE_BYTES
+                trampoline = branch + _THUMB_NOP * padding_size
+                if not binary.write_bytes(cave.address, original) or binary.read_bytes(cave.address, size) != original:
+                    binary.write_bytes(cave.address, cave_bytes)
+                    continue
+                if not binary.write_bytes(address, trampoline) or binary.read_bytes(address, size) != trampoline:
+                    binary.write_bytes(address, original)
+                    binary.write_bytes(cave.address, cave_bytes)
+                    continue
+                disasm_text = "; ".join(str(instruction.get("disasm", "")) for instruction in instructions)
+                self._record_mutation(
+                    function_address=address,
+                    start_address=address,
+                    end_address=address + size - 1,
+                    original_bytes=original,
+                    mutated_bytes=trampoline,
+                    original_disasm=disasm_text,
+                    mutated_disasm=f"b 0x{cave.address:x} (relocated Thumb block)",
+                    mutation_kind="code_mobility",
+                    metadata={"cave_address": cave.address, "architecture_mode": "Thumb"},
+                )
+                return {"blocks_moved": 1, "sections_created": 0, "avg_block_size": size}
+        return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
 
     @staticmethod
     def _arm64_branch(source: int, target: int) -> bytes | None:

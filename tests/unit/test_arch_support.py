@@ -105,12 +105,13 @@ class TestCrossFormatPassContracts:
 
     def test_self_modifying_code_declares_only_verified_format_architecture_cells(self):
         support = SelfModifyingCodePass().get_support()
-        expect(support.formats == ("ELF", "PE"))
-        expect(support.architectures == ("x86_64", "x86"))
+        expect(support.formats == ("ELF", "PE", "Mach-O"))
+        expect(support.architectures == ("x86_64", "x86", "arm"))
         expect(support.supports("ELF", "x86_64"))
         expect(support.supports("ELF", "x86"))
         expect(support.supports("PE", "x86"))
         expect(support.supports("PE", "x86_64"))
+        expect(support.supports("Mach-O", "x86_64"))
         expect(not support.supports("Mach-O", "x86"))
 
     def test_explicit_support_contract_rejects_duplicate_cells(self):
@@ -143,12 +144,14 @@ class TestCrossFormatPassContracts:
     def test_code_mobility_declares_tested_x86_formats(self):
         support = CodeMobilityPass().get_support()
         expect(support.formats == ("ELF", "Mach-O", "PE"))
-        expect(support.architectures == ("x86_64", "x86"))
+        expect(support.architectures == ("x86_64", "x86", "arm64", "arm"))
+        expect(support.supports("PE", "arm"))
 
     def test_function_outlining_declares_tested_elf_macho_and_pe_x86_targets(self):
         support = FunctionOutliningPass().get_support()
         expect(support.formats == ("ELF", "Mach-O", "PE"))
-        expect(support.architectures == ("x86_64", "x86"))
+        expect(support.architectures == ("x86_64", "x86", "arm64", "arm"))
+        expect(support.supports("PE", "arm"))
 
 
 class TestNopInsertionArchitecture:
