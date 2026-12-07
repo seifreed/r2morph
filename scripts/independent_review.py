@@ -24,9 +24,6 @@ from scripts.adversarial_benchmark import (
     _decompiler_evidence_complete,
 )
 from scripts.adversarial_benchmark_constants import _OPTIONAL_TOOLS
-from scripts.protection_maturity_baseline import (
-    _DIFFERENTIAL_PLATFORM_GAP_SCOPE,
-)
 from scripts.support_matrix import _vm_semantic_gap_scope, build_matrix
 from scripts.virtualization_coverage import build_coverage_inventory
 
@@ -199,14 +196,33 @@ def _review_release_blocker_ledger(root: Path) -> dict[str, object]:
 
 
 def _review_differential_platform_gap(root: Path) -> dict[str, object]:
-    path = root / "docs" / "support-matrix.json"
-    document = json.loads(path.read_text(encoding="utf-8"))
-    matrix = document.get("matrix", {})
+    matrix_document = json.loads((root / "docs" / "support-matrix.json").read_text(encoding="utf-8"))
+    matrix = matrix_document.get("matrix", {})
     summary = matrix.get("summary", {}) if isinstance(matrix, dict) else {}
-    blockers = summary.get("parity_evidence_blockers", {}) if isinstance(summary, dict) else {}
-    gap_scope = blockers.get("parity_gap_scope") if isinstance(blockers, dict) else None
-    passed = gap_scope == _DIFFERENTIAL_PLATFORM_GAP_SCOPE
-    return _check("differential_platform_gap_scope", passed, "ELF AArch64 and ARM remain parity gaps")
+    evidence_gaps = summary.get("parity_gap_scope") if isinstance(summary, dict) else None
+    formats: list[object] | None = None
+    architectures: list[object] | None = None
+    if isinstance(evidence_gaps, dict):
+        raw_formats = evidence_gaps.get("formats")
+        raw_architectures = evidence_gaps.get("architectures")
+        formats = raw_formats if isinstance(raw_formats, list) else None
+        architectures = raw_architectures if isinstance(raw_architectures, list) else None
+
+    readiness = json.loads((root / "docs" / "one-zero-readiness.json").read_text(encoding="utf-8"))
+    criteria = readiness.get("criteria", {})
+    parity = criteria.get("cross_platform_parity", {}) if isinstance(criteria, dict) else {}
+    status = parity.get("status") if isinstance(parity, dict) else None
+    blocking_criteria = readiness.get("blocking_criteria", [])
+    gaps_are_lists = formats is not None and architectures is not None
+    has_evidence_gaps = gaps_are_lists and bool(formats or architectures)
+    is_blocking = isinstance(blocking_criteria, list) and "cross_platform_parity" in blocking_criteria
+    passed = gaps_are_lists and (
+        (status in {"open", "in_progress"} and is_blocking)
+        or (status == "complete" and not is_blocking and not has_evidence_gaps)
+    )
+    gap_count = len(formats) + len(architectures) if formats is not None and architectures is not None else "unknown"
+    detail = f"{status or 'invalid'} parity readiness; {gap_count} matrix evidence gaps"
+    return _check("differential_platform_gap_scope", passed, detail)
 
 
 def _review_differential_corpus_gap(root: Path) -> dict[str, object]:

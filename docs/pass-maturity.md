@@ -70,13 +70,17 @@ and PE, Mach-O, ARM, and AArch64 parity gaps are visible without expanding every
 cell. It also records evidence percentages for official and non-official targets
 so preview coverage cannot look equivalent to the supported baseline. The
 official Linux ELF x86-64 target records 100.0% official evidence. The current
-matrix records 90.5% non-official evidence (219/242 cells) and 23
-`not-supported` cells. No scoped CodeVirtualization PE/Mach-O ARM/AArch64 gap
-remains active in the release ledger. The matrix reports 4 total parity
-blockers across ELF AArch64 and ARM. Mach-O i386 BlockReordering, CodeMobility,
-ControlFlowFlattening, FunctionOutlining, PolymorphicEngine, and StackStrings evidence is
-object-only and emulated; other preview evidence is bounded to the fixtures listed in the
-pass table and does not imply full format/architecture parity.
+matrix records 100.0% non-official evidence (242/242 cells) and no
+`not-supported` cells. Evidence in every declared cell is bounded and does not
+demonstrate full cross-platform parity or production support. No scoped
+CodeVirtualization PE/Mach-O ARM/AArch64 gap remains active in the release
+ledger; the generated matrix reports no missing-evidence cells and 0 total
+parity blockers for that specific measure. This does not close the broader
+`cross_platform_parity` readiness gate. Mach-O i386 BlockReordering,
+CodeMobility, ControlFlowFlattening, FunctionOutlining, PolymorphicEngine, and
+StackStrings evidence is object-only and emulated; other preview evidence is
+bounded to the fixtures listed in the pass table and does not imply full
+format/architecture parity.
 The generated summary also counts passes per declared stability and maturity
 profile so Tier 1, corpus-selected,
 anti-disassembly-instruction-catalogued,
@@ -315,14 +319,15 @@ divergence, and progressive blob growth. Its `human_adversarial_review` field
 remains pending by contract, so the report is continuous automated evidence
 rather than a human signoff. The independent human signoff is recorded separately.
 
-The current matrix records 99.17% non-official evidence (240/242 cells) and 2
+The current matrix records 100.0% non-official evidence (242/242 cells) and no
 not-supported cells after adding ELF ARM32/A32 FunctionOutlining, APIHashing,
 CodeMobility, ShortJumpPatching and
 CodeVirtualization to the prior ELF ARM32/A32 BlockReordering and
 OpaquePredicates, and ELF64 AArch64 CodeMobility, ShortJumpPatching,
 FunctionOutlining, APIHashing, and ImportObfuscation; ELF ARM32/A32 and ELF64
 AArch64 PolymorphicEngine pattern-only previews, ELF64 AArch64
-CodeVirtualization, and ELF32 ARM/A32 ImportObfuscation. The Mach-O ARM32/A32
+CodeVirtualization, ELF32 ARM/A32 ImportObfuscation, and ELF AArch64/ARM
+SelfModifyingCode. The Mach-O ARM32/A32
 CodeVirtualization runtime-bias fix is covered by the existing support cell. Earlier cells cover ELF AArch64
 OpaquePredicates, ELF ARM32/A32 DataFlowMutation and ControlFlowFlattening,
 ELF AArch64 BlockReordering, ELF ARM32 A32 AntiDisassembly, ELF x86-32

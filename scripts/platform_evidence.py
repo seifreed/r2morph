@@ -186,6 +186,7 @@ _REQUIRED_CASES = {
         "test_elf_aarch64_polymorphic_engine_pattern_profile_preserves_observables",
         "test_elf_arm32_polymorphic_engine_pattern_profile_preserves_a32_observables",
         "test_public_elf64_aarch64_virtualization_preserves_unicorn_state",
+        "test_elf_aarch64_self_modifying_code_mutates_and_preserves_exit_code",
         "test_elf64_aarch64_partial_entry_write_rolls_back_both_sites",
         "test_elf64_aarch64_rejects_failed_validation_and_restores_image",
         "test_elf64_aarch64_rejects_unsupported_loader_contract_without_mutation",
@@ -257,6 +258,7 @@ _REQUIRED_CASES = {
         "test_elf_arm32_a32_code_mobility_preserves_machine_state",
         "test_elf_arm32_function_outlining_preserves_full_modeled_state",
         "test_elf_arm32_import_obfuscation_preserves_emulated_call",
+        "test_elf_arm32_a32_self_modifying_code_decrypts_with_wx_and_preserves_state",
     ),
 }
 _PASS_CASES = {
@@ -401,6 +403,7 @@ _PASS_CASES = {
         "PolymorphicEngine (AArch64)": "test_elf_aarch64_polymorphic_engine_pattern_profile_preserves_observables",
         "PolymorphicEngine (ARM)": "test_elf_arm32_polymorphic_engine_pattern_profile_preserves_a32_observables",
         "CodeVirtualization (AArch64)": "test_public_elf64_aarch64_virtualization_preserves_unicorn_state",
+        "SelfModifyingCode": "test_elf_aarch64_self_modifying_code_mutates_and_preserves_exit_code",
     },
     "elf-x86-32": {
         "NopInsertion": "test_elf_x86_32_nop_insertion_preserves_native_exit_code",
@@ -451,6 +454,7 @@ _PASS_CASES = {
         "CodeMobility": "test_elf_arm32_a32_code_mobility_preserves_machine_state",
         "FunctionOutlining": "test_elf_arm32_function_outlining_preserves_full_modeled_state",
         "ImportObfuscation": "test_elf_arm32_import_obfuscation_preserves_emulated_call",
+        "SelfModifyingCode": "test_elf_arm32_a32_self_modifying_code_decrypts_with_wx_and_preserves_state",
     },
 }
 

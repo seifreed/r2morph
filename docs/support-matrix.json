@@ -3059,6 +3059,33 @@
           "evidence": [
             "tests/integration/test_self_modifying_code_macho_arm32.py::test_synthetic_macho_arm32_preview_decrypts_leaf_with_explicit_import_hooks"
           ]
+        },
+        {
+          "format": "ELF",
+          "architecture": "AArch64",
+          "evidence": [
+            "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_mutates_and_preserves_exit_code",
+            "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_traps_on_mprotect_failure",
+            "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_rejects_file_page_aliases",
+            "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_rejects_owned_caves",
+            "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_rejects_pie_without_writes",
+            "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_rejects_entry_function",
+            "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_rolls_back_partial_write",
+            "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_requires_single_threaded_initialization",
+            "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_rejects_execute_only_pages"
+          ]
+        },
+        {
+          "format": "ELF",
+          "architecture": "ARM",
+          "evidence": [
+            "tests/integration/test_self_modifying_code_elf_arm32_a32.py::test_elf_arm32_a32_self_modifying_code_decrypts_with_wx_and_preserves_state",
+            "tests/integration/test_self_modifying_code_elf_arm32_a32.py::test_elf_arm32_a32_self_modifying_code_rolls_back_partial_install",
+            "tests/integration/test_self_modifying_code_elf_arm32_a32.py::test_elf_arm32_a32_self_modifying_code_rejects_non_static_images",
+            "tests/integration/test_self_modifying_code_elf_arm32_a32.py::test_elf_arm32_a32_self_modifying_code_requires_single_threaded_initialization",
+            "tests/integration/test_self_modifying_code_elf_arm32_a32.py::test_elf_arm32_a32_self_modifying_code_rejects_non_eabi_v5_images",
+            "tests/integration/test_self_modifying_code_elf_arm32_a32.py::test_elf_arm32_a32_self_modifying_code_rejects_execute_only_pages"
+          ]
         }
       ],
       "evidence": [
@@ -3118,6 +3145,16 @@
         },
         {
           "format": "Mach-O",
+          "architecture": "ARM",
+          "support_status": "experimental"
+        },
+        {
+          "format": "ELF",
+          "architecture": "AArch64",
+          "support_status": "experimental"
+        },
+        {
+          "format": "ELF",
           "architecture": "ARM",
           "support_status": "experimental"
         }
@@ -4293,35 +4330,35 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 262,
-      "unclaimed_cells": 2,
+      "declared_support_cells": 264,
+      "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 192,
+        "experimental": 194,
         "preview": 65,
         "supported": 5
       },
-      "evidenced_cells": 262,
-      "not_supported_cells": 2,
+      "evidenced_cells": 264,
+      "not_supported_cells": 0,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 240,
-      "non_official_not_supported_cells": 2,
-      "non_official_evidence_percent": 99.17,
+      "non_official_evidenced_cells": 242,
+      "non_official_not_supported_cells": 0,
+      "non_official_evidence_percent": 100.0,
       "non_official_gap_targets": [
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "evidenced_cells": 21,
-          "not_supported_cells": 1,
-          "evidence_percent": 95.45
+          "evidenced_cells": 22,
+          "not_supported_cells": 0,
+          "evidence_percent": 100.0
         },
         {
           "format": "ELF",
           "architecture": "ARM",
-          "evidenced_cells": 21,
-          "not_supported_cells": 1,
-          "evidence_percent": 95.45
+          "evidenced_cells": 22,
+          "not_supported_cells": 0,
+          "evidence_percent": 100.0
         },
         {
           "format": "ELF",
@@ -4389,26 +4426,23 @@
       ],
       "parity_gap_scope": {
         "formats": [],
-        "architectures": [
-          "AArch64",
-          "ARM"
-        ]
+        "architectures": []
       },
       "parity_gap_evidence": {
         "preview_evidence_targets": [
           {
             "format": "ELF",
             "architecture": "AArch64",
-            "evidenced_cells": 21,
-            "not_supported_cells": 1,
-            "evidence_percent": 95.45
+            "evidenced_cells": 22,
+            "not_supported_cells": 0,
+            "evidence_percent": 100.0
           },
           {
             "format": "ELF",
             "architecture": "ARM",
-            "evidenced_cells": 21,
-            "not_supported_cells": 1,
-            "evidence_percent": 95.45
+            "evidenced_cells": 22,
+            "not_supported_cells": 0,
+            "evidence_percent": 100.0
           },
           {
             "format": "ELF",
@@ -4476,37 +4510,13 @@
         ],
         "zero_evidence_targets": []
       },
-      "parity_evidence_blockers": {
-        "non_official_gap_targets": [
-          {
-            "format": "ELF",
-            "architecture": "AArch64",
-            "evidenced_cells": 21,
-            "not_supported_cells": 1,
-            "evidence_percent": 95.45
-          },
-          {
-            "format": "ELF",
-            "architecture": "ARM",
-            "evidenced_cells": 21,
-            "not_supported_cells": 1,
-            "evidence_percent": 95.45
-          }
-        ],
-        "parity_gap_scope": {
-          "formats": [],
-          "architectures": [
-            "AArch64",
-            "ARM"
-          ]
-        }
-      },
+      "parity_evidence_blockers": {},
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 2,
-        "non_official_gap_targets": 2,
-        "parity_gap_architectures": 2,
+        "non_official_missing_evidence_cells": 0,
+        "non_official_gap_targets": 0,
+        "parity_gap_architectures": 0,
         "parity_gap_formats": 0,
-        "total_parity_blockers": 4
+        "total_parity_blockers": 0
       },
       "stability_counts": {
         "experimental": 17,
@@ -7461,19 +7471,36 @@
         "pass": "self-modifying-code",
         "format": "ELF",
         "architecture": "AArch64",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_mutates_and_preserves_exit_code",
+          "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_traps_on_mprotect_failure",
+          "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_rejects_file_page_aliases",
+          "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_rejects_owned_caves",
+          "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_rejects_pie_without_writes",
+          "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_rejects_entry_function",
+          "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_rolls_back_partial_write",
+          "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_requires_single_threaded_initialization",
+          "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_rejects_execute_only_pages"
+        ]
       },
       {
         "pass": "self-modifying-code",
         "format": "ELF",
         "architecture": "ARM",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_self_modifying_code_elf_arm32_a32.py::test_elf_arm32_a32_self_modifying_code_decrypts_with_wx_and_preserves_state",
+          "tests/integration/test_self_modifying_code_elf_arm32_a32.py::test_elf_arm32_a32_self_modifying_code_rolls_back_partial_install",
+          "tests/integration/test_self_modifying_code_elf_arm32_a32.py::test_elf_arm32_a32_self_modifying_code_rejects_non_static_images",
+          "tests/integration/test_self_modifying_code_elf_arm32_a32.py::test_elf_arm32_a32_self_modifying_code_requires_single_threaded_initialization",
+          "tests/integration/test_self_modifying_code_elf_arm32_a32.py::test_elf_arm32_a32_self_modifying_code_rejects_non_eabi_v5_images",
+          "tests/integration/test_self_modifying_code_elf_arm32_a32.py::test_elf_arm32_a32_self_modifying_code_rejects_execute_only_pages"
+        ]
       },
       {
         "pass": "self-modifying-code",

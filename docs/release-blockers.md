@@ -2,8 +2,23 @@
 
 ## Active 1.0 scope — 2026-12-07
 
-Current matrix evidence is 240/242 non-official cells (99.17%), with 2
-`not-supported` combinations; `cross_platform_parity` remains open.
+Current matrix evidence is 242/242 non-official cells (100%), with no
+`not-supported` combinations; `cross_platform_parity` remains open because the
+cell evidence is bounded and does not establish parity across all targets or
+production support.
+
+`SelfModifyingCode × ELF64 AArch64` accepts static `ET_EXEC` images with
+page-local straight-line leaf bodies. `× ELF32 ARM/A32` accepts static
+little-endian EABI v5 A32 leaves with readable/executable page-owned code and
+caves. Both require `single_threaded_initialization=True`; callers must invoke
+the first transformed function before other threads execute code from affected
+pages. Unicorn models permission changes and checks the requested cache
+synchronization, but does not reproduce ARM32 kernel `cacheflush` effects.
+Decryption, failures, and rollback are tested in the emulator. The complete
+SelfModifyingCode test set passes 102 cases; its native Linux x86-64 execution
+case is skipped on macOS. This was verified on Python 3.14.10 and 3.15.2 with
+`lief` installed. Native kernel behavior, PIE/dynamic ELF, Thumb, and general
+ARM execution are not claimed.
 
 `CodeVirtualization × ELF64 AArch64` accepts a static `ET_EXEC` image with a
 bounded register-only leaf prefix and a validated executable cave. It rejects

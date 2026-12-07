@@ -7,6 +7,7 @@ from git import Repo
 from scripts.independent_review import (
     _EXPECTED_BENCHMARK_TOOLS,
     _human_review_signoff,
+    _review_differential_platform_gap,
     _review_live_adversarial_benchmark,
     review,
 )
@@ -198,9 +199,52 @@ def test_independent_review_validates_current_analyzer_and_fuzz_artifacts() -> N
         == {
             "name": "differential_platform_gap_scope",
             "status": "passed",
-            "detail": "ELF AArch64 and ARM remain parity gaps",
+            "detail": "open parity readiness; 0 matrix evidence gaps",
         }
     )
+
+
+def test_independent_review_checks_parity_readiness_against_matrix_evidence(tmp_path: Path) -> None:
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "support-matrix.json").write_text(
+        json.dumps({"matrix": {"summary": {"parity_gap_scope": {"formats": [], "architectures": []}}}}),
+        encoding="utf-8",
+    )
+    readiness_path = docs / "one-zero-readiness.json"
+    readiness_path.write_text(
+        json.dumps(
+            {
+                "blocking_criteria": ["cross_platform_parity"],
+                "criteria": {"cross_platform_parity": {"status": "open"}},
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    expect(_review_differential_platform_gap(tmp_path)["status"] == "passed")
+
+    readiness_path.write_text(
+        json.dumps(
+            {
+                "blocking_criteria": [],
+                "criteria": {"cross_platform_parity": {"status": "open"}},
+            }
+        ),
+        encoding="utf-8",
+    )
+    expect(_review_differential_platform_gap(tmp_path)["status"] == "failed")
+
+    readiness_path.write_text(
+        json.dumps(
+            {
+                "blocking_criteria": [],
+                "criteria": {"cross_platform_parity": {"status": "complete"}},
+            }
+        ),
+        encoding="utf-8",
+    )
+    expect(_review_differential_platform_gap(tmp_path)["status"] == "passed")
 
 
 def test_independent_review_reports_ten_target_fuzz_campaign() -> None:

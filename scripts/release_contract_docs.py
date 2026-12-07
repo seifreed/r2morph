@@ -140,10 +140,14 @@ def _check_readme_pass_surface(matrix: dict[str, object]) -> None:
         "import-obfuscation": (
             "Import Obfuscation",
             "engine-only; ELF x86-32/x86-64 and Mach-O x86-64 native-import previews; "
+            "ELF ARM32 A32 and ELF64 AArch64 bounded synthetic-PLT emulation previews; "
             "PE x86/x86-64 bounded previews; PE ARMNT Thumb, Mach-O i386, and "
             "Mach-O ARM32 A32 synthetic-metadata emulation previews",
         ),
-        "self-modifying-code": ("Self-Modifying Code", "engine-only; bounded PE ARM64 emulation preview"),
+        "self-modifying-code": (
+            "Self-Modifying Code",
+            "engine-only; bounded ELF ARM32/A32 and AArch64 plus PE ARM64 emulation previews",
+        ),
         "stack-strings": (
             "Stack Strings",
             "engine-only; bounded ELF ARM32, PE ARMNT Thumb, and Mach-O ARM32 A32 previews",

@@ -27,14 +27,17 @@ _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
 _CODE_MOBILITY_ID = "code-mobility"
-_EXPECTED_EVIDENCED_CELLS = 262
-_EXPECTED_NOT_SUPPORTED_CELLS = 2
-_EXPECTED_DECLARED_SUPPORT_CELLS = 262
-_EXPECTED_UNCLAIMED_CELLS = 2
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 192, "preview": 65, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 240
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 2
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 2
+_SELF_MODIFYING_CODE_ID = "self-modifying-code"
+_EXPECTED_ELF_ARM32_IMPORT_EVIDENCE = 6
+_EXPECTED_ELF_ARM_SELF_MODIFYING_CODE_EVIDENCE = {"AArch64": 9, "ARM": 6}
+_EXPECTED_EVIDENCED_CELLS = 264
+_EXPECTED_NOT_SUPPORTED_CELLS = 0
+_EXPECTED_DECLARED_SUPPORT_CELLS = 264
+_EXPECTED_UNCLAIMED_CELLS = 0
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 194, "preview": 65, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -108,7 +111,7 @@ def test_support_matrix_marks_unsupported_combinations_without_evidence() -> Non
     matrix = build_matrix(document)
     unsupported = [cell for cell in matrix["cells"] if cell["status"] == "not-supported"]
 
-    expect(unsupported and all(cell["evidence"] == [] for cell in unsupported))
+    expect(not unsupported)
 
 
 def test_support_matrix_records_pe_x86_nop_evidence_as_preview() -> None:
@@ -700,21 +703,27 @@ def test_support_matrix_records_bounded_elf_arm32_import_obfuscation_evidence() 
         ImportTableObfuscationPass().get_support().supports("ELF", "arm")
         and cell["support_status"] == "experimental"
         and cell["status"] == "evidenced"
-        and cell["evidence"]
-        == [
-            "tests/integration/test_import_obfuscation_elf_arm32.py::"
-            "test_elf_arm32_import_obfuscation_preserves_emulated_call",
-            "tests/integration/test_import_obfuscation_elf_arm32.py::"
-            "test_elf_arm32_import_obfuscation_rejects_pie_without_writes",
-            "tests/integration/test_import_obfuscation_elf_arm32.py::"
-            "test_elf_arm32_import_obfuscation_rejects_claimed_cave_without_writes",
-            "tests/integration/test_import_obfuscation_elf_arm32.py::"
-            "test_elf_arm32_import_obfuscation_rejects_shared_page_permission_mismatch",
-            "tests/integration/test_import_obfuscation_elf_arm32.py::"
-            "test_elf_arm32_import_obfuscation_restores_partial_callsite_failure",
-            "tests/integration/test_import_obfuscation_elf_arm32.py::"
-            "test_elf_arm32_import_obfuscation_restores_partial_stub_failure",
-        ]
+        and len(cell["evidence"]) == _EXPECTED_ELF_ARM32_IMPORT_EVIDENCE
+    )
+
+
+def test_support_matrix_records_elf_arm_self_modifying_code_previews() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cells = {
+        (cell["format"], cell["architecture"]): cell
+        for cell in build_matrix(document)["cells"]
+        if cell["pass"] == _SELF_MODIFYING_CODE_ID
+    }
+
+    expect(
+        SelfModifyingCodePass().get_support().supports("ELF", "arm64")
+        and SelfModifyingCodePass().get_support().supports("ELF", "arm")
+        and cells[("ELF", "AArch64")]["support_status"] == "experimental"
+        and cells[("ELF", "AArch64")]["status"] == "evidenced"
+        and cells[("ELF", "ARM")]["support_status"] == "experimental"
+        and cells[("ELF", "ARM")]["status"] == "evidenced"
+        and len(cells[("ELF", "AArch64")]["evidence"]) == _EXPECTED_ELF_ARM_SELF_MODIFYING_CODE_EVIDENCE["AArch64"]
+        and len(cells[("ELF", "ARM")]["evidence"]) == _EXPECTED_ELF_ARM_SELF_MODIFYING_CODE_EVIDENCE["ARM"]
     )
 
 

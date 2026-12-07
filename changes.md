@@ -1,5 +1,26 @@
 ## Avance — 2026-12-07
 
+`SelfModifyingCode × ELF64 AArch64` y `× ELF32 ARM/A32` añaden previews
+experimentales de `ET_EXEC` estático. AArch64 acepta cuerpos hoja lineales
+locales a página; ARM32 requiere EABI v5 y acepta hojas A32 con código y cave
+dentro de páginas legibles/ejecutables validadas. Ambas rutas exigen
+`single_threaded_initialization=True`: el llamador debe ejecutar la primera
+invocación antes de que otros hilos ejecuten código en esas páginas. Unicorn
+modela `mprotect` y comprueba la solicitud de sincronización de caché, pero no
+reproduce el efecto de `cacheflush` ARM32 ni el comportamiento nativo del
+kernel. Las 20 pruebas ELF focalizadas y el conjunto completo de SelfModifyingCode
+(102 pasaron, 1 prueba de ejecución nativa Linux omitida en macOS) pasan en
+Python 3.14.10 y 3.15.2 con `lief` instalado; Ruff, Black, mypy de los módulos
+instrumentados, matriz y contratos también pasan. El revisor automatizado ahora
+comprueba el estado de readiness de paridad aunque todas las celdas tengan
+evidencia; su snapshot mantiene `no-human-signoff-required`. No se afirma
+ejecución nativa del kernel, soporte Thumb, PIE/ELF dinámico ni soporte general
+ARM. La matriz sube de 240/242 (99.17%) a 242/242 (100%) de las celdas no
+oficiales con evidencia y deja cero `not-supported`; la paridad global sigue
+abierta.
+
+## Avance — 2026-12-07
+
 `ImportObfuscation × ELF32 ARM/A32` añade un preview experimental para
 ejecutables little-endian `ET_EXEC` con llamadas directas A32 a imports
 `R_ARM_JUMP_SLOT` verificados y caves NOP guardadas en `.text`. Rechaza PIE,

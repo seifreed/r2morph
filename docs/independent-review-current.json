@@ -21,7 +21,7 @@
       "status": "passed"
     },
     {
-      "detail": "ELF AArch64 and ARM remain parity gaps",
+      "detail": "open parity readiness; 0 matrix evidence gaps",
       "name": "differential_platform_gap_scope",
       "status": "passed"
     },

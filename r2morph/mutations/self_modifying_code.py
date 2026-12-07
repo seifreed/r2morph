@@ -41,7 +41,7 @@ from typing import Any
 
 import r2morph.core.randomness as random
 from r2morph.core.constants import ARCH_BITS_32, ARCH_BITS_64
-from r2morph.mutations.base import MutationPass
+from r2morph.mutations.base import MutationPass, MutationRollbackError
 from r2morph.mutations.self_modifying_code_helpers import (
     DecryptStub,
     EncryptedSection,
@@ -59,6 +59,7 @@ from r2morph.mutations.self_modifying_code_helpers import (
     xor_rolling_encrypt,
 )
 from r2morph.platform.pe_handler import PEHandler
+from r2morph.relocations.cave_finder import CodeCave
 from r2morph.relocations.cave_injector import CodeCaveInjector
 
 logger = logging.getLogger(__name__)
@@ -164,6 +165,52 @@ _ARM64_PE_DECRYPT_STUB = bytes.fromhex(
     "e20f41a9e00740a9ff430c9102000014000020d400000014111111111111111122222222222222223333333333333333"
     "44444444444444445555555566666666"
 )
+_ELF_ARM64_CACHE_SYNC = bytes.fromhex(
+    "e00314aa8102168b207b0bd5001000911f0001eba3ffff549f3b03d5e003"
+    "14aa8102168b20750bd5001000911f0001eba3ffff549f3b03d5df3f03d5"
+    "00008052"
+)
+_ELF64_HEADER_SIZE_BYTES = 64
+_ELF64_PROGRAM_HEADER_SIZE_BYTES = 56
+_ELF64_SECTION_HEADER_SIZE_BYTES = 64
+_ELF64_ET_EXEC = 2
+_ELF64_EM_AARCH64 = 183
+_ELF64_PT_LOAD = 1
+_ELF64_PT_DYNAMIC = 2
+_ELF64_PT_INTERP = 3
+_ELF64_PF_X = 1
+_ELF64_PF_W = 2
+_ELF64_PF_R = 4
+_ELF64_SHT_REL = 9
+_ELF64_SHT_RELA = 4
+_ELF64_ARM64_PAGE_SIZE = 0x1000
+_ELF64_MAX_TABLE_ENTRIES = 4096
+_ELF32_HEADER_SIZE_BYTES = 52
+_ELF32_PROGRAM_HEADER_SIZE_BYTES = 32
+_ELF32_SECTION_HEADER_SIZE_BYTES = 40
+_ELF32_ET_EXEC = 2
+_ELF32_EM_ARM = 40
+_ELF32_PT_LOAD = 1
+_ELF32_PT_DYNAMIC = 2
+_ELF32_PT_INTERP = 3
+_ELF32_PF_X = 1
+_ELF32_PF_W = 2
+_ELF32_PF_R = 4
+_ELF32_EF_ARM_EABIMASK = 0xFF000000
+_ELF32_EF_ARM_EABI_VER5 = 0x05000000
+_ELF32_SHT_REL = 9
+_ELF32_SHT_RELA = 4
+_ELF32_ARM_PAGE_SIZE = 0x1000
+_ELF32_MAX_TABLE_ENTRIES = 4096
+_ELF32_ARM_DECRYPT_STUB = bytes.fromhex(
+    "ff5f2de900c00fe108d04de200c08de59c009fe59c109fe50320a0e37d70a0e3"
+    "000000ef000050e32000001a88309fe590c09fe500c083e5044083e27c509fe5"
+    "045045e278609fe50070d4e5067027e00170c4e4015055e2faffff1a50009fe5"
+    "50109fe50520a0e37d70a0e3000000ef000050e30d00001a3c009fe53c109fe5"
+    "011080e00020a0e3027000e30f7040e3000000ef000050e30400001a00c09de5"
+    "0cf028e108d08de2ff5fbde8020000eaf000f0e7111111112222222233333333"
+    "444444445555555566666666"
+)
 _THUMB_ARMNT_DECRYPT_STUB = bytes.fromhex(
     "2de9ff5f84b0eff3008ccdf800c0"
     "40f20000c0f2000040f20001402201ab"
@@ -241,6 +288,8 @@ class SelfModifyingCodePass(MutationPass):
             target_cells=(
                 ("ELF", "x86_64"),
                 ("ELF", "x86"),
+                ("ELF", "arm"),
+                ("ELF", "arm64"),
                 ("PE", "x86"),
                 ("PE", "x86_64"),
                 ("PE", "arm"),
@@ -255,6 +304,12 @@ class SelfModifyingCodePass(MutationPass):
                 "generates polymorphic decrypt stubs",
                 "runtime decryption before execution",
                 "PE x86 requires fixed-base non-ASLR PE32, stripped relocations, and imported KERNEL32 VirtualProtect",
+                "ELF AArch64 requires a static ET_EXEC image, page-aligned straight-line function, and "
+                "file-backed executable text",
+                "ELF ARM32/AArch64 require single_threaded_initialization=True and no concurrent execution "
+                "from affected pages on the first invocation",
+                "ELF ARM32 uses EABI v5 and static little-endian ET_EXEC A32 functions with Linux "
+                "mprotect/cacheflush syscalls",
                 "PE x86-64 requires fixed-base non-ASLR PE32+, stripped relocations, and imported "
                 "KERNEL32 VirtualProtect",
                 "Mach-O x86-64 requires a fixed non-PIE 64-bit executable and an imported mprotect stub",
@@ -319,6 +374,16 @@ class SelfModifyingCodePass(MutationPass):
             and arch_info.get("bits") == ARCH_BITS_32
             and self._macho_arm32_runtime_info(binary) is not None
         )
+        is_elf_arm64 = (
+            str(arch_info.get("format", "")).lower().startswith("elf")
+            and arch_info.get("bits") == _ARM64_BITS
+            and self._elf_arm64_runtime_supported(binary)
+        )
+        is_elf_arm32 = (
+            str(arch_info.get("format", "")).lower().startswith("elf")
+            and arch_info.get("bits") == ARCH_BITS_32
+            and self._elf_arm32_runtime_supported(binary)
+        )
         encryptable = []
         functions = binary.get_functions()
 
@@ -337,8 +402,12 @@ class SelfModifyingCodePass(MutationPass):
                     if is_macho_arm32
                     else (
                         self._has_straight_line_arm64_body(binary, func.get("addr", 0), func.get("size", 0))
-                        if is_pe_arm64 or is_macho_arm64
-                        else self._has_straight_line_body(binary, func.get("addr", 0), func.get("size", 0))
+                        if is_pe_arm64 or is_macho_arm64 or is_elf_arm64
+                        else (
+                            self._has_straight_line_macho_arm32_body(binary, func.get("addr", 0), func.get("size", 0))
+                            if is_elf_arm32
+                            else self._has_straight_line_body(binary, func.get("addr", 0), func.get("size", 0))
+                        )
                     )
                 )
             )
@@ -651,6 +720,819 @@ class SelfModifyingCodePass(MutationPass):
         ):
             return False
         return not cls._pe_arm64_range_has_relocations(binary, function_address, function_size)
+
+    @staticmethod
+    def _elf_arm32_runtime_supported(binary: Any) -> bool:  # noqa: PLR0911
+        """Accept static, little-endian ELF32 ARM ET_EXEC files with executable entrypoints."""
+        try:
+            raw = binary.path.read_bytes()
+            arch = binary.get_arch_info()
+            if (
+                arch.get("format") not in {"ELF", "ELF32"}
+                or arch.get("bits") != ARCH_BITS_32
+                or arch.get("endian") != "little"
+                or len(raw) < _ELF32_HEADER_SIZE_BYTES
+                or raw[:7] != b"\x7fELF\x01\x01\x01"
+                or struct.unpack_from("<H", raw, 40)[0] != _ELF32_HEADER_SIZE_BYTES
+                or struct.unpack_from("<HHI", raw, 16) != (_ELF32_ET_EXEC, _ELF32_EM_ARM, 1)
+                or struct.unpack_from("<I", raw, 36)[0] & _ELF32_EF_ARM_EABIMASK != _ELF32_EF_ARM_EABI_VER5
+            ):
+                return False
+            phoff, shoff = struct.unpack_from("<II", raw, 28)
+            phentsize, phnum = struct.unpack_from("<HH", raw, 42)
+            shentsize, shnum = struct.unpack_from("<HH", raw, 46)
+            if (
+                phentsize != _ELF32_PROGRAM_HEADER_SIZE_BYTES
+                or not phnum
+                or phnum > _ELF32_MAX_TABLE_ENTRIES
+                or phoff + phentsize * phnum > len(raw)
+                or shnum > _ELF32_MAX_TABLE_ENTRIES
+                or (shnum and (shentsize != _ELF32_SECTION_HEADER_SIZE_BYTES or shoff + shentsize * shnum > len(raw)))
+            ):
+                return False
+            entry_address = struct.unpack_from("<I", raw, 24)[0]
+            entry_owners = 0
+            executable = False
+            for index in range(phnum):
+                kind, offset, virtual_address, _physical, file_size, memory_size, flags, alignment = struct.unpack_from(
+                    "<IIIIIIII", raw, phoff + index * phentsize
+                )
+                if kind in {_ELF32_PT_DYNAMIC, _ELF32_PT_INTERP}:
+                    return False
+                if kind == _ELF32_PT_LOAD and (
+                    offset > len(raw)
+                    or file_size > len(raw) - offset
+                    or file_size > memory_size
+                    or (virtual_address - offset) % _ELF32_ARM_PAGE_SIZE
+                    or (
+                        alignment > 1
+                        and (alignment & (alignment - 1) or virtual_address % alignment != offset % alignment)
+                    )
+                ):
+                    return False
+                if (
+                    kind == _ELF32_PT_LOAD
+                    and flags & _ELF32_PF_X
+                    and virtual_address <= entry_address < virtual_address + file_size
+                ):
+                    entry_owners += 1
+                executable |= (
+                    kind == _ELF32_PT_LOAD
+                    and flags & (_ELF32_PF_R | _ELF32_PF_X) == (_ELF32_PF_R | _ELF32_PF_X)
+                    and not bool(flags & _ELF32_PF_W)
+                )
+            if not executable or entry_owners != 1:
+                return False
+            for index in range(shnum):
+                section_type = struct.unpack_from("<I", raw, shoff + index * shentsize + 4)[0]
+                if section_type in {_ELF32_SHT_REL, _ELF32_SHT_RELA}:
+                    return False
+            return True
+        except (AttributeError, OSError, RuntimeError, struct.error, TypeError, ValueError):
+            return False
+
+    @staticmethod
+    def _elf_arm32_runtime_bias(binary: Any, raw: bytes) -> int:
+        entry_address: int = struct.unpack_from("<I", raw, 24)[0]
+        entries = binary.r2.cmdj("iej")
+        if (
+            not isinstance(entries, list)
+            or len(entries) != 1
+            or not isinstance(entries[0], dict)
+            or not isinstance(entries[0].get("vaddr"), int)
+        ):
+            raise ValueError("radare2 did not provide one validated ELF32 entrypoint")
+        r2_entry_address: int = entries[0]["vaddr"]
+        return entry_address - r2_entry_address
+
+    @staticmethod
+    def _elf_arm32_text_range_is_file_backed(binary: Any, address: int, size: int) -> bool:  # noqa: PLR0911
+        if size <= 0:
+            return False
+        try:
+            image_size = binary.path.stat().st_size
+            raw = binary.path.read_bytes()
+            runtime_address = address + SelfModifyingCodePass._elf_arm32_runtime_bias(binary, raw)
+            phoff = struct.unpack_from("<I", raw, 28)[0]
+            phentsize, phnum = struct.unpack_from("<HH", raw, 42)
+            if (
+                phentsize != _ELF32_PROGRAM_HEADER_SIZE_BYTES
+                or not phnum
+                or phnum > _ELF32_MAX_TABLE_ENTRIES
+                or phoff + phentsize * phnum > len(raw)
+            ):
+                return False
+            loads = []
+            for index in range(phnum):
+                kind, offset, virtual_address, _, file_size, memory_size, flags, _ = struct.unpack_from(
+                    "<IIIIIIII", raw, phoff + index * phentsize
+                )
+                if kind != _ELF32_PT_LOAD:
+                    continue
+                if (
+                    offset > image_size
+                    or file_size > image_size - offset
+                    or file_size > memory_size
+                    or virtual_address + file_size > _U32_ADDRESS_LIMIT
+                ):
+                    return False
+                if virtual_address <= runtime_address and runtime_address + size <= virtual_address + file_size:
+                    loads.append((offset + runtime_address - virtual_address, flags))
+            if (
+                len(loads) != 1
+                or loads[0][1] & (_ELF32_PF_R | _ELF32_PF_X) != (_ELF32_PF_R | _ELF32_PF_X)
+                or loads[0][1] & _ELF32_PF_W
+            ):
+                return False
+            for section in binary.get_sections():
+                start, virtual_size = section.get("vaddr"), section.get("vsize")
+                file_size, file_offset = section.get("size"), section.get("paddr")
+                if (
+                    str(section.get("name", "")) in {".text", ".text.cave", ".text.target"}
+                    and isinstance(start, int)
+                    and isinstance(virtual_size, int)
+                    and isinstance(file_size, int)
+                    and isinstance(file_offset, int)
+                    and "x" in str(section.get("perm", "")).lower()
+                    and 0 <= file_offset <= image_size
+                    and 0 <= file_size <= image_size - file_offset
+                    and start <= address
+                    and address + size <= start + min(virtual_size, file_size)
+                    and file_offset + address - start == loads[0][0]
+                ):
+                    return True
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return False
+        return False
+
+    @staticmethod
+    def _elf_arm32_page_layout_supported(binary: Any, address: int, size: int) -> bool:  # noqa: PLR0911
+        if size <= 0 or address < 0 or address + size > _U32_ADDRESS_LIMIT:
+            return False
+        try:
+            raw = binary.path.read_bytes()
+            runtime_address = address + SelfModifyingCodePass._elf_arm32_runtime_bias(binary, raw)
+            if runtime_address % _ELF32_ARM_PAGE_SIZE:
+                return False
+            phoff = struct.unpack_from("<I", raw, 28)[0]
+            phentsize, phnum = struct.unpack_from("<HH", raw, 42)
+            if (
+                phentsize != _ELF32_PROGRAM_HEADER_SIZE_BYTES
+                or not phnum
+                or phnum > _ELF32_MAX_TABLE_ENTRIES
+                or phoff + phentsize * phnum > len(raw)
+            ):
+                return False
+            page_start = runtime_address & ~(_ELF32_ARM_PAGE_SIZE - 1)
+            page_end = (runtime_address + size + _ELF32_ARM_PAGE_SIZE - 1) & ~(_ELF32_ARM_PAGE_SIZE - 1)
+            loads = []
+            for index in range(phnum):
+                kind, offset, virtual_address, _, file_size, memory_size, flags, alignment = struct.unpack_from(
+                    "<IIIIIIII", raw, phoff + index * phentsize
+                )
+                if kind != _ELF32_PT_LOAD:
+                    continue
+                if (
+                    offset > len(raw)
+                    or file_size > len(raw) - offset
+                    or file_size > memory_size
+                    or virtual_address + memory_size > _U32_ADDRESS_LIMIT
+                    or (virtual_address - offset) % _ELF32_ARM_PAGE_SIZE
+                    or (
+                        alignment > 1
+                        and (alignment & (alignment - 1) or virtual_address % alignment != offset % alignment)
+                    )
+                ):
+                    return False
+                mapped_start = virtual_address & ~(_ELF32_ARM_PAGE_SIZE - 1)
+                mapped_end = (virtual_address + memory_size + _ELF32_ARM_PAGE_SIZE - 1) & ~(_ELF32_ARM_PAGE_SIZE - 1)
+                file_page_start = offset & ~(_ELF32_ARM_PAGE_SIZE - 1)
+                file_page_end = (offset + file_size + _ELF32_ARM_PAGE_SIZE - 1) & ~(_ELF32_ARM_PAGE_SIZE - 1)
+                loads.append(
+                    (virtual_address, file_size, mapped_start, mapped_end, file_page_start, file_page_end, flags)
+                )
+            owners = [load for load in loads if load[2] < page_end and page_start < load[3]]
+            if len(owners) != 1:
+                return False
+            owner = owners[0]
+            file_page_start = owner[4] + (page_start - owner[2])
+            file_page_end = file_page_start + page_end - page_start
+            if any(load is not owner and load[4] < file_page_end and file_page_start < load[5] for load in loads):
+                return False
+            return (
+                owner[6] & (_ELF32_PF_R | _ELF32_PF_X) == (_ELF32_PF_R | _ELF32_PF_X)
+                and not owner[6] & _ELF32_PF_W
+                and owner[0] <= runtime_address
+                and runtime_address + size <= owner[0] + owner[1]
+                and owner[2] <= page_start
+                and page_end <= owner[3]
+            )
+        except (AttributeError, OSError, RuntimeError, struct.error, TypeError, ValueError):
+            return False
+
+    @classmethod
+    def _can_encrypt_elf_arm32_function(cls, binary: Any, function_address: int, function_size: int) -> bool:
+        try:
+            raw = binary.path.read_bytes()
+            entry_address = struct.unpack_from("<I", raw, 24)[0] - cls._elf_arm32_runtime_bias(binary, raw)
+        except (AttributeError, OSError, RuntimeError, struct.error, TypeError, ValueError):
+            return False
+        return (
+            cls._elf_arm32_runtime_supported(binary)
+            and not function_address <= entry_address < function_address + function_size
+            and function_address % _ARM32_INSTRUCTION_SIZE_BYTES == 0
+            and _MIN_ENCRYPTABLE_FUNCTION_SIZE_BYTES <= function_size <= _ELF32_ARM_PAGE_SIZE
+            and function_size % _ARM32_INSTRUCTION_SIZE_BYTES == 0
+            and (function_address + cls._elf_arm32_runtime_bias(binary, raw)) // _ELF32_ARM_PAGE_SIZE
+            == (function_address + cls._elf_arm32_runtime_bias(binary, raw) + function_size - 1) // _ELF32_ARM_PAGE_SIZE
+            and cls._elf_arm32_text_range_is_file_backed(binary, function_address, function_size)
+            and cls._elf_arm32_page_layout_supported(binary, function_address, function_size)
+            and cls._has_straight_line_macho_arm32_body(binary, function_address, function_size)
+        )
+
+    @classmethod
+    def _build_xor_decrypt_stub_elf_arm32(  # noqa: PLR0913
+        cls,
+        cave_addr: int,
+        func_addr: int,
+        func_size: int,
+        key_byte: int,
+        saved_prologue: bytes,
+        *,
+        runtime_bias: int,
+    ) -> bytes | None:
+        runtime_function = func_addr + runtime_bias
+        if not (
+            0 <= runtime_function <= _MAX_U32
+            and len(saved_prologue) == _ARM32_INSTRUCTION_SIZE_BYTES
+            and _MIN_ENCRYPTABLE_FUNCTION_SIZE_BYTES <= func_size <= _ELF32_ARM_PAGE_SIZE
+            and 0 <= key_byte <= _MAX_U8
+        ):
+            return None
+        values = (
+            (bytes.fromhex("11" * 4), struct.pack("<I", runtime_function & ~(_ELF32_ARM_PAGE_SIZE - 1))),
+            (bytes.fromhex("22" * 4), struct.pack("<I", _ELF32_ARM_PAGE_SIZE)),
+            (bytes.fromhex("33" * 4), struct.pack("<I", runtime_function)),
+            (bytes.fromhex("44" * 4), struct.pack("<I", func_size)),
+            (bytes.fromhex("55" * 4), struct.pack("<I", key_byte)),
+            (bytes.fromhex("66" * 4), saved_prologue),
+        )
+        stub = bytearray(_ELF32_ARM_DECRYPT_STUB)
+        for marker, value in values:
+            offset = stub.find(marker)
+            if offset < 0 or stub.find(marker, offset + 1) >= 0:
+                return None
+            stub[offset : offset + len(marker)] = value
+        back_to_function = cls._encode_arm32_branch(cave_addr + 0xAC, func_addr)
+        if back_to_function is None:
+            return None
+        stub[0xAC:0xB0] = back_to_function
+        return bytes(stub)
+
+    @classmethod
+    def _elf_arm32_unowned_zero_function(
+        cls,
+        binary: Any,
+        function: dict[str, Any],
+        strong_ranges: list[tuple[int, int]],
+    ) -> bool:
+        name, address, size = function.get("name"), function.get("addr"), function.get("size")
+        if (
+            not isinstance(name, str)
+            or not name.startswith("fcn.")
+            or not isinstance(address, int)
+            or not isinstance(size, int)
+            or size <= 0
+            or size > 1 << 20
+            or size % _ARM32_INSTRUCTION_SIZE_BYTES
+            or any(address < end and start < address + size for start, end in strong_ranges)
+        ):
+            return False
+        try:
+            data = binary.read_bytes(address, size)
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return False
+        return len(data) == size and data == bytes(size)
+
+    @classmethod
+    def _find_elf_arm32_cave(  # noqa: PLR0911, PLR0912
+        cls, injector: CodeCaveInjector, binary: Any, function_address: int, size: int
+    ) -> Any:
+        try:
+            caves = injector.find_executable_caves(min_size=size)
+            xrefs, symbols, functions = binary.r2.cmdj("axlj"), binary.r2.cmdj("isj"), binary.get_functions()
+            raw = binary.path.read_bytes()
+            bias = cls._elf_arm32_runtime_bias(binary, raw)
+            entry_address = struct.unpack_from("<I", raw, 24)[0] - bias
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+        if not all(isinstance(items, list) for items in (xrefs, symbols, functions)) or not symbols:
+            return None
+        xref_targets: list[int] = []
+        for reference in xrefs:
+            if not isinstance(reference, dict):
+                return None
+            target = reference.get("to", reference.get("addr"))
+            if not isinstance(target, int):
+                return None
+            xref_targets.append(target)
+        strong_ranges = [(entry_address, entry_address + 1)]
+        for symbol in symbols:
+            if not isinstance(symbol, dict):
+                return None
+            address, symbol_size = symbol.get("vaddr"), symbol.get("size", 0)
+            if not isinstance(address, int) or not isinstance(symbol_size, int) or address < 0 or symbol_size < 0:
+                return None
+            if symbol.get("name") not in {"$a", "$d"}:
+                strong_ranges.append((address, address + max(symbol_size, 1)))
+        for function in functions:
+            if not isinstance(function, dict):
+                return None
+            address, function_size = function.get("addr"), function.get("size")
+            if not isinstance(address, int) or not isinstance(function_size, int) or address < 0 or function_size < 0:
+                return None
+            if not cls._elf_arm32_unowned_zero_function(binary, function, strong_ranges):
+                strong_ranges.append((address, address + max(function_size, 1)))
+            else:
+                # Preserve actual referenced instructions in a broadly
+                # auto-created zero function (radare2 can label fallthrough
+                # from a preceding function as an xref to this block).
+                strong_ranges.extend(
+                    (target, target + _ARM32_INSTRUCTION_SIZE_BYTES)
+                    for target in xref_targets
+                    if address <= target < address + function_size
+                )
+
+        # radare2 may classify a zero-filled executable section as one giant
+        # anonymous function. CaveFinder correctly refuses to overlap that
+        # claimed instruction range, so recover candidates only from file-backed
+        # executable section bytes which are entirely zero and unowned by any
+        # symbol, real function, or incoming reference.
+        for section in binary.get_sections():
+            section_name = section.get("name")
+            section_address = section.get("vaddr")
+            file_size, virtual_size = section.get("size", 0), section.get("vsize", 0)
+            section_offset = section.get("paddr")
+            permissions = str(section.get("perm", "")).lower()
+            if (
+                not isinstance(section_name, str)
+                or not isinstance(section_address, int)
+                or not isinstance(file_size, int)
+                or not isinstance(virtual_size, int)
+                or not isinstance(section_offset, int)
+                or section_address < 0
+                or section_offset < 0
+                or file_size < size
+                or virtual_size < size
+                or section_offset > len(raw)
+                or file_size > len(raw) - section_offset
+                or "x" not in permissions
+            ):
+                continue
+            section_size = min(file_size, virtual_size)
+            data = raw[section_offset : section_offset + section_size]
+            if len(data) != section_size or not data or any(data):
+                continue
+            caves.append(CodeCave(section_address, section_size, section_name, True))
+        for cave in sorted(caves, key=lambda item: (abs(item.address - function_address), -item.size)):
+            if (
+                cave.size >= size
+                and not cave.address <= entry_address < cave.address + size
+                and not any(cave.address < end and start < cave.address + size for start, end in strong_ranges)
+                and cave.address // _ELF32_ARM_PAGE_SIZE != function_address // _ELF32_ARM_PAGE_SIZE
+                and cls._encode_arm32_branch(function_address, cave.address) is not None
+                and cls._elf_arm32_text_range_is_file_backed(binary, cave.address, size)
+                and cls._elf_arm32_page_layout_supported(binary, cave.address, size)
+                and not any(cave.address <= target < cave.address + size for target in xref_targets)
+            ):
+                return injector.allocate_from_cave(cave, size, alignment=_ARM32_INSTRUCTION_SIZE_BYTES)
+        return None
+
+    @classmethod
+    def _write_transformation_elf_arm32(  # noqa: PLR0913, PLR0917
+        cls,
+        binary: Any,
+        func_addr: int,
+        cave_addr: int,
+        stub_bytes: bytes,
+        encrypted_body: bytes,
+        original_function: bytes,
+    ) -> bytes | None:
+        branch = cls._encode_arm32_branch(func_addr, cave_addr)
+        if branch is None:
+            return None
+        original_cave = binary.read_bytes(cave_addr, len(stub_bytes))
+        if len(original_cave) != len(stub_bytes):
+            return None
+
+        def restore() -> None:
+            if not (
+                binary.write_bytes(func_addr, original_function)
+                and binary.read_bytes(func_addr, len(original_function)) == original_function
+                and binary.write_bytes(cave_addr, original_cave)
+                and binary.read_bytes(cave_addr, len(original_cave)) == original_cave
+            ):
+                raise MutationRollbackError("ELF ARM32 self-modifying-code rollback verification failed")
+
+        try:
+            success = (
+                binary.write_bytes(cave_addr, stub_bytes)
+                and binary.write_bytes(func_addr + _ARM32_INSTRUCTION_SIZE_BYTES, encrypted_body)
+                and binary.write_bytes(func_addr, branch)
+            )
+            if (
+                success
+                and binary.read_bytes(cave_addr, len(stub_bytes)) == stub_bytes
+                and binary.read_bytes(func_addr, len(original_function)) == branch + encrypted_body
+            ):
+                return branch
+        except Exception:
+            logger.exception("ELF ARM32 self-modifying-code installation failed")
+            restore()
+            raise
+        restore()
+        return None
+
+    @staticmethod
+    def _elf_arm64_runtime_supported(binary: Any) -> bool:  # noqa: PLR0911
+        """Accept static, little-endian ELF64 AArch64 ET_EXEC files only."""
+        try:
+            raw = binary.path.read_bytes()
+            arch = binary.get_arch_info()
+            if (
+                arch.get("format") not in {"ELF", "ELF64"}
+                or arch.get("bits") != _ARM64_BITS
+                or arch.get("endian") != "little"
+                or len(raw) < _ELF64_HEADER_SIZE_BYTES
+                or raw[:7] != b"\x7fELF\x02\x01\x01"
+                or struct.unpack_from("<H", raw, 52)[0] != _ELF64_HEADER_SIZE_BYTES
+                or struct.unpack_from("<HHI", raw, 16) != (_ELF64_ET_EXEC, _ELF64_EM_AARCH64, 1)
+            ):
+                return False
+            phoff, shoff = struct.unpack_from("<QQ", raw, 32)
+            phentsize, phnum = struct.unpack_from("<HH", raw, 54)
+            shentsize, shnum = struct.unpack_from("<HH", raw, 58)
+            if (
+                phentsize != _ELF64_PROGRAM_HEADER_SIZE_BYTES
+                or not phnum
+                or phnum > _ELF64_MAX_TABLE_ENTRIES
+                or phoff + phentsize * phnum > len(raw)
+                or shnum > _ELF64_MAX_TABLE_ENTRIES
+                or (shnum and (shentsize != _ELF64_SECTION_HEADER_SIZE_BYTES or shoff + shentsize * shnum > len(raw)))
+            ):
+                return False
+            executable = False
+            entry_address = struct.unpack_from("<Q", raw, 24)[0]
+            entry_owners = 0
+            for index in range(phnum):
+                kind, flags, offset, virtual_address, _physical, file_size, memory_size, alignment = struct.unpack_from(
+                    "<IIQQQQQQ", raw, phoff + index * phentsize
+                )
+                if kind in {_ELF64_PT_DYNAMIC, _ELF64_PT_INTERP}:
+                    return False
+                if kind == _ELF64_PT_LOAD and (
+                    offset > len(raw)
+                    or file_size > len(raw) - offset
+                    or file_size > memory_size
+                    or (virtual_address - offset) % _ELF64_ARM64_PAGE_SIZE
+                    or (
+                        alignment > 1
+                        and (alignment & (alignment - 1) or virtual_address % alignment != offset % alignment)
+                    )
+                ):
+                    return False
+                if (
+                    kind == _ELF64_PT_LOAD
+                    and flags & _ELF64_PF_X
+                    and virtual_address <= entry_address < virtual_address + file_size
+                ):
+                    entry_owners += 1
+                executable |= (
+                    kind == _ELF64_PT_LOAD
+                    and flags & (_ELF64_PF_R | _ELF64_PF_X) == (_ELF64_PF_R | _ELF64_PF_X)
+                    and not bool(flags & _ELF64_PF_W)
+                )
+            if not executable or entry_owners != 1:
+                return False
+            for index in range(shnum):
+                section_type = struct.unpack_from("<I", raw, shoff + index * shentsize + 4)[0]
+                if section_type in {_ELF64_SHT_REL, _ELF64_SHT_RELA}:
+                    return False
+            return True
+        except (AttributeError, OSError, RuntimeError, struct.error, TypeError, ValueError):
+            return False
+
+    @staticmethod
+    def _elf_arm64_text_range_is_file_backed(binary: Any, address: int, size: int) -> bool:  # noqa: PLR0911
+        if size <= 0:
+            return False
+        try:
+            image_size = binary.path.stat().st_size
+            raw = binary.path.read_bytes()
+            bias = SelfModifyingCodePass._elf_arm64_runtime_bias(binary, raw)
+            runtime_address = address + bias
+            phoff = struct.unpack_from("<Q", raw, 32)[0]
+            phentsize, phnum = struct.unpack_from("<HH", raw, 54)
+            if (
+                phentsize != _ELF64_PROGRAM_HEADER_SIZE_BYTES
+                or not phnum
+                or phnum > _ELF64_MAX_TABLE_ENTRIES
+                or phoff + phentsize * phnum > len(raw)
+            ):
+                return False
+            loads = []
+            for index in range(phnum):
+                kind, flags, offset, virtual_address, _, file_size, memory_size, _ = struct.unpack_from(
+                    "<IIQQQQQQ", raw, phoff + index * phentsize
+                )
+                if kind != _ELF64_PT_LOAD:
+                    continue
+                if (
+                    offset > image_size
+                    or file_size > image_size - offset
+                    or file_size > memory_size
+                    or virtual_address + file_size > _U64_ADDRESS_LIMIT
+                ):
+                    return False
+                if virtual_address <= runtime_address and runtime_address + size <= virtual_address + file_size:
+                    loads.append((offset + runtime_address - virtual_address, flags))
+            if (
+                len(loads) != 1
+                or loads[0][1] & (_ELF64_PF_R | _ELF64_PF_X) != (_ELF64_PF_R | _ELF64_PF_X)
+                or loads[0][1] & _ELF64_PF_W
+            ):
+                return False
+            for section in binary.get_sections():
+                start, virtual_size = section.get("vaddr"), section.get("vsize")
+                file_size, file_offset = section.get("size"), section.get("paddr")
+                if (
+                    str(section.get("name", "")) in {".text", ".text.cave", ".text.target"}
+                    and isinstance(start, int)
+                    and isinstance(virtual_size, int)
+                    and isinstance(file_size, int)
+                    and isinstance(file_offset, int)
+                    and "x" in str(section.get("perm", "")).lower()
+                    and 0 <= file_offset <= image_size
+                    and 0 <= file_size <= image_size - file_offset
+                    and start <= address
+                    and address + size <= start + min(virtual_size, file_size)
+                    and file_offset + address - start == loads[0][0]
+                ):
+                    return True
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return False
+        return False
+
+    @staticmethod
+    def _elf_arm64_page_layout_supported(binary: Any, address: int, size: int) -> bool:  # noqa: PLR0911
+        """Require every changed page to map through one RX, non-aliased PT_LOAD."""
+        if size <= 0 or address < 0 or address + size > _U64_ADDRESS_LIMIT:
+            return False
+        try:
+            raw = binary.path.read_bytes()
+            runtime_address = address + SelfModifyingCodePass._elf_arm64_runtime_bias(binary, raw)
+            if runtime_address % _ELF64_ARM64_PAGE_SIZE:
+                return False
+            phoff = struct.unpack_from("<Q", raw, 32)[0]
+            phentsize, phnum = struct.unpack_from("<HH", raw, 54)
+            if (
+                phentsize != _ELF64_PROGRAM_HEADER_SIZE_BYTES
+                or not phnum
+                or phnum > _ELF64_MAX_TABLE_ENTRIES
+                or phoff + phentsize * phnum > len(raw)
+            ):
+                return False
+            page_start = runtime_address & ~(_ELF64_ARM64_PAGE_SIZE - 1)
+            page_end = (runtime_address + size + _ELF64_ARM64_PAGE_SIZE - 1) & ~(_ELF64_ARM64_PAGE_SIZE - 1)
+            loads = []
+            for index in range(phnum):
+                kind, flags, offset, virtual_address, _, file_size, memory_size, alignment = struct.unpack_from(
+                    "<IIQQQQQQ", raw, phoff + index * phentsize
+                )
+                if kind != _ELF64_PT_LOAD:
+                    continue
+                if (
+                    offset > len(raw)
+                    or file_size > len(raw) - offset
+                    or file_size > memory_size
+                    or virtual_address + memory_size > _U64_ADDRESS_LIMIT
+                    or (virtual_address - offset) % _ELF64_ARM64_PAGE_SIZE
+                    or (
+                        alignment > 1
+                        and (alignment & (alignment - 1) or virtual_address % alignment != offset % alignment)
+                    )
+                ):
+                    return False
+                mapped_start = virtual_address & ~(_ELF64_ARM64_PAGE_SIZE - 1)
+                mapped_end = (virtual_address + memory_size + _ELF64_ARM64_PAGE_SIZE - 1) & ~(
+                    _ELF64_ARM64_PAGE_SIZE - 1
+                )
+                file_page_start = offset & ~(_ELF64_ARM64_PAGE_SIZE - 1)
+                file_page_end = (offset + file_size + _ELF64_ARM64_PAGE_SIZE - 1) & ~(_ELF64_ARM64_PAGE_SIZE - 1)
+                loads.append(
+                    (
+                        virtual_address,
+                        file_size,
+                        mapped_start,
+                        mapped_end,
+                        file_page_start,
+                        file_page_end,
+                        flags,
+                    )
+                )
+            owners = [load for load in loads if load[2] < page_end and page_start < load[3]]
+            if len(owners) != 1:
+                return False
+            owner = owners[0]
+            file_page_start = owner[4] + (page_start - owner[2])
+            file_page_end = file_page_start + page_end - page_start
+            if any(load is not owner and load[4] < file_page_end and file_page_start < load[5] for load in loads):
+                return False
+            return (
+                owner[6] & (_ELF64_PF_R | _ELF64_PF_X) == (_ELF64_PF_R | _ELF64_PF_X)
+                and not owner[6] & _ELF64_PF_W
+                and owner[0] <= runtime_address
+                and runtime_address + size <= owner[0] + owner[1]
+                and owner[2] <= page_start
+                and page_end <= owner[3]
+            )
+        except (AttributeError, OSError, RuntimeError, struct.error, TypeError, ValueError):
+            return False
+
+    @staticmethod
+    def _elf_arm64_runtime_bias(binary: Any, raw: bytes) -> int:
+        entry_address: int = struct.unpack_from("<Q", raw, 24)[0]
+        entries = binary.r2.cmdj("iej")
+        if (
+            not isinstance(entries, list)
+            or len(entries) != 1
+            or not isinstance(entries[0], dict)
+            or not isinstance(entries[0].get("vaddr"), int)
+        ):
+            raise ValueError("radare2 did not provide one validated ELF entrypoint")
+        radare_entry_address: int = entries[0]["vaddr"]
+        return entry_address - radare_entry_address
+
+    @classmethod
+    def _can_encrypt_elf_arm64_function(cls, binary: Any, function_address: int, function_size: int) -> bool:
+        try:
+            raw = binary.path.read_bytes()
+            entry_address = struct.unpack_from("<Q", raw, 24)[0] - cls._elf_arm64_runtime_bias(binary, raw)
+        except (AttributeError, OSError, RuntimeError, struct.error, TypeError, ValueError):
+            return False
+        return (
+            cls._elf_arm64_runtime_supported(binary)
+            and not function_address <= entry_address < function_address + function_size
+            and function_address % _ELF64_ARM64_PAGE_SIZE == 0
+            and _MIN_ENCRYPTABLE_FUNCTION_SIZE_BYTES <= function_size <= _ELF64_ARM64_PAGE_SIZE
+            and function_size % _ARM64_INSTRUCTION_SIZE_BYTES == 0
+            and cls._elf_arm64_text_range_is_file_backed(binary, function_address, function_size)
+            and cls._elf_arm64_page_layout_supported(binary, function_address, function_size)
+            and cls._has_straight_line_arm64_body(binary, function_address, function_size)
+        )
+
+    @classmethod
+    def _build_xor_decrypt_stub_elf_arm64(
+        cls, cave_addr: int, func_addr: int, func_size: int, key_byte: int, saved_prologue: bytes
+    ) -> bytes | None:
+        if not (
+            func_addr % _ELF64_ARM64_PAGE_SIZE == 0
+            and len(saved_prologue) == _ARM64_ENTRY_PATCH_SIZE_BYTES
+            and _MIN_ENCRYPTABLE_FUNCTION_SIZE_BYTES <= func_size <= _ELF64_ARM64_PAGE_SIZE
+            and func_size % _ARM64_INSTRUCTION_SIZE_BYTES == 0
+            and 0 <= key_byte <= _MAX_U8
+        ):
+            return None
+        stub = bytearray(_ARM64_PE_DECRYPT_STUB)
+        for marker, value in (
+            (bytes.fromhex("11" * 8), struct.pack("<q", func_addr - cave_addr)),
+            (bytes.fromhex("44" * 8), struct.pack("<Q", func_size)),
+            (bytes.fromhex("55" * 4), struct.pack("<I", key_byte)),
+            (bytes.fromhex("66" * 4), saved_prologue),
+        ):
+            offset = stub.find(marker)
+            if offset < 0 or stub.find(marker, offset + 1) >= 0:
+                return None
+            stub[offset : offset + len(marker)] = value
+        struct.pack_into("<I", stub, 0xB8, 0xD2800062)  # mprotect protection: PROT_READ|WRITE
+        struct.pack_into("<I", stub, 0x118, 0xD28000A2)  # restore PROT_READ|EXEC
+        for offset in (0xC4, 0x128):
+            struct.pack_into("<I", stub, offset, 0xD2801C48)  # mov x8, __NR_mprotect
+            struct.pack_into("<I", stub, offset + 4, 0xD4000001)  # svc #0
+        for offset in (0xCC, 0x130, 0x150):
+            instruction = struct.unpack_from("<I", stub, offset)[0]
+            if instruction & _ARM64_CBZ_W0_MASK != _ARM64_CBZ_W0:
+                return None
+            struct.pack_into("<I", stub, offset, instruction | 0x01000000)  # Linux returns zero on success
+        for offset in range(0xD0, 0xE4, 4):
+            struct.pack_into("<I", stub, offset, 0xD503201F)
+        cache_offset = len(stub)
+        branch_to_cache = cls._encode_arm64_branch(cave_addr + 0x138, cave_addr + cache_offset)
+        cache_return = cls._encode_arm64_branch(
+            cave_addr + cache_offset + len(_ELF_ARM64_CACHE_SYNC), cave_addr + 0x154
+        )
+        back_to_function = cls._encode_arm64_branch(cave_addr + 0x1EC, func_addr)
+        if branch_to_cache is None or cache_return is None or back_to_function is None:
+            return None
+        struct.pack_into("<I", stub, 0x134, 0xAA0103F6)  # mov x22, x1; retain function size for cache sync
+        stub[0x138:0x13C] = branch_to_cache
+        stub[0x1EC:0x1F0] = back_to_function
+        return bytes(stub) + _ELF_ARM64_CACHE_SYNC + cache_return
+
+    @classmethod
+    def _find_elf_arm64_cave(  # noqa: PLR0911
+        cls, injector: CodeCaveInjector, binary: Any, function_address: int, size: int
+    ) -> Any:
+        try:
+            caves = injector.find_executable_caves(min_size=size)
+            xrefs = binary.r2.cmdj("axlj")
+            symbols = binary.r2.cmdj("isj")
+            functions = binary.get_functions()
+            raw = binary.path.read_bytes()
+            entry_address = struct.unpack_from("<Q", raw, 24)[0] - cls._elf_arm64_runtime_bias(binary, raw)
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+        if not all(isinstance(items, list) for items in (xrefs, symbols, functions)) or not symbols:
+            return None
+        targets: list[int] = []
+        for ref in xrefs:
+            if not isinstance(ref, dict):
+                return None
+            target = ref.get("to", ref.get("addr"))
+            if not isinstance(target, int):
+                return None
+            targets.append(target)
+        owned_ranges: list[tuple[int, int]] = []
+        for item in (*symbols, *functions):
+            if not isinstance(item, dict):
+                return None
+            address = item.get("vaddr", item.get("addr"))
+            function_size = item.get("size", 0)
+            if not isinstance(address, int) or not isinstance(function_size, int) or address < 0 or function_size < 0:
+                return None
+            if item.get("name") in {"$x", "$d"} and function_size == 0:
+                continue
+            owned_ranges.append((address, address + max(function_size, 1)))
+        for cave in sorted(caves, key=lambda item: (abs(item.address - function_address), -item.size)):
+            if (
+                cave.size >= size
+                and not cave.address <= entry_address < cave.address + size
+                and not any(cave.address < end and start < cave.address + size for start, end in owned_ranges)
+                and cave.address // _ELF64_ARM64_PAGE_SIZE != function_address // _ELF64_ARM64_PAGE_SIZE
+                and cls._encode_arm64_branch(function_address, cave.address) is not None
+                and cls._elf_arm64_text_range_is_file_backed(binary, cave.address, size)
+                and cls._elf_arm64_page_layout_supported(binary, cave.address, size)
+                and not any(cave.address <= target < cave.address + size for target in targets)
+            ):
+                return injector.allocate_from_cave(cave, size, alignment=_ARM64_INSTRUCTION_SIZE_BYTES)
+        return None
+
+    @classmethod
+    def _write_transformation_elf_arm64(  # noqa: PLR0913, PLR0917
+        cls,
+        binary: Any,
+        func_addr: int,
+        cave_addr: int,
+        stub_bytes: bytes,
+        encrypted_body: bytes,
+        original_function: bytes,
+    ) -> bytes | None:
+        branch = cls._encode_arm64_branch(func_addr, cave_addr)
+        if branch is None:
+            return None
+        original_cave = binary.read_bytes(cave_addr, len(stub_bytes))
+        if len(original_cave) != len(stub_bytes):
+            return None
+        try:
+            success = (
+                binary.write_bytes(cave_addr, stub_bytes)
+                and binary.write_bytes(func_addr + _ARM64_ENTRY_PATCH_SIZE_BYTES, encrypted_body)
+                and binary.write_bytes(func_addr, branch)
+            )
+            if (
+                success
+                and binary.read_bytes(cave_addr, len(stub_bytes)) == stub_bytes
+                and binary.read_bytes(func_addr, len(original_function)) == branch + encrypted_body
+            ):
+                return branch
+        except Exception:
+            logger.exception("ELF AArch64 self-modifying-code installation failed")
+            cls._restore_elf_arm64_transformation(binary, func_addr, cave_addr, original_function, original_cave)
+            raise
+        cls._restore_elf_arm64_transformation(binary, func_addr, cave_addr, original_function, original_cave)
+        return None
+
+    @staticmethod
+    def _restore_elf_arm64_transformation(
+        binary: Any, func_addr: int, cave_addr: int, original_function: bytes, original_cave: bytes
+    ) -> None:
+        if not (
+            binary.write_bytes(func_addr, original_function)
+            and binary.read_bytes(func_addr, len(original_function)) == original_function
+            and binary.write_bytes(cave_addr, original_cave)
+            and binary.read_bytes(cave_addr, len(original_cave)) == original_cave
+        ):
+            raise RuntimeError("ELF AArch64 self-modifying-code rollback verification failed")
 
     @classmethod
     def _can_encrypt_macho_arm64_function(cls, binary: Any, function_address: int, function_size: int) -> bool:
@@ -1024,6 +1906,20 @@ class SelfModifyingCodePass(MutationPass):
         image_class = str(binary_info.get("class", "")).upper()
         if image_class == "ELF64" and bits == ARCH_BITS_64 and arch in {"x86", "x86_64"}:
             return ARCH_BITS_64
+        if (
+            image_class == "ELF64"
+            and bits == _ARM64_BITS
+            and arch == "arm"
+            and SelfModifyingCodePass._elf_arm64_runtime_supported(binary)
+        ):
+            return _ARM64_BITS
+        if (
+            image_class == "ELF32"
+            and bits == ARCH_BITS_32
+            and arch == "arm"
+            and SelfModifyingCodePass._elf_arm32_runtime_supported(binary)
+        ):
+            return ARCH_BITS_32
         if image_class == "ELF32" and bits == ARCH_BITS_32 and arch in {"x86", "i386"}:
             return ARCH_BITS_32
         return None
@@ -2531,6 +3427,20 @@ class SelfModifyingCodePass(MutationPass):
         macho_runtime_info = self._macho_x64_runtime_info(binary) if image_format.startswith("mach") else None
         macho_arm64_runtime_info = self._macho_arm64_runtime_info(binary) if image_format.startswith("mach") else None
         macho_arm32_runtime_info = self._macho_arm32_runtime_info(binary) if image_format.startswith("mach") else None
+        elf_arm32 = image_format.startswith("elf") and self._elf_arm32_runtime_supported(binary)
+        elf_arm64 = image_format.startswith("elf") and self._elf_arm64_runtime_supported(binary)
+        if (elf_arm32 or elf_arm64) and not self.config.get("single_threaded_initialization", False):
+            logger.warning("ELF ARM self-modification requires single_threaded_initialization=True")
+            return {
+                "functions_encrypted": 0,
+                "total_bytes_encrypted": 0,
+                "encryption_scheme": self.encryption_scheme.value,
+                "key_size": self.key_size,
+                "polymorphic": self.polymorphic,
+                "average_stub_size": 0,
+                "skipped": True,
+                "reason": "single-threaded initialization opt-in is required",
+            }
         armnt_thumb = pe_armnt_runtime_info is not None
         pe_arm64 = pe_arm64_runtime_info is not None
         macho_arm64 = macho_arm64_runtime_info is not None
@@ -2610,6 +3520,14 @@ class SelfModifyingCodePass(MutationPass):
                 mprotect_stub_addr=runtime_base + mprotect_stub_offset,
                 icache_stub_addr=runtime_base + icache_stub_offset,
             )
+        elif elf_arm64:
+            build_stub = self._build_xor_decrypt_stub_elf_arm64
+        elif elf_arm32:
+            try:
+                runtime_bias = self._elf_arm32_runtime_bias(binary, binary.path.read_bytes())
+            except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+                runtime_bias = -1
+            build_stub = partial(self._build_xor_decrypt_stub_elf_arm32, runtime_bias=runtime_bias)
         elif self._position_fixed_image_bits(binary) == ARCH_BITS_32:
             build_stub = self._build_xor_decrypt_stub_x86
         else:
@@ -2633,15 +3551,23 @@ class SelfModifyingCodePass(MutationPass):
                 self._can_encrypt_thumb_function(binary, func_addr, func_size)
                 if armnt_thumb
                 else (
-                    self._can_encrypt_macho_arm32_function(binary, func_addr, func_size)
-                    if macho_arm32
+                    self._can_encrypt_elf_arm32_function(binary, func_addr, func_size)
+                    if elf_arm32
                     else (
-                        self._can_encrypt_arm64_function(binary, func_addr, func_size)
-                        if pe_arm64
+                        self._can_encrypt_macho_arm32_function(binary, func_addr, func_size)
+                        if macho_arm32
                         else (
-                            self._can_encrypt_macho_arm64_function(binary, func_addr, func_size)
-                            if macho_arm64
-                            else self._can_encrypt_function(binary, func_addr, func_size)
+                            self._can_encrypt_arm64_function(binary, func_addr, func_size)
+                            if pe_arm64
+                            else (
+                                self._can_encrypt_macho_arm64_function(binary, func_addr, func_size)
+                                if macho_arm64
+                                else (
+                                    self._can_encrypt_elf_arm64_function(binary, func_addr, func_size)
+                                    if elf_arm64
+                                    else self._can_encrypt_function(binary, func_addr, func_size)
+                                )
+                            )
                         )
                     )
                 )
@@ -2661,7 +3587,7 @@ class SelfModifyingCodePass(MutationPass):
 
             entry_patch_size = (
                 _THUMB_ENTRY_PATCH_SIZE_BYTES
-                if armnt_thumb or pe_arm64 or macho_arm64 or macho_arm32
+                if armnt_thumb or pe_arm64 or macho_arm64 or macho_arm32 or elf_arm64 or elf_arm32
                 else _RELATIVE_JUMP_SIZE_BYTES
             )
             if not original_bytes or len(original_bytes) < entry_patch_size:
@@ -2690,8 +3616,12 @@ class SelfModifyingCodePass(MutationPass):
             stub_size = len(provisional_stub)
 
             # Find a code cave for the stub
-            if macho_arm64:
+            if elf_arm32:
+                cave = self._find_elf_arm32_cave(injector, binary, func_addr, stub_size)
+            elif macho_arm64:
                 cave = self._find_macho_arm64_cave(injector, binary, func_addr, stub_size)
+            elif elf_arm64:
+                cave = self._find_elf_arm64_cave(injector, binary, func_addr, stub_size)
             elif macho_arm32:
                 cave = self._find_macho_arm32_cave(injector, binary, func_addr, stub_size)
             else:
@@ -2724,21 +3654,35 @@ class SelfModifyingCodePass(MutationPass):
                 )
                 if armnt_thumb
                 else (
-                    self._write_transformation_macho_arm64(
+                    self._write_transformation_elf_arm32(
                         binary, func_addr, cave_addr, stub_bytes, encrypted_body, original_bytes
                     )
-                    if macho_arm64
+                    if elf_arm32
                     else (
-                        self._write_transformation_macho_arm32(
+                        self._write_transformation_elf_arm64(
                             binary, func_addr, cave_addr, stub_bytes, encrypted_body, original_bytes
                         )
-                        if macho_arm32
+                        if elf_arm64
                         else (
-                            self._write_transformation_pe_arm64(
+                            self._write_transformation_macho_arm64(
                                 binary, func_addr, cave_addr, stub_bytes, encrypted_body, original_bytes
                             )
-                            if pe_arm64
-                            else self._write_transformation(binary, func_addr, cave_addr, stub_bytes, encrypted_body)
+                            if macho_arm64
+                            else (
+                                self._write_transformation_macho_arm32(
+                                    binary, func_addr, cave_addr, stub_bytes, encrypted_body, original_bytes
+                                )
+                                if macho_arm32
+                                else (
+                                    self._write_transformation_pe_arm64(
+                                        binary, func_addr, cave_addr, stub_bytes, encrypted_body, original_bytes
+                                    )
+                                    if pe_arm64
+                                    else self._write_transformation(
+                                        binary, func_addr, cave_addr, stub_bytes, encrypted_body
+                                    )
+                                )
+                            )
                         )
                     )
                 )
