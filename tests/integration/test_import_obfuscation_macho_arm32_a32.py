@@ -1,0 +1,186 @@
+"""Bounded Unicorn parity evidence for Mach-O ARMv7/A32 import obfuscation.
+
+The fixture has synthetic LC_DYSYMTAB metadata. Unicorn models the already
+resolved lazy pointer and imported function; this does not exercise dyld or
+native Mach-O execution. The original puts symbol and import stub remain in
+the image; only direct BL sites are redirected through an added A32 B stub.
+"""
+
+from __future__ import annotations
+
+import shutil
+from pathlib import Path
+from typing import Any
+
+import pytest
+import unicorn
+from unicorn import arm_const
+
+from r2morph.core.binary import Binary
+from r2morph.mutations.import_obfuscation import ImportTableObfuscationPass
+from tests.utils.assertions import expect
+
+_FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "import_obfuscation_macho_arm32"
+_IMAGE_BASE = 0x1000
+_PUTS_STUB_ADDRESS = 0x440
+_CAVE_ADDRESS = 0x410
+_CALL_SITE = 0x404
+_IMPORT_TARGET = 0x3000
+_STACK_BASE = 0x400000
+_STOP_ADDRESS = 0x5000
+_IMPORT_RESULT = 42
+_UNCONDITIONAL_A32_B_HIGH_BYTE = 0xEA
+
+
+def _emulate_import_call(image: bytes, sections: list[dict[str, Any]]) -> tuple[int, int, int, int, int]:
+    emulator: Any = unicorn.Uc(unicorn.UC_ARCH_ARM, unicorn.UC_MODE_ARM)  # type: ignore[attr-defined, no-untyped-call]
+    emulator.mem_map(_IMAGE_BASE, 0x3000, unicorn.UC_PROT_ALL)
+    for section in sections:
+        if section["name"].endswith(("__text", "__stubs", "__la_symbol_ptr")):
+            address = _IMAGE_BASE + int(section["vaddr"])
+            start = int(section["paddr"])
+            emulator.mem_write(address, image[start : start + int(section["size"])])
+    # Model dyld's resolved lazy pointer and imported function with an emulator
+    # hook; the synthetic fixture has no native dyld binding.
+    emulator.mem_write(_IMAGE_BASE + 0x1000, _IMPORT_TARGET.to_bytes(4, "little"))
+    stack_pointer = _STACK_BASE + 0x800
+    emulator.mem_map(_STACK_BASE, 0x1000, unicorn.UC_PROT_ALL)
+    emulator.mem_write(stack_pointer, _STOP_ADDRESS.to_bytes(4, "little"))
+    emulator.reg_write(arm_const.UC_ARM_REG_CPSR, 0x10)
+    emulator.reg_write(arm_const.UC_ARM_REG_SP, stack_pointer)
+    emulator.reg_write(arm_const.UC_ARM_REG_LR, _STOP_ADDRESS)
+    hook_calls: list[int] = []
+
+    def imported_function(uc: Any, address: int, _size: int, _data: Any) -> None:
+        hook_calls.append(address)
+        uc.reg_write(arm_const.UC_ARM_REG_R0, _IMPORT_RESULT)
+        uc.reg_write(arm_const.UC_ARM_REG_PC, uc.reg_read(arm_const.UC_ARM_REG_LR))
+
+    emulator.hook_add(unicorn.UC_HOOK_CODE, imported_function, begin=_IMPORT_TARGET, end=_IMPORT_TARGET)
+    emulator.emu_start(_IMAGE_BASE + 0x400, _STOP_ADDRESS, count=64)
+    return (
+        emulator.reg_read(arm_const.UC_ARM_REG_R0),
+        emulator.reg_read(arm_const.UC_ARM_REG_SP),
+        emulator.reg_read(arm_const.UC_ARM_REG_LR),
+        emulator.reg_read(arm_const.UC_ARM_REG_PC),
+        len(hook_calls),
+    )
+
+
+def test_synthetic_macho_armv7_a32_import_obfuscation_preserves_call_semantics(tmp_path: Path, request: Any) -> None:
+    request.node.user_properties.append(
+        (
+            "evidence_scope",
+            "Synthetic Mach-O ARMv7 import metadata plus Unicorn lazy-pointer hook; no dyld or native execution.",
+        )
+    )
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    mutation_pass = ImportTableObfuscationPass({"probability": 1.0, "max_imports": 1, "seed": 20261207})
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        architecture = binary.get_arch_info()
+        sections = binary.get_sections()
+        imports = mutation_pass._get_imports_macho(binary)
+        imported = next(item for item in imports if item["name"] == "puts")
+        xrefs = mutation_pass._find_call_xrefs(binary, imported["address"])
+        caves = mutation_pass._find_arm32_macho_caves(binary)
+        expect(len(xrefs) == 1, f"expected one A32 BL to puts, got {xrefs!r}")
+        expect(len(caves) == 1, f"expected one guarded A32 NOP cave, got {caves!r}")
+        expect(imported["address"] == _PUTS_STUB_ADDRESS, f"unexpected puts stub: {imported!r}")
+        call_before = binary.read_bytes(_CALL_SITE, 4)
+        result = mutation_pass.apply(binary)
+        records = [record.to_dict() for record in mutation_pass.get_records()]
+        binary.save()
+
+    protected = target.read_bytes()
+    record = next(record for record in records if record["metadata"].get("import_name") == "puts")
+    stub_address = int(record["metadata"]["stub_address"])
+    with Binary(target, writable=False) as binary:
+        binary.analyze("aaa")
+        patched_call = binary.read_bytes(_CALL_SITE, 4)
+        jump_stub = binary.read_bytes(stub_address, 4)
+        reopened_sections = binary.get_sections()
+        reopened_imports = ImportTableObfuscationPass()._get_imports_macho(binary)
+
+    call_word = int.from_bytes(patched_call, "little")
+    stub_word = int.from_bytes(jump_stub, "little")
+    call_target = ImportTableObfuscationPass._arm32_branch_target(_CALL_SITE, call_word)
+    stub_target = ImportTableObfuscationPass._arm32_branch_target(stub_address, stub_word)
+    allowed_offsets = set(range(_CALL_SITE, _CALL_SITE + 4)) | set(range(stub_address, stub_address + 4))
+    changed_offsets = {
+        offset for offset, (before, after) in enumerate(zip(original, protected, strict=True)) if before != after
+    }
+    support = mutation_pass.get_support()
+    checks = {
+        "radare2 recognizes the synthetic ARMv7 Mach-O puts import": (
+            architecture["format"],
+            architecture["arch"],
+            architecture["bits"],
+            architecture["machine"],
+        )
+        == ("MACH0", "arm", 32, "v7")
+        and len(imports) == 1
+        and imported["address"] == _PUTS_STUB_ADDRESS,
+        "executable A32 Mach-O is declared as an experimental target": support.supports("Mach-O", "arm"),
+        "one direct BL is redirected through a real unconditional A32 B stub": (
+            result["imports_obfuscated"] == 1
+            and result["call_sites_patched"] == 1
+            and len(records) == 1
+            and patched_call != call_before
+            and call_target == stub_address
+            and stub_word >> 24 == _UNCONDITIONAL_A32_B_HIGH_BYTE
+            and stub_target == imported["address"]
+            and any(item["name"] == "puts" and item["address"] == _PUTS_STUB_ADDRESS for item in reopened_imports),
+        ),
+        "only the 4-byte A32 trampoline and BL were modified": bool(changed_offsets)
+        and changed_offsets <= allowed_offsets,
+        "Unicorn observes the same imported result, stack, LR, PC and call count": (
+            _emulate_import_call(original, sections)
+            == _emulate_import_call(protected, reopened_sections)
+            == (_IMPORT_RESULT, _STACK_BASE + 0x800, _IMAGE_BASE + _CALL_SITE + 4, _STOP_ADDRESS, 1)
+        ),
+        "Mach-O slice, header and file layout remain unchanged": (
+            len(original) == len(protected) and original[:32] == protected[:32] and original[12:16] == protected[12:16]
+        ),
+    }
+    expect(all(checks.values()), {"checks": checks, "result": result, "record": record})
+
+
+@pytest.mark.integration
+def test_macho_arm32_import_obfuscation_rejects_unguarded_cave_without_writes(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        expect(binary.write_bytes(_CAVE_ADDRESS - 4, bytes.fromhex("00f020e3")), "failed to remove A32 cave guard")
+        binary.save()
+    before = target.read_bytes()
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        result = ImportTableObfuscationPass({"probability": 1.0, "max_imports": 1, "seed": 20261207}).apply(binary)
+        binary.save()
+
+    expect(result["imports_obfuscated"] == 0, f"unguarded A32 cave was unexpectedly used: {result!r}")
+    expect(target.read_bytes() == before, "rejected Mach-O image was modified")
+
+
+@pytest.mark.integration
+def test_macho_arm32_import_obfuscation_rejects_non_execute_mach_o_without_writes(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    image = bytearray(_FIXTURE.read_bytes())
+    image[12:16] = (1).to_bytes(4, "little")  # MH_OBJECT, unsupported by this pass.
+    target.write_bytes(image)
+    before = target.read_bytes()
+
+    with Binary(target, writable=True) as binary:
+        result = ImportTableObfuscationPass({"probability": 1.0, "max_imports": 1, "seed": 20261207}).apply(binary)
+        binary.save()
+
+    expect(
+        result["skipped"] and result["reason"] == "unsupported architecture",
+        f"MH_OBJECT was not rejected: {result!r}",
+    )
+    expect(target.read_bytes() == before, "unsupported Mach-O file type was modified")

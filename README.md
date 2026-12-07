@@ -261,11 +261,11 @@ CodeMobility, Mach-O ARM64 AntiDisassembly, PE ARMNT Thumb ShortJumpPatching,
 PE ARMNT Thumb APIHashing, PE ARM64 FunctionOutlining, and Mach-O ARM64
 ImportTableObfuscation, PE ARMNT Thumb BlockReordering, PE ARM64 AntiDisassembly,
 and the Mach-O ARM64 and PE ARM64 substitution-only PolymorphicEngine profiles,
-Mach-O x86-64 SelfModifyingCode, Mach-O i386 APIHashing, PE ARMNT Thumb CodeMobility, PE ARMNT Thumb ImportObfuscation, PE ARM64 SelfModifyingCode, Mach-O ARM32 A32 CodeMobility, BlockReordering, and PolymorphicEngine, Mach-O i386 ImportObfuscation, Mach-O ARM32 A32 FunctionOutlining, PE ARMNT Thumb FunctionOutlining, PE ARMNT Thumb SelfModifyingCode, PE ARM64 APIHashing, PE ARMNT Thumb PolymorphicEngine, Mach-O ARM32 A32 AntiDisassembly,
+Mach-O x86-64 SelfModifyingCode, Mach-O i386 APIHashing, PE ARMNT Thumb CodeMobility, PE ARMNT Thumb ImportObfuscation, PE ARM64 SelfModifyingCode, Mach-O ARM32 A32 CodeMobility and ImportObfuscation, BlockReordering, and PolymorphicEngine, Mach-O i386 ImportObfuscation, Mach-O ARM32 A32 FunctionOutlining, PE ARMNT Thumb FunctionOutlining, PE ARMNT Thumb SelfModifyingCode, PE ARM64 APIHashing, PE ARMNT Thumb PolymorphicEngine, Mach-O ARM32 A32 AntiDisassembly,
 PE ARMNT Thumb AntiDisassembly, Mach-O ARM64 CodeMobility, Mach-O ARM64
 FunctionOutlining, and PE ARM64 ImportTableObfuscation bring the matrix to
-195/242 (80.58%) evidenced non-official cells, with 47 marked `not-supported`;
-18 of those remain in
+202/242 (83.47%) evidenced non-official cells, with 40 marked `not-supported`;
+11 of those remain in
 the active PE/Mach-O parity scope for
 x86, ARM, and AArch64. Global gates remain open.
 
@@ -1064,8 +1064,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 201/242 evidenced cells for non-official
-targets (83.06% evidence); 41 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 202/242 evidenced cells for non-official
+targets (83.47% evidence); 40 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's
@@ -1847,7 +1847,7 @@ ineligible because it zero-extends into RAX.
 | **Code Mobility** | engine-only; ELF x86/x86-64 experimental; PE x86/x86-64 and Mach-O x86-64 preview; Mach-O ARM32 A32 bounded emulation preview | Relocates supported x86 blocks to code caves; the Mach-O ARM32 preview moves terminal register-only A32 blocks within `__text` in `MH_OBJECT` fixtures and compares architectural state under Unicorn |
 | **Function Outlining** | engine-only; ELF x86/x86-64 experimental; PE x86/x86-64 and Mach-O x86-64 preview; Mach-O ARM32 A32 bounded emulation preview | Distributes supported x86 chunks; Mach-O ARM32 moves only terminal register-only A32 blocks in little-endian `MH_OBJECT` fixtures to unreferenced `__text` caves and compares state under Unicorn |
 | **API Hashing** | engine-only; ELF x86/x86-64 experimental; Mach-O x86-64 and PE x86/x86-64 bounded previews; Mach-O AArch64 bounded preview | Hash trampolines patch verified real imports on these bounded fixtures; ELF x86-32 is compared under Unicorn, Mach-O x86-64 under Rosetta, PE under Wine/Windows, and Mach-O AArch64 natively on Apple Silicon |
-| **Import Obfuscation** | engine-only; ELF x86-32/x86-64 and Mach-O x86-64 native-import previews; PE x86/x86-64 bounded previews; PE ARMNT Thumb and Mach-O i386 synthetic-metadata emulation previews | ELF x86-32, ELF x86-64, and Mach-O x86-64 discover `puts` from real import tables; PE fixtures discover `puts` thunks on both architectures. The PE ARMNT fixture accepts only a verified import thunk and guarded NOP cave, then checks the redirected Thumb call under Unicorn; it does not claim native Windows ARM32 execution. The Mach-O i386 fixture uses synthetic import metadata and Unicorn models the lazy pointer target; it does not demonstrate dyld binding or native execution. These bounded results do not establish general format parity |
+| **Import Obfuscation** | engine-only; ELF x86-32/x86-64 and Mach-O x86-64 native-import previews; PE x86/x86-64 bounded previews; PE ARMNT Thumb, Mach-O i386, and Mach-O ARM32 A32 synthetic-metadata emulation previews | ELF x86-32, ELF x86-64, and Mach-O x86-64 discover `puts` from real import tables; PE fixtures discover `puts` thunks on both architectures. The PE ARMNT fixture accepts only a verified import thunk and guarded NOP cave, then checks the redirected Thumb call under Unicorn; it does not claim native Windows ARM32 execution. The Mach-O i386 and ARM32 fixtures use synthetic import metadata and Unicorn models the lazy pointer target; the ARM32 A32 route redirects `BL` through a guarded branch cave to the existing `puts` stub. Neither demonstrates dyld binding or native execution. These bounded results do not establish general format parity |
 | **Self-Modifying Code** | engine-only; bounded PE ARM64 emulation preview | XOR-encrypts eligible straight-line bodies on ELF x86/x86-64 and fixed-base PE x86/x86-64 with verified `VirtualProtect`; PE ARM64 requires a page-local register-only body and verified `VirtualProtect`/`FlushInstructionCache` imports, then checks preferred and rebased execution under Unicorn; this does not establish native Windows ARM64 behavior |
 | **Stack Strings** | engine-only; bounded PE ARMNT Thumb and Mach-O ARM32 A32 previews | Rebuilds supported literals on the stack at runtime; ARMNT accepts a direct r0 literal reference followed by BL; Mach-O A32 accepts only fixed MH_PRELOAD files; both support XOR_SINGLE or ADD_SHIFT |
 | **String Obfuscation** | engine-only | Encodes only unreferenced strings; PE reference checks normalize RVAs with ImageBase; experimental and no runtime decoder |

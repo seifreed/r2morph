@@ -25,14 +25,14 @@ _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
 _CODE_MOBILITY_ID = "code-mobility"
-_EXPECTED_EVIDENCED_CELLS = 223
-_EXPECTED_NOT_SUPPORTED_CELLS = 41
-_EXPECTED_DECLARED_SUPPORT_CELLS = 223
-_EXPECTED_UNCLAIMED_CELLS = 41
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 153, "preview": 65, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 201
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 41
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 41
+_EXPECTED_EVIDENCED_CELLS = 224
+_EXPECTED_NOT_SUPPORTED_CELLS = 40
+_EXPECTED_DECLARED_SUPPORT_CELLS = 224
+_EXPECTED_UNCLAIMED_CELLS = 40
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 154, "preview": 65, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 202
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 40
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 40
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -2947,5 +2947,25 @@ def test_support_matrix_records_pe_arm64_self_modifying_code_preview() -> None:
         == [
             "tests/integration/test_self_modifying_code_pe_arm64.py::"
             "test_pe_arm64_self_modifying_code_executes_equivalently_at_preferred_and_rebased_bases"
+        ]
+    )
+
+
+def test_support_matrix_records_macho_arm32_import_obfuscation_as_experimental() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("import-obfuscation", "Mach-O", "ARM")
+    )
+
+    expect(
+        ImportTableObfuscationPass().get_support().supports("Mach-O", "arm")
+        and cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_import_obfuscation_macho_arm32_a32.py::"
+            "test_synthetic_macho_armv7_a32_import_obfuscation_preserves_call_semantics"
         ]
     )

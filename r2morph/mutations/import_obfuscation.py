@@ -55,6 +55,21 @@ _ARM64_BITS = 64
 _ARM64_IMPORT_THUNK_INSTRUCTION_COUNT = 3
 _MIN_ARM64_GUARDED_CAVE_SIZE_BYTES = 3 * _ARM64_INSTRUCTION_SIZE_BYTES
 _ARM64_NOP = bytes.fromhex("1f2003d5")
+_ARM32_INSTRUCTION_SIZE_BYTES = 4
+_ARM32_BITS = 32
+_ARM32_BRANCH_MASK = 0x0F000000
+_ARM32_B_OPCODE = 0x0A000000
+_ARM32_BL_OPCODE = 0x0B000000
+_ARM32_BRANCH_IMMEDIATE_MIN = -(1 << 23)
+_ARM32_BRANCH_IMMEDIATE_MAX = (1 << 23) - 1
+_ARM32_NOP = bytes.fromhex("00f020e3")
+_ARM32_CONDITION_MASK = 0xF0000000
+_ARM32_CONDITION_AL = 0xE0000000
+_ARM32_MAX_CAVE_SIZE_BYTES = 256
+_MACHO_HEADER_SIZE_BYTES = 16
+_MACHO_EXECUTE_FILETYPE = 2
+_MACHO_ARM_CPU_TYPE = 12
+_MACHO_ARMV7_CPU_SUBTYPE = 9
 
 
 class ImportTableObfuscationPass(MutationPass):
@@ -95,6 +110,7 @@ class ImportTableObfuscationPass(MutationPass):
                 ("PE", "arm64"),
                 ("Mach-O", "x86_64"),
                 ("Mach-O", "x86"),
+                ("Mach-O", "arm"),
                 ("Mach-O", "arm64"),
             ),
             notes=(
@@ -250,6 +266,65 @@ class ImportTableObfuscationPass(MutationPass):
         return (
             arch in {"arm", "arm64", "aarch64"} and arch_info.get("bits") == _ARM64_BITS and endian in {"little", "le"}
         )
+
+    @staticmethod
+    def _is_arm32_macho(binary: Any) -> bool:
+        """Return whether the selected Mach-O slice is little-endian ARMv7/A32."""
+        try:
+            arch_info = binary.get_arch_info()
+        except (AttributeError, RuntimeError, TypeError):
+            return False
+        if not isinstance(arch_info, dict):
+            return False
+        return (
+            str(arch_info.get("arch", "")).lower() == "arm"
+            and arch_info.get("bits") == _ARM32_BITS
+            and str(arch_info.get("machine", "")).lower() in {"v7", "armv7"}
+            and str(arch_info.get("endian", "")).lower() in {"little", "le"}
+        )
+
+    @classmethod
+    def _is_arm32_macho_executable(cls, binary: Any) -> bool:
+        """Require an exact 32-bit little-endian MH_EXECUTE ARM Mach-O header."""
+        if not cls._is_arm32_macho(binary):
+            return False
+        try:
+            header = binary.read_bytes(0, 16)
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return False
+        # MH_MAGIC (little-endian 32-bit) followed by cputype ARM and filetype MH_EXECUTE.
+        return (
+            len(header) == _MACHO_HEADER_SIZE_BYTES
+            and header[:4] == bytes.fromhex("cefaedfe")
+            and int.from_bytes(header[4:8], "little", signed=True) == _MACHO_ARM_CPU_TYPE
+            and int.from_bytes(header[8:12], "little", signed=True) & 0x00FFFFFF == _MACHO_ARMV7_CPU_SUBTYPE
+            and int.from_bytes(header[12:16], "little") == _MACHO_EXECUTE_FILETYPE
+        )
+
+    @staticmethod
+    def _arm32_branch_target(address: int, instruction: int) -> int | None:
+        """Decode an unconditional A32 B/BL instruction target."""
+        if instruction & _ARM32_CONDITION_MASK != _ARM32_CONDITION_AL or instruction & _ARM32_BRANCH_MASK not in {
+            _ARM32_B_OPCODE,
+            _ARM32_BL_OPCODE,
+        }:
+            return None
+        immediate = instruction & 0x00FFFFFF
+        if immediate & 0x00800000:
+            immediate -= 1 << 24
+        return address + 8 + immediate * _ARM32_INSTRUCTION_SIZE_BYTES
+
+    @classmethod
+    def _encode_arm32_branch(cls, address: int, target: int, *, link: bool) -> bytes | None:
+        """Encode a range-checked unconditional A32 B or BL instruction."""
+        displacement = target - (address + 8)
+        if displacement % _ARM32_INSTRUCTION_SIZE_BYTES:
+            return None
+        immediate = displacement // _ARM32_INSTRUCTION_SIZE_BYTES
+        if not _ARM32_BRANCH_IMMEDIATE_MIN <= immediate <= _ARM32_BRANCH_IMMEDIATE_MAX:
+            return None
+        opcode = _ARM32_BL_OPCODE if link else _ARM32_B_OPCODE
+        return (0xE0000000 | opcode | (immediate & 0x00FFFFFF)).to_bytes(4, "little")
 
     @staticmethod
     def _is_arm64_pe(binary: Any) -> bool:
@@ -641,6 +716,70 @@ class ImportTableObfuscationPass(MutationPass):
                 )
         return caves
 
+    def _find_arm32_macho_caves(self, binary: Any) -> list[CodeCave]:
+        """Find guarded, aligned A32 NOP runs in executable Mach-O text."""
+        caves: list[CodeCave] = []
+        for section in binary.get_sections():
+            name = str(section.get("name", ""))
+            address = int(section.get("vaddr", 0))
+            size = int(section.get("size", section.get("vsize", 0)))
+            if (
+                "__text" not in name.lower()
+                or "x" not in str(section.get("perm", "")).lower()
+                or address % _ARM32_INSTRUCTION_SIZE_BYTES
+                or size < _ARM32_INSTRUCTION_SIZE_BYTES * 3
+            ):
+                continue
+            data = binary.read_bytes(address, size)
+            if len(data) != size:
+                continue
+            offset = 0
+            while offset + _ARM32_INSTRUCTION_SIZE_BYTES <= size:
+                if data[offset : offset + 4] != _ARM32_NOP:
+                    offset += _ARM32_INSTRUCTION_SIZE_BYTES
+                    continue
+                run_start = offset
+                while data[offset : offset + 4] == _ARM32_NOP:
+                    offset += _ARM32_INSTRUCTION_SIZE_BYTES
+                run_size = offset - run_start
+                cave_address = address + run_start
+                if run_size < _ARM32_INSTRUCTION_SIZE_BYTES * 2 or run_size > _ARM32_MAX_CAVE_SIZE_BYTES:
+                    continue
+                guard_address = cave_address - _ARM32_INSTRUCTION_SIZE_BYTES
+                guard_bytes = binary.read_bytes(guard_address, _ARM32_INSTRUCTION_SIZE_BYTES)
+                if len(guard_bytes) != _ARM32_INSTRUCTION_SIZE_BYTES:
+                    continue
+                guard = int.from_bytes(guard_bytes, "little")
+                if (
+                    guard & _ARM32_CONDITION_MASK != _ARM32_CONDITION_AL
+                    or guard & _ARM32_BRANCH_MASK != _ARM32_B_OPCODE
+                    or self._arm32_branch_target(guard_address, guard) != cave_address + run_size
+                ):
+                    continue
+                try:
+                    instructions = binary.r2.cmdj(f"pdj {run_size // 4} @ 0x{cave_address:x}") or []
+                    guard_instructions = binary.r2.cmdj(f"pdj 1 @ 0x{guard_address:x}") or []
+                    referenced = any(
+                        binary.r2.cmdj(f"axtj @ 0x{item:x}")
+                        for item in range(cave_address, cave_address + run_size, _ARM32_INSTRUCTION_SIZE_BYTES)
+                    )
+                except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+                    continue
+                if (
+                    len(instructions) == run_size // _ARM32_INSTRUCTION_SIZE_BYTES
+                    and all(
+                        item.get("reloc") is False
+                        and str(item.get("opcode", "")).lower() == "nop"
+                        and item.get("size") == _ARM32_INSTRUCTION_SIZE_BYTES
+                        for item in instructions
+                    )
+                    and len(guard_instructions) == 1
+                    and guard_instructions[0].get("reloc") is False
+                    and not referenced
+                ):
+                    caves.append(CodeCave(cave_address, run_size, name, True))
+        return caves
+
     def _find_arm64_pe_caves(self, binary: Any) -> list[CodeCave]:
         """Find guarded, unreferenced NOP caves in PE .text without unwind data."""
         sections = binary.get_sections()
@@ -760,7 +899,7 @@ class ImportTableObfuscationPass(MutationPass):
                     caves.append(CodeCave(cave_address, run_size, name, True))
         return caves
 
-    def _find_call_xrefs(self, binary: Any, plt_addr: int) -> list[dict[str, Any]]:
+    def _find_call_xrefs(self, binary: Any, plt_addr: int) -> list[dict[str, Any]]:  # noqa: PLR0912
         """
         Find cross-references to an import PLT address that are call instructions.
 
@@ -789,6 +928,19 @@ class ImportTableObfuscationPass(MutationPass):
                         and self._arm64_branch_target(xref_addr, instruction) == plt_addr
                     ):
                         call_xrefs.append(xref)
+                elif self._is_arm32_macho_executable(binary):
+                    instruction_bytes = binary.read_bytes(xref_addr, _ARM32_INSTRUCTION_SIZE_BYTES)
+                    if len(instruction_bytes) != _ARM32_INSTRUCTION_SIZE_BYTES:
+                        continue
+                    instruction = int.from_bytes(instruction_bytes, "little")
+                    if (
+                        instruction & _ARM32_CONDITION_MASK == _ARM32_CONDITION_AL
+                        and instruction & _ARM32_BRANCH_MASK == _ARM32_BL_OPCODE
+                        and self._arm32_branch_target(xref_addr, instruction) == plt_addr
+                    ):
+                        decoded = binary.r2.cmdj(f"pdj 1 @ 0x{xref_addr:x}") or []
+                        if len(decoded) == 1 and decoded[0].get("reloc") is False:
+                            call_xrefs.append({**xref, "_import_target": plt_addr})
                 elif self._is_armnt_target(binary):
                     instruction_bytes = binary.read_bytes(xref_addr, 4)
                     if self._thumb_wide_branch_target(xref_addr, instruction_bytes, link=True) == plt_addr:
@@ -825,6 +977,8 @@ class ImportTableObfuscationPass(MutationPass):
         patched = 0
         if self._is_arm64_target(binary):
             return self._patch_arm64_call_sites(binary, call_xrefs, stub_addr)
+        if self._is_arm32_macho_executable(binary):
+            return self._patch_arm32_call_sites(binary, call_xrefs, stub_addr)
         if self._is_armnt_target(binary):
             return self._patch_armnt_call_sites(binary, call_xrefs, stub_addr)
         for xref in call_xrefs:
@@ -843,6 +997,36 @@ class ImportTableObfuscationPass(MutationPass):
                 patched += 1
                 logger.debug(f"Patched call at 0x{call_site:x} -> stub 0x{stub_addr:x}")
         return patched
+
+    def _patch_arm32_call_sites(self, binary: Any, call_xrefs: list[dict[str, Any]], stub_addr: int) -> int:
+        """Patch only validated A32 BL instructions, rolling back partial writes."""
+        replacements: list[tuple[int, bytes, bytes]] = []
+        for xref in call_xrefs:
+            call_site = xref.get("from", 0)
+            original = binary.read_bytes(call_site, _ARM32_INSTRUCTION_SIZE_BYTES) if call_site else b""
+            if len(original) != _ARM32_INSTRUCTION_SIZE_BYTES:
+                return 0
+            instruction = int.from_bytes(original, "little")
+            original_target = self._arm32_branch_target(call_site, instruction)
+            if (
+                instruction & _ARM32_CONDITION_MASK != _ARM32_CONDITION_AL
+                or instruction & _ARM32_BRANCH_MASK != _ARM32_BL_OPCODE
+                or original_target is None
+                or original_target != xref.get("_import_target")
+            ):
+                return 0
+            replacement = self._encode_arm32_branch(call_site, stub_addr, link=True)
+            if replacement is None:
+                return 0
+            replacements.append((call_site, original, replacement))
+        written: list[tuple[int, bytes]] = []
+        for call_site, original, replacement in replacements:
+            if not binary.write_bytes(call_site, replacement):
+                for rollback_site, rollback_bytes in reversed(written):
+                    binary.write_bytes(rollback_site, rollback_bytes)
+                return 0
+            written.append((call_site, original))
+        return len(written)
 
     def _patch_armnt_call_sites(self, binary: Any, call_xrefs: list[dict[str, Any]], stub_addr: int) -> int:
         """Patch only verified Thumb BL instructions, rolling back partial writes."""
@@ -918,7 +1102,9 @@ class ImportTableObfuscationPass(MutationPass):
         if cave_index >= len(caves):
             return None, None, cave_index, True
         stub_address = caves[cave_index].address
-        if self._is_armnt_target(binary):
+        if self._is_arm32_macho_executable(binary):
+            stub_bytes = self._encode_arm32_branch(stub_address, target_address, link=False)
+        elif self._is_armnt_target(binary):
             stub_bytes = self._generate_jump_stub_armnt(target_address, stub_address)
         elif self._is_arm64_target(binary):
             stub_bytes = self._generate_jump_stub_arm64(target_address, stub_address)
@@ -949,9 +1135,16 @@ class ImportTableObfuscationPass(MutationPass):
             return None, cave_index, False
         arm64_target = self._is_arm64_target(binary)
         armnt_target = self._is_armnt_target(binary)
-        candidate_stub = caves[cave_index].address if (arm64_target or armnt_target) and cave_index < len(caves) else 0
-        original_stub_size = _ARMNT_INSTRUCTION_SIZE_BYTES * 2 if armnt_target else _ARM64_INSTRUCTION_SIZE_BYTES
+        arm32_target = self._is_arm32_macho_executable(binary)
+        preserve_stub = arm64_target or armnt_target or arm32_target
+        candidate_stub = caves[cave_index].address if preserve_stub and cave_index < len(caves) else 0
+        original_stub_size = (
+            _ARMNT_INSTRUCTION_SIZE_BYTES * 2
+            if armnt_target
+            else _ARM32_INSTRUCTION_SIZE_BYTES if arm32_target else _ARM64_INSTRUCTION_SIZE_BYTES
+        )
         original_stub = binary.read_bytes(candidate_stub, original_stub_size) if candidate_stub else b""
+        original_cave_state = (caves[cave_index].address, caves[cave_index].size) if candidate_stub else None
         stub_bytes, stub_address, cave_index, caves_exhausted = self._prepare_import_stub(
             binary, plt_address, caves, cave_index
         )
@@ -962,8 +1155,10 @@ class ImportTableObfuscationPass(MutationPass):
             return None, cave_index, False
         patched = self._patch_call_sites(binary, call_xrefs, stub_address)
         if patched == 0:
-            if (arm64_target or armnt_target) and len(original_stub) == original_stub_size:
+            if preserve_stub and len(original_stub) == original_stub_size:
                 binary.write_bytes(candidate_stub, original_stub)
+                if original_cave_state is not None:
+                    caves[cave_index].address, caves[cave_index].size = original_cave_state
             return None, cave_index, False
         entry = {
             "name": name,
@@ -975,7 +1170,7 @@ class ImportTableObfuscationPass(MutationPass):
             function_address=None,
             start_address=stub_address,
             end_address=stub_address + len(stub_bytes) - 1,
-            original_bytes=original_stub if arm64_target or armnt_target else b"\x00" * len(stub_bytes),
+            original_bytes=original_stub if preserve_stub else b"\x00" * len(stub_bytes),
             mutated_bytes=stub_bytes,
             original_disasm=f"import:{name}@0x{plt_address:x}",
             mutated_disasm=f"stub@0x{stub_address:x}->{patched} call sites",
@@ -1024,9 +1219,12 @@ class ImportTableObfuscationPass(MutationPass):
             return {"mutations_applied": 0, "skipped": True, "reason": "unsupported format"}
 
         if binary_format == "Mach-O" and not (
-            self._is_x86_64_macho(binary) or self._is_x86_macho(binary) or self._is_arm64_macho(binary)
+            self._is_x86_64_macho(binary)
+            or self._is_x86_macho(binary)
+            or self._is_arm64_macho(binary)
+            or self._is_arm32_macho_executable(binary)
         ):
-            logger.warning("Import obfuscation supports only i386, x86-64, and AArch64 Mach-O slices")
+            logger.warning("Import obfuscation does not support this Mach-O architecture or file type")
             return {"mutations_applied": 0, "skipped": True, "reason": "unsupported architecture"}
 
         imports = self._get_imports(binary, binary_format)
@@ -1044,12 +1242,15 @@ class ImportTableObfuscationPass(MutationPass):
         # Find executable caves for stub placement
         x86_macho = binary_format == "Mach-O" and self._is_x86_macho(binary)
         arm64_macho = binary_format == "Mach-O" and self._is_arm64_macho(binary)
+        arm32_macho = binary_format == "Mach-O" and self._is_arm32_macho_executable(binary)
         arm64_pe = binary_format == "PE" and self._is_arm64_pe(binary)
         armnt_pe = binary_format == "PE" and self._is_armnt_pe(binary)
         arm64_target = arm64_macho or arm64_pe
         cave_finder = CaveFinder(binary, min_size=16)
         if arm64_macho:
             caves = self._find_arm64_macho_caves(binary)
+        elif arm32_macho:
+            caves = self._find_arm32_macho_caves(binary)
         elif x86_macho:
             caves = self._find_x86_macho_caves(binary)
         elif arm64_pe:

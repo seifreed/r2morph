@@ -1,5 +1,14 @@
 ## Avance — 2026-12-07
 
+`ImportTableObfuscation × Mach-O × ARM32 A32` redirige el `BL` de una fixture
+`MH_EXECUTE` sintética por un trampoline A32 en una cave NOP protegida y desde
+allí al stub original `puts`. Unicorn modela el puntero lazy; la prueba limita
+las escrituras al `BL` y a la cave y rechaza caves sin guarda y `MH_OBJECT` sin
+mutaciones. No demuestra dyld ni ejecución nativa. Matriz: 202/242 evidencias,
+40 `not-supported`, 11 celdas PE/Mach-O pendientes.
+
+## Avance — 2026-12-07
+
 `SelfModifyingCode × PE32+ × ARM64` añade XOR de un cuerpo leaf register-only
 y page-local con stub position-independent. La fixture conserva DynamicBase y
 relocations de imagen; Unicorn confirma ejecución equivalente en base preferida
@@ -787,8 +796,10 @@ como `observed`, `not-exercised` o `failed`, y publica contadores separados.
 Una fixture sin regiones anidadas ya no se considera evidencia positiva; el
 agregado exige al menos una fixture ejercitada y cero fallidas para declarar
 crecimiento observado. Añadí regresiones para la clasificación y la transición
-de profundidad 1 a 2. La suite focalizada pasa; no se modifican los informes
-históricos ni se cierra la revisión humana o el gate de resistencia.
+de profundidad 1 a 2. La suite focalizada pasa; los informes de resistencia
+históricos se conservan como evidencia informativa. La revisión humana
+independiente y los resultados de resistencia publicados no forman parte de los
+objetivos pendientes.
 
 ## Avance — 2026-12-06
 
