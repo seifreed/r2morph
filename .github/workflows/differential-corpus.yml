@@ -1575,7 +1575,11 @@ jobs:
             tests/integration/test_macho_arm64_string_obfuscation.py \
             tests/integration/test_macho_arm64_dead_code.py \
             tests/integration/test_macho_arm64_opaque_predicates.py \
+            tests/integration/test_macho_32bit_string_obfuscation.py \
+            tests/integration/test_macho_arm32_instruction_expansion.py \
+            tests/integration/test_macho_arm32_instruction_substitution.py \
             tests/integration/test_macho_arm32_nop_insertion.py \
+            tests/integration/test_macho_arm32_register_substitution.py \
             tests/integration/test_macho_x86_nop_insertion.py \
             tests/integration/test_mutations_x86_compiled_binary.py \
             tests/integration/test_mutation_passes_end_to_end_more2.py \
@@ -1610,7 +1614,11 @@ jobs:
               "test_macho_arm64_string_obfuscation_preserves_native_observables",
               "test_macho_arm64_dead_code_injection_preserves_native_observables",
               "test_macho_arm64_opaque_predicates_preserve_emulated_observables",
+              "test_macho_arm32_string_obfuscation_mutates_unreferenced_object_data",
+              "test_macho_arm32_instruction_expansion_mutates_one_object_instruction",
+              "test_macho_arm32_instruction_substitution_mutates_one_object_instruction",
               "test_macho_arm32_nop_insertion_mutates_object_code_without_changing_layout",
+              "test_macho_arm32_register_substitution_mutates_one_object_instruction",
               "test_macho_x86_nop_insertion_mutates_object_code_without_changing_layout",
               "test_x86_string_obfuscation_preserves_native_exit_code",
               "test_x86_nop_insertion_and_substitution_real",
@@ -1703,6 +1711,13 @@ jobs:
             tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_function_outlining_preserves_native_observables \
             tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_code_mobility_preserves_native_observables \
             tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_polymorphic_engine_preserves_native_observables \
+            tests/integration/test_macho_32bit_string_obfuscation.py::test_macho_x86_string_obfuscation_mutates_unreferenced_object_data \
+            tests/integration/test_macho_x86_anti_disassembly.py \
+            tests/integration/test_macho_x86_dead_code_injection.py \
+            tests/integration/test_macho_x86_instruction_substitution.py \
+            tests/integration/test_macho_x86_nop_insertion.py \
+            tests/integration/test_macho_x86_pattern_substitution.py \
+            tests/integration/test_macho_x86_register_substitution.py \
             tests/integration/test_code_virtualization_macho_x64_preview.py \
             tests/integration/test_code_virtualization_x86_32_backend.py \
             'tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_macho_i386]' \
@@ -1744,6 +1759,13 @@ jobs:
               "test_x86_mutation_sequence_preserves_native_exit_code",
               "test_x86_instruction_expansion_and_register_substitution_real",
               "test_x86_block_reordering_preserves_native_exit_code",
+              "test_macho_x86_string_obfuscation_mutates_unreferenced_object_data",
+              "test_macho_x86_anti_disassembly_mutates_nop_padding_in_object",
+              "test_macho_x86_dead_code_injection_replaces_only_object_padding",
+              "test_macho_x86_instruction_substitution_mutates_one_object_instruction",
+              "test_macho_x86_nop_insertion_mutates_object_code_without_changing_layout",
+              "test_macho_x86_pattern_substitution_mutates_one_object_instruction",
+              "test_macho_x86_register_substitution_mutates_one_object_instruction",
           }
           if suite.findall(".//failure") or suite.findall(".//error") or suite.findall(".//skipped"):
               raise SystemExit("native x86-64 Mach-O smoke contains incomplete evidence")
@@ -1865,6 +1887,12 @@ jobs:
             tests/integration/test_nop_insertion_pe_real.py::test_function_outlining_pe_x86_64_preserves_native_observables `
             tests/integration/test_nop_insertion_pe_real.py::test_short_jump_patching_pe_x86_64_preserves_flags `
             tests/integration/test_nop_insertion_pe_real.py::test_short_jump_patching_pe_x86_preserves_flags `
+            tests/integration/test_pe_arm32_dead_code_injection.py `
+            tests/integration/test_pe_arm32_instruction_substitution_thumb.py `
+            tests/integration/test_pe_arm32_nop_insertion.py `
+            tests/integration/test_pe_arm32_register_substitution_thumb.py `
+            tests/integration/test_pe_arm64_string_obfuscation.py::test_pe_arm32_string_obfuscation_mutates_only_unreferenced_data `
+            tests/integration/test_pe_arm64_string_obfuscation.py::test_pe_arm64_string_obfuscation_mutates_only_unreferenced_data `
             tests/integration/test_nop_insertion_pe_real.py::test_tier1_pass_composition_pe_x86_64_preserves_native_execution `
             tests/integration/test_mutation_passes_end_to_end_more2.py::test_multiple_mutation_passes_on_x86_binary `
             tests/integration/test_block_reordering_pe_real.py::test_pe_x86_64_block_reordering_preserves_native_observables `
@@ -1887,7 +1915,7 @@ jobs:
             tests/integration/test_code_virtualization_pe_x64_preview.py `
             tests/integration/test_code_virtualization_x86_32_backend.py `
             tests/integration/test_code_virtualization_pe_armnt_thumb.py `
-            -k "public_pass_virtualizes_only_complete_fixed_base_armnt_function or public_pass_rolls_back_both_sites_after_corrupt_post_install_readback or fixed_base_pe_x64_straight_line_preview_preserves_semantics or public_pass_proves_and_virtualizes_complete_ia32_function or public_pass_rejects_relocatable_loader_targets or public_pass_rolls_back_both_sites_after_post_install_read_failure or pe_handler or instruction_substitution_pe_fixture_preserves_windows_exit_code or nop_insertion_pe_x86_64_preserves_repaired_integrity or nop_insertion_pe_x86_preserves_native_execution or tier1_pe_x86_pass_preserves_native_observables or instruction_expansion_pe_x86_64_preserves_native_execution or register_substitution_pe_x86_64_preserves_native_execution or constant_unfolding_pe_x86_64_preserves_native_execution or string_obfuscation_pe_x86_64_preserves_native_execution or string_obfuscation_pe_x86_preserves_native_execution or stack_strings_pe_x86_64_preserves_native_result or stack_strings_pe_x86_preserves_native_result or anti_disassembly_pe_x86_preserves_native_result or anti_disassembly_pe_x86_64_preserves_native_result or dead_code_injection_pe_preserves_native_execution or pattern_substitution_pe_x86_64_preserves_native_observables or pattern_substitution_pe_x86_preserves_native_observables or data_flow_mutation_pe_x86_64_preserves_native_observables or data_flow_mutation_pe_x86_preserves_native_observables or pe_armnt_thumb_data_flow_mutates_only_supported_leaf_and_preserves_abi or code_mobility_pe_x86_64_preserves_native_observables or code_mobility_pe_x86_preserves_native_observables or function_outlining_pe_x86_preserves_native_observables or function_outlining_pe_x86_64_preserves_native_observables or short_jump_patching_pe_x86_64_preserves_flags or short_jump_patching_pe_x86_preserves_flags or tier1_pe_x86_pass_preserves_native_execution or tier1_pass_composition_pe_x86_64_preserves_native_execution or multiple_mutation_passes_on_x86_binary or pe_x86_64_block_reordering_preserves_native_observables or pe_x86_block_reordering_preserves_native_observables or opaque_predicates_pe_x86_preserves_native_observables or opaque_predicates_pe_x86_64_preserves_native_observables or control_flow_flattening_pe_x86_preserves_native_observables or control_flow_flattening_pe_x86_64_preserves_native_observables or polymorphic_engine_pe_x86_64_preserves_native_execution or polymorphic_engine_pe_x86_preserves_native_execution or import_obfuscation_pe_x86_64_preserves_native_output or import_obfuscation_pe_x86_preserves_native_output or api_hashing_pe_x86_64_preserves_native_execution or api_hashing_pe_x86_preserves_native_execution or pe_x86_self_modifying_code_preserves_native_result or pe_x64_self_modifying_code_preserves_native_result_and_text_bounds or pe_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics or pe_arm64_opaque_predicates_preserve_emulated_observables or pe_arm64_short_jump_patching_preserves_conditional_branch_semantics"
+            -k "public_pass_virtualizes_only_complete_fixed_base_armnt_function or public_pass_rolls_back_both_sites_after_corrupt_post_install_readback or fixed_base_pe_x64_straight_line_preview_preserves_semantics or public_pass_proves_and_virtualizes_complete_ia32_function or public_pass_rejects_relocatable_loader_targets or public_pass_rolls_back_both_sites_after_post_install_read_failure or pe_handler or instruction_substitution_pe_fixture_preserves_windows_exit_code or nop_insertion_pe_x86_64_preserves_repaired_integrity or nop_insertion_pe_x86_preserves_native_execution or tier1_pe_x86_pass_preserves_native_observables or instruction_expansion_pe_x86_64_preserves_native_execution or register_substitution_pe_x86_64_preserves_native_execution or constant_unfolding_pe_x86_64_preserves_native_execution or string_obfuscation_pe_x86_64_preserves_native_execution or string_obfuscation_pe_x86_preserves_native_execution or stack_strings_pe_x86_64_preserves_native_result or stack_strings_pe_x86_preserves_native_result or anti_disassembly_pe_x86_preserves_native_result or anti_disassembly_pe_x86_64_preserves_native_result or dead_code_injection_pe_preserves_native_execution or pattern_substitution_pe_x86_64_preserves_native_observables or pattern_substitution_pe_x86_preserves_native_observables or data_flow_mutation_pe_x86_64_preserves_native_observables or data_flow_mutation_pe_x86_preserves_native_observables or pe_armnt_thumb_data_flow_mutates_only_supported_leaf_and_preserves_abi or code_mobility_pe_x86_64_preserves_native_observables or code_mobility_pe_x86_preserves_native_observables or function_outlining_pe_x86_preserves_native_observables or function_outlining_pe_x86_64_preserves_native_observables or short_jump_patching_pe_x86_64_preserves_flags or short_jump_patching_pe_x86_preserves_flags or tier1_pe_x86_pass_preserves_native_execution or tier1_pass_composition_pe_x86_64_preserves_native_execution or multiple_mutation_passes_on_x86_binary or pe_x86_64_block_reordering_preserves_native_observables or pe_x86_block_reordering_preserves_native_observables or opaque_predicates_pe_x86_preserves_native_observables or opaque_predicates_pe_x86_64_preserves_native_observables or control_flow_flattening_pe_x86_preserves_native_observables or control_flow_flattening_pe_x86_64_preserves_native_observables or polymorphic_engine_pe_x86_64_preserves_native_execution or polymorphic_engine_pe_x86_preserves_native_execution or import_obfuscation_pe_x86_64_preserves_native_output or import_obfuscation_pe_x86_preserves_native_output or api_hashing_pe_x86_64_preserves_native_execution or api_hashing_pe_x86_preserves_native_execution or pe_x86_self_modifying_code_preserves_native_result or pe_x64_self_modifying_code_preserves_native_result_and_text_bounds or pe_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics or pe_arm64_opaque_predicates_preserve_emulated_observables or pe_arm64_short_jump_patching_preserves_conditional_branch_semantics or pe_arm32_dead_code_injection_replaces_only_pinned_thumb_nop or pe_arm32_instruction_substitution_replaces_only_thumb_nop or pe_arm32_nop_insertion_mutates_thumb_code_and_preserves_image or pe_arm32_register_substitution_renames_only_local_thumb_register or pe_arm32_string_obfuscation_mutates_only_unreferenced_data or pe_arm64_string_obfuscation_mutates_only_unreferenced_data"
 
       - name: Validate Windows PE format differential evidence
         shell: pwsh
@@ -1969,6 +1997,12 @@ jobs:
             "test_pe_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics",
             "test_pe_arm64_opaque_predicates_preserve_emulated_observables",
             "test_pe_arm64_short_jump_patching_preserves_conditional_branch_semantics",
+            "test_pe_arm32_dead_code_injection_replaces_only_pinned_thumb_nop",
+            "test_pe_arm32_instruction_substitution_replaces_only_thumb_nop",
+            "test_pe_arm32_nop_insertion_mutates_thumb_code_and_preserves_image",
+            "test_pe_arm32_register_substitution_renames_only_local_thumb_register",
+            "test_pe_arm32_string_obfuscation_mutates_only_unreferenced_data",
+            "test_pe_arm64_string_obfuscation_mutates_only_unreferenced_data",
             "test_pe_x86_self_modifying_code_preserves_native_result",
             "test_pe_x64_self_modifying_code_preserves_native_result_and_text_bounds"
           )

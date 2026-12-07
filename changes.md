@@ -3949,3 +3949,13 @@ nativo se omite en este host. Revisión independiente de las pruebas: sin
 hallazgos concretos. Esto fortalece evidencia para fixtures y estados
 modelados; `cross_platform_parity` continúa abierto hasta que CI y la evidencia
 completa de la matriz lo justifiquen.
+
+## Avance — CI multiplataforma de previews
+
+Los jobs dedicados de diferencial ahora ejecutan y exigen en sus reportes JUnit
+los casos semánticos de Mach-O ARM32/A32 en macOS ARM64, Mach-O i386 en macOS
+Intel y PE ARMNT Thumb en Windows. Los contratos locales evitan que desaparezcan
+del comando, del filtro `-k` o del conjunto requerido por el validador. Pasan
+22 pruebas del contrato, Ruff, Black, el parseo YAML (13 jobs) y
+`git diff --check`; falta que estos runners publiquen evidencia verde para el
+nuevo commit.

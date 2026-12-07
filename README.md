@@ -48,6 +48,11 @@ is specific to the pinned fixtures and modeled functions; it does not close
 the cross-platform parity gate or establish native execution or general format
 support.
 
+Dedicated differential jobs now require these bounded cases in their JUnit
+reports on macOS ARM64, macOS Intel, and Windows PE runners. The workflow
+contract is tested locally; each host run still has to pass before its remote
+evidence is accepted.
+
 Additional bounded ELF previews cover `BlockReordering`, `OpaquePredicates`,
 `CodeMobility`, `FunctionOutlining`, and `APIHashing` on static ELF32 ARM/A32,
 plus `CodeMobility`, `ShortJumpPatching`, `FunctionOutlining`, and `APIHashing`

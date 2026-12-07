@@ -117,6 +117,57 @@ def test_macos_x86_64_differential_smoke_requires_all_declared_pass_evidence() -
     expect(all(case in smoke and f'"{case}"' in validator for case in required_cases))
 
 
+def test_macos_arm64_differential_runs_full_macho_arm32_semantic_cases() -> None:
+    workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
+    smoke = _workflow_step(workflow, "Run native cross-platform differential smoke")
+    validator = _workflow_step(workflow, "Validate native cross-platform differential evidence")
+    cases = (
+        "test_macho_arm32_string_obfuscation_mutates_unreferenced_object_data",
+        "test_macho_arm32_instruction_expansion_mutates_one_object_instruction",
+        "test_macho_arm32_instruction_substitution_mutates_one_object_instruction",
+        "test_macho_arm32_nop_insertion_mutates_object_code_without_changing_layout",
+        "test_macho_arm32_register_substitution_mutates_one_object_instruction",
+    )
+
+    expect(
+        "tests/integration/test_macho_32bit_string_obfuscation.py" in smoke
+        and "tests/integration/test_macho_arm32_instruction_expansion.py" in smoke
+        and "tests/integration/test_macho_arm32_instruction_substitution.py" in smoke
+        and "tests/integration/test_macho_arm32_nop_insertion.py" in smoke
+        and "tests/integration/test_macho_arm32_register_substitution.py" in smoke
+        and all(f'"{case}"' in validator for case in cases)
+    )
+
+
+def test_macos_x86_64_differential_runs_full_macho_i386_semantic_cases() -> None:
+    workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
+    smoke = _workflow_step(workflow, "Run native x86-64 Mach-O differential smoke")
+    validator = _workflow_step(workflow, "Validate native x86-64 Mach-O evidence")
+    cases = (
+        "test_macho_x86_string_obfuscation_mutates_unreferenced_object_data",
+        "test_macho_x86_anti_disassembly_mutates_nop_padding_in_object",
+        "test_macho_x86_dead_code_injection_replaces_only_object_padding",
+        "test_macho_x86_instruction_substitution_mutates_one_object_instruction",
+        "test_macho_x86_nop_insertion_mutates_object_code_without_changing_layout",
+        "test_macho_x86_pattern_substitution_mutates_one_object_instruction",
+        "test_macho_x86_register_substitution_mutates_one_object_instruction",
+    )
+    modules = (
+        "test_macho_x86_anti_disassembly.py",
+        "test_macho_x86_dead_code_injection.py",
+        "test_macho_x86_instruction_substitution.py",
+        "test_macho_x86_nop_insertion.py",
+        "test_macho_x86_pattern_substitution.py",
+        "test_macho_x86_register_substitution.py",
+    )
+
+    expect(
+        "tests/integration/test_macho_32bit_string_obfuscation.py" in smoke
+        and all(f"tests/integration/{module}" in smoke for module in modules)
+        and all(case in validator for case in cases)
+    )
+
+
 def test_windows_pe_differential_smoke_requires_stack_strings_preview() -> None:
     workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
     smoke = _workflow_step(workflow, "Run Windows PE format differential smoke")
@@ -197,6 +248,25 @@ def test_windows_pe_differential_smoke_requires_armnt_thumb_data_flow_evidence()
         and case.removeprefix("test_") in smoke.split("-k ", maxsplit=1)[1]
         and f'"{case}"' in validator
         and "$cases.Count -ne $required.Count" in validator
+    )
+
+
+def test_windows_pe_differential_runs_full_armnt_thumb_semantic_cases() -> None:
+    workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
+    smoke = _workflow_step(workflow, "Run Windows PE format differential smoke")
+    validator = _workflow_step(workflow, "Validate Windows PE format differential evidence")
+    cases = (
+        "test_pe_arm32_dead_code_injection_replaces_only_pinned_thumb_nop",
+        "test_pe_arm32_instruction_substitution_replaces_only_thumb_nop",
+        "test_pe_arm32_nop_insertion_mutates_thumb_code_and_preserves_image",
+        "test_pe_arm32_register_substitution_renames_only_local_thumb_register",
+        "test_pe_arm32_string_obfuscation_mutates_only_unreferenced_data",
+        "test_pe_arm64_string_obfuscation_mutates_only_unreferenced_data",
+    )
+
+    expect(
+        all(case.removeprefix("test_") in smoke.split("-k ", maxsplit=1)[1] for case in cases)
+        and all(f'"{case}"' in validator for case in cases)
     )
 
 
