@@ -169,9 +169,7 @@ def test_synthetic_macho_arm32_install_failure_restores_entire_image(
     "rejection",
     ("pie", "missing_mprotect", "bad_indirect", "non_rx_text", "non_writable_maxprot", "bad_text_bounds", "no_dylib"),
 )
-def test_synthetic_macho_arm32_rejects_unproven_loader_or_file_contract(
-    tmp_path: Path, rejection: str
-) -> None:
+def test_synthetic_macho_arm32_rejects_unproven_loader_or_file_contract(tmp_path: Path, rejection: str) -> None:
     image = bytearray(_FIXTURE.read_bytes())
     if rejection == "pie":
         struct.pack_into("<I", image, 24, 0x200000)
@@ -219,7 +217,5 @@ def test_synthetic_macho_arm32_rejects_incoming_xrefs_to_cave(tmp_path: Path, mo
             return original_cmdj(command)
 
         monkeypatch.setattr(binary.r2, "cmdj", xref_into_candidate)
-        selected = SelfModifyingCodePass._find_macho_arm32_cave(
-            CodeCaveInjector(binary), binary, _TARGET_OFFSET, 196
-        )
+        selected = SelfModifyingCodePass._find_macho_arm32_cave(CodeCaveInjector(binary), binary, _TARGET_OFFSET, 196)
         expect(selected is None, "a cave with an incoming reference was selected")

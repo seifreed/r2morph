@@ -1,4 +1,5 @@
 """Executable checks for the isolated AArch64 preview VM backend."""
+
 # ruff: noqa: S101
 
 from __future__ import annotations
