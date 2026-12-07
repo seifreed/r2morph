@@ -566,9 +566,11 @@ class ShortJumpPatchingPass(MutationPass):
                     patch = (
                         self._assemble_pe_arm64_patch(binary, insn.get("addr", 0), insn, mnemonic)
                         if is_arm64_branch
-                        else self._assemble_pe_armnt_thumb_patch(binary, insn.get("addr", 0), insn, mnemonic)
-                        if is_armnt_thumb_branch
-                        else self._assemble_patch(binary, insn.get("addr", 0), insn)
+                        else (
+                            self._assemble_pe_armnt_thumb_patch(binary, insn.get("addr", 0), insn, mnemonic)
+                            if is_armnt_thumb_branch
+                            else self._assemble_patch(binary, insn.get("addr", 0), insn)
+                        )
                     )
                     padding_nop = _ARM64_NOP if is_arm64_branch else _THUMB_NOP if is_armnt_thumb_branch else b"\x90"
                     if patch is None or not self._write_patch(binary, func.get("addr", 0), insn, patch, padding_nop):

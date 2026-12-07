@@ -739,8 +739,7 @@ def test_support_matrix_records_pe_armnt_thumb_control_flow_flattening_evidence(
     cell = next(
         cell
         for cell in build_matrix(document)["cells"]
-        if (cell["pass"], cell["format"], cell["architecture"])
-        == ("control-flow-flattening", "PE", "ARM")
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("control-flow-flattening", "PE", "ARM")
     )
 
     expect(
@@ -1034,8 +1033,7 @@ def test_support_matrix_records_pe_armnt_thumb_short_jump_patching() -> None:
     cell = next(
         cell
         for cell in build_matrix(document)["cells"]
-        if (cell["pass"], cell["format"], cell["architecture"])
-        == ("short-jump-patching", "PE", "ARM")
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("short-jump-patching", "PE", "ARM")
     )
 
     expect(
@@ -1047,6 +1045,7 @@ def test_support_matrix_records_pe_armnt_thumb_short_jump_patching() -> None:
             "test_pe_armnt_thumb_short_jump_patch_preserves_execution_and_image_identity"
         ]
     )
+
 
 def test_support_matrix_records_pe_armnt_thumb_data_flow_mutation() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
@@ -1090,8 +1089,7 @@ def test_support_matrix_records_pe_armnt_thumb_opaque_predicates() -> None:
     cell = next(
         cell
         for cell in build_matrix(document)["cells"]
-        if (cell["pass"], cell["format"], cell["architecture"])
-        == ("opaque-predicates", "PE", "ARM")
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("opaque-predicates", "PE", "ARM")
     )
     expect(
         cell["declared_support"]
@@ -1103,6 +1101,7 @@ def test_support_matrix_records_pe_armnt_thumb_opaque_predicates() -> None:
             "test_pe_armnt_thumb_opaque_predicate_preserves_emulated_observables"
         ]
     )
+
 
 def test_support_matrix_records_macho_arm32_a32_stack_strings() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
@@ -1316,8 +1315,7 @@ def test_support_matrix_records_macho_arm64_short_jump_patching_as_experimental(
     cell = next(
         cell
         for cell in build_matrix(document)["cells"]
-        if (cell["pass"], cell["format"], cell["architecture"])
-        == ("short-jump-patching", "Mach-O", "AArch64")
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("short-jump-patching", "Mach-O", "AArch64")
     )
     expect(
         cell["declared_support"]
@@ -1451,8 +1449,7 @@ def test_support_matrix_records_macho_arm64_anti_disassembly_as_experimental() -
     cell = next(
         cell
         for cell in build_matrix(document)["cells"]
-        if (cell["pass"], cell["format"], cell["architecture"])
-        == ("anti-disassembly", "Mach-O", "AArch64")
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("anti-disassembly", "Mach-O", "AArch64")
     )
     expect(
         cell["support_status"] == "experimental"
@@ -1463,6 +1460,8 @@ def test_support_matrix_records_macho_arm64_anti_disassembly_as_experimental() -
             "test_macho_arm64_anti_disassembly_preserves_full_state"
         ]
     )
+
+
 def test_support_matrix_records_pe_x86_pattern_substitution_as_preview() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
@@ -1815,8 +1814,7 @@ def test_support_matrix_records_pe_armnt_thumb_api_hashing_as_experimental() -> 
     cell = next(
         cell
         for cell in build_matrix(document)["cells"]
-        if (cell["pass"], cell["format"], cell["architecture"])
-        == ("api-hashing", "PE", "ARM")
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("api-hashing", "PE", "ARM")
     )
     expect(
         cell["support_status"] == "experimental"
@@ -2303,10 +2301,7 @@ def test_support_matrix_records_pe_arm64_code_mobility_preview() -> None:
     expect(
         cell["support_status"] == "preview"
         and cell["evidence"]
-        == [
-            "tests/integration/test_code_mobility_pe_arm64.py::"
-            "test_pe_arm64_code_mobility_preserves_emulated_state"
-        ]
+        == ["tests/integration/test_code_mobility_pe_arm64.py::" "test_pe_arm64_code_mobility_preserves_emulated_state"]
     )
 
 
@@ -2315,8 +2310,7 @@ def test_support_matrix_records_pe_arm64_function_outlining_preview() -> None:
     cell = next(
         cell
         for cell in build_matrix(document)["cells"]
-        if (cell["pass"], cell["format"], cell["architecture"])
-        == ("function-outlining", "PE", "AArch64")
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("function-outlining", "PE", "AArch64")
     )
 
     expect(
@@ -2355,8 +2349,7 @@ def test_support_matrix_records_macho_arm64_block_reordering_preview() -> None:
     cell = next(
         cell
         for cell in build_matrix(document)["cells"]
-        if (cell["pass"], cell["format"], cell["architecture"])
-        == ("block-reordering", "Mach-O", "AArch64")
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("block-reordering", "Mach-O", "AArch64")
     )
     expect(
         cell["declared_support"]
