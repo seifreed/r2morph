@@ -96,6 +96,7 @@ _DIFFERENTIAL_PREVIEW_SMOKE_SCOPE = {
         "tests/integration/test_function_outlining_macho_arm64.py",
         "tests/integration/test_import_obfuscation_pe_arm64.py",
         "tests/integration/test_polymorphic_engine_pe_arm64.py",
+        "tests/integration/test_self_modifying_code_macho_x86_64.py",
     ],
     "status": "preview-smoke-only",
 }

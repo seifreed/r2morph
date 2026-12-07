@@ -94,6 +94,12 @@ bytes and RX protection, and preserves tested register, stack, and CPSR state.
 Unicorn hooks `VirtualProtect`; this evidence does not establish native Windows
 ARM32 execution.
 
+Mach-O x86-64 `SelfModifyingCode` has an experimental fixed-image emulation
+preview. It accepts only non-PIE 64-bit executables with an imported
+`mprotect` stub; the pinned fixture verifies decrypt-and-execute behavior and
+rejects PIE images or missing imports unchanged. Unicorn models the imported
+call, verifies caller-saved GPR/XMM state, and does not establish native macOS execution.
+
 `APIHashing` has a bounded PE32+ AArch64 emulation preview for direct `BL`
 calls with a verified import thunk and guarded NOP cave. The fixture compares
 the full ARM64 integer/vector, stack, and FP/flag state for 64 input/flag
@@ -242,12 +248,12 @@ Mach-O ARM64 BlockReordering, PE ARMNT Thumb ControlFlowFlattening, PE ARM64
 CodeMobility, Mach-O ARM64 AntiDisassembly, PE ARMNT Thumb ShortJumpPatching,
 PE ARMNT Thumb APIHashing, PE ARM64 FunctionOutlining, and Mach-O ARM64
 ImportTableObfuscation, PE ARMNT Thumb BlockReordering, PE ARM64 AntiDisassembly,
-and the Mach-O ARM64 and PE ARM64 substitution-only PolymorphicEngine profiles, PE ARMNT
-Thumb SelfModifyingCode, PE ARM64 APIHashing, Mach-O ARM32 A32 AntiDisassembly,
+and the Mach-O ARM64 and PE ARM64 substitution-only PolymorphicEngine profiles,
+Mach-O x86-64 SelfModifyingCode, PE ARMNT Thumb SelfModifyingCode, PE ARM64 APIHashing, Mach-O ARM32 A32 AntiDisassembly,
 PE ARMNT Thumb AntiDisassembly, Mach-O ARM64 CodeMobility, Mach-O ARM64
 FunctionOutlining, and PE ARM64 ImportTableObfuscation bring the matrix to
-188/242 (77.69%) evidenced non-official cells, with 54 marked `not-supported`;
-24 of those remain in
+189/242 (78.1%) evidenced non-official cells, with 53 marked `not-supported`;
+23 of those remain in
 the active PE/Mach-O parity scope for
 x86, ARM, and AArch64. Global gates remain open.
 
@@ -1039,8 +1045,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 188/242 evidenced cells for non-official
-targets (77.69% evidence); 54 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 189/242 evidenced cells for non-official
+targets (78.1% evidence); 53 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's

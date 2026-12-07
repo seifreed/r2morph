@@ -3,12 +3,22 @@
 ## Active 1.0 scope — 2026-12-07
 
 The current readiness ledger has one active blocker: `cross_platform_parity`.
-That scope currently contains 24 unsupported cells across PE/Mach-O x86, ARM,
+That scope currently contains 23 unsupported cells across PE/Mach-O x86, ARM,
 and AArch64.
 Published resistance results and a current-tree human review of those results
 are explicit non-goals; they do not block release readiness. Automated
 resistance reports and the historical human approval remain available as
 informational evidence. Binary Ninja remains optional and unavailable.
+
+## Mach-O x86-64 SelfModifyingCode fixed-image emulation preview — 2026-12-07
+
+The pinned non-PIE Mach-O executable fixture verifies one function is encrypted,
+then decrypts and executes to the same result under Unicorn, including caller-saved
+GPR and XMM preservation. The imported
+`mprotect` call is modeled by an emulator hook. PIE images and images without a
+verified `mprotect` import are rejected without writes. This bounded preview
+does not claim native macOS execution. The matrix records 189/242 evidenced
+non-official cells and 53 `not-supported`; 23 parity cells remain.
 
 ## PE AArch64 PolymorphicEngine pattern-only emulation preview — 2026-12-07
 

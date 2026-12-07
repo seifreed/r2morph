@@ -1,5 +1,16 @@
 ## Avance — 2026-12-07
 
+`SelfModifyingCode × Mach-O × x86-64` añade soporte experimental emulado para
+ejecutables fijos no-PIE con stub importado `mprotect`. La fixture comprueba la
+misma salida y estado GPR/XMM tras cifrado, descifrado y ejecución; Unicorn
+modela la llamada.
+Imágenes PIE o sin import verificado se rechazan sin escrituras. No se afirma
+ejecución nativa macOS. Pasan 3 pruebas nuevas, 7 regresiones, Ruff, Black,
+mypy y diff-check. La matriz sube de 188/242 a 189/242 y deja 53
+`not-supported`, 23 en paridad.
+
+## Avance — 2026-12-07
+
 `PolymorphicEngine × PE × AArch64` añade soporte experimental limitado al perfil
 `PatternSubstitution`: la fixture PE32+ aplica un cambio real de cuatro bytes y
 reabre la imagen. Unicorn compara GPR, SP, NZCV, PC y pila en cuatro entradas;

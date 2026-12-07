@@ -11,6 +11,7 @@ from r2morph.mutations.data_flow_mutation import DataFlowMutationPass
 from r2morph.mutations.function_outlining import FunctionOutliningPass
 from r2morph.mutations.pattern_substitution import PatternSubstitutionPass
 from r2morph.mutations.polymorphic_engine import PolymorphicEnginePass
+from r2morph.mutations.self_modifying_code import SelfModifyingCodePass
 from r2morph.mutations.stack_strings import StackStringsPass
 from scripts.support_matrix import build_matrix
 from tests.utils.assertions import expect
@@ -21,14 +22,14 @@ _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
 _CODE_MOBILITY_ID = "code-mobility"
-_EXPECTED_EVIDENCED_CELLS = 210
-_EXPECTED_NOT_SUPPORTED_CELLS = 54
-_EXPECTED_DECLARED_SUPPORT_CELLS = 210
-_EXPECTED_UNCLAIMED_CELLS = 54
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 140, "preview": 65, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 188
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 54
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 54
+_EXPECTED_EVIDENCED_CELLS = 211
+_EXPECTED_NOT_SUPPORTED_CELLS = 53
+_EXPECTED_DECLARED_SUPPORT_CELLS = 211
+_EXPECTED_UNCLAIMED_CELLS = 53
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 141, "preview": 65, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 189
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 53
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 53
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -717,7 +718,6 @@ def test_support_matrix_records_pe_armnt_thumb_self_modifying_code_preview() -> 
         for cell in build_matrix(document)["cells"]
         if (cell["pass"], cell["format"], cell["architecture"]) == ("self-modifying-code", "PE", "ARM")
     )
-
     expect(
         cell["support_status"] == "experimental"
         and cell["status"] == "evidenced"
@@ -725,6 +725,26 @@ def test_support_matrix_records_pe_armnt_thumb_self_modifying_code_preview() -> 
         == [
             "tests/integration/test_self_modifying_code_pe_armnt_thumb.py::"
             "test_pe_armnt_thumb_self_modification_preserves_execution_and_page_protection"
+        ]
+    )
+
+
+def test_support_matrix_records_macho_x86_64_self_modifying_code_emulation() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("self-modifying-code", "Mach-O", "x86-64")
+    )
+
+    expect(
+        SelfModifyingCodePass().get_support().supports("Mach-O", "x86_64")
+        and cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_self_modifying_code_macho_x86_64.py::"
+            "test_macho_x86_64_fixed_image_self_modification_preserves_execution_and_rejects_unsafe_images"
         ]
     )
 

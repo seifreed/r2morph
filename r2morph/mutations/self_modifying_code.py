@@ -77,6 +77,17 @@ _THUMB_BITS = 16
 _THUMB_INSTRUCTION_SIZE_BYTES = 2
 _WINDOWS_PAGE_SIZE = 0x1000
 _THUMB_ENTRY_PATCH_SIZE_BYTES = 4
+_MACHO_HEADER_SIZE_BYTES = 32
+_MACHO_MH_EXECUTE = 2
+_MACHO_MH_PIE = 0x200000
+_MACHO_CPU_TYPE_X86_64 = 0x01000007
+_MACHO_LC_SEGMENT_64 = 0x19
+_MACHO_LOAD_COMMAND_HEADER_SIZE_BYTES = 8
+_MACHO_SEGMENT_64_SIZE_BYTES = 72
+_XMM_REGISTER_COUNT = 16
+_XMM_LOW_REGISTER_COUNT = 8
+_XMM_REGISTER_SIZE_BYTES = 16
+_XMM_SAVE_SIZE_BYTES = _XMM_REGISTER_COUNT * _XMM_REGISTER_SIZE_BYTES
 _THUMB_BRANCH_MIN_BYTES = -0x1000000
 _THUMB_BRANCH_MAX_BYTES = 0xFFFFFE
 _THUMB_ARMNT_DECRYPT_STUB = bytes.fromhex(
@@ -149,7 +160,7 @@ class SelfModifyingCodePass(MutationPass):
         self.polymorphic = self.config.get("polymorphic", True)
         self.key_size = self.config.get("key_size", 8)
         self.set_support(
-            formats=("ELF", "PE"),
+            formats=("ELF", "PE", "Mach-O"),
             architectures=("x86_64", "x86", "arm"),
             validators=("structural", "runtime"),
             stability="experimental",
@@ -159,6 +170,7 @@ class SelfModifyingCodePass(MutationPass):
                 ("PE", "x86"),
                 ("PE", "x86_64"),
                 ("PE", "arm"),
+                ("Mach-O", "x86_64"),
             ),
             notes=(
                 "encrypts code sections at rest",
@@ -167,6 +179,7 @@ class SelfModifyingCodePass(MutationPass):
                 "PE x86 requires fixed-base non-ASLR PE32, stripped relocations, and imported KERNEL32 VirtualProtect",
                 "PE x86-64 requires fixed-base non-ASLR PE32+, stripped relocations, and imported "
                 "KERNEL32 VirtualProtect",
+                "Mach-O x86-64 requires a fixed non-PIE 64-bit executable and an imported mprotect stub",
             ),
         )
 
@@ -310,6 +323,12 @@ class SelfModifyingCodePass(MutationPass):
                 return ARCH_BITS_32
             return None
 
+        if binary_format.startswith("mach"):
+            info = SelfModifyingCodePass._macho_x64_runtime_info(binary)
+            if arch == "x86" and bits == ARCH_BITS_64 and info is not None:
+                return ARCH_BITS_64
+            return None
+
         image_type = str(core_info.get("type", "")).upper()
         if (
             "DYN" in image_type
@@ -324,6 +343,63 @@ class SelfModifyingCodePass(MutationPass):
         if image_class == "ELF32" and bits == ARCH_BITS_32 and arch in {"x86", "i386"}:
             return ARCH_BITS_32
         return None
+
+    @staticmethod
+    def _macho_x64_runtime_info(binary: Any) -> tuple[int, int] | None:  # noqa: PLR0911, PLR0912
+        """Return the fixed runtime base and mprotect stub for supported Mach-O x64 images."""
+        try:
+            image_info = binary.r2.cmdj("ij") or {}
+            core = image_info.get("core") or {}
+            arch = image_info.get("bin") or {}
+            if (
+                not str(core.get("format", "")).lower().startswith("mach")
+                or str(core.get("type", "")).lower() != "executable file"
+                or str(arch.get("arch", "")).lower() != "x86"
+                or arch.get("bits") != ARCH_BITS_64
+            ):
+                return None
+
+            image = binary.path.read_bytes()
+            if len(image) < _MACHO_HEADER_SIZE_BYTES or image[:4] != b"\xcf\xfa\xed\xfe":
+                return None
+            _magic, cpu_type, _subtype, file_type, command_count, command_bytes, flags, _reserved = struct.unpack_from(
+                "<IiiIIIII", image
+            )
+            if cpu_type != _MACHO_CPU_TYPE_X86_64 or file_type != _MACHO_MH_EXECUTE or flags & _MACHO_MH_PIE:
+                return None
+
+            commands_end = _MACHO_HEADER_SIZE_BYTES + command_bytes
+            cursor = _MACHO_HEADER_SIZE_BYTES
+            runtime_base = None
+            for _ in range(command_count):
+                if cursor + _MACHO_LOAD_COMMAND_HEADER_SIZE_BYTES > min(commands_end, len(image)):
+                    return None
+                command, command_size = struct.unpack_from("<II", image, cursor)
+                if command_size < _MACHO_LOAD_COMMAND_HEADER_SIZE_BYTES or cursor + command_size > min(
+                    commands_end, len(image)
+                ):
+                    return None
+                if command == _MACHO_LC_SEGMENT_64 and command_size >= _MACHO_SEGMENT_64_SIZE_BYTES:
+                    segment_name, vmaddr, _vmsize, fileoff = struct.unpack_from(
+                        "<16sQQQ", image, cursor + _MACHO_LOAD_COMMAND_HEADER_SIZE_BYTES
+                    )
+                    if segment_name.split(b"\0", 1)[0] == b"__TEXT" and vmaddr >= fileoff:
+                        runtime_base = vmaddr - fileoff
+                        break
+                cursor += command_size
+            if runtime_base is None or runtime_base == 0:
+                return None
+
+            imports = binary.r2.cmdj("iij") or []
+            for entry in imports:
+                if not isinstance(entry, dict) or str(entry.get("name", "")).lstrip("_") != "mprotect":
+                    continue
+                stub_offset = entry.get("plt") or entry.get("vaddr")
+                if isinstance(stub_offset, int) and stub_offset > 0:
+                    return runtime_base, runtime_base + stub_offset
+            return None
+        except (AttributeError, OSError, RuntimeError, struct.error, TypeError, ValueError):
+            return None
 
     @staticmethod
     def _pe_x86_runtime_info(binary: Any) -> tuple[int, int, int, int] | None:
@@ -571,13 +647,14 @@ class SelfModifyingCodePass(MutationPass):
             binary, function_address
         )
 
-    def _build_xor_decrypt_stub(
+    def _build_xor_decrypt_stub(  # noqa: PLR0913, PLR0915
         self,
         cave_addr: int,
         func_addr: int,
         func_size: int,
         key_byte: int,
         saved_prologue: bytes,
+        mprotect_stub_addr: int | None = None,
     ) -> bytes | None:
         """
         Build a raw x86_64 XOR decryption stub.
@@ -630,10 +707,25 @@ class SelfModifyingCodePass(MutationPass):
         stub += b"\x48\xbe" + struct.pack("<Q", mprotect_size)
         # mov edx, 7 (PROT_READ | PROT_WRITE | PROT_EXEC)
         stub += b"\xba" + struct.pack("<I", 7)
-        # mov eax, 10 (SYS_mprotect)
-        stub += b"\xb8" + struct.pack("<I", 10)
-        # syscall
-        stub += b"\x0f\x05"
+        if mprotect_stub_addr is None:
+            # mov eax, 10 (Linux SYS_mprotect), then syscall.
+            stub += b"\xb8" + struct.pack("<I", 10)
+            stub += b"\x0f\x05"
+        else:
+            # Darwin uses an imported libSystem mprotect thunk. Calling the
+            # verified image-local stub also avoids hard-coding an OS syscall ABI.
+            stub += b"\x48\x81\xec" + struct.pack("<I", _XMM_SAVE_SIZE_BYTES)
+            for index in range(_XMM_REGISTER_COUNT):
+                rex = b"\x44" if index >= _XMM_LOW_REGISTER_COUNT else b""
+                stub += b"\xf3" + rex + b"\x0f\x7f" + bytes((0x84 | ((index & 7) << 3), 0x24))
+                stub += struct.pack("<I", index * _XMM_REGISTER_SIZE_BYTES)
+            stub += b"\x48\xb8" + struct.pack("<Q", mprotect_stub_addr)
+            stub += b"\xff\xd0"  # call rax
+            for index in range(_XMM_REGISTER_COUNT):
+                rex = b"\x44" if index >= _XMM_LOW_REGISTER_COUNT else b""
+                stub += b"\xf3" + rex + b"\x0f\x6f" + bytes((0x84 | ((index & 7) << 3), 0x24))
+                stub += struct.pack("<I", index * _XMM_REGISTER_SIZE_BYTES)
+            stub += b"\x48\x81\xc4" + struct.pack("<I", _XMM_SAVE_SIZE_BYTES)
 
         # --- Restore original 5-byte prologue at func_addr ---
         # mov rsi, func_addr
@@ -687,6 +779,29 @@ class SelfModifyingCodePass(MutationPass):
         stub += b"\xe9" + struct.pack("<i", rel_offset)
 
         return bytes(stub)
+
+    def _build_xor_decrypt_stub_macho_x64(  # noqa: PLR0913
+        self,
+        cave_addr: int,
+        func_addr: int,
+        func_size: int,
+        key_byte: int,
+        saved_prologue: bytes,
+        *,
+        runtime_base: int,
+        mprotect_stub_addr: int,
+    ) -> bytes | None:
+        """Build the x64 decryptor using a fixed Mach-O image's mprotect stub."""
+        if runtime_base <= 0 or mprotect_stub_addr <= 0:
+            return None
+        return self._build_xor_decrypt_stub(
+            cave_addr=runtime_base + cave_addr,
+            func_addr=runtime_base + func_addr,
+            func_size=func_size,
+            key_byte=key_byte,
+            saved_prologue=saved_prologue,
+            mprotect_stub_addr=mprotect_stub_addr,
+        )
 
     @staticmethod
     def _build_xor_decrypt_stub_x86(
@@ -1000,6 +1115,7 @@ class SelfModifyingCodePass(MutationPass):
         pe_armnt_runtime_info = self._pe_armnt_runtime_info(binary) if image_format.startswith("pe") else None
         pe_x86_runtime_info = self._pe_x86_runtime_info(binary) if image_format.startswith("pe") else None
         pe_x64_runtime_info = self._pe_x64_runtime_info(binary) if image_format.startswith("pe") else None
+        macho_runtime_info = self._macho_x64_runtime_info(binary) if image_format.startswith("mach") else None
         armnt_thumb = pe_armnt_runtime_info is not None
         build_stub: Any
         if image_format.startswith("pe") and pe_armnt_runtime_info is not None:
@@ -1028,6 +1144,13 @@ class SelfModifyingCodePass(MutationPass):
                 image_size=image_size,
                 virtual_protect_iat=virtual_protect_iat,
                 address_base=address_base,
+            )
+        elif image_format.startswith("mach") and macho_runtime_info is not None:
+            runtime_base, mprotect_stub_addr = macho_runtime_info
+            build_stub = partial(
+                self._build_xor_decrypt_stub_macho_x64,
+                runtime_base=runtime_base,
+                mprotect_stub_addr=mprotect_stub_addr,
             )
         elif self._position_fixed_image_bits(binary) == ARCH_BITS_32:
             build_stub = self._build_xor_decrypt_stub_x86
