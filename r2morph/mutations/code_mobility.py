@@ -280,7 +280,7 @@ def _elf_symbol_ranges_if_safe(
     return ranges, strong_ranges
 
 
-def _function_ranges_if_safe(  # noqa: PLR0911, PLR0912, PLR0913
+def _function_ranges_if_safe(  # noqa: PLR0911, PLR0912, PLR0913, PLR0917, RUF100
     binary: Any,
     functions: Any,
     text_start: int,
