@@ -25,14 +25,14 @@ _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
 _CODE_MOBILITY_ID = "code-mobility"
-_EXPECTED_EVIDENCED_CELLS = 221
-_EXPECTED_NOT_SUPPORTED_CELLS = 43
-_EXPECTED_DECLARED_SUPPORT_CELLS = 221
-_EXPECTED_UNCLAIMED_CELLS = 43
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 151, "preview": 65, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 199
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 43
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 43
+_EXPECTED_EVIDENCED_CELLS = 222
+_EXPECTED_NOT_SUPPORTED_CELLS = 42
+_EXPECTED_DECLARED_SUPPORT_CELLS = 222
+_EXPECTED_UNCLAIMED_CELLS = 42
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 152, "preview": 65, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 200
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 42
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 42
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -2907,5 +2907,25 @@ def test_support_matrix_records_pe_armnt_thumb_import_obfuscation_as_experimenta
         == [
             "tests/integration/test_import_obfuscation_pe_armnt_thumb.py::"
             "test_pe_armnt_thumb_import_obfuscation_preserves_emulated_call"
+        ]
+    )
+
+
+def test_support_matrix_records_macho_arm32_polymorphic_engine_profile() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("polymorphic-engine", "Mach-O", "ARM")
+    )
+
+    expect(
+        PolymorphicEnginePass().get_support().supports("Mach-O", "arm")
+        and cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_macho_arm32_polymorphic_engine.py::"
+            "test_macho_arm32_polymorphic_engine_pattern_profile_preserves_observables"
         ]
     )

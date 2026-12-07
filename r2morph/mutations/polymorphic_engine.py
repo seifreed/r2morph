@@ -357,6 +357,7 @@ class PolymorphicEnginePass(MutationPass):
                 ("Mach-O", "x86"),
                 ("Mach-O", "x86_64"),
                 ("Mach-O", "arm64"),
+                ("Mach-O", "arm"),
             ),
             notes=(
                 "iterative polymorphic transformations",
@@ -366,6 +367,7 @@ class PolymorphicEnginePass(MutationPass):
                 "Mach-O ARM64 evidence is limited to a substitution-only profile on an emulated native-image fixture.",
                 "PE ARM64 evidence is limited to a pattern-substitution-only profile;",
                 "PE ARMNT Thumb evidence is limited to a pattern-substitution-only profile;",
+                "Mach-O ARM32 evidence is limited to a pattern-substitution-only A32 object-emulation profile;",
                 "the default multi-stage pipeline is unvalidated.",
             ),
         )

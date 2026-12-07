@@ -1,5 +1,14 @@
 ## Avance — 2026-12-07
 
+`PolymorphicEngine × Mach-O × ARM32 A32` habilita solo el perfil
+`PatternSubstitution` sobre un objeto `MH_OBJECT` fijado por SHA. La prueba
+verifica el cambio MOV→EOR, layout y bytes, y compara GPR, SP, LR, CPSR, PC y
+pila bajo Unicorn en 16 estados; MOVS que altera flags se rechaza sin escrituras.
+No prueba el perfil multietapa ni ejecución nativa. Matriz: 200/242 evidencias,
+42 `not-supported`, 13 celdas PE/Mach-O pendientes.
+
+## Avance — 2026-12-07
+
 `ImportTableObfuscation × PE × ARMNT Thumb` redirige solo `BL` Thumb-2 a una
 cave `.text` NOP protegida por rama y desde allí al thunk original verificado
 `MOVW IP; MOVT IP; LDR PC,[IP]`. Se exigen ausencia de relocations/xrefs en el

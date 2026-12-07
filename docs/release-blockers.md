@@ -3,7 +3,7 @@
 ## Active 1.0 scope — 2026-12-07
 
 The current readiness ledger has one active blocker: `cross_platform_parity`.
-That scope currently contains 14 unsupported cells across PE/Mach-O x86, ARM,
+That scope currently contains 13 unsupported cells across PE/Mach-O x86, ARM,
 and AArch64.
 Published resistance results and a current-tree human review of those results
 are explicit non-goals; they do not block release readiness. Automated
@@ -18,7 +18,7 @@ requires a relocation-free PE32 ARMNT executable with no unwind metadata or
 DLL characteristics, and rejects PC-relative blocks or unsafe branches without
 writes. Unicorn compares GPR, SP, LR, PC, CPSR, and stack over 64 input/flag
 combinations. Native Windows ARM32 execution is not claimed. The matrix records
-199/242 evidenced non-official cells and 43 `not-supported`; 14 parity cells
+200/242 evidenced non-official cells and 42 `not-supported`; 13 parity cells
 remain.
 
 ## Mach-O i386 APIHashing synthetic-metadata emulation preview — 2026-12-07

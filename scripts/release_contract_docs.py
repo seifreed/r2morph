@@ -142,7 +142,7 @@ def _check_readme_pass_surface(matrix: dict[str, object]) -> None:
         "pattern-substitution": ("Pattern Substitution", "engine-only"),
         "polymorphic-engine": (
             "Polymorphic Engine",
-            "engine-only; Mach-O x86-64 and PE ARMNT Thumb emulation previews",
+            "engine-only; Mach-O x86-64 and PE ARMNT Thumb emulation previews; Mach-O ARM32 A32 substitution-only preview",
         ),
     }
     for entry in matrix["passes"]:
