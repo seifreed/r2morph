@@ -94,6 +94,9 @@ ending in `bx lr` to an unreferenced `.text` NOP cave. It requires a relocation-
 free PE32 image without unwind metadata or DLL characteristics, plus an in-range
 Thumb branch. Unicorn compares GPR, SP, LR, PC, CPSR, and stack over 64
 input/flag combinations. Native Windows ARM32 execution is not claimed.
+The preview detects whether radare2 exposes `.text` as an RVA or preferred-base
+VA and uses that coordinate system consistently for reads, writes, validation,
+and rollback; mutation records remain normalized to RVAs.
 
 PE address handling accepts the RVA and absolute-VA conventions used by
 radare2 across versions. The ARMNT integration suite passes with radare2 6.2.2

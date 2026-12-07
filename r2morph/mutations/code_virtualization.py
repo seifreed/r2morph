@@ -3350,18 +3350,39 @@ class CodeVirtualizationPass(MutationPass):
         return address - image_base if address >= image_base else address
 
     @staticmethod
-    def _prove_armnt_thumb_complete_function(  # noqa: PLR0911
+    def _pe_armnt_r2_address_bias(binary: Any, image_base: int) -> int | None:
+        """Resolve whether radare2 addresses this PE as RVAs or preferred-base VAs."""
+        try:
+            r2_text = [section for section in binary.r2.cmdj("iSj") or [] if str(section.get("name", "")) == ".text"]
+            pe_text = [
+                section for section in PEHandler(binary.path).get_sections() if str(section.get("name", "")) == ".text"
+            ]
+            if len(r2_text) != 1 or len(pe_text) != 1:
+                return None
+            r2_address = int(r2_text[0]["vaddr"])
+            section_rva = int(pe_text[0]["virtual_address"])
+        except (AttributeError, OSError, TypeError, ValueError, KeyError):
+            return None
+        bias = r2_address - section_rva
+        if bias not in {0, image_base} or CodeVirtualizationPass._pe_armnt_rva(r2_address, image_base) != section_rva:
+            return None
+        return bias
+
+    @staticmethod
+    def _prove_armnt_thumb_complete_function(  # noqa: PLR0911, PLR0913, PLR0917
         binary: Any,
         function: dict[str, Any],
         blocks: list[dict[str, Any]],
         xrefs: list[dict[str, Any]],
         image_base: int,
+        r2_address_bias: int,
     ) -> tuple[int, bytes] | None:
         """Accept only the complete one-block MOVS r0,#imm8; NOP; BX LR function."""
         raw_start = function.get("addr")
         start = CodeVirtualizationPass._pe_armnt_rva(raw_start, image_base) if isinstance(raw_start, int) else None
         if (
             not isinstance(start, int)
+            or raw_start != start + r2_address_bias
             or function.get("size") != _ARM32_FUNCTION_SIZE
             or len(blocks) != 1
             or not isinstance(blocks[0].get("addr"), int)
@@ -3370,7 +3391,7 @@ class CodeVirtualizationPass(MutationPass):
         ):
             return None
         try:
-            disassembly = binary.r2.cmdj(f"pdfj @ {start}") or {}
+            disassembly = binary.r2.cmdj(f"pdfj @ {raw_start}") or {}
         except (AttributeError, BrokenPipeError, OSError, RuntimeError, TypeError, ValueError):
             return None
         instructions = disassembly.get("ops", []) if isinstance(disassembly, dict) else []
@@ -3407,7 +3428,7 @@ class CodeVirtualizationPass(MutationPass):
             or int.from_bytes(mov_bytes, "little") & _ARM32_MOVS_R0_MASK != _ARM32_MOVS_R0_OPCODE
         ):
             return None
-        if binary.read_bytes(start, _ARM32_FUNCTION_SIZE) != mov_bytes + _ARM32_NOP + _ARM32_BX_LR:
+        if binary.read_bytes(raw_start, _ARM32_FUNCTION_SIZE) != mov_bytes + _ARM32_NOP + _ARM32_BX_LR:
             return None
         for reference in xrefs:
             target = reference.get("to", reference.get("addr"))
@@ -3419,7 +3440,9 @@ class CodeVirtualizationPass(MutationPass):
         return start, mov_bytes + _ARM32_NOP + _ARM32_BX_LR
 
     @staticmethod
-    def _find_pe_armnt_thumb_cave(binary: Any, image_base: int, xrefs: list[dict[str, Any]]) -> tuple[int, int] | None:
+    def _find_pe_armnt_thumb_cave(
+        binary: Any, image_base: int, xrefs: list[dict[str, Any]], r2_address_bias: int
+    ) -> tuple[int, int] | None:
         """Find aligned file-backed executable Thumb NOP padding immediately after BX LR."""
         image = binary.path.read_bytes()
         targets: set[int] = set()
@@ -3463,7 +3486,7 @@ class CodeVirtualizationPass(MutationPass):
                         or any(cave_rva <= target < cave_rva + cave_size for target in targets)
                     ):
                         continue
-                    if binary.read_bytes(cave_rva, cave_size) != raw[cave_offset:cave_end]:
+                    if binary.read_bytes(cave_rva + r2_address_bias, cave_size) != raw[cave_offset:cave_end]:
                         continue
                     candidates.append((cave_rva, cave_size))
         except (AttributeError, OSError, TypeError, ValueError, KeyError):
@@ -3495,7 +3518,7 @@ class CodeVirtualizationPass(MutationPass):
         if errors:
             raise RuntimeError(f"ARMNT Thumb rollback could not verify both sites: {errors}") from errors[0]
 
-    def _apply_pe_armnt_thumb_preview(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0912, PLR0915
+    def _apply_pe_armnt_thumb_preview(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0911, PLR0912, PLR0915
         """Virtualize only complete fixed-base ARMNT Thumb MOVS/NOP/return functions."""
         self._reset_random()
         image_base = self._pe_armnt_fixed_image_base(binary)
@@ -3509,12 +3532,15 @@ class CodeVirtualizationPass(MutationPass):
             return self._bounded_preview_result(skipped=1)
         if not isinstance(xrefs, list) or not isinstance(functions, list):
             return self._bounded_preview_result(skipped=1)
+        r2_address_bias = self._pe_armnt_r2_address_bias(binary, image_base)
+        if r2_address_bias is None:
+            return self._bounded_preview_result(skipped=1)
         if any(
             not isinstance(reference, dict) or not isinstance(reference.get("to", reference.get("addr")), int)
             for reference in xrefs
         ):
             return self._bounded_preview_result(skipped=1)
-        cave = self._find_pe_armnt_thumb_cave(binary, image_base, xrefs)
+        cave = self._find_pe_armnt_thumb_cave(binary, image_base, xrefs, r2_address_bias)
         if cave is None:
             return self._bounded_preview_result(skipped=1)
         virtualized = skipped = 0
@@ -3526,20 +3552,23 @@ class CodeVirtualizationPass(MutationPass):
         ):
             address = self._pe_armnt_rva(int(raw_function["addr"]), image_base)
             function = {**raw_function, "addr": address}
+            r2_address = int(raw_function["addr"])
             if int(function.get("size", 0)) > self.max_function_size:
                 continue
             if self._rng_for_address(address).random() > self.probability:
                 skipped += 1
                 continue
             try:
-                blocks = binary.get_basic_blocks(address)
+                blocks = binary.get_basic_blocks(r2_address)
             except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
                 skipped += 1
                 continue
             if not isinstance(blocks, list):
                 skipped += 1
                 continue
-            proved = self._prove_armnt_thumb_complete_function(binary, function, blocks, xrefs, image_base)
+            proved = self._prove_armnt_thumb_complete_function(
+                binary, raw_function, blocks, xrefs, image_base, r2_address_bias
+            )
             if proved is None:
                 skipped += 1
                 continue
@@ -3552,26 +3581,26 @@ class CodeVirtualizationPass(MutationPass):
                 skipped += 1
                 continue
             patch = build_thumb_vm_patch(
-                entry_address=start,
-                continuation_address=start + _ARM32_ENTRY_SIZE,
-                cave_address=cave[0],
-                runtime_bias=image_base,
+                entry_address=start + r2_address_bias,
+                continuation_address=start + r2_address_bias + _ARM32_ENTRY_SIZE,
+                cave_address=cave[0] + r2_address_bias,
+                runtime_bias=image_base - r2_address_bias,
                 entry_original=original[:_ARM32_ENTRY_SIZE],
-                cave_original=binary.read_bytes(cave[0], _ARM32_VM_PATCH_SIZE),
+                cave_original=binary.read_bytes(cave[0] + r2_address_bias, _ARM32_VM_PATCH_SIZE),
             )
             if patch is None or not apply_thumb_vm_patch(binary, patch):
                 skipped += 1
                 continue
             trampoline = patch.entry_replacement + original[_ARM32_ENTRY_SIZE:]
             try:
-                mutated = binary.read_bytes(start, len(original))
-                cave_after_install = binary.read_bytes(cave[0], len(patch.cave_replacement))
+                mutated = binary.read_bytes(patch.entry_address, len(original))
+                cave_after_install = binary.read_bytes(patch.cave_address, len(patch.cave_replacement))
             except Exception:
-                self._restore_pe_armnt_thumb_patch(binary, start, original, patch)
+                self._restore_pe_armnt_thumb_patch(binary, patch.entry_address, original, patch)
                 skipped += 1
                 continue
             if mutated != trampoline or cave_after_install != patch.cave_replacement:
-                self._restore_pe_armnt_thumb_patch(binary, start, original, patch)
+                self._restore_pe_armnt_thumb_patch(binary, patch.entry_address, original, patch)
                 skipped += 1
                 continue
             record = self._record_mutation(
@@ -3596,14 +3625,14 @@ class CodeVirtualizationPass(MutationPass):
             )
             if self._validate_mutation_or_rollback(binary, record, checkpoint):
                 try:
-                    entry_after_rollback = binary.read_bytes(start, len(original))
-                    cave_after_rollback = binary.read_bytes(cave[0], len(patch.cave_original))
+                    entry_after_rollback = binary.read_bytes(patch.entry_address, len(original))
+                    cave_after_rollback = binary.read_bytes(patch.cave_address, len(patch.cave_original))
                 except Exception:
-                    self._restore_pe_armnt_thumb_patch(binary, start, original, patch)
+                    self._restore_pe_armnt_thumb_patch(binary, patch.entry_address, original, patch)
                     skipped += 1
                     continue
                 if entry_after_rollback != original or cave_after_rollback != patch.cave_original:
-                    self._restore_pe_armnt_thumb_patch(binary, start, original, patch)
+                    self._restore_pe_armnt_thumb_patch(binary, patch.entry_address, original, patch)
                 skipped += 1
                 continue
             virtualized += 1

@@ -1,5 +1,18 @@
 ## Avance — 2026-12-07
 
+El preview `CodeVirtualization × PE × ARMNT Thumb` mezclaba RVA con VA
+preferida cuando radare2 cargaba el PE en Windows: la prueba emulaba bytes
+leídos desde `0x1000` como si estuvieran en `0x401000` y los hooks de
+rollback no interceptaban escrituras en esa coordenada. El preview ahora
+resuelve el bias permitido (`0` o `ImageBase`) comparando `.text` de radare2
+con el parser PE, usa direcciones nativas de R2 para IO/validación/rollback y
+conserva los RVA en registros de mutación. Se añadieron pruebas para ambos
+dominios y equivalencia de los bytes del parche; 20 pruebas focalizadas pasan
+en Python 3.14.10, Ruff, Black, mypy de los módulos y `git diff --check`.
+Falta confirmación en un runner Windows.
+
+## Avance — 2026-12-07
+
 Los cinco fallos del smoke Mach-O ARM32/A32 en macOS ARM64 eran suposiciones
 de las pruebas: radare2 devolvía VAs preferidas mientras el harness usaba
 offsets de archivo para localizar funciones, caves y escrituras. Los tests

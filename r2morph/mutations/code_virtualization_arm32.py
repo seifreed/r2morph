@@ -93,8 +93,8 @@ def build_thumb_vm_patch(  # noqa: PLR0911, PLR0913
 
     The entry replacement is four bytes, so the supplied continuation must be
     exactly the byte after that window. Entry and cave addresses use the
-    binary's read/write coordinate system (RVA for PE); ``runtime_bias`` is
-    added only to absolute addresses embedded in the interpreter.
+    caller's binary read/write coordinate system (RVA or VA); ``runtime_bias``
+    maps those coordinates to absolute runtime addresses embedded in the stub.
     """
     if (
         entry_address & 1

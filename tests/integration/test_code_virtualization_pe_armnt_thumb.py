@@ -81,6 +81,13 @@ def _fixed_image_copy(path: Path) -> bytes:
     return bytes(image)
 
 
+def _r2_address(binary: Binary, rva: int) -> int:
+    """Map a PE RVA into the address space exposed by this platform's radare2."""
+    bias = CodeVirtualizationPass._pe_armnt_r2_address_bias(binary, _IMAGE_BASE)
+    assert bias in {0, _IMAGE_BASE}
+    return rva + bias
+
+
 def _emulate(text: bytes, immediate: int, *, virtualized: bool) -> tuple[int, ...]:
     image = bytearray(text)
     if not virtualized:
@@ -150,6 +157,33 @@ def test_armnt_thumb_vm_executes_real_bytecode_equivalent_to_native_movs(immedia
     assert virtualized == original
 
 
+@pytest.mark.parametrize("r2_bias", (0, _IMAGE_BASE))
+def test_armnt_thumb_r2_address_bias_accepts_rva_and_preferred_base_va(r2_bias: int) -> None:
+    class FakeR2:
+        def cmdj(self, command: str) -> list[dict[str, Any]]:
+            assert command == "iSj"
+            return [{"name": ".text", "vaddr": _ENTRY_RVA + r2_bias}]
+
+    class FakeBinary:
+        path = _FIXTURE
+        r2 = FakeR2()
+
+    assert CodeVirtualizationPass._pe_armnt_r2_address_bias(FakeBinary(), _IMAGE_BASE) == r2_bias
+
+
+def test_armnt_thumb_r2_address_bias_rejects_mismatched_section_coordinates() -> None:
+    class FakeR2:
+        def cmdj(self, command: str) -> list[dict[str, Any]]:
+            assert command == "iSj"
+            return [{"name": ".text", "vaddr": _ENTRY_RVA + 0x200000}]
+
+    class FakeBinary:
+        path = _FIXTURE
+        r2 = FakeR2()
+
+    assert CodeVirtualizationPass._pe_armnt_r2_address_bias(FakeBinary(), _IMAGE_BASE) is None
+
+
 def test_armnt_thumb_vm_rejects_bad_entry_cave_and_unreachable_branch_without_changes() -> None:
     native = bytes.fromhex("2a2000bf")
     cave = bytes.fromhex("00bf") * 36
@@ -186,6 +220,30 @@ def test_armnt_thumb_vm_rejects_bad_entry_cave_and_unreachable_branch_without_ch
         )
         is None
     )
+
+
+def test_armnt_thumb_vm_patch_is_equivalent_for_rva_and_preferred_base_va() -> None:
+    entry = bytes.fromhex("2a2000bf")
+    cave = bytes.fromhex("00bf") * 18
+    rva_patch = build_thumb_vm_patch(
+        entry_address=_ENTRY_RVA,
+        continuation_address=_CONTINUATION_RVA,
+        cave_address=_CAVE_RVA,
+        runtime_bias=_IMAGE_BASE,
+        entry_original=entry,
+        cave_original=cave,
+    )
+    va_patch = build_thumb_vm_patch(
+        entry_address=_ENTRY,
+        continuation_address=_CONTINUATION,
+        cave_address=_CAVE,
+        runtime_bias=0,
+        entry_original=entry,
+        cave_original=cave,
+    )
+    assert rva_patch is not None and va_patch is not None
+    assert rva_patch.entry_replacement == va_patch.entry_replacement
+    assert rva_patch.cave_replacement == va_patch.cave_replacement
 
 
 class _MemoryBinary:
@@ -252,7 +310,8 @@ def test_public_pass_virtualizes_only_complete_fixed_base_armnt_function(tmp_pat
     with Binary(path, writable=True) as binary:
         sections = binary.r2.cmdj("iSj")
         text = next(section for section in sections if section.get("name") == ".text")
-        original_text = binary.read_bytes(_ENTRY_RVA, int(text["size"]))
+        entry_address = _r2_address(binary, _ENTRY_RVA)
+        original_text = binary.read_bytes(entry_address, int(text["size"]))
         original_state = _emulate(original_text, 42, virtualized=False)
         mutation_pass = CodeVirtualizationPass(config={"probability": 1.0, "max_functions": 1, "seed": 31})
         result = mutation_pass.apply(binary)
@@ -261,7 +320,7 @@ def test_public_pass_virtualizes_only_complete_fixed_base_armnt_function(tmp_pat
         expect(len(records) == 1)
         expect(records[0].metadata["candidate_proof"] == "complete_single_block_movs_nop_bx_lr")
         expect(records[0].metadata["runtime_base"] == _IMAGE_BASE)
-        patched_text = binary.read_bytes(_ENTRY_RVA, int(text["size"]))
+        patched_text = binary.read_bytes(entry_address, int(text["size"]))
         patched_state = _emulate(patched_text, 42, virtualized=True)
         expect(patched_state == original_state)
         expect(patched_text[:4] != original_text[:4])
@@ -284,19 +343,21 @@ def test_public_pass_rejects_partial_function_and_relocatable_loader_without_mut
     fixed_image[text_offset + 2 : text_offset + 4] = bytes.fromhex("0121")  # MOVS r1,#1, not the supported NOP.
     partial_path.write_bytes(fixed_image)
     with Binary(partial_path, writable=True) as binary:
-        before = binary.read_bytes(_ENTRY_RVA, 6)
+        entry_address = _r2_address(binary, _ENTRY_RVA)
+        before = binary.read_bytes(entry_address, 6)
         result = CodeVirtualizationPass(config={"probability": 1.0, "seed": 31}).apply(binary)
         expect(result["functions_virtualized"] == 0)
-        expect(binary.read_bytes(_ENTRY_RVA, 6) == before)
+        expect(binary.read_bytes(entry_address, 6) == before)
 
     relocatable_path = tmp_path / "relocatable.exe"
     original = _FIXTURE.read_bytes()
     relocatable_path.write_bytes(original)
     with Binary(relocatable_path, writable=True) as binary:
-        before = binary.read_bytes(_ENTRY_RVA, 6)
+        entry_address = _r2_address(binary, _ENTRY_RVA)
+        before = binary.read_bytes(entry_address, 6)
         result = CodeVirtualizationPass(config={"probability": 1.0, "seed": 31}).apply(binary)
         expect(result["functions_virtualized"] == 0)
-        expect(binary.read_bytes(_ENTRY_RVA, 6) == before)
+        expect(binary.read_bytes(entry_address, 6) == before)
 
 
 @pytest.mark.integration
@@ -306,7 +367,8 @@ def test_public_pass_rejects_referenced_thumb_cave_without_mutation(
     path = tmp_path / _FIXTURE.name
     _fixed_image_copy(path)
     with Binary(path, writable=True) as binary:
-        original = binary.read_bytes(_ENTRY_RVA, 6)
+        entry_address = _r2_address(binary, _ENTRY_RVA)
+        original = binary.read_bytes(entry_address, 6)
         real_cmdj = binary.r2.cmdj
 
         def xref_into_cave(command: str, *args: object, **kwargs: object) -> object:
@@ -318,7 +380,7 @@ def test_public_pass_rejects_referenced_thumb_cave_without_mutation(
         monkeypatch.setattr(binary.r2, "cmdj", xref_into_cave)
         result = CodeVirtualizationPass(config={"probability": 1.0, "seed": 31}).apply(binary)
         expect(result["functions_virtualized"] == 0)
-        expect(binary.read_bytes(_ENTRY_RVA, 6) == original)
+        expect(binary.read_bytes(entry_address, 6) == original)
 
 
 @pytest.mark.integration
@@ -328,7 +390,8 @@ def test_public_pass_rejects_xref_into_overwritten_nop_without_mutation(
     path = tmp_path / _FIXTURE.name
     _fixed_image_copy(path)
     with Binary(path, writable=True) as binary:
-        original = binary.read_bytes(_ENTRY_RVA, 6)
+        entry_address = _r2_address(binary, _ENTRY_RVA)
+        original = binary.read_bytes(entry_address, 6)
         real_cmdj = binary.r2.cmdj
 
         def xref_into_function(command: str, *args: object, **kwargs: object) -> object:
@@ -340,7 +403,7 @@ def test_public_pass_rejects_xref_into_overwritten_nop_without_mutation(
         monkeypatch.setattr(binary.r2, "cmdj", xref_into_function)
         result = CodeVirtualizationPass(config={"probability": 1.0, "seed": 31}).apply(binary)
         expect(result["functions_virtualized"] == 0)
-        expect(binary.read_bytes(_ENTRY_RVA, 6) == original)
+        expect(binary.read_bytes(entry_address, 6) == original)
 
 
 @pytest.mark.integration
@@ -350,14 +413,16 @@ def test_public_pass_rolls_back_cave_after_injected_trampoline_write_failure(
     path = tmp_path / _FIXTURE.name
     _fixed_image_copy(path)
     with Binary(path, writable=True) as binary:
-        entry_original = binary.read_bytes(_ENTRY_RVA, 6)
-        cave_original = binary.read_bytes(_CAVE_RVA, _VM_STUB_SIZE)
+        entry_address = _r2_address(binary, _ENTRY_RVA)
+        cave_address = _r2_address(binary, _CAVE_RVA)
+        entry_original = binary.read_bytes(entry_address, 6)
+        cave_original = binary.read_bytes(cave_address, _VM_STUB_SIZE)
         real_write = binary.write_bytes
         failed_once = False
 
         def fail_entry_once(address: int, data: bytes) -> bool:
             nonlocal failed_once
-            if address == _ENTRY_RVA and not failed_once:
+            if address == entry_address and not failed_once:
                 failed_once = True
                 return False
             return real_write(address, data)
@@ -366,8 +431,8 @@ def test_public_pass_rolls_back_cave_after_injected_trampoline_write_failure(
         result = CodeVirtualizationPass(config={"probability": 1.0, "seed": 31}).apply(binary)
         expect(failed_once)
         expect(result["functions_virtualized"] == 0)
-        expect(binary.read_bytes(_ENTRY_RVA, 6) == entry_original)
-        expect(binary.read_bytes(_CAVE_RVA, _VM_STUB_SIZE) == cave_original)
+        expect(binary.read_bytes(entry_address, 6) == entry_original)
+        expect(binary.read_bytes(cave_address, _VM_STUB_SIZE) == cave_original)
 
 
 @pytest.mark.integration
@@ -377,8 +442,10 @@ def test_public_pass_rolls_back_both_sites_after_corrupt_post_install_readback(
     path = tmp_path / _FIXTURE.name
     original_image = _fixed_image_copy(path)
     with Binary(path, writable=True) as binary:
-        entry_original = binary.read_bytes(_ENTRY_RVA, 6)
-        cave_original = binary.read_bytes(_CAVE_RVA, _VM_STUB_SIZE)
+        entry_address = _r2_address(binary, _ENTRY_RVA)
+        cave_address = _r2_address(binary, _CAVE_RVA)
+        entry_original = binary.read_bytes(entry_address, 6)
+        cave_original = binary.read_bytes(cave_address, _VM_STUB_SIZE)
         real_read = binary.read_bytes
         real_write = binary.write_bytes
         installed = False
@@ -388,22 +455,22 @@ def test_public_pass_rolls_back_both_sites_after_corrupt_post_install_readback(
 
         def observe_install(address: int, data: bytes) -> bool:
             nonlocal installed, restore_entry_write_failed, cave_restore_attempted
-            if address == _ENTRY_RVA and len(data) == _ENTRY_PATCH_SIZE:
+            if address == entry_address and len(data) == _ENTRY_PATCH_SIZE:
                 result = real_write(address, data)
                 installed = result
                 return result
-            if address == _ENTRY_RVA and len(data) == _FUNCTION_SIZE and not restore_entry_write_failed:
+            if address == entry_address and len(data) == _FUNCTION_SIZE and not restore_entry_write_failed:
                 real_write(address, data)
                 restore_entry_write_failed = True
                 raise OSError("injected entry rollback reporting failure")
-            if address == _CAVE_RVA and data == cave_original:
+            if address == cave_address and data == cave_original:
                 cave_restore_attempted = True
             return real_write(address, data)
 
         def corrupt_post_install_read(address: int, size: int) -> bytes:
             nonlocal corrupted
             value = real_read(address, size)
-            if installed and not corrupted and address == _ENTRY_RVA and size == _FUNCTION_SIZE:
+            if installed and not corrupted and address == entry_address and size == _FUNCTION_SIZE:
                 corrupted = True
                 return bytes([value[0] ^ 0x01]) + value[1:]
             return value
@@ -414,8 +481,8 @@ def test_public_pass_rolls_back_both_sites_after_corrupt_post_install_readback(
         with pytest.raises(RuntimeError, match="rollback could not verify both sites"):
             mutation_pass.apply(binary)
         expect(corrupted and restore_entry_write_failed and cave_restore_attempted)
-        expect(binary.read_bytes(_ENTRY_RVA, 6) == entry_original)
-        expect(binary.read_bytes(_CAVE_RVA, _VM_STUB_SIZE) == cave_original)
+        expect(binary.read_bytes(entry_address, 6) == entry_original)
+        expect(binary.read_bytes(cave_address, _VM_STUB_SIZE) == cave_original)
         binary.save()
         expect(path.read_bytes() == original_image)
 
@@ -432,6 +499,8 @@ def test_public_pass_validator_rejection_restores_entry_and_cave(tmp_path: Path)
             return ValidationOutcome(validator_type="test", passed=False, scope="mutation")
 
     with Binary(working_path, writable=True) as binary:
+        entry_address = _r2_address(binary, _ENTRY_RVA)
+        cave_address = _r2_address(binary, _CAVE_RVA)
         mutation_pass = CodeVirtualizationPass(config={"probability": 1.0, "seed": 31})
         mutation_pass.bind_runtime(
             validation_manager=RejectValidation(),
@@ -440,7 +509,7 @@ def test_public_pass_validator_rejection_restores_entry_and_cave(tmp_path: Path)
         )
         result = mutation_pass.apply(binary)
         expect(result["functions_virtualized"] == 0)
-        expect(binary.read_bytes(_ENTRY_RVA, 6) == original_image[512 : 512 + 6])
-        expect(binary.read_bytes(_CAVE_RVA, _VM_STUB_SIZE) == original_image[512 + 8 : 512 + 8 + _VM_STUB_SIZE])
+        expect(binary.read_bytes(entry_address, 6) == original_image[512 : 512 + 6])
+        expect(binary.read_bytes(cave_address, _VM_STUB_SIZE) == original_image[512 + 8 : 512 + 8 + _VM_STUB_SIZE])
         binary.save()
         expect(working_path.read_bytes() == original_image)
