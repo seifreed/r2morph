@@ -28,6 +28,9 @@ class _Arm64ReferenceBinary:
     def get_function_disasm(self, _address: int) -> list[dict[str, Any]]:
         return self.instructions
 
+    def get_arch_info(self) -> dict[str, str]:
+        return {"format": "ELF"}
+
 
 def test_arm64_string_reference_accepts_direct_adrp_add_call_sequence() -> None:
     binary = _Arm64ReferenceBinary(
