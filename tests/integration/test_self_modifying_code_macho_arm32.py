@@ -24,7 +24,8 @@ _IMAGE_MAP_SIZE = 0x3000
 _STACK_BASE = 0x4000
 _STACK_SIZE = 0x1000
 _SENTINEL = 0x5000
-_TARGET_OFFSET = 0x420
+_TARGET_FILE_OFFSET = 0x420
+_TARGET_SIZE = 16
 _EXPECTED = 42
 
 
@@ -76,9 +77,16 @@ def _run(*, image: bytes, entry_offset: int, imports: tuple[int, int]) -> dict[s
         "initial_registers": initial_registers,
         "initial_cpsr": initial_cpsr,
         "calls": calls,
-        "target": bytes(emulator.mem_read(_RUNTIME_BASE + _TARGET_OFFSET, 16)),
+        "target": bytes(emulator.mem_read(_RUNTIME_BASE + _TARGET_FILE_OFFSET, 16)),
         "initial_sp": stack_pointer,
     }
+
+
+def _target_function(binary: Binary) -> dict[str, Any]:
+    function = next((item for item in binary.get_functions() if item.get("name") == "sym._encrypted_target"), None)
+    if function is None:
+        raise AssertionError(f"encrypted target symbol was not analyzed: {binary.get_functions()!r}")
+    return function
 
 
 @pytest.mark.integration
@@ -97,24 +105,26 @@ def test_synthetic_macho_arm32_preview_decrypts_leaf_with_explicit_import_hooks(
             {entry["name"] for entry in binary.r2.cmdj("iij")} == {"mprotect", "sys_icache_invalidate"},
             "loader metadata did not expose both synthetic imports",
         )
-        target = next(item for item in binary.get_functions() if item["addr"] == _TARGET_OFFSET)
-        original_target = binary.read_bytes(_TARGET_OFFSET, target["size"])
-        baseline = _run(image=original_image, entry_offset=_TARGET_OFFSET, imports=(0xC00, 0xC0C))
+        target = _target_function(binary)
+        expect(target.get("size") == _TARGET_SIZE, f"unexpected encrypted target analysis: {target!r}")
+        target_address = int(target["addr"])
+        original_target = binary.read_bytes(target_address, target["size"])
+        baseline = _run(image=original_image, entry_offset=_TARGET_FILE_OFFSET, imports=(0xC00, 0xC0C))
 
         mutation = SelfModifyingCodePass(config={"max_functions": 1, "probability": 1.0, "seed": 1337})
         result = mutation.apply(binary)
-        records = [record for record in mutation.get_records() if record.function_address == _TARGET_OFFSET]
+        records = [record for record in mutation.get_records() if record.function_address == target_address]
         expect(result["functions_encrypted"] == 1, f"no ARM32 mutation applied: {result!r}")
         expect(len(records) == 1, "the A32 target did not produce exactly one mutation record")
         if not records:
             raise AssertionError("the A32 target did not produce exactly one mutation record")
         record = records[0]
         mutated_image = image_path.read_bytes()
-        mutated_target = binary.read_bytes(_TARGET_OFFSET, target["size"])
+        mutated_target = binary.read_bytes(target_address, target["size"])
         cave = record.metadata["cave_address"]
         stub = binary.read_bytes(cave, record.metadata["stub_size"])
 
-    protected = _run(image=mutated_image, entry_offset=_TARGET_OFFSET, imports=(0xC00, 0xC0C))
+    protected = _run(image=mutated_image, entry_offset=_TARGET_FILE_OFFSET, imports=(0xC00, 0xC0C))
     expect(baseline["r0"] == protected["r0"] == _EXPECTED, "target return value changed")
     expect(baseline["sp"] == protected["sp"] == baseline["initial_sp"], "stack pointer changed")
     expect(protected["pc"] == _SENTINEL, f"the target returned to the wrong address: 0x{protected['pc']:x}")
@@ -147,11 +157,12 @@ def test_synthetic_macho_arm32_install_failure_restores_entire_image(
     with Binary(image_path, writable=True) as binary:
         binary.analyze("aaa")
         original_write = binary.write_bytes
+        target_address = int(_target_function(binary)["addr"])
         fail_once = True
 
         def fail_encrypted_body(address: int, data: bytes) -> bool:
             nonlocal fail_once
-            if address == _TARGET_OFFSET + 4 and fail_once:
+            if address == target_address + 4 and fail_once:
                 fail_once = False
                 return False
             return original_write(address, data)
@@ -204,6 +215,7 @@ def test_synthetic_macho_arm32_rejects_incoming_xrefs_to_cave(tmp_path: Path, mo
     shutil.copyfile(_FIXTURE, path)
     with Binary(path, writable=True) as binary:
         binary.analyze("aaa")
+        target_address = int(_target_function(binary)["addr"])
         caves = CodeCaveInjector(binary).find_executable_caves(min_size=196)
         expect(bool(caves), "fixture has no executable cave")
         if not caves:
@@ -217,5 +229,5 @@ def test_synthetic_macho_arm32_rejects_incoming_xrefs_to_cave(tmp_path: Path, mo
             return original_cmdj(command)
 
         monkeypatch.setattr(binary.r2, "cmdj", xref_into_candidate)
-        selected = SelfModifyingCodePass._find_macho_arm32_cave(CodeCaveInjector(binary), binary, _TARGET_OFFSET, 196)
+        selected = SelfModifyingCodePass._find_macho_arm32_cave(CodeCaveInjector(binary), binary, target_address, 196)
         expect(selected is None, "a cave with an incoming reference was selected")

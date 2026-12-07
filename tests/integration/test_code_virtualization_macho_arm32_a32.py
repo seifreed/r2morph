@@ -34,8 +34,8 @@ from r2morph.validation.manager_models import ValidationOutcome
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "code_virtualization_macho_arm32_a32"
 _FIXTURE_SOURCE = _FIXTURE.with_suffix(".s")
 _TEXT_ADDRESS = 0x11D8
-_ENTRY_R2 = 472
-_CAVE_R2 = 480
+_ENTRY_FILE_OFFSET = 472
+_CAVE_FILE_OFFSET = 480
 _PAGE = 0x1000
 _STACK = 0x400000
 _STOP = 0x5000
@@ -107,17 +107,19 @@ def test_public_preview_preserves_a32_leaf_semantics_under_unicorn(tmp_path: Pat
     shutil.copyfile(_FIXTURE, target)
     target.chmod(0o755)
     address, _size, offset, _base = _text_layout(target)
-    assert (address, offset) == (_TEXT_ADDRESS, _ENTRY_R2)
+    assert (address, offset) == (_TEXT_ADDRESS, _ENTRY_FILE_OFFSET)
 
     with _open(target) as binary:
         binary.analyze("aaa")
         image = a32_target.validate_target(binary)
         assert image is not None
-        candidate = a32_target.find_candidate(binary, _ENTRY_R2)
+        entry_address = image.text_address + (_ENTRY_FILE_OFFSET - image.text_offset)
+        cave_address = image.text_address + (_CAVE_FILE_OFFSET - image.text_offset)
+        candidate = a32_target.find_candidate(binary, entry_address)
         assert candidate is not None and candidate.immediate == _MOV_IMMEDIATE, (
             binary.get_arch_info(),
-            binary.r2.cmdj("afij @ 0x1d8"),
-            binary.r2.cmdj("pdfj @ 0x1d8"),
+            binary.r2.cmdj(f"afij @ 0x{entry_address:x}"),
+            binary.r2.cmdj(f"pdfj @ 0x{entry_address:x}"),
             a32_target._references(binary),
         )
         before_text = binary.read_bytes(image.text_address, image.text_size)
@@ -138,8 +140,8 @@ def test_public_preview_preserves_a32_leaf_semantics_under_unicorn(tmp_path: Pat
         ]
         assert after_states == before_states
         assert (
-            after_text[_CAVE_R2 - image.text_address : _CAVE_R2 - image.text_address + 40]
-            != before_text[_CAVE_R2 - image.text_address : _CAVE_R2 - image.text_address + 40]
+            after_text[cave_address - image.text_address : cave_address - image.text_address + 40]
+            != before_text[cave_address - image.text_address : cave_address - image.text_address + 40]
         )
         binary.save()
     assert target.stat().st_size == _FIXTURE.stat().st_size
@@ -177,7 +179,10 @@ def test_install_write_failure_restores_entry_and_cave(tmp_path: Path, monkeypat
     original = target.read_bytes()
     with _open(target) as binary:
         binary.analyze("aaa")
-        candidate = a32_target.find_candidate(binary, _ENTRY_R2)
+        image = a32_target.validate_target(binary)
+        assert image is not None
+        entry_address = image.text_address + (_ENTRY_FILE_OFFSET - image.text_offset)
+        candidate = a32_target.find_candidate(binary, entry_address)
         assert candidate is not None
         real_write = binary.write_bytes
 
@@ -197,24 +202,34 @@ def test_install_write_failure_restores_entry_and_cave(tmp_path: Path, monkeypat
 def test_partial_function_and_referenced_cave_fail_closed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     partial = tmp_path / "partial"
     data = bytearray(_FIXTURE.read_bytes())
-    struct.pack_into("<I", data, _ENTRY_R2, 0xE3A0102A)  # mov r1, #42
+    struct.pack_into("<I", data, _ENTRY_FILE_OFFSET, 0xE3A0102A)  # mov r1, #42
     partial.write_bytes(data)
     with _open(partial) as binary:
         binary.analyze("aaa")
-        candidate = a32_target.find_candidate(binary, _ENTRY_R2)
+        image = a32_target.validate_target(binary)
+        assert image is not None
+        entry_address = image.text_address + (_ENTRY_FILE_OFFSET - image.text_offset)
+        candidate = a32_target.find_candidate(binary, entry_address)
         assert candidate is None
         before = partial.read_bytes()
-        result = CodeVirtualizationPass(config={"probability": 1.0, "seed": 31}).run(binary)
-        assert result["functions_virtualized"] == 0
+        mutation_pass = CodeVirtualizationPass(config={"probability": 1.0, "seed": 31})
+        mutation_pass.run(binary)
+        assert all(record.function_address != entry_address for record in mutation_pass.get_records())
         binary.save()
-    assert partial.read_bytes() == before
+    assert (
+        partial.read_bytes()[_ENTRY_FILE_OFFSET : _ENTRY_FILE_OFFSET + 8]
+        == before[_ENTRY_FILE_OFFSET : _ENTRY_FILE_OFFSET + 8]
+    )
 
     referenced = tmp_path / "referenced"
     shutil.copyfile(_FIXTURE, referenced)
     referenced.chmod(0o755)
-    monkeypatch.setattr(a32_target, "_references", lambda _binary: {_CAVE_R2})
     with _open(referenced) as binary:
         binary.analyze("aaa")
+        image = a32_target.validate_target(binary)
+        assert image is not None
+        cave_address = image.text_address + (_CAVE_FILE_OFFSET - image.text_offset)
+        monkeypatch.setattr(a32_target, "_references", lambda _binary: {cave_address})
         before = referenced.read_bytes()
         result = CodeVirtualizationPass(config={"probability": 1.0, "seed": 31}).run(binary)
         assert result["functions_virtualized"] == 0

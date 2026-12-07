@@ -500,6 +500,9 @@ images, partial functions, and unsafe caves are rejected before writes. The A32 
 and CPSR flags; tests cover semantic equivalence, write rollback, and
 `MorphSession` validation rollback. This does not claim dynamic Mach-O loading,
 dyld binding, or general ARM32 virtualization.
+Its test harness derives entry/cave addresses from `__text`'s VA and file
+offset; the companion `SelfModifyingCode` fixture uses radare2's analyzed target
+address for reads and rollback injection while Unicorn still maps by file offset.
 
 Two additional ELF32 ARM/A32 previews are available. `CodeVirtualization`
 accepts only a complete static leaf with `MOV r0,#imm8; BX LR`, verifies the

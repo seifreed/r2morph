@@ -1,5 +1,18 @@
 ## Avance — 2026-12-07
 
+Los cinco fallos del smoke Mach-O ARM32/A32 en macOS ARM64 eran suposiciones
+de las pruebas: radare2 devolvía VAs preferidas mientras el harness usaba
+offsets de archivo para localizar funciones, caves y escrituras. Los tests
+ahora convierten los offsets de `__text` a la dirección VA del análisis y
+buscan el target SMC por símbolo, manteniendo la emulación en el offset de
+archivo del fixture. El rechazo de función parcial valida el target concreto
+y sus bytes, sin exigir que el pase no mute otras funciones descubiertas por
+radare2. Los 16 casos ARM32 focalizados pasan en Python 3.12.10 con wheel y
+Python 3.14.10 en fuente; Ruff y `git diff --check` pasan. Un smoke más amplio
+de 86 casos tuvo 85 aprobados y un fallo PE x64 ajeno a este cambio.
+
+## Avance — 2026-12-07
+
 Los fallos diferenciales Linux de `ShortJumpPatching × ELF × AArch64` y
 `SelfModifyingCode × ELF64 AArch64` tenían dos causas en la interpretación de
 radare2: podía devolver RVA o VA preferida, y `isj` incluye mapping symbols
