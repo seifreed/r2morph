@@ -112,6 +112,13 @@ preview. It accepts only non-PIE 64-bit executables with an imported
 rejects PIE images or missing imports unchanged. Unicorn models the imported
 call, verifies caller-saved GPR/XMM state, and does not establish native macOS execution.
 
+Mach-O i386 `SelfModifyingCode` has a bounded synthetic-metadata emulation
+preview for fixed non-PIE executables. It requires a verified `_mprotect` stub
+and RX `__TEXT`; Unicorn models the cdecl import and checks the RWX-to-RX
+transition, restored bytes, and preserved registers/stack/flags. Failed
+protection calls trap before control returns to the target. It does not claim
+dyld binding or native macOS i386 execution.
+
 `APIHashing` has a bounded PE32+ AArch64 emulation preview for direct `BL`
 calls with a verified import thunk and guarded NOP cave. The fixture compares
 the full ARM64 integer/vector, stack, and FP/flag state for 64 input/flag
@@ -137,6 +144,13 @@ claim native Windows ARM64 execution.
 matches, no relocation applies, two adjacent NOP halfwords provide slack, and
 no xref enters that slack. The fixture compares registers and CPSR under
 Unicorn; no native Windows ARM32 execution is claimed.
+
+The Mach-O ARM32 Thumb preview accepts only little-endian `MH_OBJECT` files
+with Thumb-marked symbols in executable `__TEXT,__text` and no section
+relocations. It widens a conditional branch only when its target is verified
+and two adjacent NOP halfwords provide space; ARM-mode functions and malformed
+or mixed-mode entries are left untouched. Unicorn compares full CPU/flag/stack
+state over 48 input/flag combinations. Native ARM execution is not claimed.
 
 `BlockReordering` has a bounded PE ARMNT Thumb emulation preview for contiguous
 CFGs up to 256 bytes with verified internal 16-bit branches and register-only
@@ -261,10 +275,11 @@ CodeMobility, Mach-O ARM64 AntiDisassembly, PE ARMNT Thumb ShortJumpPatching,
 PE ARMNT Thumb APIHashing, PE ARM64 FunctionOutlining, and Mach-O ARM64
 ImportTableObfuscation, PE ARMNT Thumb BlockReordering, PE ARM64 AntiDisassembly,
 and the Mach-O ARM64 and PE ARM64 substitution-only PolymorphicEngine profiles,
+Mach-O i386 SelfModifyingCode, and Mach-O ARM32 Thumb ShortJumpPatching,
 Mach-O x86-64 SelfModifyingCode, Mach-O i386 APIHashing, PE ARMNT Thumb CodeMobility, PE ARMNT Thumb ImportObfuscation, PE ARM64 SelfModifyingCode, Mach-O ARM32 A32 CodeMobility, ImportObfuscation, BlockReordering, PolymorphicEngine, and APIHashing, Mach-O i386 ImportObfuscation, Mach-O ARM32 A32 FunctionOutlining, PE ARMNT Thumb FunctionOutlining, PE ARMNT Thumb SelfModifyingCode, PE ARM64 APIHashing, PE ARMNT Thumb PolymorphicEngine, Mach-O ARM32 A32 AntiDisassembly,
 PE ARMNT Thumb AntiDisassembly, Mach-O ARM64 CodeMobility, Mach-O ARM64
 FunctionOutlining, and PE ARM64 ImportTableObfuscation bring the matrix to
-203/242 (83.88%) evidenced non-official cells, with 39 marked `not-supported`;
+205/242 (84.71%) evidenced non-official cells, with 37 marked `not-supported`;
 10 of those remain in
 the active PE/Mach-O parity scope for
 x86, ARM, and AArch64. Global gates remain open.
@@ -1064,8 +1079,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 203/242 evidenced cells for non-official
-targets (83.88% evidence); 39 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 205/242 evidenced cells for non-official
+targets (84.71% evidence); 37 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's

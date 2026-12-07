@@ -64,6 +64,7 @@ logger = logging.getLogger(__name__)
 
 _MIN_ENCRYPTABLE_FUNCTION_SIZE_BYTES = 16
 _RELATIVE_JUMP_SIZE_BYTES = 5
+_RELATIVE_CONDITIONAL_JUMP_SIZE_BYTES = 6
 _SIGNED_32_MIN = -(1 << 31)
 _SIGNED_32_MAX = (1 << 31) - 1
 _MAX_U32 = (1 << ARCH_BITS_32) - 1
@@ -83,12 +84,27 @@ _THUMB_INSTRUCTION_SIZE_BYTES = 2
 _WINDOWS_PAGE_SIZE = 0x1000
 _THUMB_ENTRY_PATCH_SIZE_BYTES = 4
 _MACHO_HEADER_SIZE_BYTES = 32
+_MACHO_I386_HEADER_SIZE_BYTES = 28
 _MACHO_MH_EXECUTE = 2
 _MACHO_MH_PIE = 0x200000
 _MACHO_CPU_TYPE_X86_64 = 0x01000007
+_MACHO_CPU_TYPE_X86 = 7
+_MACHO_LC_SEGMENT = 1
+_MACHO_LC_SYMTAB = 2
+_MACHO_LC_DYSYMTAB = 0xB
 _MACHO_LC_SEGMENT_64 = 0x19
 _MACHO_LOAD_COMMAND_HEADER_SIZE_BYTES = 8
+_MACHO_SEGMENT_SIZE_BYTES = 56
 _MACHO_SEGMENT_64_SIZE_BYTES = 72
+_MACHO_SYMTAB_COMMAND_SIZE_BYTES = 24
+_MACHO_DYSYMTAB_COMMAND_SIZE_BYTES = 80
+_MACHO_SECTION_SIZE_BYTES = 68
+_MACHO_S_SYMBOL_STUBS = 0x8
+_MACHO_VM_PROT_READ_EXECUTE = 0x5
+_MACHO_N_STAB = 0xE0
+_MACHO_N_TYPE = 0x0E
+_MACHO_N_UNDF = 0x0
+_MACHO_N_EXT = 0x01
 _XMM_REGISTER_COUNT = 16
 _XMM_LOW_REGISTER_COUNT = 8
 _XMM_REGISTER_SIZE_BYTES = 16
@@ -191,6 +207,7 @@ class SelfModifyingCodePass(MutationPass):
                 ("PE", "arm"),
                 ("PE", "arm64"),
                 ("Mach-O", "x86_64"),
+                ("Mach-O", "x86"),
             ),
             notes=(
                 "encrypts code sections at rest",
@@ -200,6 +217,7 @@ class SelfModifyingCodePass(MutationPass):
                 "PE x86-64 requires fixed-base non-ASLR PE32+, stripped relocations, and imported "
                 "KERNEL32 VirtualProtect",
                 "Mach-O x86-64 requires a fixed non-PIE 64-bit executable and an imported mprotect stub",
+                "Mach-O i386 preview requires a fixed non-PIE executable and a synthetic mprotect import model",
             ),
         )
 
@@ -518,6 +536,8 @@ class SelfModifyingCodePass(MutationPass):
             return None
 
         if binary_format.startswith("mach"):
+            if arch == "x86" and bits == ARCH_BITS_32 and SelfModifyingCodePass._macho_i386_runtime_info(binary):
+                return ARCH_BITS_32
             info = SelfModifyingCodePass._macho_x64_runtime_info(binary)
             if arch == "x86" and bits == ARCH_BITS_64 and info is not None:
                 return ARCH_BITS_64
@@ -537,6 +557,151 @@ class SelfModifyingCodePass(MutationPass):
         if image_class == "ELF32" and bits == ARCH_BITS_32 and arch in {"x86", "i386"}:
             return ARCH_BITS_32
         return None
+
+    @staticmethod
+    def _macho_i386_runtime_info(binary: Any) -> tuple[int, int] | None:  # noqa: PLR0911, PLR0912, PLR0915
+        """Resolve an i386 Mach-O mprotect stub from its explicit import tables.
+
+        This only proves the static Mach-O import/stub relationship. Runtime
+        behavior still requires a loader model (as the Unicorn preview does).
+        """
+        try:
+            image_info = binary.r2.cmdj("ij") or {}
+            core = image_info.get("core") or {}
+            arch = image_info.get("bin") or {}
+            if (
+                not str(core.get("format", "")).lower().startswith("mach")
+                or str(core.get("type", "")).lower() != "executable file"
+                or str(arch.get("arch", "")).lower() != "x86"
+                or arch.get("bits") != ARCH_BITS_32
+            ):
+                return None
+            image = binary.path.read_bytes()
+            if len(image) < _MACHO_I386_HEADER_SIZE_BYTES or image[:4] != b"\xce\xfa\xed\xfe":
+                return None
+            _magic, cpu_type, _subtype, file_type, command_count, command_bytes, flags = struct.unpack_from(
+                "<IiiIIII", image
+            )
+            if cpu_type != _MACHO_CPU_TYPE_X86 or file_type != _MACHO_MH_EXECUTE or flags & _MACHO_MH_PIE:
+                return None
+
+            commands_end = _MACHO_I386_HEADER_SIZE_BYTES + command_bytes
+            if commands_end > len(image):
+                return None
+            cursor = _MACHO_I386_HEADER_SIZE_BYTES
+            runtime_base = None
+            text_initprot = None
+            sections: list[tuple[bytes, bytes, int, int, int, int, int, int]] = []
+            symtab: tuple[int, int, int, int] | None = None
+            dysymtab: tuple[int, int] | None = None
+            for _ in range(command_count):
+                if cursor + _MACHO_LOAD_COMMAND_HEADER_SIZE_BYTES > commands_end:
+                    return None
+                command, command_size = struct.unpack_from("<II", image, cursor)
+                if command_size < _MACHO_LOAD_COMMAND_HEADER_SIZE_BYTES or cursor + command_size > commands_end:
+                    return None
+                if command == _MACHO_LC_SEGMENT:
+                    if command_size < _MACHO_SEGMENT_SIZE_BYTES:
+                        return None
+                    segment_name, vmaddr, _vmsize, fileoff, _filesize, _maxprot, initprot, nsects, _segflags = (
+                        struct.unpack_from("<16sIIIIiiII", image, cursor + 8)
+                    )
+                    if segment_name.split(b"\0", 1)[0] == b"__TEXT" and vmaddr >= fileoff:
+                        runtime_base = vmaddr - fileoff
+                        text_initprot = initprot
+                    section_end = _MACHO_SEGMENT_SIZE_BYTES + nsects * _MACHO_SECTION_SIZE_BYTES
+                    if section_end > command_size:
+                        return None
+                    for index in range(nsects):
+                        offset = cursor + _MACHO_SEGMENT_SIZE_BYTES + index * _MACHO_SECTION_SIZE_BYTES
+                        section_fields = struct.unpack_from("<16s16sIIIIIIIII", image, offset)
+                        (
+                            sectname,
+                            segname,
+                            address,
+                            size,
+                            file_offset,
+                            _align,
+                            _reloff,
+                            _nreloc,
+                            sectflags,
+                            reserved1,
+                            reserved2,
+                        ) = section_fields
+                        sections.append(
+                            (
+                                sectname.split(b"\0", 1)[0],
+                                segname.split(b"\0", 1)[0],
+                                address,
+                                size,
+                                file_offset,
+                                sectflags,
+                                reserved1,
+                                reserved2,
+                            )
+                        )
+                elif command == _MACHO_LC_SYMTAB and command_size >= _MACHO_SYMTAB_COMMAND_SIZE_BYTES:
+                    symtab = struct.unpack_from("<IIII", image, cursor + 8)
+                elif command == _MACHO_LC_DYSYMTAB and command_size >= _MACHO_DYSYMTAB_COMMAND_SIZE_BYTES:
+                    indirect_offset, indirect_count = struct.unpack_from("<II", image, cursor + 8 + 48)
+                    dysymtab = (indirect_offset, indirect_count)
+                cursor += command_size
+            if (
+                cursor != commands_end
+                or runtime_base is None
+                or runtime_base == 0
+                or text_initprot != _MACHO_VM_PROT_READ_EXECUTE
+                or symtab is None
+                or dysymtab is None
+            ):
+                return None
+            symoff, nsyms, stroff, strsize = symtab
+            indirect_offset, indirect_count = dysymtab
+            if symoff + nsyms * 12 > len(image) or stroff + strsize > len(image):
+                return None
+            if indirect_offset + indirect_count * 4 > len(image):
+                return None
+            strings = image[stroff : stroff + strsize]
+            for sectname, segname, address, size, file_offset, sectflags, reserved1, stub_size in sections:
+                section_type = sectflags & 0xFF
+                if (
+                    sectname != b"__stubs"
+                    or segname != b"__TEXT"
+                    or section_type != _MACHO_S_SYMBOL_STUBS
+                    or stub_size == 0
+                    or size % stub_size
+                ):
+                    continue
+                stub_count = size // stub_size
+                if reserved1 + stub_count > indirect_count:
+                    continue
+                for stub_index in range(stub_count):
+                    symbol_index = struct.unpack_from("<I", image, indirect_offset + (reserved1 + stub_index) * 4)[0]
+                    if symbol_index >= nsyms:
+                        continue
+                    str_index, n_type, _n_sect, _n_desc, _value = struct.unpack_from(
+                        "<IBBHI", image, symoff + symbol_index * 12
+                    )
+                    if (
+                        str_index >= len(strings)
+                        or n_type & _MACHO_N_STAB
+                        or n_type & _MACHO_N_TYPE != _MACHO_N_UNDF
+                        or n_type & _MACHO_N_EXT != _MACHO_N_EXT
+                    ):
+                        continue
+                    end = strings.find(b"\0", str_index)
+                    if end < 0 or strings[str_index:end] != b"_mprotect":
+                        continue
+                    relative_stub = address - runtime_base + stub_index * stub_size
+                    stub_file_offset = file_offset + stub_index * stub_size
+                    if relative_stub < 0 or stub_file_offset + stub_size > len(image):
+                        return None
+                    if address + stub_index * stub_size > _MAX_U32:
+                        return None
+                    return runtime_base, relative_stub
+            return None
+        except (AttributeError, OSError, RuntimeError, struct.error, TypeError, ValueError):
+            return None
 
     @staticmethod
     def _macho_x64_runtime_info(binary: Any) -> tuple[int, int] | None:  # noqa: PLR0911, PLR0912
@@ -1023,6 +1188,82 @@ class SelfModifyingCodePass(MutationPass):
         )
 
     @staticmethod
+    def _build_xor_decrypt_stub_macho_i386(  # noqa: PLR0911, PLR0913
+        cave_addr: int,
+        func_addr: int,
+        func_size: int,
+        key_byte: int,
+        saved_prologue: bytes,
+        *,
+        runtime_base: int,
+        mprotect_stub_addr: int,
+    ) -> bytes | None:
+        """Build a cdecl i386 stub for a fixed Mach-O image's imported mprotect.
+
+        The stub restores RX permissions after decryption and traps if either
+        modeled mprotect call fails. The import itself is resolved by dyld in a
+        native process; preview tests provide an explicit Unicorn import hook.
+        """
+        if not (0 <= runtime_base <= _MAX_U32):
+            return None
+        cave_addr += runtime_base
+        func_addr += runtime_base
+        if not all(0 <= addr <= _MAX_U32 for addr in (cave_addr, func_addr, mprotect_stub_addr)):
+            return None
+        if not (0 <= key_byte <= _MAX_U8 and len(saved_prologue) == _RELATIVE_JUMP_SIZE_BYTES):
+            return None
+        if not (0 < func_size <= _MAX_U32 and func_addr + func_size <= _U32_ADDRESS_LIMIT):
+            return None
+        page_size = 0x1000
+        page_address = func_addr & ~(page_size - 1)
+        page_length = ((func_addr + func_size - page_address + page_size - 1) // page_size) * page_size
+        decrypt_start = func_addr + _RELATIVE_JUMP_SIZE_BYTES
+        decrypt_size = func_size - _RELATIVE_JUMP_SIZE_BYTES
+        if page_length > _MAX_U32:
+            return None
+
+        stub = bytearray(b"\x9c\x60")  # pushfd; pushad
+        failure_branches: list[int] = []
+
+        def append_mprotect(protection: int) -> bool:
+            # Darwin i386 mprotect(addr, len, prot) uses cdecl.
+            stub.extend(b"\x6a" + bytes((protection,)))
+            stub.extend(b"\x68" + struct.pack("<I", page_length))
+            stub.extend(b"\x68" + struct.pack("<I", page_address))
+            next_ip = cave_addr + len(stub) + _RELATIVE_JUMP_SIZE_BYTES
+            displacement = mprotect_stub_addr - next_ip
+            if not _SIGNED_32_MIN <= displacement <= _SIGNED_32_MAX:
+                return False
+            stub.extend(b"\xe8" + struct.pack("<i", displacement))
+            stub.extend(b"\x83\xc4\x0c\x85\xc0")  # add esp, 12; test eax, eax
+            stub.extend(b"\x0f\x85\x00\x00\x00\x00")  # jne failure
+            failure_branches.append(len(stub) - 4)
+            return True
+
+        if not append_mprotect(7):  # PROT_READ | PROT_WRITE | PROT_EXEC
+            return None
+        for index, value in enumerate(saved_prologue):
+            stub.extend(b"\xc6\x05" + struct.pack("<I", func_addr + index) + bytes((value,)))
+        for index in range(decrypt_size):
+            stub.extend(b"\x80\x35" + struct.pack("<I", decrypt_start + index) + bytes((key_byte,)))
+        if not append_mprotect(5):  # PROT_READ | PROT_EXEC
+            return None
+
+        stub.extend(b"\x61\x9d")  # popad; popfd
+        return_offset = len(stub)
+        next_ip = cave_addr + return_offset + _RELATIVE_JUMP_SIZE_BYTES
+        displacement = func_addr - next_ip
+        if not _SIGNED_32_MIN <= displacement <= _SIGNED_32_MAX:
+            return None
+        stub.extend(b"\xe9" + struct.pack("<i", displacement))
+        failure_offset = len(stub)
+        stub.extend(b"\x0f\x0b")  # ud2: never execute encrypted code on API failure
+        for branch_offset in failure_branches:
+            branch_ip = cave_addr + branch_offset + _RELATIVE_CONDITIONAL_JUMP_SIZE_BYTES
+            struct.pack_into("<i", stub, branch_offset, cave_addr + failure_offset - branch_ip)
+        return bytes(stub)
+
+    @staticmethod
     def _build_xor_decrypt_stub_x86(
         cave_addr: int,
         func_addr: int,
@@ -1335,6 +1576,7 @@ class SelfModifyingCodePass(MutationPass):
         pe_arm64_runtime_info = self._pe_arm64_runtime_info(binary) if image_format.startswith("pe") else None
         pe_x86_runtime_info = self._pe_x86_runtime_info(binary) if image_format.startswith("pe") else None
         pe_x64_runtime_info = self._pe_x64_runtime_info(binary) if image_format.startswith("pe") else None
+        macho_i386_runtime_info = self._macho_i386_runtime_info(binary) if image_format.startswith("mach") else None
         macho_runtime_info = self._macho_x64_runtime_info(binary) if image_format.startswith("mach") else None
         armnt_thumb = pe_armnt_runtime_info is not None
         pe_arm64 = pe_arm64_runtime_info is not None
@@ -1386,6 +1628,14 @@ class SelfModifyingCodePass(MutationPass):
             runtime_base, mprotect_stub_addr = macho_runtime_info
             build_stub = partial(
                 self._build_xor_decrypt_stub_macho_x64,
+                runtime_base=runtime_base,
+                mprotect_stub_addr=mprotect_stub_addr,
+            )
+        elif image_format.startswith("mach") and macho_i386_runtime_info is not None:
+            runtime_base, mprotect_stub_offset = macho_i386_runtime_info
+            mprotect_stub_addr = runtime_base + mprotect_stub_offset
+            build_stub = partial(
+                self._build_xor_decrypt_stub_macho_i386,
                 runtime_base=runtime_base,
                 mprotect_stub_addr=mprotect_stub_addr,
             )

@@ -314,7 +314,7 @@ divergence, and progressive blob growth. Its `human_adversarial_review` field
 remains pending by contract, so the report is continuous automated evidence
 rather than a human signoff. The independent human signoff is recorded separately.
 
-The current matrix records 83.88% non-official evidence (203/242 cells) and 39
+The current matrix records 84.71% non-official evidence (205/242 cells) and 37
 not-supported cells after adding PE ARMNT Thumb CodeMobility, Mach-O i386 APIHashing, Mach-O ARM32 A32 CodeMobility, BlockReordering, FunctionOutlining, and ControlFlowFlattening, PE ARMNT Thumb FunctionOutlining and ImportObfuscation, Mach-O ARM32 A32 PolymorphicEngine, PE ARM64 SelfModifyingCode, Mach-O ARM32 A32 ImportObfuscation, Mach-O x86-64 SelfModifyingCode, PE AArch64 PolymorphicEngine, PE AArch64 ImportTableObfuscation, Mach-O AArch64 FunctionOutlining, Mach-O AArch64 CodeMobility, PE ARMNT Thumb AntiDisassembly, Mach-O ARM32 A32 AntiDisassembly, PE AArch64
 APIHashing, PE ARMNT Thumb
 SelfModifyingCode, Mach-O AArch64
@@ -329,7 +329,8 @@ ShortJumpPatching, and Mach-O i386 BlockReordering, CodeMobility,
 ControlFlowFlattening, FunctionOutlining, PolymorphicEngine, DataFlowMutation,
 OpaquePredicates, PatternSubstitution, ShortJumpPatching, AntiDisassembly, and
 StackStrings object/emulation fixtures, plus native Mach-O ARM64 DataFlowMutation
-and APIHashing,
+and APIHashing, Mach-O i386 SelfModifyingCode, and Mach-O ARM32 Thumb
+ShortJumpPatching,
 ELF AArch64 DataFlowMutation is bounded to static-linked, branch-free
 register-only leaf code and three-input Unicorn comparison. CFF on Mach-O
 AArch64 has one native Apple Silicon NOP-sled fixture. ELF AArch64

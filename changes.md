@@ -1,5 +1,22 @@
 ## Avance — 2026-12-07
 
+`ShortJumpPatching × Mach-O × ARM32 Thumb` añade una vista previa acotada a
+objetos little-endian `MH_OBJECT`, funciones marcadas Thumb en
+`__TEXT,__text`, sin relocations, y ramas condicionales con dos halfwords NOP
+verificados. Pruebas negativas cubren comandos Mach-O truncados, entradas ARM
+mezcladas, símbolos fuera de sección, relocations y espacio inseguro. Unicorn
+compara GPR, CPSR, SP, LR, PC y pila en 48 estados; no afirma ejecución nativa.
+
+`SelfModifyingCode × Mach-O × i386` añade una vista previa emulada para un
+ejecutable fijo no-PIE con stub `_mprotect` verificado. Unicorn modela la ABI
+cdecl, el cambio RWX→RX y la restauración del código, comparando resultado,
+registros, pila y flags; imágenes no probadas se rechazan sin escrituras. No
+afirma dyld ni ejecución nativa. La matriz queda en 205/242 celdas no oficiales
+con evidencia, 37 `not-supported`, y 10 pendientes PE/Mach-O; paridad global
+sigue abierta.
+
+## Avance — 2026-12-07
+
 `APIHashing × Mach-O × ARM32 A32` añade despacho acotado entre dos imports
 verificados. Cada llamada carga su hash en `r12`; un dispatcher compara contra
 los hashes conocidos y salta al stub correspondiente. Unicorn demuestra que

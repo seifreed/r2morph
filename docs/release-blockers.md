@@ -3,12 +3,33 @@
 ## Active 1.0 scope — 2026-12-07
 
 The current readiness ledger has one active blocker: `cross_platform_parity`.
-That scope currently contains 10 unsupported cells across PE/Mach-O x86, ARM,
-and AArch64.
+The current support matrix has 10 unsupported PE/Mach-O cells: the eight
+`CodeVirtualization` cells across x86, ARM, and AArch64, plus
+`SelfModifyingCode × Mach-O × AArch64/ARM`. The bounded Mach-O i386
+`SelfModifyingCode` and Mach-O ARM32 Thumb `ShortJumpPatching` previews now
+have test-backed evidence and are no longer in that gap count.
 Published resistance results and a current-tree human review of those results
 are explicit non-goals; they do not block release readiness. Automated
 resistance reports and the historical human approval remain available as
 informational evidence. Binary Ninja remains optional and unavailable.
+
+## Mach-O ARM32 Thumb ShortJumpPatching preview — 2026-12-07
+
+The bounded `MH_OBJECT` preview requires Thumb-marked symbols in executable
+`__TEXT,__text`, no section relocations, a verified conditional branch target,
+and two NOP halfwords of slack. The parser bounds Mach-O load commands by
+`sizeofcmds` and rejects malformed or mixed ARM/Thumb inputs without writes.
+Unicorn compares complete CPU, flag, stack, and PC state over 48 input/flag
+combinations. Native execution is not claimed.
+
+## Mach-O i386 SelfModifyingCode synthetic-import preview — 2026-12-07
+
+The fixed non-PIE `MH_EXECUTE` preview validates the `_mprotect` import through
+the symbol, stub, and indirect-symbol tables, then builds a cdecl decrypt stub
+that restores RX permissions and traps on API failure. Unicorn explicitly
+models the import and verifies the RWX-to-RX transition, restored bytes, and
+preserved result/register/stack/flag state. This does not claim dyld binding or
+native macOS execution.
 
 ## Mach-O ARM32 A32 APIHashing known-import dispatch preview — 2026-12-07
 

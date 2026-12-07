@@ -37,6 +37,19 @@ _ARM64_CB_BRANCH_CLASS = 0x34000000
 _ARM64_TB_BRANCH_CLASS = 0x36000000
 _ARM64_B_OPCODE = 0x14000000
 _PE_ARMNT_MACHINE = 0x1C4
+_MACHO_ARM_THUMB_DEF = 0x0008
+_MACHO32_HEADER_SIZE = 28
+_MACHO32_LOAD_COMMAND_SIZE = 8
+_MACHO32_SEGMENT_COMMAND = 1
+_MACHO32_SEGMENT_HEADER_SIZE = 56
+_MACHO32_SECTION_SIZE = 68
+_MACHO32_SYMTAB_COMMAND = 2
+_MACHO32_NLIST_SIZE = 12
+_MACHO32_SYMTAB_COMMAND_SIZE = 24
+_MACHO32_BITS = 32
+_MACHO32_N_SECT = 0x0E
+_MACHO32_SECTION_PURE_INSTRUCTIONS = 0x80000000
+_MACHO32_SECTION_SOME_INSTRUCTIONS = 0x00000400
 _THUMB_BITS = 16
 _THUMB_BRANCH_SIZE = 2
 _THUMB_PATCH_SIZE = 6
@@ -137,6 +150,7 @@ class ShortJumpPatchingPass(MutationPass):
                 ("Mach-O", "x86_64"),
                 ("Mach-O", "x86"),
                 ("Mach-O", "arm64"),
+                ("Mach-O", "arm"),
             ),
         )
 
@@ -221,6 +235,106 @@ class ShortJumpPatchingPass(MutationPass):
         )
 
     @staticmethod
+    def _macho_arm32_thumb_functions(binary: Any) -> list[int]:  # noqa: PLR0911, PLR0912, PLR0915
+        """Return Thumb-marked MH_OBJECT symbols after validating the symbol table."""
+        try:
+            architecture = binary.get_arch_info()
+            raw = Path(binary.path).read_bytes()
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return []
+        if (
+            architecture.get("format") != "MACH0"
+            or architecture.get("arch") != "arm"
+            or architecture.get("bits") != _MACHO32_BITS
+            or architecture.get("endian") != "little"
+            or len(raw) < _MACHO32_HEADER_SIZE
+            or raw[:4] != b"\xce\xfa\xed\xfe"
+            or int.from_bytes(raw[12:16], "little") != 1
+        ):
+            return []
+
+        command_count = int.from_bytes(raw[16:20], "little")
+        commands_end = _MACHO32_HEADER_SIZE + int.from_bytes(raw[20:24], "little")
+        if commands_end > len(raw):
+            return []
+        command_offset = _MACHO32_HEADER_SIZE
+        symtab: tuple[int, int, int, int] | None = None
+        section_number = 0
+        executable_text_sections: dict[int, tuple[int, int]] = {}
+        for _ in range(command_count):
+            if command_offset + _MACHO32_LOAD_COMMAND_SIZE > commands_end:
+                return []
+            command = int.from_bytes(raw[command_offset : command_offset + 4], "little")
+            command_size = int.from_bytes(raw[command_offset + 4 : command_offset + 8], "little")
+            if command_size < _MACHO32_LOAD_COMMAND_SIZE or command_offset + command_size > commands_end:
+                return []
+            if command == _MACHO32_SYMTAB_COMMAND:
+                if command_size < _MACHO32_SYMTAB_COMMAND_SIZE:
+                    return []
+                symtab = (
+                    int.from_bytes(raw[command_offset + 8 : command_offset + 12], "little"),
+                    int.from_bytes(raw[command_offset + 12 : command_offset + 16], "little"),
+                    int.from_bytes(raw[command_offset + 16 : command_offset + 20], "little"),
+                    int.from_bytes(raw[command_offset + 20 : command_offset + 24], "little"),
+                )
+            elif command == _MACHO32_SEGMENT_COMMAND:
+                if command_size < _MACHO32_SEGMENT_HEADER_SIZE:
+                    return []
+                section_count = int.from_bytes(raw[command_offset + 48 : command_offset + 52], "little")
+                sections_end = _MACHO32_SEGMENT_HEADER_SIZE + section_count * _MACHO32_SECTION_SIZE
+                if sections_end > command_size:
+                    return []
+                for index in range(section_count):
+                    section_offset = command_offset + _MACHO32_SEGMENT_HEADER_SIZE + index * _MACHO32_SECTION_SIZE
+                    relocation_count = int.from_bytes(raw[section_offset + 52 : section_offset + 56], "little")
+                    if relocation_count:
+                        return []
+                    section_number += 1
+                    section_name = raw[section_offset : section_offset + 16].split(b"\0", 1)[0]
+                    segment_name = raw[section_offset + 16 : section_offset + 32].split(b"\0", 1)[0]
+                    address = int.from_bytes(raw[section_offset + 32 : section_offset + 36], "little")
+                    size = int.from_bytes(raw[section_offset + 36 : section_offset + 40], "little")
+                    flags = int.from_bytes(raw[section_offset + 56 : section_offset + 60], "little")
+                    executable_flags = _MACHO32_SECTION_PURE_INSTRUCTIONS | _MACHO32_SECTION_SOME_INSTRUCTIONS
+                    if (
+                        section_name == b"__text"
+                        and segment_name == b"__TEXT"
+                        and flags & executable_flags
+                        and size > 0
+                    ):
+                        executable_text_sections[section_number] = (address, address + size)
+            command_offset += command_size
+        if symtab is None or command_offset != commands_end:
+            return []
+
+        symbol_offset, symbol_count, string_offset, string_size = symtab
+        symbol_end = symbol_offset + symbol_count * _MACHO32_NLIST_SIZE
+        string_end = string_offset + string_size
+        if symbol_end > len(raw) or string_end > len(raw):
+            return []
+        strings = raw[string_offset:string_end]
+        addresses: list[int] = []
+        for index in range(symbol_count):
+            entry = symbol_offset + index * _MACHO32_NLIST_SIZE
+            string_index = int.from_bytes(raw[entry : entry + 4], "little")
+            symbol_type = raw[entry + 4]
+            section_index = raw[entry + 5]
+            description = int.from_bytes(raw[entry + 6 : entry + 8], "little")
+            address = int.from_bytes(raw[entry + 8 : entry + 12], "little")
+            if (
+                symbol_type & 0x0E == _MACHO32_N_SECT
+                and section_index in executable_text_sections
+                and description & _MACHO_ARM_THUMB_DEF
+                and string_index < len(strings)
+                and strings[string_index : string_index + 1] != b"\0"
+            ):
+                thumb_address = address & ~1
+                section_start, section_end = executable_text_sections[section_index]
+                if section_start <= thumb_address < section_end:
+                    addresses.append(thumb_address)
+        return sorted(set(addresses))
+
+    @staticmethod
     def _encode_thumb_wide_branch(address: int, target: int) -> bytes | None:
         """Encode a Thumb-2 B.W with an even, signed 25-bit PC-relative offset."""
         displacement = target - (address + 4)
@@ -248,7 +362,11 @@ class ShortJumpPatchingPass(MutationPass):
             target_value = instruction["jump"]
             target = int(target_value, 0) if isinstance(target_value, str) else int(target_value)
             sections = binary.get_sections()
-            text = next(section for section in sections if section.get("name") == ".text")
+            text = next(
+                section
+                for section in sections
+                if section.get("name") == ".text" or str(section.get("name", "")).endswith("__text")
+            )
             text_start = int(text["vaddr"])
             text_end = text_start + int(text.get("vsize") or text.get("size", 0))
             branch = binary.read_bytes(address, _THUMB_BRANCH_SIZE)
@@ -268,6 +386,7 @@ class ShortJumpPatchingPass(MutationPass):
             address % 2
             or not text_start <= address < address + _THUMB_PATCH_SIZE <= text_end
             or target % 2
+            or not text_start <= target < text_end
             or target != encoded_target
             or word >> 12 != _THUMB_CONDITIONAL_BRANCH_OPCODE
             or encoded_condition != condition
@@ -540,11 +659,48 @@ class ShortJumpPatchingPass(MutationPass):
             Dictionary with patching statistics
         """
         self._reset_random()
+        thumb_entries = self._macho_arm32_thumb_functions(binary)
+        r2 = getattr(binary, "r2", None)
+        if not thumb_entries or r2 is None:
+            return self._apply_with_mode(binary, [])
+        original_asm_bits: str | None = None
+        try:
+            original_asm_bits = str(r2.cmd("e asm.bits")).strip()
+            if not original_asm_bits.isdigit():
+                return self._apply_with_mode(binary, [])
+            r2.cmd("e asm.bits=16")
+            if str(r2.cmd("e asm.bits")).strip() != "16":
+                r2.cmd(f"e asm.bits={original_asm_bits}")
+                return self._apply_with_mode(binary, [])
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            if original_asm_bits is not None:
+                try:
+                    r2.cmd(f"e asm.bits={original_asm_bits}")
+                except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+                    logger.warning("Failed to restore radare2 asm.bits after Mach-O Thumb setup")
+            return self._apply_with_mode(binary, [])
+        try:
+            return self._apply_with_mode(binary, thumb_entries)
+        finally:
+            try:
+                r2.cmd(f"e asm.bits={original_asm_bits}")
+            except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+                logger.warning("Failed to restore radare2 asm.bits after Mach-O Thumb analysis")
+
+    def _apply_with_mode(self, binary: Any, macho_thumb_entries: list[int]) -> dict[str, Any]:
         self._ensure_analyzed(binary)
+        if macho_thumb_entries and binary.r2 is not None:
+            for entry in macho_thumb_entries:
+                binary.r2.cmd(f"af @ 0x{entry:x}")
+            binary._functions_cache = None
 
         functions = binary.get_functions()
+        if macho_thumb_entries:
+            thumb_entries = set(macho_thumb_entries)
+            functions = [function for function in functions if function.get("addr") in thumb_entries]
         arm64_target = self._is_arm64_target(binary)
         armnt_thumb_target = self._is_pe_armnt_thumb_target(binary)
+        macho_thumb_target = bool(macho_thumb_entries)
         total_patched = 0
         functions_patched = 0
 
@@ -556,9 +712,9 @@ class ShortJumpPatchingPass(MutationPass):
                 for insn in self._disassemble_block(binary, block):
                     mnemonic = self._instruction_mnemonic(insn)
                     is_arm64_branch = arm64_target and mnemonic in _ARM64_BRANCHES
-                    is_armnt_thumb_branch = armnt_thumb_target and mnemonic in _THUMB_CONDITIONS
+                    is_thumb_branch = (armnt_thumb_target or macho_thumb_target) and mnemonic in _THUMB_CONDITIONS
                     if (
-                        (mnemonic not in SHORT_JUMP_EXCLUSIVE and not is_arm64_branch and not is_armnt_thumb_branch)
+                        (mnemonic not in SHORT_JUMP_EXCLUSIVE and not is_arm64_branch and not is_thumb_branch)
                         or random.random() > self.patch_probability
                         or insn.get("size", 0) == 0
                     ):
@@ -568,11 +724,11 @@ class ShortJumpPatchingPass(MutationPass):
                         if is_arm64_branch
                         else (
                             self._assemble_pe_armnt_thumb_patch(binary, insn.get("addr", 0), insn, mnemonic)
-                            if is_armnt_thumb_branch
+                            if is_thumb_branch
                             else self._assemble_patch(binary, insn.get("addr", 0), insn)
                         )
                     )
-                    padding_nop = _ARM64_NOP if is_arm64_branch else _THUMB_NOP if is_armnt_thumb_branch else b"\x90"
+                    padding_nop = _ARM64_NOP if is_arm64_branch else _THUMB_NOP if is_thumb_branch else b"\x90"
                     if patch is None or not self._write_patch(binary, func.get("addr", 0), insn, patch, padding_nop):
                         continue
                     patches_in_func += 1

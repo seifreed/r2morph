@@ -15,6 +15,7 @@ from r2morph.mutations.import_obfuscation import ImportTableObfuscationPass
 from r2morph.mutations.pattern_substitution import PatternSubstitutionPass
 from r2morph.mutations.polymorphic_engine import PolymorphicEnginePass
 from r2morph.mutations.self_modifying_code import SelfModifyingCodePass
+from r2morph.mutations.short_jump_patching import ShortJumpPatchingPass
 from r2morph.mutations.stack_strings import StackStringsPass
 from scripts.support_matrix import build_matrix
 from tests.utils.assertions import expect
@@ -25,14 +26,14 @@ _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
 _CODE_MOBILITY_ID = "code-mobility"
-_EXPECTED_EVIDENCED_CELLS = 225
-_EXPECTED_NOT_SUPPORTED_CELLS = 39
-_EXPECTED_DECLARED_SUPPORT_CELLS = 225
-_EXPECTED_UNCLAIMED_CELLS = 39
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 155, "preview": 65, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 203
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 39
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 39
+_EXPECTED_EVIDENCED_CELLS = 227
+_EXPECTED_NOT_SUPPORTED_CELLS = 37
+_EXPECTED_DECLARED_SUPPORT_CELLS = 227
+_EXPECTED_UNCLAIMED_CELLS = 37
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 157, "preview": 65, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 205
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 37
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 37
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -752,6 +753,26 @@ def test_support_matrix_records_macho_x86_64_self_modifying_code_emulation() -> 
     )
 
 
+def test_support_matrix_records_macho_i386_self_modifying_code_emulation() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("self-modifying-code", "Mach-O", "x86")
+    )
+
+    expect(
+        SelfModifyingCodePass().get_support().supports("Mach-O", "x86")
+        and cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_self_modifying_code_macho_i386.py::"
+            "test_synthetic_macho_i386_preview_preserves_semantics_and_models_mprotect"
+        ]
+    )
+
+
 def test_support_matrix_records_bounded_elf_x86_32_control_flow_flattening_evidence() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     matrix = build_matrix(document)
@@ -1421,6 +1442,26 @@ def test_support_matrix_records_macho_arm64_short_jump_patching_as_experimental(
         == [
             "tests/integration/test_macho_arm64_short_jump_patching.py::"
             "test_macho_arm64_short_jump_patching_preserves_emulated_observables"
+        ]
+    )
+
+
+def test_support_matrix_records_macho_arm32_thumb_short_jump_patching_as_experimental() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("short-jump-patching", "Mach-O", "ARM")
+    )
+
+    expect(
+        ShortJumpPatchingPass().get_support().supports("Mach-O", "arm")
+        and cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::"
+            "test_macho_arm32_thumb_short_jump_patch_preserves_execution_and_mode"
         ]
     )
 
