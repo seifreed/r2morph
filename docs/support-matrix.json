@@ -2867,6 +2867,17 @@
           "evidence": [
             "tests/integration/test_import_obfuscation_macho_arm32_a32.py::test_synthetic_macho_armv7_a32_import_obfuscation_preserves_call_semantics"
           ]
+        },
+        {
+          "format": "ELF",
+          "architecture": "AArch64",
+          "evidence": [
+            "tests/integration/test_import_obfuscation_elf_aarch64.py::test_elf_aarch64_import_obfuscation_preserves_plt_behavior",
+            "tests/integration/test_import_obfuscation_elf_aarch64.py::test_elf_aarch64_import_obfuscation_rejects_symbol_owned_cave",
+            "tests/integration/test_import_obfuscation_elf_aarch64.py::test_elf_aarch64_import_obfuscation_rejects_entrypoint_cave",
+            "tests/integration/test_import_obfuscation_elf_aarch64.py::test_elf_aarch64_import_obfuscation_rejects_unsupported_relocation_without_changes",
+            "tests/integration/test_import_obfuscation_elf_aarch64.py::test_elf_aarch64_import_obfuscation_rolls_back_partial_write_failure"
+          ]
         }
       ],
       "evidence": [
@@ -2922,6 +2933,11 @@
         {
           "format": "Mach-O",
           "architecture": "ARM",
+          "support_status": "experimental"
+        },
+        {
+          "format": "ELF",
+          "architecture": "AArch64",
           "support_status": "experimental"
         }
       ]
@@ -4219,28 +4235,28 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 257,
-      "unclaimed_cells": 7,
+      "declared_support_cells": 258,
+      "unclaimed_cells": 6,
       "target_support_status_counts": {
-        "experimental": 187,
+        "experimental": 188,
         "preview": 65,
         "supported": 5
       },
-      "evidenced_cells": 257,
-      "not_supported_cells": 7,
+      "evidenced_cells": 258,
+      "not_supported_cells": 6,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 235,
-      "non_official_not_supported_cells": 7,
-      "non_official_evidence_percent": 97.11,
+      "non_official_evidenced_cells": 236,
+      "non_official_not_supported_cells": 6,
+      "non_official_evidence_percent": 97.52,
       "non_official_gap_targets": [
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "evidenced_cells": 18,
-          "not_supported_cells": 4,
-          "evidence_percent": 81.82
+          "evidenced_cells": 19,
+          "not_supported_cells": 3,
+          "evidence_percent": 86.36
         },
         {
           "format": "ELF",
@@ -4325,9 +4341,9 @@
           {
             "format": "ELF",
             "architecture": "AArch64",
-            "evidenced_cells": 18,
-            "not_supported_cells": 4,
-            "evidence_percent": 81.82
+            "evidenced_cells": 19,
+            "not_supported_cells": 3,
+            "evidence_percent": 86.36
           },
           {
             "format": "ELF",
@@ -4407,9 +4423,9 @@
           {
             "format": "ELF",
             "architecture": "AArch64",
-            "evidenced_cells": 18,
-            "not_supported_cells": 4,
-            "evidence_percent": 81.82
+            "evidenced_cells": 19,
+            "not_supported_cells": 3,
+            "evidence_percent": 86.36
           },
           {
             "format": "ELF",
@@ -4428,7 +4444,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 7,
+        "non_official_missing_evidence_cells": 6,
         "non_official_gap_targets": 2,
         "parity_gap_architectures": 2,
         "parity_gap_formats": 0,
@@ -7240,10 +7256,16 @@
         "pass": "import-obfuscation",
         "format": "ELF",
         "architecture": "AArch64",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_import_obfuscation_elf_aarch64.py::test_elf_aarch64_import_obfuscation_preserves_plt_behavior",
+          "tests/integration/test_import_obfuscation_elf_aarch64.py::test_elf_aarch64_import_obfuscation_rejects_symbol_owned_cave",
+          "tests/integration/test_import_obfuscation_elf_aarch64.py::test_elf_aarch64_import_obfuscation_rejects_entrypoint_cave",
+          "tests/integration/test_import_obfuscation_elf_aarch64.py::test_elf_aarch64_import_obfuscation_rejects_unsupported_relocation_without_changes",
+          "tests/integration/test_import_obfuscation_elf_aarch64.py::test_elf_aarch64_import_obfuscation_rolls_back_partial_write_failure"
+        ]
       },
       {
         "pass": "import-obfuscation",

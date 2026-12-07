@@ -11,6 +11,9 @@ jump instructions, and patches call-site cross-references.
 from __future__ import annotations
 
 import logging
+import struct
+from itertools import pairwise
+from pathlib import Path
 from typing import Any
 
 import r2morph.core.randomness as random
@@ -52,8 +55,18 @@ _ARM64_BL_OPCODE = 0x94000000
 _ARM64_BRANCH_IMMEDIATE_MIN = -(1 << 25)
 _ARM64_BRANCH_IMMEDIATE_MAX = (1 << 25) - 1
 _ARM64_BITS = 64
+_ELF_ET_EXEC = 2
+_ELF_PT_LOAD = 1
+_ELF_PF_X = 1
+_ELF_PF_W = 2
+_ELF_AARCH64_MACHINE = 183
+_ELF64_HEADER_SIZE_BYTES = 64
+_ELF_E_TYPE_MACHINE_HEADER_SIZE_BYTES = 20
+_ELF64_PROGRAM_HEADER_SIZE_BYTES = 56
+_ELF64_JUMP_SLOT = 1026
 _ARM64_IMPORT_THUNK_INSTRUCTION_COUNT = 3
 _MIN_ARM64_GUARDED_CAVE_SIZE_BYTES = 3 * _ARM64_INSTRUCTION_SIZE_BYTES
+_MAX_ELF_ARM64_CAVE_SIZE_BYTES = 256
 _ARM64_NOP = bytes.fromhex("1f2003d5")
 _ARM32_INSTRUCTION_SIZE_BYTES = 4
 _ARM32_BITS = 32
@@ -104,6 +117,7 @@ class ImportTableObfuscationPass(MutationPass):
             target_cells=(
                 ("ELF", "x86_64"),
                 ("ELF", "x86"),
+                ("ELF", "arm64"),
                 ("PE", "x86_64"),
                 ("PE", "x86"),
                 ("PE", "arm"),
@@ -360,9 +374,242 @@ class ImportTableObfuscationPass(MutationPass):
 
     def _is_arm64_target(self, binary: Any) -> bool:
         binary_format = self._get_binary_format(binary)
-        return (binary_format == "Mach-O" and self._is_arm64_macho(binary)) or (
-            binary_format == "PE" and self._is_arm64_pe(binary)
+        return (
+            (binary_format == "Mach-O" and self._is_arm64_macho(binary))
+            or (binary_format == "PE" and self._is_arm64_pe(binary))
+            or (binary_format == "ELF" and self._has_elf_aarch64_exec_header(binary))
         )
+
+    @staticmethod
+    def _has_elf_aarch64_exec_header(binary: Any) -> bool:
+        try:
+            arch_info = binary.get_arch_info()
+            with Path(binary.path).open("rb") as elf_file:
+                header = elf_file.read(_ELF_E_TYPE_MACHINE_HEADER_SIZE_BYTES)
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return False
+        return bool(
+            ImportTableObfuscationPass._is_elf_aarch64_arch(arch_info)
+            and len(header) == _ELF_E_TYPE_MACHINE_HEADER_SIZE_BYTES
+            and header[:6] == b"\x7fELF\x02\x01"
+            and struct.unpack_from("<HH", header, 16) == (_ELF_ET_EXEC, _ELF_AARCH64_MACHINE)
+        )
+
+    @staticmethod
+    def _is_elf_aarch64_exec(binary: Any) -> bool:
+        """Accept only little-endian ELF64 AArch64 fixed-address executables."""
+        try:
+            arch_info = binary.get_arch_info()
+            raw = Path(binary.path).read_bytes()
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return False
+        if (
+            not isinstance(arch_info, dict)
+            or not ImportTableObfuscationPass._is_elf_aarch64_arch(arch_info)
+            or len(raw) < _ELF64_HEADER_SIZE_BYTES
+            or raw[:6] != b"\x7fELF\x02\x01"
+        ):
+            return False
+        e_type, machine = struct.unpack_from("<HH", raw, 16)
+        phoff = struct.unpack_from("<Q", raw, 32)[0]
+        phentsize, phnum = struct.unpack_from("<HH", raw, 54)
+        if (
+            e_type != _ELF_ET_EXEC
+            or machine != _ELF_AARCH64_MACHINE
+            or phentsize != _ELF64_PROGRAM_HEADER_SIZE_BYTES
+            or not phnum
+            or phoff > len(raw)
+            or phnum > (len(raw) - phoff) // phentsize
+        ):
+            return False
+        loads: list[tuple[int, int, int, int, int]] = []
+        for index in range(phnum):
+            p_type, flags, offset, vaddr, _, file_size, mem_size, align = struct.unpack_from(
+                "<IIQQQQQQ", raw, phoff + index * phentsize
+            )
+            if p_type != _ELF_PT_LOAD:
+                continue
+            if (
+                file_size > mem_size
+                or offset > len(raw)
+                or file_size > len(raw) - offset
+                or (align > 1 and (align & (align - 1) or offset % align != vaddr % align))
+            ):
+                return False
+            loads.append((vaddr, vaddr + mem_size, offset, offset + file_size, flags))
+        if not loads or not any(flags & _ELF_PF_X for *_, flags in loads):
+            return False
+        loads.sort()
+        return all(left[1] <= right[0] for left, right in pairwise(loads))
+
+    @staticmethod
+    def _is_elf_aarch64_arch(arch_info: Any) -> bool:
+        return bool(
+            isinstance(arch_info, dict)
+            and str(arch_info.get("format", "")).upper() == "ELF64"
+            and arch_info.get("bits") == _ARM64_BITS
+            and str(arch_info.get("endian", "")).lower() in {"little", "le"}
+            and "aarch64" in str(arch_info.get("machine", "")).lower()
+        )
+
+    def _find_elf_aarch64_caves(self, binary: Any) -> list[CodeCave]:  # noqa: PLR0911, PLR0912, PLR0915
+        """Find bounded guarded NOP runs in file-backed executable ELF .text."""
+        if not self._is_elf_aarch64_exec(binary):
+            return []
+        try:
+            raw = Path(binary.path).read_bytes()
+            entry_address = struct.unpack_from("<Q", raw, 24)[0]
+            phoff = struct.unpack_from("<Q", raw, 32)[0]
+            phentsize, phnum = struct.unpack_from("<HH", raw, 54)
+            symbols = binary.r2.cmdj("isj")
+            functions = binary.get_functions()
+            executable_loads = []
+            for index in range(phnum):
+                p_type, flags, offset, vaddr, _, file_size, _, _ = struct.unpack_from(
+                    "<IIQQQQQQ", raw, phoff + index * phentsize
+                )
+                if p_type == _ELF_PT_LOAD and flags & _ELF_PF_X:
+                    executable_loads.append((vaddr, vaddr + file_size, offset))
+        except (AttributeError, OSError, RuntimeError, struct.error, TypeError, ValueError):
+            return []
+        if not isinstance(symbols, list) or not isinstance(functions, list):
+            return []
+
+        symbol_ranges: list[tuple[int, int]] = []
+        function_records: list[tuple[int, int, str]] = []
+        for item in symbols:
+            if not isinstance(item, dict):
+                return []
+            address = item.get("vaddr", item.get("addr"))
+            size = item.get("size", 0)
+            if not isinstance(address, int) or not isinstance(size, int) or address < 0 or size < 0:
+                return []
+            symbol_ranges.append((address, address + max(size, 1)))
+        for item in functions:
+            if not isinstance(item, dict):
+                return []
+            address, size, name = item.get("addr"), item.get("size"), item.get("name")
+            if not isinstance(address, int) or not isinstance(size, int) or not isinstance(name, str):
+                return []
+            if address < 0 or size < 0:
+                return []
+            function_records.append((address, address + max(size, 1), name))
+
+        caves: list[CodeCave] = []
+        for section in binary.get_sections():
+            name = str(section.get("name", ""))
+            address = int(section.get("vaddr", 0))
+            file_offset = int(section.get("paddr", -1))
+            size = min(int(section.get("size", 0)), int(section.get("vsize", section.get("size", 0))))
+            if (
+                name != ".text"
+                or "x" not in str(section.get("perm", "")).lower()
+                or address % _ARM64_INSTRUCTION_SIZE_BYTES
+                or size < _MIN_ARM64_GUARDED_CAVE_SIZE_BYTES
+                or not any(
+                    start <= address and address + size <= end and file_offset == base + address - start
+                    for start, end, base in executable_loads
+                )
+            ):
+                continue
+            data = binary.read_bytes(address, size)
+            if len(data) != size:
+                continue
+            offset = _ARM64_INSTRUCTION_SIZE_BYTES
+            while offset + _ARM64_INSTRUCTION_SIZE_BYTES <= size:
+                if data[offset : offset + 4] != _ARM64_NOP:
+                    offset += _ARM64_INSTRUCTION_SIZE_BYTES
+                    continue
+                start = offset
+                while offset + 4 <= size and data[offset : offset + 4] == _ARM64_NOP:
+                    offset += _ARM64_INSTRUCTION_SIZE_BYTES
+                run_size = offset - start
+                if not _MIN_ARM64_GUARDED_CAVE_SIZE_BYTES <= run_size <= _MAX_ELF_ARM64_CAVE_SIZE_BYTES:
+                    continue
+                cave_address = address + start
+                guard_address = cave_address - _ARM64_INSTRUCTION_SIZE_BYTES
+                guard = int.from_bytes(data[start - 4 : start], "little")
+                if (
+                    guard & _ARM64_BRANCH_MASK != _ARM64_B_OPCODE
+                    or self._arm64_branch_target(guard_address, guard) != cave_address + run_size
+                ):
+                    continue
+                try:
+                    instructions = binary.r2.cmdj(f"pdj {run_size // 4} @ 0x{cave_address:x}") or []
+                    guard_instructions = binary.r2.cmdj(f"pdj 1 @ 0x{guard_address:x}") or []
+                    landing_instructions = binary.r2.cmdj(f"pdj 1 @ 0x{cave_address + run_size:x}") or []
+                    referenced = any(
+                        binary.r2.cmdj(f"axtj @ 0x{item:x}") for item in range(cave_address, cave_address + run_size, 4)
+                    )
+                except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+                    continue
+                if (
+                    len(instructions) == run_size // 4
+                    and all(
+                        item.get("reloc") is False
+                        and str(item.get("opcode", "")).lower() == "nop"
+                        and item.get("size") == _ARM64_INSTRUCTION_SIZE_BYTES
+                        for item in instructions
+                    )
+                    and len(guard_instructions) == 1
+                    and guard_instructions[0].get("reloc") is False
+                    and len(landing_instructions) == 1
+                    and str(landing_instructions[0].get("opcode", "")).lower() == "ret"
+                    and landing_instructions[0].get("size") == _ARM64_INSTRUCTION_SIZE_BYTES
+                    and landing_instructions[0].get("reloc") is False
+                    and not cave_address <= entry_address < cave_address + run_size
+                    and not any(cave_address < end and start < cave_address + run_size for start, end in symbol_ranges)
+                    and not any(
+                        cave_address < end
+                        and start < cave_address + run_size
+                        and not (
+                            name.startswith("fcn.")
+                            and start == guard_address
+                            and end == cave_address + run_size + _ARM64_INSTRUCTION_SIZE_BYTES
+                        )
+                        for start, end, name in function_records
+                    )
+                    and not referenced
+                ):
+                    caves.append(CodeCave(cave_address, run_size, name, True))
+        return caves
+
+    @staticmethod
+    def _valid_elf_aarch64_import(binary: Any, imported: dict[str, Any]) -> bool:
+        """Require a named AArch64 JUMP_SLOT relocation in writable non-code memory."""
+        name = imported.get("name")
+        plt_address = imported.get("address")
+        if not isinstance(name, str) or not name or not isinstance(plt_address, int) or not plt_address:
+            return False
+        try:
+            imports = binary.r2.cmdj("iij") or []
+            relocations = binary.r2.cmdj("irj") or []
+            plt_entries = [item for item in imports if item.get("name") == name and item.get("plt") == plt_address]
+            matching_relocations = [
+                item for item in relocations if item.get("name") == name and item.get("ntype") == _ELF64_JUMP_SLOT
+            ]
+            if len(plt_entries) != 1 or len(matching_relocations) != 1:
+                return False
+            got_address = matching_relocations[0].get("vaddr")
+            if not isinstance(got_address, int) or not got_address:
+                return False
+            return any(
+                str(section.get("name", "")) == ".got.plt"
+                and int(section.get("vaddr", -1))
+                <= got_address
+                < int(section.get("vaddr", -1)) + int(section.get("size", 0))
+                and "w" in str(section.get("perm", "")).lower()
+                and "x" not in str(section.get("perm", "")).lower()
+                for section in binary.get_sections()
+            ) and any(
+                "x" in str(section.get("perm", "")).lower()
+                and int(section.get("vaddr", -1))
+                <= plt_address
+                < int(section.get("vaddr", -1)) + int(section.get("size", 0))
+                for section in binary.get_sections()
+            )
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return False
 
     def _is_armnt_target(self, binary: Any) -> bool:
         return self._get_binary_format(binary) == "PE" and self._is_armnt_pe(binary)
@@ -927,7 +1174,7 @@ class ImportTableObfuscationPass(MutationPass):
                         instruction & _ARM64_BRANCH_MASK == _ARM64_BL_OPCODE
                         and self._arm64_branch_target(xref_addr, instruction) == plt_addr
                     ):
-                        call_xrefs.append(xref)
+                        call_xrefs.append({**xref, "_import_target": plt_addr})
                 elif self._is_arm32_macho_executable(binary):
                     instruction_bytes = binary.read_bytes(xref_addr, _ARM32_INSTRUCTION_SIZE_BYTES)
                     if len(instruction_bytes) != _ARM32_INSTRUCTION_SIZE_BYTES:
@@ -1060,6 +1307,9 @@ class ImportTableObfuscationPass(MutationPass):
             original = int.from_bytes(original_bytes, "little")
             if original & _ARM64_BRANCH_MASK != _ARM64_BL_OPCODE:
                 return 0
+            expected_target = xref.get("_import_target")
+            if expected_target is not None and self._arm64_branch_target(call_site, original) != expected_target:
+                return 0
             patched_call = self._encode_arm64_branch(call_site, stub_addr, link=True)
             if self._arm64_branch_target(call_site, original) is None or patched_call is None:
                 return 0
@@ -1117,7 +1367,7 @@ class ImportTableObfuscationPass(MutationPass):
             return None, None, next_cave_index, True
         return stub_bytes, allocated_address, next_cave_index, False
 
-    def _obfuscate_import(
+    def _obfuscate_import(  # noqa: PLR0911
         self,
         binary: Any,
         imported: dict[str, Any],
@@ -1128,6 +1378,9 @@ class ImportTableObfuscationPass(MutationPass):
         name = imported.get("name", "")
         plt_address = imported.get("address", 0)
         if not name or not plt_address:
+            return None, cave_index, False
+        if self._has_elf_aarch64_exec_header(binary) and not self._valid_elf_aarch64_import(binary, imported):
+            logger.debug("Skipping ELF AArch64 import without a supported PLT/JUMP_SLOT pair: %s", name)
             return None, cave_index, False
         call_xrefs = self._find_call_xrefs(binary, plt_address)
         if not call_xrefs:
@@ -1214,6 +1467,14 @@ class ImportTableObfuscationPass(MutationPass):
 
         binary_format = self._get_binary_format(binary)
 
+        try:
+            arch_info = binary.get_arch_info()
+        except (AttributeError, RuntimeError, TypeError):
+            arch_info = {}
+        if binary_format == "ELF" and self._is_elf_aarch64_arch(arch_info) and not self._is_elf_aarch64_exec(binary):
+            logger.warning("ELF AArch64 import obfuscation requires a fixed-address ET_EXEC image")
+            return {"mutations_applied": 0, "skipped": True, "reason": "unsupported ELF AArch64 layout"}
+
         if binary_format not in ("ELF", "PE", "Mach-O"):
             logger.warning(f"Import obfuscation not supported for {binary_format}")
             return {"mutations_applied": 0, "skipped": True, "reason": "unsupported format"}
@@ -1228,6 +1489,10 @@ class ImportTableObfuscationPass(MutationPass):
             return {"mutations_applied": 0, "skipped": True, "reason": "unsupported architecture"}
 
         imports = self._get_imports(binary, binary_format)
+
+        elf_aarch64 = binary_format == "ELF" and self._is_elf_aarch64_exec(binary)
+        if elf_aarch64:
+            imports = [imp for imp in imports if self._valid_elf_aarch64_import(binary, imp)]
 
         if not imports:
             logger.info("No imports found to obfuscate")
@@ -1245,8 +1510,10 @@ class ImportTableObfuscationPass(MutationPass):
         arm32_macho = binary_format == "Mach-O" and self._is_arm32_macho_executable(binary)
         arm64_pe = binary_format == "PE" and self._is_arm64_pe(binary)
         armnt_pe = binary_format == "PE" and self._is_armnt_pe(binary)
-        arm64_target = arm64_macho or arm64_pe
+        arm64_target = arm64_macho or arm64_pe or elf_aarch64
         cave_finder = CaveFinder(binary, min_size=16)
+        if elf_aarch64:
+            self._analyze_xrefs(binary)
         if arm64_macho:
             caves = self._find_arm64_macho_caves(binary)
         elif arm32_macho:
@@ -1257,6 +1524,8 @@ class ImportTableObfuscationPass(MutationPass):
             caves = self._find_arm64_pe_caves(binary)
         elif armnt_pe:
             caves = self._find_armnt_pe_caves(binary)
+        elif elf_aarch64:
+            caves = self._find_elf_aarch64_caves(binary)
         else:
             caves = cave_finder.find_caves()
         min_cave_size = (
@@ -1286,7 +1555,8 @@ class ImportTableObfuscationPass(MutationPass):
             f"selected {len(selected)}, caves available: {len(exec_caves)}"
         )
 
-        self._analyze_xrefs(binary)
+        if not elf_aarch64:
+            self._analyze_xrefs(binary)
 
         if self._session is not None:
             self._create_mutation_checkpoint("import_obfuscation")

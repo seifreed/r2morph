@@ -2,8 +2,16 @@
 
 ## Active 1.0 scope — 2026-12-07
 
-Current matrix evidence is 235/242 non-official cells (97.11%), with 7
+Current matrix evidence is 236/242 non-official cells (97.52%), with 6
 `not-supported` combinations; `cross_platform_parity` remains open.
+
+`ImportObfuscation × ELF64 AArch64` redirects direct calls to verified
+`R_AARCH64_JUMP_SLOT` imports in dynamic `ET_EXEC` images through guarded NOP
+caves. Caves overlapping `e_entry`, symbols, or references are rejected; an
+anonymous function range is accepted only when it exactly spans the guard, NOP
+run, and terminal `RET`. Unicorn intercepts the PLT and checks arguments/result;
+dynamic loader resolution and native AArch64 execution are not claimed. Seven
+focused tests pass on Python 3.14.10 and 3.15.2.
 
 `FunctionOutlining × ELF32 ARM/A32` moves only complete leaf functions of
 register-only A32 instructions ending in `BX LR`. It rejects dynamic-loader

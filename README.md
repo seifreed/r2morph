@@ -188,6 +188,15 @@ state over 64 inputs/flag combinations. The stub returns to the original
 thunk, which still resolves the API; this does not hide the import name or
 claim native Windows ARM64 execution.
 
+ELF64 AArch64 `ImportTableObfuscation` accepts only direct calls to verified
+`R_AARCH64_JUMP_SLOT` imports in dynamic `ET_EXEC` images. It redirects the
+calls through a guarded NOP run only when the cave is outside the ELF entry
+point, defined symbols, analyzed functions, and incoming references. An
+anonymous radare2 function is accepted only when it exactly covers the guard,
+NOP run, and terminal `RET`. Unicorn intercepts the PLT to compare arguments
+and process exit; it does not run an ELF loader or prove dynamic symbol
+resolution.
+
 `ShortJumpPatching` has a bounded PE32 ARMNT/Thumb preview for conditional
 16-bit `B<cond>` branches. It widens a branch only when its decoded target
 matches, no relocation applies, two adjacent NOP halfwords provide slack, and
@@ -332,7 +341,7 @@ PE ARM64 ImportTableObfuscation, Mach-O ARM64 SelfModifyingCode, and synthetic
 Mach-O ARM32/A32 SelfModifyingCode and bounded CodeVirtualization previews for
 Mach-O ARM32/A32 plus PE/Mach-O AArch64, followed by ELF ARM32/A32
 ShortJumpPatching, CodeVirtualization, CodeMobility, APIHashing, and
-FunctionOutlining, bring the matrix to 235/242 (97.11%) evidenced non-official cells, with 7 marked
+FunctionOutlining, and ELF AArch64 ImportObfuscation, bring the matrix to 236/242 (97.52%) evidenced non-official cells, with 6 marked
 `not-supported`. No scoped
 CodeVirtualization PE/Mach-O ARM/AArch64 gap remains; the other unclaimed
 matrix combinations remain explicitly unsupported. Exact-main CI is pending.
@@ -340,6 +349,11 @@ The latest ELF ARM32/A32 ShortJumpPatching and CodeVirtualization previews, plus
 the Mach-O ARM32/A32 runtime-bias regression, pass 20 focused tests under
 Python 3.14.10 and 3.15.2. This is emulated evidence and does not claim native ARM32
 execution.
+
+The ELF64 AArch64 ImportObfuscation preview passes seven focused cases under
+Python 3.14.10 and 3.15.2, including PLT behavior, rejection of owned caves and
+unsupported layouts, and partial-write rollback. The fixture emulates the
+import stub and does not model runtime linker resolution.
 
 `PatternSubstitution` adds an ELF ARM32 A32 preview for 32-bit functions: the
 fixture rewrites `mov r4, #0` to `eor r4, r4, r4`, then Unicorn compares the
@@ -1240,8 +1254,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 235/242 evidenced cells for non-official
-targets (97.11% evidence); 7 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 236/242 evidenced cells for non-official
+targets (97.52% evidence); 6 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's

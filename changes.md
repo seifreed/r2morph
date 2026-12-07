@@ -1,5 +1,17 @@
 ## Avance — 2026-12-07
 
+`ImportObfuscation × ELF64 AArch64` añade un preview para llamadas directas a
+imports `R_AARCH64_JUMP_SLOT` en ejecutables dinámicos `ET_EXEC`. Solo utiliza
+caves NOP con salto guardián que no pertenecen a `e_entry`, símbolos ni
+referencias entrantes. Solo tolera el rango de función anónima exacto que cubre
+la guarda, el NOP run y el `RET` final; rechaza PIE y relocations no verificadas.
+Unicorn intercepta PLT y compara argumentos y resultado, sin modelar un loader
+ELF real ni la resolución dinámica. Pasan 7 pruebas en Python 3.14.10 y 3.15.2.
+La matriz sube de 235/242 (97.11%) a 236/242 (97.52%) celdas no oficiales con
+evidencia y deja 6 `not-supported`.
+
+## Avance — 2026-12-07
+
 `FunctionOutlining × ELF32 ARM/A32` añade un preview que mueve una función
 hoja A32 completa, solo con instrucciones de registro y retorno `BX LR`, a una
 caverna cero sin propietario. Rechaza layouts dinámicos, relocations, unwind,
