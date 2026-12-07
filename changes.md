@@ -1,5 +1,15 @@
 ## Avance — 2026-12-07
 
+`FunctionOutlining × Mach-O × AArch64` añade soporte experimental limitado a
+objetos `MH_OBJECT`: mueve un prefijo register-only a una cave cero ejecutable
+en `__text`. Rechaza relocations, unwind y referencias entrantes; Unicorn
+compara registros generales/vectoriales, FP, flags, pila y PC en 112
+combinaciones. Pasan 4 pruebas nuevas y 5 regresiones, Ruff, Black, mypy y
+diff-check. Sin LIEF, el objeto se rechaza; no se afirma ejecución nativa Mach-O.
+La matriz sube de 185/242 a 186/242 y deja 56 `not-supported`, 26 en paridad.
+
+## Avance — 2026-12-07
+
 `CodeMobility × Mach-O × AArch64` añade soporte experimental para objetos
 `MH_OBJECT`: mueve un bloque terminal register-only de 12 bytes a una cave cero
 en `__text`. Rechaza relocations, unwind y xrefs entrantes; Unicorn compara

@@ -2125,6 +2125,13 @@
           "evidence": [
             "tests/integration/test_function_outlining_pe_arm64.py::test_pe_arm64_function_outlining_preserves_emulated_state"
           ]
+        },
+        {
+          "format": "Mach-O",
+          "architecture": "AArch64",
+          "evidence": [
+            "tests/integration/test_function_outlining_macho_arm64.py::test_macho_arm64_function_outlining_preserves_emulated_state"
+          ]
         }
       ],
       "evidence": [
@@ -2164,6 +2171,11 @@
         },
         {
           "format": "PE",
+          "architecture": "AArch64",
+          "support_status": "experimental"
+        },
+        {
+          "format": "Mach-O",
           "architecture": "AArch64",
           "support_status": "experimental"
         }
@@ -3544,21 +3556,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 207,
-      "unclaimed_cells": 57,
+      "declared_support_cells": 208,
+      "unclaimed_cells": 56,
       "target_support_status_counts": {
-        "experimental": 137,
+        "experimental": 138,
         "preview": 65,
         "supported": 5
       },
-      "evidenced_cells": 207,
-      "not_supported_cells": 57,
+      "evidenced_cells": 208,
+      "not_supported_cells": 56,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 185,
-      "non_official_not_supported_cells": 57,
-      "non_official_evidence_percent": 76.45,
+      "non_official_evidenced_cells": 186,
+      "non_official_not_supported_cells": 56,
+      "non_official_evidence_percent": 76.86,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -3584,9 +3596,9 @@
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "evidenced_cells": 19,
-          "not_supported_cells": 3,
-          "evidence_percent": 86.36
+          "evidenced_cells": 20,
+          "not_supported_cells": 2,
+          "evidence_percent": 90.91
         },
         {
           "format": "Mach-O",
@@ -3675,9 +3687,9 @@
           {
             "format": "Mach-O",
             "architecture": "AArch64",
-            "evidenced_cells": 19,
-            "not_supported_cells": 3,
-            "evidence_percent": 86.36
+            "evidenced_cells": 20,
+            "not_supported_cells": 2,
+            "evidence_percent": 90.91
           },
           {
             "format": "Mach-O",
@@ -3757,9 +3769,9 @@
           {
             "format": "Mach-O",
             "architecture": "AArch64",
-            "evidenced_cells": 19,
-            "not_supported_cells": 3,
-            "evidence_percent": 86.36
+            "evidenced_cells": 20,
+            "not_supported_cells": 2,
+            "evidence_percent": 90.91
           },
           {
             "format": "Mach-O",
@@ -3824,7 +3836,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 57,
+        "non_official_missing_evidence_cells": 56,
         "non_official_gap_targets": 11,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
@@ -3975,7 +3987,8 @@
             "tests/integration/test_api_hashing_pe_arm64.py",
             "tests/integration/test_anti_disassembly_macho_arm32_a32.py",
             "tests/integration/test_anti_disassembly_pe_armnt_thumb.py",
-            "tests/integration/test_code_mobility_macho_arm64.py"
+            "tests/integration/test_code_mobility_macho_arm64.py",
+            "tests/integration/test_function_outlining_macho_arm64.py"
           ],
           "status": "preview-smoke-only"
         },
@@ -4029,7 +4042,8 @@
             "tests/integration/test_api_hashing_pe_arm64.py",
             "tests/integration/test_anti_disassembly_macho_arm32_a32.py",
             "tests/integration/test_anti_disassembly_pe_armnt_thumb.py",
-            "tests/integration/test_code_mobility_macho_arm64.py"
+            "tests/integration/test_code_mobility_macho_arm64.py",
+            "tests/integration/test_function_outlining_macho_arm64.py"
           ]
         },
         "platform_gap_scope": {
@@ -6310,10 +6324,12 @@
         "pass": "function-outlining",
         "format": "Mach-O",
         "architecture": "AArch64",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_function_outlining_macho_arm64.py::test_macho_arm64_function_outlining_preserves_emulated_state"
+        ]
       },
       {
         "pass": "function-outlining",

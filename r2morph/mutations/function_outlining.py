@@ -58,6 +58,8 @@ from r2morph.analysis.exception_reader import ExceptionInfoReader
 from r2morph.core.constants import MINIMUM_FUNCTION_SIZE
 from r2morph.mutations.base import MutationPass
 from r2morph.mutations.relocation_safety import instructions_are_relocatable
+from r2morph.platform.macho_handler import LIEF_AVAILABLE as MACHO_LIEF_AVAILABLE
+from r2morph.platform.macho_handler import MachOHandler
 from r2morph.platform.pe_handler import LIEF_AVAILABLE, PEHandler
 from r2morph.relocations.cave_finder import CaveFinder, CodeCave
 
@@ -96,6 +98,8 @@ _PE_ARM64_REGISTER_MNEMONICS = frozenset(
 )
 _PE_ARM64_NOP = bytes.fromhex("1f2003d5")
 _PE_ARM64_UNWIND_SECTIONS = frozenset({".pdata", ".xdata"})
+_MACHO_ARM64_CPU_TYPE = 0x0100000C
+_MACHO_OBJECT_FILE_TYPE = 1
 _UNWIND_SECTION_NAMES = frozenset(
     {
         ".ARM.exidx",
@@ -104,6 +108,8 @@ _UNWIND_SECTION_NAMES = frozenset(
         ".gcc_except_table",
         ".pdata",
         ".xdata",
+        "__compact_unwind",
+        "__eh_frame",
         "__unwind_info",
     }
 )
@@ -233,6 +239,7 @@ class FunctionOutliningPass(MutationPass):
                 ("PE", "arm64"),
                 ("Mach-O", "x86"),
                 ("Mach-O", "x86_64"),
+                ("Mach-O", "arm64"),
             ),
             notes=(
                 "splits functions into distributed chunks",
@@ -240,6 +247,7 @@ class FunctionOutliningPass(MutationPass):
                 "can interleave chunks from different functions",
                 "Mach-O i386 evidence is limited to object-level emulation.",
                 "PE ARM64 evidence is limited to relocation-free images without unwind metadata.",
+                "Mach-O ARM64 evidence is limited to relocation-free MH_OBJECT sections without unwind metadata.",
             ),
         )
 
@@ -477,7 +485,7 @@ class FunctionOutliningPass(MutationPass):
         logger.info("Applying function outlining")
 
         functions = binary.get_functions()
-        arm64_result = self._try_apply_pe_arm64(binary, functions)
+        arm64_result = self._try_apply_macho_arm64(binary, functions) or self._try_apply_pe_arm64(binary, functions)
         if arm64_result is not None:
             return arm64_result
 
@@ -574,6 +582,90 @@ class FunctionOutliningPass(MutationPass):
         except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
             return None
         return self._apply_pe_arm64(binary, functions) if self._is_pe_arm64(arch_info) else None
+
+    def _try_apply_macho_arm64(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, Any] | None:
+        try:
+            arch_info = binary.get_arch_info()
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+        if (
+            arch_info.get("format") != "MACH064"
+            or arch_info.get("bits") != _PE_ARM64_BITS
+            or arch_info.get("arch") not in {"arm", "arm64", "aarch64"}
+        ):
+            return None
+        return self._apply_macho_arm64(binary, functions)
+
+    @staticmethod
+    def _macho_arm64_has_no_relocations(binary: Any) -> bool:
+        if not MACHO_LIEF_AVAILABLE:
+            return False
+        try:
+            image = MachOHandler(binary.path)._parse_lief()
+            if image is None:
+                return False
+            header = image.header
+            sections = list(image.sections)
+            return bool(
+                int(header.cpu_type) == _MACHO_ARM64_CPU_TYPE
+                and int(header.file_type) == _MACHO_OBJECT_FILE_TYPE
+                and sections
+                and not list(image.relocations)
+                and all(not list(section.relocations) for section in sections)
+            )
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError, OverflowError):
+            return False
+
+    @staticmethod
+    def _macho_arm64_caves(binary: Any) -> list[CodeCave]:
+        try:
+            text = next(section for section in binary.get_sections() if section.get("name", "").endswith("__text"))
+            start = text.get("vaddr")
+            size = text.get("size")
+            if (
+                not isinstance(start, int)
+                or start % _PE_ARM64_INSTRUCTION_SIZE
+                or not isinstance(size, int)
+                or "x" not in text.get("perm", "")
+            ):
+                return []
+            data = binary.read_bytes(start, size)
+        except (AttributeError, OSError, RuntimeError, StopIteration, TypeError, ValueError):
+            return []
+        if len(data) != size:
+            return []
+
+        caves: list[CodeCave] = []
+        run_start: int | None = None
+        for offset in range(0, size, _PE_ARM64_INSTRUCTION_SIZE):
+            if data[offset : offset + _PE_ARM64_INSTRUCTION_SIZE] == bytes(_PE_ARM64_INSTRUCTION_SIZE):
+                if run_start is None:
+                    run_start = offset
+            elif run_start is not None:
+                caves.append(CodeCave(start + run_start, offset - run_start, "__text", True))
+                run_start = None
+        if run_start is not None:
+            caves.append(CodeCave(start + run_start, size - run_start, "__text", True))
+        return caves
+
+    def _apply_macho_arm64(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, Any]:
+        """Outline register-only AArch64 chunks in relocation-free Mach-O objects."""
+        result: dict[str, int | float] = {
+            "functions_outlined": 0,
+            "chunks_relocated": 0,
+            "total_chunks": 0,
+            "total_blocks": 0,
+        }
+        if not self._macho_arm64_has_no_relocations(binary):
+            return {**result, "average_chunks_per_function": 0}
+        try:
+            sections = binary.get_sections()
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return {**result, "average_chunks_per_function": 0}
+        if any(section.get("name", "").lower().endswith(tuple(_UNWIND_SECTION_NAMES)) for section in sections):
+            return {**result, "average_chunks_per_function": 0}
+
+        return self._apply_arm64_chunks(binary, functions, self._macho_arm64_caves(binary))
 
     @staticmethod
     def _is_pe_arm64(arch_info: dict[str, Any]) -> bool:
@@ -778,7 +870,17 @@ class FunctionOutliningPass(MutationPass):
         if any(section.get("name", "").rstrip("\x00") in _PE_ARM64_UNWIND_SECTIONS for section in sections):
             return {**result, "average_chunks_per_function": 0}
 
-        caves = self._pe_arm64_caves(binary)
+        return self._apply_arm64_chunks(binary, functions, self._pe_arm64_caves(binary))
+
+    def _apply_arm64_chunks(
+        self, binary: Any, functions: list[dict[str, Any]], caves: list[CodeCave]
+    ) -> dict[str, int | float]:
+        result: dict[str, int | float] = {
+            "functions_outlined": 0,
+            "chunks_relocated": 0,
+            "total_chunks": 0,
+            "total_blocks": 0,
+        }
         cave_index = 0
         self._relocated_ranges = []
         for function in functions:
