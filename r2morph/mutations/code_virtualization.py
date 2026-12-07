@@ -29,7 +29,10 @@ import r2morph.core.randomness as random
 from r2morph.core.constants import MAX_FUNCTION_ANALYSIS_COUNT
 from r2morph.mutations import code_virtualization_region_classification as classification
 from r2morph.mutations.base import MutationPass
+from r2morph.mutations.code_virtualization_aarch64 import build_branch as build_aarch64_branch
 from r2morph.mutations.code_virtualization_aarch64 import build_vm_blob as build_aarch64_vm_blob
+from r2morph.mutations.code_virtualization_aarch64 import decode_leaf_run as decode_aarch64_leaf_run
+from r2morph.mutations.code_virtualization_aarch64_target import AArch64LeafCandidate
 from r2morph.mutations.code_virtualization_aarch64_target import (
     build_and_install_candidate as install_aarch64_candidate,
 )
@@ -173,6 +176,8 @@ from r2morph.platform.elf_structs import (
     SHT_PROGBITS,
     SHT_REL,
     SHT_RELA,
+    SHT_STRTAB,
+    SHT_SYMTAB,
 )
 from r2morph.platform.elf_unwind import VmEhFrameSpec, build_vm_eh_frame, build_vm_eh_frame_with_lsda
 from r2morph.platform.pe_handler import PEHandler
@@ -529,6 +534,23 @@ _ELF32_PAGE_SIZE = 0x1000
 _ELF32_PF_X = 1
 _ELF32_PF_W = 2
 _ELF32_MAX_ADDRESS = 1 << 32
+_ELF64_ET_EXEC = 2
+_ELF64_EM_AARCH64 = 183
+_ELF64_PAGE_SIZE = 0x1000
+_ELF64_MAX_ADDRESS = 1 << 64
+_ELF64_PF_X = 1
+_ELF64_PF_W = 2
+_ELF64_SHT_RELR = 19
+_ELF64_SYMBOL_SIZE = 24
+_ELF64_MAX_SYMBOLS = 100000
+_A64_NOP_BYTES = bytes.fromhex("1f2003d5")
+_A64_RET_BYTES = bytes.fromhex("c0035fd6")
+_A64_RET_WORD = 0xD65F03C0
+_AARCH64_INSTRUCTION_SIZE = 4
+_AARCH64_MIN_LEAF_INSTRUCTIONS = 3
+_AARCH64_MAX_LEAF_INSTRUCTIONS = 65
+_ELF64_TEXT_MIN_SIZE = 12
+_ELF64_MAX_CAVE_SIZE = 0x10000
 _A32_NOP = bytes.fromhex("0000a0e1")
 _A32_BX_LR = bytes.fromhex("1eff2fe1")
 _A32_MOV_R0_IMM8_MASK = 0xFFFFFF00
@@ -910,6 +932,33 @@ class _ElfArm32Installation:
     blob: bytes
 
 
+@dataclass(frozen=True, slots=True)
+class _ElfAArch64Image:
+    text_address: int
+    text_size: int
+    text_offset: int
+    text_bytes: bytes
+    entry_address: int
+    symbol_ranges: tuple[tuple[int, int], ...]
+
+
+@dataclass(frozen=True, slots=True)
+class _ElfAArch64Installation:
+    entry: int
+    cave: int
+    continuation: int
+    original_entry: bytes
+    original_cave: bytes
+    trampoline: bytes
+    blob: bytes
+
+
+@dataclass(frozen=True, slots=True)
+class _ElfAArch64Ownership:
+    references: set[int]
+    function_ranges: tuple[tuple[int, int], ...]
+
+
 class CodeVirtualizationPass(MutationPass):
     """
     Mutation pass that virtualizes register runs into custom VM bytecode.
@@ -956,6 +1005,7 @@ class CodeVirtualizationPass(MutationPass):
                 ("Mach-O", "arm64"),
                 ("Mach-O", "arm"),
                 ("ELF", "arm"),
+                ("ELF", "arm64"),
             ),
             validators=("structural",),
             stability="experimental",
@@ -2079,6 +2129,14 @@ class CodeVirtualizationPass(MutationPass):
         image_format = str(arch_info.get("format", "")).lower()
         architecture = str(arch_info.get("arch", "")).lower()
         if (
+            image_format.startswith("elf")
+            and arch_info.get("bits") == _ARM64_BITS
+            and architecture in {"arm", "arm64", "aarch64"}
+            and "aarch64" in str(arch_info.get("machine", "")).lower()
+            and str(arch_info.get("endian", "little")).lower() == "little"
+        ):
+            return self._apply_elf_aarch64_preview(binary)
+        if (
             image_format.startswith(("pe", "mach"))
             and arch_info.get("bits") == _ARM64_BITS
             and architecture in {"arm", "arm64", "aarch64"}
@@ -2121,6 +2179,187 @@ class CodeVirtualizationPass(MutationPass):
         if target_format.lower().startswith("mach"):
             return self._apply_fixed_base_cave_preview(binary)
         return apply_code_virtualization(self, binary)
+
+    @staticmethod
+    def _elf_aarch64_text_image(binary: Any) -> _ElfAArch64Image | None:  # noqa: PLR0911, PLR0912, PLR0915
+        """Accept only static little-endian ELF64 AArch64 ET_EXEC images."""
+        try:
+            handler = ELFHandler(binary.path)
+            header = handler._parse_elf_header()
+            sections = handler.get_sections()
+            segments = handler.get_segments()
+            file_size = handler.binary_path.stat().st_size
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError, struct.error):
+            return None
+        if (
+            header is None
+            or not header.get("is_64bit")
+            or not header.get("is_little_endian")
+            or header.get("e_type") != _ELF64_ET_EXEC
+            or header.get("e_machine") != _ELF64_EM_AARCH64
+            or not sections
+            or not segments
+            or any(
+                section.get("type") in {SHT_DYNAMIC, SHT_DYNSYM, SHT_REL, SHT_RELA, _ELF64_SHT_RELR}
+                for section in sections
+            )
+            or any(
+                section.get("name") in {".eh_frame", ".eh_frame_hdr", ".gcc_except_table", ".ARM.exidx", ".ARM.extab"}
+                and isinstance(section.get("size"), int)
+                and section.get("size", 0) > 0
+                for section in sections
+            )
+        ):
+            return None
+        loads: list[dict[str, Any]] = []
+        for segment in segments:
+            kind = segment.get("type")
+            if kind in {PT_DYNAMIC, PT_INTERP, PT_GNU_EH_FRAME}:
+                return None
+            if kind != PT_LOAD:
+                continue
+            values = tuple(segment.get(key) for key in ("vaddr", "offset", "filesz", "memsz", "flags", "align"))
+            if not all(isinstance(value, int) for value in values):
+                return None
+            address, offset, file_bytes, memory_bytes, flags, alignment = cast(
+                tuple[int, int, int, int, int, int], values
+            )
+            if (
+                min(address, offset, file_bytes, memory_bytes) < 0
+                or file_bytes > memory_bytes
+                or address + memory_bytes > _ELF64_MAX_ADDRESS
+                or offset + file_bytes > file_size
+                or address % _ELF64_PAGE_SIZE != offset % _ELF64_PAGE_SIZE
+                or flags & (_ELF64_PF_W | _ELF64_PF_X) == (_ELF64_PF_W | _ELF64_PF_X)
+                or (
+                    alignment not in {0, 1}
+                    and (alignment & (alignment - 1) or address % alignment != offset % alignment)
+                )
+            ):
+                return None
+            loads.append(segment)
+        text_sections = [section for section in sections if section.get("name") == ".text"]
+        symbol_tables = [section for section in sections if section.get("type") == SHT_SYMTAB]
+        if not loads or len(text_sections) != 1 or len(symbol_tables) != 1:
+            return None
+        symtab = symbol_tables[0]
+        symtab_values = tuple(symtab.get(key) for key in ("offset", "size", "entsize", "link"))
+        if not all(isinstance(value, int) for value in symtab_values):
+            return None
+        symtab_offset, symtab_size, symbol_size, string_index = cast(tuple[int, int, int, int], symtab_values)
+        if (
+            symtab_offset < 0
+            or symtab_size < 0
+            or symbol_size != _ELF64_SYMBOL_SIZE
+            or symtab_size % symbol_size
+            or symtab_size // symbol_size > _ELF64_MAX_SYMBOLS
+            or symtab_offset + symtab_size > file_size
+        ):
+            return None
+        string_tables = [
+            section
+            for section in sections
+            if section.get("index") == string_index and section.get("type") == SHT_STRTAB
+        ]
+        if len(string_tables) != 1:
+            return None
+        string_offset, string_size = string_tables[0].get("offset"), string_tables[0].get("size")
+        if (
+            not isinstance(string_offset, int)
+            or not isinstance(string_size, int)
+            or string_offset < 0
+            or string_size < 1
+            or string_offset + string_size > file_size
+        ):
+            return None
+        try:
+            with handler.binary_path.open("rb") as source:
+                source.seek(symtab_offset)
+                raw_symbols = source.read(symtab_size)
+                source.seek(string_offset)
+                string_data = source.read(string_size)
+        except OSError:
+            return None
+        if len(raw_symbols) != symtab_size or len(string_data) != string_size:
+            return None
+        symbol_ranges: list[tuple[int, int]] = []
+        for symbol_offset in range(0, symtab_size, symbol_size):
+            try:
+                name_offset, _info, _other, section_index, value, symbol_bytes = struct.unpack_from(
+                    "<IBBHQQ", raw_symbols, symbol_offset
+                )
+            except struct.error:
+                return None
+            if name_offset >= string_size:
+                return None
+            if section_index != 0:
+                if value + symbol_bytes > _ELF64_MAX_ADDRESS:
+                    return None
+                symbol_ranges.append((value, symbol_bytes))
+        text = text_sections[0]
+        values = tuple(text.get(key) for key in ("vaddr", "offset", "size", "flags"))
+        if not all(isinstance(value, int) for value in values):
+            return None
+        address, offset, size, flags = cast(tuple[int, int, int, int], values)
+        if (
+            text.get("type") != SHT_PROGBITS
+            or not flags & SHF_ALLOC
+            or not flags & SHF_EXECINSTR
+            or flags & SHF_WRITE
+            or address & (_AARCH64_INSTRUCTION_SIZE - 1)
+            or offset & (_AARCH64_INSTRUCTION_SIZE - 1)
+            or size < _ELF64_TEXT_MIN_SIZE
+            or offset + size > file_size
+        ):
+            return None
+        mapping = [
+            segment
+            for segment in loads
+            if segment["flags"] & _ELF64_PF_X
+            and segment["offset"] <= offset
+            and offset + size <= segment["offset"] + segment["filesz"]
+            and segment["vaddr"] + offset - segment["offset"] == address
+        ]
+        if len(mapping) != 1 or not any(
+            segment["flags"] & _ELF64_PF_X
+            and segment["vaddr"] <= header["e_entry"] < segment["vaddr"] + segment["filesz"]
+            for segment in loads
+        ):
+            return None
+        mask = _ELF64_PAGE_SIZE - 1
+        text_file_start, text_file_end = offset & ~mask, (offset + size + mask) & ~mask
+        text_vaddr_start, text_vaddr_end = address & ~mask, (address + size + mask) & ~mask
+        for segment in loads:
+            if segment is mapping[0]:
+                continue
+            segment_file_start = segment["offset"] & ~mask
+            segment_file_end = (segment["offset"] + segment["filesz"] + mask) & ~mask
+            segment_vaddr_start = segment["vaddr"] & ~mask
+            segment_vaddr_end = (segment["vaddr"] + segment["memsz"] + mask) & ~mask
+            if max(text_file_start, segment_file_start) < min(text_file_end, segment_file_end):
+                return None
+            if max(text_vaddr_start, segment_vaddr_start) < min(text_vaddr_end, segment_vaddr_end):
+                return None
+            if max(address, segment["vaddr"]) < min(address + size, segment["vaddr"] + segment["memsz"]):
+                return None
+        try:
+            mapped_text = next(section for section in binary.get_sections() if section.get("name") == ".text")
+            content = binary.read_bytes(address, size)
+            with handler.binary_path.open("rb") as source:
+                source.seek(offset)
+                file_text = source.read(size)
+        except (AttributeError, OSError, RuntimeError, StopIteration, TypeError, ValueError):
+            return None
+        if (
+            mapped_text.get("vaddr") != address
+            or mapped_text.get("paddr") != offset
+            or mapped_text.get("size") != size
+            or "x" not in str(mapped_text.get("perm", ""))
+            or len(content) != size
+            or content != file_text
+        ):
+            return None
+        return _ElfAArch64Image(address, size, offset, bytes(content), int(header["e_entry"]), tuple(symbol_ranges))
 
     @staticmethod
     def _elf_arm32_a32_text_image(binary: Any) -> _ElfArm32Image | None:  # noqa: PLR0911, PLR0912
@@ -2249,6 +2488,335 @@ class CodeVirtualizationPass(MutationPass):
         ):
             return None
         return _ElfArm32Image(address, size, offset, bytes(content))
+
+    @staticmethod
+    def _elf_aarch64_references(binary: Any) -> set[int] | None:
+        try:
+            references = binary.r2.cmdj("axlj")
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+        if not isinstance(references, list):
+            return None
+        targets: set[int] = set()
+        for reference in references:
+            if not isinstance(reference, dict):
+                return None
+            target = reference.get("to", reference.get("addr"))
+            if not isinstance(target, int):
+                return None
+            targets.add(target)
+        return targets
+
+    @staticmethod
+    def _elf_aarch64_candidate(  # noqa: PLR0911, PLR0912
+        image: _ElfAArch64Image, binary: Any, entry: int, references: set[int]
+    ) -> AArch64LeafCandidate | None:
+        if (
+            entry & (_AARCH64_INSTRUCTION_SIZE - 1)
+            or entry < image.text_address
+            or entry >= image.text_address + image.text_size
+        ):
+            return None
+        try:
+            functions = binary.r2.cmdj(f"afij @ 0x{entry:x}")
+            disassembly = binary.r2.cmdj(f"pdfj @ 0x{entry:x}")
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+        if not isinstance(functions, list) or len(functions) != 1 or not isinstance(disassembly, dict):
+            return None
+        function, operations = functions[0], disassembly.get("ops")
+        if (
+            not isinstance(function, dict)
+            or not isinstance(operations, list)
+            or not _AARCH64_MIN_LEAF_INSTRUCTIONS <= len(operations) <= _AARCH64_MAX_LEAF_INSTRUCTIONS
+        ):
+            return None
+        text_end = image.text_address + image.text_size
+        if entry + len(operations) * _AARCH64_INSTRUCTION_SIZE > text_end:
+            return None
+        try:
+            if (
+                int(function["addr"]) != entry
+                or int(function["size"]) != len(operations) * 4
+                or int(function["ninstrs"]) != len(operations)
+                or int(function["nbbs"]) != 1
+                or int(function.get("edges", -1)) != 0
+                or str(function.get("type", "")).lower() != "fcn"
+                or not function.get("is-lineal", False)
+                or int(function.get("stackframe", -1)) != 0
+                or int(function.get("bits", 0)) != _ARM64_BITS
+                or int(disassembly["addr"]) != entry
+                or int(disassembly["size"]) != len(operations) * 4
+            ):
+                return None
+        except (KeyError, TypeError, ValueError):
+            return None
+        words: list[int] = []
+        cursor = entry
+        for index, operation in enumerate(operations):
+            if not isinstance(operation, dict):
+                return None
+            try:
+                address, size = int(operation["addr"]), int(operation["size"])
+                raw = bytes.fromhex(str(operation["bytes"]))
+                actual = binary.read_bytes(address, 4)
+            except (KeyError, OSError, RuntimeError, TypeError, ValueError):
+                return None
+            if (
+                address != cursor
+                or size != _AARCH64_INSTRUCTION_SIZE
+                or len(raw) != _AARCH64_INSTRUCTION_SIZE
+                or actual != raw
+            ):
+                return None
+            if index == len(operations) - 1:
+                if int.from_bytes(raw, "little") != _A64_RET_WORD or str(operation.get("type", "")).lower() != "ret":
+                    return None
+            else:
+                words.append(int.from_bytes(raw, "little"))
+            cursor += 4
+        if any(entry < target < cursor for target in references):
+            return None
+        ops = decode_aarch64_leaf_run(words, _A64_RET_WORD)
+        if ops is None:
+            return None
+        continuation = cursor - _AARCH64_INSTRUCTION_SIZE
+        if continuation < image.text_address or continuation >= text_end:
+            return None
+        return AArch64LeafCandidate(
+            entry,
+            continuation,
+            b"".join(struct.pack("<I", word) for word in words),
+            tuple(ops),
+        )
+
+    @staticmethod
+    def _elf_aarch64_function_ranges(functions: list[Any]) -> tuple[tuple[int, int], ...] | None:
+        ranges: list[tuple[int, int]] = []
+        for function in functions:
+            if not isinstance(function, dict):
+                return None
+            address, size = function.get("addr"), function.get("size")
+            if not isinstance(address, int) or not isinstance(size, int) or address < 0 or size < 0:
+                return None
+            if size:
+                if address + size > _ELF64_MAX_ADDRESS:
+                    return None
+                ranges.append((address, size))
+        return tuple(ranges)
+
+    @staticmethod
+    def _elf_aarch64_cave(
+        image: _ElfAArch64Image,
+        candidate: AArch64LeafCandidate,
+        references: set[int],
+        function_ranges: tuple[tuple[int, int], ...],
+        size: int,
+    ) -> tuple[int, bytes] | None:
+        if size <= 0 or size > _ELF64_MAX_CAVE_SIZE or size & (_AARCH64_INSTRUCTION_SIZE - 1):
+            return None
+        best: tuple[int, bytes] | None = None
+        best_size = 0
+        index = 4
+        while index + 4 <= image.text_size:
+            if (
+                image.text_bytes[index - 4 : index] != _A64_RET_BYTES
+                or image.text_bytes[index : index + 4] != _A64_NOP_BYTES
+            ):
+                index += 4
+                continue
+            start = index
+            while index + 4 <= image.text_size and image.text_bytes[index : index + 4] == _A64_NOP_BYTES:
+                index += 4
+            address, end = image.text_address + start, image.text_address + index
+            if (
+                end - address >= size
+                and not address <= image.entry_address < end
+                and not any(address <= target < end for target in references)
+                and not any(candidate.entry <= target < candidate.continuation for target in references)
+                and not any(
+                    (symbol_size and max(address, symbol) < min(end, symbol + symbol_size))
+                    or (not symbol_size and address <= symbol < end)
+                    for symbol, symbol_size in image.symbol_ranges
+                )
+                and not any(max(address, start) < min(end, start + length) for start, length in function_ranges)
+            ):
+                try:
+                    build_aarch64_branch(candidate.entry, address)
+                    best = (address, image.text_bytes[start : start + size])
+                    best_size = end - address
+                except ValueError:
+                    pass
+        return best if best is not None and best_size >= size else None
+
+    @staticmethod
+    def _elf_aarch64_restore(binary: Any, installation: _ElfAArch64Installation) -> None:
+        failures: list[Exception] = []
+        for address, original in (
+            (installation.entry, installation.original_entry),
+            (installation.cave, installation.original_cave),
+        ):
+            try:
+                if not binary.write_bytes(address, original) or binary.read_bytes(address, len(original)) != original:
+                    failures.append(RuntimeError(f"rollback mismatch at 0x{address:x}"))
+            except Exception as error:
+                failures.append(error)
+        if failures:
+            raise RuntimeError("ELF AArch64 CodeVirtualization rollback verification failed") from failures[0]
+
+    def _install_elf_aarch64_candidate(  # noqa: PLR0911
+        self,
+        binary: Any,
+        image: _ElfAArch64Image,
+        candidate: AArch64LeafCandidate,
+        ownership: _ElfAArch64Ownership,
+        *,
+        expected_cave: int,
+    ) -> _ElfAArch64Installation | None:
+        try:
+            provisional = build_aarch64_vm_blob(list(candidate.ops), candidate.entry, candidate.continuation)
+            cave = self._elf_aarch64_cave(
+                image, candidate, ownership.references, ownership.function_ranges, len(provisional)
+            )
+            if cave is None or cave[0] != expected_cave:
+                return None
+            cave_address, cave_original = cave
+            blob = build_aarch64_vm_blob(list(candidate.ops), cave_address, candidate.continuation)
+            branch = build_aarch64_branch(candidate.entry, cave_address)
+            trampoline = branch + _A64_NOP_BYTES * ((len(candidate.original_bytes) - 4) // 4)
+            if len(trampoline) != len(candidate.original_bytes) or len(cave_original) != len(blob):
+                return None
+            if binary.read_bytes(candidate.entry, len(candidate.original_bytes)) != candidate.original_bytes:
+                return None
+            if binary.read_bytes(cave_address, len(blob)) != cave_original:
+                return None
+            installation = _ElfAArch64Installation(
+                candidate.entry,
+                cave_address,
+                candidate.continuation,
+                candidate.original_bytes,
+                cave_original,
+                trampoline,
+                blob,
+            )
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+        try:
+            if (
+                not binary.write_bytes(installation.cave, blob)
+                or binary.read_bytes(installation.cave, len(blob)) != blob
+            ):
+                self._elf_aarch64_restore(binary, installation)
+                return None
+            if (
+                not binary.write_bytes(candidate.entry, trampoline)
+                or binary.read_bytes(candidate.entry, len(trampoline)) != trampoline
+            ):
+                self._elf_aarch64_restore(binary, installation)
+                return None
+        except Exception:
+            self._elf_aarch64_restore(binary, installation)
+            return None
+        return installation
+
+    def _apply_elf_aarch64_preview(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0912, PLR0915
+        """Virtualize complete static ELF64 AArch64 W0 immediate leaf functions."""
+        self._reset_random()
+        image = self._elf_aarch64_text_image(binary)
+        if image is None:
+            return self._bounded_preview_result(skipped=1)
+        try:
+            binary.analyze("aaa")
+            functions = binary.get_functions()
+            references = self._elf_aarch64_references(binary)
+        except (AttributeError, BrokenPipeError, OSError, RuntimeError, TypeError, ValueError):
+            return self._bounded_preview_result(skipped=1)
+        if not isinstance(functions, list) or references is None:
+            return self._bounded_preview_result(skipped=1)
+        function_ranges = self._elf_aarch64_function_ranges(functions)
+        if function_ranges is None:
+            return self._bounded_preview_result(skipped=1)
+        ownership = _ElfAArch64Ownership(references, function_ranges)
+        virtualized = skipped = instructions_total = bytecode_total = 0
+        for function in sorted(
+            (item for item in functions if isinstance(item, dict) and isinstance(item.get("addr"), int)),
+            key=lambda item: int(item["addr"]),
+        ):
+            if virtualized >= self.max_functions:
+                break
+            entry = int(function["addr"])
+            if int(function.get("size", 0)) > self.max_function_size:
+                continue
+            if self._rng_for_address(entry).random() > self.probability:
+                skipped += 1
+                continue
+            candidate = self._elf_aarch64_candidate(image, binary, entry, references)
+            if candidate is None:
+                skipped += 1
+                continue
+            try:
+                provisional = build_aarch64_vm_blob(list(candidate.ops), candidate.entry, candidate.continuation)
+            except ValueError:
+                skipped += 1
+                continue
+            cave = self._elf_aarch64_cave(image, candidate, references, function_ranges, len(provisional))
+            if cave is None:
+                skipped += 1
+                continue
+            checkpoint = self._create_mutation_checkpoint("virtualize_elf_aarch64")
+            if self._validation_manager is not None and checkpoint is None:
+                skipped += 1
+                continue
+            installation = self._install_elf_aarch64_candidate(
+                binary, image, candidate, ownership, expected_cave=cave[0]
+            )
+            if installation is None:
+                skipped += 1
+                continue
+            record = self._record_mutation(
+                function_address=candidate.entry,
+                start_address=candidate.entry,
+                end_address=candidate.continuation - 1,
+                original_bytes=candidate.original_bytes,
+                mutated_bytes=installation.trampoline,
+                original_disasm=f"; complete ELF AArch64 W0 leaf: {len(candidate.ops)} operations + RET X30",
+                mutated_disasm=f"; ELF AArch64 VM trampoline -> 0x{installation.cave:x}",
+                mutation_kind="code_virtualization",
+                metadata={
+                    "instructions_count": len(candidate.ops),
+                    "affected_instruction_mnemonics": sorted(
+                        {
+                            name
+                            for opcode, name in ((1, "movz"), (2, "movk"), (3, "add"), (4, "sub"))
+                            if any(op.opcode == opcode for op in candidate.ops)
+                        }
+                    ),
+                    "bytecode_size": len(installation.blob),
+                    "architecture": "aarch64",
+                    "candidate_proof": "complete_single_block_w0_leaf_return_x30",
+                    "function_instruction_count": len(candidate.ops) + 1,
+                    "function_terminator": "ret x30",
+                    "loader_contract": "static_elf64_et_exec_no_dynamic_no_relocations_no_unwind",
+                },
+            )
+            try:
+                rejected = self._validate_mutation_or_rollback(binary, record, checkpoint)
+            except Exception:
+                self._elf_aarch64_restore(binary, installation)
+                raise
+            if rejected:
+                self._elf_aarch64_restore(binary, installation)
+                skipped += 1
+                continue
+            virtualized += 1
+            instructions_total += len(candidate.ops)
+            bytecode_total += len(installation.blob)
+        return self._bounded_preview_result(
+            virtualized=virtualized,
+            skipped=skipped,
+            instructions=instructions_total,
+            bytecode=bytecode_total,
+        )
 
     @staticmethod
     def _elf_arm32_references(binary: Any) -> set[int] | None:

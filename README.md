@@ -79,6 +79,13 @@ instructions, and inbound references into the moved region are rejected. The
 fixture compares full emulated state for 112 input/flag combinations; this
 does not claim native Windows ARM64 execution or repair PE layout metadata.
 
+ELF64 AArch64 `CodeVirtualization` has an experimental static `ET_EXEC` preview
+for a bounded register-only leaf prefix. It rejects dynamic loading,
+relocations, unwind metadata, owned or referenced caves, and exact or
+page-rounded aliases of `.text`. Unicorn checks the VM result, preserved
+fall-through behavior, partial-write rollback, and rejection paths. This does
+not claim native AArch64 process execution or general ELF virtualization.
+
 The PE ARMNT Thumb preview moves only a register-only 16-bit return block
 ending in `bx lr` to an unreferenced `.text` NOP cave. It requires a relocation-
 free PE32 image without unwind metadata or DLL characteristics, plus an in-range
@@ -140,6 +147,10 @@ profile. The ARM32 fixture is an `ET_REL` object; the AArch64 fixture is an
 compare modeled integer registers, stack, PC, and flags. These results do not
 cover an ELF loader, the default multi-stage profile, or native ARM execution.
 Their two focused tests pass under Python 3.14.10 and 3.15.2.
+
+The bounded ELF64 AArch64 CodeVirtualization preview passes 15 focused tests on
+Python 3.14.10 and 3.15.2; its fixture checks modeled function state, text-page
+aliases, rejected layouts, and rollback under Unicorn.
 
 `SelfModifyingCode` has a bounded PE ARMNT Thumb emulation preview for fixed
 PE32 images with verified `KERNEL32!VirtualProtect` IAT, stripped relocations,
@@ -349,8 +360,9 @@ Mach-O ARM32/A32 SelfModifyingCode and bounded CodeVirtualization previews for
 Mach-O ARM32/A32 plus PE/Mach-O AArch64, followed by ELF ARM32/A32
 ShortJumpPatching, CodeVirtualization, CodeMobility, APIHashing, and
 FunctionOutlining, ELF AArch64 ImportObfuscation, and ELF ARM/A32 plus AArch64
-PolymorphicEngine, bring the matrix to 238/242 (98.35%) evidenced non-official
-cells, with 4 marked `not-supported`. No scoped
+PolymorphicEngine and ELF64 AArch64 CodeVirtualization, bring the matrix to
+239/242 (98.76%) evidenced non-official cells, with 3 marked `not-supported`.
+No scoped
 CodeVirtualization PE/Mach-O ARM/AArch64 gap remains; the other unclaimed
 matrix combinations remain explicitly unsupported. Exact-main CI is pending.
 The latest ELF ARM32/A32 ShortJumpPatching and CodeVirtualization previews, plus
@@ -1262,8 +1274,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 238/242 evidenced cells for non-official
-targets (98.35% evidence); 4 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 239/242 evidenced cells for non-official
+targets (98.76% evidence); 3 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's

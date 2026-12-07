@@ -1,5 +1,16 @@
 ## Avance — 2026-12-07
 
+`CodeVirtualization × ELF64 AArch64` añade un preview experimental para
+funciones hoja estáticas `ET_EXEC` con un prefijo acotado de instrucciones de
+registro. Rechaza dynamic loading, relocations, unwind, caves reclamadas,
+referencias y alias exactos o redondeados por página de `.text`. Unicorn
+verifica estado virtualizado, retorno/fall-through, rollback y rechazos; no se
+afirma ejecución nativa ARM64. Pasan 15 pruebas focalizadas en Python 3.14.10 y
+3.15.2; Ruff, Black y mypy pasan. La matriz sube de 238/242 (98.35%) a 239/242
+(98.76%) celdas no oficiales con evidencia y deja 3 `not-supported`.
+
+## Avance — 2026-12-07
+
 `PolymorphicEngine × ELF32 ARM/A32` y `× ELF64 AArch64` añaden previews
 experimentales de sustitución por patrones únicamente. ARM32 usa un fixture
 `ET_REL`; AArch64 compila `ET_EXEC` pero emula solo la función aislada. Unicorn

@@ -185,6 +185,12 @@ _REQUIRED_CASES = {
         "test_elf_aarch64_import_obfuscation_rolls_back_partial_write_failure",
         "test_elf_aarch64_polymorphic_engine_pattern_profile_preserves_observables",
         "test_elf_arm32_polymorphic_engine_pattern_profile_preserves_a32_observables",
+        "test_public_elf64_aarch64_virtualization_preserves_unicorn_state",
+        "test_elf64_aarch64_partial_entry_write_rolls_back_both_sites",
+        "test_elf64_aarch64_rejects_failed_validation_and_restores_image",
+        "test_elf64_aarch64_rejects_unsupported_loader_contract_without_mutation",
+        "test_elf64_aarch64_support_cell_is_dispatched",
+        "test_elf64_aarch64_candidate_must_fit_validated_text",
         "test_arm64_cff_nop_sled_preserves_function_semantics",
     ),
     "elf-x86-32": (
@@ -393,6 +399,7 @@ _PASS_CASES = {
         "ImportObfuscation": "test_elf_aarch64_import_obfuscation_preserves_plt_behavior",
         "PolymorphicEngine (AArch64)": "test_elf_aarch64_polymorphic_engine_pattern_profile_preserves_observables",
         "PolymorphicEngine (ARM)": "test_elf_arm32_polymorphic_engine_pattern_profile_preserves_a32_observables",
+        "CodeVirtualization (AArch64)": "test_public_elf64_aarch64_virtualization_preserves_unicorn_state",
     },
     "elf-x86-32": {
         "NopInsertion": "test_elf_x86_32_nop_insertion_preserves_native_exit_code",

@@ -2,8 +2,15 @@
 
 ## Active 1.0 scope — 2026-12-07
 
-Current matrix evidence is 238/242 non-official cells (98.35%), with 4
+Current matrix evidence is 239/242 non-official cells (98.76%), with 3
 `not-supported` combinations; `cross_platform_parity` remains open.
+
+`CodeVirtualization × ELF64 AArch64` accepts a static `ET_EXEC` image with a
+bounded register-only leaf prefix and a validated executable cave. It rejects
+dynamic loading, relocations, unwind records, owned/referenced caves, and exact
+or page-rounded `.text` aliases. The Unicorn fixture exercises function state,
+fall-through, rollback, and rejection paths. Fifteen focused tests pass on
+Python 3.14.10 and 3.15.2; native AArch64 execution is not claimed.
 
 `PolymorphicEngine × ELF32 ARM/A32` and `× ELF64 AArch64` enable only the
 pattern-substitution stage. The ARM32 evidence uses an `ET_REL` function; the

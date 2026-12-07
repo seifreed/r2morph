@@ -1514,6 +1514,17 @@
           "evidence": [
             "tests/integration/test_code_virtualization_elf_arm32_a32.py::test_elf_arm32_a32_vm_preview_preserves_leaf_semantics_under_unicorn"
           ]
+        },
+        {
+          "format": "ELF",
+          "architecture": "AArch64",
+          "evidence": [
+            "tests/integration/test_code_virtualization_elf_aarch64.py::test_public_elf64_aarch64_virtualization_preserves_unicorn_state",
+            "tests/integration/test_code_virtualization_elf_aarch64.py::test_elf64_aarch64_partial_entry_write_rolls_back_both_sites",
+            "tests/integration/test_code_virtualization_elf_aarch64.py::test_elf64_aarch64_rejects_failed_validation_and_restores_image",
+            "tests/integration/test_code_virtualization_elf_aarch64.py::test_elf64_aarch64_rejects_unsupported_loader_contract_without_mutation",
+            "tests/integration/test_code_virtualization_elf_aarch64.py::test_elf64_aarch64_candidate_must_fit_validated_text"
+          ]
         }
       ],
       "evidence": [
@@ -1575,6 +1586,11 @@
         {
           "format": "ELF",
           "architecture": "ARM",
+          "support_status": "experimental"
+        },
+        {
+          "format": "ELF",
+          "architecture": "AArch64",
           "support_status": "experimental"
         }
       ],
@@ -4260,28 +4276,28 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 260,
-      "unclaimed_cells": 4,
+      "declared_support_cells": 261,
+      "unclaimed_cells": 3,
       "target_support_status_counts": {
-        "experimental": 190,
+        "experimental": 191,
         "preview": 65,
         "supported": 5
       },
-      "evidenced_cells": 260,
-      "not_supported_cells": 4,
+      "evidenced_cells": 261,
+      "not_supported_cells": 3,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 238,
-      "non_official_not_supported_cells": 4,
-      "non_official_evidence_percent": 98.35,
+      "non_official_evidenced_cells": 239,
+      "non_official_not_supported_cells": 3,
+      "non_official_evidence_percent": 98.76,
       "non_official_gap_targets": [
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "evidenced_cells": 20,
-          "not_supported_cells": 2,
-          "evidence_percent": 90.91
+          "evidenced_cells": 21,
+          "not_supported_cells": 1,
+          "evidence_percent": 95.45
         },
         {
           "format": "ELF",
@@ -4366,9 +4382,9 @@
           {
             "format": "ELF",
             "architecture": "AArch64",
-            "evidenced_cells": 20,
-            "not_supported_cells": 2,
-            "evidence_percent": 90.91
+            "evidenced_cells": 21,
+            "not_supported_cells": 1,
+            "evidence_percent": 95.45
           },
           {
             "format": "ELF",
@@ -4448,9 +4464,9 @@
           {
             "format": "ELF",
             "architecture": "AArch64",
-            "evidenced_cells": 20,
-            "not_supported_cells": 2,
-            "evidence_percent": 90.91
+            "evidenced_cells": 21,
+            "not_supported_cells": 1,
+            "evidence_percent": 95.45
           },
           {
             "format": "ELF",
@@ -4469,7 +4485,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 4,
+        "non_official_missing_evidence_cells": 3,
         "non_official_gap_targets": 2,
         "parity_gap_architectures": 2,
         "parity_gap_formats": 0,
@@ -6156,10 +6172,16 @@
         "pass": "code-virtualization",
         "format": "ELF",
         "architecture": "AArch64",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_code_virtualization_elf_aarch64.py::test_public_elf64_aarch64_virtualization_preserves_unicorn_state",
+          "tests/integration/test_code_virtualization_elf_aarch64.py::test_elf64_aarch64_partial_entry_write_rolls_back_both_sites",
+          "tests/integration/test_code_virtualization_elf_aarch64.py::test_elf64_aarch64_rejects_failed_validation_and_restores_image",
+          "tests/integration/test_code_virtualization_elf_aarch64.py::test_elf64_aarch64_rejects_unsupported_loader_contract_without_mutation",
+          "tests/integration/test_code_virtualization_elf_aarch64.py::test_elf64_aarch64_candidate_must_fit_validated_text"
+        ]
       },
       {
         "pass": "code-virtualization",
