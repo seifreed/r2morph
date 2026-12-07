@@ -35,13 +35,13 @@ def _run(
         unicorn.UC_MODE_32,
     )
     emulator.mem_map(_IMAGE_BASE, 0x3000)
-    text_address = _IMAGE_BASE + int(text["vaddr"])
+    text_address = _runtime_address(int(text["vaddr"]), text)
     text_bytes = image[int(text["paddr"]) : int(text["paddr"]) + int(text["size"])]
     emulator.mem_write(text_address, text_bytes)
-    import_address = _IMAGE_BASE + int(import_stub["vaddr"])
+    import_address = _runtime_address(int(import_stub["vaddr"]), text)
     import_bytes = image[int(import_stub["paddr"]) : int(import_stub["paddr"]) + int(import_stub["size"])]
     emulator.mem_write(import_address, import_bytes)
-    pointer_address = _IMAGE_BASE + int(pointer["vaddr"])
+    pointer_address = _runtime_address(int(pointer["vaddr"]), text)
     pointer_bytes = image[int(pointer["paddr"]) : int(pointer["paddr"]) + int(pointer["size"])]
     emulator.mem_write(pointer_address, pointer_bytes)
     emulator.mem_write(_IMPORT_TARGET, b"\xb8" + _RETURN_VALUE.to_bytes(4, "little") + b"\xc3")
@@ -80,6 +80,10 @@ def _sections(binary: Binary) -> tuple[dict[str, Any], dict[str, Any], dict[str,
     return text, import_stub, pointer
 
 
+def _runtime_address(address: int, text: dict[str, Any]) -> int:
+    return _IMAGE_BASE + int(text["paddr"]) + address - int(text["vaddr"])
+
+
 @pytest.mark.integration
 def test_macho_i386_api_hashing_preserves_import_observables(tmp_path: Path) -> None:
     original_file = _FIXTURE.read_bytes()
@@ -96,6 +100,13 @@ def test_macho_i386_api_hashing_preserves_import_observables(tmp_path: Path) -> 
         imports = APIHashingPass({"api_list": ["puts"], "arch": "x86"})._find_imports(binary)
         binary.r2.cmd(f"af @ 0x{int(text['vaddr']):x}")
         original_state = _run(original_file, text=text, import_stub=import_stub, pointer=pointer)
+        rebased_state = _run(
+            original_file,
+            text={**text, "vaddr": int(text["vaddr"]) + 0x100000000},
+            import_stub={**import_stub, "vaddr": int(import_stub["vaddr"]) + 0x100000000},
+            pointer={**pointer, "vaddr": int(pointer["vaddr"]) + 0x100000000},
+        )
+        expect(rebased_state == original_state, "emulation changed when radare2 reported preferred absolute VAs")
         mutation_pass = APIHashingPass({"api_list": ["puts"], "arch": "x86"})
         result = mutation_pass.apply(binary)
         records = [record.to_dict() for record in mutation_pass.get_records()]

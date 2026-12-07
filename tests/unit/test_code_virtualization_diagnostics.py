@@ -79,6 +79,7 @@ def test_target_diagnostic_uses_exact_pass_support_cells() -> None:
             {"format": "PE", "architecture": "arm"},
             {"format": "PE", "architecture": "arm64"},
             {"format": "Mach-O", "architecture": "x86_64"},
+            {"format": "Mach-O", "architecture": "x86"},
         ]
     )
 

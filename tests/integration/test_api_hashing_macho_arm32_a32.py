@@ -48,8 +48,8 @@ _IMPORT_COUNT = 2
 _PUTS_RETURN = 42
 _WRITE_RETURN = 77
 _INITIAL_R4 = 0x55555555
-_PUTS_RETURN_ADDRESS = _MAP_BASE + 0x418
-_WRITE_RETURN_ADDRESS = _MAP_BASE + 0x42C
+_PUTS_RETURN_OFFSET = 0x418
+_WRITE_RETURN_OFFSET = 0x42C
 _REGISTERS = (
     UC_ARM_REG_R0,
     UC_ARM_REG_R1,
@@ -77,6 +77,10 @@ def _sections(binary: Binary) -> tuple[dict[str, Any], dict[str, Any], dict[str,
     return text, stubs, pointers
 
 
+def _runtime_address(address: int, text: dict[str, Any]) -> int:
+    return _MAP_BASE + int(text["paddr"]) + address - int(text["vaddr"])
+
+
 def _target_code(value: int, clobber: int) -> bytes:
     words = (
         0xE3A00000 | value,
@@ -92,16 +96,16 @@ def _target_code(value: int, clobber: int) -> bytes:
 def _emulate(image: bytes, sections: list[dict[str, Any]]) -> tuple[tuple[int, ...], tuple[int, ...], tuple[int, ...]]:
     emulator = unicorn.Uc(unicorn.UC_ARCH_ARM, unicorn.UC_MODE_ARM | unicorn.UC_MODE_LITTLE_ENDIAN)
     emulator.mem_map(_MAP_BASE, _MAP_SIZE, unicorn.UC_PROT_ALL)
+    text = next(section for section in sections if section["name"].endswith("__text"))
     for section in sections:
         if section.get("name", "").endswith(("__text", "__stubs", "__la_symbol_ptr")):
             offset = int(section["paddr"])
-            address = _MAP_BASE + int(section["vaddr"])
+            address = _runtime_address(int(section["vaddr"]), text)
             size = int(section["size"])
             emulator.mem_write(address, image[offset : offset + size])
 
-    text = next(section for section in sections if section["name"].endswith("__text"))
     pointer_section = next(section for section in sections if section["name"].endswith("__la_symbol_ptr"))
-    pointer_base = _MAP_BASE + int(pointer_section["vaddr"])
+    pointer_base = _runtime_address(int(pointer_section["vaddr"]), text)
     emulator.mem_write(pointer_base, _PUTS_TARGET.to_bytes(4, "little") + _WRITE_TARGET.to_bytes(4, "little"))
     emulator.mem_write(_PUTS_TARGET, _target_code(_PUTS_RETURN, 0x90))
     emulator.mem_write(_WRITE_TARGET, _target_code(_WRITE_RETURN, 0xA0))
@@ -143,7 +147,7 @@ def _emulate(image: bytes, sections: list[dict[str, Any]]) -> tuple[tuple[int, .
     }
     for register, value in initial.items():
         emulator.reg_write(register, value)
-    start = _MAP_BASE + int(text["vaddr"])
+    start = _runtime_address(int(text["vaddr"]), text)
     emulator.emu_start(start, _STOP, count=512)
     final_registers = tuple(emulator.reg_read(register) for register in _REGISTERS)
     final_pc = emulator.reg_read(UC_ARM_REG_PC)
@@ -154,13 +158,14 @@ def _emulate(image: bytes, sections: list[dict[str, Any]]) -> tuple[tuple[int, .
 def _emulate_unknown_hash(image: bytes, sections: list[dict[str, Any]], dispatcher: int) -> bool:
     emulator = unicorn.Uc(unicorn.UC_ARCH_ARM, unicorn.UC_MODE_ARM | unicorn.UC_MODE_LITTLE_ENDIAN)
     emulator.mem_map(_MAP_BASE, _MAP_SIZE, unicorn.UC_PROT_ALL)
+    text = next(section for section in sections if section["name"].endswith("__text"))
     for section in sections:
         if section.get("name", "").endswith(("__text", "__stubs", "__la_symbol_ptr")):
             offset = int(section["paddr"])
-            address = _MAP_BASE + int(section["vaddr"])
+            address = _runtime_address(int(section["vaddr"]), text)
             emulator.mem_write(address, image[offset : offset + int(section["size"])])
     pointer_section = next(section for section in sections if section["name"].endswith("__la_symbol_ptr"))
-    pointer_base = _MAP_BASE + int(pointer_section["vaddr"])
+    pointer_base = _runtime_address(int(pointer_section["vaddr"]), text)
     emulator.mem_write(pointer_base, _PUTS_TARGET.to_bytes(4, "little") + _WRITE_TARGET.to_bytes(4, "little"))
     emulator.mem_write(_PUTS_TARGET, _target_code(_PUTS_RETURN, 0x90))
     emulator.mem_write(_WRITE_TARGET, _target_code(_WRITE_RETURN, 0xA0))
@@ -204,6 +209,13 @@ def test_macho_arm32_a32_api_hash_dispatch_preserves_calls_and_selects_imports(
         text, stubs, pointers = _sections(binary)
         imports = APIHashingPass({"api_list": ["puts", "write"]})._find_imports(binary)
         before_state = _emulate(original_file, [text, stubs, pointers])
+        rebased_sections = [
+            dict(section, vaddr=int(section["vaddr"]) + 0x100000000) for section in (text, stubs, pointers)
+        ]
+        expect(
+            _emulate(original_file, rebased_sections) == before_state,
+            "emulation changed when radare2 reported preferred absolute VAs",
+        )
         mutation_pass = APIHashingPass({"api_list": ["puts", "write"]})
         result = mutation_pass.apply(binary)
         records = [record.to_dict() for record in mutation_pass.get_records()]
@@ -217,8 +229,8 @@ def test_macho_arm32_a32_api_hash_dispatch_preserves_calls_and_selects_imports(
     cave_offset = int(text["paddr"]) + start - int(text["vaddr"])
     allowed_offsets = set(range(cave_offset, cave_offset + len(record.get("mutated_bytes", "")) // 2))
     expected_calls = (
-        (_PUTS_TARGET, 11, 22, 33, 44, _PUTS_RETURN_ADDRESS),
-        (_WRITE_TARGET, 55, 66, 77, 88, _WRITE_RETURN_ADDRESS),
+        (_PUTS_TARGET, 11, 22, 33, 44, _runtime_address(_PUTS_RETURN_OFFSET, text)),
+        (_WRITE_TARGET, 55, 66, 77, 88, _runtime_address(_WRITE_RETURN_OFFSET, text)),
     )
     site_records = record.get("metadata", {}).get("patched_call_sites", [])
     for site in site_records:
@@ -249,7 +261,7 @@ def test_macho_arm32_a32_api_hash_dispatch_preserves_calls_and_selects_imports(
         "unknown runtime hash traps instead of entering either import": _emulate_unknown_hash(
             mutated_file,
             list(updated_sections),
-            _MAP_BASE + start + 24,
+            _runtime_address(start + 24, text),
         ),
         "only the guarded cave and the two A32 BL instructions changed": bool(changed_offsets)
         and changed_offsets <= allowed_offsets,
