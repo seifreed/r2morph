@@ -11,6 +11,7 @@ import pytest
 
 from r2morph.core.binary import Binary
 from r2morph.mutations.register_substitution import RegisterSubstitutionPass
+from tests.integration.macho_x86_emulator import emulate_macho_x86_function, independent_eflags_states
 from tests.utils.assertions import expect
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "macho_x86_register_substitution.o"
@@ -62,6 +63,8 @@ def test_macho_x86_register_substitution_mutates_one_object_instruction(tmp_path
         reopened.analyze("aa")
         reopened_architecture = _architecture(reopened)
         mutated_instruction = reopened.read_bytes(instruction_address, 2)
+        code_after = reopened.read_bytes(text_address, text["size"])
+    code_before = original[text_start : text_start + text["size"]]
 
     checks = {
         "fixture digest": hashlib.sha256(original).hexdigest() == _FIXTURE_SHA256,
@@ -76,6 +79,12 @@ def test_macho_x86_register_substitution_mutates_one_object_instruction(tmp_path
         and mutated_instruction == _MUTATED_INSTRUCTION,
         "only the selected instruction encoding changed": changed_offsets == expected_offsets,
         "object size and header preserved": len(original) == len(mutated) and original[:28] == mutated[:28],
+        "emulated function observables preserved": all(
+            emulate_macho_x86_function(code_before, eax=eax, eflags=flags)
+            == emulate_macho_x86_function(code_after, eax=eax, eflags=flags)
+            for eax in (0, 1, 0x7FFFFFFF, 0xFFFFFFFF)
+            for flags in independent_eflags_states()
+        ),
     }
     expect(
         all(checks.values()),

@@ -8,71 +8,24 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-import unicorn
-from unicorn.x86_const import (
-    UC_X86_REG_EAX,
-    UC_X86_REG_EBP,
-    UC_X86_REG_EBX,
-    UC_X86_REG_ECX,
-    UC_X86_REG_EDI,
-    UC_X86_REG_EFLAGS,
-    UC_X86_REG_ESI,
-    UC_X86_REG_ESP,
-)
 
 from r2morph.core.binary import Binary
 from r2morph.mutations.pattern_substitution import PatternSubstitutionPass
+from tests.integration.macho_x86_emulator import emulate_macho_x86_function, independent_eflags_states
 from tests.utils.assertions import expect
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "macho_x86_pattern_substitution.o"
 _FIXTURE_SHA256 = "522ef07461c11cef576db131b35cba9ead0ef1f39026f46097617eedbd4340bf"
 _ARCHITECTURE = ("x86", 32, "MACH0", "386")
 _FUNCTION_SIZE = 16
-_CODE_BASE = 0x1000
-_STACK_BASE = 0x3000
-_INITIAL_ESP_OFFSET = 0x800
-_INITIAL_EFLAGS = 0x202
 _SEED = 0
 _ORIGINAL_INSTRUCTION = bytes.fromhex("83e000")
 _MUTATED_INSTRUCTION = bytes.fromhex("29c090")
-_OBSERVED_FLAGS = 0x8C5  # CF, PF, ZF, SF, and OF are defined by AND/SUB.
 
 
 def _architecture(binary: Binary) -> tuple[Any, Any, Any, Any]:
     info = binary.get_arch_info()
     return info["arch"], info["bits"], info["format"], info["machine"]
-
-
-def _execute_function(code: bytes, initial_eax: int) -> tuple[int, ...]:
-    emulator: Any = unicorn.Uc(  # type: ignore[attr-defined, no-untyped-call]
-        unicorn.UC_ARCH_X86,
-        unicorn.UC_MODE_32,
-    )
-    emulator.mem_map(_CODE_BASE, 0x1000)
-    emulator.mem_map(_STACK_BASE, 0x1000)
-    emulator.mem_write(_CODE_BASE, code)
-    initial_esp = _STACK_BASE + _INITIAL_ESP_OFFSET - 4
-    return_address = _CODE_BASE + len(code)
-    emulator.mem_write(initial_esp, return_address.to_bytes(4, "little"))
-    emulator.reg_write(UC_X86_REG_EAX, initial_eax)
-    emulator.reg_write(UC_X86_REG_EBP, 0x12345678)
-    emulator.reg_write(UC_X86_REG_EBX, 0xBBBBBBBB)
-    emulator.reg_write(UC_X86_REG_ECX, 0xCCCCCCCC)
-    emulator.reg_write(UC_X86_REG_EDI, 0xDDDDDDDD)
-    emulator.reg_write(UC_X86_REG_ESI, 0xEEEEEEEE)
-    emulator.reg_write(UC_X86_REG_ESP, initial_esp)
-    emulator.reg_write(UC_X86_REG_EFLAGS, _INITIAL_EFLAGS)
-    emulator.emu_start(_CODE_BASE, return_address, count=32)
-    return (
-        emulator.reg_read(UC_X86_REG_EAX),
-        emulator.reg_read(UC_X86_REG_EBP),
-        emulator.reg_read(UC_X86_REG_EBX),
-        emulator.reg_read(UC_X86_REG_ECX),
-        emulator.reg_read(UC_X86_REG_EDI),
-        emulator.reg_read(UC_X86_REG_ESI),
-        emulator.reg_read(UC_X86_REG_ESP),
-        emulator.reg_read(UC_X86_REG_EFLAGS) & _OBSERVED_FLAGS,
-    )
 
 
 @pytest.mark.integration
@@ -130,9 +83,10 @@ def test_macho_x86_pattern_substitution_mutates_one_object_instruction(tmp_path:
         "only the candidate instruction changed": changed_offsets == expected_offsets,
         "Mach-O header and file size preserved": len(original) == len(mutated) and original[:28] == mutated[:28],
         "emulated function observables preserved": all(
-            _execute_function(original[text_start : text_start + text["size"]], eax)
-            == _execute_function(mutated[text_start : text_start + text["size"]], eax)
+            emulate_macho_x86_function(original[text_start : text_start + text["size"]], eax=eax, eflags=flags)
+            == emulate_macho_x86_function(mutated[text_start : text_start + text["size"]], eax=eax, eflags=flags)
             for eax in (0, 1, 0x7FFFFFFF, 0x80000000, 0xFFFFFFFF)
+            for flags in independent_eflags_states()
         ),
     }
     expect(

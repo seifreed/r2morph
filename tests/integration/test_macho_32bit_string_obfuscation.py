@@ -44,6 +44,9 @@ def _assert_macho_object_string_mutation(tmp_path: Path, fixture_name: str) -> N
 
     mutated = target.read_bytes()
     text_after = mutated[text_start : text_start + text["size"]]
+    target_offset = original.find(case["target_string"])
+    encoded_string = mutated[target_offset : target_offset + len(case["target_string"])]
+    xor_key = case["target_string"][0] ^ encoded_string[0]
     with Binary(target) as reopened:
         reopened.analyze("aa")
         reopened_architecture = reopened.get_arch_info()
@@ -60,6 +63,9 @@ def _assert_macho_object_string_mutation(tmp_path: Path, fixture_name: str) -> N
         "one unreferenced string mutated": result["mutations_applied"] == 1
         and case["target_string"] in original
         and case["target_string"] not in mutated,
+        "XOR-encoded bytes round-trip to the original string": xor_key != 0
+        and bytes(byte ^ xor_key for byte in encoded_string) == case["target_string"],
+        "string terminator preserved": mutated[target_offset + len(case["target_string"])] == 0,
         "file size preserved": len(mutated) == len(original),
         "Mach-O header preserved": mutated[:28] == original[:28],
         "code section preserved": text_after == text_before,

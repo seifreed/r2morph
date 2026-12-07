@@ -8,8 +8,19 @@ import platform
 import shutil
 import subprocess
 from pathlib import Path
+from typing import Any
 
 import pytest
+import unicorn
+from unicorn.arm_const import (
+    UC_ARM_REG_CPSR,
+    UC_ARM_REG_LR,
+    UC_ARM_REG_PC,
+    UC_ARM_REG_R0,
+    UC_ARM_REG_R1,
+    UC_ARM_REG_R4,
+    UC_ARM_REG_SP,
+)
 
 from r2morph.core.binary import Binary
 from r2morph.mutations.string_obfuscation import StringObfuscationPass
@@ -18,6 +29,7 @@ from tests.utils.assertions import expect
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_arm64_string_obfuscation.exe"
 _PE_ARM64_MACHINE = 0xAA64
+_ARM32_RETURN_SENTINEL = 0x500000
 _PE_ARMNT_MACHINE = 0x1C4
 _EXPECTED_EXIT_CODE = 42
 _PE_ARM64_SHA256 = "cda9907103821bcb204e76660517d0511176c5241d2a2198f78b9ba1342e85cc"
@@ -38,6 +50,35 @@ _FIXTURE_CASES = {
         "sha256": _PE_ARMNT_SHA256,
     },
 }
+_ARM32_FLAGS = tuple(nzcv << 28 for nzcv in range(16))
+
+
+def _emulate_arm32_thumb(code: bytes, flags: int) -> tuple[int, ...]:
+    base, stack, sentinel = 0x1000, 0x700000, _ARM32_RETURN_SENTINEL
+    emulator: Any = unicorn.Uc(unicorn.UC_ARCH_ARM, unicorn.UC_MODE_THUMB | unicorn.UC_MODE_LITTLE_ENDIAN)
+    emulator.mem_map(base, 0x1000)
+    emulator.mem_write(base, code)
+    emulator.mem_map(stack, 0x1000)
+    emulator.mem_map(sentinel, 0x1000)
+    emulator.reg_write(UC_ARM_REG_CPSR, flags | 0x30)
+    emulator.reg_write(UC_ARM_REG_R0, 0xDEADBEEF)
+    emulator.reg_write(UC_ARM_REG_R1, 0x12345678)
+    emulator.reg_write(UC_ARM_REG_R4, 0x87654321)
+    emulator.reg_write(UC_ARM_REG_SP, stack + 0x800)
+    emulator.reg_write(UC_ARM_REG_LR, sentinel | 1)
+    emulator.emu_start(base | 1, sentinel, count=16)
+    return tuple(
+        emulator.reg_read(register)
+        for register in (
+            UC_ARM_REG_R0,
+            UC_ARM_REG_R1,
+            UC_ARM_REG_R4,
+            UC_ARM_REG_SP,
+            UC_ARM_REG_LR,
+            UC_ARM_REG_CPSR,
+            UC_ARM_REG_PC,
+        )
+    )
 
 
 def _assert_pe_string_obfuscation(tmp_path: Path, fixture_name: str) -> None:
@@ -55,6 +96,7 @@ def _assert_pe_string_obfuscation(tmp_path: Path, fixture_name: str) -> None:
         text = next(section for section in sections if section.get("name") == ".text")
         text_start = text["paddr"]
         text_before = original[text_start : text_start + text["size"]]
+        code_before = binary.read_bytes(text["vaddr"], text["size"])
         result = StringObfuscationPass({"probability": 1.0, "encoding": "xor", "max_strings_per_section": 100}).apply(
             binary
         )
@@ -65,6 +107,18 @@ def _assert_pe_string_obfuscation(tmp_path: Path, fixture_name: str) -> None:
     with Binary(target) as reopened:
         reopened.analyze("aa")
         reopened_architecture = reopened.get_arch_info()
+        code_after = reopened.read_bytes(text["vaddr"], text["size"])
+
+    thumb_states_before = (
+        tuple(_emulate_arm32_thumb(code_before, flags) for flags in _ARM32_FLAGS)
+        if fixture_case["machine"] == _PE_ARMNT_MACHINE
+        else ()
+    )
+    thumb_states_after = (
+        tuple(_emulate_arm32_thumb(code_after, flags) for flags in _ARM32_FLAGS)
+        if fixture_case["machine"] == _PE_ARMNT_MACHINE
+        else ()
+    )
 
     checks = {
         "fixture digest": hashlib.sha256(original).hexdigest() == fixture_case["sha256"],
@@ -79,6 +133,11 @@ def _assert_pe_string_obfuscation(tmp_path: Path, fixture_name: str) -> None:
         "string removed": fixture_case["target_string"] in original and fixture_case["target_string"] not in mutated,
         "file size preserved": len(mutated) == len(original),
         "code section preserved": text_after == text_before,
+        "PE ARMNT Thumb execution state preserved across flags": fixture_case["machine"] != _PE_ARMNT_MACHINE
+        or (
+            thumb_states_before == thumb_states_after
+            and all(state[0] == 0 and state[-1] == _ARM32_RETURN_SENTINEL for state in thumb_states_before)
+        ),
         "PE header preserved": read_pe_header(target) == header_before,
         "reopened machine": reopened_architecture["machine"] == fixture_case["radare_machine"],
     }

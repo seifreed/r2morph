@@ -11,6 +11,7 @@ import pytest
 
 from r2morph.core.binary import Binary
 from r2morph.mutations.dead_code_injection import DeadCodeInjectionPass
+from tests.integration.macho_x86_emulator import emulate_macho_x86_function, independent_eflags_states
 from tests.utils.assertions import expect
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "macho_x86_dead_code_injection.o"
@@ -70,6 +71,8 @@ def test_macho_x86_dead_code_injection_replaces_only_object_padding(tmp_path: Pa
         reopened_architecture = _architecture(reopened)
         mutated_disassembly = reopened.r2.cmdj(f"pdj 1 @ {text['vaddr'] + _PADDING_OFFSET}")[0]["disasm"]
         mutated_padding = reopened.read_bytes(text["vaddr"] + _PADDING_OFFSET, len(_MUTATED_PADDING))
+        code_after = reopened.read_bytes(text["vaddr"], text["size"])
+    code_before = original[text_start : text_start + text["size"]]
 
     checks = {
         "pinned Mach-O i386 fixture": hashlib.sha256(original).hexdigest() == _FIXTURE_SHA256,
@@ -86,6 +89,12 @@ def test_macho_x86_dead_code_injection_replaces_only_object_padding(tmp_path: Pa
         and mutated_disassembly == "mov esi, esi",
         "only the padding bytes changed": changed_offsets == expected_offsets,
         "object size and header preserved": len(original) == len(mutated) and original[:28] == mutated[:28],
+        "emulated function observables preserved": all(
+            emulate_macho_x86_function(code_before, eax=eax, eflags=flags)
+            == emulate_macho_x86_function(code_after, eax=eax, eflags=flags)
+            for eax in (0, 1, 0x7FFFFFFF, 0xFFFFFFFF)
+            for flags in independent_eflags_states()
+        ),
     }
     expect(
         all(checks.values()),

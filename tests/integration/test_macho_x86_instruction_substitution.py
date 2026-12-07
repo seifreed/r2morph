@@ -11,6 +11,7 @@ import pytest
 
 from r2morph.core.binary import Binary
 from r2morph.mutations.instruction_substitution import InstructionSubstitutionPass
+from tests.integration.macho_x86_emulator import emulate_macho_x86_function, independent_eflags_states
 from tests.utils.assertions import expect
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "macho_x86_nop_insertion.o"
@@ -50,6 +51,7 @@ def test_macho_x86_instruction_substitution_mutates_one_object_instruction(tmp_p
             }
         )
         result = mutation_pass.apply(binary)
+        code_before = original[text_start : text_start + text["size"]]
 
     mutated = target.read_bytes()
     changed_offsets = {
@@ -60,6 +62,7 @@ def test_macho_x86_instruction_substitution_mutates_one_object_instruction(tmp_p
         reopened.analyze("aa")
         reopened_architecture = _architecture(reopened)
         mutated_instruction = reopened.read_bytes(text_address + 8, 2)
+        code_after = reopened.read_bytes(text_address, text["size"])
 
     checks = {
         "fixture digest": hashlib.sha256(original).hexdigest() == _FIXTURE_SHA256,
@@ -71,5 +74,11 @@ def test_macho_x86_instruction_substitution_mutates_one_object_instruction(tmp_p
         and mutated_instruction == _MUTATED_INSTRUCTION,
         "only the fixture's self-move encoding changed": changed_offsets == expected_offsets,
         "object size and header preserved": len(original) == len(mutated) and original[:28] == mutated[:28],
+        "emulated function observables preserved": all(
+            emulate_macho_x86_function(code_before, eax=eax, eflags=flags)
+            == emulate_macho_x86_function(code_after, eax=eax, eflags=flags)
+            for eax in (0, 1, 0x7FFFFFFF, 0xFFFFFFFF)
+            for flags in independent_eflags_states()
+        ),
     }
     expect(all(checks.values()), checks)

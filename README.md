@@ -39,6 +39,15 @@ not discover it. These changes improve bounded preview reliability and do not
 expand the published format/architecture support contract or claim native ARM
 execution.
 
+Bounded Unicorn parity checks also compare the original and mutated observable
+state across all 16 ARM NZCV states for Mach-O ARM32/A32 and PE ARMNT Thumb
+previews, and across selected independent x86 EFLAGS states for Mach-O i386
+previews. String obfuscation checks cover reversible data transformation and
+terminator preservation where fixture strings are unreferenced. This evidence
+is specific to the pinned fixtures and modeled functions; it does not close
+the cross-platform parity gate or establish native execution or general format
+support.
+
 Additional bounded ELF previews cover `BlockReordering`, `OpaquePredicates`,
 `CodeMobility`, `FunctionOutlining`, and `APIHashing` on static ELF32 ARM/A32,
 plus `CodeMobility`, `ShortJumpPatching`, `FunctionOutlining`, and `APIHashing`

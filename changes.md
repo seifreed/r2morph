@@ -3932,3 +3932,20 @@ preserva su resultado emulado. Los cinco casos de
 `test_stack_strings_macho_arm64.py` pasan localmente con Python 3.12 y radare2
 6.2.6; Ruff, Black y `git diff --check` también pasan. Queda pendiente el nuevo
 CI Linux.
+
+# Avance — 2026-12-08
+
+Se reforzó la evidencia de equivalencia de previews con Unicorn para Mach-O
+i386, Mach-O ARM32/A32 y PE ARMNT Thumb. Las comparaciones ejecutan funciones
+completas hasta un sentinel: cubren los 16 estados NZCV en los casos ARM y
+estados x86 con combinaciones independientes de flags definidos y varios
+valores de entrada. Las comprobaciones de `StringObfuscation` se limitan a
+round-trip reversible, terminador y bytes de código sin cambios cuando el
+literal de la fixture no está referenciado; no afirman decodificación en
+ejecución.
+
+Validación local en Python 3.15.2: 18 pruebas focalizadas pasan y 1 smoke
+nativo se omite en este host. Revisión independiente de las pruebas: sin
+hallazgos concretos. Esto fortalece evidencia para fixtures y estados
+modelados; `cross_platform_parity` continúa abierto hasta que CI y la evidencia
+completa de la matriz lo justifiquen.

@@ -8,6 +8,24 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import unicorn
+from unicorn.arm_const import (
+    UC_ARM_REG_CPSR,
+    UC_ARM_REG_LR,
+    UC_ARM_REG_PC,
+    UC_ARM_REG_R0,
+    UC_ARM_REG_R3,
+    UC_ARM_REG_R4,
+    UC_ARM_REG_R5,
+    UC_ARM_REG_R6,
+    UC_ARM_REG_R7,
+    UC_ARM_REG_R8,
+    UC_ARM_REG_R9,
+    UC_ARM_REG_R10,
+    UC_ARM_REG_R11,
+    UC_ARM_REG_R12,
+    UC_ARM_REG_SP,
+)
 
 from r2morph.core.binary import Binary
 from r2morph.mutations.register_substitution import RegisterSubstitutionPass
@@ -21,11 +39,55 @@ _PE_ARMNT_MACHINE = 0x1C4
 _FUNCTION_BYTES = 10
 _FUNCTION_INSTRUCTIONS = 5
 _RETURN_VALUE = 42
+_RETURN_SENTINEL = 0x500000
 _EXPECTED_MUTATIONS = 2
 _EXPECTED_REWRITE_OFFSETS = {
     2: (bytes.fromhex("0121"), bytes.fromhex("0122")),
     4: (bytes.fromhex("491c"), bytes.fromhex("521c")),
 }
+_FLAGS = tuple(nzcv << 28 for nzcv in range(16))
+_OBSERVABLE_REGISTERS = (
+    UC_ARM_REG_R0,
+    UC_ARM_REG_R3,
+    UC_ARM_REG_R4,
+    UC_ARM_REG_R5,
+    UC_ARM_REG_R6,
+    UC_ARM_REG_R7,
+    UC_ARM_REG_R8,
+    UC_ARM_REG_R9,
+    UC_ARM_REG_R10,
+    UC_ARM_REG_R11,
+    UC_ARM_REG_R12,
+    UC_ARM_REG_SP,
+    UC_ARM_REG_LR,
+    UC_ARM_REG_CPSR,
+    UC_ARM_REG_PC,
+)
+
+
+def _emulate_thumb(code: bytes, flags: int) -> tuple[int, ...]:
+    base, stack, sentinel = 0x1000, 0x700000, _RETURN_SENTINEL
+    emulator: Any = unicorn.Uc(unicorn.UC_ARCH_ARM, unicorn.UC_MODE_THUMB | unicorn.UC_MODE_LITTLE_ENDIAN)
+    emulator.mem_map(base, 0x1000)
+    emulator.mem_write(base, code)
+    emulator.mem_map(stack, 0x1000)
+    emulator.mem_map(sentinel, 0x1000)
+    emulator.reg_write(UC_ARM_REG_CPSR, flags | 0x30)
+    emulator.reg_write(UC_ARM_REG_R0, 0xDEADBEEF)
+    emulator.reg_write(UC_ARM_REG_R3, 0x11223344)
+    emulator.reg_write(UC_ARM_REG_R4, 0x55667788)
+    emulator.reg_write(UC_ARM_REG_R5, 0x99AABBCC)
+    emulator.reg_write(UC_ARM_REG_R6, 0xDDEEFF00)
+    emulator.reg_write(UC_ARM_REG_R7, 0x13572468)
+    emulator.reg_write(UC_ARM_REG_R8, 0x24681357)
+    emulator.reg_write(UC_ARM_REG_R9, 0xABCDEF01)
+    emulator.reg_write(UC_ARM_REG_R10, 0x10FEDCBA)
+    emulator.reg_write(UC_ARM_REG_R11, 0x22334455)
+    emulator.reg_write(UC_ARM_REG_R12, 0x66778899)
+    emulator.reg_write(UC_ARM_REG_SP, stack + 0x800)
+    emulator.reg_write(UC_ARM_REG_LR, sentinel | 1)
+    emulator.emu_start(base | 1, sentinel, count=32)
+    return tuple(emulator.reg_read(register) for register in _OBSERVABLE_REGISTERS)
 
 
 def _apply_preview(target: Path) -> tuple[dict[str, Any], list[Any]]:
@@ -57,6 +119,7 @@ def test_pe_arm32_register_substitution_renames_only_local_thumb_register(tmp_pa
         entry = int(text["vaddr"])
         expected_rewrites = {entry + offset: values for offset, values in _EXPECTED_REWRITE_OFFSETS.items()}
         instructions = binary.get_function_disasm(entry)
+        original_code = binary.read_bytes(entry, text["size"])
         original_rewrites = {address: binary.read_bytes(address, 2) for address in expected_rewrites}
 
     result, records = _apply_preview(target)
@@ -76,6 +139,10 @@ def test_pe_arm32_register_substitution_renames_only_local_thumb_register(tmp_pa
         reopened_architecture = reopened.get_arch_info()
         rewritten_bytes = {address: reopened.read_bytes(address, 2) for address in expected_rewrites}
         rewritten_instructions = reopened.get_function_disasm(entry)
+        mutated_code = reopened.read_bytes(entry, text["size"])
+
+    original_states = tuple(_emulate_thumb(original_code, flags) for flags in _FLAGS)
+    mutated_states = tuple(_emulate_thumb(mutated_code, flags) for flags in _FLAGS)
 
     checks = {
         "assembly source present": _FIXTURE_SOURCE.is_file(),
@@ -98,6 +165,8 @@ def test_pe_arm32_register_substitution_renames_only_local_thumb_register(tmp_pa
         "return-value register and return instruction preserved": rewritten_instructions[0]["disasm"]
         == f"movs r0, 0x{_RETURN_VALUE:x}"
         and rewritten_instructions[-1]["disasm"] == "bx lr",
+        "ABI-observable Thumb state preserved across flags": original_states == mutated_states
+        and all(state[0] == _RETURN_VALUE and state[-1] == _RETURN_SENTINEL for state in original_states),
         "image size and headers preserved": len(original) == len(mutated) and read_pe_header(target) == header_before,
         "PE remains parseable": (reopened_architecture["arch"], reopened_architecture["bits"]) == ("arm", 16),
     }

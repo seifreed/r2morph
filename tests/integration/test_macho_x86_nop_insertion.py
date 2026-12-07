@@ -11,6 +11,7 @@ import pytest
 
 from r2morph.core.binary import Binary
 from r2morph.mutations.nop_insertion import NopInsertionPass
+from tests.integration.macho_x86_emulator import emulate_macho_x86_function, independent_eflags_states
 from tests.utils.assertions import expect
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "macho_x86_nop_insertion.o"
@@ -48,6 +49,8 @@ def test_macho_x86_nop_insertion_mutates_object_code_without_changing_layout(tmp
 
     mutated = target.read_bytes()
     text_after = mutated[text_start : text_start + text["size"]]
+    code_before = original[text_start : text_start + text["size"]]
+    code_after = text_after
     with Binary(target) as reopened:
         reopened.analyze("aa")
         reopened_architecture = _architecture(reopened)
@@ -64,6 +67,12 @@ def test_macho_x86_nop_insertion_mutates_object_code_without_changing_layout(tmp
         and text_after != text_before
         and len(mutated) == len(original)
         and mutated[:28] == original[:28]
-        and reopened_architecture == _ARCHITECTURE,
+        and reopened_architecture == _ARCHITECTURE
+        and all(
+            emulate_macho_x86_function(code_before, eax=eax, eflags=flags)
+            == emulate_macho_x86_function(code_after, eax=eax, eflags=flags)
+            for eax in (0, 1, 0x7FFFFFFF, 0xFFFFFFFF)
+            for flags in independent_eflags_states()
+        ),
         f"{result=}, {architecture=}, {reopened_architecture=}",
     )

@@ -8,6 +8,19 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import unicorn
+from unicorn.arm_const import (
+    UC_ARM_REG_CPSR,
+    UC_ARM_REG_LR,
+    UC_ARM_REG_PC,
+    UC_ARM_REG_R0,
+    UC_ARM_REG_R1,
+    UC_ARM_REG_R2,
+    UC_ARM_REG_R4,
+    UC_ARM_REG_R5,
+    UC_ARM_REG_R6,
+    UC_ARM_REG_SP,
+)
 
 from r2morph.core.binary import Binary
 from r2morph.mutations.dead_code_injection import DeadCodeInjectionPass
@@ -23,6 +36,49 @@ _FUNCTION_BYTES = 12
 _INSTRUCTION_BYTES = 2
 _ORIGINAL_NOP = bytes.fromhex("00bf")
 _EXPECTED_SELF_MOVE = bytes.fromhex("3646")
+_RETURN_SENTINEL = 0x500000
+_FLAGS = tuple(nzcv << 28 for nzcv in range(16))
+
+
+def _emulate_thumb(code: bytes, flags: int) -> tuple[int, ...]:
+    base, stack, sentinel = 0x1000, 0x700000, _RETURN_SENTINEL
+    emulator: Any = unicorn.Uc(unicorn.UC_ARCH_ARM, unicorn.UC_MODE_THUMB | unicorn.UC_MODE_LITTLE_ENDIAN)
+    emulator.mem_map(base, 0x1000)
+    emulator.mem_write(base, code)
+    emulator.mem_map(stack, 0x1000)
+    emulator.mem_map(sentinel, 0x1000)
+    emulator.reg_write(UC_ARM_REG_CPSR, flags | 0x30)
+    for register, value in zip(
+        (
+            UC_ARM_REG_R0,
+            UC_ARM_REG_R1,
+            UC_ARM_REG_R2,
+            UC_ARM_REG_R4,
+            UC_ARM_REG_R5,
+            UC_ARM_REG_R6,
+            UC_ARM_REG_SP,
+            UC_ARM_REG_LR,
+        ),
+        (0xDEADBEEF, 0x12345678, 0x87654321, 0x11223344, 0x55667788, 0x99AABBCC, stack + 0x800, sentinel | 1),
+        strict=True,
+    ):
+        emulator.reg_write(register, value)
+    emulator.emu_start(base | 1, sentinel, count=32)
+    return tuple(
+        emulator.reg_read(register)
+        for register in (
+            UC_ARM_REG_R0,
+            UC_ARM_REG_R1,
+            UC_ARM_REG_R2,
+            UC_ARM_REG_R4,
+            UC_ARM_REG_R5,
+            UC_ARM_REG_R6,
+            UC_ARM_REG_SP,
+            UC_ARM_REG_LR,
+            UC_ARM_REG_CPSR,
+            UC_ARM_REG_PC,
+        )
+    )
 
 
 def _apply_preview(target: Path) -> tuple[dict[str, Any], list[Any]]:
@@ -54,6 +110,7 @@ def test_pe_arm32_dead_code_injection_replaces_only_pinned_thumb_nop(tmp_path: P
         text = next(section for section in binary.get_sections() if section.get("name") == ".text")
         entry = int(text["vaddr"])
         instructions = binary.get_function_disasm(entry)
+        original_code = binary.read_bytes(entry, text["size"])
         original_padding = binary.read_bytes(entry + _INSTRUCTION_BYTES, _INSTRUCTION_BYTES)
 
     result, records = _apply_preview(target)
@@ -68,6 +125,10 @@ def test_pe_arm32_dead_code_injection_replaces_only_pinned_thumb_nop(tmp_path: P
         reopened_architecture = reopened.get_arch_info()
         rewritten_padding = reopened.read_bytes(entry + _INSTRUCTION_BYTES, _INSTRUCTION_BYTES)
         rewritten_instructions = reopened.get_function_disasm(entry)
+        mutated_code = reopened.read_bytes(entry, text["size"])
+
+    original_states = tuple(_emulate_thumb(original_code, flags) for flags in _FLAGS)
+    mutated_states = tuple(_emulate_thumb(mutated_code, flags) for flags in _FLAGS)
 
     checks = {
         "assembly source present": _FIXTURE_SOURCE.is_file(),
@@ -90,6 +151,9 @@ def test_pe_arm32_dead_code_injection_replaces_only_pinned_thumb_nop(tmp_path: P
         and rewritten_instructions[1]["disasm"] == "mov r6, r6",
         "only the Thumb NOP bytes changed": changed_offsets
         == set(range(padding_file_offset, padding_file_offset + _INSTRUCTION_BYTES)),
+        "Thumb execution state preserved and returned to sentinel for all NZCV states": original_states
+        == mutated_states
+        and all(state[-1] == _RETURN_SENTINEL for state in original_states),
         "image size and headers preserved": len(original) == len(mutated) and read_pe_header(target) == header_before,
         "PE remains parseable": (reopened_architecture["arch"], reopened_architecture["bits"]) == ("arm", 16),
     }
