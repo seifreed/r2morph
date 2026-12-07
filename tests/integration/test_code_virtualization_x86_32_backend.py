@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import shutil
+import struct
 from pathlib import Path
 
 import pytest
@@ -28,6 +29,7 @@ _POST_INSTALL_VERIFICATION_READ = 2
 TARGETS = (
     ("code_virtualization_pe_x86.exe", _PE_TEXT_START + 6),
     ("code_virtualization_macho_i386", 0x1006),
+    ("code_virtualization_elf_x86_32", 0x07C4800E),
 )
 
 
@@ -84,7 +86,7 @@ def test_bytecode_rejects_empty_or_out_of_range_operations() -> None:
 
 
 @pytest.mark.parametrize(("filename", "target"), TARGETS)
-def test_fixed_image_cave_and_installation_on_pe32_and_macho_i386(filename: str, target: int, tmp_path: Path) -> None:
+def test_fixed_image_cave_and_installation_on_supported_ia32_images(filename: str, target: int, tmp_path: Path) -> None:
     path = tmp_path / filename
     shutil.copyfile(FIXTURES / filename, path)
     with Binary(path, writable=True) as binary:
@@ -204,6 +206,8 @@ def test_public_pass_rejects_relocatable_loader_targets(filename: str, target: i
         optional_header = pe_offset + 24
         dll_characteristics = int.from_bytes(image[optional_header + 70 : optional_header + 72], "little")
         image[optional_header + 70 : optional_header + 72] = (dll_characteristics | 0x40).to_bytes(2, "little")
+    elif filename == "code_virtualization_elf_x86_32":
+        image[16:18] = (3).to_bytes(2, "little")  # ET_DYN/PIE is not supported.
     else:
         macho_flags = int.from_bytes(image[24:28], "little")
         image[24:28] = (macho_flags | 0x00200000).to_bytes(4, "little")
@@ -216,6 +220,150 @@ def test_public_pass_rejects_relocatable_loader_targets(filename: str, target: i
 
         expect(result["functions_virtualized"] == 0)
         expect(binary.read_bytes(target, 10) == original)
+
+
+def test_public_pass_rejects_elf_interpreter_loader_without_writes(tmp_path: Path) -> None:
+    path = tmp_path / "code_virtualization_elf_x86_32"
+    image = bytearray((FIXTURES / path.name).read_bytes())
+    program_header_offset = int.from_bytes(image[28:32], "little")
+    image[program_header_offset : program_header_offset + 4] = (3).to_bytes(4, "little")  # PT_INTERP
+    path.write_bytes(image)
+    path.chmod(0o755)
+    with Binary(path, writable=True) as binary:
+        original = binary.read_bytes(0x07C4800E, 10)
+        result = CodeVirtualizationPass(
+            config={"probability": 1.0, "max_functions": _MAX_PREVIEW_FUNCTIONS, "seed": 31}
+        ).apply(binary)
+        expect(result["functions_virtualized"] == 0)
+        expect(binary.read_bytes(0x07C4800E, 10) == original)
+
+
+@pytest.mark.parametrize("segment_flags", (4, 5))
+def test_public_pass_rejects_elf_text_alias_without_writes(segment_flags: int, tmp_path: Path) -> None:
+    path = tmp_path / "code_virtualization_elf_x86_32"
+    image = bytearray((FIXTURES / path.name).read_bytes())
+    program_offset = struct.unpack_from("<I", image, 28)[0]
+    program_entry_size, program_count = struct.unpack_from("<HH", image, 42)
+    section_offset = struct.unpack_from("<I", image, 32)[0]
+    section_entry_size, section_count, string_index = struct.unpack_from("<HHH", image, 46)
+    string_header = section_offset + string_index * section_entry_size
+    string_offset, string_size = struct.unpack_from("<II", image, string_header + 16)
+    names = image[string_offset : string_offset + string_size]
+    text_header = next(
+        section_offset + index * section_entry_size
+        for index in range(section_count)
+        if names[struct.unpack_from("<I", image, section_offset + index * section_entry_size)[0] :].startswith(
+            b".text\0"
+        )
+    )
+    text_address, text_file_offset, text_size = struct.unpack_from("<III", image, text_header + 12)
+    note_header = next(
+        program_offset + index * program_entry_size
+        for index in range(program_count)
+        if struct.unpack_from("<I", image, program_offset + index * program_entry_size)[0] not in {1, 2, 3}
+    )
+    struct.pack_into(
+        "<IIIIIIII",
+        image,
+        note_header,
+        1,
+        text_file_offset,
+        text_address + 0x100000,
+        text_address + 0x100000,
+        text_size,
+        text_size,
+        segment_flags,
+        0x1000,
+    )
+    path.write_bytes(image)
+    path.chmod(0o755)
+    before = path.read_bytes()
+    with Binary(path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = CodeVirtualizationPass(
+            config={"probability": 1.0, "max_functions": _MAX_PREVIEW_FUNCTIONS, "seed": 31}
+        ).apply(binary)
+        expect(result["functions_virtualized"] == 0)
+    expect(path.read_bytes() == before)
+
+
+def test_public_pass_rejects_elf_page_rounded_text_alias_without_writes(tmp_path: Path) -> None:
+    path = tmp_path / "code_virtualization_elf_x86_32"
+    image = bytearray((FIXTURES / path.name).read_bytes())
+    program_offset = struct.unpack_from("<I", image, 28)[0]
+    program_entry_size, program_count = struct.unpack_from("<HH", image, 42)
+    section_offset = struct.unpack_from("<I", image, 32)[0]
+    section_entry_size, section_count, string_index = struct.unpack_from("<HHH", image, 46)
+    string_header = section_offset + string_index * section_entry_size
+    string_offset, string_size = struct.unpack_from("<II", image, string_header + 16)
+    names = image[string_offset : string_offset + string_size]
+    text_header = next(
+        section_offset + index * section_entry_size
+        for index in range(section_count)
+        if names[struct.unpack_from("<I", image, section_offset + index * section_entry_size)[0] :].startswith(
+            b".text\0"
+        )
+    )
+    text_address, text_file_offset = struct.unpack_from("<II", image, text_header + 12)
+    alias_header = next(
+        program_offset + index * program_entry_size
+        for index in range(program_count)
+        if struct.unpack_from("<I", image, program_offset + index * program_entry_size)[0] not in {1, 2, 3}
+    )
+    file_offset = (text_file_offset & ~0xFFF) + 0xCC
+    virtual_address = (text_address & ~0xFFF) + 0x100000 + 0xCC
+    struct.pack_into(
+        "<IIIIIIII",
+        image,
+        alias_header,
+        1,
+        file_offset,
+        virtual_address,
+        virtual_address,
+        1,
+        1,
+        5,
+        0x1000,
+    )
+    path.write_bytes(image)
+    path.chmod(0o755)
+    before = path.read_bytes()
+    with Binary(path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = CodeVirtualizationPass(
+            config={"probability": 1.0, "max_functions": _MAX_PREVIEW_FUNCTIONS, "seed": 31}
+        ).apply(binary)
+        expect(result["functions_virtualized"] == 0)
+    expect(path.read_bytes() == before)
+
+
+@pytest.mark.parametrize("alignment_case", ("non_power_of_two", "incongruent"))
+def test_public_pass_rejects_malformed_elf_load_alignment_without_writes(alignment_case: str, tmp_path: Path) -> None:
+    path = tmp_path / "code_virtualization_elf_x86_32"
+    image = bytearray((FIXTURES / path.name).read_bytes())
+    program_offset = struct.unpack_from("<I", image, 28)[0]
+    program_entry_size, program_count = struct.unpack_from("<HH", image, 42)
+    load_header = next(
+        program_offset + index * program_entry_size
+        for index in range(program_count)
+        if struct.unpack_from("<I", image, program_offset + index * program_entry_size)[0] == 1
+    )
+    if alignment_case == "non_power_of_two":
+        struct.pack_into("<I", image, load_header + 28, 3)
+    else:
+        virtual_address = struct.unpack_from("<I", image, load_header + 8)[0]
+        struct.pack_into("<I", image, load_header + 8, virtual_address + 1)
+        struct.pack_into("<I", image, load_header + 28, 0x1000)
+    path.write_bytes(image)
+    path.chmod(0o755)
+    before = path.read_bytes()
+    with Binary(path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = CodeVirtualizationPass(
+            config={"probability": 1.0, "max_functions": _MAX_PREVIEW_FUNCTIONS, "seed": 31}
+        ).apply(binary)
+        expect(result["functions_virtualized"] == 0)
+    expect(path.read_bytes() == before)
 
 
 @pytest.mark.parametrize(("filename", "target"), TARGETS)

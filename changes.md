@@ -1,5 +1,20 @@
 ## Avance — 2026-12-07
 
+Se integran tres previews ELF con pruebas de límites: `CodeVirtualization`
+para funciones ELF32 i386 estáticas `MOV EAX, imm32; RET` que rechaza segmentos
+que contengan alias exactos o redondeados por página de `.text`, valida `p_align` y rechaza valores no potencia de dos o incongruentes, `AntiDisassembly` para ELF64 AArch64 con un par verificado
+de NOPs y rollback ante escritura parcial, validación fallida o excepción del validador, y `StackStrings`
+para referencias literales A32 `r0`/`BL` sin relocations, solo si el callee se
+decodifica completo y usa el LR entrante únicamente como destino directo de retorno (no puede leerlo como dato ni guardarlo); ELF EHABI/unwind y program headers `PT_ARM_EXIDX`/`PT_GNU_EH_FRAME` se
+rechazan. Unicorn verifica la semántica y las rutas de rollback. Los tres casos
+se exigen en los jobs diferenciales ELF y el agregador de evidencia. Pasan 263
+pruebas focalizadas en Python 3.14.10 y 3.15.2, Ruff, Black, mypy, actionlint y
+el contrato de matriz. La matriz sube de 216/242 (89.26%) a 219/242 (90.50%), con 23
+combinaciones `not-supported`; esta evidencia acotada no cierra el gate global
+`cross_platform_parity`. CI exact-main queda pendiente.
+
+## Avance — 2026-12-07
+
 `PatternSubstitution × ELF × ARM32/A32` añade una sustitución acotada de
 `mov r4, #0` por `eor r4, r4, r4` solo en funciones A32 completas de 32 bits.
 Rechaza `MOVS`, instrucciones con relocations y funciones cuya metadata no confirma A32. La fixture ELF32

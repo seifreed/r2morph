@@ -142,6 +142,20 @@ _ELF32_HEADER_TAIL_SIZE = 18
 _ELF_ENDIAN_HEADER_SIZE = 6
 _ELF32_PHDR_FIELDS_SIZE = 12
 _ELF32_PHDR_MIN_SIZE = 32
+_ELF32_HEADER_SIZE = 52
+_ELF32_SHDR_MIN_SIZE = 40
+_ELF32_WORD_SIZE_BYTES = 4
+_ELF32_ET_EXEC = 2
+_ELF32_MACHINE_ARM = 40
+_ELF32_PT_DYNAMIC = 2
+_ELF32_PT_INTERP = 3
+_ELF32_PT_ARM_EXIDX = 0x70000001
+_ELF32_PT_GNU_EH_FRAME = 0x6474E550
+_ELF32_SHT_RELA = 4
+_ELF32_SHT_REL = 9
+_ELF32_SHT_RELR = 19
+_ELF32_SHT_ARM_EXIDX = 0x70000001
+_INSTRUCTION_MNEMONIC_AND_OPERANDS = 2
 # shortcut: keep malformed ELF scans bounded; raise if real toolchains exceed this count.
 _ELF32_MAX_PROGRAM_HEADERS = 4096
 _ELF32_PT_LOAD = 1
@@ -193,6 +207,86 @@ def _macho_arm32_is_fixed_preload_without_relocations(binary: Any) -> bool:
             return _macho_arm32_load_commands_have_no_relocations(source, command_count, command_bytes)
     except (AttributeError, OSError, struct.error, ValueError):
         return False
+
+
+def _elf_arm32_is_fixed_executable_without_relocations(binary: Any) -> bool:
+    """Accept only static, fixed-address ARM ELF32 images without relocation tables."""
+    path = getattr(binary, "path", None)
+    if path is None:
+        return False
+    try:
+        file_size = path.stat().st_size
+        with path.open("rb") as source:
+            header = source.read(_ELF32_HEADER_SIZE)
+            if (
+                len(header) != _ELF32_HEADER_SIZE
+                or header[:6] != b"\x7fELF\x01\x01"
+                or struct.unpack_from("<H", header, 16)[0] != _ELF32_ET_EXEC
+                or struct.unpack_from("<H", header, 18)[0] != _ELF32_MACHINE_ARM
+            ):
+                return False
+
+            phoff = struct.unpack_from("<I", header, 28)[0]
+            phentsize, phnum = struct.unpack_from("<HH", header, 42)
+            if not _elf32_table_is_bounded(file_size, phoff, phentsize, phnum, _ELF32_PHDR_MIN_SIZE):
+                return False
+            has_load_segment = _elf32_program_headers_are_static(source, phoff, phentsize, phnum)
+
+            shoff = struct.unpack_from("<I", header, 32)[0]
+            shentsize, shnum = struct.unpack_from("<HH", header, 46)
+            if not has_load_segment or not _elf32_sections_have_no_relocations(
+                source, file_size, shoff, shentsize, shnum
+            ):
+                return False
+        sections = binary.get_sections()
+        return isinstance(sections, list) and not any(
+            str(section.get("name", "")) in {".ARM.exidx", ".ARM.extab", ".eh_frame", ".eh_frame_hdr"}
+            for section in sections
+            if isinstance(section, dict)
+        )
+    except (AttributeError, OSError, struct.error, ValueError):
+        return False
+
+
+def _elf32_table_is_bounded(file_size: int, offset: int, entry_size: int, count: int, minimum: int) -> bool:
+    return (
+        entry_size >= minimum
+        and count > 0
+        and count <= _ELF32_MAX_PROGRAM_HEADERS
+        and offset <= file_size
+        and count * entry_size <= file_size - offset
+    )
+
+
+def _elf32_program_headers_are_static(source: Any, offset: int, entry_size: int, count: int) -> bool:
+    has_load_segment = False
+    for index in range(count):
+        source.seek(offset + index * entry_size)
+        program_type_bytes = source.read(_ELF32_WORD_SIZE_BYTES)
+        if len(program_type_bytes) != _ELF32_WORD_SIZE_BYTES:
+            return False
+        program_type = struct.unpack("<I", program_type_bytes)[0]
+        if program_type in {_ELF32_PT_DYNAMIC, _ELF32_PT_INTERP, _ELF32_PT_ARM_EXIDX, _ELF32_PT_GNU_EH_FRAME}:
+            return False
+        has_load_segment |= program_type == _ELF32_PT_LOAD
+    return has_load_segment
+
+
+def _elf32_sections_have_no_relocations(source: Any, file_size: int, offset: int, entry_size: int, count: int) -> bool:
+    if not count:
+        return offset == 0
+    if not _elf32_table_is_bounded(file_size, offset, entry_size, count, _ELF32_SHDR_MIN_SIZE):
+        return False
+    for index in range(count):
+        source.seek(offset + index * entry_size)
+        section_header = source.read(_ELF32_SHDR_MIN_SIZE)
+        if len(section_header) != _ELF32_SHDR_MIN_SIZE:
+            return False
+        section_type = struct.unpack_from("<I", section_header, 4)[0]
+        section_size = struct.unpack_from("<I", section_header, 20)[0]
+        if section_size and section_type in {_ELF32_SHT_REL, _ELF32_SHT_RELA, _ELF32_SHT_RELR, _ELF32_SHT_ARM_EXIDX}:
+            return False
+    return True
 
 
 def _macho_arm32_load_commands_have_no_relocations(source: Any, command_count: int, command_bytes: int) -> bool:
@@ -480,6 +574,15 @@ def _find_string_reference(binary: Any, string_address: int) -> _StringReference
     )
     if is_macho_arm32_a32:
         return _find_macho_arm32_a32_string_reference(binary, string_address)
+    is_elf_arm32_a32 = (
+        binary_format.startswith("elf")
+        and architecture == "arm"
+        and arch_info.get("bits") == _ARM32_BITS
+        and _elf_is_little_endian(binary)
+        and _elf_arm32_is_fixed_executable_without_relocations(binary)
+    )
+    if is_elf_arm32_a32:
+        return _find_elf_arm32_a32_string_reference(binary, string_address)
     is_arm64 = (
         (binary_format.startswith("elf") or binary_format in {"pe32+", "mach064"})
         and architecture in {"arm", "arm64", "aarch64"}
@@ -553,13 +656,45 @@ def _thumb_literal_pointer_address(instruction: dict[str, Any]) -> int | None:
     return pointer if isinstance(pointer, int) else None
 
 
-def _arm32_direct_call_has_no_stack_arguments(binary: Any, call_target: int) -> bool:
+def _arm32_direct_call_has_no_stack_arguments(  # noqa: PLR0911
+    binary: Any,
+    call_target: int,
+    *,
+    require_lr_neutral: bool = False,
+) -> bool:
     function = next(
         (item for item in binary.get_functions() if item.get("addr") == call_target),
         None,
     )
     argument_count = function.get("nargs") if function is not None else None
-    return isinstance(argument_count, int) and 1 <= argument_count <= _ARM32_REGISTER_ARGUMENTS
+    if not isinstance(argument_count, int) or not 1 <= argument_count <= _ARM32_REGISTER_ARGUMENTS:
+        return False
+    if not require_lr_neutral:
+        return True
+    if function is None:
+        return False
+    start = function.get("addr")
+    size = function.get("size")
+    instructions = _find_function_instructions(binary, call_target)
+    if not isinstance(start, int) or not isinstance(size, int) or size <= 0 or not instructions:
+        return False
+    cursor = start
+    for instruction in instructions:
+        address = _instruction_address(instruction)
+        text = _instruction_text(instruction).lower()
+        if address != cursor or instruction.get("size") != _ARM32_INSTRUCTION_SIZE_BYTES:
+            return False
+        cursor += _ARM32_INSTRUCTION_SIZE_BYTES
+        if re.search(r"\b(?:lr|r14)\b", text) is None:
+            continue
+        operands = text.split(maxsplit=1)
+        if len(operands) != _INSTRUCTION_MNEMONIC_AND_OPERANDS:
+            return False
+        mnemonic, arguments = operands
+        is_return = mnemonic.startswith("bx") and arguments.strip() in {"lr", "r14"}
+        if not is_return:
+            return False
+    return cursor == start + size
 
 
 def _find_macho_arm32_a32_string_reference(binary: Any, string_address: int) -> _StringReference | None:
@@ -589,7 +724,56 @@ def _find_macho_arm32_a32_string_reference(binary: Any, string_address: int) -> 
                 or _direct_transfer_kind(call) != "call"
                 or not _is_a32_direct_bl(call)
                 or call_target is None
-                or not _arm32_direct_call_has_no_stack_arguments(binary, call_target)
+                or not _arm32_direct_call_has_no_stack_arguments(binary, call_target, require_lr_neutral=True)
+            ):
+                continue
+            candidates.append(
+                _StringReference(
+                    function_address,
+                    reference_address,
+                    _instruction_text(instruction),
+                    "r0_a32",
+                    call_target,
+                    call_address + _ARM32_INSTRUCTION_SIZE_BYTES,
+                    call_address + _ARM32_INSTRUCTION_SIZE_BYTES - reference_address,
+                    "call",
+                )
+            )
+    return candidates[0] if len(candidates) == 1 else None
+
+
+def _find_elf_arm32_a32_string_reference(binary: Any, string_address: int) -> _StringReference | None:
+    load_bias = _elf32_load_bias(binary)
+    if load_bias is None:
+        return None
+    target_address = string_address if string_address >= load_bias else string_address + load_bias
+    candidates: list[_StringReference] = []
+    for function in binary.get_functions():
+        function_address = function.get("addr")
+        if not isinstance(function_address, int):
+            continue
+        instructions = _find_function_instructions(binary, function_address)
+        for index, instruction in enumerate(instructions[:-1]):
+            literal_address = _arm32_literal_pointer_address(instruction)
+            if literal_address is None:
+                continue
+            pointer = binary.read_bytes(literal_address, _ARM32_WORD_SIZE_BYTES)
+            if len(pointer) != _ARM32_WORD_SIZE_BYTES or int.from_bytes(pointer, "little") != target_address:
+                continue
+            reference_address = _instruction_address(instruction)
+            call = instructions[index + 1]
+            call_address = _instruction_address(call)
+            call_target = _direct_call_target(call)
+            if (
+                reference_address is None
+                or reference_address % _ARM32_INSTRUCTION_SIZE_BYTES != 0
+                or call_address != reference_address + _ARM32_INSTRUCTION_SIZE_BYTES
+                or call_address % _ARM32_INSTRUCTION_SIZE_BYTES != 0
+                or call.get("size") != _ARM32_INSTRUCTION_SIZE_BYTES
+                or _direct_transfer_kind(call) != "call"
+                or not _is_a32_direct_bl(call)
+                or call_target is None
+                or not _arm32_direct_call_has_no_stack_arguments(binary, call_target, require_lr_neutral=True)
             ):
                 continue
             candidates.append(
@@ -904,6 +1088,7 @@ class StackStringsPass(MutationPass):
                 ("ELF", "x86"),
                 ("Mach-O", "x86"),
                 ("ELF", "arm64"),
+                ("ELF", "arm"),
                 ("PE", "arm64"),
                 ("PE", "arm"),
                 ("Mach-O", "arm"),
@@ -914,6 +1099,9 @@ class StackStringsPass(MutationPass):
                 "supports ELF and PE x86 direct cdecl push/call references with caller stack cleanup",
                 "supports plain and bytewise encoded stack construction",
                 "ELF AArch64 support is limited to direct x0 ADRP/ADD/BL references",
+                "ELF ARM32 support is limited to fixed, relocation-free little-endian A32 literal-pool r0/BL "
+                "references; fully decoded direct callees may use incoming LR only as a direct return target, "
+                "may not copy/save it, and files may not contain unwind data",
                 "PE AArch64 support requires a little-endian PE32+ ARM64 image and a direct x0 call reference",
                 "PE ARMNT Thumb support requires a unique PC-literal r0 reference, direct BL, and no stack arguments",
                 "Mach-O ARM32 accepts only fixed, relocation-free MH_PRELOAD ARMv7 A32 literal-pool r0/BL references",
@@ -1005,6 +1193,13 @@ class StackStringsPass(MutationPass):
             and bits == _ARM64_BITS
             and _elf_is_little_endian(binary)
         )
+        elf_arm32_a32 = (
+            binary_format.startswith("elf")
+            and architecture == "arm"
+            and bits == _ARM32_BITS
+            and _elf_is_little_endian(binary)
+            and _elf_arm32_is_fixed_executable_without_relocations(binary)
+        )
         pe_arm64 = (
             binary_format == "pe32+"
             and architecture in {"arm", "arm64", "aarch64"}
@@ -1039,6 +1234,7 @@ class StackStringsPass(MutationPass):
             or pe_x86
             or macho_x86
             or elf_arm64
+            or elf_arm32_a32
             or pe_arm64
             or pe_armnt_thumb
             or macho_arm32_a32
@@ -1424,7 +1620,7 @@ class StackStringsPass(MutationPass):
                 "transformation_status": "unsupported-target",
                 "transformation_reason": (
                     "runtime rewriting supports ELF, Mach-O, and PE x86-64 plus direct caller-cleanup "
-                    "cdecl calls on ELF and PE x86 and bounded ELF/PE/Mach-O AArch64 stack-string calls"
+                    "cdecl calls on ELF and PE x86 and bounded ELF A32, PE Thumb, and ELF/PE/Mach-O AArch64 calls"
                 ),
             }
 

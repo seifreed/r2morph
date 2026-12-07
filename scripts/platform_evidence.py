@@ -161,6 +161,10 @@ _REQUIRED_CASES = {
         "test_elf_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics",
         "test_elf_arm64_pattern_substitution_rewrites_zero_move_and_preserves_results",
         "test_elf_arm64_stack_strings_preserves_exit_code_and_hides_string",
+        "test_elf_arm64_anti_disassembly_preserves_full_state",
+        "test_elf_arm64_anti_disassembly_restores_partial_write",
+        "test_elf_arm64_anti_disassembly_restores_validator_rejection_without_checkpoint",
+        "test_elf_arm64_anti_disassembly_restores_validator_exception_without_checkpoint",
         "test_arm64_cff_nop_sled_preserves_function_semantics",
     ),
     "elf-x86-32": (
@@ -188,6 +192,10 @@ _REQUIRED_CASES = {
         "test_elf_x86_32_import_obfuscation_preserves_real_plt_import_observables",
         "test_elf_x86_32_self_modifying_code_preserves_native_exit_code",
         "test_elf_x86_32_control_flow_flattening_preserves_exit_code",
+        "test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_elf_x86_32",
+        "test_public_pass_rejects_elf_text_alias_without_writes",
+        "test_public_pass_rejects_elf_page_rounded_text_alias_without_writes",
+        "test_public_pass_rejects_malformed_elf_load_alignment_without_writes",
     ),
     "elf-arm-32": (
         "test_elf_arm32_instruction_substitution_preserves_emulated_exit_code",
@@ -199,6 +207,8 @@ _REQUIRED_CASES = {
         "test_elf_arm32_string_obfuscation_preserves_emulated_exit_code",
         "test_elf_arm32_dead_code_injection_preserves_emulated_exit_code",
         "test_elf_arm32_a32_pattern_substitution_preserves_flags_and_execution",
+        "test_elf_arm32_a32_stack_strings_rewrites_literal_call_and_preserves_state",
+        "test_elf_arm32_a32_callee_that_reads_or_saves_lr_is_rejected_without_writes",
     ),
 }
 _PASS_CASES = {
@@ -332,6 +342,7 @@ _PASS_CASES = {
         "DataFlowMutation": "test_elf_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics",
         "PatternSubstitution": "test_elf_arm64_pattern_substitution_rewrites_zero_move_and_preserves_results",
         "StackStrings": "test_elf_arm64_stack_strings_preserves_exit_code_and_hides_string",
+        "AntiDisassembly (AArch64)": "test_elf_arm64_anti_disassembly_preserves_full_state",
     },
     "elf-x86-32": {
         "NopInsertion": "test_elf_x86_32_nop_insertion_preserves_native_exit_code",
@@ -346,6 +357,9 @@ _PASS_CASES = {
         "PatternSubstitution": "test_elf_x86_32_pattern_substitution_preserves_execution",
         "DataFlowMutation": "test_elf_x86_32_data_flow_mutation_preserves_emulated_exit_code",
         "AntiDisassembly": "test_elf_x86_32_anti_disassembly_preserves_exit_code",
+        "CodeVirtualization": (
+            "test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_elf_x86_32"
+        ),
         "ShortJumpPatching": "test_elf_x86_32_short_jump_patching_preserves_flags_and_exit_code",
         "StackStrings": "test_elf_x86_32_stack_strings_preserves_exit_code",
         "OpaquePredicates": "test_elf_x86_32_opaque_predicates_preserve_exit_code",
@@ -367,6 +381,7 @@ _PASS_CASES = {
         "DeadCodeInjection": "test_elf_arm32_dead_code_injection_preserves_emulated_exit_code",
         "Composition": "test_elf_arm32_complex_pass_sequence_preserves_emulated_exit_code",
         "PatternSubstitution": "test_elf_arm32_a32_pattern_substitution_preserves_flags_and_execution",
+        "StackStrings": "test_elf_arm32_a32_stack_strings_rewrites_literal_call_and_preserves_state",
     },
 }
 

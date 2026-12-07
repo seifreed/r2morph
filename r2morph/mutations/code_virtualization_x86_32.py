@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 import struct
+from dataclasses import dataclass
 from typing import Any
 
 logger = logging.getLogger(__name__)
@@ -41,6 +42,39 @@ _X86_NOP = 0x90
 _INTERPRETER_SIZE = 44
 _X86_32_BITS = 32
 _REL32_JMP_SIZE = 5
+_ELF32_IDENT_SIZE = 16
+_ELF32_HEADER_SIZE = 52
+_ELF32_PROGRAM_HEADER_SIZE = 32
+_ELF32_SECTION_HEADER_SIZE = 40
+_ELF_ET_EXEC = 2
+_ELF_EM_386 = 3
+_ELF_PT_LOAD = 1
+# shortcut: use the 4 KiB pages of supported i386 ELF loaders; parameterize if other loaders become targets.
+_ELF_PAGE_SIZE = 0x1000
+_ELF_PT_DYNAMIC = 2
+_ELF_PT_INTERP = 3
+_ELF_PF_X = 1
+_ELF_PF_W = 2
+_ELF_SHT_PROGBITS = 1
+_ELF_SHT_DYNAMIC = 6
+_ELF_SHT_NOBITS = 8
+_ELF_SHT_REL = 9
+_ELF_SHT_DYNSYM = 11
+_ELF_SHT_RELA = 4
+_ELF_SHT_RELR = 19
+_ELF_SHT_STRTAB = 3
+_ELF_SHF_WRITE = 1
+_ELF_SHF_ALLOC = 2
+_ELF_SHF_EXECINSTR = 4
+_ELF_MAX_TABLE_ITEMS = 65535
+
+
+@dataclass(frozen=True, slots=True)
+class _Elf32Image:
+    text_address: int
+    text_offset: int
+    text_bytes: bytes
+    runtime_bias: int
 
 
 def encode_mov_eax_bytecode(immediates: tuple[int, ...]) -> bytes:
@@ -216,6 +250,211 @@ def _macho_i386_text(binary: Any) -> tuple[int, bytes, int] | None:  # noqa: PLR
     return r2_address, image[file_offset : file_offset + size], runtime_bias
 
 
+def _elf32_target(binary: Any) -> _Elf32Image | None:  # noqa: PLR0911, PLR0912, PLR0915
+    """Validate a fixed-address, static ELF32/i386 ET_EXEC loader contract.
+
+    Dynamic interpreters, dynamic segments, relocation sections, writable
+    executable text, and non-file-backed text are rejected because the VM
+    embeds fixed addresses for its bytecode and caves.
+    """
+    try:
+        image = binary.path.read_bytes()
+    except (AttributeError, OSError, TypeError, ValueError):
+        return None
+    if len(image) < _ELF32_HEADER_SIZE or image[:4] != b"\x7fELF":
+        return None
+    ident = image[:_ELF32_IDENT_SIZE]
+    if ident[4] != 1 or ident[5] != 1 or ident[6] != 1:  # ELFCLASS32, little-endian, current version
+        return None
+    try:
+        elf_type, machine = struct.unpack_from("<HH", image, 16)
+        version, entry, program_offset, section_offset, _flags = struct.unpack_from("<IIIII", image, 20)
+        header_size, program_entry_size, program_count, section_entry_size, section_count, string_index = (
+            struct.unpack_from("<HHHHHH", image, 40)
+        )
+    except struct.error:
+        return None
+    if (
+        elf_type != _ELF_ET_EXEC
+        or machine != _ELF_EM_386
+        or version != 1
+        or header_size != _ELF32_HEADER_SIZE
+        or program_entry_size < _ELF32_PROGRAM_HEADER_SIZE
+        or section_entry_size < _ELF32_SECTION_HEADER_SIZE
+        or not 1 <= program_count <= _ELF_MAX_TABLE_ITEMS
+        or not 1 <= section_count <= _ELF_MAX_TABLE_ITEMS
+        or string_index >= section_count
+        or program_offset < _ELF32_HEADER_SIZE
+        or section_offset < _ELF32_HEADER_SIZE
+        or program_offset + program_entry_size * program_count > len(image)
+        or section_offset + section_entry_size * section_count > len(image)
+    ):
+        return None
+
+    load_segments: list[tuple[int, int, int, int, int]] = []
+    executable_segments: list[tuple[int, int, int, int, int]] = []
+    executable_entry = False
+    for index in range(program_count):
+        offset = program_offset + index * program_entry_size
+        try:
+            kind, file_offset, virtual_address, _physical_address, file_size, memory_size, flags, alignment = (
+                struct.unpack_from("<IIIIIIII", image, offset)
+            )
+        except struct.error:
+            return None
+        if kind in {_ELF_PT_INTERP, _ELF_PT_DYNAMIC}:
+            return None
+        if kind != _ELF_PT_LOAD:
+            continue
+        if (
+            file_offset + file_size > len(image)
+            or file_size > memory_size
+            or virtual_address + memory_size > _DWORD_MAX + 1
+            or flags & (_ELF_PF_W | _ELF_PF_X) == (_ELF_PF_W | _ELF_PF_X)
+            or (
+                alignment not in {0, 1}
+                and (alignment & (alignment - 1) or virtual_address % alignment != file_offset % alignment)
+            )
+        ):
+            return None
+        load_segments.append((virtual_address, memory_size, file_offset, file_size, flags))
+        if flags & _ELF_PF_X:
+            executable_segments.append((virtual_address, memory_size, file_offset, file_size, flags))
+            if virtual_address <= entry < virtual_address + file_size:
+                executable_entry = True
+    if not executable_segments or not executable_entry:
+        return None
+
+    section_headers: list[tuple[int, int, int, int, int, int]] = []
+    for index in range(section_count):
+        offset = section_offset + index * section_entry_size
+        try:
+            name_offset, kind, flags, address, file_offset, size, _link, info, _align, _entry_size = struct.unpack_from(
+                "<IIIIIIIIII", image, offset
+            )
+        except struct.error:
+            return None
+        if kind in {_ELF_SHT_DYNAMIC, _ELF_SHT_DYNSYM, _ELF_SHT_REL, _ELF_SHT_RELA, _ELF_SHT_RELR}:
+            return None
+        if kind != _ELF_SHT_NOBITS and file_offset + size > len(image):  # SHT_NOBITS has no file payload.
+            return None
+        section_headers.append((name_offset, kind, flags, address, file_offset, size))
+
+    string_header = section_offset + string_index * section_entry_size
+    try:
+        _name, string_kind, _flags, _address, string_offset, string_size = struct.unpack_from(
+            "<IIIIII", image, string_header
+        )
+    except struct.error:
+        return None
+    if string_kind != _ELF_SHT_STRTAB or string_offset + string_size > len(image):
+        return None
+    names = image[string_offset : string_offset + string_size]
+    text_sections: list[tuple[int, int, int]] = []
+    for name_offset, kind, flags, address, file_offset, size in section_headers:
+        if name_offset >= len(names):
+            return None
+        end = names.find(b"\0", name_offset)
+        if end < 0:
+            return None
+        if names[name_offset:end] != b".text":
+            continue
+        if (
+            kind != _ELF_SHT_PROGBITS
+            or flags & (_ELF_SHF_ALLOC | _ELF_SHF_EXECINSTR) != (_ELF_SHF_ALLOC | _ELF_SHF_EXECINSTR)
+            or flags & _ELF_SHF_WRITE
+            or not size
+            or address + size > _DWORD_MAX + 1
+            or not any(
+                start <= address
+                and address + size <= start + file_size
+                and file_start <= file_offset
+                and file_offset + size <= file_start + file_size
+                and address - start == file_offset - file_start
+                for start, _mem_size, file_start, file_size, _seg_flags in executable_segments
+            )
+        ):
+            return None
+        text_sections.append((address, file_offset, size))
+    if len(text_sections) != 1:
+        return None
+    text_address, text_offset, text_size = text_sections[0]
+    for segment_address, memory_size, segment_offset, segment_size, _segment_flags in load_segments:
+        file_overlap_start = max(text_offset, segment_offset)
+        file_overlap_end = min(text_offset + text_size, segment_offset + segment_size)
+        if file_overlap_start < file_overlap_end:
+            mapped_address = segment_address + file_overlap_start - segment_offset
+            expected_address = text_address + file_overlap_start - text_offset
+            if mapped_address != expected_address:
+                return None
+        virtual_overlap_start = max(text_address, segment_address)
+        virtual_overlap_end = min(text_address + text_size, segment_address + memory_size)
+        if virtual_overlap_start < virtual_overlap_end:
+            if virtual_overlap_end - segment_address > segment_size:
+                return None
+            mapped_offset = segment_offset + virtual_overlap_start - segment_address
+            expected_offset = text_offset + virtual_overlap_start - text_address
+            if mapped_offset != expected_offset:
+                return None
+        if segment_size:
+            file_page_start = segment_offset & ~(_ELF_PAGE_SIZE - 1)
+            file_page_end = (segment_offset + segment_size + _ELF_PAGE_SIZE - 1) & ~(_ELF_PAGE_SIZE - 1)
+            text_file_page_start = text_offset & ~(_ELF_PAGE_SIZE - 1)
+            text_file_page_end = (text_offset + text_size + _ELF_PAGE_SIZE - 1) & ~(_ELF_PAGE_SIZE - 1)
+            common_file_page = max(file_page_start, text_file_page_start)
+            if common_file_page < min(file_page_end, text_file_page_end):
+                segment_virtual_page = (segment_address & ~(_ELF_PAGE_SIZE - 1)) + common_file_page - file_page_start
+                text_virtual_page = (text_address & ~(_ELF_PAGE_SIZE - 1)) + common_file_page - text_file_page_start
+                if segment_virtual_page != text_virtual_page:
+                    return None
+        segment_virtual_page_start = segment_address & ~(_ELF_PAGE_SIZE - 1)
+        segment_virtual_page_end = (segment_address + memory_size + _ELF_PAGE_SIZE - 1) & ~(_ELF_PAGE_SIZE - 1)
+        text_virtual_page_start = text_address & ~(_ELF_PAGE_SIZE - 1)
+        text_virtual_page_end = (text_address + text_size + _ELF_PAGE_SIZE - 1) & ~(_ELF_PAGE_SIZE - 1)
+        common_virtual_page = max(segment_virtual_page_start, text_virtual_page_start)
+        if common_virtual_page < min(segment_virtual_page_end, text_virtual_page_end):
+            segment_file_page = (
+                (segment_offset & ~(_ELF_PAGE_SIZE - 1)) + common_virtual_page - segment_virtual_page_start
+            )
+            text_file_page = (text_offset & ~(_ELF_PAGE_SIZE - 1)) + common_virtual_page - text_virtual_page_start
+            segment_file_page_end = (segment_address + segment_size + _ELF_PAGE_SIZE - 1) & ~(_ELF_PAGE_SIZE - 1)
+            if segment_file_page != text_file_page or common_virtual_page >= segment_file_page_end:
+                return None
+    try:
+        info = binary.get_arch_info()
+        sections = binary.r2.cmdj("iSj")
+    except Exception:
+        return None
+    if (
+        str(info.get("format", "")).lower() not in {"elf", "elf32"}
+        or info.get("bits") != _X86_32_BITS
+        or str(info.get("arch", "")).lower() not in {"x86", "i386"}
+        or not isinstance(sections, list)
+    ):
+        return None
+    matches = [
+        section
+        for section in sections
+        if isinstance(section, dict)
+        and section.get("name") == ".text"
+        and section.get("paddr") == text_offset
+        and isinstance(section.get("vaddr"), int)
+        and section.get("size") == text_size
+    ]
+    if len(matches) != 1:
+        return None
+    r2_address = int(matches[0]["vaddr"])
+    runtime_bias = text_address - r2_address
+    if runtime_bias < 0 or text_address + text_size > _DWORD_MAX + 1:
+        return None
+    try:
+        if binary.read_bytes(r2_address, text_size) != image[text_offset : text_offset + text_size]:
+            return None
+    except Exception:
+        return None
+    return _Elf32Image(r2_address, text_offset, image[text_offset : text_offset + text_size], runtime_bias)
+
+
 def fixed_image_runtime_bias(binary: Any) -> int | None:
     """Return the fixed image base required by interpreter absolute addresses."""
     info = binary.get_arch_info()
@@ -225,11 +464,14 @@ def fixed_image_runtime_bias(binary: Any) -> int | None:
     if image_format.startswith("mach"):
         text = _macho_i386_text(binary)
         return None if text is None else text[2]
+    if image_format.startswith("elf"):
+        elf_image = _elf32_target(binary)
+        return None if elf_image is None else elf_image.runtime_bias
     return None
 
 
-def find_fixed_image_cave(binary: Any) -> tuple[int, int] | None:  # noqa: PLR0911, PLR0912
-    """Find a file-backed, executable, unreferenced cave for PE32 or i386 MH_EXECUTE."""
+def find_fixed_image_cave(binary: Any) -> tuple[int, int] | None:  # noqa: PLR0911, PLR0912, PLR0915
+    """Find a file-backed executable cave in fixed PE32, ELF32, or i386 MH_EXECUTE images."""
     info = binary.get_arch_info()
     fmt, arch, bits = str(info.get("format", "")).lower(), str(info.get("arch", "")).lower(), info.get("bits")
     if bits != _X86_32_BITS or arch not in {"x86", "i386"}:
@@ -281,6 +523,22 @@ def find_fixed_image_cave(binary: Any) -> tuple[int, int] | None:  # noqa: PLR09
             while index < len(data) and data[index] == _X86_NOP and index - start < _MAX_CAVE_SIZE:
                 index += 1
             cave_address, size = address + start, index - start
+            if size >= _MIN_CAVE_SIZE and not any(cave_address <= ref < cave_address + size for ref in targets):
+                candidates.append((cave_address, size))
+    elif fmt.startswith("elf"):
+        image = _elf32_target(binary)
+        if image is None:
+            return None
+        data = image.text_bytes
+        index = 1
+        while index < len(data):
+            if data[index - 1] != _MACHO_RET or data[index] != _X86_NOP:
+                index += 1
+                continue
+            start = index
+            while index < len(data) and data[index] == _X86_NOP and index - start < _MAX_CAVE_SIZE:
+                index += 1
+            cave_address, size = image.text_address + start, index - start
             if size >= _MIN_CAVE_SIZE and not any(cave_address <= ref < cave_address + size for ref in targets):
                 candidates.append((cave_address, size))
     return max(candidates, key=lambda item: (item[1], -item[0])) if candidates else None

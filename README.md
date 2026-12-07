@@ -244,14 +244,15 @@ the existing fixture and seed, requires one real substitution, reopens the
 object, and compares EAX, ECX, EDX, EBP, ESP, and defined flags under Unicorn.
 It does not validate the default multi-stage profile or general Mach-O support.
 
-`AntiDisassembly` now declares nine evidenced cells, including a PE ARMNT
+`AntiDisassembly` now declares eleven evidenced cells, including ELF AArch64 and PE ARMNT
 Thumb preview. It replaces an exact NOP pair with a branch over an unreachable
 `BX LR`; Unicorn compares registers, stack, flags, and return state for 64
 input/flag combinations. The preview rejects non-NOP bytes and changes no PE
-layout. Mach-O i386 and ARM32 remain object-only structural mutation previews;
-the AArch64 cell also remains object-only, with full-state Unicorn checks.
-These bounded cells make no native ARM execution claim. The focused tests pass
-locally; exact-main CI is pending.
+layout. Mach-O i386 and ARM32 remain object-only structural mutation previews.
+ELF AArch64 replaces a verified pair of NOPs with a branch-over-RET decoy and
+checks full emulated state; partial writes, validator rejection, and validator exceptions restore the
+original bytes even without a checkpoint. These bounded cells make no native
+ARM execution claim. The focused tests pass locally; exact-main CI is pending.
 
 `BlockReordering` adds Mach-O i386 as a sixth evidenced cell, limited to
 object-level mutation and emulation as described above.
@@ -298,8 +299,8 @@ Mach-O x86-64 SelfModifyingCode, Mach-O i386 APIHashing, PE ARMNT Thumb CodeMobi
 PE ARMNT Thumb AntiDisassembly, Mach-O ARM64 CodeMobility and FunctionOutlining,
 PE ARM64 ImportTableObfuscation, Mach-O ARM64 SelfModifyingCode, and synthetic
 Mach-O ARM32/A32 SelfModifyingCode and bounded CodeVirtualization previews for
-Mach-O ARM32/A32 plus PE/Mach-O AArch64 bring the matrix to 216/242 (89.26%)
-evidenced non-official cells, with 26 marked `not-supported`. No scoped
+Mach-O ARM32/A32 plus PE/Mach-O AArch64 bring the matrix to 219/242 (90.50%)
+evidenced non-official cells, with 23 marked `not-supported`. No scoped
 CodeVirtualization PE/Mach-O ARM/AArch64 gap remains; the other unclaimed
 matrix combinations remain explicitly unsupported. Exact-main CI is pending.
 
@@ -307,8 +308,21 @@ matrix combinations remain explicitly unsupported. Exact-main CI is pending.
 fixture rewrites `mov r4, #0` to `eor r4, r4, r4`, then Unicorn compares the
 result and NZCV across all 16 flag states. Flag-setting, relocation-bearing,
 and non-A32 cases are rejected. The ELF object layout remains unchanged; this does not claim native
-ARM32 execution. The matrix now records 216/242 (89.26%) evidenced non-official
-cells and 26 `not-supported` cells.
+ARM32 execution. With the ELF x86-32 CodeVirtualization, ELF AArch64
+AntiDisassembly, and ELF ARM32 StackStrings previews, the matrix records
+219/242 (90.50%) evidenced non-official cells and 23 `not-supported` cells.
+
+`CodeVirtualization × ELF × x86-32` supports only fixed-image static ELF32 i386
+functions made of `MOV EAX, imm32` operations and `RET`; it rejects dynamic
+loaders, relocations, malformed `p_align`, unsupported layouts, and exact or
+page-rounded `PT_LOAD` aliases of `.text`. `AntiDisassembly × ELF
+× AArch64` replaces a verified pair of NOPs with a branch-over-RET decoy and
+checks full emulated state. `StackStrings × ELF × ARM32` supports fixed,
+relocation-free little-endian A32 literal-pool `r0`/`BL` references only when
+the direct callee is fully decoded and uses the incoming LR only as a direct return target (it may not copy or save LR); EHABI/unwind
+sections are rejected. Tests compare call results and register state and cover
+rejection and rollback under Unicorn.
+These are bounded previews, not native execution or general format parity.
 
 `CodeVirtualization × PE × x86-64` now has a bounded Unicorn preview for a
 fixed-base PE32+ image with relocations and unwind metadata absent. It requires
@@ -1161,8 +1175,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 216/242 evidenced cells for non-official
-targets (89.26% evidence); 26 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 219/242 evidenced cells for non-official
+targets (90.50% evidence); 23 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's
@@ -1936,8 +1950,8 @@ ineligible because it zero-extends into RAX.
 | **Dead Code Injection** | engine-only | Replaces executable NOP padding with register self-moves that preserve state; trap instructions and arbitrary unreachable-block insertion are not supported |
 | **Control Flow Flattening** | engine-only; ELF x86-32, PE x86/x86-64, and Mach-O x86-64 bounded previews plus Mach-O ARM32 A32 emulation preview | Inserts flag-safe predicates and jump obfuscation; Mach-O ARM32 replaces only verified A32 NOP runs with a branch over dead instructions in `MH_OBJECT` fixtures; Unicorn checks registers, CPSR, stack, and PC across 64 inputs. No native ARM32 execution claim |
 | **Opaque Predicates** | engine-only; ELF x86-32 experimental, PE x86/x86-64, and Mach-O x86-64 bounded previews | Writes liveness-safe opaque predicates into basic blocks; PE fixtures preserve six runtime inputs under Wine and the Mach-O fixture preserves six outputs under Rosetta |
-| **Code Virtualization** | engine-only | Translates instructions to VM bytecode with dispatcher |
-| **Anti-Disassembly** | engine-only; PE x86/x86-64 preview | Replaces executable NOP padding with a four-byte overlapping decoy that preserves fall-through behavior |
+| **Code Virtualization** | engine-only; bounded ELF x86-32, PE/Mach-O x86, PE ARMNT Thumb, and PE/Mach-O AArch64 previews | Translates supported instructions to VM bytecode; ELF x86-32 is limited to fixed-image static ELF32 i386 functions made of `MOV EAX, imm32` operations and `RET`, and rejects malformed `p_align` and exact or page-rounded `PT_LOAD` aliases of `.text` |
+| **Anti-Disassembly** | engine-only; ELF AArch64 emulation and PE/Mach-O x86 previews | Replaces verified executable NOP padding with a bounded branch-over-decoy sequence; ELF AArch64 validates full emulated state and rolls back partial writes or validator rejection |
 | **Data Flow Mutation** | engine-only; bounded Mach-O ARM32 A32 preview | Data flow analysis-driven safe substitutions; ARM32 accepts only MOV-register leaves ending in `bx lr` |
 | **Short Jump Patching** | engine-only | Expands short-only branches with flag-preserving local guards; experimental on ELF x86-64 and preview on PE x86/x86-64 and Mach-O x86-64 |
 | **Constant Unfolding** | engine-only | Unfolds constant expressions into multi-instruction equivalents |
@@ -1946,7 +1960,7 @@ ineligible because it zero-extends into RAX.
 | **API Hashing** | engine-only; ELF x86/x86-64 experimental; Mach-O x86-64 and PE x86/x86-64 bounded previews; Mach-O AArch64 and ARM32 A32 bounded previews | Verified import hashes route to known imports; Mach-O ARM32 requires at least two imports and a guarded `__text` cave, then Unicorn checks distinct dispatch targets, arguments, LR, preserved registers, and returns. This does not resolve exports dynamically or demonstrate dyld/native execution |
 | **Import Obfuscation** | engine-only; ELF x86-32/x86-64 and Mach-O x86-64 native-import previews; PE x86/x86-64 bounded previews; PE ARMNT Thumb, Mach-O i386, and Mach-O ARM32 A32 synthetic-metadata emulation previews | ELF x86-32, ELF x86-64, and Mach-O x86-64 discover `puts` from real import tables; PE fixtures discover `puts` thunks on both architectures. The PE ARMNT fixture accepts only a verified import thunk and guarded NOP cave, then checks the redirected Thumb call under Unicorn; it does not claim native Windows ARM32 execution. The Mach-O i386 and ARM32 fixtures use synthetic import metadata and Unicorn models the lazy pointer target; the ARM32 A32 route redirects `BL` through a guarded branch cave to the existing `puts` stub. Neither demonstrates dyld binding or native execution. These bounded results do not establish general format parity |
 | **Self-Modifying Code** | engine-only; bounded PE ARM64 emulation preview | XOR-encrypts eligible straight-line bodies on ELF x86/x86-64 and fixed-base PE x86/x86-64 with verified `VirtualProtect`; PE ARM64 requires a page-local register-only body and verified `VirtualProtect`/`FlushInstructionCache` imports, then checks preferred and rebased execution under Unicorn; this does not establish native Windows ARM64 behavior |
-| **Stack Strings** | engine-only; bounded PE ARMNT Thumb and Mach-O ARM32 A32 previews | Rebuilds supported literals on the stack at runtime; ARMNT accepts a direct r0 literal reference followed by BL; Mach-O A32 accepts only fixed MH_PRELOAD files; both support XOR_SINGLE or ADD_SHIFT |
+| **Stack Strings** | engine-only; bounded ELF ARM32, PE ARMNT Thumb, and Mach-O ARM32 A32 previews | Rebuilds supported literals on the stack at runtime; ELF ARM32 accepts fixed, relocation-free A32 literal-pool `r0`/`BL` references; ARMNT accepts a direct `r0` literal reference followed by `BL`; Mach-O A32 accepts only fixed `MH_PRELOAD` files; the bounded ARM32 profiles support XOR_SINGLE or ADD_SHIFT |
 | **String Obfuscation** | engine-only | Encodes only unreferenced strings; PE reference checks normalize RVAs with ImageBase; experimental and no runtime decoder |
 | **Pattern Substitution** | engine-only | Applies size-preserving byte-pattern substitutions |
 | **Polymorphic Engine** | engine-only; Mach-O x86-64 and PE ARMNT Thumb emulation previews; Mach-O ARM32 A32 substitution-only preview | Orchestrates experimental passes; PE ARMNT, PE ARM64, and Mach-O ARM32 fixtures exercise only `PatternSubstitution` and compare emulated architectural state; the default multi-stage profile and native Windows ARM execution are not established |

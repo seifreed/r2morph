@@ -1433,6 +1433,18 @@
             "tests/integration/test_code_virtualization_macho_arm32_a32.py::test_pie_loader_contract_is_rejected_without_writes",
             "tests/integration/test_code_virtualization_macho_arm32_a32.py::test_overlapping_segment_file_mappings_are_rejected_without_writes"
           ]
+        },
+        {
+          "format": "ELF",
+          "architecture": "x86",
+          "evidence": [
+            "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_proves_and_virtualizes_complete_ia32_function",
+            "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rejects_elf_interpreter_loader_without_writes",
+            "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rejects_elf_text_alias_without_writes",
+            "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rejects_elf_page_rounded_text_alias_without_writes",
+            "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rejects_malformed_elf_load_alignment_without_writes",
+            "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rolls_back_both_sites_after_post_install_read_failure"
+          ]
         }
       ],
       "evidence": [
@@ -1485,7 +1497,15 @@
           "format": "Mach-O",
           "architecture": "ARM",
           "support_status": "experimental"
+        },
+        {
+          "format": "ELF",
+          "architecture": "x86",
+          "support_status": "experimental"
         }
+      ],
+      "notes": [
+        "ELF x86-32 preview supports only fixed-image, static ELF32 i386 functions made of MOV EAX, imm32 operations and RET; it rejects PT_INTERP, relocations, malformed PT_LOAD alignment, exact and page-rounded PT_LOAD aliases of .text, and unsupported layouts."
       ]
     },
     {
@@ -1569,6 +1589,18 @@
           "evidence": [
             "tests/integration/test_anti_disassembly_pe_armnt_thumb.py::test_pe_armnt_thumb_anti_disassembly_preserves_emulated_state"
           ]
+        },
+        {
+          "format": "ELF",
+          "architecture": "AArch64",
+          "evidence": [
+            "tests/integration/test_anti_disassembly_elf_arm64.py::test_elf_arm64_anti_disassembly_preserves_full_state",
+            "tests/integration/test_anti_disassembly_elf_arm64.py::test_elf_arm64_anti_disassembly_rejects_non_nop_bytes_without_writes",
+            "tests/integration/test_anti_disassembly_elf_arm64.py::test_elf_arm64_anti_disassembly_rejects_xref_into_decoy_without_writes",
+            "tests/integration/test_anti_disassembly_elf_arm64.py::test_elf_arm64_anti_disassembly_restores_partial_write",
+            "tests/integration/test_anti_disassembly_elf_arm64.py::test_elf_arm64_anti_disassembly_restores_validator_rejection_without_checkpoint",
+            "tests/integration/test_anti_disassembly_elf_arm64.py::test_elf_arm64_anti_disassembly_restores_validator_exception_without_checkpoint"
+          ]
         }
       ],
       "evidence": [
@@ -1625,7 +1657,15 @@
           "format": "PE",
           "architecture": "ARM",
           "support_status": "experimental"
+        },
+        {
+          "format": "ELF",
+          "architecture": "AArch64",
+          "support_status": "experimental"
         }
+      ],
+      "notes": [
+        "ELF AArch64 preview replaces a verified pair of NOPs with a branch-over-RET decoy in little-endian ELF64; evidence is emulated and partial/rejected writes are restored."
       ]
     },
     {
@@ -2919,6 +2959,17 @@
           "evidence": [
             "tests/integration/test_stack_strings_macho_arm32_a32.py::test_macho_arm32_a32_stack_strings_rewrites_and_preserves_abi_observables"
           ]
+        },
+        {
+          "format": "ELF",
+          "architecture": "ARM",
+          "evidence": [
+            "tests/integration/test_stack_strings_elf_arm32.py::test_elf_arm32_a32_stack_strings_rewrites_literal_call_and_preserves_state",
+            "tests/integration/test_stack_strings_elf_arm32.py::test_elf_arm32_a32_unsupported_encodings_leave_file_unchanged",
+            "tests/integration/test_stack_strings_elf_arm32.py::test_elf_arm32_a32_unsupported_loader_contract_is_rejected_without_writes",
+            "tests/integration/test_stack_strings_elf_arm32.py::test_elf_arm32_a32_callee_that_reads_or_saves_lr_is_rejected_without_writes",
+            "tests/integration/test_stack_strings_elf_arm32.py::test_elf_arm32_a32_install_failure_restores_all_file_bytes"
+          ]
         }
       ],
       "evidence": [
@@ -2992,11 +3043,17 @@
           "format": "Mach-O",
           "architecture": "ARM",
           "support_status": "experimental"
+        },
+        {
+          "format": "ELF",
+          "architecture": "ARM",
+          "support_status": "experimental"
         }
       ],
       "notes": [
         "PE ARMNT Thumb support is limited to a direct literal reference in r0 followed by BL; XOR_SINGLE and ADD_SHIFT are the only accepted encodings.",
-        "Mach-O ARMv7 A32 support accepts only fixed MH_PRELOAD images without relocations or dynamic-link commands and one LDR-literal r0 plus direct BL reference; XOR_SINGLE and ADD_SHIFT are supported."
+        "Mach-O ARMv7 A32 support accepts only fixed MH_PRELOAD images without relocations or dynamic-link commands and one LDR-literal r0 plus direct BL reference; XOR_SINGLE and ADD_SHIFT are supported.",
+        "ELF ARM32 preview accepts fixed, relocation-free little-endian A32 literal-pool r0/BL references only when the direct callee is fully decoded and uses the incoming LR only as a direct return target (it may not copy or save LR); EHABI/unwind sections and PT_ARM_EXIDX/PT_GNU_EH_FRAME program headers are rejected; evidence is emulated."
       ]
     },
     {
@@ -3958,42 +4015,42 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 238,
-      "unclaimed_cells": 26,
+      "declared_support_cells": 241,
+      "unclaimed_cells": 23,
       "target_support_status_counts": {
-        "experimental": 168,
+        "experimental": 171,
         "preview": 65,
         "supported": 5
       },
-      "evidenced_cells": 238,
-      "not_supported_cells": 26,
+      "evidenced_cells": 241,
+      "not_supported_cells": 23,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 216,
-      "non_official_not_supported_cells": 26,
-      "non_official_evidence_percent": 89.26,
+      "non_official_evidenced_cells": 219,
+      "non_official_not_supported_cells": 23,
+      "non_official_evidence_percent": 90.5,
       "non_official_gap_targets": [
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "evidenced_cells": 11,
-          "not_supported_cells": 11,
-          "evidence_percent": 50.0
+          "evidenced_cells": 12,
+          "not_supported_cells": 10,
+          "evidence_percent": 54.55
         },
         {
           "format": "ELF",
           "architecture": "ARM",
-          "evidenced_cells": 8,
-          "not_supported_cells": 14,
-          "evidence_percent": 36.36
+          "evidenced_cells": 9,
+          "not_supported_cells": 13,
+          "evidence_percent": 40.91
         },
         {
           "format": "ELF",
           "architecture": "x86",
-          "evidenced_cells": 21,
-          "not_supported_cells": 1,
-          "evidence_percent": 95.45
+          "evidenced_cells": 22,
+          "not_supported_cells": 0,
+          "evidence_percent": 100.0
         },
         {
           "format": "Mach-O",
@@ -4056,8 +4113,7 @@
         "formats": [],
         "architectures": [
           "AArch64",
-          "ARM",
-          "x86"
+          "ARM"
         ]
       },
       "parity_gap_evidence": {
@@ -4065,23 +4121,23 @@
           {
             "format": "ELF",
             "architecture": "AArch64",
-            "evidenced_cells": 11,
-            "not_supported_cells": 11,
-            "evidence_percent": 50.0
+            "evidenced_cells": 12,
+            "not_supported_cells": 10,
+            "evidence_percent": 54.55
           },
           {
             "format": "ELF",
             "architecture": "ARM",
-            "evidenced_cells": 8,
-            "not_supported_cells": 14,
-            "evidence_percent": 36.36
+            "evidenced_cells": 9,
+            "not_supported_cells": 13,
+            "evidence_percent": 40.91
           },
           {
             "format": "ELF",
             "architecture": "x86",
-            "evidenced_cells": 21,
-            "not_supported_cells": 1,
-            "evidence_percent": 95.45
+            "evidenced_cells": 22,
+            "not_supported_cells": 0,
+            "evidence_percent": 100.0
           },
           {
             "format": "Mach-O",
@@ -4147,40 +4203,32 @@
           {
             "format": "ELF",
             "architecture": "AArch64",
-            "evidenced_cells": 11,
-            "not_supported_cells": 11,
-            "evidence_percent": 50.0
+            "evidenced_cells": 12,
+            "not_supported_cells": 10,
+            "evidence_percent": 54.55
           },
           {
             "format": "ELF",
             "architecture": "ARM",
-            "evidenced_cells": 8,
-            "not_supported_cells": 14,
-            "evidence_percent": 36.36
-          },
-          {
-            "format": "ELF",
-            "architecture": "x86",
-            "evidenced_cells": 21,
-            "not_supported_cells": 1,
-            "evidence_percent": 95.45
+            "evidenced_cells": 9,
+            "not_supported_cells": 13,
+            "evidence_percent": 40.91
           }
         ],
         "parity_gap_scope": {
           "formats": [],
           "architectures": [
             "AArch64",
-            "ARM",
-            "x86"
+            "ARM"
           ]
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 26,
-        "non_official_gap_targets": 3,
-        "parity_gap_architectures": 3,
+        "non_official_missing_evidence_cells": 23,
+        "non_official_gap_targets": 2,
+        "parity_gap_architectures": 2,
         "parity_gap_formats": 0,
-        "total_parity_blockers": 6
+        "total_parity_blockers": 4
       },
       "stability_counts": {
         "experimental": 17,
@@ -5835,10 +5883,17 @@
         "pass": "code-virtualization",
         "format": "ELF",
         "architecture": "x86",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_proves_and_virtualizes_complete_ia32_function",
+          "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rejects_elf_interpreter_loader_without_writes",
+          "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rejects_elf_text_alias_without_writes",
+          "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rejects_elf_page_rounded_text_alias_without_writes",
+          "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rejects_malformed_elf_load_alignment_without_writes",
+          "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rolls_back_both_sites_after_post_install_read_failure"
+        ]
       },
       {
         "pass": "code-virtualization",
@@ -5997,10 +6052,17 @@
         "pass": "anti-disassembly",
         "format": "ELF",
         "architecture": "AArch64",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_anti_disassembly_elf_arm64.py::test_elf_arm64_anti_disassembly_preserves_full_state",
+          "tests/integration/test_anti_disassembly_elf_arm64.py::test_elf_arm64_anti_disassembly_rejects_non_nop_bytes_without_writes",
+          "tests/integration/test_anti_disassembly_elf_arm64.py::test_elf_arm64_anti_disassembly_rejects_xref_into_decoy_without_writes",
+          "tests/integration/test_anti_disassembly_elf_arm64.py::test_elf_arm64_anti_disassembly_restores_partial_write",
+          "tests/integration/test_anti_disassembly_elf_arm64.py::test_elf_arm64_anti_disassembly_restores_validator_rejection_without_checkpoint",
+          "tests/integration/test_anti_disassembly_elf_arm64.py::test_elf_arm64_anti_disassembly_restores_validator_exception_without_checkpoint"
+        ]
       },
       {
         "pass": "anti-disassembly",
@@ -7210,10 +7272,16 @@
         "pass": "stack-strings",
         "format": "ELF",
         "architecture": "ARM",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_stack_strings_elf_arm32.py::test_elf_arm32_a32_stack_strings_rewrites_literal_call_and_preserves_state",
+          "tests/integration/test_stack_strings_elf_arm32.py::test_elf_arm32_a32_unsupported_encodings_leave_file_unchanged",
+          "tests/integration/test_stack_strings_elf_arm32.py::test_elf_arm32_a32_unsupported_loader_contract_is_rejected_without_writes",
+          "tests/integration/test_stack_strings_elf_arm32.py::test_elf_arm32_a32_callee_that_reads_or_saves_lr_is_rejected_without_writes",
+          "tests/integration/test_stack_strings_elf_arm32.py::test_elf_arm32_a32_install_failure_restores_all_file_bytes"
+        ]
       },
       {
         "pass": "stack-strings",

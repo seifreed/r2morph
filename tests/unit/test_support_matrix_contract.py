@@ -26,14 +26,14 @@ _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
 _CODE_MOBILITY_ID = "code-mobility"
-_EXPECTED_EVIDENCED_CELLS = 238
-_EXPECTED_NOT_SUPPORTED_CELLS = 26
-_EXPECTED_DECLARED_SUPPORT_CELLS = 238
-_EXPECTED_UNCLAIMED_CELLS = 26
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 168, "preview": 65, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 216
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 26
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 26
+_EXPECTED_EVIDENCED_CELLS = 241
+_EXPECTED_NOT_SUPPORTED_CELLS = 23
+_EXPECTED_DECLARED_SUPPORT_CELLS = 241
+_EXPECTED_UNCLAIMED_CELLS = 23
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 171, "preview": 65, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 219
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 23
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 23
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -2247,6 +2247,7 @@ def test_support_matrix_limits_code_virtualization_to_verified_targets() -> None
     official = [cell for cell in cells if cell["format"] == "ELF" and cell["architecture"] == "x86-64"]
     pe_preview = [cell for cell in cells if cell["format"] == "PE" and cell["architecture"] == "x86-64"]
     macho_preview = [cell for cell in cells if cell["format"] == "Mach-O" and cell["architecture"] == "x86-64"]
+    elf_x86_preview = [cell for cell in cells if cell["format"] == "ELF" and cell["architecture"] == "x86"]
     pe_x86_preview = [cell for cell in cells if cell["format"] == "PE" and cell["architecture"] == "x86"]
     macho_x86_preview = [cell for cell in cells if cell["format"] == "Mach-O" and cell["architecture"] == "x86"]
     pe_arm_preview = [cell for cell in cells if cell["format"] == "PE" and cell["architecture"] == "ARM"]
@@ -2257,6 +2258,7 @@ def test_support_matrix_limits_code_virtualization_to_verified_targets() -> None
         *official,
         *pe_preview,
         *macho_preview,
+        *elf_x86_preview,
         *pe_x86_preview,
         *macho_x86_preview,
         *pe_arm_preview,
@@ -2277,6 +2279,9 @@ def test_support_matrix_limits_code_virtualization_to_verified_targets() -> None
         and len(macho_preview) == 1
         and macho_preview[0]["status"] == "evidenced"
         and "test_code_virtualization_macho_x64_preview.py" in " ".join(macho_preview[0]["evidence"])
+        and len(elf_x86_preview) == 1
+        and elf_x86_preview[0]["status"] == "evidenced"
+        and "test_code_virtualization_x86_32_backend.py" in " ".join(elf_x86_preview[0]["evidence"])
         and len(pe_x86_preview) == 1
         and pe_x86_preview[0]["status"] == "evidenced"
         and "test_code_virtualization_x86_32_backend.py" in " ".join(pe_x86_preview[0]["evidence"])

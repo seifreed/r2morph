@@ -90,6 +90,23 @@ def _cave_is_unreferenced(binary: Any, address: int, size: int) -> bool:
     return not callable(getattr(r2, "cmdj", None))
 
 
+def _is_elf_arm64(arch_info: dict[str, Any]) -> bool:
+    return (
+        arch_info.get("format") in {"ELF", "ELF64"}
+        and arch_info.get("arch") in {"arm", "arm64", "aarch64"}
+        and arch_info.get("bits") == _AARCH64_BITS
+        and arch_info.get("endian") == "little"
+    )
+
+
+def _restore_arm64_patch(binary: Any, address: int, original: bytes) -> None:
+    try:
+        if not binary.write_bytes(address, original) or binary.read_bytes(address, len(original)) != original:
+            raise RuntimeError("AArch64 anti-disassembly rollback verification failed")
+    except Exception as error:
+        raise RuntimeError("AArch64 anti-disassembly rollback failed") from error
+
+
 def _pe_armnt_thumb_candidate(binary: Any, address: int) -> bytes | None:
     try:
         instructions = binary.r2.cmdj(f"pdj {_PE_ARMNT_DECODED_INSTRUCTIONS} @ {address}") or []
@@ -148,6 +165,7 @@ class AntiDisassemblyPass(MutationPass):
             target_cells=(
                 ("ELF", "x86_64"),
                 ("ELF", "x86"),
+                ("ELF", "arm64"),
                 ("PE", "x86_64"),
                 ("PE", "x86"),
                 ("PE", "arm64"),
@@ -249,8 +267,8 @@ class AntiDisassemblyPass(MutationPass):
             and arch_info.get("arch") in {"arm", "arm64"}
             and arch_info.get("bits") == _AARCH64_BITS
             and arch_info.get("endian") == "little"
-        ):
-            return self._apply_macho_arm64(binary, functions)
+        ) or _is_elf_arm64(arch_info):
+            return self._apply_arm64(binary, functions, macho=not _is_elf_arm64(arch_info))
         if (
             arch_info.get("format") == "MACH0"
             and arch_info.get("arch") == "arm"
@@ -342,9 +360,6 @@ class AntiDisassemblyPass(MutationPass):
             "seh_enabled": self.seh_enabled,
             "architecture": arch,
         }
-
-    def _apply_macho_arm64(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, Any]:
-        return self._apply_arm64(binary, functions, macho=True)
 
     def _apply_macho_arm32(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, Any]:  # noqa: PLR0912
         """Hide an unreachable A32 return behind a branch while preserving two NOPs."""
@@ -539,7 +554,7 @@ class AntiDisassemblyPass(MutationPass):
     def _apply_pe_arm64(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, Any]:
         return self._apply_arm64(binary, functions, macho=False)
 
-    def _apply_arm64(  # noqa: PLR0912
+    def _apply_arm64(  # noqa: PLR0912, PLR0915
         self,
         binary: Any,
         functions: list[dict[str, Any]],
@@ -603,10 +618,15 @@ class AntiDisassemblyPass(MutationPass):
                     baseline = {}
                     if self._validation_manager is not None:
                         baseline = self._validation_manager.capture_structural_baseline(binary, function_start)
-                    if not binary.write_bytes(address, _AARCH64_DECOY):
-                        continue
-                    if binary.read_bytes(address, len(_AARCH64_DECOY)) != _AARCH64_DECOY:
-                        binary.write_bytes(address, original_bytes)
+                    try:
+                        if not binary.write_bytes(address, _AARCH64_DECOY):
+                            _restore_arm64_patch(binary, address, original_bytes)
+                            continue
+                        if binary.read_bytes(address, len(_AARCH64_DECOY)) != _AARCH64_DECOY:
+                            _restore_arm64_patch(binary, address, original_bytes)
+                            continue
+                    except Exception:
+                        _restore_arm64_patch(binary, address, original_bytes)
                         continue
                     self._record_mutation(
                         function_address=function_start,
@@ -620,9 +640,21 @@ class AntiDisassemblyPass(MutationPass):
                         metadata={"disasm_type": "false_branch", "structural_baseline": baseline},
                     )
                     if self._validation_manager is not None:
-                        outcome = self._validation_manager.validate_mutation(binary, self._records[-1].to_dict())
-                        if not outcome.passed and mutation_checkpoint is not None:
-                            self._rollback_mutation(binary, mutation_checkpoint)
+                        try:
+                            outcome = self._validation_manager.validate_mutation(binary, self._records[-1].to_dict())
+                        except Exception:
+                            if mutation_checkpoint is not None:
+                                self._rollback_mutation(binary, mutation_checkpoint)
+                            else:
+                                _restore_arm64_patch(binary, address, original_bytes)
+                                self._records.pop()
+                            raise
+                        if not outcome.passed:
+                            if mutation_checkpoint is not None:
+                                self._rollback_mutation(binary, mutation_checkpoint)
+                            else:
+                                _restore_arm64_patch(binary, address, original_bytes)
+                                self._records.pop()
                             continue
                     injected_count += 1
                     break

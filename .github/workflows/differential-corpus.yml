@@ -1987,7 +1987,7 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get -o Acquire::Retries=3 update
-          sudo apt-get -o Acquire::Retries=3 install -y git build-essential pkg-config wget cmake binutils
+          sudo apt-get -o Acquire::Retries=3 install -y git build-essential clang lld pkg-config wget cmake binutils
           bash .github/scripts/install_radare2.sh
 
       - name: Install dependencies and r2morph wheel
@@ -2345,7 +2345,7 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get -o Acquire::Retries=3 update
-          sudo apt-get -o Acquire::Retries=3 install -y git build-essential pkg-config wget cmake binutils
+          sudo apt-get -o Acquire::Retries=3 install -y git build-essential clang lld pkg-config wget cmake binutils
           bash .github/scripts/install_radare2.sh
 
       - name: Install dependencies
@@ -2359,7 +2359,8 @@ jobs:
           pytest -W error -q --no-cov --tb=short \
             --junitxml=elf-arm64-native.xml \
             tests/integration/test_elf_arm64_native.py \
-            tests/integration/test_stack_strings_elf_arm64.py
+            tests/integration/test_stack_strings_elf_arm64.py \
+            tests/integration/test_anti_disassembly_elf_arm64.py
 
       - name: Validate native ELF ARM64 evidence
         run: |
@@ -2438,6 +2439,18 @@ jobs:
               for case in cases
           ):
               raise SystemExit("native ELF ARM64 stack-strings test name is missing")
+          required_anti_disassembly = {
+              "test_elf_arm64_anti_disassembly_preserves_full_state",
+              "test_elf_arm64_anti_disassembly_rejects_non_nop_bytes_without_writes",
+              "test_elf_arm64_anti_disassembly_rejects_xref_into_decoy_without_writes",
+              "test_elf_arm64_anti_disassembly_restores_partial_write",
+              "test_elf_arm64_anti_disassembly_restores_validator_rejection_without_checkpoint",
+              "test_elf_arm64_anti_disassembly_restores_validator_exception_without_checkpoint",
+          }
+          names = {case.attrib.get("name", "") for case in cases}
+          missing = [name for name in required_anti_disassembly if not any(value.startswith(name) for value in names)]
+          if missing:
+              raise SystemExit(f"native ELF ARM64 anti-disassembly evidence is incomplete: {missing}")
           PY
 
       - name: Upload native ELF ARM64 evidence
@@ -2480,7 +2493,8 @@ jobs:
             --junitxml=elf-x86-32-native.xml \
             tests/integration/test_elf_x86_32_native.py \
             tests/integration/test_api_hashing_elf_x86_32.py \
-            tests/integration/test_import_obfuscation_elf_x86_32.py
+            tests/integration/test_import_obfuscation_elf_x86_32.py \
+            tests/integration/test_code_virtualization_x86_32_backend.py
 
       - name: Validate native ELF x86 32-bit evidence
         run: |
@@ -2521,6 +2535,12 @@ jobs:
               "test_elf_x86_32_import_obfuscation_preserves_native_exit_code",
               "test_elf_x86_32_self_modifying_code_preserves_native_exit_code",
               "test_elf_x86_32_control_flow_flattening_preserves_exit_code",
+              "test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_elf_x86_32",
+              "test_public_pass_rejects_elf_interpreter_loader_without_writes",
+              "test_public_pass_rejects_elf_text_alias_without_writes",
+              "test_public_pass_rejects_elf_page_rounded_text_alias_without_writes",
+              "test_public_pass_rejects_malformed_elf_load_alignment_without_writes",
+              "test_public_pass_rolls_back_both_sites_after_post_install_read_failure",
           }
           names = {case.attrib.get("name", "") for case in cases}
           missing = [name for name in required if not any(value.startswith(name) for value in names)]
@@ -2572,7 +2592,8 @@ jobs:
           pytest -W error -q --no-cov --tb=short \
             --junitxml=elf-arm-32-native.xml \
             tests/integration/test_elf_arm32_native.py \
-            tests/integration/test_pattern_substitution_elf_arm32.py
+            tests/integration/test_pattern_substitution_elf_arm32.py \
+            tests/integration/test_stack_strings_elf_arm32.py
 
       - name: Validate native ELF ARM32 evidence
         run: |
@@ -2598,6 +2619,11 @@ jobs:
               "test_elf_arm32_a32_pattern_substitution_preserves_flags_and_execution",
               "test_elf_arm32_string_obfuscation_preserves_emulated_exit_code",
               "test_elf_arm32_dead_code_injection_preserves_emulated_exit_code",
+              "test_elf_arm32_a32_stack_strings_rewrites_literal_call_and_preserves_state",
+              "test_elf_arm32_a32_unsupported_encodings_leave_file_unchanged",
+              "test_elf_arm32_a32_unsupported_loader_contract_is_rejected_without_writes",
+              "test_elf_arm32_a32_callee_that_reads_or_saves_lr_is_rejected_without_writes",
+              "test_elf_arm32_a32_install_failure_restores_all_file_bytes",
           }
           names = {case.attrib.get("name", "") for case in cases}
           missing = [name for name in required if not any(value.startswith(name) for value in names)]

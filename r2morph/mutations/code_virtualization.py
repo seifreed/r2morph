@@ -890,6 +890,7 @@ class CodeVirtualizationPass(MutationPass):
                 ("Mach-O", "x86_64"),
                 ("PE", "x86"),
                 ("Mach-O", "x86"),
+                ("ELF", "x86"),
                 ("PE", "arm"),
                 ("PE", "arm64"),
                 ("Mach-O", "arm64"),
@@ -2019,7 +2020,7 @@ class CodeVirtualizationPass(MutationPass):
         ):
             return self._apply_aarch64_preview(binary)
         if (
-            image_format.startswith(("pe", "mach"))
+            image_format.startswith(("pe", "mach", "elf"))
             and arch_info.get("bits") == _X86_32_BITS
             and str(arch_info.get("arch", "")).lower() in {"x86", "i386"}
         ):
