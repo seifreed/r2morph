@@ -3688,3 +3688,17 @@ casos IA-32 ELF/Mach-O añadidos recientemente y requería una composición que
 el selector `-k` no ejecutaba. Ambos validadores y sus contratos se alinearon
 con los artefactos generados. Falta revalidar en CI exact-main y completar la
 campaña; `cross_platform_parity` sigue abierto.
+
+## Avance — 2026-12-07
+
+El smoke macOS ARM64 de la campaña `47913078867` encontró dos problemas de
+dominio de direcciones. En la mutación Mach-O ARM32, radare2 reporta en CI una
+VA preferida; el stub sumaba de nuevo la base para `mprotect` y la dirección del
+objetivo. El backend ahora prueba el dominio mediante `__TEXT,__text`, aplica
+la base solo a offsets relativos y falla cerrado si el mapeo no coincide. La
+prueba emuladora Mach-O ARM64 también normaliza target y cave a RVA antes de
+sumar el slide cuando radare2 entrega VAs preferidas; sus aserciones de bytes,
+ABI y equivalencia permanecen intactas. En macOS/Python 3.14 pasaron 47 pruebas
+entre ambas integraciones y las tres suites unitarias SMC; Ruff (con la regla
+RUF100 preexistente excluida), formato Ruff y `git diff --check` pasaron. Falta
+la confirmación de los runners y la campaña sobre el nuevo `main`.

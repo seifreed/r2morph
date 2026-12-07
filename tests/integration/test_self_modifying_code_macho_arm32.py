@@ -89,6 +89,51 @@ def _target_function(binary: Binary) -> dict[str, Any]:
     return function
 
 
+@pytest.mark.parametrize(
+    ("section_address", "expected_bias"),
+    ((0x420, 0x1000), (0x1420, 0), (0x2420, None)),
+)
+def test_macho_arm32_runtime_bias_resolves_both_radare2_address_domains(
+    section_address: int, expected_bias: int | None
+) -> None:
+    class SectionBinary:
+        @staticmethod
+        def get_sections() -> list[dict[str, Any]]:
+            return [
+                {
+                    "name": "0.__TEXT.__text",
+                    "paddr": 0x420,
+                    "vaddr": section_address,
+                }
+            ]
+
+    expect(SelfModifyingCodePass._macho_arm32_address_bias(SectionBinary(), _RUNTIME_BASE) == expected_bias)
+
+
+def test_macho_arm32_decrypt_stub_targets_same_runtime_va_for_rva_and_preferred_va() -> None:
+    common = {
+        "func_size": _TARGET_SIZE,
+        "key_byte": 0x5A,
+        "saved_prologue": bytes.fromhex("01020304"),
+        "runtime_base": _RUNTIME_BASE,
+        "mprotect_stub_addr": _RUNTIME_BASE + 0xC00,
+        "icache_stub_addr": _RUNTIME_BASE + 0xC0C,
+    }
+    relative = SelfModifyingCodePass._build_xor_decrypt_stub_macho_arm32(
+        cave_addr=0x800,
+        func_addr=_TARGET_FILE_OFFSET,
+        runtime_address_bias=_RUNTIME_BASE,
+        **common,
+    )
+    preferred = SelfModifyingCodePass._build_xor_decrypt_stub_macho_arm32(
+        cave_addr=0x1800,
+        func_addr=_RUNTIME_BASE + _TARGET_FILE_OFFSET,
+        runtime_address_bias=0,
+        **common,
+    )
+    expect(relative is not None and preferred is not None and relative == preferred)
+
+
 @pytest.mark.integration
 def test_synthetic_macho_arm32_preview_decrypts_leaf_with_explicit_import_hooks(tmp_path: Path) -> None:
     pytest.importorskip("unicorn")
@@ -108,6 +153,12 @@ def test_synthetic_macho_arm32_preview_decrypts_leaf_with_explicit_import_hooks(
         target = _target_function(binary)
         expect(target.get("size") == _TARGET_SIZE, f"unexpected encrypted target analysis: {target!r}")
         target_address = int(target["addr"])
+        address_bias = SelfModifyingCodePass._macho_arm32_address_bias(binary, _RUNTIME_BASE)
+        expect(address_bias is not None, "radare2 target address domain was not proven")
+        expect(
+            target_address + (address_bias or 0) == _RUNTIME_BASE + _TARGET_FILE_OFFSET,
+            f"unexpected target runtime address: {target_address:#x} + {address_bias!r}",
+        )
         original_target = binary.read_bytes(target_address, target["size"])
         baseline = _run(image=original_image, entry_offset=_TARGET_FILE_OFFSET, imports=(0xC00, 0xC0C))
 

@@ -1190,6 +1190,11 @@ other hosts retain the source-build path.
 Differential shard validation drops empty platform-gap dimensions to match the
 report generator. The Windows PE smoke validates all parametrized IA-32
 virtualization cases and selects the required PE composition test.
+The Mach-O ARM32 self-modification preview determines the `__text` address
+domain from section mapping, applies the runtime base only to relative
+addresses, and rejects ambiguous mappings. Its ARM64 emulator smoke likewise
+normalizes radare2's relative or preferred-VA addresses before applying the
+emulated load slide.
 The 32-shard adversarial analyzer campaign runs at most eight shards at once
 and serializes campaigns by ref, leaving runner capacity for commit validation.
 Its Ghidra release download uses bounded timeouts and retries and still verifies

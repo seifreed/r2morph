@@ -20,6 +20,7 @@ from tests.utils.assertions import expect
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "self_modifying_code_macho_arm64"
 _FIXTURE_SHA256 = "db20eb1438dac1ca313a7a95136fa091709fc016a6c5d534635cce72685a9c78"
 _RUNTIME_BASE = 0x100000000
+_TARGET_RVA = 0x4EC
 _SLID_RUNTIME_BASE = 0x200000000
 _IMAGE_SIZE = 0x4000
 _STACK_BASE = 0x20000000
@@ -37,6 +38,16 @@ _SPECIAL_REGISTERS = (
     arm64_const.UC_ARM64_REG_FPCR,
     arm64_const.UC_ARM64_REG_FPSR,
 )
+
+
+def _macho_address_to_rva(address: int, preferred_base: int) -> int:
+    """Normalize radare2's RVA or preferred-VA address to an image-relative offset."""
+    return address - preferred_base if address >= preferred_base else address
+
+
+@pytest.mark.parametrize("address", (_TARGET_RVA, _RUNTIME_BASE + _TARGET_RVA))
+def test_macho_arm64_rva_normalization_accepts_relative_and_preferred_addresses(address: int) -> None:
+    expect(_macho_address_to_rva(address, _RUNTIME_BASE) == _TARGET_RVA)
 
 
 def _emulate_target(  # noqa: PLR0913
@@ -144,10 +155,11 @@ def test_macho_arm64_fixed_image_self_modification_preserves_execution_and_regis
         runtime_base, mprotect_stub, icache_stub = runtime_info
         expect(runtime_base == _RUNTIME_BASE, "unexpected preferred image base")
         target = next(item for item in binary.get_functions() if item.get("name") == "sym._encrypted_target")
+        target_rva = _macho_address_to_rva(target["addr"], runtime_base)
         original_function = binary.read_bytes(target["addr"], target["size"])
         baseline = _emulate_target(
             runtime_base=_RUNTIME_BASE,
-            function_address=target["addr"],
+            function_address=target_rva,
             original_function=original_function,
             target_bytes=original_function,
             imports=(mprotect_stub - runtime_base, icache_stub - runtime_base),
@@ -169,11 +181,11 @@ def test_macho_arm64_fixed_image_self_modification_preserves_execution_and_regis
         protected = _emulate_target(
             # Run the PIE image at a slide different from its preferred base.
             runtime_base=_SLID_RUNTIME_BASE,
-            function_address=target["addr"],
+            function_address=target_rva,
             original_function=original_function,
             target_bytes=mutated_function,
             imports=(mprotect_stub - runtime_base, icache_stub - runtime_base),
-            cave_address=cave,
+            cave_address=_macho_address_to_rva(cave, runtime_base),
             stub_bytes=stub,
         )
 
@@ -183,13 +195,13 @@ def test_macho_arm64_fixed_image_self_modification_preserves_execution_and_regis
     expect(baseline["registers"] == protected["registers"], "register or vector state changed")
     expect(baseline["target"] == protected["target"] == original_function, "decrypted bytes differ")
     expect(baseline["calls"] == [], "original target unexpectedly called runtime imports")
-    target_page = (_SLID_RUNTIME_BASE + target["addr"]) & ~(_PAGE_SIZE - 1)
+    target_page = (_SLID_RUNTIME_BASE + target_rva) & ~(_PAGE_SIZE - 1)
     expect(
         protected["calls"]
         == [
             (mprotect_stub - runtime_base, target_page, len(original_function), 7),
             (mprotect_stub - runtime_base, target_page, len(original_function), 5),
-            (icache_stub - runtime_base, _SLID_RUNTIME_BASE + target["addr"], len(original_function), 0),
+            (icache_stub - runtime_base, _SLID_RUNTIME_BASE + target_rva, len(original_function), 0),
         ],
         "import ABI arguments did not match mprotect and sys_icache_invalidate",
     )

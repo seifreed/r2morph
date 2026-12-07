@@ -368,11 +368,19 @@ class SelfModifyingCodePass(MutationPass):
             and arch_info.get("bits") == _ARM64_BITS
             and self._macho_arm64_runtime_info(binary) is not None
         )
+        macho_arm32_runtime_info = (
+            self._macho_arm32_runtime_info(binary)
+            if str(arch_info.get("format", "")).lower().startswith("mach")
+            and arch_info.get("arch") == "arm"
+            and arch_info.get("bits") == ARCH_BITS_32
+            else None
+        )
         is_macho_arm32 = (
             str(arch_info.get("format", "")).lower().startswith("mach")
             and arch_info.get("arch") == "arm"
             and arch_info.get("bits") == ARCH_BITS_32
-            and self._macho_arm32_runtime_info(binary) is not None
+            and macho_arm32_runtime_info is not None
+            and self._macho_arm32_address_bias(binary, macho_arm32_runtime_info[0]) is not None
         )
         is_elf_arm64 = (
             str(arch_info.get("format", "")).lower().startswith("elf")
@@ -491,6 +499,41 @@ class SelfModifyingCodePass(MutationPass):
                 return True
         return False
 
+    @staticmethod
+    def _macho_arm32_address_bias(binary: Any, runtime_base: int) -> int | None:
+        """Return the bias from radare2's Mach-O text addresses to runtime VAs.
+
+        Depending on radare2's Mach-O mapping, text symbols can be reported as
+        file-relative addresses or preferred VAs. Both forms are safe only
+        when the section mapping proves which domain is in use.
+        """
+        try:
+            if runtime_base <= 0 or runtime_base > _MAX_U32:
+                return None
+            sections = binary.get_sections()
+            if not isinstance(sections, list):
+                return None
+            text_sections = [
+                section
+                for section in sections
+                if isinstance(section, dict) and str(section.get("name", "")).endswith(".__TEXT.__text")
+            ]
+            if len(text_sections) != 1:
+                return None
+            virtual_address = text_sections[0].get("vaddr")
+            file_offset = text_sections[0].get("paddr")
+            if not isinstance(virtual_address, int) or not isinstance(file_offset, int):
+                return None
+            if virtual_address == file_offset:
+                address_bias = runtime_base
+            elif virtual_address >= file_offset and virtual_address - file_offset == runtime_base:
+                address_bias = 0
+            else:
+                address_bias = None
+            return address_bias
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+
     @classmethod
     def _find_macho_arm32_cave(cls, injector: CodeCaveInjector, binary: Any, function_address: int, size: int) -> Any:
         try:
@@ -536,6 +579,7 @@ class SelfModifyingCodePass(MutationPass):
         saved_prologue: bytes,
         *,
         runtime_base: int,
+        runtime_address_bias: int,
         mprotect_stub_addr: int,
         icache_stub_addr: int,
     ) -> bytes | None:
@@ -544,6 +588,9 @@ class SelfModifyingCodePass(MutationPass):
             runtime_base > 0
             and 0 <= func_addr <= _MAX_U32
             and 0 <= cave_addr <= _MAX_U32
+            and runtime_address_bias in {0, runtime_base}
+            and 0 <= func_addr + runtime_address_bias <= _MAX_U32
+            and 0 <= cave_addr + runtime_address_bias <= _MAX_U32
             and runtime_base <= mprotect_stub_addr <= _MAX_U32
             and runtime_base <= icache_stub_addr <= _MAX_U32
             and len(saved_prologue) == _ARM32_ENTRY_PATCH_SIZE_BYTES
@@ -552,12 +599,13 @@ class SelfModifyingCodePass(MutationPass):
             and (func_addr & (_MACHO_ARM32_PAGE_SIZE - 1)) + func_size <= _MACHO_ARM32_PAGE_SIZE
         ):
             return None
+        runtime_function = func_addr + runtime_address_bias
         stub = bytearray(_MACHO_ARM32_DECRYPT_STUB)
         values = (
-            (b"\x11" * 4, struct.pack("<I", (runtime_base + func_addr) & ~(_MACHO_ARM32_PAGE_SIZE - 1))),
+            (b"\x11" * 4, struct.pack("<I", runtime_function & ~(_MACHO_ARM32_PAGE_SIZE - 1))),
             (b"\x22" * 4, struct.pack("<I", _MACHO_ARM32_PAGE_SIZE)),
             (b"\x33" * 4, struct.pack("<I", mprotect_stub_addr)),
-            (b"\x44" * 4, struct.pack("<I", runtime_base + func_addr)),
+            (b"\x44" * 4, struct.pack("<I", runtime_function)),
             (b"\x55" * 4, saved_prologue),
             (b"\x66" * 4, struct.pack("<I", func_size)),
             (b"\x77" * 4, struct.pack("<I", key_byte)),
@@ -3414,6 +3462,11 @@ class SelfModifyingCodePass(MutationPass):
         macho_runtime_info = self._macho_x64_runtime_info(binary) if image_format.startswith("mach") else None
         macho_arm64_runtime_info = self._macho_arm64_runtime_info(binary) if image_format.startswith("mach") else None
         macho_arm32_runtime_info = self._macho_arm32_runtime_info(binary) if image_format.startswith("mach") else None
+        macho_arm32_address_bias = (
+            self._macho_arm32_address_bias(binary, macho_arm32_runtime_info[0])
+            if macho_arm32_runtime_info is not None
+            else None
+        )
         elf_arm32 = image_format.startswith("elf") and self._elf_arm32_runtime_supported(binary)
         elf_arm64 = image_format.startswith("elf") and self._elf_arm64_runtime_supported(binary)
         if (elf_arm32 or elf_arm64) and not self.config.get("single_threaded_initialization", False):
@@ -3431,7 +3484,7 @@ class SelfModifyingCodePass(MutationPass):
         armnt_thumb = pe_armnt_runtime_info is not None
         pe_arm64 = pe_arm64_runtime_info is not None
         macho_arm64 = macho_arm64_runtime_info is not None
-        macho_arm32 = macho_arm32_runtime_info is not None
+        macho_arm32 = macho_arm32_runtime_info is not None and macho_arm32_address_bias is not None
         build_stub: Any
         if image_format.startswith("pe") and pe_armnt_runtime_info is not None:
             image_base, image_size, virtual_protect_iat, address_base = pe_armnt_runtime_info
@@ -3499,11 +3552,16 @@ class SelfModifyingCodePass(MutationPass):
                 mprotect_stub_addr=mprotect_stub_addr,
                 icache_stub_addr=icache_stub_addr,
             )
-        elif image_format.startswith("mach") and macho_arm32_runtime_info is not None:
+        elif (
+            image_format.startswith("mach")
+            and macho_arm32_runtime_info is not None
+            and macho_arm32_address_bias is not None
+        ):
             runtime_base, mprotect_stub_offset, icache_stub_offset = macho_arm32_runtime_info
             build_stub = partial(
                 self._build_xor_decrypt_stub_macho_arm32,
                 runtime_base=runtime_base,
+                runtime_address_bias=macho_arm32_address_bias,
                 mprotect_stub_addr=runtime_base + mprotect_stub_offset,
                 icache_stub_addr=runtime_base + icache_stub_offset,
             )
