@@ -75,8 +75,8 @@ _COMPLETE_RUN_FIELD = 0
 _MISSING_RUN_FIELD = 1
 _DIFFERENTIAL_PLATFORM_SCOPE = {"os": "linux", "format": "ELF", "architecture": "x86-64"}
 _DIFFERENTIAL_PLATFORM_GAP_SCOPE = {
-    "formats": ["Mach-O", "PE"],
-    "architectures": ["AArch64", "ARM", "x86"],
+    "formats": [],
+    "architectures": ["AArch64", "ARM"],
 }
 _DIFFERENTIAL_CORPUS_GAP_SCOPE = {
     "corpus_families": ["additional-corpus-families"],

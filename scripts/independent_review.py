@@ -206,7 +206,7 @@ def _review_differential_platform_gap(root: Path) -> dict[str, object]:
     blockers = summary.get("parity_evidence_blockers", {}) if isinstance(summary, dict) else {}
     gap_scope = blockers.get("parity_gap_scope") if isinstance(blockers, dict) else None
     passed = gap_scope == _DIFFERENTIAL_PLATFORM_GAP_SCOPE
-    return _check("differential_platform_gap_scope", passed, "PE/Mach-O and ARM/AArch64/x86 remain gaps")
+    return _check("differential_platform_gap_scope", passed, "ELF AArch64 and ARM remain parity gaps")
 
 
 def _review_differential_corpus_gap(root: Path) -> dict[str, object]:

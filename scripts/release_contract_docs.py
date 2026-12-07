@@ -108,8 +108,14 @@ def _check_readme_pass_surface(matrix: dict[str, object]) -> None:
             "Opaque Predicates",
             "engine-only; ELF x86-32 experimental, PE x86/x86-64, and Mach-O x86-64 bounded previews",
         ),
-        "code-virtualization": ("Code Virtualization", "engine-only"),
-        "anti-disassembly": ("Anti-Disassembly", "engine-only; PE x86/x86-64 preview"),
+        "code-virtualization": (
+            "Code Virtualization",
+            "engine-only; bounded ELF x86-32, PE/Mach-O x86, PE ARMNT Thumb, and PE/Mach-O AArch64 previews",
+        ),
+        "anti-disassembly": (
+            "Anti-Disassembly",
+            "engine-only; ELF AArch64 emulation and PE/Mach-O x86 previews",
+        ),
         "data-flow-mutation": ("Data Flow Mutation", "engine-only; bounded Mach-O ARM32 A32 preview"),
         "short-jump-patching": ("Short Jump Patching", "engine-only"),
         "constant-unfolding": ("Constant Unfolding", "engine-only"),
@@ -137,7 +143,7 @@ def _check_readme_pass_surface(matrix: dict[str, object]) -> None:
         "self-modifying-code": ("Self-Modifying Code", "engine-only; bounded PE ARM64 emulation preview"),
         "stack-strings": (
             "Stack Strings",
-            "engine-only; bounded PE ARMNT Thumb and Mach-O ARM32 A32 previews",
+            "engine-only; bounded ELF ARM32, PE ARMNT Thumb, and Mach-O ARM32 A32 previews",
         ),
         "string-obfuscation": ("String Obfuscation", "engine-only"),
         "pattern-substitution": ("Pattern Substitution", "engine-only"),

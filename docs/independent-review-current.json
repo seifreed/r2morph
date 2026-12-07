@@ -21,7 +21,7 @@
       "status": "passed"
     },
     {
-      "detail": "PE/Mach-O and ARM/AArch64/x86 remain gaps",
+      "detail": "ELF AArch64 and ARM remain parity gaps",
       "name": "differential_platform_gap_scope",
       "status": "passed"
     },

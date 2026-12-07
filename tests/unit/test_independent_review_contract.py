@@ -166,6 +166,7 @@ def test_independent_review_reports_current_triton_corpus_coverage() -> None:
 def test_independent_review_validates_current_analyzer_and_fuzz_artifacts() -> None:
     report = review(_ROOT)
     names = {check["name"] for check in report["checks"]}
+    platform_gap = next(check for check in report["checks"] if check["name"] == "differential_platform_gap_scope")
 
     expect(
         {
@@ -191,6 +192,14 @@ def test_independent_review_validates_current_analyzer_and_fuzz_artifacts() -> N
             "vm_semantic_gap_scope",
         }
         <= names
+    )
+    expect(
+        platform_gap
+        == {
+            "name": "differential_platform_gap_scope",
+            "status": "passed",
+            "detail": "ELF AArch64 and ARM remain parity gaps",
+        }
     )
 
 
