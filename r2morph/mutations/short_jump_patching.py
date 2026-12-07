@@ -58,6 +58,7 @@ _ELF_EM_ARM = 40
 _ELF_PT_ARM_EXIDX = 0x70000001
 _ELF_PT_GNU_STACK = 0x6474E551
 _ELF_PF_WX = 3
+_U64_ADDRESS_LIMIT = 1 << 64
 _ELF32_SHT_DYNAMIC = 6
 _ELF32_SHT_REL = 9
 _ELF32_SHT_RELA = 4
@@ -503,6 +504,8 @@ class ShortJumpPatchingPass(MutationPass):
     @staticmethod
     def _elf_has_relocation(binary: Any, address: int, size: int) -> bool:  # noqa: PLR0911
         """Reject ELF64 relocation entries whose target overlaps the patch slot."""
+        if address < 0 or size <= 0 or address + size > _U64_ADDRESS_LIMIT:
+            return True
         try:
             raw = Path(binary.path).read_bytes()
         except (AttributeError, OSError, TypeError, ValueError):
@@ -512,7 +515,9 @@ class ShortJumpPatchingPass(MutationPass):
         image_base = ShortJumpPatchingPass._elf_image_base(raw)
         if image_base is None:
             return True
-        elf_address = address + image_base
+        elf_addresses = {address}
+        if address + image_base < _U64_ADDRESS_LIMIT:
+            elf_addresses.add(address + image_base)
         section_offset = int.from_bytes(raw[40:48], "little")
         section_entry_size = int.from_bytes(raw[58:60], "little")
         section_count = int.from_bytes(raw[60:62], "little")
@@ -540,7 +545,7 @@ class ShortJumpPatchingPass(MutationPass):
                 return True
             for entry in range(relocation_offset, relocation_offset + relocation_size, relocation_entry_size):
                 target = int.from_bytes(raw[entry : entry + 8], "little")
-                if elf_address < target + 1 and target < elf_address + size:
+                if any(elf_address < target + 1 and target < elf_address + size for elf_address in elf_addresses):
                     return True
         return False
 
@@ -851,8 +856,10 @@ class ShortJumpPatchingPass(MutationPass):
         return ShortJumpPatchingPass._assemble_pe_arm64_patch(binary, address, instruction, mnemonic)
 
     @staticmethod
-    def _elf_executable_file_offset(binary: Any, address: int, size: int) -> int | None:
+    def _elf_executable_file_offset(binary: Any, address: int, size: int) -> int | None:  # noqa: PLR0911, PLR0912
         """Return the unique file offset, rejecting page-rounded PT_LOAD aliases."""
+        if address < 0 or size <= 0 or address + size > _U64_ADDRESS_LIMIT:
+            return None
         try:
             raw = Path(binary.path).read_bytes()
         except (AttributeError, OSError, TypeError, ValueError):
@@ -861,26 +868,34 @@ class ShortJumpPatchingPass(MutationPass):
         image_base = ShortJumpPatchingPass._elf_image_base(raw)
         if image_base is None:
             return None
-        elf_address = address + image_base
+        elf_addresses = {address}
+        if address + image_base < _U64_ADDRESS_LIMIT:
+            elf_addresses.add(address + image_base)
         entry_size = int.from_bytes(raw[54:56], "little")
         entry_count = int.from_bytes(raw[56:58], "little")
-        loads: list[tuple[int, int, int, int, bool]] = []
         if entry_size != _ELF64_PROGRAM_HEADER_SIZE or program_offset + entry_size * entry_count > len(raw):
             return None
-        for index in range(entry_count):
-            entry = program_offset + index * entry_size
-            if int.from_bytes(raw[entry : entry + 4], "little") != _ELF_PT_LOAD:
+        matches: list[tuple[int, tuple[int, int, int, int, bool]]] = []
+        for elf_address in elf_addresses:
+            if elf_address + size > _U64_ADDRESS_LIMIT:
                 continue
-            flags = int.from_bytes(raw[entry + 4 : entry + 8], "little")
-            file_offset = int.from_bytes(raw[entry + 8 : entry + 16], "little")
-            virtual_address = int.from_bytes(raw[entry + 16 : entry + 24], "little")
-            file_size = int.from_bytes(raw[entry + 32 : entry + 40], "little")
-            if virtual_address <= elf_address and elf_address + size <= virtual_address + file_size:
-                loads.append((file_offset, virtual_address, file_size, flags, bool(flags & _ELF_PF_X)))
-        executable = [load for load in loads if load[4]]
-        if len(executable) != 1:
+            loads: list[tuple[int, int, int, int, bool]] = []
+            for index in range(entry_count):
+                entry = program_offset + index * entry_size
+                if int.from_bytes(raw[entry : entry + 4], "little") != _ELF_PT_LOAD:
+                    continue
+                flags = int.from_bytes(raw[entry + 4 : entry + 8], "little")
+                file_offset = int.from_bytes(raw[entry + 8 : entry + 16], "little")
+                virtual_address = int.from_bytes(raw[entry + 16 : entry + 24], "little")
+                file_size = int.from_bytes(raw[entry + 32 : entry + 40], "little")
+                if virtual_address <= elf_address and elf_address + size <= virtual_address + file_size:
+                    loads.append((file_offset, virtual_address, file_size, flags, bool(flags & _ELF_PF_X)))
+            executable = [load for load in loads if load[4]]
+            if len(executable) == 1:
+                matches.append((elf_address, executable[0]))
+        if len(matches) != 1:
             return None
-        file_offset, virtual_address, _, _, _ = executable[0]
+        elf_address, (file_offset, virtual_address, _, _, _) = matches[0]
         patch_start = file_offset + elf_address - virtual_address
         patch_page_start = patch_start & ~(_ELF_PAGE_SIZE - 1)
         patch_page_end = (patch_start + size + _ELF_PAGE_SIZE - 1) & ~(_ELF_PAGE_SIZE - 1)

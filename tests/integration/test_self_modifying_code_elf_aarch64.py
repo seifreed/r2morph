@@ -312,9 +312,11 @@ def test_elf_aarch64_self_modifying_code_rejects_owned_caves(
     with Binary(path, writable=True) as binary:
         binary.analyze()
         target = next(item for item in binary.get_functions() if item.get("name") == "sym.target")
+        cave = next(section for section in binary.get_sections() if section.get("name") == ".text.cave")
+        cave_address = int(cave["vaddr"])
         functions = [target]
         if protected_address_kind == "function":
-            functions.append({"addr": 0x2000, "size": 4, "name": "fcn.protected_cave"})
+            functions.append({"addr": cave_address, "size": 4, "name": "fcn.protected_cave"})
         monkeypatch.setattr(binary, "get_functions", lambda: functions)
         if protected_address_kind in {"symbol", "no_symbols"}:
             real_cmdj = binary.r2.cmdj
@@ -324,7 +326,7 @@ def test_elf_aarch64_self_modifying_code_rejects_owned_caves(
                 if command == "isj" and protected_address_kind == "no_symbols":
                     return []
                 if command == "isj":
-                    return [*result, {"name": "protected_cave", "vaddr": 0x2000, "size": 4}]
+                    return [*result, {"name": "protected_cave", "vaddr": cave_address, "size": 4}]
                 return result
 
             monkeypatch.setattr(binary.r2, "cmdj", include_owned_symbol)

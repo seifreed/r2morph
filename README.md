@@ -165,7 +165,9 @@ rollback.
 `SelfModifyingCode × ELF64 AArch64` and `× ELF32 ARM/A32` have bounded static
 `ET_EXEC` previews. AArch64 accepts page-local straight-line leaf bodies;
 ARM32 accepts EABI v5 A32 leaf bodies with page-owned, readable code and cave
-ranges. Callers must opt in with `single_threaded_initialization=True` and run
+ranges. Zero-sized ARM mapping labels do not claim cave bytes; nonempty symbol
+and function ranges still block overlapping caves. Callers must opt in with
+`single_threaded_initialization=True` and run
 the first invocation before other threads can execute code on the affected
 pages. Unicorn models permission changes and checks the cache-maintenance
 requests; ARM32 cacheflush effects are not reproduced by Unicorn. Tests compare

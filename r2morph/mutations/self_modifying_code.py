@@ -1470,7 +1470,8 @@ class SelfModifyingCodePass(MutationPass):
             function_size = item.get("size", 0)
             if not isinstance(address, int) or not isinstance(function_size, int) or address < 0 or function_size < 0:
                 return None
-            if item.get("name") in {"$x", "$d"} and function_size == 0:
+            name = str(item.get("name", ""))
+            if function_size == 0 and (name in {"$x", "$d"} or name.startswith(("$x.", "$d."))):
                 continue
             owned_ranges.append((address, address + max(function_size, 1)))
         for cave in sorted(caves, key=lambda item: (abs(item.address - function_address), -item.size)):

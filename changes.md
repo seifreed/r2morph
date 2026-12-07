@@ -1,5 +1,19 @@
 ## Avance — 2026-12-07
 
+Los fallos diferenciales Linux de `ShortJumpPatching × ELF × AArch64` y
+`SelfModifyingCode × ELF64 AArch64` tenían dos causas en la interpretación de
+radare2: podía devolver RVA o VA preferida, y `isj` incluye mapping symbols
+de tamaño cero como `$d.2` sobre el cave. Los offsets de archivo y la comprobación
+de relocaciones ahora consideran ambas formas de dirección y rechazan matches
+ambiguos; la selección de caves ignora solo mapping symbols `$x`/`$d` de tamaño
+cero y conserva los bloqueos por rangos no vacíos. Se añadieron regresiones
+para las formas de dirección y se hizo dinámica la dirección del cave en el
+test. El agente reprodujo los fallos en Ubuntu ARM64 y reporta que los dos
+archivos pasan 20 pruebas allí; en macOS pasan 19 y se omite la ejecución
+nativa. Pendiente confirmar en CI exact-main.
+
+## Avance — 2026-12-07
+
 `StackStrings × PE32+ × AArch64` ya tolera que radare2 reporte un xref para
 `ADRP` y otro para el `ADD` del mismo setup de argumento: valida ambos contra
 la misma secuencia continua `ADRP/ADD/BL` y deduplica por función, inicio y

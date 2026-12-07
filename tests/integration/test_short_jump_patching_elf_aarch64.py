@@ -82,6 +82,27 @@ def _full_state(code: bytes, value: int, nzcv: int) -> tuple[object, ...]:
 
 
 @pytest.mark.integration
+def test_elf_aarch64_file_offset_accepts_both_radare2_address_forms(elf_aarch64: Path) -> None:
+    with Binary(elf_aarch64) as binary:
+        binary.analyze("aaa")
+        function = binary.get_functions()[0]
+        section = next(section for section in binary.get_sections() if section.get("name") == ".text")
+        address = int(function["addr"])
+        image_base = ShortJumpPatchingPass._elf_image_base(elf_aarch64.read_bytes())
+        if image_base is None:
+            raise AssertionError("linked fixture has no PT_LOAD base")
+        alternate_address = address + image_base if address < image_base else address - image_base
+        expected = int(section["paddr"]) + address - int(section["vaddr"])
+
+        offsets = (
+            ShortJumpPatchingPass._elf_executable_file_offset(binary, address, 8),
+            ShortJumpPatchingPass._elf_executable_file_offset(binary, alternate_address, 8),
+        )
+
+    expect(offsets == (expected, expected), f"address forms resolved to {offsets}, expected {expected}")
+
+
+@pytest.mark.integration
 def test_elf_aarch64_short_jump_patching_preserves_full_emulated_state(elf_aarch64: Path) -> None:
     with Binary(elf_aarch64, writable=True) as binary:
         binary.analyze("aaa")
