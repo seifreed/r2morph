@@ -1,3 +1,10 @@
+## Auditoría documental — 2026-12-07
+
+La lista activa PE/Mach-O contiene 18 celdas `not-supported`. El contador
+automático de 16 `total_parity_blockers` mide gaps por target, formato y
+arquitectura, por lo que no equivale al número de celdas pendientes. Se corrigió
+el ledger activo para distinguir ambas cifras.
+
 ## Avance — 2026-12-07
 
 `ImportTableObfuscation × Mach-O × i386` añade un preview emulado para un
