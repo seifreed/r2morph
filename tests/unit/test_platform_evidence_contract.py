@@ -267,6 +267,12 @@ def test_macos_x86_64_evidence_requires_native_stack_strings() -> None:
     expect(case_name in _REQUIRED_CASES["macos-x86-64"] and _PASS_CASES["macos-x86-64"]["StackStrings"] == case_name)
 
 
+def test_macos_arm64_evidence_requires_synthetic_macho_arm32_self_modifying_preview() -> None:
+    case_name = "test_synthetic_macho_arm32_preview_decrypts_leaf_with_explicit_import_hooks"
+    expect(case_name in _REQUIRED_CASES["macos-arm64"])
+    expect(_PASS_CASES["macos-arm64"]["SelfModifyingCode (ARM)"] == case_name)
+
+
 def test_platform_evidence_rejects_report_missing_required_case(tmp_path: Path) -> None:
     for platform_name in _REQUIRED_CASES:
         (tmp_path / platform_name).mkdir()

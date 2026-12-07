@@ -44,6 +44,7 @@ _REQUIRED_CASES = {
         "test_macho_arm64_function_outlining_preserves_emulated_state",
         "test_macho_arm64_import_obfuscation_preserves_native_import_call",
         "test_macho_arm64_fixed_image_self_modification_preserves_execution_and_register_state",
+        "test_synthetic_macho_arm32_preview_decrypts_leaf_with_explicit_import_hooks",
         "test_macho_arm64_polymorphic_engine_pattern_profile_preserves_observables",
         "test_macho_arm64_short_jump_patching_preserves_emulated_observables",
     ),
@@ -211,6 +212,7 @@ _PASS_CASES = {
         "PolymorphicEngine (AArch64)": "test_macho_arm64_polymorphic_engine_pattern_profile_preserves_observables",
         "ShortJumpPatching (AArch64)": "test_macho_arm64_short_jump_patching_preserves_emulated_observables",
         "SelfModifyingCode": "test_macho_arm64_fixed_image_self_modification_preserves_execution_and_register_state",
+        "SelfModifyingCode (ARM)": "test_synthetic_macho_arm32_preview_decrypts_leaf_with_explicit_import_hooks",
     },
     "macos-x86-64": {
         "CodeVirtualization": "test_fixed_image_macho_x64_preview_preserves_abi_observables_and_limits_writes",

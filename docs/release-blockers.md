@@ -3,17 +3,16 @@
 ## Active 1.0 scope — 2026-12-07
 
 The current readiness ledger has one active blocker: `cross_platform_parity`.
-The current support matrix has 4 unsupported PE/Mach-O parity cells: three
-`CodeVirtualization` cells across ARM and AArch64, plus
-`SelfModifyingCode × Mach-O × ARM32`. PE32 and Mach-O i386 have bounded
+The current support matrix has 3 unsupported PE/Mach-O parity cells, all
+`CodeVirtualization` cells across ARM and AArch64. PE32 and Mach-O i386 have bounded
 `CodeVirtualization` previews for complete `MOV EAX, imm32`…`RET` functions;
 PE ARMNT Thumb supports only complete `MOVS r0,#imm8; NOP; BX LR` functions.
 The previews verify loader/cave rejection and rollback under Unicorn.
-The bounded Mach-O ARM64
-`SelfModifyingCode` preview now verifies the imported protection/cache APIs
-and executes under Unicorn with an ASLR slide. The bounded Mach-O i386
-`SelfModifyingCode` and Mach-O ARM32 Thumb `ShortJumpPatching` previews now
-have test-backed evidence and are no longer in that gap count. A fixed-base
+The bounded Mach-O ARM64 `SelfModifyingCode` preview verifies the imported
+protection/cache APIs and executes under Unicorn with an ASLR slide. The
+bounded Mach-O i386 and ARM32/A32 `SelfModifyingCode` and Mach-O ARM32 Thumb
+`ShortJumpPatching` previews now have test-backed evidence and are no longer
+in that gap count. A fixed-base
 PE32+ x86-64 `CodeVirtualization` preview also has bounded Unicorn evidence.
 Mach-O x86-64 `CodeVirtualization` now has a fixed-image preview with ABI,
 write-bound, rejection, and rollback evidence.
@@ -21,6 +20,17 @@ Published resistance results and a current-tree human review of those results
 are explicit non-goals; they do not block release readiness. Automated
 resistance reports and the historical human approval remain available as
 informational evidence. Binary Ninja remains optional and unavailable.
+
+## Mach-O ARM32/A32 SelfModifyingCode synthetic-import preview — 2026-12-07
+
+The preview accepts a fixed synthetic `MH_EXECUTE` with a page-local,
+file-backed A32 leaf and synthetic import metadata for `mprotect` and
+`sys_icache_invalidate`. Unicorn hooks model both imports, check the RWX-to-RX
+transition and restored code/caller state, and verify byte-identical rollback
+after an injected write failure. This does not prove dyld binding or native
+macOS ARM32 execution. The support matrix now records 212/242 evidenced
+non-official cells (87.60%), with 30 `not-supported`; three bounded
+CodeVirtualization PE/Mach-O cells remain in the active parity gap.
 
 ## Mach-O ARM64 SelfModifyingCode PIE emulation preview — 2026-12-07
 

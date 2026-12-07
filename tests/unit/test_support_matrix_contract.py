@@ -26,14 +26,14 @@ _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
 _CODE_MOBILITY_ID = "code-mobility"
-_EXPECTED_EVIDENCED_CELLS = 233
-_EXPECTED_NOT_SUPPORTED_CELLS = 31
-_EXPECTED_DECLARED_SUPPORT_CELLS = 233
-_EXPECTED_UNCLAIMED_CELLS = 31
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 163, "preview": 65, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 211
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 31
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 31
+_EXPECTED_EVIDENCED_CELLS = 234
+_EXPECTED_NOT_SUPPORTED_CELLS = 30
+_EXPECTED_DECLARED_SUPPORT_CELLS = 234
+_EXPECTED_UNCLAIMED_CELLS = 30
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 164, "preview": 65, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 212
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 30
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 30
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -772,6 +772,26 @@ def test_support_matrix_records_macho_i386_self_modifying_code_emulation() -> No
         ]
     )
 
+
+def test_support_matrix_records_synthetic_macho_arm32_self_modifying_preview() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"])
+        == ("self-modifying-code", "Mach-O", "ARM")
+    )
+
+    expect(
+        SelfModifyingCodePass().get_support().supports("Mach-O", "arm")
+        and cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_self_modifying_code_macho_arm32.py::"
+            "test_synthetic_macho_arm32_preview_decrypts_leaf_with_explicit_import_hooks"
+        ]
+    )
 
 def test_support_matrix_records_bounded_elf_x86_32_control_flow_flattening_evidence() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))

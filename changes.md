@@ -1,5 +1,18 @@
 ## Avance — 2026-12-07
 
+`SelfModifyingCode × Mach-O × ARM32 A32` añade un preview emulado acotado
+para una fixture `MH_EXECUTE` con imports sintéticos de `mprotect` y
+`sys_icache_invalidate`. Unicorn modela explícitamente ambas llamadas y valida
+la transición RWX→RX, restauración del código, estado del llamador y rechazo
+sin escrituras ante contratos no probados; una escritura inyectada también
+revierte el archivo completo. No demuestra binding de dyld ni ejecución nativa
+en macOS ARM32. Pasan 10 pruebas ARM32 nuevas y 28 pruebas de regresión Mach-O.
+La evidencia suma una celda experimental: la matriz queda en 212/242 (87.60%),
+con 30 `not-supported` y tres gaps activos de CodeVirtualization PE/Mach-O; no
+cierra paridad general del pase ni demuestra binding de dyld o ejecución nativa.
+
+## Avance — 2026-12-07
+
 `CodeVirtualization × PE × ARM` añade un preview Thumb emulado para la función
 completa `MOVS r0,#imm8; NOP; BX LR` en imágenes PE ARMNT de base fija. La
 integración prueba loader sin relocations, cave `.text` ejecutable/file-backed
