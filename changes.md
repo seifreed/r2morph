@@ -3847,3 +3847,15 @@ Python 3.15.2 y radare2 del commit `06a7c9d35468676cc3fe6ea299885cf53aa8ad9b`,
 los 18 tests de `test_code_virtualization_aarch64_targets.py` pasan, incluidos
 los cuatro casos PE que fallaban en macOS ARM64; Ruff y Black también pasan.
 El smoke actualizado de macOS aún debe confirmar el resultado en el runner.
+
+## Avance — Contrato de smoke macOS ARM64
+
+El JUnit del run `47931645232` reportó 98 casos y cero fallos, pero el validador
+rechazó la evidencia porque aún buscaba el node ID obsoleto
+`test_code_virtualization_macho_arm64_target_is_rejected_before_mutation`.
+Ahora exige el ID vigente
+`test_code_virtualization_macho_arm64_target_is_in_support_envelope`, que
+comprueba el objetivo real Mach-O sin modificar la muestra cuando no hay una
+función elegible. El contrato unitario verifica que el workflow use ese ID y
+que el viejo no vuelva a aparecer. Este arreglo alinea el gate con la prueba
+ejecutada; no cambia el comportamiento del mutador.

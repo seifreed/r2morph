@@ -523,6 +523,8 @@ radare2 may report the same section as an RVA or preferred-base VA without
 changing the file-backed and no-incoming-xref checks.
 Unicorn compares result and ABI/flags state; this is not general AArch64
 virtualization and does not claim native PE or Mach-O execution.
+The macOS ARM64 smoke also checks the real Mach-O target's support envelope
+and confirms the sample remains unchanged when it yields no eligible function.
 
 `CodeVirtualization × Mach-O × ARM32/A32` has a bounded Unicorn preview for a
 static, non-PIE ARMv7 `MH_EXECUTE` with a complete `MOV r0,#imm8; BX LR` leaf.

@@ -2298,6 +2298,8 @@ def test_differential_platform_validators_use_named_evidence_not_exact_counts() 
         and "test_elf_x86_32_block_reordering_preserves_emulated_exit_code" in workflow
         and "test_elf_arm64_complex_pass_sequence_preserves_native_exit_code" in workflow
         and "test_elf_arm32_complex_pass_sequence_preserves_emulated_exit_code" in workflow
+        and "test_code_virtualization_macho_arm64_target_is_in_support_envelope" in workflow
+        and "test_code_virtualization_macho_arm64_target_is_rejected_before_mutation" not in workflow
     )
 
 
