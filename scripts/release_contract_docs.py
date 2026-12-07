@@ -119,7 +119,8 @@ def _check_readme_pass_surface(matrix: dict[str, object]) -> None:
         ),
         "function-outlining": (
             "Function Outlining",
-            "engine-only; ELF x86/x86-64 experimental; PE x86/x86-64 and Mach-O x86-64 preview",
+            "engine-only; ELF x86/x86-64 experimental; PE x86/x86-64 and Mach-O x86-64 preview; "
+            "Mach-O ARM32 A32 bounded emulation preview",
         ),
         "api-hashing": (
             "API Hashing",

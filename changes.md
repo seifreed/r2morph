@@ -1,3 +1,12 @@
+## Avance — 2026-12-07
+
+`FunctionOutlining × Mach-O × ARM32 A32` mueve bloques A32 completos y
+register-only, terminados en `bx lr`, dentro de objetos `MH_OBJECT` little-endian
+sin relocations ni unwind. La fixture compara GPR, SP, LR, CPSR, PC y pila en 64
+combinaciones bajo Unicorn; rechaza caves referenciadas sin escrituras. No afirma
+ejecución nativa. La matriz queda en 196/242 evidencias no oficiales, 46
+`not-supported` y 17 celdas PE/Mach-O pendientes.
+
 ## Auditoría documental — 2026-12-07
 
 La lista activa PE/Mach-O contiene 18 celdas `not-supported`. El contador

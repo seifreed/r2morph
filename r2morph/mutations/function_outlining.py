@@ -104,6 +104,17 @@ _PE_ARM64_REGISTER_MNEMONICS = frozenset(
 )
 _PE_ARM64_NOP = bytes.fromhex("1f2003d5")
 _PE_ARM64_UNWIND_SECTIONS = frozenset({".pdata", ".xdata"})
+_MACHO_ARM32_CPU_TYPE = 12
+_MACHO_ARM32_BITS = 32
+_MACHO_ARM32_INSTRUCTION_SIZE = 4
+_MACHO_ARM32_MIN_BLOCK_SIZE = 8
+_MACHO_ARM32_MAX_BLOCK_SIZE = 256
+_MACHO_ARM32_BRANCH_MIN = -(1 << 23)
+_MACHO_ARM32_BRANCH_MAX = (1 << 23) - 1
+_MACHO_ARM32_REGISTER_MNEMONICS = frozenset(
+    {"add", "adds", "and", "ands", "cmp", "eor", "mov", "movs", "mvn", "orr", "sub", "subs", "tst", "bx"}
+)
+_MACHO_ARM32_NOP = bytes.fromhex("00f020e3")
 _MACHO_ARM64_CPU_TYPE = 0x0100000C
 _MACHO_OBJECT_FILE_TYPE = 1
 _UNWIND_SECTION_NAMES = frozenset(
@@ -247,6 +258,7 @@ class FunctionOutliningPass(MutationPass):
                 ("Mach-O", "x86"),
                 ("Mach-O", "x86_64"),
                 ("Mach-O", "arm64"),
+                ("Mach-O", "arm"),
             ),
             notes=(
                 "splits functions into distributed chunks",
@@ -257,6 +269,8 @@ class FunctionOutliningPass(MutationPass):
                 "PE ARMNT evidence is limited to relocation-free images with Thumb MOVS-immediate blocks "
                 "and nearby caves.",
                 "Mach-O ARM64 evidence is limited to relocation-free MH_OBJECT sections without unwind metadata.",
+                "Mach-O ARM32 evidence is limited to relocation-free A32 MH_OBJECT leaf functions "
+                "and unreferenced __text caves.",
             ),
         )
 
@@ -495,7 +509,8 @@ class FunctionOutliningPass(MutationPass):
 
         functions = binary.get_functions()
         preview_result = (
-            self._try_apply_macho_arm64(binary, functions)
+            self._try_apply_macho_arm32(binary, functions)
+            or self._try_apply_macho_arm64(binary, functions)
             or self._try_apply_pe_arm64(binary, functions)
             or self._try_apply_pe_armnt(binary, functions)
         )
@@ -621,6 +636,202 @@ class FunctionOutliningPass(MutationPass):
         ):
             return None
         return self._apply_macho_arm64(binary, functions)
+
+    def _try_apply_macho_arm32(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, Any] | None:
+        try:
+            arch_info = binary.get_arch_info()
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+        if (
+            arch_info.get("format") not in {"MACH0", "MACH032"}
+            or arch_info.get("arch") != "arm"
+            or arch_info.get("bits") != _MACHO_ARM32_BITS
+            or arch_info.get("endian") != "little"
+        ):
+            return None
+        try:
+            file_type = (binary.r2.cmdj("ij") or {}).get("core", {}).get("type")
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return self._empty_macho_arm32_result()
+        if file_type != "Relocatable object":
+            return self._empty_macho_arm32_result()
+        return self._apply_macho_arm32(binary, functions)
+
+    @staticmethod
+    def _empty_macho_arm32_result() -> dict[str, int]:
+        return {
+            "functions_outlined": 0,
+            "chunks_relocated": 0,
+            "total_chunks": 0,
+            "total_blocks": 0,
+            "average_chunks_per_function": 0,
+        }
+
+    @staticmethod
+    def _macho_arm32_has_no_relocations(binary: Any) -> bool:
+        if not MACHO_LIEF_AVAILABLE:
+            return False
+        try:
+            image = MachOHandler(binary.path)._parse_lief()
+            if image is None:
+                return False
+            return bool(
+                int(image.header.cpu_type) == _MACHO_ARM32_CPU_TYPE
+                and int(image.header.file_type) == _MACHO_OBJECT_FILE_TYPE
+                and image.sections
+                and not list(image.relocations)
+                and all(not list(section.relocations) for section in image.sections)
+            )
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError, OverflowError):
+            return False
+
+    @staticmethod
+    def _macho_arm32_caves(binary: Any) -> list[CodeCave]:
+        try:
+            text = next(section for section in binary.get_sections() if section.get("name", "").endswith("__text"))
+            start, size = text.get("vaddr"), text.get("size")
+            if not isinstance(start, int) or start % 4 or not isinstance(size, int) or "x" not in text.get("perm", ""):
+                return []
+            data = binary.read_bytes(start, size)
+        except (AttributeError, OSError, RuntimeError, StopIteration, TypeError, ValueError):
+            return []
+        if len(data) != size:
+            return []
+        caves: list[CodeCave] = []
+        run_start: int | None = None
+        for offset in range(0, size, 4):
+            if data[offset : offset + 4] == bytes(4):
+                if run_start is None:
+                    run_start = offset
+            elif run_start is not None:
+                caves.append(CodeCave(start + run_start, offset - run_start, text["name"], True))
+                run_start = None
+        if run_start is not None:
+            caves.append(CodeCave(start + run_start, size - run_start, text["name"], True))
+        return caves
+
+    @staticmethod
+    def _macho_arm32_cave_is_unreferenced(binary: Any, address: int, size: int) -> bool:
+        try:
+            return all(not binary.r2.cmdj(f"axtj @ 0x{target:x}") for target in range(address, address + size, 4))
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return False
+
+    @staticmethod
+    def _macho_arm32_branch(source: int, target: int) -> bytes | None:
+        delta = target - (source + 8)
+        if delta % 4:
+            return None
+        immediate = delta // 4
+        if not _MACHO_ARM32_BRANCH_MIN <= immediate <= _MACHO_ARM32_BRANCH_MAX:
+            return None
+        return (0xEA000000 | (immediate & 0xFFFFFF)).to_bytes(4, "little")
+
+    def _apply_macho_arm32(  # noqa: PLR0912, PLR0915
+        self, binary: Any, functions: list[dict[str, Any]]
+    ) -> dict[str, int | float]:
+        result: dict[str, int | float] = {
+            "functions_outlined": 0,
+            "chunks_relocated": 0,
+            "total_chunks": 0,
+            "total_blocks": 0,
+        }
+        if not self._macho_arm32_has_no_relocations(binary):
+            return {**result, "average_chunks_per_function": 0}
+        try:
+            sections = binary.get_sections()
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return {**result, "average_chunks_per_function": 0}
+        if any(section.get("name", "").rstrip("\x00") in _UNWIND_SECTION_NAMES for section in sections):
+            return {**result, "average_chunks_per_function": 0}
+        caves = self._macho_arm32_caves(binary)
+        self._relocated_ranges = []
+        for function in functions:
+            address, size = function.get("addr"), function.get("size")
+            if (
+                result["functions_outlined"] >= self.max_functions
+                or random.random() > self.probability
+                or not isinstance(address, int)
+                or not isinstance(size, int)
+                or address % 4
+                or size < _MACHO_ARM32_MIN_BLOCK_SIZE
+                or size > _MACHO_ARM32_MAX_BLOCK_SIZE
+                or size % 4
+            ):
+                continue
+            blocks = self._get_basic_blocks(binary, address)
+            if len(blocks) != 1 or blocks[0].get("addr") != address or blocks[0].get("size") != size:
+                continue
+            try:
+                instructions = binary.r2.cmdj(f"pdj {size // 4} @ 0x{address:x}")
+                original = binary.read_bytes(address, size)
+            except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+                continue
+            if not isinstance(instructions, list) or len(original) != size or len(instructions) * 4 != size:
+                continue
+            valid = True
+            for index, instruction in enumerate(instructions):
+                disasm = str(instruction.get("disasm", "")).lower()
+                parts = disasm.split(maxsplit=1)
+                mnemonic = parts[0] if parts else ""
+                if (
+                    instruction.get("addr", instruction.get("offset")) != address + index * 4
+                    or instruction.get("size") != _MACHO_ARM32_INSTRUCTION_SIZE
+                    or instruction.get("reloc")
+                    or mnemonic not in _MACHO_ARM32_REGISTER_MNEMONICS
+                    or "pc" in disasm
+                    or "r15" in disasm
+                    or (index == len(instructions) - 1 and disasm.replace(" ", "") not in {"bxlr", "bxr14"})
+                    or (index != len(instructions) - 1 and mnemonic == "bx")
+                ):
+                    valid = False
+                    break
+            if not valid or any(
+                not self._macho_arm32_cave_is_unreferenced(binary, target, 4)
+                for target in range(address + 4, address + size, 4)
+            ):
+                continue
+            cave_location = next(
+                (
+                    (index, cave.address)
+                    for index, cave in enumerate(caves)
+                    if cave.size >= size and self._macho_arm32_cave_is_unreferenced(binary, cave.address, size)
+                ),
+                None,
+            )
+            if cave_location is None:
+                continue
+            cave_index, cave_address = cave_location
+            branch = self._macho_arm32_branch(address, cave_address)
+            if branch is None:
+                continue
+            replacement = branch + _MACHO_ARM32_NOP * (size // 4 - 1)
+            cave_bytes = binary.read_bytes(cave_address, size)
+            if len(cave_bytes) != size or not binary.write_bytes(cave_address, original):
+                continue
+            if not binary.write_bytes(address, replacement):
+                binary.write_bytes(cave_address, cave_bytes)
+                continue
+            self._record_mutation(
+                function_address=address,
+                start_address=address,
+                end_address=address + size - 1,
+                original_bytes=original,
+                mutated_bytes=replacement,
+                original_disasm="; ".join(str(instruction.get("disasm", "")) for instruction in instructions[:3]),
+                mutated_disasm=f"b 0x{cave_address:x} (outlined A32 function)",
+                mutation_kind="function_outlining",
+            )
+            self._relocated_ranges.append((address, address + size))
+            cave = caves[cave_index]
+            caves[cave_index] = CodeCave(cave_address + size, cave.size - size, cave.section, cave.is_executable)
+            result["functions_outlined"] = 1
+            result["chunks_relocated"] = 1
+            result["total_chunks"] = 1
+            result["total_blocks"] = 1
+            break
+        result["average_chunks_per_function"] = float(result["chunks_relocated"])
+        return result
 
     @staticmethod
     def _macho_arm64_has_no_relocations(binary: Any) -> bool:

@@ -261,7 +261,7 @@ CodeMobility, Mach-O ARM64 AntiDisassembly, PE ARMNT Thumb ShortJumpPatching,
 PE ARMNT Thumb APIHashing, PE ARM64 FunctionOutlining, and Mach-O ARM64
 ImportTableObfuscation, PE ARMNT Thumb BlockReordering, PE ARM64 AntiDisassembly,
 and the Mach-O ARM64 and PE ARM64 substitution-only PolymorphicEngine profiles,
-Mach-O x86-64 SelfModifyingCode, Mach-O i386 APIHashing, PE ARMNT Thumb CodeMobility, Mach-O ARM32 A32 CodeMobility, Mach-O i386 ImportObfuscation, PE ARMNT Thumb FunctionOutlining, PE ARMNT Thumb SelfModifyingCode, PE ARM64 APIHashing, PE ARMNT Thumb PolymorphicEngine, Mach-O ARM32 A32 AntiDisassembly,
+Mach-O x86-64 SelfModifyingCode, Mach-O i386 APIHashing, PE ARMNT Thumb CodeMobility, Mach-O ARM32 A32 CodeMobility, Mach-O i386 ImportObfuscation, Mach-O ARM32 A32 FunctionOutlining, PE ARMNT Thumb FunctionOutlining, PE ARMNT Thumb SelfModifyingCode, PE ARM64 APIHashing, PE ARMNT Thumb PolymorphicEngine, Mach-O ARM32 A32 AntiDisassembly,
 PE ARMNT Thumb AntiDisassembly, Mach-O ARM64 CodeMobility, Mach-O ARM64
 FunctionOutlining, and PE ARM64 ImportTableObfuscation bring the matrix to
 195/242 (80.58%) evidenced non-official cells, with 47 marked `not-supported`;
@@ -1064,8 +1064,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 195/242 evidenced cells for non-official
-targets (80.58% evidence); 47 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 196/242 evidenced cells for non-official
+targets (80.99% evidence); 46 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's
@@ -1845,7 +1845,7 @@ ineligible because it zero-extends into RAX.
 | **Short Jump Patching** | engine-only | Expands short-only branches with flag-preserving local guards; experimental on ELF x86-64 and preview on PE x86/x86-64 and Mach-O x86-64 |
 | **Constant Unfolding** | engine-only | Unfolds constant expressions into multi-instruction equivalents |
 | **Code Mobility** | engine-only; ELF x86/x86-64 experimental; PE x86/x86-64 and Mach-O x86-64 preview; Mach-O ARM32 A32 bounded emulation preview | Relocates supported x86 blocks to code caves; the Mach-O ARM32 preview moves terminal register-only A32 blocks within `__text` in `MH_OBJECT` fixtures and compares architectural state under Unicorn |
-| **Function Outlining** | engine-only; ELF x86/x86-64 experimental; PE x86/x86-64 and Mach-O x86-64 preview | Distributes x86 function chunks across ELF, PE, and Mach-O code caves |
+| **Function Outlining** | engine-only; ELF x86/x86-64 experimental; PE x86/x86-64 and Mach-O x86-64 preview; Mach-O ARM32 A32 bounded emulation preview | Distributes supported x86 chunks; Mach-O ARM32 moves only terminal register-only A32 blocks in little-endian `MH_OBJECT` fixtures to unreferenced `__text` caves and compares state under Unicorn |
 | **API Hashing** | engine-only; ELF x86/x86-64 experimental; Mach-O x86-64 and PE x86/x86-64 bounded previews; Mach-O AArch64 bounded preview | Hash trampolines patch verified real imports on these bounded fixtures; ELF x86-32 is compared under Unicorn, Mach-O x86-64 under Rosetta, PE under Wine/Windows, and Mach-O AArch64 natively on Apple Silicon |
 | **Import Obfuscation** | engine-only; ELF x86-32/x86-64 and Mach-O x86-64 native-import previews; PE x86/x86-64 bounded previews; Mach-O i386 synthetic-metadata emulation preview | ELF x86-32, ELF x86-64, and Mach-O x86-64 discover `puts` from real import tables; PE fixtures discover `puts` thunks on both architectures. The Mach-O i386 fixture uses synthetic import metadata and Unicorn models the lazy pointer target; it does not demonstrate dyld binding or native execution. These bounded results do not establish general format parity |
 | **Self-Modifying Code** | engine-only | XOR-encrypts eligible straight-line bodies on fixed-address ELF x86/x86-64 and fixed-base PE x86/x86-64 previews with verified `VirtualProtect` IAT; PE requires no ASLR or relocations |

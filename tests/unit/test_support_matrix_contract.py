@@ -24,14 +24,14 @@ _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
 _CODE_MOBILITY_ID = "code-mobility"
-_EXPECTED_EVIDENCED_CELLS = 217
-_EXPECTED_NOT_SUPPORTED_CELLS = 47
-_EXPECTED_DECLARED_SUPPORT_CELLS = 217
-_EXPECTED_UNCLAIMED_CELLS = 47
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 147, "preview": 65, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 195
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 47
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 47
+_EXPECTED_EVIDENCED_CELLS = 218
+_EXPECTED_NOT_SUPPORTED_CELLS = 46
+_EXPECTED_DECLARED_SUPPORT_CELLS = 218
+_EXPECTED_UNCLAIMED_CELLS = 46
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 148, "preview": 65, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 196
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 46
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 46
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -2826,5 +2826,25 @@ def test_support_matrix_records_macho_i386_import_obfuscation_preview() -> None:
         == [
             "tests/integration/test_import_obfuscation_macho_i386.py::"
             "test_synthetic_macho_i386_import_obfuscation_preserves_emulated_call_without_dyld"
+        ]
+    )
+
+
+def test_support_matrix_records_macho_arm32_function_outlining_as_experimental() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("function-outlining", "Mach-O", "ARM")
+    )
+
+    expect(
+        FunctionOutliningPass().get_support().supports("Mach-O", "arm")
+        and cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_function_outlining_macho_arm32.py::"
+            "test_macho_arm32_function_outlining_preserves_emulated_state"
         ]
     )
