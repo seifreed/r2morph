@@ -4,9 +4,10 @@ CI encontró que el doble unitario `_Arm64ReferenceBinary` no implementaba
 `get_arch_info`, método requerido por el fallback Mach-O de StackStrings. El
 fixture declara ahora formato ELF para probar explícitamente la ruta genérica
 de rechazo. El error no cambia el comportamiento de `Binary` en producción.
-Este host no tiene pytest instalado y la imagen Docker local no incluye pytest
-ni setuptools; la repetición de la suite unitaria queda pendiente en CI
-exact-main.
+El host no tenía pytest en su entorno por defecto; en un entorno aislado con
+Python 3.15.2 y las dependencias de ejecución, los seis tests de
+`test_stack_strings_arm64.py` pasan. La suite unitaria exact-main sigue
+pendiente en CI.
 
 ## Verificación — 2026-12-08
 
