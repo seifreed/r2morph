@@ -106,13 +106,16 @@ class TestCrossFormatPassContracts:
     def test_self_modifying_code_declares_only_verified_format_architecture_cells(self):
         support = SelfModifyingCodePass().get_support()
         expect(support.formats == ("ELF", "PE", "Mach-O"))
-        expect(support.architectures == ("x86_64", "x86", "arm"))
+        expect(support.architectures == ("x86_64", "x86", "arm", "arm64"))
         expect(support.supports("ELF", "x86_64"))
         expect(support.supports("ELF", "x86"))
         expect(support.supports("PE", "x86"))
         expect(support.supports("PE", "x86_64"))
+        expect(support.supports("PE", "arm64"))
+        expect(support.supports("PE", "arm"))
         expect(support.supports("Mach-O", "x86_64"))
         expect(not support.supports("Mach-O", "x86"))
+        expect(not support.supports("Mach-O", "arm64"))
 
     def test_explicit_support_contract_rejects_duplicate_cells(self):
         mutation_pass = SelfModifyingCodePass()
