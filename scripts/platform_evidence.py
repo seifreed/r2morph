@@ -198,6 +198,7 @@ _REQUIRED_CASES = {
         "test_elf_arm32_instruction_expansion_preserves_emulated_exit_code",
         "test_elf_arm32_string_obfuscation_preserves_emulated_exit_code",
         "test_elf_arm32_dead_code_injection_preserves_emulated_exit_code",
+        "test_elf_arm32_a32_pattern_substitution_preserves_flags_and_execution",
     ),
 }
 _PASS_CASES = {
@@ -365,6 +366,7 @@ _PASS_CASES = {
         "StringObfuscation": "test_elf_arm32_string_obfuscation_preserves_emulated_exit_code",
         "DeadCodeInjection": "test_elf_arm32_dead_code_injection_preserves_emulated_exit_code",
         "Composition": "test_elf_arm32_complex_pass_sequence_preserves_emulated_exit_code",
+        "PatternSubstitution": "test_elf_arm32_a32_pattern_substitution_preserves_flags_and_execution",
     },
 }
 

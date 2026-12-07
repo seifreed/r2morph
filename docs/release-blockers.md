@@ -6,7 +6,14 @@ The bounded `CodeVirtualization` parity gap that blocked this release scope is
 now covered by experimental, test-backed PE/Mach-O previews for ARMNT Thumb,
 AArch64, and Mach-O ARM32/A32; no scoped CodeVirtualization PE/Mach-O parity
 cell remains unsupported. Exact-main CI for this combined advance is pending.
-The broader support matrix still records 27 non-official `not-supported`
+The ELF ARM32/A32 `PatternSubstitution` preview now adds one bounded evidence
+cell: it rewrites only an unconditional zeroing `MOV` in a 32-bit A32 function
+and verifies the result and all NZCV states under Unicorn. Flag-setting,
+relocation-bearing, and non-A32 functions are skipped. The object layout is retained; native ARM32
+execution is not claimed. The matrix now records 216/242 non-official cells
+(89.26%), with 26 `not-supported` combinations.
+
+The broader support matrix still records 26 non-official `not-supported`
 combinations outside this scoped release gap. PE32 and Mach-O i386 have bounded
 `CodeVirtualization` previews for complete `MOV EAX, imm32`…`RET` functions;
 PE ARMNT Thumb supports only complete `MOVS r0,#imm8; NOP; BX LR` functions.
@@ -32,6 +39,15 @@ Published resistance results and a current-tree human review of those results
 are explicit non-goals; they do not block release readiness. Automated
 resistance reports and the historical human approval remain available as
 informational evidence. Binary Ninja remains optional and unavailable.
+
+## ELF ARM32/A32 PatternSubstitution emulation preview — 2026-12-07
+
+The ELF32 little-endian fixture contains one complete A32 function. The pass
+rewrites only the four-byte, unconditional, flag-neutral `mov r4, #0` to
+`eor r4, r4, r4`; functions whose analysis metadata does not confirm 32-bit
+instruction mode are skipped. Unicorn compares general registers, SP, LR, and
+NZCV for all 16 flag states. Radare2 reopens the object with unchanged layout.
+This is bounded emulation evidence, not native ARM32 execution.
 
 ## Mach-O ARM32/A32 SelfModifyingCode synthetic-import preview — 2026-12-07
 

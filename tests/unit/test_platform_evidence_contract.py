@@ -7,6 +7,7 @@ from scripts.platform_evidence import _PASS_CASES, _REQUIRED_CASES, summarize_pl
 from tests.utils.assertions import expect
 
 _CODE_VIRTUALIZATION_ID = "code-virtualization"
+_PATTERN_SUBSTITUTION_ID = "pattern-substitution"
 
 
 def _write_report(path: Path, case_names: str | tuple[str, ...], *, skipped: bool = False) -> None:
@@ -449,11 +450,7 @@ def test_every_declared_nonofficial_cell_has_required_pass_evidence() -> None:
             pass_architecture = (
                 "AArch64"
                 if arm64_cell
-                else "ARM"
-                if arm_cell or macho_arm_cell
-                else "x86"
-                if x86_cell
-                else (architecture or "x86-64")
+                else "ARM" if arm_cell or macho_arm_cell else "x86" if x86_cell else (architecture or "x86-64")
             )
             if pass_name is None or case_name not in _REQUIRED_CASES[platform]:
                 unrequired.append(f"{platform}:{label}")
@@ -466,26 +463,19 @@ def test_every_declared_nonofficial_cell_has_required_pass_evidence() -> None:
         if cell["declared_support"] and (
             target in {target for target in targets.values() if target[1] is not None}
             or (cell["format"] == "PE" and cell["architecture"] in {"x86", "x86-64"})
-            or (
-                cell["pass"] == _CODE_VIRTUALIZATION_ID
-                and cell["format"] == "PE"
-                and cell["architecture"] == "ARM"
-            )
+            or (cell["pass"] == _CODE_VIRTUALIZATION_ID and cell["format"] == "PE" and cell["architecture"] == "ARM")
             or (
                 cell["pass"] in {"data-flow-mutation", "opaque-predicates"}
                 and cell["format"] == "PE"
                 and cell["architecture"] == "AArch64"
             )
             or (
-                cell["pass"] == _CODE_VIRTUALIZATION_ID
-                and cell["format"] == "PE"
-                and cell["architecture"] == "AArch64"
+                cell["pass"] == _CODE_VIRTUALIZATION_ID and cell["format"] == "PE" and cell["architecture"] == "AArch64"
             )
             or (
-                cell["pass"] == _CODE_VIRTUALIZATION_ID
-                and cell["format"] == "Mach-O"
-                and cell["architecture"] == "ARM"
+                cell["pass"] == _CODE_VIRTUALIZATION_ID and cell["format"] == "Mach-O" and cell["architecture"] == "ARM"
             )
+            or (cell["pass"] == _PATTERN_SUBSTITUTION_ID and cell["format"] == "ELF" and cell["architecture"] == "ARM")
         ):
             expected.add((*target, cell["pass"]))
     missing = expected - mapped

@@ -1,3 +1,13 @@
+## Avance — 2026-12-07
+
+`PatternSubstitution × ELF × ARM32/A32` añade una sustitución acotada de
+`mov r4, #0` por `eor r4, r4, r4` solo en funciones A32 completas de 32 bits.
+Rechaza `MOVS`, instrucciones con relocations y funciones cuya metadata no confirma A32. La fixture ELF32
+little-endian se reabre con layout intacto; Unicorn compara registros, SP, LR y
+NZCV para los 16 estados de flags. Pasan dos pruebas nuevas y dos regresiones
+Mach-O ARM32; el gate diferencial ELF ARM32 exige ambos casos nuevos. No se
+afirma ejecución nativa ARM32. Matriz: 216/242 (89.26%), 26 `not-supported`.
+
 ## Corrección de CI — 2026-12-07
 
 Ruff 0.17.4 usado por CI activa `PLR0917` para helpers con parámetros

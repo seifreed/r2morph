@@ -3259,6 +3259,13 @@
           "evidence": [
             "tests/integration/test_pattern_substitution_macho_arm32.py::test_macho_arm32_a32_pattern_substitution_preserves_flags_and_execution"
           ]
+        },
+        {
+          "format": "ELF",
+          "architecture": "ARM",
+          "evidence": [
+            "tests/integration/test_pattern_substitution_elf_arm32.py::test_elf_arm32_a32_pattern_substitution_preserves_flags_and_execution"
+          ]
         }
       ],
       "evidence": [
@@ -3268,7 +3275,8 @@
         "tests/integration/test_pattern_substitution_pe_arm64.py::test_pe_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state",
         "tests/integration/test_pattern_substitution_macho_arm64.py::test_macho_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state",
         "tests/integration/test_pattern_substitution_pe_armnt_thumb.py::test_pe_armnt_thumb_pattern_substitution_preserves_flags_and_execution",
-        "tests/integration/test_pattern_substitution_macho_arm32.py::test_macho_arm32_a32_pattern_substitution_preserves_flags_and_execution"
+        "tests/integration/test_pattern_substitution_macho_arm32.py::test_macho_arm32_a32_pattern_substitution_preserves_flags_and_execution",
+        "tests/integration/test_pattern_substitution_elf_arm32.py::test_elf_arm32_a32_pattern_substitution_preserves_flags_and_execution"
       ],
       "target_cells": [
         {
@@ -3325,13 +3333,19 @@
           "format": "Mach-O",
           "architecture": "ARM",
           "support_status": "experimental"
+        },
+        {
+          "format": "ELF",
+          "architecture": "ARM",
+          "support_status": "experimental"
         }
       ],
       "notes": [
         "pattern-pool equivalence substitution on x86; 32-bit ELF and PE cells use focused fixtures",
         "size-preserving substitutions only",
         "PE ARMNT preview only rewrites four-byte non-flag-setting Thumb MOV.W zero immediates to EOR.W.",
-        "Mach-O ARM32 A32 support only rewrites unconditional, flag-neutral MOV zero immediates to EOR."
+        "Mach-O ARM32 A32 support only rewrites unconditional, flag-neutral MOV zero immediates to EOR.",
+        "ELF ARM32 A32 preview rewrites only flag-neutral MOV zero immediates to EOR in 32-bit functions."
       ]
     },
     {
@@ -3944,21 +3958,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 237,
-      "unclaimed_cells": 27,
+      "declared_support_cells": 238,
+      "unclaimed_cells": 26,
       "target_support_status_counts": {
-        "experimental": 167,
+        "experimental": 168,
         "preview": 65,
         "supported": 5
       },
-      "evidenced_cells": 237,
-      "not_supported_cells": 27,
+      "evidenced_cells": 238,
+      "not_supported_cells": 26,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 215,
-      "non_official_not_supported_cells": 27,
-      "non_official_evidence_percent": 88.84,
+      "non_official_evidenced_cells": 216,
+      "non_official_not_supported_cells": 26,
+      "non_official_evidence_percent": 89.26,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -3970,9 +3984,9 @@
         {
           "format": "ELF",
           "architecture": "ARM",
-          "evidenced_cells": 7,
-          "not_supported_cells": 15,
-          "evidence_percent": 31.82
+          "evidenced_cells": 8,
+          "not_supported_cells": 14,
+          "evidence_percent": 36.36
         },
         {
           "format": "ELF",
@@ -4058,9 +4072,9 @@
           {
             "format": "ELF",
             "architecture": "ARM",
-            "evidenced_cells": 7,
-            "not_supported_cells": 15,
-            "evidence_percent": 31.82
+            "evidenced_cells": 8,
+            "not_supported_cells": 14,
+            "evidence_percent": 36.36
           },
           {
             "format": "ELF",
@@ -4140,9 +4154,9 @@
           {
             "format": "ELF",
             "architecture": "ARM",
-            "evidenced_cells": 7,
-            "not_supported_cells": 15,
-            "evidence_percent": 31.82
+            "evidenced_cells": 8,
+            "not_supported_cells": 14,
+            "evidence_percent": 36.36
           },
           {
             "format": "ELF",
@@ -4162,7 +4176,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 27,
+        "non_official_missing_evidence_cells": 26,
         "non_official_gap_targets": 3,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 0,
@@ -7445,7 +7459,8 @@
           "tests/integration/test_pattern_substitution_pe_arm64.py::test_pe_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state",
           "tests/integration/test_pattern_substitution_macho_arm64.py::test_macho_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state",
           "tests/integration/test_pattern_substitution_pe_armnt_thumb.py::test_pe_armnt_thumb_pattern_substitution_preserves_flags_and_execution",
-          "tests/integration/test_pattern_substitution_macho_arm32.py::test_macho_arm32_a32_pattern_substitution_preserves_flags_and_execution"
+          "tests/integration/test_pattern_substitution_macho_arm32.py::test_macho_arm32_a32_pattern_substitution_preserves_flags_and_execution",
+          "tests/integration/test_pattern_substitution_elf_arm32.py::test_elf_arm32_a32_pattern_substitution_preserves_flags_and_execution"
         ]
       },
       {
@@ -7474,10 +7489,12 @@
         "pass": "pattern-substitution",
         "format": "ELF",
         "architecture": "ARM",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_pattern_substitution_elf_arm32.py::test_elf_arm32_a32_pattern_substitution_preserves_flags_and_execution"
+        ]
       },
       {
         "pass": "pattern-substitution",

@@ -298,6 +298,7 @@
       "status": "complete",
       "evidence": [
         "docs/support-matrix.json",
+        "tests/integration/test_pattern_substitution_elf_arm32.py",
         "docs/compatibility-corpus.md",
         "tests/unit/test_support_matrix_contract.py",
         "scripts/support_matrix.py",
@@ -311,12 +312,12 @@
       "evidence": [
         "docs/release-blockers.md",
         "docs/support-matrix.json",
-    "tests/integration/test_code_virtualization_pe_x64_preview.py",
-    "tests/fixtures/code_virtualization_pe_x64.exe",
-    "tests/fixtures/code_virtualization_pe_x64.s",
-    "tests/integration/test_code_virtualization_macho_x64_preview.py",
-    "tests/fixtures/code_virtualization_macho_x64",
-    "tests/fixtures/code_virtualization_macho_x64.s",
+        "tests/integration/test_code_virtualization_pe_x64_preview.py",
+        "tests/fixtures/code_virtualization_pe_x64.exe",
+        "tests/fixtures/code_virtualization_pe_x64.s",
+        "tests/integration/test_code_virtualization_macho_x64_preview.py",
+        "tests/fixtures/code_virtualization_macho_x64",
+        "tests/fixtures/code_virtualization_macho_x64.s",
         "tests/integration/test_macho_arm32_nop_insertion.py",
         "tests/fixtures/macho_arm32_nop_insertion.o",
         "tests/fixtures/macho_arm32_nop_insertion.s",
@@ -650,7 +651,8 @@
         "r2morph/mutations/stack_strings.py",
         "tests/integration/test_stack_strings_macho_arm32_a32.py",
         "tests/fixtures/macho_arm32_stack_strings",
-        "tests/fixtures/macho_arm32_stack_strings.s"
+        "tests/fixtures/macho_arm32_stack_strings.s",
+        "tests/integration/test_pattern_substitution_elf_arm32.py"
       ]
     },
     "documented_resistance_scope": {

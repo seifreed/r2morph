@@ -298,10 +298,17 @@ Mach-O x86-64 SelfModifyingCode, Mach-O i386 APIHashing, PE ARMNT Thumb CodeMobi
 PE ARMNT Thumb AntiDisassembly, Mach-O ARM64 CodeMobility and FunctionOutlining,
 PE ARM64 ImportTableObfuscation, Mach-O ARM64 SelfModifyingCode, and synthetic
 Mach-O ARM32/A32 SelfModifyingCode and bounded CodeVirtualization previews for
-Mach-O ARM32/A32 plus PE/Mach-O AArch64 bring the matrix to 215/242 (88.84%)
-evidenced non-official cells, with 27 marked `not-supported`. No scoped
+Mach-O ARM32/A32 plus PE/Mach-O AArch64 bring the matrix to 216/242 (89.26%)
+evidenced non-official cells, with 26 marked `not-supported`. No scoped
 CodeVirtualization PE/Mach-O ARM/AArch64 gap remains; the other unclaimed
 matrix combinations remain explicitly unsupported. Exact-main CI is pending.
+
+`PatternSubstitution` adds an ELF ARM32 A32 preview for 32-bit functions: the
+fixture rewrites `mov r4, #0` to `eor r4, r4, r4`, then Unicorn compares the
+result and NZCV across all 16 flag states. Flag-setting, relocation-bearing,
+and non-A32 cases are rejected. The ELF object layout remains unchanged; this does not claim native
+ARM32 execution. The matrix now records 216/242 (89.26%) evidenced non-official
+cells and 26 `not-supported` cells.
 
 `CodeVirtualization × PE × x86-64` now has a bounded Unicorn preview for a
 fixed-base PE32+ image with relocations and unwind metadata absent. It requires
@@ -1154,8 +1161,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 215/242 evidenced cells for non-official
-targets (88.84% evidence); 27 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 216/242 evidenced cells for non-official
+targets (89.26% evidence); 26 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's

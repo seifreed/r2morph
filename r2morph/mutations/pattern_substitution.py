@@ -79,6 +79,7 @@ class PatternSubstitutionPass(MutationPass):
                 ("PE", "arm"),
                 ("Mach-O", "arm64"),
                 ("Mach-O", "arm"),
+                ("ELF", "arm"),
             ),
             notes=(
                 "pattern-pool equivalence substitution on evidenced x86 cells",
@@ -86,6 +87,7 @@ class PatternSubstitutionPass(MutationPass):
                 "AArch64 support only rewrites mov GPR, matching-width zero-register to eor GPR, GPR, GPR",
                 "PE ARMNT Thumb support only rewrites non-flag-setting MOV.W zero immediates to EOR.W",
                 "Mach-O ARM32 A32 support only rewrites non-condition-setting MOV zero immediates to EOR",
+                "ELF ARM32 A32 support only rewrites non-condition-setting MOV zero immediates to EOR",
             ),
         )
 
@@ -157,11 +159,13 @@ class PatternSubstitutionPass(MutationPass):
                 header.get("machine") if header else None,
             ):
                 return self._apply_thumb2_zero_moves(binary)
-        if bits == ARCH_BITS_32 and self._supports_macho_arm32_a32(
-            binary_format,
-            int(arch_info.get("bits", 0)),
-            str(arch_info.get("endian", "")).lower(),
-        ):
+        machine = str(arch_info.get("machine", "")).upper()
+        endian = str(arch_info.get("endian", "")).lower()
+        is_macho_a32 = bits == ARCH_BITS_32 and self._supports_macho_arm32_a32(
+            binary_format, int(arch_info.get("bits", 0)), endian
+        )
+        is_elf_a32 = self._supports_elf_arm32_a32(binary_format, machine, endian)
+        if is_macho_a32 or is_elf_a32:
             return self._apply_a32_zero_moves(binary)
         return {"mutations_applied": 0, "skipped": True, "reason": "unsupported format"}
 
@@ -273,7 +277,7 @@ class PatternSubstitutionPass(MutationPass):
                 "reason": "function population exceeds the pattern substitution analysis budget",
             }
         for function in functions:
-            if function.get("size", 0) < MINIMUM_FUNCTION_SIZE:
+            if function.get("bits") != ARCH_BITS_32 or function.get("size", 0) < MINIMUM_FUNCTION_SIZE:
                 continue
             func_addr = function.get("offset", function.get("addr", 0))
             try:
@@ -321,6 +325,10 @@ class PatternSubstitutionPass(MutationPass):
         return binary_format == "MACH0" and bits == ARCH_BITS_32 and endian == "little"
 
     @staticmethod
+    def _supports_elf_arm32_a32(binary_format: str, machine: str, endian: str) -> bool:
+        return binary_format == "ELF32" and machine == "ARM" and endian == "little"
+
+    @staticmethod
     def _arm64_zero_move_replacement(instruction: dict[str, Any]) -> str | None:
         """Return the destination only for same-width, ordinary GPR zero moves."""
         operands = str(instruction.get("disasm", "")).split(maxsplit=1)
@@ -346,7 +354,7 @@ class PatternSubstitutionPass(MutationPass):
     @staticmethod
     def _a32_zero_move_replacement(instruction: dict[str, Any]) -> str | None:
         """Return a GPR only for a four-byte, unconditional, flag-neutral MOV zero."""
-        if instruction.get("size") != _A32_INSTRUCTION_SIZE_BYTES:
+        if instruction.get("size") != _A32_INSTRUCTION_SIZE_BYTES or instruction.get("reloc"):
             return None
         match = _A32_ZERO_MOVE_OPERANDS.fullmatch(str(instruction.get("disasm", "")).lower().strip())
         return match.group(1) if match else None
