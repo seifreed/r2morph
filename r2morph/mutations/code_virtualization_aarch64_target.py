@@ -153,10 +153,13 @@ def _parse_pe(data: bytes, binary: Any) -> AArch64TargetImage | None:  # noqa: P
     optional = data[optional_offset : optional_offset + optional_size]
     if struct.unpack_from("<H", optional)[0] != _PE_OPTIONAL_MAGIC_PE32_PLUS:
         return None
+    image_base = struct.unpack_from("<Q", optional, 24)[0]
     dll_characteristics = struct.unpack_from("<H", optional, 70)[0]
     if not dll_characteristics & _PE_DLL_DYNAMIC_BASE:
         return None
     image_size = struct.unpack_from("<I", optional, 56)[0]
+    if not image_base or image_base + image_size > 1 << 64:
+        return None
     directory_count = struct.unpack_from("<I", optional, 108)[0]
     if directory_count < 16 or optional_size < 112 + directory_count * 8:
         return None
@@ -218,11 +221,15 @@ def _parse_pe(data: bytes, binary: Any) -> AArch64TargetImage | None:  # noqa: P
     relocations = _read_relocations(data, sections, reloc_rva, reloc_size)
     if relocations is None:
         return None
-    # PE32+ ARM64 addresses exposed by r2 are RVAs, which must agree with the
-    # file-backed .text mapping before any address can be mutated.
+    # radare2 may expose PE section addresses as RVAs or preferred VAs. Keep
+    # all mutation addresses in its reported domain, but verify that the bias
+    # is either zero or the PE ImageBase and that the section maps to its RVA.
     try:
         arch = binary.get_arch_info()
+        r2_image = binary.r2.cmdj("ij")
         r2_sections: Any = binary.r2.cmdj("iSj")
+        r2_binary = r2_image["bin"]
+        r2_base = int(r2_binary["baddr"])
     except Exception:
         return None
     if (
@@ -230,6 +237,7 @@ def _parse_pe(data: bytes, binary: Any) -> AArch64TargetImage | None:  # noqa: P
         or arch.get("bits") != 64
         or str(arch.get("arch", "")).lower() not in {"arm", "arm64", "aarch64"}
         or str(arch.get("machine", "")).upper() not in {"ARM64", "AARCH64"}
+        or r2_base not in {0, image_base}
         or not isinstance(r2_sections, list)
     ):
         return None
@@ -241,7 +249,7 @@ def _parse_pe(data: bytes, binary: Any) -> AArch64TargetImage | None:  # noqa: P
             section_vaddr, section_paddr, section_size = (int(section[key]) for key in ("vaddr", "paddr", "size"))
         except (KeyError, TypeError, ValueError):
             return None
-        if section_vaddr == text.address and section_paddr == text.file_offset and section_size >= text_size:
+        if section_vaddr - r2_base == text.address and section_paddr == text.file_offset and section_size >= text_size:
             mapped_text = section_vaddr
             break
     if mapped_text is None:
@@ -251,7 +259,8 @@ def _parse_pe(data: bytes, binary: Any) -> AArch64TargetImage | None:  # noqa: P
             return None
     except Exception:
         return None
-    return AArch64TargetImage("PE", text.address, text_size, text.file_offset, text_bytes, frozenset(relocations))
+    mapped_relocations = frozenset(site + r2_base for site in relocations)
+    return AArch64TargetImage("PE", mapped_text, text_size, text.file_offset, text_bytes, mapped_relocations)
 
 
 def _parse_macho(data: bytes, binary: Any) -> AArch64TargetImage | None:  # noqa: PLR0911, PLR0912, PLR0915

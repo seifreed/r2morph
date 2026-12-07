@@ -146,6 +146,110 @@ def _r2_diagnostics(binary: Any) -> str:
     return json.dumps(result, sort_keys=True, default=str)
 
 
+class _PEAddressDomainBinary:
+    """Present one PE fixture through a chosen, verified radare2 address bias."""
+
+    def __init__(self, path: Path, *, r2_base: int, section_bias: int) -> None:
+        self.path = path
+        self.r2_base = r2_base
+        self.section_bias = section_bias
+        self.r2 = self
+        data = path.read_bytes()
+        pe_offset = struct.unpack_from("<I", data, 0x3C)[0]
+        _, section_count, _, _, _, optional_size, _ = struct.unpack_from("<HHIIIHH", data, pe_offset + 4)
+        optional_offset = pe_offset + 24
+        section_table = optional_offset + optional_size
+        self.sections: list[dict[str, Any]] = []
+        self.text_mapping: tuple[int, int, int] | None = None
+        for index in range(section_count):
+            section_offset = section_table + index * 40
+            name = data[section_offset : section_offset + 8].split(b"\0", 1)[0].decode("ascii")
+            _, address, raw_size, file_offset = struct.unpack_from("<IIII", data, section_offset + 8)
+            self.sections.append(
+                {
+                    "name": name,
+                    "vaddr": address + section_bias,
+                    "paddr": file_offset,
+                    "size": raw_size,
+                }
+            )
+            if name == ".text":
+                self.text_mapping = (address, raw_size, file_offset)
+        self.arch_info = {"format": "PE32+", "arch": "arm", "bits": 64, "machine": "ARM64"}
+
+    def get_arch_info(self) -> dict[str, Any]:
+        return self.arch_info
+
+    def cmdj(self, command: str) -> Any:
+        if command == "ij":
+            return {"bin": {"baddr": self.r2_base}}
+        if command == "iSj":
+            return self.sections
+        raise AssertionError(f"unexpected radare2 command: {command}")
+
+    def read_bytes(self, address: int, size: int) -> bytes:
+        if self.text_mapping is None:
+            return b""
+        text_rva, raw_size, file_offset = self.text_mapping
+        relative_address = address - self.section_bias
+        if relative_address != text_rva or size > raw_size:
+            return b""
+        with self.path.open("rb") as stream:
+            stream.seek(file_offset)
+            return stream.read(size)
+
+
+def test_pe_arm64_image_normalizes_rva_and_preferred_va_to_the_verified_radare2_domain(
+    arm64_images: dict[str, Path],
+) -> None:
+    source = arm64_images["PE"]
+    data = source.read_bytes()
+    pe_offset = struct.unpack_from("<I", data, 0x3C)[0]
+    optional_offset = pe_offset + 24
+    image_base = struct.unpack_from("<Q", data, optional_offset + 24)[0]
+    section_count = struct.unpack_from("<H", data, pe_offset + 6)[0]
+    optional_size = struct.unpack_from("<H", data, pe_offset + 20)[0]
+    section_table = optional_offset + optional_size
+    text_rva = next(
+        struct.unpack_from("<I", data, section_table + index * 40 + 12)[0]
+        for index in range(section_count)
+        if data[section_table + index * 40 : section_table + index * 40 + 8].split(b"\0", 1)[0] == b".text"
+    )
+    rva_image = validate_target_image(_PEAddressDomainBinary(source, r2_base=0, section_bias=0))
+    preferred_va_image = validate_target_image(
+        _PEAddressDomainBinary(source, r2_base=image_base, section_bias=image_base)
+    )
+
+    assert rva_image is not None
+    assert preferred_va_image is not None
+    assert rva_image.text_address == text_rva
+    assert preferred_va_image.text_address == image_base + rva_image.text_address
+    assert preferred_va_image.text_bytes == rva_image.text_bytes
+    assert preferred_va_image.relocation_sites == frozenset(site + image_base for site in rva_image.relocation_sites)
+
+
+@pytest.mark.parametrize(
+    "mismatch_kind",
+    ["va-with-zero-base", "rva-with-preferred-base", "unverified-base"],
+    ids=["va-with-zero-base", "rva-with-preferred-base", "unverified-base"],
+)
+def test_pe_arm64_rejects_analyzer_address_bias_not_proven_by_image_base(
+    arm64_images: dict[str, Path], mismatch_kind: str
+) -> None:
+    data = arm64_images["PE"].read_bytes()
+    pe_offset = struct.unpack_from("<I", data, 0x3C)[0]
+    image_base = struct.unpack_from("<Q", data, pe_offset + 24 + 24)[0]
+    address_pairs = {
+        "va-with-zero-base": (0, image_base),
+        "rva-with-preferred-base": (image_base, 0),
+        "unverified-base": (image_base + 0x1000, image_base + 0x1000),
+    }
+    r2_base, section_bias = address_pairs[mismatch_kind]
+    binary = _PEAddressDomainBinary(arm64_images["PE"], r2_base=r2_base, section_bias=section_bias)
+
+    assert validate_target_image(binary) is None
+
+
 @pytest.fixture(scope="module")
 def arm64_images(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
     clang = shutil.which("clang")

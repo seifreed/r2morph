@@ -3827,3 +3827,23 @@ las variantes PE del fixture generado. Añadí contexto de `ij`, `iSj`, `aflj`,
 conservando todas las expectativas. Los cuatro casos PE pasan localmente con
 el commit de radare2 `06a7c9d35468676cc3fe6ea299885cf53aa8ad9b`, así que la
 causa específica del runner alojado sigue abierta y no se declara corregida.
+
+## Avance — Normalización PE ARM64 en CodeVirtualization
+
+El diagnóstico del run `47928685462` confirmó que radare2 reporta en ese runner
+`.text` como VA preferida (`0x140001000`) y `ij.bin.baddr` como la ImageBase
+PE (`0x140000000`), mientras el encabezado guarda el RVA `0x1000`; `arch=arm`
+ya estaba permitido por el parser. Ahora se lee la ImageBase PE y se comprueba
+que el sesgo informado por radare2 sea cero o exactamente esa base y que
+`section_vaddr - baddr` coincida con el RVA y el offset de archivo. El modelo
+conserva el dominio verificado de radare2 para `.text` y normaliza los sitios
+de relocación al mismo dominio, de modo que entry, candidatos, caves y
+rollback se comparen de forma coherente. Se rechazan sesgos distintos o
+secciones que no prueban el mapeo.
+
+Una regresión compara la misma fixture con direcciones RVA y VA preferida y
+prueba tres combinaciones inconsistentes que deben fallar cerradas. Con
+Python 3.15.2 y radare2 del commit `06a7c9d35468676cc3fe6ea299885cf53aa8ad9b`,
+los 18 tests de `test_code_virtualization_aarch64_targets.py` pasan, incluidos
+los cuatro casos PE que fallaban en macOS ARM64; Ruff y Black también pasan.
+El smoke actualizado de macOS aún debe confirmar el resultado en el runner.

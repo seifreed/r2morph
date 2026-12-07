@@ -164,8 +164,13 @@ Generated AArch64 CodeVirtualization target-contract tests also build PE32+ and
 PIE Mach-O fixtures when `clang`, `ld64.lld`, `lld-link`, and radare2 are
 available. They check candidate discovery, cave references, rollback, and
 modeled execution under Unicorn; they do not claim native PE or Mach-O ARM64
-execution. Rejected-image assertions include radare2 architecture, section,
-function, xref, and entry-byte diagnostics to help compare analyzer builds.
+execution. For PE32+, section mappings are checked against the header's
+ImageBase and RVA, then retained in radare2's verified address domain. This
+keeps entry points, caves, and base-relocation sites consistent whether
+radare2 reports RVAs with a zero base or preferred VAs with the PE ImageBase.
+Other or inconsistent address biases fail closed. Rejected-image assertions
+include radare2 architecture, section, function, xref, and entry-byte
+diagnostics to help compare analyzer builds.
 
 `ImportObfuscation × ELF32 ARM/A32` accepts only fixed-address little-endian
 `ET_EXEC` images with verified `R_ARM_JUMP_SLOT` calls and guarded `.text` NOP
