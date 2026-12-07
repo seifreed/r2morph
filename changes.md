@@ -3817,3 +3817,13 @@ radare2 y evidencia tanto de estado modelado como de rechazo seguro de layout.
 Dos regresiones comprueban que quitar la explicación del fixture o la prueba de
 rechazo vuelve a fallar el contrato. Los tres tests de README pasan en
 macOS/Python 3.14; Ruff y las suites de contratos de workflow también pasan.
+
+## Diagnóstico — PE ARM64 CodeVirtualization en macOS
+
+El smoke `47925325705` comprobó que clang, ambos linkers LLD y radare2 estaban
+instalados; el fallo ocurre después, en validación/detección de candidatos para
+las variantes PE del fixture generado. Añadí contexto de `ij`, `iSj`, `aflj`,
+`axlj`, arquitectura, versión de radare2 y bytes de entrada a esos asserts,
+conservando todas las expectativas. Los cuatro casos PE pasan localmente con
+el commit de radare2 `06a7c9d35468676cc3fe6ea299885cf53aa8ad9b`, así que la
+causa específica del runner alojado sigue abierta y no se declara corregida.

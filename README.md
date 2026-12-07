@@ -160,6 +160,13 @@ The bounded ELF64 AArch64 CodeVirtualization preview passes 15 focused tests on
 Python 3.14.10 and 3.15.2; its fixture checks modeled function state, text-page
 aliases, rejected layouts, and rollback under Unicorn.
 
+Generated AArch64 CodeVirtualization target-contract tests also build PE32+ and
+PIE Mach-O fixtures when `clang`, `ld64.lld`, `lld-link`, and radare2 are
+available. They check candidate discovery, cave references, rollback, and
+modeled execution under Unicorn; they do not claim native PE or Mach-O ARM64
+execution. Rejected-image assertions include radare2 architecture, section,
+function, xref, and entry-byte diagnostics to help compare analyzer builds.
+
 `ImportObfuscation × ELF32 ARM/A32` accepts only fixed-address little-endian
 `ET_EXEC` images with verified `R_ARM_JUMP_SLOT` calls and guarded `.text` NOP
 caves. Its Unicorn fixture intercepts the PLT; it does not demonstrate runtime

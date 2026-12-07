@@ -7,6 +7,7 @@ Unicorn. They skip cleanly when one of those optional native tools is absent.
 
 from __future__ import annotations
 
+import json
 import shutil
 import struct
 import subprocess
@@ -117,6 +118,34 @@ class _R2Binary:
         return self.read_bytes(address, len(data)) == data
 
 
+def _r2_diagnostics(binary: Any) -> str:
+    """Capture analyzer outputs when the ARM64 target parser rejects an image."""
+    result: dict[str, Any] = {"arch_info": binary.get_arch_info()}
+    for command in ("ij", "iSj", "aflj", "axlj"):
+        try:
+            result[command] = binary.r2.cmdj(command)
+        except Exception as error:
+            result[command] = f"<command failed: {type(error).__name__}: {error}>"
+    functions = result.get("aflj")
+    entry = getattr(binary, "entry_address", None)
+    if entry is None and isinstance(functions, list) and functions:
+        entry = functions[0].get("addr") if isinstance(functions[0], dict) else None
+    if entry is not None:
+        result["entry_address"] = entry
+        try:
+            result["entry_bytes"] = binary.read_bytes(int(entry), 24).hex()
+        except Exception as error:
+            result["entry_readback"] = f"<read failed: {type(error).__name__}: {error}>"
+    r2 = shutil.which("r2")
+    if r2 is not None:
+        try:
+            version = subprocess.run([r2, "-v"], capture_output=True, text=True, check=False, timeout=5)  # noqa: S603
+            result["r2_version"] = version.stdout.splitlines()[:3]
+        except OSError as error:
+            result["r2_version"] = f"<version failed: {type(error).__name__}: {error}>"
+    return json.dumps(result, sort_keys=True, default=str)
+
+
 @pytest.fixture(scope="module")
 def arm64_images(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
     clang = shutil.which("clang")
@@ -186,12 +215,12 @@ def test_generated_arm64_loader_candidate_installs_and_executes(
     binary = _R2Binary(copied)
     try:
         image = validate_target_image(binary)
-        assert image is not None
+        assert image is not None, _r2_diagnostics(binary)
         if format_name == "PE":
             assert image.relocation_sites
         entry = binary.entry_address
         candidate = find_complete_leaf_candidate(binary, entry)
-        assert candidate is not None
+        assert candidate is not None, _r2_diagnostics(binary)
         assert find_complete_leaf_candidate(binary, entry + 4) is None
         original_text = image.text_bytes
         before = _emulate(original_text, entry - image.text_address)
@@ -220,7 +249,7 @@ def test_public_pass_virtualizes_generated_arm64_leaf(
     with Binary(copied, writable=True) as binary:
         binary.analyze("aaa")
         image = validate_target_image(binary)
-        assert image is not None
+        assert image is not None, _r2_diagnostics(binary)
         entry = int(binary.r2.cmdj("aflj")[0]["addr"])
         before = _emulate(image.text_bytes, entry - image.text_address)
         mutation_pass = CodeVirtualizationPass(config={"probability": 1.0, "seed": 31})
@@ -229,7 +258,7 @@ def test_public_pass_virtualizes_generated_arm64_leaf(
         assert result["mutations_applied"] == 1
         assert result["mutations"][0]["metadata"]["architecture"] == "aarch64"
         mutated_image = validate_target_image(binary)
-        assert mutated_image is not None
+        assert mutated_image is not None, _r2_diagnostics(binary)
         after = _emulate(mutated_image.text_bytes, entry - mutated_image.text_address)
         assert after == before
 
@@ -271,7 +300,7 @@ def test_arm64_cave_with_incoming_reference_is_rejected(
     try:
         entry = binary.entry_address
         candidate = find_complete_leaf_candidate(binary, entry)
-        assert candidate is not None
+        assert candidate is not None, _r2_diagnostics(binary)
         binary.references_override = []
         blob = build_vm_blob(list(candidate.ops), candidate.entry, candidate.continuation)
         cave = predict_cave(binary, candidate, len(blob))
@@ -366,14 +395,14 @@ def test_arm64_entry_write_failure_restores_cave_and_function(
     binary = _R2Binary(copied, fail_entry_write=True)
     try:
         image = validate_target_image(binary)
-        assert image is not None
+        assert image is not None, _r2_diagnostics(binary)
         entry = binary.entry_address
         candidate = find_complete_leaf_candidate(binary, entry)
-        assert candidate is not None
+        assert candidate is not None, _r2_diagnostics(binary)
         original_text = image.text_bytes
         assert build_and_install_candidate(binary, candidate) is None
         restored = validate_target_image(binary)
-        assert restored is not None
+        assert restored is not None, _r2_diagnostics(binary)
         assert restored.text_bytes == original_text
         assert binary.read_bytes(candidate.entry, len(candidate.original_bytes)) == candidate.original_bytes
     finally:
