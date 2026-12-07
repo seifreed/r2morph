@@ -165,7 +165,7 @@ def test_macho_arm32_a32_data_flow_mutates_supported_leaf_and_preserves_abi(tmp_
         and changed_offsets <= set(range(text_file_start, text_file_start + int(text["size"]))),
         "Mach-O layout and support declaration remain bounded": len(original) == len(mutated)
         and support.supports("Mach-O", "arm")
-        and not support.supports("ELF", "arm"),
+        and support.supports("ELF", "arm"),
     }
     expect(all(checks.values()), {"checks": checks, "result": result, "records": records})
 

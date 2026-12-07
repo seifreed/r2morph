@@ -299,10 +299,13 @@ Mach-O x86-64 SelfModifyingCode, Mach-O i386 APIHashing, PE ARMNT Thumb CodeMobi
 PE ARMNT Thumb AntiDisassembly, Mach-O ARM64 CodeMobility and FunctionOutlining,
 PE ARM64 ImportTableObfuscation, Mach-O ARM64 SelfModifyingCode, and synthetic
 Mach-O ARM32/A32 SelfModifyingCode and bounded CodeVirtualization previews for
-Mach-O ARM32/A32 plus PE/Mach-O AArch64 bring the matrix to 221/242 (91.32%)
-evidenced non-official cells, with 21 marked `not-supported`. No scoped
+Mach-O ARM32/A32 plus PE/Mach-O AArch64 bring the matrix to 224/242 (92.56%)
+evidenced non-official cells, with 18 marked `not-supported`. No scoped
 CodeVirtualization PE/Mach-O ARM/AArch64 gap remains; the other unclaimed
 matrix combinations remain explicitly unsupported. Exact-main CI is pending.
+The three latest ELF ARM previews pass 186 focused tests under Python 3.14.10
+and 3.15.2; Ruff 0.17.4, Black, mypy, release contract, support matrix, and
+actionlint pass locally.
 
 `PatternSubstitution` adds an ELF ARM32 A32 preview for 32-bit functions: the
 fixture rewrites `mov r4, #0` to `eor r4, r4, r4`, then Unicorn compares the
@@ -312,9 +315,10 @@ ARM32 execution. ELF AArch64 `BlockReordering` now reorders only bounded,
 relocation-free static `ET_EXEC` functions and restores partial writes. ELF32
 ARM A32 `AntiDisassembly` accepts only verified NOP pairs and rejects Thumb,
 loader metadata, relocations, unsafe load mappings, and write/validation failures.
-Together with the previous ELF x86-32 `CodeVirtualization`, ELF AArch64
-`AntiDisassembly`, and ELF ARM32 `StackStrings` previews, the matrix records
-221/242 (91.32%) evidenced non-official cells and 21 `not-supported` cells.
+That earlier update, together with the ELF x86-32 `CodeVirtualization`, ELF
+AArch64 `AntiDisassembly`, and ELF ARM32 `StackStrings` previews, brought the
+matrix to 221/242 evidenced non-official cells and 21 `not-supported` cells;
+the current count is listed above.
 
 `CodeVirtualization × ELF × x86-32` supports only fixed-image static ELF32 i386
 functions made of `MOV EAX, imm32` operations and `RET`; it rejects dynamic
@@ -327,6 +331,18 @@ the direct callee is fully decoded and uses the incoming LR only as a direct ret
 sections are rejected. Tests compare call results and register state and cover
 rejection and rollback under Unicorn.
 These are bounded previews, not native execution or general format parity.
+
+ELF32 ARM A32 adds bounded previews: `DataFlowMutation` only rewrites
+liveness-proven MOV-only leaves ending in `BX LR`, while
+`ControlFlowFlattening` only branches over unreachable instructions inside an
+unreferenced `.text` NOP run in a little-endian `ET_EXEC`. Unicorn verifies
+architectural-state equivalence; relocatable objects, other instruction modes,
+and native ARM execution are outside the evidence. ELF AArch64
+`OpaquePredicates` only replaces a verified relocation-free six-NOP sequence
+at a block entry with no interior xrefs in little-endian `ET_EXEC`; Unicorn
+checks architectural-state equivalence and the pass restores partial writes.
+The matrix is now 224/242 (92.56%), with 18
+non-official cells still unsupported.
 
 `CodeVirtualization × PE × x86-64` now has a bounded Unicorn preview for a
 fixed-base PE32+ image with relocations and unwind metadata absent. It requires
@@ -1179,8 +1195,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 221/242 evidenced cells for non-official
-targets (91.32% evidence); 21 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 224/242 evidenced cells for non-official
+targets (92.56% evidence); 18 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's

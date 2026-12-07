@@ -2361,7 +2361,8 @@ jobs:
             tests/integration/test_elf_arm64_native.py \
             tests/integration/test_stack_strings_elf_arm64.py \
             tests/integration/test_anti_disassembly_elf_arm64.py \
-            tests/integration/test_block_reordering_elf_aarch64.py
+            tests/integration/test_block_reordering_elf_aarch64.py \
+            tests/integration/test_opaque_predicates_elf_arm64.py
 
       - name: Validate native ELF ARM64 evidence
         run: |
@@ -2460,6 +2461,15 @@ jobs:
           missing = [name for name in required_reordering if not any(value.startswith(name) for value in names)]
           if missing:
               raise SystemExit(f"ELF AArch64 block-reordering evidence is incomplete: {missing}")
+          required_opaque_predicates = {
+              "test_elf_arm64_opaque_predicate_preserves_emulated_state_and_bounds_writes",
+              "test_elf_arm64_opaque_predicate_rejects_non_nop_sequences_without_writes",
+              "test_elf_arm64_opaque_predicate_rejects_interior_xrefs_without_writes",
+              "test_elf_arm64_opaque_predicate_restores_partial_write",
+          }
+          missing = [name for name in required_opaque_predicates if not any(value.startswith(name) for value in names)]
+          if missing:
+              raise SystemExit(f"ELF AArch64 opaque-predicate evidence is incomplete: {missing}")
           PY
 
       - name: Upload native ELF ARM64 evidence
@@ -2603,7 +2613,9 @@ jobs:
             tests/integration/test_elf_arm32_native.py \
             tests/integration/test_pattern_substitution_elf_arm32.py \
             tests/integration/test_stack_strings_elf_arm32.py \
-            tests/integration/test_anti_disassembly_elf_arm32_a32.py
+            tests/integration/test_anti_disassembly_elf_arm32_a32.py \
+            tests/integration/test_data_flow_mutation_elf_arm32_a32.py
+            tests/integration/test_control_flow_flattening_elf_arm32_a32.py
 
       - name: Validate native ELF ARM32 evidence
         run: |
@@ -2641,6 +2653,10 @@ jobs:
               "test_elf_arm32_a32_anti_disassembly_rejects_unsupported_loader_metadata_without_writes",
               "test_elf_arm32_a32_anti_disassembly_restores_partial_write",
               "test_elf_arm32_a32_anti_disassembly_restores_validator_rejection",
+              "test_elf_arm32_a32_data_flow_mutates_only_supported_leaf_and_preserves_abi",
+              "test_elf_arm32_a32_gate_rejects_other_targets_and_instruction_classes",
+              "test_elf_arm32_a32_control_flow_flattening_preserves_emulated_state",
+              "test_elf_arm32_a32_control_flow_flattening_rejects_relocatable_object",
           }
           names = {case.attrib.get("name", "") for case in cases}
           missing = [name for name in required if not any(value.startswith(name) for value in names)]

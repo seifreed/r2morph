@@ -2,17 +2,28 @@
 
 ## Active 1.0 scope — 2026-12-07
 
+ELF ARM/AArch64 adds bounded `DataFlowMutation`, `ControlFlowFlattening`, and
+`OpaquePredicates` previews. The ARM32 passes accept only complete A32 MOV
+leaves or unreferenced `.text` NOP runs in little-endian `ET_EXEC`; AArch64
+OpaquePredicates replaces a relocation-free six-NOP sequence with no interior
+xrefs at a block entry.
+Unicorn checks state equivalence and failed writes roll back. Relocatable
+objects, unsupported instruction profiles, and native ARM execution are not
+claimed. The matrix now records 224/242 non-official cells (92.56%), with 18
+`not-supported` combinations. All 186 focused tests pass under Python 3.14.10
+and 3.15.2; Ruff 0.17.4, Black, mypy, matrix, release-contract, and actionlint
+also pass. Exact-main CI for this advance is pending.
+
 The bounded `CodeVirtualization` parity gap that blocked this release scope is
 now covered by experimental, test-backed PE/Mach-O previews for ARMNT Thumb,
 AArch64, and Mach-O ARM32/A32; no scoped CodeVirtualization PE/Mach-O parity
 cell remains unsupported. Exact-main CI for this combined advance is pending.
 ELF x86-32 CodeVirtualization, ELF AArch64 AntiDisassembly and BlockReordering,
-and ELF ARM32 StackStrings and A32 AntiDisassembly add five further bounded
-preview cells with fail-closed and emulated evidence. Local validation passed
-442 focused tests under Python 3.14.10 and 3.15.2; exact-main CI has not yet
-run. The matrix now
-records 221/242 non-official cells (91.32%), with 21 `not-supported`
-combinations.
+and ELF ARM32 StackStrings and A32 AntiDisassembly added five further bounded
+preview cells with fail-closed and emulated evidence. At that prior update,
+local validation passed 442 focused tests under Python 3.14.10 and 3.15.2; its
+matrix snapshot recorded 221/242 non-official cells (91.32%) with 21
+`not-supported` combinations.
 The ELF ARM32/A32 `PatternSubstitution` preview now adds one bounded evidence
 cell: it rewrites only an unconditional zeroing `MOV` in a 32-bit A32 function
 and verifies the result and all NZCV states under Unicorn. Flag-setting,

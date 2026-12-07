@@ -140,6 +140,22 @@ def _is_macho_arm32_a32_object(binary: Any) -> bool:
     )
 
 
+def _is_elf_arm32_a32_executable(binary: Any) -> bool:
+    try:
+        architecture = binary.get_arch_info()
+        file_type = (binary.r2.cmdj("ij") or {}).get("core", {}).get("type", "")
+    except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+        return False
+    return bool(
+        architecture.get("format") == "ELF32"
+        and architecture.get("arch") == "arm"
+        and architecture.get("bits") == _ARM32_BITS
+        and architecture.get("machine") == "ARM"
+        and architecture.get("endian") == "little"
+        and file_type.startswith("EXEC ")
+    )
+
+
 def _insert_a32_branch_over_dead_code(binary: Any, addr: int, size: int) -> bool:
     displacement = size - 2 * _ARM32_WORD_SIZE_BYTES
     immediate = displacement // _ARM32_WORD_SIZE_BYTES
@@ -155,7 +171,7 @@ def _insert_a32_branch_over_dead_code(binary: Any, addr: int, size: int) -> bool
     try:
         sections = binary.get_sections()
         in_executable_text = any(
-            str(section.get("name", "")).endswith("__text")
+            (str(section.get("name", "")) == ".text" or str(section.get("name", "")).endswith("__text"))
             and "x" in str(section.get("perm", ""))
             and int(section.get("vaddr", 0)) <= addr
             and addr + size <= int(section.get("vaddr", 0)) + int(section.get("size", 0))
@@ -273,6 +289,7 @@ class ControlFlowFlatteningPass(MutationPass):
             target_cells=(
                 ("ELF", "x86_64"),
                 ("ELF", "x86"),
+                ("ELF", "arm"),
                 ("PE", "x86_64"),
                 ("PE", "x86"),
                 ("Mach-O", "x86"),
@@ -289,6 +306,7 @@ class ControlFlowFlatteningPass(MutationPass):
                 "branch-over-dead-code mutations.",
                 "PE ARMNT Thumb is limited to unreferenced NOP runs replaced by branches over flag-neutral MOVs.",
                 "Mach-O ARM32 is limited to little-endian A32 MH_OBJECT NOP runs replaced by branches over dead code.",
+                "ELF ARM32 is limited to little-endian A32 ET_EXEC .text NOP runs replaced by branches over dead code.",
             ),
         )
 
@@ -315,6 +333,7 @@ class ControlFlowFlatteningPass(MutationPass):
         logger.info("Applying control flow flattening")
         pe_armnt_thumb = _is_pe_armnt_thumb(binary)
         macho_arm32_a32 = _is_macho_arm32_a32_object(binary)
+        elf_arm32_a32 = _is_elf_arm32_a32_executable(binary)
 
         functions = binary.get_functions()
         total_mutations = 0
@@ -342,6 +361,7 @@ class ControlFlowFlatteningPass(MutationPass):
                 func,
                 pe_armnt_thumb=pe_armnt_thumb,
                 macho_arm32_a32=macho_arm32_a32,
+                elf_arm32_a32=elf_arm32_a32,
             )
             if result:
                 funcs_mutated += 1
@@ -367,13 +387,14 @@ class ControlFlowFlatteningPass(MutationPass):
     def _select_candidates(self, binary: Any, functions: list[dict[str, Any]]) -> list[dict[str, Any]]:
         return select_candidates(binary, functions, self.min_blocks)
 
-    def _flatten_function(
+    def _flatten_function(  # noqa: PLR0911, PLR0912
         self,
         binary: Any,
         func: dict[str, Any],
         *,
         pe_armnt_thumb: bool = False,
         macho_arm32_a32: bool = False,
+        elf_arm32_a32: bool = False,
     ) -> dict[str, int] | None:
         """
         Apply control flow flattening transformations to a function.
@@ -406,6 +427,13 @@ class ControlFlowFlatteningPass(MutationPass):
 
         # Get architecture info
         arch_family, bits = binary.get_arch_family()
+        if (
+            binary.get_arch_info().get("format") == "ELF32"
+            and arch_family == "arm"
+            and bits == _ARM32_BITS
+            and not elf_arm32_a32
+        ):
+            return None
 
         mutations = {
             "opaque_predicates": 0,
@@ -432,7 +460,7 @@ class ControlFlowFlatteningPass(MutationPass):
         # Track how many predicates we've added
         predicates_to_add = min(self.opaque_density, len(blocks) - 1)
         predicates_added = 0
-        if not pe_armnt_thumb and not macho_arm32_a32:
+        if not pe_armnt_thumb and not macho_arm32_a32 and not elf_arm32_a32:
             predicates_added = apply_block_strategies(
                 BlockStrategyContext(
                     binary=binary,
@@ -453,7 +481,7 @@ class ControlFlowFlatteningPass(MutationPass):
             if predicates_added >= predicates_to_add:
                 break
 
-            if pe_armnt_thumb or macho_arm32_a32:
+            if pe_armnt_thumb or macho_arm32_a32 or elf_arm32_a32:
                 inserted = (
                     insert_thumb_branch_over_dead_code(binary, nop_start, nop_size)
                     if pe_armnt_thumb

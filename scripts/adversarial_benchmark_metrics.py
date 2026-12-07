@@ -292,7 +292,7 @@ def _missing_tool_slot_error(report: dict[str, object]) -> str | None:
     return "missing analyzer tool runs"
 
 
-def _measure_pair_tools(  # noqa: PLR0913
+def _measure_pair_tools(  # noqa: PLR0913, PLR0917
     original: Path,
     protected: Path,
     original_metrics: dict[str, dict[str, object]] | None = None,

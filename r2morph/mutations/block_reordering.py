@@ -1224,7 +1224,7 @@ def _reorder_macho_arm32_function(
     return len(new_order) if binary.write_bytes(start, encoded) else 0
 
 
-def _reorder_function_for_target(  # noqa: PLR0913
+def _reorder_function_for_target(  # noqa: PLR0913, PLR0917
     binary: Any,
     func: dict[str, Any],
     blocks: list[dict[str, Any]],

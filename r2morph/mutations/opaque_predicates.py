@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+from contextlib import suppress
 from typing import Any
 
 import r2morph.core.randomness as random
@@ -36,7 +37,8 @@ from r2morph.relocations.cave_injector import CodeCaveInjector
 
 logger = logging.getLogger(__name__)
 _ARM64_INSTRUCTION_SIZE_BYTES = 4
-_ARM64_PREDICATE_CAVE_SIZE_BYTES = 6 * _ARM64_INSTRUCTION_SIZE_BYTES
+_ARM64_PREDICATE_INSTRUCTION_COUNT = 6
+_ARM64_PREDICATE_CAVE_SIZE_BYTES = _ARM64_PREDICATE_INSTRUCTION_COUNT * _ARM64_INSTRUCTION_SIZE_BYTES
 _ARM64_NOP_BYTES = bytes.fromhex("1f2003d5")
 _ARM32_INSTRUCTION_SIZE_BYTES = 4
 _ARM32_PREDICATE_INSTRUCTION_COUNT = 3
@@ -86,6 +88,7 @@ class OpaquePredicatePass(MutationPass):
             target_cells=(
                 ("ELF", "x86_64"),
                 ("ELF", "x86"),
+                ("ELF", "arm64"),
                 ("PE", "x86_64"),
                 ("PE", "x86"),
                 ("PE", "arm64"),
@@ -187,6 +190,18 @@ class OpaquePredicatePass(MutationPass):
             and arch_info.get("bits") == ARCH_BITS_64
             and str(arch_info.get("endian", "")).lower() == "little"
         )
+        elf_core_type = None
+        if binary_format in {"ELF", "ELF64"} and architecture in {"arm", "arm64", "aarch64"}:
+            with suppress(AttributeError, OSError, RuntimeError, ValueError):
+                elf_core_type = (binary.r2.cmdj("ij") or {}).get("core", {}).get("type")
+        is_elf_arm64 = (
+            binary_format in {"ELF", "ELF64"}
+            and architecture in {"arm", "arm64", "aarch64"}
+            and arch_info.get("bits") == ARCH_BITS_64
+            and str(arch_info.get("machine", "")).lower() in {"arm aarch64", "aarch64"}
+            and str(arch_info.get("endian", "")).lower() == "little"
+            and elf_core_type == "EXEC (Executable file)"
+        )
         is_macho_arm32_a32 = (
             binary_format in {"MACH0", "MACH0-32"}
             and architecture == "arm"
@@ -210,6 +225,8 @@ class OpaquePredicatePass(MutationPass):
         )
         if is_pe_armnt_thumb:
             return self._insert_pe_armnt_thumb_predicate(binary, func_addr, basic_blocks, num_predicates)
+        if is_elf_arm64:
+            return self._insert_elf_arm64_predicate(binary, func_addr, basic_blocks, num_predicates)
         if is_macho_arm32_a32:
             return self._insert_macho_arm32_a32_predicate(binary, func_addr, basic_blocks, num_predicates)
         if is_macho_arm64:
@@ -702,6 +719,144 @@ class OpaquePredicatePass(MutationPass):
             ):
                 safe.append(address)
         return safe
+
+    def _insert_elf_arm64_predicate(
+        self,
+        binary: Any,
+        function_address: int,
+        basic_blocks: list[dict[str, Any]],
+        num_predicates: int,
+    ) -> int:
+        """Use an inline predicate in a reserved ELF AArch64 NOP sequence."""
+        safe_blocks = self._safe_elf_arm64_predicate_blocks(binary, basic_blocks)
+        if not safe_blocks:
+            return 0
+
+        mutation_checkpoint = self._create_mutation_checkpoint("opaque_predicate")
+        baseline = {}
+        if self._validation_manager is not None:
+            baseline = self._validation_manager.capture_structural_baseline(binary, function_address)
+        mutations = 0
+        for _ in range(num_predicates):
+            if random.random() > self.probability or not safe_blocks:
+                continue
+            block_address = random.choice(safe_blocks)
+            predicate_type = random.choice(("always_true", "always_false"))
+            relocation = self._mutate_elf_arm64_predicate(binary, block_address, predicate_type)
+            if relocation is None:
+                continue
+            original_bytes, mutated_bytes = relocation
+            self._record_mutation(
+                function_address=function_address,
+                start_address=block_address,
+                end_address=block_address + _ARM64_PREDICATE_CAVE_SIZE_BYTES - 1,
+                original_bytes=original_bytes,
+                mutated_bytes=mutated_bytes,
+                original_disasm="nop",
+                mutated_disasm=f"opaque {predicate_type} inline predicate",
+                mutation_kind="opaque_predicate",
+                metadata={
+                    "predicate_type": predicate_type,
+                    "structural_baseline": baseline,
+                },
+            )
+            safe_blocks.remove(block_address)
+            mutations += 1
+
+        if mutations > 0 and self._validation_manager is not None and mutation_checkpoint is not None and self._records:
+            outcome = self._validation_manager.validate_mutation(binary, self._records[-1].to_dict())
+            if not outcome.passed:
+                self._rollback_mutation(binary, mutation_checkpoint)
+                return 0
+        return mutations
+
+    @staticmethod
+    def _safe_elf_arm64_predicate_blocks(binary: Any, basic_blocks: list[dict[str, Any]]) -> list[int]:
+        """Return block entries with six NOPs in executable ELF .text."""
+        text_sections = [section for section in binary.get_sections() if str(section.get("name", "")) == ".text"]
+        if len(text_sections) != 1 or "x" not in str(text_sections[0].get("perm", "")):
+            return []
+        text = text_sections[0]
+        text_start = int(text.get("vaddr", 0))
+        text_end = text_start + int(text.get("size", 0))
+        safe: list[int] = []
+        block_starts = {block.get("addr") for block in basic_blocks}
+        # shortcut: only six-NOP blocks without interior xrefs; add relocation-aware layouts before widening support.
+        for block in basic_blocks:
+            address = block.get("addr")
+            size = block.get("size")
+            if (
+                not isinstance(address, int)
+                or address % _ARM64_INSTRUCTION_SIZE_BYTES
+                or not isinstance(size, int)
+                or size < _ARM64_PREDICATE_CAVE_SIZE_BYTES
+                or not text_start <= address
+                or address + _ARM64_PREDICATE_CAVE_SIZE_BYTES > text_end
+                or any(
+                    address < block_start < address + _ARM64_PREDICATE_CAVE_SIZE_BYTES
+                    for block_start in block_starts
+                    if isinstance(block_start, int)
+                )
+            ):
+                continue
+            try:
+                instructions = binary.r2.cmdj(f"pdj 6 @ {address}") or []
+                interior_xrefs = [
+                    binary.r2.cmdj(f"axtj @ {address + offset}") or []
+                    for offset in range(
+                        _ARM64_INSTRUCTION_SIZE_BYTES,
+                        _ARM64_PREDICATE_CAVE_SIZE_BYTES,
+                        _ARM64_INSTRUCTION_SIZE_BYTES,
+                    )
+                ]
+            except (AttributeError, OSError, RuntimeError, ValueError):
+                continue
+            if (
+                all(not xrefs for xrefs in interior_xrefs)
+                and len(instructions) == _ARM64_PREDICATE_INSTRUCTION_COUNT
+                and all(
+                    instruction.get("offset", instruction.get("addr"))
+                    == address + index * _ARM64_INSTRUCTION_SIZE_BYTES
+                    and instruction.get("size") == _ARM64_INSTRUCTION_SIZE_BYTES
+                    and instruction.get("reloc") is False
+                    and str(instruction.get("disasm", "")).split(maxsplit=1)[:1] == ["nop"]
+                    for index, instruction in enumerate(instructions)
+                )
+                and binary.read_bytes(address, _ARM64_PREDICATE_CAVE_SIZE_BYTES)
+                == _ARM64_NOP_BYTES * _ARM64_PREDICATE_INSTRUCTION_COUNT
+            ):
+                safe.append(address)
+        return safe
+
+    def _mutate_elf_arm64_predicate(
+        self, binary: Any, block_address: int, predicate_type: str
+    ) -> tuple[bytes, bytes] | None:
+        """Replace a reserved six-NOP sequence in executable .text transactionally."""
+        original_bytes = binary.read_bytes(block_address, _ARM64_PREDICATE_CAVE_SIZE_BYTES)
+        text_sections = [section for section in binary.get_sections() if str(section.get("name", "")) == ".text"]
+        if len(text_sections) != 1:
+            return None
+        text = text_sections[0]
+        text_start = int(text.get("vaddr", 0))
+        text_end = text_start + int(text.get("size", 0))
+        if (
+            original_bytes != _ARM64_NOP_BYTES * _ARM64_PREDICATE_INSTRUCTION_COUNT
+            or "x" not in str(text.get("perm", ""))
+            or block_address < text_start
+            or block_address + _ARM64_PREDICATE_CAVE_SIZE_BYTES > text_end
+        ):
+            return None
+        payload = self._assemble_arm64_predicate(
+            block_address, block_address + _ARM64_PREDICATE_CAVE_SIZE_BYTES, predicate_type
+        )
+        if payload is None:
+            return None
+        if not binary.write_bytes(block_address, payload):
+            restored = binary.write_bytes(block_address, original_bytes)
+            if not restored or binary.read_bytes(block_address, len(original_bytes)) != original_bytes:
+                logger.critical("Failed to restore ELF AArch64 opaque-predicate bytes after a rejected write")
+            return None
+        return original_bytes, bytes(payload)
 
     def _assemble_arm64_predicate(self, address: int, return_address: int, predicate_type: str) -> bytes | None:
         """Encode a fixed-width predicate around one relocated NOP."""

@@ -12,6 +12,7 @@ from r2morph.mutations.control_flow_flattening import ControlFlowFlatteningPass
 from r2morph.mutations.data_flow_mutation import DataFlowMutationPass
 from r2morph.mutations.function_outlining import FunctionOutliningPass
 from r2morph.mutations.import_obfuscation import ImportTableObfuscationPass
+from r2morph.mutations.opaque_predicates import OpaquePredicatePass
 from r2morph.mutations.pattern_substitution import PatternSubstitutionPass
 from r2morph.mutations.polymorphic_engine import PolymorphicEnginePass
 from r2morph.mutations.self_modifying_code import SelfModifyingCodePass
@@ -26,14 +27,14 @@ _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
 _CODE_MOBILITY_ID = "code-mobility"
-_EXPECTED_EVIDENCED_CELLS = 243
-_EXPECTED_NOT_SUPPORTED_CELLS = 21
-_EXPECTED_DECLARED_SUPPORT_CELLS = 243
-_EXPECTED_UNCLAIMED_CELLS = 21
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 173, "preview": 65, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 221
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 21
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 21
+_EXPECTED_EVIDENCED_CELLS = 246
+_EXPECTED_NOT_SUPPORTED_CELLS = 18
+_EXPECTED_DECLARED_SUPPORT_CELLS = 246
+_EXPECTED_UNCLAIMED_CELLS = 18
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 176, "preview": 65, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 224
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 18
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 18
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -70,6 +71,36 @@ def test_support_matrix_report_matches_current_declarations() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
 
     expect(document["matrix"] == build_matrix(document))
+
+
+def test_support_matrix_records_elf_arm32_dataflow_and_flattening_evidence() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cells = {(cell["pass"], cell["format"], cell["architecture"]): cell for cell in build_matrix(document)["cells"]}
+    expected = {
+        ("control-flow-flattening", "ARM"): [
+            "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_control_flow_flattening_preserves_emulated_state"
+        ],
+        ("data-flow-mutation", "ARM"): [
+            "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_data_flow_mutates_only_supported_leaf_and_preserves_abi"
+        ],
+        ("opaque-predicates", "AArch64"): [
+            "tests/integration/test_opaque_predicates_elf_arm64.py::"
+            "test_elf_arm64_opaque_predicate_preserves_emulated_state_and_bounds_writes"
+        ],
+    }
+    expect(
+        all(
+            cells[(name, "ELF", architecture)]["status"] == "evidenced"
+            and cells[(name, "ELF", architecture)]["support_status"] == "experimental"
+            and cells[(name, "ELF", architecture)]["evidence"] == evidence
+            for (name, architecture), evidence in expected.items()
+        )
+        and ControlFlowFlatteningPass().get_support().supports("ELF", "arm")
+        and DataFlowMutationPass().get_support().supports("ELF", "arm")
+        and OpaquePredicatePass().get_support().supports("ELF", "arm64")
+    )
 
 
 def test_support_matrix_marks_unsupported_combinations_without_evidence() -> None:

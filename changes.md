@@ -1,5 +1,22 @@
 ## Avance — 2026-12-07
 
+Se añaden tres previews ELF ARM: `DataFlowMutation` solo sustituye
+registros muertos en hojas completas compuestas por MOV y `BX LR`, y
+`ControlFlowFlattening` reemplaza runs NOP no referenciados de `.text` en
+ejecutables `ET_EXEC` por ramas sobre instrucciones inalcanzables. Unicorn
+verifica registros, flags, pila y retorno; se rechazan otros modos, ramas o
+accesos a memoria fuera del perfil, y los objetos `ET_REL`. `OpaquePredicates`
+para ELF64 AArch64 solo sustituye una secuencia comprobada de seis NOPs sin
+relocations ni xrefs interiores en una entrada de bloque de `ET_EXEC`; se
+valida equivalencia con Unicorn y rollback ante escritura parcial. Pasan 186
+pruebas focalizadas en Python 3.14.10 y 3.15.2; Ruff 0.17.4,
+Black, mypy, matriz, release contract y actionlint también pasan. La matriz pasa
+de 221/242 (91.32%) a 224/242 (92.56%), con 18 combinaciones `not-supported`.
+No se afirma ejecución ARM nativa ni paridad general. CI exact-main queda
+pendiente.
+
+## Avance — 2026-12-07
+
 Se añaden dos previews ELF de rechazo cerrado: `BlockReordering × AArch64`
 para funciones hoja completas en ELF64 `ET_EXEC` estático y
 `AntiDisassembly × ARM32/A32` para pares verificados de NOPs en ELF32
