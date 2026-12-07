@@ -1,3 +1,13 @@
+## Avance — 2026-12-07
+
+`ImportTableObfuscation × PE × ARMNT Thumb` redirige solo `BL` Thumb-2 a una
+cave `.text` NOP protegida por rama y desde allí al thunk original verificado
+`MOVW IP; MOVT IP; LDR PC,[IP]`. Se exigen ausencia de relocations/xrefs en el
+tramo, y rollback si falla cualquier escritura. Unicorn comprueba GPR, SP, LR,
+CPSR, PC y pila en 32 casos; no se afirma ejecución Windows ARM32 nativa. La
+matriz queda en 199/242 evidencias, 43 `not-supported` y 14 celdas PE/Mach-O
+pendientes.
+
 ## Corrección de evidencia — 2026-12-07
 
 Se añadió la fixture fuente/objeto de xref externo que consume la prueba negativa

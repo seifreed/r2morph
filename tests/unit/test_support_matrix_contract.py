@@ -25,14 +25,14 @@ _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
 _CODE_MOBILITY_ID = "code-mobility"
-_EXPECTED_EVIDENCED_CELLS = 220
-_EXPECTED_NOT_SUPPORTED_CELLS = 44
-_EXPECTED_DECLARED_SUPPORT_CELLS = 220
-_EXPECTED_UNCLAIMED_CELLS = 44
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 150, "preview": 65, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 198
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 44
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 44
+_EXPECTED_EVIDENCED_CELLS = 221
+_EXPECTED_NOT_SUPPORTED_CELLS = 43
+_EXPECTED_DECLARED_SUPPORT_CELLS = 221
+_EXPECTED_UNCLAIMED_CELLS = 43
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 151, "preview": 65, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 199
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 43
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 43
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -2887,5 +2887,25 @@ def test_support_matrix_records_macho_arm32_block_reordering_as_experimental() -
         == [
             "tests/integration/test_block_reordering_macho_arm32.py::"
             "test_macho_arm32_block_reordering_preserves_emulated_state"
+        ]
+    )
+
+
+def test_support_matrix_records_pe_armnt_thumb_import_obfuscation_as_experimental() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("import-obfuscation", "PE", "ARM")
+    )
+
+    expect(
+        ImportTableObfuscationPass().get_support().supports("PE", "arm")
+        and cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_import_obfuscation_pe_armnt_thumb.py::"
+            "test_pe_armnt_thumb_import_obfuscation_preserves_emulated_call"
         ]
     )

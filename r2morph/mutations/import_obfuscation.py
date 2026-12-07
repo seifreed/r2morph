@@ -15,6 +15,7 @@ from typing import Any
 
 import r2morph.core.randomness as random
 from r2morph.mutations.base import MutationPass
+from r2morph.platform.pe_handler_parsing import read_pe_header
 from r2morph.relocations.cave_finder import CaveFinder, CodeCave
 
 logger = logging.getLogger(__name__)
@@ -29,6 +30,21 @@ _SIGNED_32_MAX = (1 << 31) - 1
 _MIN_EXECUTABLE_CAVE_SIZE_BYTES = 8
 _X86_64_BITS = 64
 _X86_32_BITS = 32
+_PE_ARMNT_MACHINE = 0x1C4
+_ARMNT_BITS = 16
+_ARMNT_INSTRUCTION_SIZE_BYTES = 2
+_ARMNT_BL_FIRST_MASK = 0xF800
+_ARMNT_BL_FIRST = 0xF000
+_ARMNT_BL_SECOND_MASK = 0xD000
+_ARMNT_BL_SECOND = 0xD000
+_ARMNT_BW_SECOND = 0x9000
+_ARMNT_B_MASK = 0xF800
+_ARMNT_B_OPCODE = 0xE000
+_ARMNT_NOP = b"\x00\xbf"
+_ARMNT_RETURN = b"\x70\x47"
+_ARMNT_MIN_CAVE_SIZE_BYTES = 4
+_ARMNT_MAX_CAVE_SIZE_BYTES = 256
+_ARMNT_IMPORT_THUNK_INSTRUCTION_COUNT = 3
 _ARM64_INSTRUCTION_SIZE_BYTES = 4
 _ARM64_BRANCH_MASK = 0xFC000000
 _ARM64_B_OPCODE = 0x14000000
@@ -67,7 +83,7 @@ class ImportTableObfuscationPass(MutationPass):
         self.section_name = self.config.get("section_name", ".jmtab")
         self.set_support(
             formats=("ELF", "PE", "Mach-O"),
-            architectures=("x86_64", "x86", "arm64"),
+            architectures=("x86_64", "x86", "arm", "arm64"),
             validators=("structural",),
             stability="experimental",
             target_cells=(
@@ -75,6 +91,7 @@ class ImportTableObfuscationPass(MutationPass):
                 ("ELF", "x86"),
                 ("PE", "x86_64"),
                 ("PE", "x86"),
+                ("PE", "arm"),
                 ("PE", "arm64"),
                 ("Mach-O", "x86_64"),
                 ("Mach-O", "x86"),
@@ -84,6 +101,7 @@ class ImportTableObfuscationPass(MutationPass):
                 "obfuscates import table",
                 "creates jump table indirection",
                 "may require relocations update",
+                "PE ARMNT Thumb support is limited to direct BL calls and guarded .text NOP caves",
             ),
         )
 
@@ -249,11 +267,104 @@ class ImportTableObfuscationPass(MutationPass):
             and str(arch_info.get("endian", "")).lower() in {"little", "le"}
         )
 
+    @staticmethod
+    def _is_armnt_pe(binary: Any) -> bool:
+        try:
+            arch_info = binary.get_arch_info()
+            header = read_pe_header(binary.path) or {}
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return False
+        return bool(
+            isinstance(arch_info, dict)
+            and str(arch_info.get("format", "")).upper() == "PE32"
+            and str(arch_info.get("arch", "")).lower() == "arm"
+            and arch_info.get("bits") == _ARMNT_BITS
+            and str(arch_info.get("endian", "")).lower() in {"little", "le"}
+            and header.get("machine") == _PE_ARMNT_MACHINE
+        )
+
     def _is_arm64_target(self, binary: Any) -> bool:
         binary_format = self._get_binary_format(binary)
         return (binary_format == "Mach-O" and self._is_arm64_macho(binary)) or (
             binary_format == "PE" and self._is_arm64_pe(binary)
         )
+
+    def _is_armnt_target(self, binary: Any) -> bool:
+        return self._get_binary_format(binary) == "PE" and self._is_armnt_pe(binary)
+
+    @staticmethod
+    def _thumb_wide_branch_target(address: int, instruction: bytes, *, link: bool | None = None) -> int | None:
+        if len(instruction) != _ARMNT_INSTRUCTION_SIZE_BYTES * 2:
+            return None
+        first = int.from_bytes(instruction[:2], "little")
+        second = int.from_bytes(instruction[2:], "little")
+        branch_kind = second & _ARMNT_BL_SECOND_MASK
+        if (
+            first & _ARMNT_BL_FIRST_MASK != _ARMNT_BL_FIRST
+            or branch_kind not in {_ARMNT_BL_SECOND, _ARMNT_BW_SECOND}
+            or (link is True and branch_kind != _ARMNT_BL_SECOND)
+            or (link is False and branch_kind != _ARMNT_BW_SECOND)
+        ):
+            return None
+        sign = (first >> 10) & 1
+        j1, j2 = (second >> 13) & 1, (second >> 11) & 1
+        i1, i2 = 1 ^ j1 ^ sign, 1 ^ j2 ^ sign
+        immediate = (sign << 24) | (i1 << 23) | (i2 << 22) | ((first & 0x03FF) << 12) | ((second & 0x07FF) << 1)
+        if sign:
+            immediate -= 1 << 25
+        return address + 4 + immediate
+
+    @staticmethod
+    def _encode_thumb_wide_branch(address: int, target: int, *, link: bool) -> bytes | None:
+        displacement = target - (address + 4)
+        if displacement % 2 or not -(1 << 24) <= displacement < (1 << 24):
+            return None
+        sign = (displacement >> 24) & 1
+        immediate = displacement & 0x01FFFFFF
+        i1, i2 = (immediate >> 23) & 1, (immediate >> 22) & 1
+        j1, j2 = 1 ^ i1 ^ sign, 1 ^ i2 ^ sign
+        first = 0xF000 | (sign << 10) | ((immediate >> 12) & 0x03FF)
+        second = (0xD000 if link else _ARMNT_BW_SECOND) | (j1 << 13) | (j2 << 11) | ((immediate >> 1) & 0x07FF)
+        return first.to_bytes(2, "little") + second.to_bytes(2, "little")
+
+    @staticmethod
+    def _thumb_branch_target(address: int, instruction: bytes) -> int | None:
+        if len(instruction) != _ARMNT_INSTRUCTION_SIZE_BYTES:
+            return None
+        word = int.from_bytes(instruction, "little")
+        if word & _ARMNT_B_MASK != _ARMNT_B_OPCODE:
+            return None
+        immediate = word & 0x07FF
+        if immediate & 0x0400:
+            immediate -= 0x0800
+        return address + 4 + immediate * 2
+
+    @staticmethod
+    def _resolve_pe_armnt_import_thunk(r2: Any, iat_address: int, image_base: int) -> int | None:
+        iat_addresses = {iat_address, image_base + iat_address}
+        for function in r2.cmdj("aflj") or []:
+            address = function.get("addr", function.get("offset"))
+            if not isinstance(address, int):
+                continue
+            instructions = r2.cmdj(f"pdj {_ARMNT_IMPORT_THUNK_INSTRUCTION_COUNT} @ 0x{address:x}") or []
+            if len(instructions) != _ARMNT_IMPORT_THUNK_INSTRUCTION_COUNT or any(
+                instruction.get("reloc") is not False for instruction in instructions
+            ):
+                continue
+            first, second, third = (str(instruction.get("disasm", "")).lower() for instruction in instructions)
+            if (
+                not first.startswith("movw ip,")
+                or not second.startswith("movt ip,")
+                or third not in {"ldr pc, [ip]", "ldr.w pc, [ip]"}
+            ):
+                continue
+            try:
+                pointer = (int(second.rsplit(",", 1)[1], 0) << 16) | int(first.rsplit(",", 1)[1], 0)
+            except (IndexError, ValueError):
+                continue
+            if pointer in iat_addresses or pointer + image_base in iat_addresses:
+                return address
+        return None
 
     @staticmethod
     def _arm64_branch_target(address: int, instruction: int) -> int | None:
@@ -362,6 +473,9 @@ class ImportTableObfuscationPass(MutationPass):
             if r2 is None:
                 return imports
             arm64_pe = self._is_arm64_pe(binary)
+            armnt_pe = self._is_armnt_pe(binary)
+            header = read_pe_header(binary.path) or {} if armnt_pe else {}
+            image_base = int(header.get("image_base", 0))
             import_info = r2.cmdj("iij") or []
             functions: list[dict[str, Any]] | None = None
             for imp in import_info:
@@ -379,6 +493,8 @@ class ImportTableObfuscationPass(MutationPass):
                     )
                     if not thunk and arm64_pe:
                         thunk = self._resolve_pe_arm64_import_thunk(r2, addr)
+                    if not thunk and armnt_pe:
+                        thunk = self._resolve_pe_armnt_import_thunk(r2, addr, image_base)
                     if not thunk:
                         import_name = name.lower().lstrip("_")
                         if functions is None:
@@ -467,6 +583,10 @@ class ImportTableObfuscationPass(MutationPass):
     def _generate_jump_stub_arm64(self, target_addr: int, stub_addr: int) -> bytes | None:
         """Generate an AArch64 tail branch to the original import stub."""
         return self._encode_arm64_branch(stub_addr, target_addr, link=False)
+
+    def _generate_jump_stub_armnt(self, target_addr: int, stub_addr: int) -> bytes | None:
+        """Generate a Thumb-2 tail branch to the original import thunk."""
+        return self._encode_thumb_wide_branch(stub_addr, target_addr, link=False)
 
     def _find_arm64_macho_caves(self, binary: Any) -> list[CodeCave]:
         """Find guarded, aligned NOP runs in executable Mach-O text sections."""
@@ -580,6 +700,66 @@ class ImportTableObfuscationPass(MutationPass):
                     caves.append(CodeCave(cave_address, run_size, name, True))
         return caves
 
+    def _find_armnt_pe_caves(self, binary: Any) -> list[CodeCave]:
+        """Find only guarded, unreferenced Thumb NOP runs in PE .text."""
+        sections = binary.get_sections()
+        if not self._is_armnt_pe(binary) or any(
+            str(section.get("name", "")).lower() in {".pdata", ".xdata"} for section in sections
+        ):
+            return []
+        caves: list[CodeCave] = []
+        for section in sections:
+            name = str(section.get("name", ""))
+            address = int(section.get("vaddr", 0))
+            size = min(int(section.get("size", 0)), int(section.get("vsize", section.get("size", 0))))
+            if name.lower() != ".text" or "x" not in str(section.get("perm", "")).lower():
+                continue
+            data = binary.read_bytes(address, size)
+            if len(data) != size:
+                continue
+            offset = _ARMNT_INSTRUCTION_SIZE_BYTES
+            while offset + _ARMNT_MIN_CAVE_SIZE_BYTES + _ARMNT_INSTRUCTION_SIZE_BYTES <= size:
+                if data[offset : offset + 2] != _ARMNT_NOP:
+                    offset += 2
+                    continue
+                run_start = offset
+                while offset + 2 <= size and data[offset : offset + 2] == _ARMNT_NOP:
+                    offset += 2
+                run_size = offset - run_start
+                cave_address = address + run_start
+                guard_address = cave_address - _ARMNT_INSTRUCTION_SIZE_BYTES
+                guard = data[run_start - _ARMNT_INSTRUCTION_SIZE_BYTES : run_start]
+                guard_target = self._thumb_branch_target(guard_address, guard)
+                if (
+                    run_size < _ARMNT_MIN_CAVE_SIZE_BYTES
+                    or run_size > _ARMNT_MAX_CAVE_SIZE_BYTES
+                    or guard_target != cave_address + run_size
+                    or data[offset : offset + 2] != _ARMNT_RETURN
+                ):
+                    continue
+                try:
+                    instructions = binary.r2.cmdj(f"pdj {run_size // 2} @ 0x{cave_address:x}") or []
+                    guard_instructions = binary.r2.cmdj(f"pdj 1 @ 0x{guard_address:x}") or []
+                    referenced = any(
+                        binary.r2.cmdj(f"axtj @ 0x{item:x}") for item in range(cave_address, cave_address + run_size, 2)
+                    )
+                except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+                    continue
+                if (
+                    len(instructions) == run_size // _ARMNT_INSTRUCTION_SIZE_BYTES
+                    and all(
+                        item.get("reloc") is False
+                        and item.get("opcode") == "nop"
+                        and item.get("size") == _ARMNT_INSTRUCTION_SIZE_BYTES
+                        for item in instructions
+                    )
+                    and len(guard_instructions) == 1
+                    and guard_instructions[0].get("reloc") is False
+                    and not referenced
+                ):
+                    caves.append(CodeCave(cave_address, run_size, name, True))
+        return caves
+
     def _find_call_xrefs(self, binary: Any, plt_addr: int) -> list[dict[str, Any]]:
         """
         Find cross-references to an import PLT address that are call instructions.
@@ -608,6 +788,10 @@ class ImportTableObfuscationPass(MutationPass):
                         instruction & _ARM64_BRANCH_MASK == _ARM64_BL_OPCODE
                         and self._arm64_branch_target(xref_addr, instruction) == plt_addr
                     ):
+                        call_xrefs.append(xref)
+                elif self._is_armnt_target(binary):
+                    instruction_bytes = binary.read_bytes(xref_addr, 4)
+                    if self._thumb_wide_branch_target(xref_addr, instruction_bytes, link=True) == plt_addr:
                         call_xrefs.append(xref)
                 else:
                     instruction_bytes = binary.read_bytes(xref_addr, _RELATIVE_CALL_SIZE_BYTES)
@@ -641,6 +825,8 @@ class ImportTableObfuscationPass(MutationPass):
         patched = 0
         if self._is_arm64_target(binary):
             return self._patch_arm64_call_sites(binary, call_xrefs, stub_addr)
+        if self._is_armnt_target(binary):
+            return self._patch_armnt_call_sites(binary, call_xrefs, stub_addr)
         for xref in call_xrefs:
             call_site = xref.get("from", 0)
             if not call_site:
@@ -657,6 +843,27 @@ class ImportTableObfuscationPass(MutationPass):
                 patched += 1
                 logger.debug(f"Patched call at 0x{call_site:x} -> stub 0x{stub_addr:x}")
         return patched
+
+    def _patch_armnt_call_sites(self, binary: Any, call_xrefs: list[dict[str, Any]], stub_addr: int) -> int:
+        """Patch only verified Thumb BL instructions, rolling back partial writes."""
+        replacements: list[tuple[int, bytes, bytes]] = []
+        for xref in call_xrefs:
+            call_site = xref.get("from", 0)
+            original = binary.read_bytes(call_site, 4) if call_site else b""
+            if self._thumb_wide_branch_target(call_site, original, link=True) is None:
+                return 0
+            replacement = self._encode_thumb_wide_branch(call_site, stub_addr, link=True)
+            if replacement is None:
+                return 0
+            replacements.append((call_site, original, replacement))
+        written: list[tuple[int, bytes]] = []
+        for call_site, original, replacement in replacements:
+            if not binary.write_bytes(call_site, replacement):
+                for rollback_site, rollback_bytes in reversed(written):
+                    binary.write_bytes(rollback_site, rollback_bytes)
+                return 0
+            written.append((call_site, original))
+        return len(written)
 
     def _patch_arm64_call_sites(self, binary: Any, call_xrefs: list[dict[str, Any]], stub_addr: int) -> int:
         """Patch AArch64 call references atomically after validating every BL."""
@@ -711,7 +918,9 @@ class ImportTableObfuscationPass(MutationPass):
         if cave_index >= len(caves):
             return None, None, cave_index, True
         stub_address = caves[cave_index].address
-        if self._is_arm64_target(binary):
+        if self._is_armnt_target(binary):
+            stub_bytes = self._generate_jump_stub_armnt(target_address, stub_address)
+        elif self._is_arm64_target(binary):
             stub_bytes = self._generate_jump_stub_arm64(target_address, stub_address)
         else:
             stub_bytes = self._generate_jump_stub_x86_64(binary, target_address, stub_address)
@@ -739,8 +948,10 @@ class ImportTableObfuscationPass(MutationPass):
             logger.debug(f"No call xrefs for import {name} at 0x{plt_address:x}, skipping")
             return None, cave_index, False
         arm64_target = self._is_arm64_target(binary)
-        candidate_stub = caves[cave_index].address if arm64_target and cave_index < len(caves) else 0
-        original_stub = binary.read_bytes(candidate_stub, _ARM64_INSTRUCTION_SIZE_BYTES) if candidate_stub else b""
+        armnt_target = self._is_armnt_target(binary)
+        candidate_stub = caves[cave_index].address if (arm64_target or armnt_target) and cave_index < len(caves) else 0
+        original_stub_size = _ARMNT_INSTRUCTION_SIZE_BYTES * 2 if armnt_target else _ARM64_INSTRUCTION_SIZE_BYTES
+        original_stub = binary.read_bytes(candidate_stub, original_stub_size) if candidate_stub else b""
         stub_bytes, stub_address, cave_index, caves_exhausted = self._prepare_import_stub(
             binary, plt_address, caves, cave_index
         )
@@ -751,7 +962,7 @@ class ImportTableObfuscationPass(MutationPass):
             return None, cave_index, False
         patched = self._patch_call_sites(binary, call_xrefs, stub_address)
         if patched == 0:
-            if arm64_target and len(original_stub) == _ARM64_INSTRUCTION_SIZE_BYTES:
+            if (arm64_target or armnt_target) and len(original_stub) == original_stub_size:
                 binary.write_bytes(candidate_stub, original_stub)
             return None, cave_index, False
         entry = {
@@ -764,7 +975,7 @@ class ImportTableObfuscationPass(MutationPass):
             function_address=None,
             start_address=stub_address,
             end_address=stub_address + len(stub_bytes) - 1,
-            original_bytes=original_stub if arm64_target else b"\x00" * len(stub_bytes),
+            original_bytes=original_stub if arm64_target or armnt_target else b"\x00" * len(stub_bytes),
             mutated_bytes=stub_bytes,
             original_disasm=f"import:{name}@0x{plt_address:x}",
             mutated_disasm=f"stub@0x{stub_address:x}->{patched} call sites",
@@ -790,7 +1001,7 @@ class ImportTableObfuscationPass(MutationPass):
                 error,
             )
 
-    def apply(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0912
+    def apply(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0912, PLR0915
         """
         Apply import table obfuscation to the binary.
 
@@ -834,6 +1045,7 @@ class ImportTableObfuscationPass(MutationPass):
         x86_macho = binary_format == "Mach-O" and self._is_x86_macho(binary)
         arm64_macho = binary_format == "Mach-O" and self._is_arm64_macho(binary)
         arm64_pe = binary_format == "PE" and self._is_arm64_pe(binary)
+        armnt_pe = binary_format == "PE" and self._is_armnt_pe(binary)
         arm64_target = arm64_macho or arm64_pe
         cave_finder = CaveFinder(binary, min_size=16)
         if arm64_macho:
@@ -842,9 +1054,15 @@ class ImportTableObfuscationPass(MutationPass):
             caves = self._find_x86_macho_caves(binary)
         elif arm64_pe:
             caves = self._find_arm64_pe_caves(binary)
+        elif armnt_pe:
+            caves = self._find_armnt_pe_caves(binary)
         else:
             caves = cave_finder.find_caves()
-        min_cave_size = _ARM64_INSTRUCTION_SIZE_BYTES if arm64_target else _MIN_EXECUTABLE_CAVE_SIZE_BYTES
+        min_cave_size = (
+            _ARMNT_MIN_CAVE_SIZE_BYTES
+            if armnt_pe
+            else _ARM64_INSTRUCTION_SIZE_BYTES if arm64_target else _MIN_EXECUTABLE_CAVE_SIZE_BYTES
+        )
         exec_caves = [c for c in caves if c.is_executable and c.size >= min_cave_size]
 
         if not exec_caves:

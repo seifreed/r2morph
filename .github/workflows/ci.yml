@@ -696,6 +696,7 @@ jobs:
             tests/integration/test_block_reordering_pe_armnt_thumb.py \
             tests/integration/test_function_outlining_pe_armnt_thumb.py \
             tests/integration/test_code_mobility_pe_armnt_thumb.py \
+            tests/integration/test_import_obfuscation_pe_armnt_thumb.py \
             tests/integration/test_polymorphic_engine_pe_armnt_thumb.py \
             tests/integration/test_self_modifying_code_pe_armnt_thumb.py \
             tests/integration/test_anti_disassembly_pe_armnt_thumb.py
