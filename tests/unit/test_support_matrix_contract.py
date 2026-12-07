@@ -21,14 +21,14 @@ _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
 _CODE_MOBILITY_ID = "code-mobility"
-_EXPECTED_EVIDENCED_CELLS = 206
-_EXPECTED_NOT_SUPPORTED_CELLS = 58
-_EXPECTED_DECLARED_SUPPORT_CELLS = 206
-_EXPECTED_UNCLAIMED_CELLS = 58
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 136, "preview": 65, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 184
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 58
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 58
+_EXPECTED_EVIDENCED_CELLS = 207
+_EXPECTED_NOT_SUPPORTED_CELLS = 57
+_EXPECTED_DECLARED_SUPPORT_CELLS = 207
+_EXPECTED_UNCLAIMED_CELLS = 57
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 137, "preview": 65, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 185
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 57
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 57
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -2430,6 +2430,24 @@ def test_support_matrix_records_pe_arm64_code_mobility_preview() -> None:
         cell["support_status"] == "preview"
         and cell["evidence"]
         == ["tests/integration/test_code_mobility_pe_arm64.py::" "test_pe_arm64_code_mobility_preserves_emulated_state"]
+    )
+
+
+def test_support_matrix_records_macho_arm64_code_mobility_as_experimental() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == (_CODE_MOBILITY_ID, "Mach-O", "AArch64")
+    )
+    expect(
+        cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_code_mobility_macho_arm64.py::"
+            "test_macho_arm64_code_mobility_preserves_emulated_state"
+        ]
     )
 
 

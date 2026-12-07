@@ -1,5 +1,15 @@
 ## Avance — 2026-12-07
 
+`CodeMobility × Mach-O × AArch64` añade soporte experimental para objetos
+`MH_OBJECT`: mueve un bloque terminal register-only de 12 bytes a una cave cero
+en `__text`. Rechaza relocations, unwind y xrefs entrantes; Unicorn compara
+registros enteros/vectoriales, FP, flags, pila y PC en 20 combinaciones. Pasan
+3 pruebas nuevas y 5 regresiones, Ruff, Black, mypy y diff-check; no se afirma
+ejecución nativa Mach-O. La matriz sube de 184/242 a 185/242 y deja 57
+`not-supported`, 27 en paridad.
+
+## Avance — 2026-12-07
+
 `AntiDisassembly × PE × ARMNT Thumb` añade un preview acotado a la fixture PE32
 ARMNT: dos NOP exactos se reemplazan por una rama sobre un `BX LR` inalcanzable.
 Unicorn compara registros, pila, flags y retorno en 64 combinaciones de entrada

@@ -3,7 +3,7 @@
 ## Active 1.0 scope — 2026-12-07
 
 The current readiness ledger has one active blocker: `cross_platform_parity`.
-That scope currently contains 28 unsupported cells across PE/Mach-O x86, ARM,
+That scope currently contains 27 unsupported cells across PE/Mach-O x86, ARM,
 and AArch64.
 Published resistance results and a current-tree human review of those results
 are explicit non-goals; they do not block release readiness. Automated
@@ -18,6 +18,15 @@ return state over 64 inputs/flag combinations. Non-NOP bytes and references to
 the decoy are rejected. The preview preserves PE layout and does not claim
 native Windows ARM execution. The matrix records 184/242 evidenced non-official
 cells and 58 `not-supported`; 28 parity cells remain.
+
+## Mach-O AArch64 CodeMobility object preview — 2026-12-07
+
+The `MH_OBJECT` fixture moves one 12-byte terminal block into a zero-filled
+`__text` cave. It rejects relocations, unwind sections, and interior xrefs;
+Unicorn compares integer/vector registers, FP and flags, stack, and PC for 20
+input/flag combinations. This object-only preview does not claim native Mach-O
+execution. The matrix records 185/242 evidenced non-official cells and 57
+`not-supported`; 27 parity cells remain.
 
 ## Mach-O ARM32 A32 AntiDisassembly bounded preview — 2026-12-07
 
