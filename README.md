@@ -52,6 +52,13 @@ partial writes transactionally. Unicorn intercepts the PLT target and checks
 arguments, return values, and the hash marker; dynamic linker resolution is
 not simulated.
 
+ELF32 ARM/A32 `FunctionOutlining` moves only complete leaf functions made of
+register-only A32 instructions ending in `BX LR`. It requires static
+little-endian `ET_EXEC`, rejects relocations, unwind records, dynamic loading,
+page aliases, incoming references, and caves owned by another function, symbol,
+or entry point. Unicorn compares full modeled registers, CPSR, return address,
+and stack for 80 input/flag combinations. Native ARM execution is not claimed.
+
 `DataFlowMutation` has a bounded native Mach-O ARM64 preview on Apple Silicon.
 It substitutes dead destinations only in branch-free leaf functions, limits
 substitutions to Darwin caller-saved registers, and rejects other formats,
@@ -324,8 +331,8 @@ PE ARMNT Thumb AntiDisassembly, Mach-O ARM64 CodeMobility and FunctionOutlining,
 PE ARM64 ImportTableObfuscation, Mach-O ARM64 SelfModifyingCode, and synthetic
 Mach-O ARM32/A32 SelfModifyingCode and bounded CodeVirtualization previews for
 Mach-O ARM32/A32 plus PE/Mach-O AArch64, followed by ELF ARM32/A32
-ShortJumpPatching, CodeVirtualization, CodeMobility, and APIHashing, bring the
-matrix to 234/242 (96.69%) evidenced non-official cells, with 8 marked
+ShortJumpPatching, CodeVirtualization, CodeMobility, APIHashing, and
+FunctionOutlining, bring the matrix to 235/242 (97.11%) evidenced non-official cells, with 7 marked
 `not-supported`. No scoped
 CodeVirtualization PE/Mach-O ARM/AArch64 gap remains; the other unclaimed
 matrix combinations remain explicitly unsupported. Exact-main CI is pending.
@@ -1233,8 +1240,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 234/242 evidenced cells for non-official
-targets (96.69% evidence); 8 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 235/242 evidenced cells for non-official
+targets (97.11% evidence); 7 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's

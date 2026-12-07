@@ -56,7 +56,7 @@ from typing import Any, cast
 import r2morph.core.randomness as random
 from r2morph.analysis.exception_reader import ExceptionInfoReader
 from r2morph.core.constants import MINIMUM_FUNCTION_SIZE
-from r2morph.mutations.base import MutationPass
+from r2morph.mutations.base import MutationPass, MutationRollbackError
 from r2morph.mutations.relocation_safety import instructions_are_relocatable
 from r2morph.platform.elf_handler import ELFHandler
 from r2morph.platform.elf_structs import (
@@ -121,6 +121,11 @@ _PE_ARM64_NOP = bytes.fromhex("1f2003d5")
 _PE_ARM64_UNWIND_SECTIONS = frozenset({".pdata", ".xdata"})
 _ELF_ET_EXEC = 2
 _ELF_EM_AARCH64 = 183
+_ELF_EM_ARM = 40
+_ELF_ARM32_BITS = 32
+_ELF_ARM32_INSTRUCTION_SIZE = 4
+_ELF_ARM32_MIN_FUNCTION_SIZE = 8
+_ELF_ARM32_MAX_FUNCTION_SIZE = 256
 _ELF_PF_X = 1
 _ELF_PF_W = 2
 _ELF_PAGE_SIZE = 0x1000
@@ -272,6 +277,7 @@ class FunctionOutliningPass(MutationPass):
                 ("ELF", "x86_64"),
                 ("ELF", "x86"),
                 ("ELF", "arm64"),
+                ("ELF", "arm"),
                 ("PE", "x86"),
                 ("PE", "x86_64"),
                 ("PE", "arm64"),
@@ -293,6 +299,8 @@ class FunctionOutliningPass(MutationPass):
                 "Mach-O ARM32 evidence is limited to relocation-free A32 MH_OBJECT leaf functions "
                 "and unreferenced __text caves.",
                 "ELF AArch64 evidence is limited to static ET_EXEC files with relocation-free .text and "
+                "unreferenced zero caves.",
+                "ELF ARM32 evidence is limited to static ET_EXEC A32 register-only leaf functions and "
                 "unreferenced zero caves.",
             ),
         )
@@ -532,7 +540,8 @@ class FunctionOutliningPass(MutationPass):
 
         functions = binary.get_functions()
         preview_result = (
-            self._try_apply_elf_arm64(binary, functions)
+            self._try_apply_elf_arm32(binary, functions)
+            or self._try_apply_elf_arm64(binary, functions)
             or self._try_apply_macho_arm32(binary, functions)
             or self._try_apply_macho_arm64(binary, functions)
             or self._try_apply_pe_arm64(binary, functions)
@@ -649,6 +658,379 @@ class FunctionOutliningPass(MutationPass):
         ):
             return None
         return self._apply_elf_arm64(binary, functions)
+
+    def _try_apply_elf_arm32(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, Any] | None:
+        """Dispatch only exact little-endian ELF32 ARM/A32 images to the bounded implementation."""
+        try:
+            arch_info = binary.get_arch_info()
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+        if (
+            arch_info.get("format") not in {"ELF", "ELF32"}
+            or arch_info.get("bits") != _ELF_ARM32_BITS
+            or arch_info.get("arch") != "arm"
+            or str(arch_info.get("machine", "")).lower() not in {"arm", "arm v7", "armv7"}
+            or str(arch_info.get("endian", "")).lower() != "little"
+        ):
+            return None
+        return self._apply_elf_arm32(binary, functions)
+
+    @staticmethod
+    def _elf_arm32_segment_safe(segment: dict[str, Any], file_size: int) -> bool:
+        fields = tuple(segment.get(key) for key in ("vaddr", "offset", "filesz", "memsz", "flags", "align"))
+        if not all(isinstance(value, int) for value in fields):
+            return False
+        address, offset, file_bytes, memory_bytes, flags, alignment = cast(tuple[int, int, int, int, int, int], fields)
+        return bool(
+            address >= 0
+            and offset >= 0
+            and file_bytes >= 0
+            and file_bytes <= memory_bytes
+            and offset + file_bytes <= file_size
+            and flags & (_ELF_PF_W | _ELF_PF_X) != (_ELF_PF_W | _ELF_PF_X)
+            and (
+                alignment in {0, 1}
+                or (alignment > 0 and not alignment & (alignment - 1) and address % alignment == offset % alignment)
+            )
+        )
+
+    @staticmethod
+    def _elf_arm32_text_range(binary: Any) -> tuple[int, int] | None:  # noqa: PLR0911
+        """Return .text only for a static, file-backed, alias-free ELF32 ARM ET_EXEC image."""
+        try:
+            handler = ELFHandler(binary.path)
+            header = handler._parse_elf_header()
+            segments = handler.get_segments()
+            sections = handler.get_sections()
+            file_size = handler.binary_path.stat().st_size
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+        if (
+            header is None
+            or header.get("is_64bit")
+            or not header.get("is_little_endian")
+            or header.get("e_type") != _ELF_ET_EXEC
+            or header.get("e_machine") != _ELF_EM_ARM
+            or any(section.get("type") in {SHT_DYNAMIC, SHT_DYNSYM, SHT_REL, SHT_RELA} for section in sections)
+            or any(section.get("name") in _UNWIND_SECTION_NAMES and section.get("size", 0) for section in sections)
+            or any(segment.get("type") in {PT_DYNAMIC, PT_INTERP, PT_GNU_EH_FRAME} for segment in segments)
+        ):
+            return None
+        loads = [segment for segment in segments if segment.get("type") == PT_LOAD]
+        text_sections = [section for section in sections if section.get("name") == ".text"]
+        if (
+            not loads
+            or len(text_sections) != 1
+            or not all(FunctionOutliningPass._elf_arm32_segment_safe(segment, file_size) for segment in loads)
+        ):
+            return None
+        text = text_sections[0]
+        values = tuple(text.get(key) for key in ("vaddr", "offset", "size", "flags"))
+        if not all(isinstance(value, int) for value in values):
+            return None
+        address, offset, size, flags = cast(tuple[int, int, int, int], values)
+        if (
+            address % 4
+            or offset % 4
+            or size <= 0
+            or size % 4
+            or offset + size > file_size
+            or text.get("type") != SHT_PROGBITS
+            or flags & (SHF_ALLOC | SHF_EXECINSTR) != (SHF_ALLOC | SHF_EXECINSTR)
+            or flags & SHF_WRITE
+        ):
+            return None
+        mapped = [
+            segment
+            for segment in loads
+            if segment["flags"] & _ELF_PF_X
+            and segment["offset"] <= offset
+            and offset + size <= segment["offset"] + segment["filesz"]
+            and segment["vaddr"] + offset - segment["offset"] == address
+        ]
+        if len(mapped) != 1:
+            return None
+        mask = _ELF_PAGE_SIZE - 1
+        file_start = offset & ~mask
+        file_end = (offset + size + mask) & ~mask
+        virtual_start = address & ~mask
+        for segment in loads:
+            if segment is mapped[0]:
+                continue
+            segment_file_start = segment["offset"] & ~mask
+            segment_file_end = (segment["offset"] + segment["filesz"] + mask) & ~mask
+            if (
+                max(file_start, segment_file_start) < min(file_end, segment_file_end)
+                or max(address, segment["vaddr"]) < min(address + size, segment["vaddr"] + segment["memsz"])
+                or (segment["vaddr"] & ~mask == virtual_start and segment["offset"] & ~mask != file_start)
+            ):
+                return None
+        return address, size
+
+    @staticmethod
+    def _elf_arm32_caves(binary: Any, text_range: tuple[int, int]) -> list[CodeCave]:
+        address, size = text_range
+        try:
+            text = next(section for section in binary.get_sections() if section.get("name") == ".text")
+            if text.get("vaddr") != address or text.get("size") != size or "x" not in str(text.get("perm", "")):
+                return []
+            data = binary.read_bytes(address, size)
+        except (AttributeError, OSError, RuntimeError, StopIteration, TypeError, ValueError):
+            return []
+        if len(data) != size:
+            return []
+        caves: list[CodeCave] = []
+        run_start: int | None = None
+        for offset in range(0, size, _ELF_ARM32_INSTRUCTION_SIZE):
+            if data[offset : offset + _ELF_ARM32_INSTRUCTION_SIZE] == bytes(_ELF_ARM32_INSTRUCTION_SIZE):
+                if run_start is None:
+                    run_start = offset
+            elif run_start is not None:
+                caves.append(CodeCave(address + run_start, offset - run_start, ".text", True))
+                run_start = None
+        if run_start is not None:
+            caves.append(CodeCave(address + run_start, size - run_start, ".text", True))
+        return caves
+
+    @staticmethod
+    def _elf_arm32_references_absent(binary: Any, address: int, size: int) -> bool:
+        try:
+            for target in range(address, address + size, 4):
+                xrefs = binary.r2.cmdj(f"axtj @ 0x{target:x}")
+                if not isinstance(xrefs, list) or xrefs:
+                    return False
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return False
+        return True
+
+    @staticmethod
+    def _elf_arm32_reserved_ranges(binary: Any, functions: list[dict[str, Any]]) -> list[tuple[int, int]] | None:
+        """Collect declared functions, symbols, and entrypoint, excluding only unowned zero padding."""
+        try:
+            entrypoint = ELFHandler(binary.path).get_entry_point()
+            symbols = binary.r2.cmdj("isj")
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+        if not isinstance(entrypoint, int) or not isinstance(symbols, list):
+            return None
+        declared_ranges: list[tuple[int, int]] = [(entrypoint, entrypoint + 1)]
+        for symbol in symbols:
+            if not isinstance(symbol, dict):
+                return None
+            address, size = symbol.get("vaddr"), symbol.get("size", 0)
+            if not isinstance(address, int) or not isinstance(size, int) or address < 0 or size < 0:
+                return None
+            declared_ranges.append((address, address + max(size, 1)))
+        ranges = list(declared_ranges)
+        for function in functions:
+            address, size = function.get("addr"), function.get("size")
+            if not isinstance(address, int) or not isinstance(size, int) or address < 0 or size < 0:
+                return None
+            name = function.get("name")
+            if (
+                isinstance(name, str)
+                and name.startswith("fcn.")
+                and FunctionOutliningPass._elf_arm32_unowned_zero_function(binary, name, address, size, declared_ranges)
+            ):
+                continue
+            ranges.append((address, address + max(size, 1)))
+        return ranges
+
+    @staticmethod
+    def _elf_arm32_unowned_zero_function(
+        binary: Any,
+        name: str,
+        address: int,
+        size: int,
+        declared_ranges: list[tuple[int, int]],
+    ) -> bool:
+        """Ignore a radare auto-function only when it is unreferenced all-zero padding."""
+        try:
+            parsed_address = int(name.removeprefix("fcn."), 16)
+            if (
+                parsed_address != address
+                or size <= 0
+                or size > _ELF_ARM32_MAX_FUNCTION_SIZE
+                or size % _ELF_ARM32_INSTRUCTION_SIZE
+                or any(start < address + size and address < end for start, end in declared_ranges)
+            ):
+                return False
+            data = binary.read_bytes(address, size)
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return False
+        return (
+            len(data) == size
+            and data == bytes(size)
+            and FunctionOutliningPass._elf_arm32_references_absent(binary, address, size)
+        )
+
+    @staticmethod
+    def _elf_arm32_branch(source: int, target: int) -> bytes | None:
+        delta = target - (source + 8)
+        if delta % _ELF_ARM32_INSTRUCTION_SIZE:
+            return None
+        immediate = delta // _ELF_ARM32_INSTRUCTION_SIZE
+        if not _MACHO_ARM32_BRANCH_MIN <= immediate <= _MACHO_ARM32_BRANCH_MAX:
+            return None
+        return (0xEA000000 | (immediate & 0xFFFFFF)).to_bytes(4, "little")
+
+    @staticmethod
+    def _elf_arm32_register_only(instructions: Any, address: int, size: int) -> bool:
+        if not isinstance(instructions, list) or len(instructions) != size // _ELF_ARM32_INSTRUCTION_SIZE:
+            return False
+        allowed = {"add", "adds", "and", "ands", "cmp", "eor", "mov", "movs", "mvn", "orr", "sub", "subs", "tst"}
+        for index, instruction in enumerate(instructions):
+            if not isinstance(instruction, dict):
+                return False
+            disasm = str(instruction.get("disasm", "")).lower()
+            parts = disasm.split(maxsplit=1)
+            mnemonic = parts[0] if parts else ""
+            operands = parts[1] if len(parts) > 1 else ""
+            if (
+                instruction.get("addr", instruction.get("offset")) != address + _ELF_ARM32_INSTRUCTION_SIZE * index
+                or instruction.get("size") != _ELF_ARM32_INSTRUCTION_SIZE
+                or instruction.get("reloc")
+                or mnemonic not in allowed | ({"bx"} if index == len(instructions) - 1 else set())
+                or (mnemonic == "bx" and operands.replace(" ", "") != "lr")
+                or (mnemonic != "bx" and ("[" in operands or "pc" in operands or "r15" in operands or "lr" in operands))
+            ):
+                return False
+        return str(instructions[-1].get("disasm", "")).lower().replace(" ", "") == "bxlr"
+
+    @staticmethod
+    def _restore_elf_arm32_bytes(binary: Any, address: int, original: bytes) -> bool:
+        try:
+            binary.write_bytes(address, original)
+            return bool(binary.read_bytes(address, len(original)) == original)
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return False
+
+    def _apply_elf_arm32(  # noqa: PLR0912, PLR0915
+        self, binary: Any, functions: list[dict[str, Any]]
+    ) -> dict[str, int | float]:
+        """Outline a complete A32 leaf function only when relocation and layout safety are proven."""
+        result: dict[str, int | float] = {
+            "functions_outlined": 0,
+            "chunks_relocated": 0,
+            "total_chunks": 0,
+            "total_blocks": 0,
+            "average_chunks_per_function": 0,
+        }
+        text_range = self._elf_arm32_text_range(binary)
+        if text_range is None:
+            return result
+        text_address, text_size = text_range
+        text_end = text_address + text_size
+        reserved_ranges = self._elf_arm32_reserved_ranges(binary, functions)
+        if reserved_ranges is None:
+            return result
+        caves = self._elf_arm32_caves(binary, text_range)
+        self._relocated_ranges = []
+        for function in functions:
+            address, size = function.get("addr"), function.get("size")
+            if (
+                result["functions_outlined"] >= self.max_functions
+                or random.random() > self.probability
+                or not isinstance(address, int)
+                or not isinstance(size, int)
+                or address % _ELF_ARM32_INSTRUCTION_SIZE
+                or size < _ELF_ARM32_MIN_FUNCTION_SIZE
+                or size > _ELF_ARM32_MAX_FUNCTION_SIZE
+                or size % _ELF_ARM32_INSTRUCTION_SIZE
+                or not text_address <= address < address + size <= text_end
+                or any(
+                    other is not function
+                    and isinstance(other.get("addr"), int)
+                    and isinstance(other.get("size"), int)
+                    and address < other["addr"] + other["size"]
+                    and other["addr"] < address + size
+                    for other in functions
+                )
+            ):
+                continue
+            try:
+                instructions = binary.r2.cmdj(f"pdj {size // 4} @ 0x{address:x}")
+                original = binary.read_bytes(address, size)
+            except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+                continue
+            if (
+                len(original) != size
+                or not self._elf_arm32_register_only(instructions, address, size)
+                or not self._elf_arm32_references_absent(binary, address + 4, size - 4)
+            ):
+                continue
+            cave_location = next(
+                (
+                    (index, cave.address)
+                    for index, cave in enumerate(caves)
+                    if cave.size >= size
+                    and not (address < cave.address + size and cave.address < address + size)
+                    and text_address <= cave.address < cave.address + size <= text_end
+                    and not any(
+                        cave.address < reserved_end and reserved_start < cave.address + size
+                        for reserved_start, reserved_end in reserved_ranges
+                    )
+                    and self._elf_arm32_references_absent(binary, cave.address, size)
+                ),
+                None,
+            )
+            if cave_location is None:
+                continue
+            cave_index, cave_address = cave_location
+            branch = self._elf_arm32_branch(address, cave_address)
+            if branch is None:
+                continue
+            replacement = branch + _MACHO_ARM32_NOP * (size // 4 - 1)
+            cave_bytes = b""
+            try:
+                cave_bytes = binary.read_bytes(cave_address, size)
+                if len(cave_bytes) != size or cave_bytes != bytes(size):
+                    continue
+                cave_written = binary.write_bytes(cave_address, original)
+                cave_verified = cave_written and binary.read_bytes(cave_address, size) == original
+            except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+                cave_verified = False
+            if not cave_verified:
+                if len(cave_bytes) == size and not self._restore_elf_arm32_bytes(binary, cave_address, cave_bytes):
+                    message = f"ELF ARM32 outlining cave rollback failed at 0x{cave_address:x}"
+                    logger.critical(message)
+                    raise MutationRollbackError(message)
+                continue
+            try:
+                entry_written = binary.write_bytes(address, replacement)
+                entry_verified = entry_written and binary.read_bytes(address, size) == replacement
+            except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+                entry_verified = False
+            if not entry_verified:
+                source_restored = self._restore_elf_arm32_bytes(binary, address, original)
+                cave_restored = self._restore_elf_arm32_bytes(binary, cave_address, cave_bytes)
+                if not source_restored or not cave_restored:
+                    message = f"ELF ARM32 outlining rollback failed at 0x{address:x}"
+                    logger.critical(message)
+                    raise MutationRollbackError(message)
+                continue
+            self._record_mutation(
+                function_address=address,
+                start_address=address,
+                end_address=address + size - 1,
+                original_bytes=original,
+                mutated_bytes=replacement,
+                original_disasm="; ".join(str(insn.get("disasm", "")) for insn in instructions[:3]),
+                mutated_disasm=f"b 0x{cave_address:x} (outlined A32 function)",
+                mutation_kind="function_outlining",
+            )
+            self._relocated_ranges.append((address, address + size))
+            cave = caves[cave_index]
+            caves[cave_index] = CodeCave(cave_address + size, cave.size - size, cave.section, cave.is_executable)
+            result.update(
+                functions_outlined=1,
+                chunks_relocated=1,
+                total_chunks=1,
+                total_blocks=1,
+                average_chunks_per_function=1.0,
+            )
+            break
+        return result
 
     @staticmethod
     def _elf_arm64_segment_safe(segment: dict[str, Any], file_size: int) -> bool:

@@ -315,9 +315,9 @@ divergence, and progressive blob growth. Its `human_adversarial_review` field
 remains pending by contract, so the report is continuous automated evidence
 rather than a human signoff. The independent human signoff is recorded separately.
 
-The current matrix records 96.69% non-official evidence (234/242 cells) and 8
-not-supported cells after adding ELF ARM32/A32 APIHashing, CodeMobility,
-ShortJumpPatching and
+The current matrix records 97.11% non-official evidence (235/242 cells) and 7
+not-supported cells after adding ELF ARM32/A32 FunctionOutlining, APIHashing,
+CodeMobility, ShortJumpPatching and
 CodeVirtualization to the prior ELF ARM32/A32 BlockReordering and
 OpaquePredicates, and ELF64 AArch64 CodeMobility, ShortJumpPatching,
 FunctionOutlining, and APIHashing. The Mach-O ARM32/A32 CodeVirtualization

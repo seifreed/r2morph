@@ -1,5 +1,20 @@
 ## Avance — 2026-12-07
 
+`FunctionOutlining × ELF32 ARM/A32` añade un preview que mueve una función
+hoja A32 completa, solo con instrucciones de registro y retorno `BX LR`, a una
+caverna cero sin propietario. Rechaza layouts dinámicos, relocations, unwind,
+alias por página, referencias y caves reclamadas por funciones, símbolos o el
+entrypoint. Una función anónima `fcn.*` solo se trata como padding cuando el
+rango completo es cero, no tiene referencias y no solapa símbolos/entrypoint.
+Unicorn verifica registros, CPSR, retorno y pila sobre 80 combinaciones de
+entradas/flags; rollback irrecuperable aborta el pipeline. Pasan 14 pruebas
+FunctionOutlining ELF32/ELF64 en Python 3.14.10 y 3.15.2; Ruff pasa. La matriz
+sube de 234/242 a 235/242 celdas no oficiales con evidencia (97.11%) y deja 7
+`not-supported`. No se afirma ejecución ARM nativa; CI exact-main está
+pendiente.
+
+## Avance — 2026-12-07
+
 `APIHashing × ELF32 ARM/A32` añade hashing acotado para llamadas directas a
 imports con una relocación verificada `R_ARM_JUMP_SLOT` en ELF little-endian
 `ET_EXEC`. Rechaza PIE, stubs/relocations no verificables y llamadas fuera del

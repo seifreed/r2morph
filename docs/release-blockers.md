@@ -2,8 +2,19 @@
 
 ## Active 1.0 scope — 2026-12-07
 
-Current matrix evidence is 234/242 non-official cells (96.69%), with 8
+Current matrix evidence is 235/242 non-official cells (97.11%), with 7
 `not-supported` combinations; `cross_platform_parity` remains open.
+
+`FunctionOutlining × ELF32 ARM/A32` moves only complete leaf functions of
+register-only A32 instructions ending in `BX LR`. It rejects dynamic-loader
+images, relocations, unwind, page aliases, incoming references, and zero caves
+owned by functions, ELF symbols, or `e_entry`. The positive fixture exercises
+the unfiltered radare2 auto-function result; it ignores an anonymous `fcn.*`
+range only when its full extent consists of zero bytes and it has no xrefs or
+strong symbol/entrypoint overlap. The emulator compares modeled register, CPSR,
+return, and stack state for 80 inputs/flag combinations. Fourteen ELF32/ELF64
+focused tests pass on Python 3.14.10 and 3.15.2. Native ARM execution is not
+claimed.
 
 `APIHashing × ELF32 ARM/A32` handles only direct calls to verified
 `R_ARM_JUMP_SLOT` imports in little-endian `ET_EXEC` images. PIE and unsupported
