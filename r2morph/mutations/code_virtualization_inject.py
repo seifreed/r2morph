@@ -35,6 +35,7 @@ import hashlib
 import logging
 import struct
 from dataclasses import dataclass
+from itertools import pairwise
 from typing import Any
 
 from r2morph.platform.elf_unwind import _PT_GNU_EH_FRAME
@@ -93,6 +94,25 @@ _S_DATA4_BYTES = 4
 # blob with nesting easily exceeds one buffer, so an unchunked write silently
 # corrupted the tail and the injection's read-back rejected it.
 _IO_CHUNK = 1024
+
+# Strict bounds for the opt-in PE32+ fixed-base preview path.
+_PE_DOS_MAGIC = b"MZ"
+_PE_SIGNATURE = b"PE\0\0"
+_PE_MACHINE_AMD64 = 0x8664
+_PE_OPTIONAL_MAGIC_PE32_PLUS = 0x20B
+_PE_FILE_RELOCS_STRIPPED = 0x0001
+_PE_DLL_DYNAMIC_BASE = 0x0040
+_PE_DIRECTORY_RELOCATIONS = 5
+_PE_DIRECTORY_EXCEPTION = 3
+_PE_DIRECTORY_EXCEPTION = 3
+_PE_SECTION_EXECUTE = 0x20000000
+_PE_SECTION_HEADER_SIZE = 40
+_PE_MAX_SECTIONS = 96
+_PE_MAX_CAVE_SIZE = 1 << 20
+_PE_DOS_HEADER_SIZE = 0x40
+_PE_COFF_HEADER_SIZE = 24
+_PE_OPTIONAL_HEADER_MIN_SIZE = 112
+_PE_ADDRESS_BITS = 64
 
 
 def _read_physical(binary: Any, offset: int, size: int) -> bytes:
@@ -696,6 +716,136 @@ def _relocated_phdr_table(
     return bytes(table), table_offset
 
 
+def _pe_preview_sections(binary: Any) -> list[tuple[str, int, int, int, int]] | None:  # noqa: PLR0911, PLR0912
+    """Return validated ``(name, RVA, raw size, file offset, characteristics)`` PE sections."""
+    dos = _read_physical(binary, 0, _PE_DOS_HEADER_SIZE)
+    if len(dos) != _PE_DOS_HEADER_SIZE or dos[:2] != _PE_DOS_MAGIC:
+        return None
+    pe_offset = struct.unpack_from("<I", dos, 0x3C)[0]
+    coff = _read_physical(binary, pe_offset, _PE_COFF_HEADER_SIZE)
+    if len(coff) != _PE_COFF_HEADER_SIZE or coff[:4] != _PE_SIGNATURE:
+        return None
+    machine, section_count, _timestamp, _symbols, _symbol_count, optional_size, characteristics = struct.unpack_from(
+        "<HHIIIHH", coff, 4
+    )
+    if machine != _PE_MACHINE_AMD64 or not 1 <= section_count <= _PE_MAX_SECTIONS:
+        return None
+    if not characteristics & _PE_FILE_RELOCS_STRIPPED:
+        return None
+    optional_offset = pe_offset + 24
+    optional = _read_physical(binary, optional_offset, optional_size)
+    if (
+        len(optional) != optional_size
+        or optional_size < _PE_OPTIONAL_HEADER_MIN_SIZE
+        or struct.unpack_from("<H", optional)[0] != _PE_OPTIONAL_MAGIC_PE32_PLUS
+    ):
+        return None
+    dll_characteristics = struct.unpack_from("<H", optional, 70)[0]
+    if dll_characteristics & _PE_DLL_DYNAMIC_BASE:
+        return None
+    directory_count = struct.unpack_from("<I", optional, 108)[0]
+    if directory_count <= _PE_DIRECTORY_RELOCATIONS or optional_size < (
+        _PE_OPTIONAL_HEADER_MIN_SIZE + (directory_count * 8)
+    ):
+        return None
+    exception_rva, exception_size = struct.unpack_from(
+        "<II", optional, _PE_OPTIONAL_HEADER_MIN_SIZE + _PE_DIRECTORY_EXCEPTION * 8
+    )
+    if exception_rva or exception_size:
+        return None
+    reloc_rva, reloc_size = struct.unpack_from(
+        "<II", optional, _PE_OPTIONAL_HEADER_MIN_SIZE + _PE_DIRECTORY_RELOCATIONS * 8
+    )
+    if reloc_rva or reloc_size:
+        return None
+    image_size = struct.unpack_from("<I", optional, 56)[0]
+    table_offset = optional_offset + optional_size
+    table_size = section_count * _PE_SECTION_HEADER_SIZE
+    table = _read_physical(binary, table_offset, table_size)
+    if len(table) != table_size:
+        return None
+    file_size = _file_size(binary)
+    result: list[tuple[str, int, int, int, int]] = []
+    ranges: list[tuple[int, int]] = []
+    for index in range(section_count):
+        base = index * _PE_SECTION_HEADER_SIZE
+        raw_name = table[base : base + 8].split(b"\0", 1)[0]
+        try:
+            name = raw_name.decode("ascii")
+        except UnicodeDecodeError:
+            return None
+        virtual_size, rva, raw_size, raw_offset = struct.unpack_from("<IIII", table, base + 8)
+        section_characteristics = struct.unpack_from("<I", table, base + 36)[0]
+        if raw_size and (raw_offset + raw_size > file_size or rva + max(virtual_size, raw_size) > image_size):
+            return None
+        if raw_size:
+            ranges.append((rva, rva + raw_size))
+        result.append((name, rva, raw_size, raw_offset, section_characteristics))
+    if any(item[0] in {".pdata", ".xdata"} for item in result):
+        return None
+    ranges.sort()
+    if any(left[1] > right[0] for left, right in pairwise(ranges)):
+        return None
+    return result
+
+
+def _pe_preview_cave(binary: Any) -> tuple[int, int] | None:  # noqa: PLR0911, PLR0912
+    """Select a large, file-backed, executable .text cave with no incoming xrefs."""
+    sections = _pe_preview_sections(binary)
+    if sections is None:
+        return None
+    try:
+        from r2morph.relocations.cave_finder import CaveFinder  # noqa: PLC0415
+
+        refs = binary.r2.cmdj("axlj")
+        if not isinstance(refs, list):
+            return None
+        caves = CaveFinder(binary, min_size=1, protect_nop_instructions=True).find_caves()
+    except Exception:
+        return None
+    section_by_name = {item[0]: item for item in sections}
+    candidates: list[tuple[int, int]] = []
+    for cave in caves:
+        section = section_by_name.get(str(cave.section))
+        if section is None:
+            continue
+        name, rva, raw_size, _raw_offset, characteristics = section
+        if name != ".text" or not characteristics & _PE_SECTION_EXECUTE or not cave.is_executable:
+            continue
+        start = int(cave.address)
+        end = start + int(cave.size)
+        if start < rva or end > rva + raw_size or int(cave.size) > _PE_MAX_CAVE_SIZE:
+            continue
+        incoming = False
+        for ref in refs:
+            if not isinstance(ref, dict):
+                return None
+            target = ref.get("to", ref.get("addr"))
+            if not isinstance(target, int):
+                return None
+            if start <= target < end:
+                incoming = True
+                break
+        if not incoming:
+            candidates.append((start, int(cave.size)))
+    if not candidates:
+        return None
+    return min(candidates, key=lambda item: (-item[1], item[0]))
+
+
+def is_pe_fixed_base_preview_target(binary: Any) -> bool:
+    """Whether ``binary`` meets the deliberately narrow PE preview contract."""
+    info = binary.get_arch_info()
+    if info.get("format") != "PE32+" or info.get("bits") != _PE_ADDRESS_BITS:
+        return False
+    return _pe_preview_sections(binary) is not None
+
+
+def _predict_pe_blob_vaddr(binary: Any) -> int | None:
+    cave = _pe_preview_cave(binary)
+    return None if cave is None else cave[0]
+
+
 def predict_blob_vaddr(binary: Any, *, allow_inline: bool = True) -> int | None:
     """
     Predict the vaddr the next appended blob will map at, without writing.
@@ -706,6 +856,12 @@ def predict_blob_vaddr(binary: Any, *, allow_inline: bool = True) -> int | None:
     address :func:`inject_blob` returns. Returns ``None`` whenever injection
     would be refused, for the same reasons.
     """
+    try:
+        arch_info = binary.get_arch_info()
+    except Exception:
+        arch_info = {}
+    if str(arch_info.get("format", "")).lower().startswith("pe"):
+        return _predict_pe_blob_vaddr(binary)
     placement = _plan_placement(binary, allow_inline=allow_inline)
     if placement is None:
         return None
@@ -851,7 +1007,51 @@ def _inject_fragmented_blob(binary: Any, placement: _Placement, blob: bytes, met
     return placement.blob_vaddr
 
 
-def inject_blob(binary: Any, blob: bytes, unwind_metadata: bytes | None = None) -> int | None:
+def _inject_pe_blob(binary: Any, blob: bytes, expected_vaddr: int | None) -> int | None:  # noqa: PLR0911
+    cave = _pe_preview_cave(binary)
+    if cave is None:
+        return None
+    address, cave_size = cave
+    if expected_vaddr is not None and address != expected_vaddr:
+        return None
+    if not blob or len(blob) > cave_size:
+        return None
+    before = binary.read_bytes(address, len(blob))
+    if before is None or len(before) != len(blob):
+        return None
+
+    def restore_before() -> bool:
+        try:
+            return bool(binary.write_bytes(address, before)) and binary.read_bytes(address, len(before)) == before
+        except Exception:
+            logger.exception("Failed to restore PE code cave after VM blob write failure")
+            return False
+
+    try:
+        if not binary.write_bytes(address, blob):
+            if not restore_before():
+                raise OSError(f"PE code cave rollback verification failed at RVA 0x{address:x}")
+            return None
+        if binary.read_bytes(address, len(blob)) != blob:
+            if not restore_before():
+                raise OSError(f"PE code cave rollback verification failed at RVA 0x{address:x}")
+            return None
+    except Exception as exc:
+        if not restore_before():
+            logger.exception("PE code cave write failed at RVA 0x%x", address)
+            raise OSError(f"PE code cave rollback verification failed at RVA 0x{address:x}") from exc
+        return None
+    logger.debug("Injected %d-byte VM blob into fixed-base PE .text cave at RVA 0x%x", len(blob), address)
+    return address
+
+
+def inject_blob(  # noqa: PLR0911
+    binary: Any,
+    blob: bytes,
+    unwind_metadata: bytes | None = None,
+    *,
+    expected_vaddr: int | None = None,
+) -> int | None:
     """
     Place ``blob`` in an existing executable load or adjacent new fragments.
 
@@ -861,6 +1061,14 @@ def inject_blob(binary: Any, blob: bytes, unwind_metadata: bytes | None = None) 
     """
     if not blob:
         return None
+    try:
+        arch_info = binary.get_arch_info()
+    except Exception:
+        arch_info = {}
+    if str(arch_info.get("format", "")).lower().startswith("pe"):
+        if unwind_metadata:
+            return None
+        return _inject_pe_blob(binary, blob, expected_vaddr)
     placement = _plan_placement(binary, allow_inline=unwind_metadata is None)
     if placement is None:
         logger.debug("ELF64 geometry admits no fragmented payload; skipping virtualization")

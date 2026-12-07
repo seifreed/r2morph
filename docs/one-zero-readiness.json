@@ -311,6 +311,9 @@
       "evidence": [
         "docs/release-blockers.md",
         "docs/support-matrix.json",
+    "tests/integration/test_code_virtualization_pe_x64_preview.py",
+    "tests/fixtures/code_virtualization_pe_x64.exe",
+    "tests/fixtures/code_virtualization_pe_x64.s",
         "tests/integration/test_macho_arm32_nop_insertion.py",
         "tests/fixtures/macho_arm32_nop_insertion.o",
         "tests/fixtures/macho_arm32_nop_insertion.s",

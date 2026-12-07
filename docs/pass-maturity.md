@@ -67,12 +67,10 @@ and PE, Mach-O, ARM, and AArch64 parity gaps are visible without expanding every
 cell. It also records evidence percentages for official and non-official targets
 so preview coverage cannot look equivalent to the supported baseline. The
 official Linux ELF x86-64 target records 100.0% official evidence. The current
-matrix records 58.68% non-official evidence (142/242 cells) and 100
-`not-supported` cells. The 11 non-official target pairs with remaining gaps
-have these evidenced-cell counts: ELF x86 21; PE x86 21 and x86-64 20;
-Mach-O x86 18 and x86-64 20; and ELF, Mach-O, and PE ARM and AArch64 7 each.
-Those 11 target pairs account for 16 total parity blockers across two formats
-and three architectures. Mach-O i386 BlockReordering, CodeMobility,
+matrix records 85.12% non-official evidence (206/242 cells) and 36
+`not-supported` cells. Ten non-official target pairs still have gaps, and they
+account for 15 total parity blockers across two formats and three
+architectures. Mach-O i386 BlockReordering, CodeMobility,
 ControlFlowFlattening, FunctionOutlining, PolymorphicEngine, and StackStrings evidence is
 object-only and emulated; other preview evidence is bounded to the fixtures listed in the
 pass table and does not imply full format/architecture parity.
@@ -314,8 +312,8 @@ divergence, and progressive blob growth. Its `human_adversarial_review` field
 remains pending by contract, so the report is continuous automated evidence
 rather than a human signoff. The independent human signoff is recorded separately.
 
-The current matrix records 84.71% non-official evidence (205/242 cells) and 37
-not-supported cells after adding PE ARMNT Thumb CodeMobility, Mach-O i386 APIHashing, Mach-O ARM32 A32 CodeMobility, BlockReordering, FunctionOutlining, and ControlFlowFlattening, PE ARMNT Thumb FunctionOutlining and ImportObfuscation, Mach-O ARM32 A32 PolymorphicEngine, PE ARM64 SelfModifyingCode, Mach-O ARM32 A32 ImportObfuscation, Mach-O x86-64 SelfModifyingCode, PE AArch64 PolymorphicEngine, PE AArch64 ImportTableObfuscation, Mach-O AArch64 FunctionOutlining, Mach-O AArch64 CodeMobility, PE ARMNT Thumb AntiDisassembly, Mach-O ARM32 A32 AntiDisassembly, PE AArch64
+The current matrix records 85.12% non-official evidence (206/242 cells) and 36
+not-supported cells after adding the PE x86-64 bounded CodeVirtualization preview, PE ARMNT Thumb CodeMobility, Mach-O i386 APIHashing, Mach-O ARM32 A32 CodeMobility, BlockReordering, FunctionOutlining, and ControlFlowFlattening, PE ARMNT Thumb FunctionOutlining and ImportObfuscation, Mach-O ARM32 A32 PolymorphicEngine, PE ARM64 SelfModifyingCode, Mach-O ARM32 A32 ImportObfuscation, Mach-O x86-64 SelfModifyingCode, PE AArch64 PolymorphicEngine, PE AArch64 ImportTableObfuscation, Mach-O AArch64 FunctionOutlining, Mach-O AArch64 CodeMobility, PE ARMNT Thumb AntiDisassembly, Mach-O ARM32 A32 AntiDisassembly, PE AArch64
 APIHashing, PE ARMNT Thumb
 SelfModifyingCode, Mach-O AArch64
 PolymorphicEngine, PE AArch64

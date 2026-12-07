@@ -1339,7 +1339,8 @@
       "name": "code-virtualization",
       "stability": "experimental",
       "formats": [
-        "ELF"
+        "ELF",
+        "PE"
       ],
       "architectures": [
         "x86-64"
@@ -1348,6 +1349,15 @@
         {
           "format": "ELF",
           "architecture": "x86-64"
+        },
+        {
+          "format": "PE",
+          "architecture": "x86-64",
+          "evidence": [
+            "tests/integration/test_code_virtualization_pe_x64_preview.py::test_fixed_base_pe_x64_straight_line_preview_preserves_semantics",
+            "tests/integration/test_code_virtualization_pe_x64_preview.py::test_pe_preview_rejects_loader_relocation_targets_without_mutation",
+            "tests/integration/test_code_virtualization_pe_x64_preview.py::test_pe_preview_refuses_cave_with_incoming_xref"
+          ]
         }
       ],
       "evidence": [
@@ -1358,6 +1368,11 @@
       "target_cells": [
         {
           "format": "ELF",
+          "architecture": "x86-64",
+          "support_status": "experimental"
+        },
+        {
+          "format": "PE",
           "architecture": "x86-64",
           "support_status": "experimental"
         }
@@ -3790,21 +3805,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 227,
-      "unclaimed_cells": 37,
+      "declared_support_cells": 228,
+      "unclaimed_cells": 36,
       "target_support_status_counts": {
-        "experimental": 157,
+        "experimental": 158,
         "preview": 65,
         "supported": 5
       },
-      "evidenced_cells": 227,
-      "not_supported_cells": 37,
+      "evidenced_cells": 228,
+      "not_supported_cells": 36,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 205,
-      "non_official_not_supported_cells": 37,
-      "non_official_evidence_percent": 84.71,
+      "non_official_evidenced_cells": 206,
+      "non_official_not_supported_cells": 36,
+      "non_official_evidence_percent": 85.12,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -3879,9 +3894,9 @@
         {
           "format": "PE",
           "architecture": "x86-64",
-          "evidenced_cells": 21,
-          "not_supported_cells": 1,
-          "evidence_percent": 95.45
+          "evidenced_cells": 22,
+          "not_supported_cells": 0,
+          "evidence_percent": 100.0
         }
       ],
       "parity_gap_scope": {
@@ -3970,9 +3985,9 @@
           {
             "format": "PE",
             "architecture": "x86-64",
-            "evidenced_cells": 21,
-            "not_supported_cells": 1,
-            "evidence_percent": 95.45
+            "evidenced_cells": 22,
+            "not_supported_cells": 0,
+            "evidence_percent": 100.0
           }
         ],
         "zero_evidence_targets": []
@@ -4048,13 +4063,6 @@
             "evidenced_cells": 21,
             "not_supported_cells": 1,
             "evidence_percent": 95.45
-          },
-          {
-            "format": "PE",
-            "architecture": "x86-64",
-            "evidenced_cells": 21,
-            "not_supported_cells": 1,
-            "evidence_percent": 95.45
           }
         ],
         "parity_gap_scope": {
@@ -4070,11 +4078,11 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 37,
-        "non_official_gap_targets": 11,
+        "non_official_missing_evidence_cells": 36,
+        "non_official_gap_targets": 10,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
-        "total_parity_blockers": 16
+        "total_parity_blockers": 15
       },
       "stability_counts": {
         "experimental": 17,
@@ -5753,10 +5761,14 @@
         "pass": "code-virtualization",
         "format": "PE",
         "architecture": "x86-64",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_code_virtualization_pe_x64_preview.py::test_fixed_base_pe_x64_straight_line_preview_preserves_semantics",
+          "tests/integration/test_code_virtualization_pe_x64_preview.py::test_pe_preview_rejects_loader_relocation_targets_without_mutation",
+          "tests/integration/test_code_virtualization_pe_x64_preview.py::test_pe_preview_refuses_cave_with_incoming_xref"
+        ]
       },
       {
         "pass": "code-virtualization",

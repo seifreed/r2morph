@@ -26,14 +26,14 @@ _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
 _CODE_MOBILITY_ID = "code-mobility"
-_EXPECTED_EVIDENCED_CELLS = 227
-_EXPECTED_NOT_SUPPORTED_CELLS = 37
-_EXPECTED_DECLARED_SUPPORT_CELLS = 227
-_EXPECTED_UNCLAIMED_CELLS = 37
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 157, "preview": 65, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 205
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 37
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 37
+_EXPECTED_EVIDENCED_CELLS = 228
+_EXPECTED_NOT_SUPPORTED_CELLS = 36
+_EXPECTED_DECLARED_SUPPORT_CELLS = 228
+_EXPECTED_UNCLAIMED_CELLS = 36
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 158, "preview": 65, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 206
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 36
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 36
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -2198,19 +2198,23 @@ def test_support_matrix_declares_virtualization_runtime_boundary_coverage() -> N
     )
 
 
-def test_support_matrix_limits_code_virtualization_to_official_target() -> None:
+def test_support_matrix_limits_code_virtualization_to_verified_targets() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     entry = next(item for item in document["passes"] if item["name"] == "code-virtualization")
     cells = [cell for cell in build_matrix(document)["cells"] if cell.get("pass") == "code-virtualization"]
     official = [cell for cell in cells if cell["format"] == "ELF" and cell["architecture"] == "x86-64"]
-    non_official = [cell for cell in cells if cell not in official]
+    pe_preview = [cell for cell in cells if cell["format"] == "PE" and cell["architecture"] == "x86-64"]
+    unsupported = [cell for cell in cells if cell not in official and cell not in pe_preview]
 
     expect(
-        entry["formats"] == ["ELF"]
+        entry["formats"] == ["ELF", "PE"]
         and entry["architectures"] == ["x86-64"]
         and len(official) == 1
         and official[0]["status"] == "evidenced"
-        and all(cell["status"] == "not-supported" and cell["evidence"] == [] for cell in non_official)
+        and len(pe_preview) == 1
+        and pe_preview[0]["status"] == "evidenced"
+        and "test_code_virtualization_pe_x64_preview.py" in " ".join(pe_preview[0]["evidence"])
+        and all(cell["status"] == "not-supported" and cell["evidence"] == [] for cell in unsupported)
     )
 
 

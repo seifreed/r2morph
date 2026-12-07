@@ -279,10 +279,17 @@ Mach-O i386 SelfModifyingCode, and Mach-O ARM32 Thumb ShortJumpPatching,
 Mach-O x86-64 SelfModifyingCode, Mach-O i386 APIHashing, PE ARMNT Thumb CodeMobility, PE ARMNT Thumb ImportObfuscation, PE ARM64 SelfModifyingCode, Mach-O ARM32 A32 CodeMobility, ImportObfuscation, BlockReordering, PolymorphicEngine, and APIHashing, Mach-O i386 ImportObfuscation, Mach-O ARM32 A32 FunctionOutlining, PE ARMNT Thumb FunctionOutlining, PE ARMNT Thumb SelfModifyingCode, PE ARM64 APIHashing, PE ARMNT Thumb PolymorphicEngine, Mach-O ARM32 A32 AntiDisassembly,
 PE ARMNT Thumb AntiDisassembly, Mach-O ARM64 CodeMobility, Mach-O ARM64
 FunctionOutlining, and PE ARM64 ImportTableObfuscation bring the matrix to
-205/242 (84.71%) evidenced non-official cells, with 37 marked `not-supported`;
-10 of those remain in
+206/242 (85.12%) evidenced non-official cells, with 36 marked `not-supported`;
+9 of those remain in
 the active PE/Mach-O parity scope for
 x86, ARM, and AArch64. Global gates remain open.
+
+`CodeVirtualization × PE × x86-64` now has a bounded Unicorn preview for a
+fixed-base PE32+ image with relocations and unwind metadata absent. It requires
+a straight-line non-entry function and a file-backed, executable, unreferenced
+`.text` cave; images outside this profile are left unchanged. This adds one
+evidenced non-official cell (206/242, 85.12%) and leaves 36 `not-supported`
+cells, including 9 current PE/Mach-O parity gaps.
 
 `DataFlowMutation × ELF × AArch64` is limited to static-linked, branch-free
 leaf code with a register-only instruction subset. The integration fixture
@@ -1083,8 +1090,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 205/242 evidenced cells for non-official
-targets (84.71% evidence); 37 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 206/242 evidenced cells for non-official
+targets (85.12% evidence); 36 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's

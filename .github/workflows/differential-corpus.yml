@@ -236,7 +236,7 @@ jobs:
               "test_elf_arm32_constant_unfolding_zero_preserves_emulated_exit_code",
               "test_elf_arm32_instruction_expansion_preserves_emulated_exit_code",
               "test_platform_pass_preview_target_preserves_exit_code",
-              "test_code_virtualization_pe_x86_64_target_is_rejected_before_mutation",
+              "test_code_virtualization_pe_x86_64_outside_preview_profile_is_skipped",
               "test_code_virtualization_macho_arm64_target_is_rejected_before_mutation",
             }
           if not all(any(name.startswith(prefix) for name in names) for prefix in required):
@@ -254,7 +254,7 @@ jobs:
               "PE": (
                   "test_pe_handler_checksum",
                   "test_instruction_substitution_pe_x86_64_preserves_real_integrity",
-                  "test_code_virtualization_pe_x86_64_target_is_rejected_before_mutation",
+                  "test_code_virtualization_pe_x86_64_outside_preview_profile_is_skipped",
               ),
               "Mach-O": (
                   "test_macho_handler_repair_and_codesign",
@@ -1551,7 +1551,8 @@ jobs:
             tests/integration/test_macho_x86_nop_insertion.py \
             tests/integration/test_mutations_x86_compiled_binary.py \
             tests/integration/test_mutation_passes_end_to_end_more2.py \
-            tests/integration/test_code_virtualization_target_support_real.py
+            tests/integration/test_code_virtualization_target_support_real.py \
+            tests/integration/test_code_virtualization_pe_x64_preview.py
 
       - name: Validate native cross-platform differential evidence
         run: |
@@ -1584,7 +1585,8 @@ jobs:
               "test_x86_instruction_expansion_and_register_substitution_real",
               "test_x86_mutation_sequence_preserves_native_exit_code",
               "test_instruction_substitution_pe_x86_64_preserves_real_integrity",
-              "test_code_virtualization_pe_x86_64_target_is_rejected_before_mutation",
+              "test_code_virtualization_pe_x86_64_outside_preview_profile_is_skipped",
+              "test_fixed_base_pe_x64_straight_line_preview_preserves_semantics",
               "test_code_virtualization_macho_arm64_target_is_rejected_before_mutation",
           }
           missing = [prefix for prefix in required if not any(name.startswith(prefix) for name in names)]

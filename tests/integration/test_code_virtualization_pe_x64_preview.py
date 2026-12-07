@@ -1,0 +1,133 @@
+"""Bounded PE32+ fixed-base CodeVirtualization proof using a pinned fixture."""
+
+from __future__ import annotations
+
+import hashlib
+import shutil
+import struct
+from pathlib import Path
+
+import pytest
+
+from r2morph.core.binary import Binary
+from r2morph.mutations.code_virtualization import CodeVirtualizationPass
+from r2morph.mutations.code_virtualization_inject import (
+    is_pe_fixed_base_preview_target,
+    predict_blob_vaddr,
+)
+from tests.utils.assertions import expect
+
+_FIXTURE = Path(__file__).parents[1] / "fixtures" / "code_virtualization_pe_x64.exe"
+_FIXTURE_SHA256 = "8b8daa5461e2ec3597e365765c6bdf8e3ab6c60f6a2fcb8fee8c0531e9523844"
+_IMAGE_BASE = 0x140000000
+_STACK_BASE = 0x700000000000
+_STACK_SIZE = 0x10000
+_RETURN_SENTINEL = 0x710000000000
+_EXPECTED_EAX = 42
+
+
+def _pe_layout(image: bytes) -> tuple[int, int, list[tuple[int, int, int, int]]]:
+    pe_offset = struct.unpack_from("<I", image, 0x3C)[0]
+    section_count = struct.unpack_from("<H", image, pe_offset + 6)[0]
+    optional_size = struct.unpack_from("<H", image, pe_offset + 20)[0]
+    optional = pe_offset + 24
+    image_base = struct.unpack_from("<Q", image, optional + 24)[0]
+    entry_rva = struct.unpack_from("<I", image, optional + 16)[0]
+    image_size = struct.unpack_from("<I", image, optional + 56)[0]
+    sections_offset = optional + optional_size
+    sections: list[tuple[int, int, int, int]] = []
+    for index in range(section_count):
+        base = sections_offset + index * 40
+        virtual_size = struct.unpack_from("<I", image, base + 8)[0]
+        rva = struct.unpack_from("<I", image, base + 12)[0]
+        raw_size = struct.unpack_from("<I", image, base + 16)[0]
+        raw_offset = struct.unpack_from("<I", image, base + 20)[0]
+        sections.append((rva, raw_size, raw_offset, max(virtual_size, raw_size)))
+    expect(image_base == _IMAGE_BASE)
+    return entry_rva, image_size, sections
+
+
+def _emulate_eax(path: Path) -> int:
+    unicorn = pytest.importorskip("unicorn")
+    x86_const = pytest.importorskip("unicorn.x86_const")
+    image = path.read_bytes()
+    entry_rva, image_size, sections = _pe_layout(image)
+    uc = unicorn.Uc(unicorn.UC_ARCH_X86, unicorn.UC_MODE_64)
+    uc.mem_map(_IMAGE_BASE, (image_size + 0xFFF) & ~0xFFF)
+    for rva, raw_size, raw_offset, _virtual_size in sections:
+        if raw_size:
+            uc.mem_write(_IMAGE_BASE + rva, image[raw_offset : raw_offset + raw_size])
+    uc.mem_map(_STACK_BASE, _STACK_SIZE)
+    uc.mem_map(_RETURN_SENTINEL, 0x1000)
+    rsp = _STACK_BASE + _STACK_SIZE // 2
+    uc.mem_write(rsp, struct.pack("<Q", _RETURN_SENTINEL))
+    uc.reg_write(x86_const.UC_X86_REG_RSP, rsp)
+    uc.emu_start(_IMAGE_BASE + entry_rva, _RETURN_SENTINEL, count=2_000_000)
+    return int(uc.reg_read(x86_const.UC_X86_REG_EAX))
+
+
+def _mutate(path: Path) -> dict[str, int]:
+    binary = Binary(path, writable=True)
+    binary.open()
+    try:
+        result = CodeVirtualizationPass(
+            config={"probability": 1.0, "max_functions": 1, "vm_nesting_depth": 1, "seed": 42}
+        ).run(binary)
+        binary.save()
+        return result
+    finally:
+        binary.close()
+
+
+def test_fixed_base_pe_x64_straight_line_preview_preserves_semantics(tmp_path: Path) -> None:
+    source = _FIXTURE.read_bytes()
+    expect(hashlib.sha256(source).hexdigest() == _FIXTURE_SHA256)
+    original = tmp_path / "original.exe"
+    mutated = tmp_path / "mutated.exe"
+    shutil.copyfile(_FIXTURE, original)
+    shutil.copyfile(_FIXTURE, mutated)
+
+    expect(_emulate_eax(original) == _EXPECTED_EAX)
+    stats = _mutate(mutated)
+    expect(stats["functions_virtualized"] == 1)
+    expect(stats["total_instructions"] > 0)
+    expect(_emulate_eax(mutated) == _EXPECTED_EAX)
+
+
+@pytest.mark.parametrize("rejection", ["dynamic_base", "relocation_directory", "exception_directory"])
+def test_pe_preview_rejects_loader_relocation_targets_without_mutation(tmp_path: Path, rejection: str) -> None:
+    candidate = tmp_path / f"{rejection}.exe"
+    image = bytearray(_FIXTURE.read_bytes())
+    pe_offset = struct.unpack_from("<I", image, 0x3C)[0]
+    optional = pe_offset + 24
+    if rejection == "dynamic_base":
+        flags = struct.unpack_from("<H", image, optional + 70)[0]
+        struct.pack_into("<H", image, optional + 70, flags | 0x40)
+    elif rejection == "exception_directory":
+        struct.pack_into("<II", image, optional + 112 + 3 * 8, 0x1000, 0x100)
+    else:
+        struct.pack_into("<II", image, optional + 112 + 5 * 8, 0x1000, 0x100)
+    candidate.write_bytes(image)
+    before = candidate.read_bytes()
+
+    binary = Binary(candidate, writable=True)
+    binary.open()
+    try:
+        binary.analyze("aaa")
+        expect(not is_pe_fixed_base_preview_target(binary))
+        result = CodeVirtualizationPass(config={"probability": 1.0}).run(binary)
+        binary.save()
+        expect(result["functions_virtualized"] == 0)
+        expect(result["mutations_applied"] == 0)
+    finally:
+        binary.close()
+    expect(candidate.read_bytes() == before)
+
+
+def test_pe_preview_refuses_cave_with_incoming_xref() -> None:
+    with Binary(_FIXTURE, writable=False) as binary:
+        binary.analyze("aaa")
+        cave = predict_blob_vaddr(binary)
+        expect(cave is not None)
+        binary.r2.cmd(f"ax {cave} @ 0x1000")
+        expect(predict_blob_vaddr(binary) is None)

@@ -1,3 +1,14 @@
+## Avance — 2026-12-07
+
+`CodeVirtualization × PE32+ × x86-64` ahora admite un preview emulado para
+imágenes fijas sin relocations ni unwind metadata. Solo virtualiza un run
+straight-line al inicio de una función no-entry, con cave `.text` ejecutable,
+file-backed y sin referencias entrantes; los casos no probados se rechazan sin
+mutaciones. Unicorn compara el resultado 42 antes/después, y los rechazos
+comprueban metadata del loader y xrefs. Se añade al smoke multiplataforma. La
+matriz pasa a 206/242 evidencias no oficiales (85.12%), 36 `not-supported` y 9
+gaps activos PE/Mach-O.
+
 ## Corrección de portabilidad — 2026-12-07
 
 `BinaryWriter` ahora resuelve escrituras PE tanto si radare2 informa RVA como
