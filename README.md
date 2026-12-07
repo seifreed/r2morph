@@ -1826,7 +1826,7 @@ That earlier run is not completion evidence; a run on the fix is still needed.
 | **Instruction Substitution** | `-m substitute` | Replaces instructions with semantically equivalent alternatives |
 | **Register Substitution** | `-m register` | Substitutes registers via liveness analysis |
 | **Instruction Expansion** | `-m expand` | Expands supported instructions into validated equivalent sequences |
-| **Block Reordering** | `-m block`; Mach-O ARM32 A32 bounded emulation preview | Reorders eligible basic blocks with validated jump repair; Mach-O ARM32 accepts only closed A32 CFGs in little-endian `MH_OBJECT` fixtures without relocation or unwind metadata, then checks architectural state under Unicorn; no native execution is claimed |
+| **Block Reordering** | `-m block`; Mach-O ARM32 A32 bounded emulation preview | Reorders eligible basic blocks with validated jump repair; Mach-O ARM32 accepts only closed A32 CFGs in little-endian `MH_OBJECT` fixtures without relocation, unwind metadata, or external xrefs, then checks architectural state under Unicorn; rejection fixtures are included; no native execution is claimed |
 
 The x86-64 ELF and native macOS Mach-O NOP smoke fixtures use `mov rax, rax`
 for a redundant self-move candidate; `mov eax, eax` is intentionally

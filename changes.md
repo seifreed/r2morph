@@ -1,3 +1,9 @@
+## Corrección de evidencia — 2026-12-07
+
+Se añadió la fixture fuente/objeto de xref externo que consume la prueba negativa
+de BlockReordering Mach-O ARM32. El test completo pasa ahora con los dos
+artefactos versionados, y el README especifica el rechazo que comprueba.
+
 ## Avance — 2026-12-07
 
 `BlockReordering × Mach-O × ARM32 A32` reordena CFG A32 cerrados de 3–50
