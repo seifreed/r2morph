@@ -3178,20 +3178,20 @@ class SelfModifyingCodePass(MutationPass):
         """
         if not (0 <= runtime_base <= _MAX_U32):
             return None
-        cave_addr = SelfModifyingCodePass._macho_runtime_address(cave_addr, runtime_base, analysis_base)
-        func_addr = SelfModifyingCodePass._macho_runtime_address(func_addr, runtime_base, analysis_base)
-        if cave_addr is None or func_addr is None:
+        runtime_cave = SelfModifyingCodePass._macho_runtime_address(cave_addr, runtime_base, analysis_base)
+        runtime_function = SelfModifyingCodePass._macho_runtime_address(func_addr, runtime_base, analysis_base)
+        if runtime_cave is None or runtime_function is None:
             return None
-        if not all(0 <= addr <= _MAX_U32 for addr in (cave_addr, func_addr, mprotect_stub_addr)):
+        if not all(0 <= addr <= _MAX_U32 for addr in (runtime_cave, runtime_function, mprotect_stub_addr)):
             return None
         if not (0 <= key_byte <= _MAX_U8 and len(saved_prologue) == _RELATIVE_JUMP_SIZE_BYTES):
             return None
-        if not (0 < func_size <= _MAX_U32 and func_addr + func_size <= _U32_ADDRESS_LIMIT):
+        if not (0 < func_size <= _MAX_U32 and runtime_function + func_size <= _U32_ADDRESS_LIMIT):
             return None
         page_size = 0x1000
-        page_address = func_addr & ~(page_size - 1)
-        page_length = ((func_addr + func_size - page_address + page_size - 1) // page_size) * page_size
-        decrypt_start = func_addr + _RELATIVE_JUMP_SIZE_BYTES
+        page_address = runtime_function & ~(page_size - 1)
+        page_length = ((runtime_function + func_size - page_address + page_size - 1) // page_size) * page_size
+        decrypt_start = runtime_function + _RELATIVE_JUMP_SIZE_BYTES
         decrypt_size = func_size - _RELATIVE_JUMP_SIZE_BYTES
         if page_length > _MAX_U32:
             return None
@@ -3204,7 +3204,7 @@ class SelfModifyingCodePass(MutationPass):
             stub.extend(b"\x6a" + bytes((protection,)))
             stub.extend(b"\x68" + struct.pack("<I", page_length))
             stub.extend(b"\x68" + struct.pack("<I", page_address))
-            next_ip = cave_addr + len(stub) + _RELATIVE_JUMP_SIZE_BYTES
+            next_ip = runtime_cave + len(stub) + _RELATIVE_JUMP_SIZE_BYTES
             displacement = mprotect_stub_addr - next_ip
             if not _SIGNED_32_MIN <= displacement <= _SIGNED_32_MAX:
                 return False
@@ -3217,7 +3217,7 @@ class SelfModifyingCodePass(MutationPass):
         if not append_mprotect(7):  # PROT_READ | PROT_WRITE | PROT_EXEC
             return None
         for index, value in enumerate(saved_prologue):
-            stub.extend(b"\xc6\x05" + struct.pack("<I", func_addr + index) + bytes((value,)))
+            stub.extend(b"\xc6\x05" + struct.pack("<I", runtime_function + index) + bytes((value,)))
         for index in range(decrypt_size):
             stub.extend(b"\x80\x35" + struct.pack("<I", decrypt_start + index) + bytes((key_byte,)))
         if not append_mprotect(5):  # PROT_READ | PROT_EXEC
@@ -3225,16 +3225,16 @@ class SelfModifyingCodePass(MutationPass):
 
         stub.extend(b"\x61\x9d")  # popad; popfd
         return_offset = len(stub)
-        next_ip = cave_addr + return_offset + _RELATIVE_JUMP_SIZE_BYTES
-        displacement = func_addr - next_ip
+        next_ip = runtime_cave + return_offset + _RELATIVE_JUMP_SIZE_BYTES
+        displacement = runtime_function - next_ip
         if not _SIGNED_32_MIN <= displacement <= _SIGNED_32_MAX:
             return None
         stub.extend(b"\xe9" + struct.pack("<i", displacement))
         failure_offset = len(stub)
         stub.extend(b"\x0f\x0b")  # ud2: never execute encrypted code on API failure
         for branch_offset in failure_branches:
-            branch_ip = cave_addr + branch_offset + _RELATIVE_CONDITIONAL_JUMP_SIZE_BYTES
-            struct.pack_into("<i", stub, branch_offset, cave_addr + failure_offset - branch_ip)
+            branch_ip = runtime_cave + branch_offset + _RELATIVE_CONDITIONAL_JUMP_SIZE_BYTES
+            struct.pack_into("<i", stub, branch_offset, runtime_cave + failure_offset - branch_ip)
         return bytes(stub)
 
     @staticmethod
