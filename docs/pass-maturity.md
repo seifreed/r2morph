@@ -314,8 +314,9 @@ divergence, and progressive blob growth. Its `human_adversarial_review` field
 remains pending by contract, so the report is continuous automated evidence
 rather than a human signoff. The independent human signoff is recorded separately.
 
-The current matrix records 75.21% non-official evidence (182/242 cells) and 60
-not-supported cells after adding PE AArch64 APIHashing, PE ARMNT Thumb
+The current matrix records 75.62% non-official evidence (183/242 cells) and 59
+not-supported cells after adding Mach-O ARM32 A32 AntiDisassembly, PE AArch64
+APIHashing, PE ARMNT Thumb
 SelfModifyingCode, Mach-O AArch64
 PolymorphicEngine, PE AArch64
 AntiDisassembly, PE ARMNT Thumb

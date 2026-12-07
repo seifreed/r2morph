@@ -21,14 +21,14 @@ _MATRIX = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
 _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
 _CODE_MOBILITY_ID = "code-mobility"
-_EXPECTED_EVIDENCED_CELLS = 204
-_EXPECTED_NOT_SUPPORTED_CELLS = 60
-_EXPECTED_DECLARED_SUPPORT_CELLS = 204
-_EXPECTED_UNCLAIMED_CELLS = 60
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 134, "preview": 65, "supported": 5}
-_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 182
-_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 60
-_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 60
+_EXPECTED_EVIDENCED_CELLS = 205
+_EXPECTED_NOT_SUPPORTED_CELLS = 59
+_EXPECTED_DECLARED_SUPPORT_CELLS = 205
+_EXPECTED_UNCLAIMED_CELLS = 59
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 135, "preview": 65, "supported": 5}
+_EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 183
+_EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 59
+_EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 59
 _EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
@@ -1531,6 +1531,24 @@ def test_support_matrix_records_pe_arm64_anti_disassembly_as_experimental() -> N
         == [
             "tests/integration/test_anti_disassembly_pe_arm64.py::"
             "test_pe_arm64_anti_disassembly_preserves_full_state"
+        ]
+    )
+
+
+def test_support_matrix_records_macho_arm32_a32_anti_disassembly_as_experimental() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("anti-disassembly", "Mach-O", "ARM")
+    )
+    expect(
+        cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_anti_disassembly_macho_arm32_a32.py::"
+            "test_macho_arm32_a32_anti_disassembly_preserves_full_state"
         ]
     )
 

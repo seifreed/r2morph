@@ -3,12 +3,21 @@
 ## Active 1.0 scope — 2026-12-07
 
 The current readiness ledger has one active blocker: `cross_platform_parity`.
-That scope currently contains 30 unsupported cells across PE/Mach-O x86, ARM,
+That scope currently contains 29 unsupported cells across PE/Mach-O x86, ARM,
 and AArch64.
 Published resistance results and a current-tree human review of those results
 are explicit non-goals; they do not block release readiness. Automated
 resistance reports and the historical human approval remain available as
 informational evidence. Binary Ninja remains optional and unavailable.
+
+## Mach-O ARM32 A32 AntiDisassembly bounded preview — 2026-12-07
+
+The ARMv7 little-endian `MH_OBJECT` fixture replaces two exact NOP instructions
+with a branch over an unreachable `BX LR`. Unicorn compares GPR, SP, LR, CPSR,
+and PC. Different bytes, references into the decoy, and executable Mach-O
+headers are rejected without writes. Native ARM execution is not claimed. The
+matrix now records 183/242 evidenced non-official cells and 59 as
+`not-supported`; 29 parity cells remain.
 
 ## PE AArch64 APIHashing bounded preview — 2026-12-07
 

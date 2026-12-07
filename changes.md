@@ -1,5 +1,15 @@
 ## Avance — 2026-12-07
 
+`AntiDisassembly × Mach-O × ARM32 A32` añade soporte experimental limitado a
+objetos MH_OBJECT ARMv7 little-endian en `__text`. Dos NOP exactos se reemplazan
+por una rama sobre un `BX LR` inalcanzable. La fixture compara GPR, SP, LR,
+CPSR y PC bajo Unicorn, y rechaza bytes distintos, xrefs entrantes y ejecutables
+sin mutar. Pasan 4 pruebas nuevas, 29 regresiones, Ruff, Black, mypy y
+diff-check; no se afirma ejecución ARM nativa. La matriz sube de 182/242 a
+183/242 y deja 59 `not-supported`, 29 en paridad.
+
+## Avance — 2026-12-07
+
 `APIHashing × PE × AArch64` añade soporte experimental emulado para llamadas
 directas `BL` a imports cuyo thunk ARM64 y cave `.text` están verificados. El
 fixture PE32+ real compara registros, vectores, SP, PC, NZCV y estado FP para
