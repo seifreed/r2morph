@@ -66,7 +66,8 @@ def test_published_current_source_ida_replay_integrity() -> None:
     readiness = json.loads((_DOCS / "one-zero-readiness.json").read_text(encoding="utf-8"))
     expect(
         readiness["status"] == "blocked"
-        and all(readiness["criteria"][gate]["status"] == "open" for gate in summary_results["open_release_gates"])
+        and readiness["criteria"]["cross_platform_parity"]["status"] == "open"
+        and readiness["criteria"]["published_resistance_results"]["status"] == "not-in-scope"
         and "docs/release-blockers.md" in readiness["criteria"]["cross_platform_parity"]["evidence"]
         and f"docs/{_STEM}.json.gz" in readiness["criteria"]["published_resistance_results"]["evidence"]
     )

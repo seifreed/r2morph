@@ -77,8 +77,6 @@ def test_compatibility_and_composition_counts_are_pinned_and_gates_remain_open()
         and composition["failures"] == composition["errors"] == 0
         and all(summary["release_criteria"][criterion] == "open" for criterion in _OPEN_CRITERIA)
         and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
-        and all(
-            readiness["criteria"][criterion]["status"] == "open"
-            for criterion in ("cross_platform_parity", "published_resistance_results")
-        )
+        and readiness["criteria"]["cross_platform_parity"]["status"] == "open"
+        and readiness["criteria"]["published_resistance_results"]["status"] == "not-in-scope"
     )

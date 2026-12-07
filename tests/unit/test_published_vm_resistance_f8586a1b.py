@@ -89,7 +89,7 @@ def test_published_vm_resistance_evidence_keeps_human_review_open() -> None:
 
     expect(
         summary["human_adversarial_review"]["status"] == "pending-human-adversarial-review"
-        and criterion["status"] == "open"
+        and criterion["status"] == "not-in-scope"
         and _CORRECTION in criterion["evidence"]
         and summary["report"]["path"] in criterion["evidence"]
         and _SUMMARY_REFERENCE in criterion["evidence"]

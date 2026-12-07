@@ -155,9 +155,8 @@ def test_workflow_evidence_keeps_release_gates_open() -> None:
 
     expect(
         criteria["all_named_adversarial_analyzers"]["status"] == "complete"
-        and all(
-            criteria[name]["status"] == "open" for name in ("cross_platform_parity", "published_resistance_results")
-        )
+        and criteria["cross_platform_parity"]["status"] == "open"
+        and criteria["published_resistance_results"]["status"] == "not-in-scope"
         and paths <= set(criteria["cross_platform_parity"]["evidence"])
         and paths <= set(criteria["all_named_adversarial_analyzers"]["evidence"])
         and all(

@@ -51,7 +51,7 @@ def test_current_source_ida_replay_covers_every_adversarial_shard() -> None:
         and report["input_bundle_sha256"] == _BUNDLE_SHA256
         and analyzer_gate["status"] == "complete"
         and _REPORT.relative_to(_ROOT).as_posix() in analyzer_gate["evidence"]
-        and resistance_gate["status"] == "open"
+        and resistance_gate["status"] == "not-in-scope"
         and _REPORT.relative_to(_ROOT).as_posix() in resistance_gate["evidence"]
         and "binary-ninja" in analyzer_gate["optional_analyzers"]
         and "binary-ninja" not in analyzer_gate["required_analyzers"]

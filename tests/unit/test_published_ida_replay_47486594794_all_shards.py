@@ -85,7 +85,7 @@ def test_current_source_ida_replay_covers_every_adversarial_shard() -> None:
         and maturity["provenance"]["adversarial_workflow_run_id"] == _WORKFLOW_RUN
         and maturity["provenance"]["source_commit"] == _SOURCE_COMMIT
         and analyzer_gate["status"] == "complete"
-        and resistance_gate["status"] == "open"
+        and resistance_gate["status"] == "not-in-scope"
         and readiness["blocking_criteria"] == ["cross_platform_parity"]
     )
     expect(

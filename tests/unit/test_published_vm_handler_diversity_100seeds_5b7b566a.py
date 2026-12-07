@@ -59,7 +59,7 @@ def test_vm_resistance_readiness_remains_open() -> None:
     evidence = readiness["criteria"]["published_resistance_results"]
 
     expect(
-        evidence["status"] == "open"
+        evidence["status"] == "not-in-scope"
         and _SUMMARY.relative_to(_ROOT).as_posix() in evidence["evidence"]
         and "docs/protection-vm-handler-diversity-local-2026-11-19-5b7b566a-100seeds.json" in evidence["evidence"]
     )

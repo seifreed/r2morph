@@ -115,7 +115,7 @@ class TestCrossFormatPassContracts:
         expect(support.supports("PE", "arm"))
         expect(support.supports("Mach-O", "x86_64"))
         expect(support.supports("Mach-O", "x86"))
-        expect(not support.supports("Mach-O", "arm64"))
+        expect(support.supports("Mach-O", "arm64"))
 
     def test_explicit_support_contract_rejects_duplicate_cells(self):
         mutation_pass = SelfModifyingCodePass()

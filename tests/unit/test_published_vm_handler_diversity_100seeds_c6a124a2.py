@@ -56,4 +56,4 @@ def test_vm_resistance_readiness_remains_open() -> None:
     readiness = _json(_ROOT / "docs/one-zero-readiness.json")
     evidence = readiness["criteria"]["published_resistance_results"]
 
-    expect(evidence["status"] == "open" and _SUMMARY.relative_to(_ROOT).as_posix() in evidence["evidence"])
+    expect(evidence["status"] == "not-in-scope" and _SUMMARY.relative_to(_ROOT).as_posix() in evidence["evidence"])

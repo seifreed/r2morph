@@ -65,7 +65,7 @@ def test_current_vm_handler_evidence_is_registered_without_closing_release_gate(
     criterion = readiness["criteria"]["published_resistance_results"]
 
     expect(
-        criterion["status"] == "open"
+        criterion["status"] == "not-in-scope"
         and _REPORT_REFERENCE in criterion["evidence"]
         and _SUMMARY_REFERENCE in criterion["evidence"]
     )

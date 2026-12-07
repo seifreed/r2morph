@@ -1478,7 +1478,7 @@ def _reorder_elf_arm32_function(  # noqa: PLR0911
     return 0
 
 
-def _reorder_function_for_target(  # noqa: PLR0913
+def _reorder_function_for_target(  # noqa: PLR0913, PLR0917, RUF100
     binary: Any,
     func: dict[str, Any],
     blocks: list[dict[str, Any]],
