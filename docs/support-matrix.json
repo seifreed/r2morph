@@ -1413,6 +1413,13 @@
           "evidence": [
             "tests/integration/test_anti_disassembly_pe_arm64.py::test_pe_arm64_anti_disassembly_preserves_full_state"
           ]
+        },
+        {
+          "format": "PE",
+          "architecture": "ARM",
+          "evidence": [
+            "tests/integration/test_anti_disassembly_pe_armnt_thumb.py::test_pe_armnt_thumb_anti_disassembly_preserves_emulated_state"
+          ]
         }
       ],
       "evidence": [
@@ -1463,6 +1470,11 @@
         {
           "format": "PE",
           "architecture": "AArch64",
+          "support_status": "experimental"
+        },
+        {
+          "format": "PE",
+          "architecture": "ARM",
           "support_status": "experimental"
         }
       ]
@@ -3520,21 +3532,21 @@
     },
     "cell_count": 264,
     "summary": {
-      "declared_support_cells": 205,
-      "unclaimed_cells": 59,
+      "declared_support_cells": 206,
+      "unclaimed_cells": 58,
       "target_support_status_counts": {
-        "experimental": 135,
+        "experimental": 136,
         "preview": 65,
         "supported": 5
       },
-      "evidenced_cells": 205,
-      "not_supported_cells": 59,
+      "evidenced_cells": 206,
+      "not_supported_cells": 58,
       "official_evidenced_cells": 22,
       "official_not_supported_cells": 0,
       "official_evidence_percent": 100.0,
-      "non_official_evidenced_cells": 183,
-      "non_official_not_supported_cells": 59,
-      "non_official_evidence_percent": 75.62,
+      "non_official_evidenced_cells": 184,
+      "non_official_not_supported_cells": 58,
+      "non_official_evidence_percent": 76.03,
       "non_official_gap_targets": [
         {
           "format": "ELF",
@@ -3595,9 +3607,9 @@
         {
           "format": "PE",
           "architecture": "ARM",
-          "evidenced_cells": 16,
-          "not_supported_cells": 6,
-          "evidence_percent": 72.73
+          "evidenced_cells": 17,
+          "not_supported_cells": 5,
+          "evidence_percent": 77.27
         },
         {
           "format": "PE",
@@ -3686,9 +3698,9 @@
           {
             "format": "PE",
             "architecture": "ARM",
-            "evidenced_cells": 16,
-            "not_supported_cells": 6,
-            "evidence_percent": 72.73
+            "evidenced_cells": 17,
+            "not_supported_cells": 5,
+            "evidence_percent": 77.27
           },
           {
             "format": "PE",
@@ -3768,9 +3780,9 @@
           {
             "format": "PE",
             "architecture": "ARM",
-            "evidenced_cells": 16,
-            "not_supported_cells": 6,
-            "evidence_percent": 72.73
+            "evidenced_cells": 17,
+            "not_supported_cells": 5,
+            "evidence_percent": 77.27
           },
           {
             "format": "PE",
@@ -3800,7 +3812,7 @@
         }
       },
       "parity_blocker_totals": {
-        "non_official_missing_evidence_cells": 59,
+        "non_official_missing_evidence_cells": 58,
         "non_official_gap_targets": 11,
         "parity_gap_architectures": 3,
         "parity_gap_formats": 2,
@@ -3949,7 +3961,8 @@
             "tests/integration/test_macho_arm64_polymorphic_engine.py",
             "tests/integration/test_self_modifying_code_pe_armnt_thumb.py",
             "tests/integration/test_api_hashing_pe_arm64.py",
-            "tests/integration/test_anti_disassembly_macho_arm32_a32.py"
+            "tests/integration/test_anti_disassembly_macho_arm32_a32.py",
+            "tests/integration/test_anti_disassembly_pe_armnt_thumb.py"
           ],
           "status": "preview-smoke-only"
         },
@@ -4001,7 +4014,8 @@
             "tests/integration/test_macho_arm64_polymorphic_engine.py",
             "tests/integration/test_self_modifying_code_pe_armnt_thumb.py",
             "tests/integration/test_api_hashing_pe_arm64.py",
-            "tests/integration/test_anti_disassembly_macho_arm32_a32.py"
+            "tests/integration/test_anti_disassembly_macho_arm32_a32.py",
+            "tests/integration/test_anti_disassembly_pe_armnt_thumb.py"
           ]
         },
         "platform_gap_scope": {
@@ -5585,10 +5599,12 @@
         "pass": "anti-disassembly",
         "format": "PE",
         "architecture": "ARM",
-        "declared_support": false,
-        "support_status": null,
-        "status": "not-supported",
-        "evidence": []
+        "declared_support": true,
+        "support_status": "experimental",
+        "status": "evidenced",
+        "evidence": [
+          "tests/integration/test_anti_disassembly_pe_armnt_thumb.py::test_pe_armnt_thumb_anti_disassembly_preserves_emulated_state"
+        ]
       },
       {
         "pass": "anti-disassembly",

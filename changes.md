@@ -1,5 +1,15 @@
 ## Avance — 2026-12-07
 
+`AntiDisassembly × PE × ARMNT Thumb` añade un preview acotado a la fixture PE32
+ARMNT: dos NOP exactos se reemplazan por una rama sobre un `BX LR` inalcanzable.
+Unicorn compara registros, pila, flags y retorno en 64 combinaciones de entrada
+y flags; bytes incompatibles y referencias al decoy se rechazan sin modificar
+la imagen. Pasan 3 pruebas nuevas y 12 regresiones AntiDisassembly, Ruff, Black,
+mypy y diff-check; no se afirma ejecución Windows ARM nativa. La matriz sube de
+183/242 a 184/242 y deja 58 `not-supported`, 28 en paridad.
+
+## Avance — 2026-12-07
+
 `AntiDisassembly × Mach-O × ARM32 A32` añade soporte experimental limitado a
 objetos MH_OBJECT ARMv7 little-endian en `__text`. Dos NOP exactos se reemplazan
 por una rama sobre un `BX LR` inalcanzable. La fixture compara GPR, SP, LR,

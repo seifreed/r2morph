@@ -168,15 +168,14 @@ the existing fixture and seed, requires one real substitution, reopens the
 object, and compares EAX, ECX, EDX, EBP, ESP, and defined flags under Unicorn.
 It does not validate the default multi-stage profile or general Mach-O support.
 
-`AntiDisassembly` now declares eight evidenced cells: ELF and PE x86/x86-64,
-Mach-O x86-64, ARM32 A32, AArch64, and i386. The i386 and ARM32 cells are
-limited to object-only structural mutation of NOP padding. The ARM32 A32
-fixture compares GPR, SP, LR, CPSR, and PC under Unicorn and rejects incoming
-references byte-invariantly. The AArch64 cell is also object-only: two verified
-`NOP`s become a branch over an unreachable `RET`, with full-state Unicorn
-comparison and byte-invariant rejection checks. These object-only cells make
-no native execution claim. The focused ARM32 test passed locally; exact-main CI
-is pending. No native i386 execution is claimed.
+`AntiDisassembly` now declares nine evidenced cells, including a PE ARMNT
+Thumb preview. It replaces an exact NOP pair with a branch over an unreachable
+`BX LR`; Unicorn compares registers, stack, flags, and return state for 64
+input/flag combinations. The preview rejects non-NOP bytes and changes no PE
+layout. Mach-O i386 and ARM32 remain object-only structural mutation previews;
+the AArch64 cell also remains object-only, with full-state Unicorn checks.
+These bounded cells make no native ARM execution claim. The focused tests pass
+locally; exact-main CI is pending.
 
 `BlockReordering` adds Mach-O i386 as a sixth evidenced cell, limited to
 object-level mutation and emulation as described above.
@@ -218,9 +217,9 @@ CodeMobility, Mach-O ARM64 AntiDisassembly, PE ARMNT Thumb ShortJumpPatching,
 PE ARMNT Thumb APIHashing, PE ARM64 FunctionOutlining, and Mach-O ARM64
 ImportTableObfuscation, PE ARMNT Thumb BlockReordering, PE ARM64 AntiDisassembly,
 and the Mach-O ARM64 substitution-only PolymorphicEngine profile, PE ARMNT
-Thumb SelfModifyingCode, PE ARM64 APIHashing, and Mach-O ARM32 A32
-AntiDisassembly bring the matrix to 183/242 (75.62%) evidenced non-official
-cells, with 59 marked `not-supported`; 29 of those remain in
+Thumb SelfModifyingCode, PE ARM64 APIHashing, Mach-O ARM32 A32 AntiDisassembly,
+and PE ARMNT Thumb AntiDisassembly bring the matrix to 184/242 (76.03%)
+evidenced non-official cells, with 58 marked `not-supported`; 28 of those remain in
 the active PE/Mach-O parity scope for
 x86, ARM, and AArch64. Global gates remain open.
 
@@ -1012,8 +1011,8 @@ qword widths. Indexed FS/GS `not` operands remain outside this bounded support.
 
 The machine-readable contract is [`docs/support-matrix.json`](docs/support-matrix.json):
 the generated matrix currently records 22/22 evidenced cells for the official
-ELF x86-64 target (100.0% evidence) and 183/242 evidenced cells for non-official
-targets (75.62% evidence); 59 non-official cells remain `not-supported`. The
+ELF x86-64 target (100.0% evidence) and 184/242 evidenced cells for non-official
+targets (76.03% evidence); 58 non-official cells remain `not-supported`. The
 CodeVirtualization decoder rejects indexed-memory displacements outside the
 signed 32-bit `disp32` range before encoding; both signed boundary values remain
 accepted. This keeps operand classification aligned with the VM encoder's

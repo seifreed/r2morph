@@ -11,6 +11,7 @@ def test_anti_disassembly_support_matches_matrix_cells() -> None:
     expect(support.supports("ELF", "x86"))
     expect(support.supports("PE", "x86_64"))
     expect(support.supports("PE", "x86"))
+    expect(support.supports("PE", "arm"))
     expect(support.supports("Mach-O", "x86_64"))
     expect(support.supports("Mach-O", "x86"))
     expect(not support.supports("PE", "AArch64"))

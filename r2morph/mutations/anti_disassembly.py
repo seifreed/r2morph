@@ -40,6 +40,7 @@ from r2morph.mutations.anti_disassembly_snippets import (
     generate_sled_obfuscation,
 )
 from r2morph.mutations.base import MutationPass
+from r2morph.platform.pe_handler_parsing import read_pe_header
 from r2morph.relocations.cave_injector import CodeCaveInjector
 
 logger = logging.getLogger(__name__)
@@ -57,6 +58,12 @@ _MACHO_ARM32_DECODED_INSTRUCTIONS = 3
 _MACHO_ARM32_NOP_PAIR = bytes.fromhex("00f020e300f020e3")
 _MACHO_ARM32_PATCH_SIZE = len(_MACHO_ARM32_NOP_PAIR)
 _MACHO_ARM32_DECOY = bytes.fromhex("000000ea1eff2fe1")  # b +8; unreachable bx lr
+_PE_ARMNT_MACHINE = 0x1C4
+_PE_ARMNT_BITS = 16
+_PE_ARMNT_INSTRUCTION_SIZE = 2
+_PE_ARMNT_DECODED_INSTRUCTIONS = 3
+_PE_ARMNT_NOP_PAIR = bytes.fromhex("00bf00bf")
+_PE_ARMNT_DECOY = bytes.fromhex("00e07047")  # b +4; unreachable bx lr
 
 
 def _cave_is_unreferenced(binary: Any, address: int, size: int) -> bool:
@@ -81,6 +88,30 @@ def _cave_is_unreferenced(binary: Any, address: int, size: int) -> bool:
 
     r2 = getattr(binary, "r2", None)
     return not callable(getattr(r2, "cmdj", None))
+
+
+def _pe_armnt_thumb_candidate(binary: Any, address: int) -> bytes | None:
+    try:
+        instructions = binary.r2.cmdj(f"pdj {_PE_ARMNT_DECODED_INSTRUCTIONS} @ {address}") or []
+        xrefs = binary.r2.cmdj(f"axtj @ {address + _PE_ARMNT_INSTRUCTION_SIZE}") or []
+        original_bytes = binary.read_bytes(address, len(_PE_ARMNT_NOP_PAIR))
+    except (AttributeError, KeyError, OSError, RuntimeError, TypeError, ValueError):
+        return None
+    if (
+        not isinstance(original_bytes, bytes)
+        or original_bytes != _PE_ARMNT_NOP_PAIR
+        or xrefs
+        or len(instructions) < _PE_ARMNT_DECODED_INSTRUCTIONS
+        or any(
+            instruction.get("size") != _PE_ARMNT_INSTRUCTION_SIZE
+            or instruction.get("reloc") is not False
+            or str(instruction.get("disasm", "")).lower().split(maxsplit=1)[:1] != ["nop"]
+            for instruction in instructions[:2]
+        )
+        or instructions[2].get("offset", instructions[2].get("addr")) != address + len(_PE_ARMNT_NOP_PAIR)
+    ):
+        return None
+    return original_bytes
 
 
 class AntiDisassemblyPass(MutationPass):
@@ -120,6 +151,7 @@ class AntiDisassemblyPass(MutationPass):
                 ("PE", "x86_64"),
                 ("PE", "x86"),
                 ("PE", "arm64"),
+                ("PE", "arm"),
                 ("Mach-O", "x86_64"),
                 ("Mach-O", "x86"),
                 ("Mach-O", "arm64"),
@@ -131,6 +163,7 @@ class AntiDisassemblyPass(MutationPass):
                 "SEH techniques may cause issues on some platforms",
                 "Mach-O i386 evidence is object-only; native execution is not claimed",
                 "PE ARM64 evidence is limited to verified NOP pairs in executable .text",
+                "PE ARM32 evidence is limited to verified Thumb NOP pairs in executable .text",
                 "Mach-O ARM32 evidence is limited to verified A32 NOP pairs in __text objects",
             ),
         )
@@ -190,7 +223,7 @@ class AntiDisassemblyPass(MutationPass):
             logger.debug(f"Failed to inject snippet: {e}")
             return None
 
-    def apply(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0912
+    def apply(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0911, PLR0912
         """
         Apply anti-disassembly techniques.
 
@@ -206,8 +239,7 @@ class AntiDisassemblyPass(MutationPass):
         self._cave_cache.clear()
 
         functions = binary.get_functions()
-        if self.max_functions is not None:
-            functions = functions[: self.max_functions]
+        functions = functions[: self.max_functions] if self.max_functions is not None else functions
         injected_count = 0
         injections_by_type = {t: 0 for t in AntiDisasmType}
 
@@ -240,6 +272,8 @@ class AntiDisassemblyPass(MutationPass):
             and arch_info.get("endian") == "little"
         ):
             return self._apply_pe_arm64(binary, functions)
+        if arch_info.get("format") == "PE32" and arch_info.get("arch") == "arm":
+            return self._apply_pe_armnt_thumb(binary, functions)
 
         arch = "x64" if arch_info.get("arch") in ("x86_64", "x64", "amd64") else "x86"
         snippets = self._get_snippets_for_arch(arch)
@@ -407,6 +441,91 @@ class AntiDisassemblyPass(MutationPass):
             },
             "seh_enabled": self.seh_enabled,
             "architecture": "arm",
+        }
+
+    def _apply_pe_armnt_thumb(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, Any]:  # noqa: PLR0912
+        """Hide an unreachable Thumb return behind a branch while preserving two NOPs."""
+        arch_info = binary.get_arch_info()
+        if (
+            arch_info.get("bits") != _PE_ARMNT_BITS
+            or arch_info.get("endian") != "little"
+            or (read_pe_header(binary.path) or {}).get("machine") != _PE_ARMNT_MACHINE
+        ):
+            return self._empty_result("arm")
+        text_ranges = [
+            (int(section.get("vaddr", 0)), int(section.get("vaddr", 0)) + int(section.get("size", 0)))
+            for section in binary.get_sections()
+            if str(section.get("name", "")) == ".text" and "x" in str(section.get("perm", ""))
+        ]
+        injected_count = 0
+        for function in functions:
+            if injected_count >= self.max_injections or random.random() > self.probability:
+                continue
+            try:
+                function_start = int(function["addr"])
+                function_end = function_start + int(function["size"])
+                blocks = binary.get_basic_blocks(function_start)
+            except (AttributeError, KeyError, OSError, RuntimeError, TypeError, ValueError):
+                continue
+            for block in blocks:
+                if random.random() > _BLOCK_INJECTION_PROBABILITY:
+                    continue
+                try:
+                    block_start = int(block["addr"])
+                    block_end = block_start + int(block["size"])
+                except (KeyError, TypeError, ValueError):
+                    continue
+                if not function_start <= block_start < block_end <= function_end:
+                    continue
+                for address in range(
+                    block_start,
+                    block_end - len(_PE_ARMNT_NOP_PAIR) + 1,
+                    _PE_ARMNT_INSTRUCTION_SIZE,
+                ):
+                    if not any(
+                        start <= address and address + len(_PE_ARMNT_DECOY) <= end for start, end in text_ranges
+                    ):
+                        continue
+                    original_bytes = _pe_armnt_thumb_candidate(binary, address)
+                    if original_bytes is None:
+                        continue
+                    checkpoint = self._create_mutation_checkpoint("anti_disasm_pe_armnt_thumb")
+                    baseline = {}
+                    if self._validation_manager is not None:
+                        baseline = self._validation_manager.capture_structural_baseline(binary, function_start)
+                    if not binary.write_bytes(address, _PE_ARMNT_DECOY):
+                        continue
+                    if binary.read_bytes(address, len(_PE_ARMNT_DECOY)) != _PE_ARMNT_DECOY:
+                        binary.write_bytes(address, original_bytes)
+                        continue
+                    self._record_mutation(
+                        function_address=function_start,
+                        start_address=address,
+                        end_address=address + len(_PE_ARMNT_DECOY) - 1,
+                        original_bytes=original_bytes,
+                        mutated_bytes=_PE_ARMNT_DECOY,
+                        original_disasm="nop; nop",
+                        mutated_disasm="b over unreachable bx lr",
+                        mutation_kind="anti_disassembly",
+                        metadata={"disasm_type": "false_branch", "structural_baseline": baseline},
+                    )
+                    if self._validation_manager is not None:
+                        outcome = self._validation_manager.validate_mutation(binary, self._records[-1].to_dict())
+                        if not outcome.passed and checkpoint is not None:
+                            self._rollback_mutation(binary, checkpoint)
+                            continue
+                    injected_count += 1
+                    break
+                if injected_count >= self.max_injections:
+                    break
+        return {
+            "total_injections": injected_count,
+            "injections_by_type": {
+                technique.value: injected_count if technique == AntiDisasmType.FALSE_BRANCH else 0
+                for technique in AntiDisasmType
+            },
+            "seh_enabled": self.seh_enabled,
+            "architecture": "armnt",
         }
 
     def _empty_result(self, architecture: str) -> dict[str, Any]:
