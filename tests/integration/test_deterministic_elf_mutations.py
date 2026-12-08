@@ -16,8 +16,6 @@ if importlib.util.find_spec("r2pipe") is None:
 if importlib.util.find_spec("yaml") is None:
     pytest.skip("pyyaml not installed", allow_module_level=True)
 
-_requires_angr = pytest.mark.skipif(importlib.util.find_spec("angr") is None, reason="angr not installed")
-
 from r2morph import MorphEngine
 from r2morph.core.engine_run import EngineRunOptions
 from r2morph.mutations import (
@@ -26,6 +24,8 @@ from r2morph.mutations import (
     RegisterSubstitutionPass,
 )
 from r2morph.utils.logging import setup_logging
+
+_requires_angr = pytest.mark.skipif(importlib.util.find_spec("angr") is None, reason="angr not installed")
 
 _EXPECTED_LEN_MUTATION_METADATA_GET_SYMBOLIC_BINARY_MUT_2 = 2
 _EXPECTED_LEN_MUTATION_METADATA_GET_SYMBOLIC_BINARY_ORI_2 = 2
