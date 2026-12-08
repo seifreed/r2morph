@@ -54,7 +54,7 @@ contract is tested locally; each host run still has to pass before its remote
 evidence is accepted.
 The Windows ARM64 native smoke installs Unicorn because collecting its PE
 string test module also loads the ARMNT Thumb emulation helpers.
-The six-platform aggregate now uses `scripts/platform_evidence.py` as the
+The eight-group platform aggregate now uses `scripts/platform_evidence.py` as the
 required-case source for each runner report and rejects missing cases.
 Its workflow contract also resolves every explicitly selected pytest node ID
 against the test source, so stale selectors fail before they can produce empty

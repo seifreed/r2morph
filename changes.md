@@ -4060,3 +4060,10 @@ sobrantes podía dejar el binario parcialmente mutado. El pass restaura los byte
 originales antes de continuar y propaga un error si esa restauración falla. Las
 regresiones inyectan ambos fallos y comparan el archivo completo con su
 contenido original.
+
+## Corrección — alcance del agregador de plataformas
+
+README ahora describe los ocho grupos del agregador actualizado en lugar de los
+seis de la campaña anterior. Sigue siendo evidencia de casos y celdas
+seleccionados; el gate `cross_platform_parity` permanece abierto hasta contar
+con un agregado exact-main verificable y revisar su alcance declarado.
