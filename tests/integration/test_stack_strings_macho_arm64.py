@@ -104,8 +104,10 @@ def test_macho_arm64_stack_strings_mutates_literal_and_preserves_emulated_result
         def preferred_va_disasm(address: int) -> list[dict[str, Any]]:
             instructions = original_disasm(address)
             for instruction in instructions:
-                if instruction.get("disasm", "").startswith("adr x0,"):
-                    instruction["ptr"] = int(instruction["ptr"]) + image_base
+                pointer = instruction.get("ptr")
+                if instruction.get("disasm", "").startswith("adr x0,") and isinstance(pointer, int):
+                    # Source-built radare2 may already return a preferred VA.
+                    instruction["ptr"] = pointer if pointer >= image_base else pointer + image_base
             return instructions
 
         monkeypatch.setattr(binary, "get_function_disasm", preferred_va_disasm)

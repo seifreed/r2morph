@@ -1,3 +1,13 @@
+## Corrección de fixture Mach-O ARM64 — 2026-12-08
+
+La evidencia macOS ARM64 de `47953544536` encontró que el fixture de
+StackStrings sumaba siempre la base de imagen al `ptr` que devolvía radare2.
+El runner compila radare2 6.2.6 desde el tag y puede entregar ya una VA
+preferida; Homebrew local entrega un RVA. El fixture ahora convierte solo
+cuando el puntero todavía es relativo, evitando duplicar la base y conservando
+la cobertura de ambas representaciones. La suite local del módulo pasa 5/5 y
+el caso de fallback pasa 10/10 repeticiones; falta validar el fix en CI.
+
 ## Corrección de evidencia diferencial — 2026-12-08
 
 La campaña `47951960544` expuso dos huecos en los runners ELF: ARM64 no

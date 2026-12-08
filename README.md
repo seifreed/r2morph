@@ -60,6 +60,8 @@ Its workflow contract also resolves every explicitly selected pytest node ID
 against the test source, so stale selectors fail before they can produce empty
 or incomplete platform evidence. ELF ARM64 runs the complete import-obfuscation
 and AArch64 virtualization test modules required by that evidence contract.
+The Mach-O ARM64 StackStrings fixture accepts both radare2 RVA and preferred-VA
+instruction pointers without applying the image base twice.
 
 Additional bounded ELF previews cover `BlockReordering`, `OpaquePredicates`,
 `CodeMobility`, `FunctionOutlining`, and `APIHashing` on static ELF32 ARM/A32,
