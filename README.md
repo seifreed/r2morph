@@ -77,8 +77,11 @@ it compared that changing total with a stale list of 73 names. The validator
 now checks each required case without imposing a fixed total; another exact-main
 run [`47974564937`](https://github.com/seifreed/r2morph/actions/runs/47974564937)
 passed the Windows PE smoke and its evidence validator. The archived JUnit has
-124 cases with zero failures, errors, or skips. The remaining platform jobs and
-the eight-group aggregate are still running.
+124 cases with zero failures, errors, or skips. All eight platform jobs in
+[`47974564937`](https://github.com/seifreed/r2morph/actions/runs/47974564937)
+completed; its aggregate job is still queued in GitHub Actions. The official
+local aggregator reproduced the eight-report summary archived in
+[`docs/platform-evidence-summary-47974564937.json`](docs/platform-evidence-summary-47974564937.json).
 The x86 `InstructionExpansion` rule rewrites `shl reg, 1` to `add reg, reg`,
 which fits the two-byte x86 encoding and preserves the defined arithmetic flags.
 Unsupported `imul` rewrites remain excluded because their CF/OF results differ.
@@ -96,6 +99,14 @@ does not claim parity for every binary or general production support. The
 readiness gate is complete for this bounded scope using exact-main run
 [`47974564937`](https://github.com/seifreed/r2morph/actions/runs/47974564937),
 whose eight reports contain 583 cases with zero failures, errors, or skips.
+
+Exact-main CI run
+[`47978667151`](https://github.com/seifreed/r2morph/actions/runs/47978667151)
+passed all 24 jobs on commit `51d4f097`, including Python 3.12–3.15 on Linux,
+Windows, macOS ARM, and macOS Intel. The run covered unit and integration
+tests, product and installed-wheel smokes, lint, mypy, and property/fuzz
+validation. Python 3.15 passed in all four CI environments; this confirms the
+published readiness changes without widening their bounded support claims.
 
 Additional bounded ELF previews cover `BlockReordering`, `OpaquePredicates`,
 `CodeMobility`, `FunctionOutlining`, and `APIHashing` on static ELF32 ARM/A32,
@@ -810,7 +821,23 @@ flags, stack, and execution under Unicorn, and rejects flag-setting Thumb
 moves without writes. This is emulated preview evidence, not native Windows
 ARM32 execution. Linux CI requires both preview cases to pass.
 
-### Current validation — 2026-12-06
+### Current validation — 2026-12-08
+
+The latest exact-main CI run is
+[`47978667151`](https://github.com/seifreed/r2morph/actions/runs/47978667151)
+on source `51d4f097`; all 24 jobs passed. Python 3.12–3.15 passed across Linux,
+Windows, macOS ARM, and macOS Intel, alongside integration, product smoke,
+installed-wheel, lint, typecheck, and property/fuzz jobs. The 1.0 readiness
+gate is ready for its bounded eight-group smoke scope, whose exact-source
+evidence is archived in
+[`docs/platform-evidence-summary-47974564937.json`](docs/platform-evidence-summary-47974564937.json).
+The aggregate job for that differential workflow remains queued on GitHub, but
+the eight platform jobs passed and the report was regenerated locally with the
+official aggregator. General binary parity remains unclaimed; published
+resistance results and independent human review are outside the active 1.0
+objectives.
+
+### Historical validation — 2026-12-06
 
 The full non-slow unit suite on source `d716bd39` passed locally on Python
 3.15.2: 6,267 passed and 7 skipped. Exact-main CI run

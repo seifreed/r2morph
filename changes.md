@@ -1,3 +1,14 @@
+## CI exact-main verde del cierre — 2026-12-08
+
+El CI exact-main [`47978667151`](https://github.com/seifreed/r2morph/actions/runs/47978667151)
+pasó 24/24 jobs sobre `51d4f0972c3cdf013078cd0c91bf0a9305de2007`. Incluye las
+matrices Python 3.12–3.15 en Linux, Windows, macOS ARM e Intel, más integración,
+smoke del producto y wheel instalado, lint, mypy y property/fuzz. Confirma la
+compatibilidad de Python 3.15 en los cuatro entornos CI y el cierre del gate
+acotado documentado abajo. El agregador del workflow diferencial previo sigue
+en cola; sus ocho jobs de plataforma ya pasaron y el informe se reprodujo
+localmente con `scripts/platform_evidence.py`.
+
 ## Cierre de paridad acotada de plataforma — 2026-12-08
 
 El run exact-main [`47974564937`](https://github.com/seifreed/r2morph/actions/runs/47974564937)
@@ -24,7 +35,9 @@ de todos los casos requeridos. La prueba de contrato cubre ese criterio. El
 smoke Windows PE y su validador ya
 pasaron en [`47974564937`](https://github.com/seifreed/r2morph/actions/runs/47974564937);
 el JUnit archivado registra 124 casos, cero fallos, cero errores y cero skips.
-El resto de la matriz y el agregado de ocho grupos siguen en curso.
+Los ocho grupos de plataforma ya pasaron en `47974564937`; el agregador de GitHub
+sigue en cola, pero el resumen completo se regeneró y validó localmente con el
+agregador oficial. El CI exact-main posterior `47978667151` pasó 24/24 jobs.
 
 ## Corrección del filtro del smoke Windows PE — 2026-12-08
 
