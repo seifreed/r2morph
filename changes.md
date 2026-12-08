@@ -6,8 +6,11 @@ requeridos presentes. El validador todavía rechazaba el JUnit porque exigía qu
 el total de casos coincidiera con una lista manual obsoleta de 73 entradas,
 aunque la matriz ya contiene casos parametrizados y 83 requisitos de contrato.
 Se quitó esa comparación de total fijo y se mantiene la comprobación individual
-de todos los casos requeridos. La prueba de contrato cubre ese criterio; falta
-validarlo en un nuevo run exact-main.
+de todos los casos requeridos. La prueba de contrato cubre ese criterio. El
+smoke Windows PE y su validador ya
+pasaron en [`47974564937`](https://github.com/seifreed/r2morph/actions/runs/47974564937);
+el JUnit archivado registra 124 casos, cero fallos, cero errores y cero skips.
+El resto de la matriz y el agregado de ocho grupos siguen en curso.
 
 ## Corrección del filtro del smoke Windows PE — 2026-12-08
 

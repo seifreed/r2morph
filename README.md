@@ -75,7 +75,10 @@ the corrected smoke reported 124 cases with zero failures, errors, or skips
 and all required names present. Its validator still rejected the report because
 it compared that changing total with a stale list of 73 names. The validator
 now checks each required case without imposing a fixed total; another exact-main
-run is required to confirm the correction.
+run [`47974564937`](https://github.com/seifreed/r2morph/actions/runs/47974564937)
+passed the Windows PE smoke and its evidence validator. The archived JUnit has
+124 cases with zero failures, errors, or skips. The remaining platform jobs and
+the eight-group aggregate are still running.
 The x86 `InstructionExpansion` rule rewrites `shl reg, 1` to `add reg, reg`,
 which fits the two-byte x86 encoding and preserves the defined arithmetic flags.
 Unsupported `imul` rewrites remain excluded because their CF/OF results differ.
