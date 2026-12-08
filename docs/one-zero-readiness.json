@@ -652,7 +652,6 @@
         "tests/fixtures/macho_arm32_stack_strings.s",
         "tests/integration/test_pattern_substitution_elf_arm32.py",
         "README.md",
-        "changes.md",
         "docs/pass-maturity.md",
         "tests/integration/test_block_reordering_elf_arm32_a32.py",
         "tests/integration/test_opaque_predicates_elf_arm32_a32.py",

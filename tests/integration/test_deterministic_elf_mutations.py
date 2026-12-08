@@ -16,6 +16,8 @@ if importlib.util.find_spec("r2pipe") is None:
 if importlib.util.find_spec("yaml") is None:
     pytest.skip("pyyaml not installed", allow_module_level=True)
 
+_requires_angr = pytest.mark.skipif(importlib.util.find_spec("angr") is None, reason="angr not installed")
+
 from r2morph import MorphEngine
 from r2morph.core.engine_run import EngineRunOptions
 from r2morph.mutations import (
@@ -56,6 +58,7 @@ def test_deterministic_nop_fixture_produces_real_mutations(deterministic_nop_elf
     expect(all(mutation["metadata"]["validation_passed"] is True for mutation in report["mutations"]))
 
 
+@_requires_angr
 def test_deterministic_nop_fixture_gets_real_binary_symbolic_coverage(
     deterministic_nop_elf,
 ):
@@ -122,6 +125,7 @@ def test_deterministic_nop_fixture_gets_real_binary_symbolic_coverage(
     expect(not (evidence["max_mutated_trace_length"] < evidence["max_original_trace_length"]))
 
 
+@_requires_angr
 def test_deterministic_instruction_substitution_fixture_gets_symbolic_coverage(
     deterministic_substitute_elf,
 ):
@@ -221,6 +225,7 @@ def test_deterministic_register_fixture_produces_real_substitutions(deterministi
     )
 
 
+@_requires_angr
 def test_deterministic_register_fixture_reports_real_binary_symbolic_mismatch(
     deterministic_register_elf,
 ):
