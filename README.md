@@ -329,29 +329,3 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 
 ---
-
-## Updates since v0.3.0
-
-The current mutation catalog contains 22 passes. Four additions are **Stack
-Strings**, **String Obfuscation**, **Pattern Substitution**, and **Polymorphic
-Engine**. Their maturity and supported target combinations vary; see the
-[current pass maturity contract](docs/pass-maturity.md) before using them.
-
-Python 3.15 is now supported. Exact-main CI run
-[`47978667151`](https://github.com/seifreed/r2morph/actions/runs/47978667151)
-on commit `51d4f097` passed all 24 jobs across Python 3.12–3.15 on Linux,
-Windows, macOS ARM, and macOS Intel.
-
-### Logging and observability
-
-Production mode can write structured JSON logs to a local rotating file. Logs
-include operation correlation and redact secrets, control characters, host
-paths, and oversized payloads. No external logging service is required. See
-[logging and observability](docs/observability.md) for configuration and field
-conventions.
-
-```bash
-R2MORPH_ENVIRONMENT=production \
-R2MORPH_LOG_FILE=./r2morph.jsonl \
-r2morph mutate sample.bin -o sample.mutated
-```
