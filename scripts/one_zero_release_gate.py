@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -22,6 +23,16 @@ _REQUIRED_CRITERIA = {
 }
 _INFORMATIONAL_CRITERIA = {"published_resistance_results"}
 _VALID_CRITERION_STATUSES = {"open", "in_progress", "complete"}
+_PLATFORM_SMOKE_TARGETS = {
+    "elf-arm-32",
+    "elf-arm64",
+    "elf-x86-32",
+    "elf-x86-64",
+    "macos-arm64",
+    "macos-x86-64",
+    "windows-arm64-pe",
+    "windows-pe",
+}
 
 
 def check_one_zero_release_gate(version: str, readiness_path: Path, evidence_root: Path) -> None:
@@ -62,6 +73,11 @@ def _validate_criteria(criteria: dict[str, Any], evidence_root: Path) -> list[st
         if not isinstance(evidence, list) or not evidence:
             raise ValueError(f"1.0 readiness criterion needs linked evidence: {name}")
         _validate_evidence_paths(name, evidence, evidence_root)
+        if name == "cross_platform_parity":
+            if criterion.get("scope") != "bounded-eight-group-platform-smoke":
+                raise ValueError("cross-platform parity must declare the bounded eight-group smoke scope")
+            if criterion["status"] == "complete":
+                _validate_platform_smoke_evidence(criterion, evidence_root)
         if name in _REQUIRED_CRITERIA and criterion["status"] != "complete":
             blockers.append(name)
         if name == "all_named_adversarial_analyzers":
@@ -72,6 +88,73 @@ def _validate_criteria(criteria: dict[str, Any], evidence_root: Path) -> list[st
             if not isinstance(required, list) or set(required) != REQUIRED_ADVERSARIAL_TOOL_SLOTS:
                 raise ValueError("adversarial analyzer policy must require every non-optional analyzer")
     return blockers
+
+
+def _validate_platform_smoke_evidence(criterion: dict[str, Any], evidence_root: Path) -> None:
+    expected_sha = criterion.get("source_sha")
+    if not isinstance(expected_sha, str) or re.fullmatch(r"[0-9a-f]{40}", expected_sha) is None:
+        raise ValueError("completed platform smoke must pin its measured source SHA")
+    summaries = []
+    for reference in criterion.get("evidence", []):
+        if not isinstance(reference, str) or not reference.endswith(".json"):
+            continue
+        try:
+            report = json.loads((evidence_root / reference).read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if (
+            isinstance(report, dict)
+            and report.get("measurement") == "cross-platform-differential-smoke"
+            and isinstance(report.get("workflow_run"), dict)
+        ):
+            summaries.append(report)
+    if len(summaries) != 1:
+        raise ValueError("completed platform smoke needs exactly one aggregated platform report")
+    report = summaries[0]
+    workflow_run = report.get("workflow_run")
+    summary = report.get("summary")
+    platforms = report.get("platforms")
+    if (
+        report.get("schema_version") != 1
+        or not isinstance(workflow_run, dict)
+        or type(workflow_run.get("run_id")) is not int
+        or workflow_run["run_id"] <= 0
+        or type(workflow_run.get("run_attempt")) is not int
+        or workflow_run["run_attempt"] <= 0
+        or workflow_run.get("source_sha") != expected_sha
+        or not isinstance(summary, dict)
+        or summary.get("status") != "complete"
+        or type(summary.get("platform_count")) is not int
+        or summary["platform_count"] != len(_PLATFORM_SMOKE_TARGETS)
+        or type(summary.get("complete_platforms")) is not int
+        or summary["complete_platforms"] != len(_PLATFORM_SMOKE_TARGETS)
+        or summary.get("incomplete_platforms") != []
+        or not isinstance(platforms, dict)
+        or set(platforms) != _PLATFORM_SMOKE_TARGETS
+    ):
+        raise ValueError("completed platform smoke evidence is incomplete or does not match its source SHA")
+    for platform in platforms.values():
+        if (
+            not isinstance(platform, dict)
+            or platform.get("status") != "complete"
+            or type(platform.get("case_count")) is not int
+            or platform["case_count"] <= 0
+            or type(platform.get("failure_count")) is not int
+            or platform["failure_count"] != 0
+            or type(platform.get("error_count")) is not int
+            or platform["error_count"] != 0
+            or type(platform.get("skipped_count")) is not int
+            or platform["skipped_count"] != 0
+            or not platform.get("required_case_present")
+            or platform.get("missing_required_cases")
+            or not isinstance(platform.get("pass_evidence"), dict)
+            or not platform["pass_evidence"]
+            or any(
+                not isinstance(row, dict) or row.get("status") != "complete"
+                for row in platform["pass_evidence"].values()
+            )
+        ):
+            raise ValueError("completed platform smoke contains an incomplete target report")
 
 
 def _validate_evidence_paths(name: str, evidence: list[Any], evidence_root: Path) -> None:

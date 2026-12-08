@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import importlib
 import json
+import os
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any, cast
@@ -697,7 +698,7 @@ def _report_summary(
     }
 
 
-def summarize_platform_reports(root: Path) -> dict[str, Any]:
+def summarize_platform_reports(root: Path, workflow_run: dict[str, Any] | None = None) -> dict[str, Any]:
     """Build a bounded summary for the declared cross-platform smoke targets."""
     platforms: dict[str, dict[str, Any]] = {}
     for platform_name, required_cases in _REQUIRED_CASES.items():
@@ -727,7 +728,7 @@ def summarize_platform_reports(root: Path) -> dict[str, Any]:
             continue
         platforms[platform_name] = _report_summary(reports[0], required_cases, _PASS_CASES[platform_name])
     incomplete = sorted(name for name, report in platforms.items() if report["status"] != "complete")
-    return {
+    report = {
         "schema_version": 1,
         "measurement": "cross-platform-differential-smoke",
         "platforms": platforms,
@@ -738,6 +739,9 @@ def summarize_platform_reports(root: Path) -> dict[str, Any]:
             "status": "complete" if not incomplete else "incomplete",
         },
     }
+    if workflow_run is not None:
+        report["workflow_run"] = workflow_run
+    return report
 
 
 def main() -> None:
@@ -745,7 +749,14 @@ def main() -> None:
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    report = summarize_platform_reports(args.root)
+    workflow_run = None
+    if os.environ.get("GITHUB_RUN_ID") and os.environ.get("GITHUB_RUN_ATTEMPT") and os.environ.get("GITHUB_SHA"):
+        workflow_run = {
+            "run_id": int(os.environ["GITHUB_RUN_ID"]),
+            "run_attempt": int(os.environ["GITHUB_RUN_ATTEMPT"]),
+            "source_sha": os.environ["GITHUB_SHA"],
+        }
+    report = summarize_platform_reports(args.root, workflow_run)
     args.output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 

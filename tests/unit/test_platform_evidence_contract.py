@@ -107,10 +107,12 @@ def test_platform_evidence_publishes_pass_level_status(tmp_path: Path) -> None:
         platform_dir.mkdir()
         _write_report(platform_dir / "report.xml", required_cases)
 
-    report = summarize_platform_reports(tmp_path)
+    workflow_run = {"run_id": 42, "run_attempt": 3, "source_sha": "a" * 40}
+    report = summarize_platform_reports(tmp_path, workflow_run)
 
     expect(
         report["summary"]["status"] == "complete"
+        and report["workflow_run"] == workflow_run
         and all(
             row["status"] == "complete"
             for platform in report["platforms"].values()

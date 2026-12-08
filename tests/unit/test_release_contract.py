@@ -53,8 +53,9 @@ _EXPECTED_VM_FIXTURE_COUNT = 151
 _EXPECTED_DIFFERENTIAL_BLOCKERS = 5
 _EXPECTED_ADVERSARIAL_BLOCKERS = 1
 _EXPECTED_TOTAL_MATURITY_BLOCKERS = 0
-_DIFFERENTIAL_SYSTEM_DEPENDENCY_JOBS = 6
+_DIFFERENTIAL_SYSTEM_DEPENDENCY_JOBS = 7
 _EXPECTED_CI_VERIFIED_DOWNLOAD_CALLS = 2
+_EXPECTED_DIFFERENTIAL_VERIFIED_DOWNLOAD_CALLS = 2
 _EXPECTED_EXTENDED_FALSE_POSITIVE_MEASURED_PASSES = 12
 _EXPECTED_ADVERSARIAL_TOOLS = [
     "radare2",
@@ -2169,7 +2170,7 @@ def test_windows_radare2_workflows_use_bounded_verified_retries() -> None:
 
     expect(
         ci_workflow.count(command) == _EXPECTED_CI_VERIFIED_DOWNLOAD_CALLS
-        and differential_workflow.count(command) == 1
+        and differential_workflow.count(command) == _EXPECTED_DIFFERENTIAL_VERIFIED_DOWNLOAD_CALLS
         and "$maximumAttempts = 3" in downloader
         and "Invoke-WebRequest -Uri $Url -OutFile $partialOutput -TimeoutSec 120" in downloader
         and "$statusCode -in @(408, 429)" in downloader

@@ -3,9 +3,14 @@
 ## Active 1.0 scope — 2026-12-07
 
 Current matrix evidence is 242/242 non-official cells (100%), with no
-`not-supported` combinations; `cross_platform_parity` remains open because the
-cell evidence is bounded and does not establish parity across all targets or
-production support.
+`not-supported` combinations. The active `cross_platform_parity` criterion has
+the explicit scope `bounded-eight-group-platform-smoke`: it requires the exact
+main run to produce eight complete JUnit reports covering every mapped pass
+cell, with no failures, errors, or skips. This scope verifies the selected
+fixtures and modeled states only; it does not establish parity for every input
+or general production support. The criterion remains open until the exact-main
+aggregate is archived with its measured source SHA and validated by the release
+gate.
 
 `SelfModifyingCode × ELF64 AArch64` accepts static `ET_EXEC` images with
 page-local straight-line leaf bodies. `× ELF32 ARM/A32` accepts static

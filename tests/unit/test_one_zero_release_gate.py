@@ -31,6 +31,52 @@ _EXPECTED_DECLARED_PASSES = 22
 _EXPECTED_SEED_RUNS = 23892
 _EXPECTED_APPLIED_RUNS = 6939
 _EXPECTED_SUPPORT_MATRIX_CELLS = 264
+_PLATFORM_SMOKE_TARGETS = (
+    "elf-arm-32",
+    "elf-arm64",
+    "elf-x86-32",
+    "elf-x86-64",
+    "macos-arm64",
+    "macos-x86-64",
+    "windows-arm64-pe",
+    "windows-pe",
+)
+
+
+def _write_complete_platform_smoke(path: Path, source_sha: str) -> None:
+    platforms = {
+        name: {
+            "status": "complete",
+            "case_count": 1,
+            "failure_count": 0,
+            "error_count": 0,
+            "skipped_count": 0,
+            "required_case_present": True,
+            "missing_required_cases": [],
+            "pass_evidence": {"fixture": {"status": "complete"}},
+        }
+        for name in _PLATFORM_SMOKE_TARGETS
+    }
+    report = {
+        "schema_version": 1,
+        "measurement": "cross-platform-differential-smoke",
+        "workflow_run": {"run_id": 123, "run_attempt": 1, "source_sha": source_sha},
+        "platforms": platforms,
+        "summary": {
+            "status": "complete",
+            "platform_count": len(platforms),
+            "complete_platforms": len(platforms),
+            "incomplete_platforms": [],
+        },
+    }
+    path.write_text(json.dumps(report), encoding="utf-8")
+
+
+def _write_repo_platform_smoke(tmp_path: Path, source_sha: str) -> tuple[Path, str]:
+    reference = f"docs/.platform-smoke-{tmp_path.name}.json"
+    path = _ROOT / reference
+    _write_complete_platform_smoke(path, source_sha)
+    return path, reference
 
 
 def test_release_gate_import_does_not_require_keystone() -> None:
@@ -87,13 +133,20 @@ def test_readiness_keeps_resistance_results_informational_and_out_of_scope() -> 
 
 def test_stable_release_gate_ignores_resistance_evidence_marked_as_a_non_goal(tmp_path: Path) -> None:
     readiness = json.loads(_READINESS.read_text(encoding="utf-8"))
+    source_sha = "a" * 40
+    summary, reference = _write_repo_platform_smoke(tmp_path, source_sha)
     readiness["criteria"]["cross_platform_parity"]["status"] = "complete"
+    readiness["criteria"]["cross_platform_parity"]["source_sha"] = source_sha
+    readiness["criteria"]["cross_platform_parity"]["evidence"].append(reference)
     readiness["status"] = "ready"
     readiness["blocking_criteria"] = []
     path = tmp_path / "readiness.json"
     path.write_text(json.dumps(readiness), encoding="utf-8")
 
-    expect(_check_one_zero_release_gate("1.0.0", path, _ROOT) is None)
+    try:
+        expect(_check_one_zero_release_gate("1.0.0", path, _ROOT) is None)
+    finally:
+        summary.unlink()
 
 
 def test_readiness_tracks_host_shard_without_closing_open_criteria() -> None:
@@ -315,6 +368,16 @@ def test_one_zero_gate_accepts_complete_linked_evidence(tmp_path: Path) -> None:
         evidence_path = tmp_path / f"{name}.md"
         evidence_path.write_text("verified evidence\n", encoding="utf-8")
         criteria[name] = {"status": "complete", "evidence": [evidence_path.name]}
+    source_sha = "b" * 40
+    platform_summary = tmp_path / "platform-summary.json"
+    _write_complete_platform_smoke(platform_summary, source_sha)
+    criteria["cross_platform_parity"].update(
+        {
+            "scope": "bounded-eight-group-platform-smoke",
+            "source_sha": source_sha,
+            "evidence": [platform_summary.name],
+        }
+    )
     resistance_evidence = tmp_path / "resistance-results.md"
     resistance_evidence.write_text("informational evidence\n", encoding="utf-8")
     criteria["published_resistance_results"] = {"status": "not-in-scope", "evidence": [resistance_evidence.name]}
@@ -344,6 +407,52 @@ def test_one_zero_gate_accepts_complete_linked_evidence(tmp_path: Path) -> None:
     report_path.write_text(json.dumps(report), encoding="utf-8")
 
     expect(_check_one_zero_release_gate("1.0.0", report_path, tmp_path) is None)
+
+
+def test_one_zero_gate_rejects_platform_summary_from_a_different_source_sha(tmp_path: Path) -> None:
+    readiness = json.loads(_READINESS.read_text(encoding="utf-8"))
+    summary, reference = _write_repo_platform_smoke(tmp_path, "c" * 40)
+    readiness["criteria"]["cross_platform_parity"]["status"] = "complete"
+    readiness["criteria"]["cross_platform_parity"]["source_sha"] = "d" * 40
+    readiness["criteria"]["cross_platform_parity"]["evidence"].append(reference)
+    readiness["status"] = "ready"
+    readiness["blocking_criteria"] = []
+    report_path = tmp_path / "readiness.json"
+    report_path.write_text(json.dumps(readiness), encoding="utf-8")
+
+    rejected = False
+    try:
+        _check_one_zero_release_gate("1.0.0", report_path, _ROOT)
+    except ValueError as error:
+        rejected = "source SHA" in str(error)
+
+    expect(rejected)
+    summary.unlink()
+
+
+def test_one_zero_gate_rejects_completed_platform_summary_with_a_skip(tmp_path: Path) -> None:
+    readiness = json.loads(_READINESS.read_text(encoding="utf-8"))
+    source_sha = "e" * 40
+    summary, reference = _write_repo_platform_smoke(tmp_path, source_sha)
+    report = json.loads(summary.read_text(encoding="utf-8"))
+    report["platforms"]["windows-pe"]["skipped_count"] = 1
+    summary.write_text(json.dumps(report), encoding="utf-8")
+    readiness["criteria"]["cross_platform_parity"]["status"] = "complete"
+    readiness["criteria"]["cross_platform_parity"]["source_sha"] = source_sha
+    readiness["criteria"]["cross_platform_parity"]["evidence"].append(reference)
+    readiness["status"] = "ready"
+    readiness["blocking_criteria"] = []
+    report_path = tmp_path / "readiness.json"
+    report_path.write_text(json.dumps(readiness), encoding="utf-8")
+
+    rejected = False
+    try:
+        _check_one_zero_release_gate("1.0.0", report_path, _ROOT)
+    except ValueError as error:
+        rejected = "incomplete target report" in str(error)
+
+    expect(rejected)
+    summary.unlink()
 
 
 def test_binary_ninja_is_optional_and_never_a_release_blocker() -> None:

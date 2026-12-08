@@ -4067,3 +4067,16 @@ README ahora describe los ocho grupos del agregador actualizado en lugar de los
 seis de la campaña anterior. Sigue siendo evidencia de casos y celdas
 seleccionados; el gate `cross_platform_parity` permanece abierto hasta contar
 con un agregado exact-main verificable y revisar su alcance declarado.
+
+## Avance — evidencia de readiness anclada al run
+
+El resumen agregado de CI ahora incluye run ID, intento y SHA medido. El gate
+1.0 solo acepta `cross_platform_parity: complete` si la ledger declara el
+alcance `bounded-eight-group-platform-smoke` y enlaza exactamente un resumen
+con ese SHA, los ocho grupos completos, casos por pase presentes y cero
+fallos/errores/skips. Se actualizaron release-blockers y README para aclarar
+que el resultado valida fixtures y estados acotados, no paridad general de
+entradas arbitrarias. Pasan 55 pruebas del gate y contrato de plataforma, dos
+contratos del workflow, Ruff, Black, actionlint y `support_matrix.py --check`.
+El run exact-main que produce la evidencia del HEAD actual sigue pendiente; la
+ledger permanece abierta hasta recibir y archivar ese agregado.

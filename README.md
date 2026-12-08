@@ -62,6 +62,9 @@ or incomplete platform evidence. ELF ARM64 runs the complete import-obfuscation
 and AArch64 virtualization test modules required by that evidence contract.
 The Mach-O ARM64 StackStrings fixture accepts both radare2 RVA and preferred-VA
 instruction pointers without applying the image base twice.
+The 1.0 readiness criterion uses the bounded eight-group smoke scope: all
+required per-pass JUnit cases must pass on the exact measured source SHA. This
+does not claim parity for every binary or general production support.
 
 Additional bounded ELF previews cover `BlockReordering`, `OpaquePredicates`,
 `CodeMobility`, `FunctionOutlining`, and `APIHashing` on static ELF32 ARM/A32,

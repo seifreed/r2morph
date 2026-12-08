@@ -665,7 +665,9 @@
         "tests/integration/test_short_jump_patching_elf_arm32_a32.py",
         "tests/integration/test_code_virtualization_elf_arm32_a32.py",
         "tests/integration/test_code_virtualization_macho_arm32_a32.py"
-      ]
+      ],
+      "scope": "bounded-eight-group-platform-smoke",
+      "source_sha": null
     },
     "documented_resistance_scope": {
       "status": "complete",
