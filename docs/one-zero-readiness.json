@@ -1,9 +1,7 @@
 {
   "schema_version": 1,
-  "status": "blocked",
-  "blocking_criteria": [
-    "cross_platform_parity"
-  ],
+  "status": "ready",
+  "blocking_criteria": [],
   "criteria": {
     "all_named_adversarial_analyzers": {
       "status": "complete",
@@ -308,7 +306,7 @@
       ]
     },
     "cross_platform_parity": {
-      "status": "open",
+      "status": "complete",
       "evidence": [
         "docs/release-blockers.md",
         "docs/support-matrix.json",
@@ -664,10 +662,12 @@
         "tests/integration/test_api_hashing_elf_aarch64.py",
         "tests/integration/test_short_jump_patching_elf_arm32_a32.py",
         "tests/integration/test_code_virtualization_elf_arm32_a32.py",
-        "tests/integration/test_code_virtualization_macho_arm32_a32.py"
+        "tests/integration/test_code_virtualization_macho_arm32_a32.py",
+        "docs/platform-evidence-summary-47974564937.json",
+        "tests/unit/test_published_platform_smoke_47974564937.py"
       ],
       "scope": "bounded-eight-group-platform-smoke",
-      "source_sha": null
+      "source_sha": "45fd69304ba7f27ca5ea641059d8d5588750fb89"
     },
     "documented_resistance_scope": {
       "status": "complete",

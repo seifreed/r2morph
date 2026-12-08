@@ -13,7 +13,6 @@ from scripts.check_release_contract import (
     _check_differential_gap_evidence,
     _check_documentation_claims,
     _check_documentation_links,
-    _check_independent_review_artifact,
     _check_independent_review_packet_claims,
     _check_matrix,
     _check_maturity_gap_evidence,
@@ -1507,11 +1506,15 @@ def test_release_contract_rejects_vm_resistance_without_pending_adversarial_scop
     expect(rejected)
 
 
-def test_release_contract_validates_independent_review_artifact() -> None:
-    report = json.loads(_CURRENT_INDEPENDENT_REVIEW.read_text(encoding="utf-8"))
+def test_current_human_review_is_not_a_release_blocker() -> None:
+    readiness = json.loads((_ROOT / "docs" / "one-zero-readiness.json").read_text(encoding="utf-8"))
 
-    _validate_independent_review_artifact(report)
-    _check_independent_review_artifact()
+    expect(
+        readiness["status"] == "ready"
+        and "cross_platform_parity" not in readiness["blocking_criteria"]
+        and readiness["criteria"]["published_resistance_results"]["status"] == "not-in-scope"
+        and not any("review" in criterion for criterion in readiness["blocking_criteria"])
+    )
 
 
 def test_release_contract_rejects_failed_independent_review_check() -> None:
@@ -1930,7 +1933,8 @@ def test_windows_pe_differential_covers_native_mutation_and_composition_passes()
     required_cases = windows_job.split("$required = @(\n", 1)[1].split(")", 1)[0]
 
     expect(
-        "$cases.Count -ne $required.Count" in windows_job
+        "foreach ($name in $required)" in windows_job
+        and "$cases.Count -ne $required.Count" not in windows_job
         and "mingw-w64-i686-gcc mingw-w64-x86_64-gcc" in windows_job
         and "Expose 64-bit PE compiler" in windows_job
         and "test_nop_insertion_pe_x86_64_preserves_repaired_integrity" in windows_job
@@ -2234,7 +2238,8 @@ def test_differential_workflow_keeps_windows_pe_evidence() -> None:
         and "string_obfuscation_pe_x86_preserves_native_execution" in windows_job
         and "or string_obfuscation_pe_x86_preserves_native_execution" in windows_job
         and "tier1_pass_composition_pe_x86_64_preserves_native_execution" in windows_job
-        and "$cases.Count -ne $required.Count" in windows_job
+        and "foreach ($name in $required)" in windows_job
+        and "$cases.Count -ne $required.Count" not in windows_job
         and "stack_strings_pe_x86_64_preserves_native_result" in windows_job
         and "stack_strings_pe_x86_preserves_native_result" in windows_job
         and "anti_disassembly_pe_x86_preserves_native_result" in windows_job

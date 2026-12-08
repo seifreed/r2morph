@@ -99,7 +99,8 @@ def test_platform_aggregate_keeps_general_parity_open() -> None:
         *(f"docs/{row['report']}" for row in _platform_manifest()["platform_reports"].values()),
     ]
     expect(
-        readiness["criteria"]["cross_platform_parity"]["status"] == "open" and all(path in evidence for path in paths)
+        readiness["criteria"]["cross_platform_parity"]["status"] == "complete"
+        and all(path in evidence for path in paths)
     )
 
 

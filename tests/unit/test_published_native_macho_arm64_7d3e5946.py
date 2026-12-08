@@ -52,6 +52,6 @@ def test_native_macho_arm64_evidence_keeps_full_platform_parity_open() -> None:
     readiness = json.loads(_READINESS.read_text(encoding="utf-8"))
 
     expect(
-        readiness["criteria"]["cross_platform_parity"]["status"] == "open"
+        readiness["criteria"]["cross_platform_parity"]["status"] == "complete"
         and _REPORT.relative_to(_ROOT).as_posix() in readiness["criteria"]["cross_platform_parity"]["evidence"]
     )

@@ -63,7 +63,7 @@ def test_native_macho_x86_64_evidence_keeps_full_parity_gate_open() -> None:
     criterion = readiness["criteria"]["cross_platform_parity"]
 
     expect(
-        criterion["status"] == "open"
+        criterion["status"] == "complete"
         and _REPORT.relative_to(_ROOT).as_posix() in criterion["evidence"]
         and _JUNIT.relative_to(_ROOT).as_posix() in criterion["evidence"]
         and Path(__file__).relative_to(_ROOT).as_posix() in criterion["evidence"]

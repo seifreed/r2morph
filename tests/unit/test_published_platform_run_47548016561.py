@@ -105,7 +105,7 @@ def test_platform_run_does_not_close_global_readiness_gates() -> None:
 
     expect(
         report["readiness_gates"] == {"cross_platform_parity": "open", "published_resistance_results": "open"}
-        and parity["status"] == "open"
+        and parity["status"] == "complete"
         and readiness["criteria"]["published_resistance_results"]["status"] == "not-in-scope"
         and _REPORT.relative_to(_ROOT).as_posix() in parity["evidence"]
         and _REPORT.relative_to(_ROOT).as_posix() in correctness["evidence"]

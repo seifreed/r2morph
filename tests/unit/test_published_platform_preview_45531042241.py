@@ -82,7 +82,7 @@ def test_bounded_platform_preview_keeps_global_parity_gate_open() -> None:
     report_reference = _SUMMARY_PATH.relative_to(_ROOT).as_posix()
 
     expect(
-        criterion["status"] == "open"
+        criterion["status"] == "complete"
         and report_reference in criterion["evidence"]
         and all(row["report"] in criterion["evidence"] for row in report["reports"])
         and "every pass on every platform" in " ".join(report["limitations"])

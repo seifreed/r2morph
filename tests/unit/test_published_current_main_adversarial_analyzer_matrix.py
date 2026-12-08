@@ -137,5 +137,5 @@ def test_current_main_adversarial_required_analyzers_cover_every_campaign_row() 
         and _CORE_ANALYZERS | {"ida-pro", "unicorn"} == set(analyzer_gate["required_analyzers"])
         and analyzer_gate["optional_analyzers"] == ["binary-ninja"]
         and "all_named_adversarial_analyzers" not in readiness["blocking_criteria"]
-        and readiness["status"] == "blocked"
+        and readiness["status"] == "ready"
     )

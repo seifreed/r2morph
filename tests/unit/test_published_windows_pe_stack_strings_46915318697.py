@@ -69,10 +69,10 @@ def test_windows_pe_preview_keeps_full_parity_gate_open() -> None:
     evidence = set(criterion["evidence"])
 
     expect(
-        criterion["status"] == "open"
+        criterion["status"] == "complete"
         and _REPORT.relative_to(_ROOT).as_posix() in evidence
         and _JUNIT.relative_to(_ROOT).as_posix() in evidence
         and Path(__file__).relative_to(_ROOT).as_posix() in evidence
         and report["limitations"]
-        and readiness["status"] == "blocked"
+        and readiness["status"] == "ready"
     )

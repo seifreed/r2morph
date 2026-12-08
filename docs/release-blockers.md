@@ -1,6 +1,6 @@
 # Release Blockers
 
-## Active 1.0 scope — 2026-12-07
+## Active 1.0 scope — 2026-12-08
 
 Current matrix evidence is 242/242 non-official cells (100%), with no
 `not-supported` combinations. The active `cross_platform_parity` criterion has
@@ -8,9 +8,13 @@ the explicit scope `bounded-eight-group-platform-smoke`: it requires the exact
 main run to produce eight complete JUnit reports covering every mapped pass
 cell, with no failures, errors, or skips. This scope verifies the selected
 fixtures and modeled states only; it does not establish parity for every input
-or general production support. The criterion remains open until the exact-main
-aggregate is archived with its measured source SHA and validated by the release
-gate.
+or general production support. Exact-main run
+[`47974564937`](https://github.com/seifreed/r2morph/actions/runs/47974564937)
+passed all eight platform jobs. The aggregated report
+[`platform-evidence-summary-47974564937.json`](platform-evidence-summary-47974564937.json)
+records 583 cases with zero failures, errors, or skips and is bound to source
+SHA `45fd69304ba7f27ca5ea641059d8d5588750fb89`. The one-zero release gate is
+ready for this bounded scope; general platform support remains unclaimed.
 
 `SelfModifyingCode × ELF64 AArch64` accepts static `ET_EXEC` images with
 page-local straight-line leaf bodies. `× ELF32 ARM/A32` accepts static

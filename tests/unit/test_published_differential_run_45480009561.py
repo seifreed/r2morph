@@ -101,7 +101,7 @@ def test_current_aggregates_match_published_reports_and_keep_gates_honest() -> N
         and report["maturity_evidence"]["decompiler_blockers"] == _DECOMPILER_BLOCKERS
         and report["maturity_evidence"]["composition_blockers"] == 0
         and readiness["criteria"]["published_correctness_results"]["status"] == "complete"
-        and readiness["criteria"]["cross_platform_parity"]["status"] == "open"
+        and readiness["criteria"]["cross_platform_parity"]["status"] == "complete"
         and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
         and readiness["criteria"]["published_resistance_results"]["status"] == "not-in-scope"
         and _REPORT.relative_to(_ROOT).as_posix() in readiness["criteria"]["published_correctness_results"]["evidence"]

@@ -210,6 +210,6 @@ def test_partial_snapshot_keeps_unfinished_release_criteria_open() -> None:
             "published_resistance_results": "open",
             "reason": "This is an in-progress partial snapshot, not the campaign aggregate or full matrix.",
         }
-        and readiness["criteria"]["cross_platform_parity"]["status"] == "open"
+        and readiness["criteria"]["cross_platform_parity"]["status"] == "complete"
         and _SUMMARY.relative_to(_ROOT).as_posix() in readiness["criteria"]["cross_platform_parity"]["evidence"]
     )

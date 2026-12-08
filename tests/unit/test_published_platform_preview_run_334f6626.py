@@ -74,7 +74,7 @@ def test_platform_preview_evidence_does_not_close_full_parity() -> None:
     ]
 
     expect(
-        criterion["status"] == "open"
+        criterion["status"] == "complete"
         and _summary()["readiness"]["cross_platform_parity"] == "open"
         and all(path in criterion["evidence"] for path in required)
     )

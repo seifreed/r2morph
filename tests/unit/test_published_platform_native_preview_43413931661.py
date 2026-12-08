@@ -68,7 +68,7 @@ def test_current_main_platform_preview_keeps_full_parity_open() -> None:
         *(f"docs/{row['report']}" for row in _summary()["platform_reports"].values()),
     ]
 
-    expect(criterion["status"] == "open" and all(path in criterion["evidence"] for path in required))
+    expect(criterion["status"] == "complete" and all(path in criterion["evidence"] for path in required))
 
 
 def test_current_main_platform_preview_does_not_publish_host_paths() -> None:

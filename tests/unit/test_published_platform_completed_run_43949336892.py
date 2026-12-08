@@ -65,7 +65,7 @@ def test_bounded_platform_run_does_not_close_full_parity_readiness() -> None:
 
     expect(
         report["totals"] == {"platforms": 5, "cases": 76, "passed": 76, "failures": 0, "errors": 0, "skipped": 0}
-        and criterion["status"] == "open"
+        and criterion["status"] == "complete"
         and report_reference in criterion["evidence"]
         and summary_reference in criterion["evidence"]
     )

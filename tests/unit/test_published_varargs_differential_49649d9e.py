@@ -105,9 +105,9 @@ def test_published_varargs_evidence_keeps_general_readiness_open() -> None:
     readiness = json.loads((_ROOT / "docs/one-zero-readiness.json").read_text(encoding="utf-8"))
 
     expect(
-        readiness["status"] == "blocked"
+        readiness["status"] == "ready"
         and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
-        and readiness["criteria"]["cross_platform_parity"]["status"] == "open"
+        and readiness["criteria"]["cross_platform_parity"]["status"] == "complete"
         and readiness["criteria"]["published_resistance_results"]["status"] == "not-in-scope"
     )
 

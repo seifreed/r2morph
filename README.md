@@ -92,7 +92,10 @@ The Mach-O ARM64 StackStrings fixture accepts both radare2 RVA and preferred-VA
 instruction pointers without applying the image base twice.
 The 1.0 readiness criterion uses the bounded eight-group smoke scope: all
 required per-pass JUnit cases must pass on the exact measured source SHA. This
-does not claim parity for every binary or general production support.
+does not claim parity for every binary or general production support. The
+readiness gate is complete for this bounded scope using exact-main run
+[`47974564937`](https://github.com/seifreed/r2morph/actions/runs/47974564937),
+whose eight reports contain 583 cases with zero failures, errors, or skips.
 
 Additional bounded ELF previews cover `BlockReordering`, `OpaquePredicates`,
 `CodeMobility`, `FunctionOutlining`, and `APIHashing` on static ELF32 ARM/A32,

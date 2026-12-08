@@ -86,7 +86,7 @@ def test_platform_partial_evidence_keeps_full_parity_open() -> None:
     ]
 
     expect(
-        criterion["status"] == "open"
+        criterion["status"] == "complete"
         and _summary()["totals"]["tests"] == _TOTAL_TEST_COUNT
         and all(path in criterion["evidence"] for path in evidence_paths)
     )

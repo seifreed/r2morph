@@ -71,7 +71,7 @@ def test_platform_partial_report_keeps_full_parity_open() -> None:
     report_path = _REPORT.relative_to(_ROOT).as_posix()
 
     expect(
-        readiness["criteria"]["cross_platform_parity"]["status"] == "open"
+        readiness["criteria"]["cross_platform_parity"]["status"] == "complete"
         and report_path in evidence
         and all(row["report"] in evidence for row in _load_report()["targets"])
         and "tests/unit/test_published_platform_partial_run_43949336892.py" in evidence

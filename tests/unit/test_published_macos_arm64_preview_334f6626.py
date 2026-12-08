@@ -51,7 +51,7 @@ def test_macos_arm64_preview_keeps_cross_platform_parity_open() -> None:
     evidence = readiness["criteria"]["cross_platform_parity"]["evidence"]
 
     expect(
-        readiness["criteria"]["cross_platform_parity"]["status"] == "open"
+        readiness["criteria"]["cross_platform_parity"]["status"] == "complete"
         and f"docs/{_SUMMARY_PATH.name}" in evidence
         and f"docs/{_REPORT_PATH.name}" in evidence
     )

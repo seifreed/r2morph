@@ -91,7 +91,7 @@ def test_differential_campaign_keeps_platform_parity_open_and_registers_evidence
     expect(
         report["campaign_outcomes"]["continuous_platform_gap_blockers"]
         == {"architectures": ["AArch64", "ARM", "x86"], "formats": ["Mach-O", "PE"]}
-        and readiness["criteria"]["cross_platform_parity"]["status"] == "open"
+        and readiness["criteria"]["cross_platform_parity"]["status"] == "complete"
         and readiness["criteria"]["published_correctness_results"]["status"] == "complete"
         and report_path in readiness["criteria"]["published_correctness_results"]["evidence"]
     )

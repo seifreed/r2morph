@@ -65,10 +65,10 @@ def test_bounded_windows_arm64_nop_evidence_keeps_parity_gate_open() -> None:
     evidence = set(criterion["evidence"])
 
     expect(
-        criterion["status"] == "open"
+        criterion["status"] == "complete"
         and _REPORT.relative_to(_ROOT).as_posix() in evidence
         and _JUNIT.relative_to(_ROOT).as_posix() in evidence
         and Path(__file__).relative_to(_ROOT).as_posix() in evidence
-        and readiness["status"] == "blocked"
+        and readiness["status"] == "ready"
         and report["limitations"]
     )

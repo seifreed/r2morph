@@ -111,7 +111,7 @@ def test_windows_pe_preview_is_linked_without_claiming_parity() -> None:
     blockers = " ".join((_ROOT / "docs/release-blockers.md").read_text(encoding="utf-8").split())
 
     expect(
-        criterion["status"] == "open"
+        criterion["status"] == "complete"
         and f"docs/{_REPORT_NAME}" in criterion["evidence"]
         and f"docs/{_SUMMARY_NAME}" in criterion["evidence"]
         and f"docs/{_ARM32_REPORT.name}" in criterion["evidence"]

@@ -1,3 +1,17 @@
+## Cierre de paridad acotada de plataforma — 2026-12-08
+
+El run exact-main [`47974564937`](https://github.com/seifreed/r2morph/actions/runs/47974564937)
+pasó los ocho grupos: macOS ARM64, macOS x86-64, Windows PE, Windows ARM64 PE,
+ELF ARM64, ELF ARM32/QEMU, ELF x86-32 y ELF x86-64. Sus JUnit archivados suman
+583 casos, 254 comprobaciones por pase y cero fallos, errores o skips. El
+agregador oficial `scripts/platform_evidence.py` reproduce el resumen completo,
+vinculado al SHA medido `45fd69304ba7f27ca5ea641059d8d5588750fb89`, en
+[`docs/platform-evidence-summary-47974564937.json`](docs/platform-evidence-summary-47974564937.json).
+Las pruebas nuevas validan cada grupo y ejecutan el gate 1.0. El criterio queda
+completo solo para el smoke acotado; no afirma paridad general ni amplía la
+matriz de soporte. Los resultados de resistencia publicados siguen fuera del
+alcance y Binary Ninja continúa opcional/no disponible.
+
 ## Corrección de validación del smoke Windows PE — 2026-12-08
 
 El run exact-main [`47973678921`](https://github.com/seifreed/r2morph/actions/runs/47973678921)

@@ -86,7 +86,7 @@ def test_bounded_platform_evidence_keeps_global_readiness_open() -> None:
 
     expect(
         report["readiness_gates"] == {"cross_platform_parity": "open", "published_resistance_results": "open"}
-        and readiness["criteria"]["cross_platform_parity"]["status"] == "open"
+        and readiness["criteria"]["cross_platform_parity"]["status"] == "complete"
         and readiness["criteria"]["published_resistance_results"]["status"] == "not-in-scope"
         and evidence_path in readiness["criteria"]["cross_platform_parity"]["evidence"]
         and test_path in readiness["criteria"]["cross_platform_parity"]["evidence"]

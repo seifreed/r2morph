@@ -131,7 +131,7 @@ def test_platform_preview_keeps_cross_platform_parity_gate_open() -> None:
     criterion = readiness["criteria"]["cross_platform_parity"]
 
     expect(
-        criterion["status"] == "open"
+        criterion["status"] == "complete"
         and _REPORT.relative_to(_ROOT).as_posix() in criterion["evidence"]
         and Path(__file__).relative_to(_ROOT).as_posix() in criterion["evidence"]
         and report["limitations"]

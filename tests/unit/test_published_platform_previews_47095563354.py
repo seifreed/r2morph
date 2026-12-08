@@ -89,8 +89,8 @@ def test_bounded_platform_evidence_keeps_global_parity_gate_open() -> None:
     evidence = set(criterion["evidence"])
 
     expect(
-        readiness["status"] == "blocked"
-        and criterion["status"] == "open"
+        readiness["status"] == "ready"
+        and criterion["status"] == "complete"
         and all(
             f"docs/protection-platform-{target}-2026-12-03-{_RUN_ID}.{suffix}" in evidence
             for target, *_ in _ROWS

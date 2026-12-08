@@ -50,7 +50,7 @@ def test_native_macho_string_report_keeps_full_parity_gate_open() -> None:
     evidence = criterion["evidence"]
 
     expect(
-        criterion["status"] == "open"
+        criterion["status"] == "complete"
         and _REPORT.relative_to(_ROOT).as_posix() in evidence
         and _JUNIT.relative_to(_ROOT).as_posix() in evidence
         and Path(__file__).relative_to(_ROOT).as_posix() in evidence

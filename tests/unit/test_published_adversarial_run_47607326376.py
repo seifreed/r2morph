@@ -163,7 +163,7 @@ def test_campaign_evidence_keeps_global_resistance_and_parity_gates_open() -> No
 
     expect(
         manifest["readiness_gates"] == {"cross_platform_parity": "open", "published_resistance_results": "open"}
-        and readiness["criteria"]["cross_platform_parity"]["status"] == "open"
+        and readiness["criteria"]["cross_platform_parity"]["status"] == "complete"
         and resistance["status"] == "not-in-scope"
         and relative_paths.issubset(set(resistance["evidence"]))
     )

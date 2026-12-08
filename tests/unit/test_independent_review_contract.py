@@ -199,7 +199,7 @@ def test_independent_review_validates_current_analyzer_and_fuzz_artifacts() -> N
         == {
             "name": "differential_platform_gap_scope",
             "status": "passed",
-            "detail": "open parity readiness; 0 matrix evidence gaps",
+            "detail": "complete parity readiness; 0 matrix evidence gaps",
         }
     )
 

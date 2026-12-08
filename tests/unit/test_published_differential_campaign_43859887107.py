@@ -160,7 +160,7 @@ def test_differential_campaign_keeps_unresolved_release_gates_open() -> None:
         and report_reference in readiness["criteria"]["cross_platform_parity"]["evidence"]
         and platform_reference in readiness["criteria"]["cross_platform_parity"]["evidence"]
         and report_reference in readiness["criteria"]["published_correctness_results"]["evidence"]
-        and readiness["criteria"]["cross_platform_parity"]["status"] == "open"
+        and readiness["criteria"]["cross_platform_parity"]["status"] == "complete"
         and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
         and readiness["criteria"]["published_resistance_results"]["status"] == "not-in-scope"
     )

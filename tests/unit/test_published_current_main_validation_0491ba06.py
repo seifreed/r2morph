@@ -113,8 +113,8 @@ def test_current_main_readiness_keeps_remaining_release_gates_open() -> None:
     readiness = json.loads((_ROOT / _READINESS_PATH).read_text(encoding="utf-8"))
 
     expect(
-        readiness["status"] == "blocked"
-        and set(readiness["blocking_criteria"]) == {"cross_platform_parity"}
+        readiness["status"] == "ready"
+        and set(readiness["blocking_criteria"]) == set()
         and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
         and all(readiness["criteria"][key]["status"] == "open" for key in readiness["blocking_criteria"])
     )

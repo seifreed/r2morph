@@ -1,0 +1,1733 @@
+{
+  "measurement": "cross-platform-differential-smoke",
+  "platforms": {
+    "elf-arm-32": {
+      "case_count": 75,
+      "error_count": 0,
+      "failure_count": 0,
+      "missing_required_cases": [],
+      "pass_evidence": {
+        "APIHashing": {
+          "present": true,
+          "required_case": "test_elf_arm32_a32_hash_dispatch_preserves_import_calls_and_arguments",
+          "status": "complete"
+        },
+        "AntiDisassembly": {
+          "present": true,
+          "required_case": "test_elf_arm32_a32_anti_disassembly_preserves_full_state",
+          "status": "complete"
+        },
+        "BlockReordering": {
+          "present": true,
+          "required_case": "test_elf_arm32_a32_reordering_preserves_full_emulated_state",
+          "status": "complete"
+        },
+        "CodeMobility": {
+          "present": true,
+          "required_case": "test_elf_arm32_a32_code_mobility_preserves_machine_state",
+          "status": "complete"
+        },
+        "CodeVirtualization": {
+          "present": true,
+          "required_case": "test_elf_arm32_a32_vm_preview_preserves_leaf_semantics_under_unicorn",
+          "status": "complete"
+        },
+        "Composition": {
+          "present": true,
+          "required_case": "test_elf_arm32_complex_pass_sequence_preserves_emulated_exit_code",
+          "status": "complete"
+        },
+        "ConstantUnfolding": {
+          "present": true,
+          "required_case": "test_elf_arm32_constant_unfolding_zero_preserves_emulated_exit_code",
+          "status": "complete"
+        },
+        "ControlFlowFlattening": {
+          "present": true,
+          "required_case": "test_elf_arm32_a32_control_flow_flattening_preserves_emulated_state",
+          "status": "complete"
+        },
+        "DataFlowMutation": {
+          "present": true,
+          "required_case": "test_elf_arm32_a32_data_flow_mutates_only_supported_leaf_and_preserves_abi",
+          "status": "complete"
+        },
+        "DeadCodeInjection": {
+          "present": true,
+          "required_case": "test_elf_arm32_dead_code_injection_preserves_emulated_exit_code",
+          "status": "complete"
+        },
+        "FunctionOutlining": {
+          "present": true,
+          "required_case": "test_elf_arm32_function_outlining_preserves_full_modeled_state",
+          "status": "complete"
+        },
+        "ImportObfuscation": {
+          "present": true,
+          "required_case": "test_elf_arm32_import_obfuscation_preserves_emulated_call",
+          "status": "complete"
+        },
+        "InstructionExpansion": {
+          "present": true,
+          "required_case": "test_elf_arm32_instruction_expansion_preserves_emulated_exit_code",
+          "status": "complete"
+        },
+        "InstructionSubstitution": {
+          "present": true,
+          "required_case": "test_elf_arm32_instruction_substitution_preserves_emulated_exit_code",
+          "status": "complete"
+        },
+        "NopInsertion": {
+          "present": true,
+          "required_case": "test_elf_arm32_nop_insertion_preserves_emulated_exit_code",
+          "status": "complete"
+        },
+        "OpaquePredicates": {
+          "present": true,
+          "required_case": "test_elf_arm32_a32_opaque_predicate_preserves_full_emulated_state",
+          "status": "complete"
+        },
+        "PatternSubstitution": {
+          "present": true,
+          "required_case": "test_elf_arm32_a32_pattern_substitution_preserves_flags_and_execution",
+          "status": "complete"
+        },
+        "RegisterSubstitution": {
+          "present": true,
+          "required_case": "test_elf_arm32_register_substitution_preserves_emulated_exit_code",
+          "status": "complete"
+        },
+        "SelfModifyingCode": {
+          "present": true,
+          "required_case": "test_elf_arm32_a32_self_modifying_code_decrypts_with_wx_and_preserves_state",
+          "status": "complete"
+        },
+        "ShortJumpPatching": {
+          "present": true,
+          "required_case": "test_elf_arm32_a32_short_jump_patch_preserves_condition_and_state",
+          "status": "complete"
+        },
+        "StackStrings": {
+          "present": true,
+          "required_case": "test_elf_arm32_a32_stack_strings_rewrites_literal_call_and_preserves_state",
+          "status": "complete"
+        },
+        "StringObfuscation": {
+          "present": true,
+          "required_case": "test_elf_arm32_string_obfuscation_preserves_emulated_exit_code",
+          "status": "complete"
+        }
+      },
+      "report": "elf-arm-32-qemu-user.xml",
+      "required_case": "test_elf_arm32_instruction_substitution_preserves_emulated_exit_code",
+      "required_case_present": true,
+      "required_cases": [
+        "test_elf_arm32_instruction_substitution_preserves_emulated_exit_code",
+        "test_elf_arm32_nop_insertion_preserves_emulated_exit_code",
+        "test_elf_arm32_register_substitution_preserves_emulated_exit_code",
+        "test_elf_arm32_complex_pass_sequence_preserves_emulated_exit_code",
+        "test_elf_arm32_constant_unfolding_zero_preserves_emulated_exit_code",
+        "test_elf_arm32_instruction_expansion_preserves_emulated_exit_code",
+        "test_elf_arm32_string_obfuscation_preserves_emulated_exit_code",
+        "test_elf_arm32_dead_code_injection_preserves_emulated_exit_code",
+        "test_elf_arm32_a32_pattern_substitution_preserves_flags_and_execution",
+        "test_elf_arm32_a32_stack_strings_rewrites_literal_call_and_preserves_state",
+        "test_elf_arm32_a32_callee_that_reads_or_saves_lr_is_rejected_without_writes",
+        "test_elf_arm32_a32_anti_disassembly_preserves_full_state",
+        "test_elf_arm32_a32_anti_disassembly_rejects_non_nops_without_writes",
+        "test_elf_arm32_a32_anti_disassembly_rejects_malformed_load_mapping_without_writes",
+        "test_elf_arm32_a32_anti_disassembly_restores_partial_write",
+        "test_elf_arm32_a32_anti_disassembly_restores_validator_rejection",
+        "test_elf_arm32_a32_data_flow_mutates_only_supported_leaf_and_preserves_abi",
+        "test_elf_arm32_a32_gate_rejects_other_targets_and_instruction_classes",
+        "test_elf_arm32_a32_control_flow_flattening_preserves_emulated_state",
+        "test_elf_arm32_a32_control_flow_flattening_rejects_relocatable_object",
+        "test_elf_arm32_a32_reordering_preserves_full_emulated_state",
+        "test_elf_arm32_a32_opaque_predicate_preserves_full_emulated_state",
+        "test_elf_arm32_a32_short_jump_patch_preserves_condition_and_state",
+        "test_elf_arm32_unsafe_image_contract_is_rejected_without_writes",
+        "test_elf_arm32_non_nop_slack_is_rejected_without_writes",
+        "test_elf_arm32_partial_write_is_restored",
+        "test_elf_arm32_a32_vm_preview_preserves_leaf_semantics_under_unicorn",
+        "test_elf_arm32_a32_partial_entry_write_restores_entry_and_vm_cave",
+        "test_elf_arm32_a32_rejects_unsafe_images_without_writes",
+        "test_elf_arm32_a32_hash_dispatch_preserves_import_calls_and_arguments",
+        "test_elf_arm32_a32_code_mobility_preserves_machine_state",
+        "test_elf_arm32_function_outlining_preserves_full_modeled_state",
+        "test_elf_arm32_import_obfuscation_preserves_emulated_call",
+        "test_elf_arm32_a32_self_modifying_code_decrypts_with_wx_and_preserves_state"
+      ],
+      "skipped_count": 0,
+      "status": "complete"
+    },
+    "elf-arm64": {
+      "case_count": 86,
+      "error_count": 0,
+      "failure_count": 0,
+      "missing_required_cases": [],
+      "pass_evidence": {
+        "APIHashing": {
+          "present": true,
+          "required_case": "test_elf_aarch64_api_hashing_preserves_plt_observables_and_hash_marker",
+          "status": "complete"
+        },
+        "AntiDisassembly (AArch64)": {
+          "present": true,
+          "required_case": "test_elf_arm64_anti_disassembly_preserves_full_state",
+          "status": "complete"
+        },
+        "BlockReordering": {
+          "present": true,
+          "required_case": "test_elf_aarch64_block_reordering_preserves_full_emulated_state",
+          "status": "complete"
+        },
+        "CodeMobility": {
+          "present": true,
+          "required_case": "test_elf_arm64_code_mobility_preserves_full_emulated_state",
+          "status": "complete"
+        },
+        "CodeVirtualization (AArch64)": {
+          "present": true,
+          "required_case": "test_public_elf64_aarch64_virtualization_preserves_unicorn_state",
+          "status": "complete"
+        },
+        "Composition": {
+          "present": true,
+          "required_case": "test_elf_arm64_complex_pass_sequence_preserves_native_exit_code",
+          "status": "complete"
+        },
+        "ConstantUnfolding": {
+          "present": true,
+          "required_case": "test_elf_arm64_constant_unfolding_zero_preserves_native_exit_code",
+          "status": "complete"
+        },
+        "ControlFlowFlattening": {
+          "present": true,
+          "required_case": "test_arm64_cff_nop_sled_preserves_function_semantics",
+          "status": "complete"
+        },
+        "DataFlowMutation": {
+          "present": true,
+          "required_case": "test_elf_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics",
+          "status": "complete"
+        },
+        "DeadCodeInjection": {
+          "present": true,
+          "required_case": "test_elf_arm64_dead_code_injection_preserves_native_exit_code",
+          "status": "complete"
+        },
+        "FunctionOutlining": {
+          "present": true,
+          "required_case": "test_elf_aarch64_function_outlining_preserves_full_emulated_state",
+          "status": "complete"
+        },
+        "ImportObfuscation": {
+          "present": true,
+          "required_case": "test_elf_aarch64_import_obfuscation_preserves_plt_behavior",
+          "status": "complete"
+        },
+        "InstructionExpansion": {
+          "present": true,
+          "required_case": "test_elf_arm64_instruction_expansion_preserves_native_exit_code",
+          "status": "complete"
+        },
+        "InstructionSubstitution": {
+          "present": true,
+          "required_case": "test_elf_arm64_instruction_substitution_preserves_native_exit_code",
+          "status": "complete"
+        },
+        "NopInsertion": {
+          "present": true,
+          "required_case": "test_elf_arm64_nop_insertion_preserves_native_exit_code",
+          "status": "complete"
+        },
+        "OpaquePredicates (AArch64)": {
+          "present": true,
+          "required_case": "test_elf_arm64_opaque_predicate_preserves_emulated_state_and_bounds_writes",
+          "status": "complete"
+        },
+        "PatternSubstitution": {
+          "present": true,
+          "required_case": "test_elf_arm64_pattern_substitution_rewrites_zero_move_and_preserves_results",
+          "status": "complete"
+        },
+        "PolymorphicEngine (AArch64)": {
+          "present": true,
+          "required_case": "test_elf_aarch64_polymorphic_engine_pattern_profile_preserves_observables",
+          "status": "complete"
+        },
+        "PolymorphicEngine (ARM)": {
+          "present": true,
+          "required_case": "test_elf_arm32_polymorphic_engine_pattern_profile_preserves_a32_observables",
+          "status": "complete"
+        },
+        "RegisterSubstitution": {
+          "present": true,
+          "required_case": "test_elf_arm64_register_substitution_preserves_native_exit_code",
+          "status": "complete"
+        },
+        "SelfModifyingCode": {
+          "present": true,
+          "required_case": "test_elf_aarch64_self_modifying_code_preserves_native_exit_code_and_syscalls",
+          "status": "complete"
+        },
+        "ShortJumpPatching": {
+          "present": true,
+          "required_case": "test_elf_aarch64_short_jump_patching_preserves_full_emulated_state",
+          "status": "complete"
+        },
+        "StackStrings": {
+          "present": true,
+          "required_case": "test_elf_arm64_stack_strings_preserves_exit_code_and_hides_string",
+          "status": "complete"
+        },
+        "StringObfuscation": {
+          "present": true,
+          "required_case": "test_elf_arm64_string_obfuscation_preserves_emulated_exit_code",
+          "status": "complete"
+        }
+      },
+      "report": "elf-arm64-native.xml",
+      "required_case": "test_elf_arm64_nop_insertion_preserves_native_exit_code",
+      "required_case_present": true,
+      "required_cases": [
+        "test_elf_arm64_nop_insertion_preserves_native_exit_code",
+        "test_elf_arm64_instruction_substitution_preserves_native_exit_code",
+        "test_elf_arm64_register_substitution_preserves_native_exit_code",
+        "test_elf_arm64_complex_pass_sequence_preserves_native_exit_code",
+        "test_elf_arm64_constant_unfolding_zero_preserves_native_exit_code",
+        "test_elf_arm64_instruction_expansion_preserves_native_exit_code",
+        "test_elf_arm64_string_obfuscation_preserves_emulated_exit_code",
+        "test_elf_arm64_dead_code_injection_preserves_native_exit_code",
+        "test_elf_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics",
+        "test_elf_arm64_pattern_substitution_rewrites_zero_move_and_preserves_results",
+        "test_elf_arm64_stack_strings_preserves_exit_code_and_hides_string",
+        "test_elf_arm64_anti_disassembly_preserves_full_state",
+        "test_elf_arm64_anti_disassembly_restores_partial_write",
+        "test_elf_arm64_anti_disassembly_restores_validator_rejection_without_checkpoint",
+        "test_elf_arm64_anti_disassembly_restores_validator_exception_without_checkpoint",
+        "test_elf_aarch64_block_reordering_preserves_full_emulated_state",
+        "test_elf_aarch64_short_jump_patching_preserves_full_emulated_state",
+        "test_elf_arm64_code_mobility_preserves_full_emulated_state",
+        "test_elf_aarch64_function_outlining_preserves_full_emulated_state",
+        "test_elf_aarch64_api_hashing_preserves_plt_observables_and_hash_marker",
+        "test_elf_aarch64_self_modifying_code_preserves_native_exit_code_and_syscalls",
+        "test_elf_aarch64_partial_write_failure_restores_original_bytes",
+        "test_elf_aarch64_unsafe_metadata_is_rejected_without_writes",
+        "test_elf_arm64_opaque_predicate_preserves_emulated_state_and_bounds_writes",
+        "test_elf_arm64_opaque_predicate_rejects_non_nop_sequences_without_writes",
+        "test_elf_arm64_opaque_predicate_rejects_interior_xrefs_without_writes",
+        "test_elf_arm64_opaque_predicate_restores_partial_write",
+        "test_elf_aarch64_import_obfuscation_preserves_plt_behavior",
+        "test_elf_aarch64_import_obfuscation_rejects_pie_without_changes",
+        "test_elf_aarch64_import_obfuscation_rejects_symbol_owned_cave",
+        "test_elf_aarch64_import_obfuscation_rejects_entrypoint_cave",
+        "test_elf_aarch64_import_obfuscation_rejects_unsupported_relocation_without_changes",
+        "test_elf_aarch64_import_obfuscation_rejection_leaves_calls_and_caves_unchanged",
+        "test_elf_aarch64_import_obfuscation_rolls_back_partial_write_failure",
+        "test_elf_aarch64_polymorphic_engine_pattern_profile_preserves_observables",
+        "test_elf_arm32_polymorphic_engine_pattern_profile_preserves_a32_observables",
+        "test_public_elf64_aarch64_virtualization_preserves_unicorn_state",
+        "test_elf_aarch64_self_modifying_code_mutates_and_preserves_exit_code",
+        "test_elf64_aarch64_partial_entry_write_rolls_back_both_sites",
+        "test_elf64_aarch64_rejects_failed_validation_and_restores_image",
+        "test_elf64_aarch64_rejects_unsupported_loader_contract_without_mutation",
+        "test_elf64_aarch64_support_cell_is_dispatched",
+        "test_elf64_aarch64_candidate_must_fit_validated_text",
+        "test_arm64_cff_nop_sled_preserves_function_semantics"
+      ],
+      "skipped_count": 0,
+      "status": "complete"
+    },
+    "elf-x86-32": {
+      "case_count": 54,
+      "error_count": 0,
+      "failure_count": 0,
+      "missing_required_cases": [],
+      "pass_evidence": {
+        "APIHashing": {
+          "present": true,
+          "required_case": "test_elf_x86_32_api_hashing_preserves_real_plt_import_observables",
+          "status": "complete"
+        },
+        "AntiDisassembly": {
+          "present": true,
+          "required_case": "test_elf_x86_32_anti_disassembly_preserves_exit_code",
+          "status": "complete"
+        },
+        "BlockReordering": {
+          "present": true,
+          "required_case": "test_elf_x86_32_block_reordering_preserves_emulated_exit_code",
+          "status": "complete"
+        },
+        "CodeMobility": {
+          "present": true,
+          "required_case": "test_elf_x86_32_code_mobility_preserves_execution",
+          "status": "complete"
+        },
+        "CodeVirtualization": {
+          "present": true,
+          "required_case": "test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_elf_x86_32",
+          "status": "complete"
+        },
+        "Composition": {
+          "present": true,
+          "required_case": "test_elf_x86_32_complex_pass_sequence_preserves_native_exit_code",
+          "status": "complete"
+        },
+        "ConstantUnfolding": {
+          "present": true,
+          "required_case": "test_elf_x86_32_constant_unfolding_zero_preserves_native_exit_code",
+          "status": "complete"
+        },
+        "ControlFlowFlattening": {
+          "present": true,
+          "required_case": "test_elf_x86_32_control_flow_flattening_preserves_exit_code",
+          "status": "complete"
+        },
+        "DataFlowMutation": {
+          "present": true,
+          "required_case": "test_elf_x86_32_data_flow_mutation_preserves_emulated_exit_code",
+          "status": "complete"
+        },
+        "DeadCodeInjection": {
+          "present": true,
+          "required_case": "test_elf_x86_32_dead_code_injection_preserves_native_exit_code",
+          "status": "complete"
+        },
+        "FunctionOutlining": {
+          "present": true,
+          "required_case": "test_elf_x86_32_function_outlining_preserves_execution",
+          "status": "complete"
+        },
+        "ImportObfuscation": {
+          "present": true,
+          "required_case": "test_elf_x86_32_import_obfuscation_preserves_real_plt_import_observables",
+          "status": "complete"
+        },
+        "InstructionExpansion": {
+          "present": true,
+          "required_case": "test_elf_x86_32_instruction_expansion_preserves_native_exit_code",
+          "status": "complete"
+        },
+        "InstructionSubstitution": {
+          "present": true,
+          "required_case": "test_elf_x86_32_instruction_substitution_preserves_native_exit_code",
+          "status": "complete"
+        },
+        "NopInsertion": {
+          "present": true,
+          "required_case": "test_elf_x86_32_nop_insertion_preserves_native_exit_code",
+          "status": "complete"
+        },
+        "OpaquePredicates": {
+          "present": true,
+          "required_case": "test_elf_x86_32_opaque_predicates_preserve_exit_code",
+          "status": "complete"
+        },
+        "PatternSubstitution": {
+          "present": true,
+          "required_case": "test_elf_x86_32_pattern_substitution_preserves_execution",
+          "status": "complete"
+        },
+        "PolymorphicEngine": {
+          "present": true,
+          "required_case": "test_elf_x86_32_polymorphic_engine_preserves_execution",
+          "status": "complete"
+        },
+        "RegisterSubstitution": {
+          "present": true,
+          "required_case": "test_elf_x86_32_register_substitution_preserves_native_exit_code",
+          "status": "complete"
+        },
+        "SelfModifyingCode": {
+          "present": true,
+          "required_case": "test_elf_x86_32_self_modifying_code_preserves_native_exit_code",
+          "status": "complete"
+        },
+        "ShortJumpPatching": {
+          "present": true,
+          "required_case": "test_elf_x86_32_short_jump_patching_preserves_flags_and_exit_code",
+          "status": "complete"
+        },
+        "StackStrings": {
+          "present": true,
+          "required_case": "test_elf_x86_32_stack_strings_preserves_exit_code",
+          "status": "complete"
+        },
+        "StringObfuscation": {
+          "present": true,
+          "required_case": "test_elf_x86_32_string_obfuscation_preserves_native_exit_code",
+          "status": "complete"
+        }
+      },
+      "report": "elf-x86-32-native.xml",
+      "required_case": "test_elf_x86_32_instruction_substitution_preserves_native_exit_code",
+      "required_case_present": true,
+      "required_cases": [
+        "test_elf_x86_32_instruction_substitution_preserves_native_exit_code",
+        "test_elf_x86_32_nop_insertion_preserves_native_exit_code",
+        "test_elf_x86_32_register_substitution_preserves_native_exit_code",
+        "test_elf_x86_32_complex_pass_sequence_preserves_native_exit_code",
+        "test_elf_x86_32_constant_unfolding_zero_preserves_native_exit_code",
+        "test_elf_x86_32_instruction_expansion_preserves_native_exit_code",
+        "test_elf_x86_32_string_obfuscation_preserves_native_exit_code",
+        "test_elf_x86_32_block_reordering_preserves_emulated_exit_code",
+        "test_elf_x86_32_dead_code_injection_preserves_native_exit_code",
+        "test_elf_x86_32_pattern_substitution_preserves_execution",
+        "test_elf_x86_32_data_flow_mutation_preserves_emulated_exit_code",
+        "test_elf_x86_32_anti_disassembly_preserves_exit_code",
+        "test_elf_x86_32_short_jump_patching_preserves_flags_and_exit_code",
+        "test_elf_x86_32_stack_strings_preserves_exit_code",
+        "test_elf_x86_32_opaque_predicates_preserve_exit_code",
+        "test_elf_x86_32_api_hashing_trampoline_preserves_native_exit_code",
+        "test_elf_x86_32_api_hashing_preserves_real_plt_import_observables",
+        "test_elf_x86_32_code_mobility_preserves_execution",
+        "test_elf_x86_32_function_outlining_preserves_execution",
+        "test_elf_x86_32_polymorphic_engine_preserves_execution",
+        "test_elf_x86_32_import_obfuscation_preserves_native_exit_code",
+        "test_elf_x86_32_import_obfuscation_preserves_real_plt_import_observables",
+        "test_elf_x86_32_self_modifying_code_preserves_native_exit_code",
+        "test_elf_x86_32_control_flow_flattening_preserves_exit_code",
+        "test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_elf_x86_32",
+        "test_public_pass_rejects_elf_text_alias_without_writes",
+        "test_public_pass_rejects_elf_page_rounded_text_alias_without_writes",
+        "test_public_pass_rejects_malformed_elf_load_alignment_without_writes"
+      ],
+      "skipped_count": 0,
+      "status": "complete"
+    },
+    "elf-x86-64": {
+      "case_count": 17,
+      "error_count": 0,
+      "failure_count": 0,
+      "missing_required_cases": [],
+      "pass_evidence": {
+        "AntiDisassembly": {
+          "present": true,
+          "required_case": "test_static_anti_disassembly_campaign_produces_evidence",
+          "status": "complete"
+        },
+        "CodeMobility": {
+          "present": true,
+          "required_case": "test_elf_x86_64_code_mobility_preserves_native_result",
+          "status": "complete"
+        },
+        "CodeVirtualization": {
+          "present": true,
+          "required_case": "test_virtualized_compiler_generated_isa_mix_preserves_native_result[gcc-o2]",
+          "status": "complete"
+        },
+        "ConstantUnfolding": {
+          "present": true,
+          "required_case": "test_constant_unfolding_fixture_records_a_semantic_mutation",
+          "status": "complete"
+        },
+        "ControlFlowFlattening": {
+          "present": true,
+          "required_case": "test_control_flow_flattening_fixture_records_a_semantic_mutation",
+          "status": "complete"
+        },
+        "DeadCodeInjection": {
+          "present": true,
+          "required_case": "test_dead_code_injection_fixture_records_a_semantic_mutation",
+          "status": "complete"
+        },
+        "ImportObfuscation": {
+          "present": true,
+          "required_case": "test_elf_x86_64_import_obfuscation_preserves_native_output",
+          "status": "complete"
+        },
+        "InstructionExpansion": {
+          "present": true,
+          "required_case": "test_instruction_expansion_elf_x86_64_preserves_native_exit_code",
+          "status": "complete"
+        },
+        "InstructionSubstitution": {
+          "present": true,
+          "required_case": "test_instruction_substitution_real_mutates_and_preserves_native_result",
+          "status": "complete"
+        },
+        "NopInsertion": {
+          "present": true,
+          "required_case": "test_nop_insertion_fixture_records_a_semantic_mutation",
+          "status": "complete"
+        },
+        "PatternSubstitution": {
+          "present": true,
+          "required_case": "test_pattern_substitution_fixture_records_a_semantic_mutation",
+          "status": "complete"
+        },
+        "RegisterSubstitution": {
+          "present": true,
+          "required_case": "test_register_substitution_preserves_pie_live_in_arguments",
+          "status": "complete"
+        },
+        "SelfModifyingCode": {
+          "present": true,
+          "required_case": "test_elf_x86_64_self_modifying_code_preserves_native_exit_code",
+          "status": "complete"
+        },
+        "StringObfuscation": {
+          "present": true,
+          "required_case": "test_elf_x86_64_string_obfuscation_preserves_native_exit_code_and_hides_unreferenced_string",
+          "status": "complete"
+        }
+      },
+      "report": "elf-x86-64-native.xml",
+      "required_case": "test_nop_insertion_fixture_records_a_semantic_mutation",
+      "required_case_present": true,
+      "required_cases": [
+        "test_nop_insertion_fixture_records_a_semantic_mutation",
+        "test_instruction_substitution_real_mutates_and_preserves_native_result",
+        "test_register_substitution_preserves_pie_live_in_arguments",
+        "test_instruction_expansion_elf_x86_64_preserves_native_exit_code",
+        "test_instruction_expansion_rejects_imul_flag_mismatch",
+        "test_instruction_expansion_restores_bytes_when_nop_fill_fails",
+        "test_instruction_expansion_restores_bytes_when_write_fails",
+        "test_constant_unfolding_fixture_records_a_semantic_mutation",
+        "test_dead_code_injection_fixture_records_a_semantic_mutation",
+        "test_control_flow_flattening_fixture_records_a_semantic_mutation",
+        "test_static_anti_disassembly_campaign_produces_evidence",
+        "test_pattern_substitution_fixture_records_a_semantic_mutation",
+        "test_virtualized_compiler_generated_isa_mix_preserves_native_result[gcc-o2]",
+        "test_elf_x86_64_import_obfuscation_preserves_native_output",
+        "test_elf_x86_64_self_modifying_code_preserves_native_exit_code",
+        "test_elf_x86_64_string_obfuscation_preserves_native_exit_code_and_hides_unreferenced_string",
+        "test_elf_x86_64_code_mobility_preserves_native_result"
+      ],
+      "skipped_count": 0,
+      "status": "complete"
+    },
+    "macos-arm64": {
+      "case_count": 132,
+      "error_count": 0,
+      "failure_count": 0,
+      "missing_required_cases": [],
+      "pass_evidence": {
+        "APIHashing (AArch64)": {
+          "present": true,
+          "required_case": "test_macho_arm64_api_hashing_preserves_native_observables",
+          "status": "complete"
+        },
+        "APIHashing (ARM32)": {
+          "present": true,
+          "required_case": "test_macho_arm32_a32_api_hash_dispatch_preserves_calls_and_selects_imports",
+          "status": "complete"
+        },
+        "AntiDisassembly (AArch64)": {
+          "present": true,
+          "required_case": "test_macho_arm64_anti_disassembly_preserves_full_state",
+          "status": "complete"
+        },
+        "AntiDisassembly (ARM32)": {
+          "present": true,
+          "required_case": "test_macho_arm32_a32_anti_disassembly_preserves_full_state",
+          "status": "complete"
+        },
+        "BlockReordering (AArch64)": {
+          "present": true,
+          "required_case": "test_macho_aarch64_block_reordering_mutates_real_function_and_preserves_full_state",
+          "status": "complete"
+        },
+        "BlockReordering (ARM32)": {
+          "present": true,
+          "required_case": "test_macho_arm32_block_reordering_preserves_emulated_state",
+          "status": "complete"
+        },
+        "CodeMobility (AArch64)": {
+          "present": true,
+          "required_case": "test_macho_arm64_code_mobility_preserves_emulated_state",
+          "status": "complete"
+        },
+        "CodeMobility (ARM32)": {
+          "present": true,
+          "required_case": "test_macho_arm32_code_mobility_preserves_emulated_state",
+          "status": "complete"
+        },
+        "CodeVirtualization (Mach-O AArch64)": {
+          "present": true,
+          "required_case": "test_public_pass_virtualizes_generated_arm64_leaf[Mach-O]",
+          "status": "complete"
+        },
+        "CodeVirtualization (Mach-O ARM32/A32)": {
+          "present": true,
+          "required_case": "test_public_preview_preserves_a32_leaf_semantics_under_unicorn",
+          "status": "complete"
+        },
+        "CodeVirtualization (PE AArch64)": {
+          "present": true,
+          "required_case": "test_public_pass_virtualizes_generated_arm64_leaf[PE]",
+          "status": "complete"
+        },
+        "Composition": {
+          "present": true,
+          "required_case": "test_nop_then_instruction_substitution_arm64_preserves_native_output",
+          "status": "complete"
+        },
+        "ConstantUnfolding": {
+          "present": true,
+          "required_case": "test_constant_unfolding_arm64_preserves_native_output",
+          "status": "complete"
+        },
+        "ConstantUnfolding (ARM32)": {
+          "present": true,
+          "required_case": "test_macho_arm32_constant_unfolding_mutates_one_object_instruction",
+          "status": "complete"
+        },
+        "ControlFlowFlattening": {
+          "present": true,
+          "required_case": "test_macho_arm64_cff_nop_sled_preserves_native_observables",
+          "status": "complete"
+        },
+        "ControlFlowFlattening (ARM32)": {
+          "present": true,
+          "required_case": "test_macho_arm32_a32_control_flow_flattening_preserves_emulated_state",
+          "status": "complete"
+        },
+        "DataFlowMutation": {
+          "present": true,
+          "required_case": "test_macho_arm64_data_flow_mutation_preserves_native_observables",
+          "status": "complete"
+        },
+        "DataFlowMutation (ARM32)": {
+          "present": true,
+          "required_case": "test_macho_arm32_a32_data_flow_mutates_supported_leaf_and_preserves_abi",
+          "status": "complete"
+        },
+        "DeadCodeInjection": {
+          "present": true,
+          "required_case": "test_macho_arm64_dead_code_injection_preserves_native_observables",
+          "status": "complete"
+        },
+        "DeadCodeInjection (ARM32)": {
+          "present": true,
+          "required_case": "test_macho_arm32_dead_code_injection_replaces_one_nop_object_instruction",
+          "status": "complete"
+        },
+        "FunctionOutlining (AArch64)": {
+          "present": true,
+          "required_case": "test_macho_arm64_function_outlining_preserves_emulated_state",
+          "status": "complete"
+        },
+        "FunctionOutlining (ARM32)": {
+          "present": true,
+          "required_case": "test_macho_arm32_function_outlining_preserves_emulated_state",
+          "status": "complete"
+        },
+        "ImportObfuscation (AArch64)": {
+          "present": true,
+          "required_case": "test_macho_arm64_import_obfuscation_preserves_native_import_call",
+          "status": "complete"
+        },
+        "ImportObfuscation (ARM32)": {
+          "present": true,
+          "required_case": "test_synthetic_macho_armv7_a32_import_obfuscation_preserves_call_semantics",
+          "status": "complete"
+        },
+        "InstructionExpansion": {
+          "present": true,
+          "required_case": "test_instruction_expansion_arm64_preserves_native_output",
+          "status": "complete"
+        },
+        "InstructionSubstitution": {
+          "present": true,
+          "required_case": "test_instruction_substitution_arm64_preserves_native_output",
+          "status": "complete"
+        },
+        "NopInsertion": {
+          "present": true,
+          "required_case": "test_nop_insertion_arm64_preserves_native_output",
+          "status": "complete"
+        },
+        "NopInsertion (x86)": {
+          "present": true,
+          "required_case": "test_macho_x86_nop_insertion_mutates_object_code_without_changing_layout",
+          "status": "complete"
+        },
+        "OpaquePredicates (AArch64)": {
+          "present": true,
+          "required_case": "test_macho_arm64_opaque_predicates_preserve_emulated_observables",
+          "status": "complete"
+        },
+        "OpaquePredicates (ARM32)": {
+          "present": true,
+          "required_case": "test_macho_arm32_a32_opaque_predicate_preserves_emulated_observables",
+          "status": "complete"
+        },
+        "PatternSubstitution (AArch64)": {
+          "present": true,
+          "required_case": "test_macho_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state",
+          "status": "complete"
+        },
+        "PatternSubstitution (ARM32)": {
+          "present": true,
+          "required_case": "test_macho_arm32_a32_pattern_substitution_preserves_flags_and_execution",
+          "status": "complete"
+        },
+        "PolymorphicEngine (AArch64)": {
+          "present": true,
+          "required_case": "test_macho_arm64_polymorphic_engine_pattern_profile_preserves_observables",
+          "status": "complete"
+        },
+        "PolymorphicEngine (ARM32)": {
+          "present": true,
+          "required_case": "test_macho_arm32_polymorphic_engine_pattern_profile_preserves_observables",
+          "status": "complete"
+        },
+        "RegisterSubstitution": {
+          "present": true,
+          "required_case": "test_register_substitution_arm64_preserves_generated_native_execution",
+          "status": "complete"
+        },
+        "SelfModifyingCode": {
+          "present": true,
+          "required_case": "test_macho_arm64_fixed_image_self_modification_preserves_execution_and_register_state",
+          "status": "complete"
+        },
+        "SelfModifyingCode (ARM)": {
+          "present": true,
+          "required_case": "test_synthetic_macho_arm32_preview_decrypts_leaf_with_explicit_import_hooks",
+          "status": "complete"
+        },
+        "ShortJumpPatching (AArch64)": {
+          "present": true,
+          "required_case": "test_macho_arm64_short_jump_patching_preserves_emulated_observables",
+          "status": "complete"
+        },
+        "ShortJumpPatching (ARM32)": {
+          "present": true,
+          "required_case": "test_macho_arm32_thumb_short_jump_patch_preserves_execution_and_mode",
+          "status": "complete"
+        },
+        "StackStrings (AArch64)": {
+          "present": true,
+          "required_case": "test_macho_arm64_stack_strings_mutates_literal_and_preserves_emulated_result",
+          "status": "complete"
+        },
+        "StackStrings (ARM32)": {
+          "present": true,
+          "required_case": "test_macho_arm32_a32_stack_strings_rewrites_and_preserves_abi_observables",
+          "status": "complete"
+        },
+        "StringObfuscation": {
+          "present": true,
+          "required_case": "test_macho_arm64_string_obfuscation_preserves_native_observables",
+          "status": "complete"
+        }
+      },
+      "report": "cross-platform-differential.xml",
+      "required_case": "test_macho_handler_repair_and_codesign",
+      "required_case_present": true,
+      "required_cases": [
+        "test_macho_handler_repair_and_codesign",
+        "test_macho_arm64_string_obfuscation_preserves_native_observables",
+        "test_macho_arm64_dead_code_injection_preserves_native_observables",
+        "test_macho_arm32_nop_insertion_mutates_object_code_without_changing_layout",
+        "test_macho_x86_nop_insertion_mutates_object_code_without_changing_layout",
+        "test_nop_insertion_arm64_preserves_native_output",
+        "test_instruction_substitution_arm64_preserves_native_output",
+        "test_instruction_expansion_arm64_preserves_native_output",
+        "test_nop_then_instruction_substitution_arm64_preserves_native_output",
+        "test_register_substitution_arm64_preserves_generated_native_execution",
+        "test_constant_unfolding_arm64_preserves_native_output",
+        "test_x86_string_obfuscation_preserves_native_exit_code",
+        "test_x86_nop_insertion_and_substitution_real",
+        "test_x86_instruction_expansion_and_register_substitution_real",
+        "test_x86_mutation_sequence_preserves_native_exit_code",
+        "test_instruction_substitution_pe_x86_64_preserves_real_integrity",
+        "test_code_virtualization_pe_x86_64_outside_preview_profile_is_skipped",
+        "test_generated_arm64_loader_candidate_installs_and_executes[PE]",
+        "test_generated_arm64_loader_candidate_installs_and_executes[Mach-O]",
+        "test_public_pass_virtualizes_generated_arm64_leaf[PE]",
+        "test_public_pass_virtualizes_generated_arm64_leaf[Mach-O]",
+        "test_arm64_cave_with_incoming_reference_is_rejected[PE]",
+        "test_arm64_cave_with_incoming_reference_is_rejected[Mach-O]",
+        "test_arm64_entry_write_failure_restores_cave_and_function[PE]",
+        "test_arm64_entry_write_failure_restores_cave_and_function[Mach-O]",
+        "test_pe_arm64_rejects_unwind_and_signed_images",
+        "test_pe_arm64_rejects_missing_dynamic_base",
+        "test_macho_arm64_rejects_non_pie_and_code_signature",
+        "test_code_virtualization_macho_arm64_target_is_in_support_envelope",
+        "test_macho_arm64_data_flow_mutation_preserves_native_observables",
+        "test_macho_arm64_cff_nop_sled_preserves_native_observables",
+        "test_macho_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state",
+        "test_macho_arm64_stack_strings_mutates_literal_and_preserves_emulated_result",
+        "test_macho_arm64_opaque_predicates_preserve_emulated_observables",
+        "test_macho_arm64_anti_disassembly_preserves_full_state",
+        "test_macho_arm64_api_hashing_preserves_native_observables",
+        "test_macho_aarch64_block_reordering_mutates_real_function_and_preserves_full_state",
+        "test_macho_arm64_code_mobility_preserves_emulated_state",
+        "test_macho_arm64_function_outlining_preserves_emulated_state",
+        "test_macho_arm64_import_obfuscation_preserves_native_import_call",
+        "test_macho_arm64_fixed_image_self_modification_preserves_execution_and_register_state",
+        "test_synthetic_macho_arm32_preview_decrypts_leaf_with_explicit_import_hooks",
+        "test_public_preview_preserves_a32_leaf_semantics_under_unicorn",
+        "test_partial_function_and_referenced_cave_fail_closed",
+        "test_install_write_failure_restores_entry_and_cave",
+        "test_public_preview_validator_rejection_restores_entry_and_cave",
+        "test_pie_loader_contract_is_rejected_without_writes",
+        "test_overlapping_segment_file_mappings_are_rejected_without_writes",
+        "test_macho_arm64_polymorphic_engine_pattern_profile_preserves_observables",
+        "test_macho_arm64_short_jump_patching_preserves_emulated_observables",
+        "test_macho_arm32_block_reordering_preserves_emulated_state",
+        "test_macho_arm32_dead_code_injection_replaces_one_nop_object_instruction",
+        "test_macho_arm32_a32_control_flow_flattening_preserves_emulated_state",
+        "test_macho_arm32_a32_opaque_predicate_preserves_emulated_observables",
+        "test_macho_arm32_a32_anti_disassembly_preserves_full_state",
+        "test_macho_arm32_a32_data_flow_mutates_supported_leaf_and_preserves_abi",
+        "test_macho_arm32_thumb_short_jump_patch_preserves_execution_and_mode",
+        "test_macho_arm32_constant_unfolding_mutates_one_object_instruction",
+        "test_macho_arm32_code_mobility_preserves_emulated_state",
+        "test_macho_arm32_function_outlining_preserves_emulated_state",
+        "test_macho_arm32_a32_api_hash_dispatch_preserves_calls_and_selects_imports",
+        "test_synthetic_macho_armv7_a32_import_obfuscation_preserves_call_semantics",
+        "test_macho_arm32_a32_stack_strings_rewrites_and_preserves_abi_observables",
+        "test_macho_arm32_a32_pattern_substitution_preserves_flags_and_execution",
+        "test_macho_arm32_polymorphic_engine_pattern_profile_preserves_observables"
+      ],
+      "skipped_count": 0,
+      "status": "complete"
+    },
+    "macos-x86-64": {
+      "case_count": 78,
+      "error_count": 0,
+      "failure_count": 0,
+      "missing_required_cases": [],
+      "pass_evidence": {
+        "APIHashing": {
+          "present": true,
+          "required_case": "test_macho_x86_64_api_hashing_preserves_native_observables",
+          "status": "complete"
+        },
+        "APIHashing (x86)": {
+          "present": true,
+          "required_case": "test_macho_i386_api_hashing_preserves_import_observables",
+          "status": "complete"
+        },
+        "AntiDisassembly": {
+          "present": true,
+          "required_case": "test_macho_x86_64_anti_disassembly_preserves_native_observables",
+          "status": "complete"
+        },
+        "BlockReordering": {
+          "present": true,
+          "required_case": "test_x86_block_reordering_preserves_native_exit_code",
+          "status": "complete"
+        },
+        "BlockReordering (x86)": {
+          "present": true,
+          "required_case": "test_macho_x86_block_reordering_preserves_emulated_observables",
+          "status": "complete"
+        },
+        "CodeMobility": {
+          "present": true,
+          "required_case": "test_macho_x86_64_code_mobility_preserves_native_observables",
+          "status": "complete"
+        },
+        "CodeMobility (x86)": {
+          "present": true,
+          "required_case": "test_macho_x86_code_mobility_preserves_emulated_observables",
+          "status": "complete"
+        },
+        "CodeVirtualization": {
+          "present": true,
+          "required_case": "test_fixed_image_macho_x64_preview_preserves_abi_observables_and_limits_writes",
+          "status": "complete"
+        },
+        "CodeVirtualization (x86)": {
+          "present": true,
+          "required_case": "test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_macho_i386]",
+          "status": "complete"
+        },
+        "ConstantUnfolding": {
+          "present": true,
+          "required_case": "test_macho_x86_64_constant_unfolding_preserves_native_observables",
+          "status": "complete"
+        },
+        "ConstantUnfolding (x86)": {
+          "present": true,
+          "required_case": "test_macho_x86_constant_unfolding_mutates_one_object_instruction",
+          "status": "complete"
+        },
+        "ControlFlowFlattening": {
+          "present": true,
+          "required_case": "test_macho_x86_64_control_flow_flattening_preserves_native_observables",
+          "status": "complete"
+        },
+        "ControlFlowFlattening (x86)": {
+          "present": true,
+          "required_case": "test_macho_x86_control_flow_flattening_preserves_emulated_observables",
+          "status": "complete"
+        },
+        "DataFlowMutation": {
+          "present": true,
+          "required_case": "test_macho_x86_64_data_flow_mutation_preserves_native_observables",
+          "status": "complete"
+        },
+        "DataFlowMutation (x86)": {
+          "present": true,
+          "required_case": "test_macho_x86_data_flow_mutation_preserves_emulated_observables",
+          "status": "complete"
+        },
+        "DeadCodeInjection": {
+          "present": true,
+          "required_case": "test_macho_x86_64_dead_code_injection_preserves_native_observables",
+          "status": "complete"
+        },
+        "FunctionOutlining": {
+          "present": true,
+          "required_case": "test_macho_x86_64_function_outlining_preserves_native_observables",
+          "status": "complete"
+        },
+        "FunctionOutlining (x86)": {
+          "present": true,
+          "required_case": "test_macho_x86_function_outlining_preserves_emulated_observables",
+          "status": "complete"
+        },
+        "ImportObfuscation": {
+          "present": true,
+          "required_case": "test_macho_x86_64_import_obfuscation_preserves_rosetta_observables",
+          "status": "complete"
+        },
+        "ImportObfuscation (x86)": {
+          "present": true,
+          "required_case": "test_synthetic_macho_i386_import_obfuscation_preserves_emulated_call_without_dyld",
+          "status": "complete"
+        },
+        "InstructionExpansion": {
+          "present": true,
+          "required_case": "test_x86_instruction_expansion_and_register_substitution_real",
+          "status": "complete"
+        },
+        "InstructionExpansion (x86)": {
+          "present": true,
+          "required_case": "test_macho_x86_instruction_expansion_preserves_defined_flags_and_branch",
+          "status": "complete"
+        },
+        "InstructionSubstitution": {
+          "present": true,
+          "required_case": "test_macho_x86_64_instruction_substitution_preserves_native_observables",
+          "status": "complete"
+        },
+        "NopInsertion": {
+          "present": true,
+          "required_case": "test_x86_mutation_sequence_preserves_native_exit_code",
+          "status": "complete"
+        },
+        "OpaquePredicates": {
+          "present": true,
+          "required_case": "test_macho_x86_64_opaque_predicates_preserves_native_observables",
+          "status": "complete"
+        },
+        "OpaquePredicates (x86)": {
+          "present": true,
+          "required_case": "test_macho_x86_opaque_predicates_preserve_emulated_observables",
+          "status": "complete"
+        },
+        "PatternSubstitution": {
+          "present": true,
+          "required_case": "test_macho_x86_64_pattern_substitution_preserves_native_observables",
+          "status": "complete"
+        },
+        "PolymorphicEngine": {
+          "present": true,
+          "required_case": "test_macho_x86_64_polymorphic_engine_preserves_native_observables",
+          "status": "complete"
+        },
+        "PolymorphicEngine (x86)": {
+          "present": true,
+          "required_case": "test_macho_x86_polymorphic_engine_substitution_profile_preserves_observables",
+          "status": "complete"
+        },
+        "RegisterSubstitution": {
+          "present": true,
+          "required_case": "test_macho_x86_64_register_substitution_preserves_native_observables",
+          "status": "complete"
+        },
+        "SelfModifyingCode": {
+          "present": true,
+          "required_case": "test_macho_x86_64_fixed_image_self_modification_preserves_execution_and_rejects_unsafe_images",
+          "status": "complete"
+        },
+        "SelfModifyingCode (x86)": {
+          "present": true,
+          "required_case": "test_synthetic_macho_i386_preview_preserves_semantics_and_models_mprotect",
+          "status": "complete"
+        },
+        "ShortJumpPatching": {
+          "present": true,
+          "required_case": "test_macho_x86_64_short_jump_patching_preserves_flags",
+          "status": "complete"
+        },
+        "ShortJumpPatching (x86)": {
+          "present": true,
+          "required_case": "test_macho_x86_short_jump_patching_preserves_count_zero_branch",
+          "status": "complete"
+        },
+        "StackStrings": {
+          "present": true,
+          "required_case": "test_macho_x86_64_stack_strings_preserves_native_observables",
+          "status": "complete"
+        },
+        "StackStrings (x86)": {
+          "present": true,
+          "required_case": "test_macho_x86_stack_strings_preserves_emulated_observables",
+          "status": "complete"
+        },
+        "StringObfuscation": {
+          "present": true,
+          "required_case": "test_macho_x86_64_string_obfuscation_preserves_native_observables",
+          "status": "complete"
+        }
+      },
+      "report": "macos-x86-64-differential.xml",
+      "required_case": "test_fixed_image_macho_x64_preview_preserves_abi_observables_and_limits_writes",
+      "required_case_present": true,
+      "required_cases": [
+        "test_fixed_image_macho_x64_preview_preserves_abi_observables_and_limits_writes",
+        "test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_macho_i386]",
+        "test_public_pass_rolls_back_both_sites_after_post_install_read_failure[corrupt-code_virtualization_macho_i386]",
+        "test_macho_x86_64_instruction_substitution_preserves_native_observables",
+        "test_macho_x86_64_data_flow_mutation_preserves_native_observables",
+        "test_macho_x86_64_api_hashing_preserves_native_observables",
+        "test_macho_x86_64_import_obfuscation_preserves_rosetta_observables",
+        "test_macho_x86_64_register_substitution_preserves_native_observables",
+        "test_macho_x86_64_string_obfuscation_preserves_native_observables",
+        "test_macho_x86_64_constant_unfolding_preserves_native_observables",
+        "test_macho_x86_64_dead_code_injection_preserves_native_observables",
+        "test_macho_x86_64_pattern_substitution_preserves_native_observables",
+        "test_macho_x86_64_stack_strings_preserves_native_observables",
+        "test_macho_x86_64_anti_disassembly_preserves_native_observables",
+        "test_macho_x86_64_opaque_predicates_preserves_native_observables",
+        "test_macho_x86_64_control_flow_flattening_preserves_native_observables",
+        "test_macho_x86_64_short_jump_patching_preserves_flags",
+        "test_macho_x86_64_function_outlining_preserves_native_observables",
+        "test_macho_x86_64_code_mobility_preserves_native_observables",
+        "test_macho_x86_64_polymorphic_engine_preserves_native_observables",
+        "test_macho_x86_64_fixed_image_self_modification_preserves_execution_and_rejects_unsafe_images",
+        "test_x86_mutation_sequence_preserves_native_exit_code",
+        "test_x86_instruction_expansion_and_register_substitution_real",
+        "test_x86_block_reordering_preserves_native_exit_code",
+        "test_macho_x86_instruction_expansion_preserves_defined_flags_and_branch",
+        "test_macho_x86_block_reordering_preserves_emulated_observables",
+        "test_macho_x86_control_flow_flattening_preserves_emulated_observables",
+        "test_macho_x86_opaque_predicates_preserve_emulated_observables",
+        "test_macho_x86_data_flow_mutation_preserves_emulated_observables",
+        "test_macho_x86_short_jump_patching_preserves_count_zero_branch",
+        "test_macho_x86_constant_unfolding_mutates_one_object_instruction",
+        "test_macho_x86_code_mobility_preserves_emulated_observables",
+        "test_macho_x86_function_outlining_preserves_emulated_observables",
+        "test_macho_i386_api_hashing_preserves_import_observables",
+        "test_synthetic_macho_i386_import_obfuscation_preserves_emulated_call_without_dyld",
+        "test_synthetic_macho_i386_preview_preserves_semantics_and_models_mprotect",
+        "test_macho_x86_stack_strings_preserves_emulated_observables",
+        "test_macho_x86_polymorphic_engine_substitution_profile_preserves_observables"
+      ],
+      "skipped_count": 0,
+      "status": "complete"
+    },
+    "windows-arm64-pe": {
+      "case_count": 17,
+      "error_count": 0,
+      "failure_count": 0,
+      "missing_required_cases": [],
+      "pass_evidence": {
+        "APIHashing": {
+          "present": true,
+          "required_case": "test_pe_arm64_api_hashing_mutation_preserves_observable_state",
+          "status": "complete"
+        },
+        "AntiDisassembly": {
+          "present": true,
+          "required_case": "test_pe_arm64_anti_disassembly_preserves_full_state",
+          "status": "complete"
+        },
+        "BlockReordering": {
+          "present": true,
+          "required_case": "test_pe_arm64_block_reordering_preserves_full_observables",
+          "status": "complete"
+        },
+        "CodeMobility": {
+          "present": true,
+          "required_case": "test_pe_arm64_code_mobility_preserves_emulated_state",
+          "status": "complete"
+        },
+        "ConstantUnfolding": {
+          "present": true,
+          "required_case": "test_pe_arm64_constant_unfolding_preserves_native_exit_code",
+          "status": "complete"
+        },
+        "ControlFlowFlattening": {
+          "present": true,
+          "required_case": "test_pe_arm64_control_flow_flattening_preserves_function_semantics",
+          "status": "complete"
+        },
+        "DeadCodeInjection": {
+          "present": true,
+          "required_case": "test_pe_arm64_dead_code_injection_preserves_native_exit_code",
+          "status": "complete"
+        },
+        "FunctionOutlining": {
+          "present": true,
+          "required_case": "test_pe_arm64_function_outlining_preserves_emulated_state",
+          "status": "complete"
+        },
+        "ImportObfuscation": {
+          "present": true,
+          "required_case": "test_pe_arm64_import_obfuscation_preserves_emulated_state",
+          "status": "complete"
+        },
+        "InstructionExpansion": {
+          "present": true,
+          "required_case": "test_pe_arm64_instruction_expansion_preserves_native_exit_code",
+          "status": "complete"
+        },
+        "InstructionSubstitution": {
+          "present": true,
+          "required_case": "test_pe_arm64_instruction_substitution_preserves_native_exit_code",
+          "status": "complete"
+        },
+        "NopInsertion": {
+          "present": true,
+          "required_case": "test_pe_arm64_nop_insertion_preserves_native_exit_code",
+          "status": "complete"
+        },
+        "PatternSubstitution": {
+          "present": true,
+          "required_case": "test_pe_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state",
+          "status": "complete"
+        },
+        "PolymorphicEngine": {
+          "present": true,
+          "required_case": "test_pe_arm64_polymorphic_engine_pattern_profile_preserves_observables",
+          "status": "complete"
+        },
+        "RegisterSubstitution": {
+          "present": true,
+          "required_case": "test_pe_arm64_register_substitution_preserves_native_exit_code",
+          "status": "complete"
+        },
+        "SelfModifyingCode": {
+          "present": true,
+          "required_case": "test_pe_arm64_self_modifying_code_executes_equivalently_at_preferred_and_rebased_bases",
+          "status": "complete"
+        },
+        "StackStrings": {
+          "present": true,
+          "required_case": "test_pe_arm64_stack_strings_mutates_secret_and_preserves_emulated_result",
+          "status": "complete"
+        }
+      },
+      "report": "windows-arm64-pe-differential.xml",
+      "required_case": "test_pe_arm64_nop_insertion_preserves_native_exit_code",
+      "required_case_present": true,
+      "required_cases": [
+        "test_pe_arm64_nop_insertion_preserves_native_exit_code",
+        "test_pe_arm64_instruction_substitution_preserves_native_exit_code",
+        "test_pe_arm64_register_substitution_preserves_native_exit_code",
+        "test_pe_arm64_instruction_expansion_preserves_native_exit_code",
+        "test_pe_arm64_dead_code_injection_preserves_native_exit_code",
+        "test_pe_arm64_constant_unfolding_preserves_native_exit_code",
+        "test_pe_arm64_block_reordering_preserves_full_observables",
+        "test_pe_arm64_control_flow_flattening_preserves_function_semantics",
+        "test_pe_arm64_anti_disassembly_preserves_full_state",
+        "test_pe_arm64_code_mobility_preserves_emulated_state",
+        "test_pe_arm64_function_outlining_preserves_emulated_state",
+        "test_pe_arm64_api_hashing_mutation_preserves_observable_state",
+        "test_pe_arm64_import_obfuscation_preserves_emulated_state",
+        "test_pe_arm64_self_modifying_code_executes_equivalently_at_preferred_and_rebased_bases",
+        "test_pe_arm64_stack_strings_mutates_secret_and_preserves_emulated_result",
+        "test_pe_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state",
+        "test_pe_arm64_polymorphic_engine_pattern_profile_preserves_observables"
+      ],
+      "skipped_count": 0,
+      "status": "complete"
+    },
+    "windows-pe": {
+      "case_count": 124,
+      "error_count": 0,
+      "failure_count": 0,
+      "missing_required_cases": [],
+      "pass_evidence": {
+        "APIHashing": {
+          "present": true,
+          "required_case": "test_api_hashing_pe_x86_64_preserves_native_execution",
+          "status": "complete"
+        },
+        "APIHashing (AArch64)": {
+          "present": true,
+          "required_case": "test_pe_arm64_api_hashing_mutation_preserves_observable_state",
+          "status": "complete"
+        },
+        "APIHashing (ARMNT)": {
+          "present": true,
+          "required_case": "test_pe_armnt_thumb_api_hashing_preserves_imported_call_observables",
+          "status": "complete"
+        },
+        "APIHashing (x86)": {
+          "present": true,
+          "required_case": "test_api_hashing_pe_x86_preserves_native_execution",
+          "status": "complete"
+        },
+        "AntiDisassembly": {
+          "present": true,
+          "required_case": "test_anti_disassembly_pe_x86_64_preserves_native_result",
+          "status": "complete"
+        },
+        "AntiDisassembly (AArch64)": {
+          "present": true,
+          "required_case": "test_pe_arm64_anti_disassembly_preserves_full_state",
+          "status": "complete"
+        },
+        "AntiDisassembly (ARMNT)": {
+          "present": true,
+          "required_case": "test_pe_armnt_thumb_anti_disassembly_preserves_emulated_state",
+          "status": "complete"
+        },
+        "AntiDisassembly (x86)": {
+          "present": true,
+          "required_case": "test_anti_disassembly_pe_x86_preserves_native_result",
+          "status": "complete"
+        },
+        "BlockReordering": {
+          "present": true,
+          "required_case": "test_pe_x86_64_block_reordering_preserves_native_observables",
+          "status": "complete"
+        },
+        "BlockReordering (AArch64)": {
+          "present": true,
+          "required_case": "test_pe_arm64_block_reordering_preserves_full_observables",
+          "status": "complete"
+        },
+        "BlockReordering (ARMNT)": {
+          "present": true,
+          "required_case": "test_pe_armnt_thumb_block_reordering_preserves_emulated_state",
+          "status": "complete"
+        },
+        "BlockReordering (x86)": {
+          "present": true,
+          "required_case": "test_pe_x86_block_reordering_preserves_native_observables",
+          "status": "complete"
+        },
+        "CodeMobility": {
+          "present": true,
+          "required_case": "test_code_mobility_pe_x86_64_preserves_native_observables",
+          "status": "complete"
+        },
+        "CodeMobility (AArch64)": {
+          "present": true,
+          "required_case": "test_pe_arm64_code_mobility_preserves_emulated_state",
+          "status": "complete"
+        },
+        "CodeMobility (ARMNT)": {
+          "present": true,
+          "required_case": "test_pe_armnt_thumb_code_mobility_moves_return_block_and_preserves_state",
+          "status": "complete"
+        },
+        "CodeMobility (x86)": {
+          "present": true,
+          "required_case": "test_code_mobility_pe_x86_preserves_native_observables",
+          "status": "complete"
+        },
+        "CodeVirtualization": {
+          "present": true,
+          "required_case": "test_fixed_base_pe_x64_straight_line_preview_preserves_semantics",
+          "status": "complete"
+        },
+        "CodeVirtualization (ARM)": {
+          "present": true,
+          "required_case": "test_public_pass_virtualizes_only_complete_fixed_base_armnt_function",
+          "status": "complete"
+        },
+        "CodeVirtualization (x86)": {
+          "present": true,
+          "required_case": "test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_pe_x86.exe]",
+          "status": "complete"
+        },
+        "Composition": {
+          "present": true,
+          "required_case": "test_tier1_pass_composition_pe_x86_64_preserves_native_execution",
+          "status": "complete"
+        },
+        "ConstantUnfolding": {
+          "present": true,
+          "required_case": "test_constant_unfolding_pe_x86_64_preserves_native_execution",
+          "status": "complete"
+        },
+        "ConstantUnfolding (ARMNT)": {
+          "present": true,
+          "required_case": "test_pe_armnt_constant_unfolding_preserves_thumb_register_and_flags",
+          "status": "complete"
+        },
+        "ConstantUnfolding (x86)": {
+          "present": true,
+          "required_case": "test_tier1_pe_x86_pass_preserves_native_observables[constant-unfolding]",
+          "status": "complete"
+        },
+        "ControlFlowFlattening": {
+          "present": true,
+          "required_case": "test_control_flow_flattening_pe_x86_64_preserves_native_observables",
+          "status": "complete"
+        },
+        "ControlFlowFlattening (AArch64)": {
+          "present": true,
+          "required_case": "test_pe_arm64_control_flow_flattening_preserves_function_semantics",
+          "status": "complete"
+        },
+        "ControlFlowFlattening (ARMNT)": {
+          "present": true,
+          "required_case": "test_pe_armnt_thumb_control_flow_flattening_preserves_emulated_observables",
+          "status": "complete"
+        },
+        "ControlFlowFlattening (x86)": {
+          "present": true,
+          "required_case": "test_control_flow_flattening_pe_x86_preserves_native_observables",
+          "status": "complete"
+        },
+        "DataFlowMutation": {
+          "present": true,
+          "required_case": "test_data_flow_mutation_pe_x86_64_preserves_native_observables",
+          "status": "complete"
+        },
+        "DataFlowMutation (AArch64)": {
+          "present": true,
+          "required_case": "test_pe_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics",
+          "status": "complete"
+        },
+        "DataFlowMutation (x86)": {
+          "present": true,
+          "required_case": "test_data_flow_mutation_pe_x86_preserves_native_observables",
+          "status": "complete"
+        },
+        "DeadCodeInjection": {
+          "present": true,
+          "required_case": "test_dead_code_injection_pe_preserves_native_execution[x86-64]",
+          "status": "complete"
+        },
+        "DeadCodeInjection (x86)": {
+          "present": true,
+          "required_case": "test_dead_code_injection_pe_preserves_native_execution[x86]",
+          "status": "complete"
+        },
+        "FunctionOutlining": {
+          "present": true,
+          "required_case": "test_function_outlining_pe_x86_64_preserves_native_observables",
+          "status": "complete"
+        },
+        "FunctionOutlining (AArch64)": {
+          "present": true,
+          "required_case": "test_pe_arm64_function_outlining_preserves_emulated_state",
+          "status": "complete"
+        },
+        "FunctionOutlining (ARMNT)": {
+          "present": true,
+          "required_case": "test_pe_armnt_thumb_function_outlining_preserves_emulated_state",
+          "status": "complete"
+        },
+        "FunctionOutlining (x86)": {
+          "present": true,
+          "required_case": "test_function_outlining_pe_x86_preserves_native_observables",
+          "status": "complete"
+        },
+        "ImportObfuscation": {
+          "present": true,
+          "required_case": "test_import_obfuscation_pe_x86_64_preserves_native_output",
+          "status": "complete"
+        },
+        "ImportObfuscation (AArch64)": {
+          "present": true,
+          "required_case": "test_pe_arm64_import_obfuscation_preserves_emulated_state",
+          "status": "complete"
+        },
+        "ImportObfuscation (ARMNT)": {
+          "present": true,
+          "required_case": "test_pe_armnt_thumb_import_obfuscation_preserves_emulated_call",
+          "status": "complete"
+        },
+        "ImportObfuscation (x86)": {
+          "present": true,
+          "required_case": "test_import_obfuscation_pe_x86_preserves_native_output",
+          "status": "complete"
+        },
+        "InstructionExpansion": {
+          "present": true,
+          "required_case": "test_instruction_expansion_pe_x86_64_preserves_native_execution",
+          "status": "complete"
+        },
+        "InstructionExpansion (ARMNT)": {
+          "present": true,
+          "required_case": "test_pe_arm32_instruction_expansion_preserves_thumb2_registers_and_flags",
+          "status": "complete"
+        },
+        "InstructionExpansion (x86)": {
+          "present": true,
+          "required_case": "test_tier1_pe_x86_pass_preserves_native_observables[instruction-expansion]",
+          "status": "complete"
+        },
+        "InstructionSubstitution": {
+          "present": true,
+          "required_case": "test_instruction_substitution_pe_fixture_preserves_windows_exit_code",
+          "status": "complete"
+        },
+        "InstructionSubstitution (x86)": {
+          "present": true,
+          "required_case": "test_tier1_pe_x86_pass_preserves_native_observables[instruction-substitution]",
+          "status": "complete"
+        },
+        "NopInsertion": {
+          "present": true,
+          "required_case": "test_nop_insertion_pe_x86_64_preserves_repaired_integrity",
+          "status": "complete"
+        },
+        "NopInsertion (x86)": {
+          "present": true,
+          "required_case": "test_nop_insertion_pe_x86_preserves_native_execution",
+          "status": "complete"
+        },
+        "OpaquePredicates": {
+          "present": true,
+          "required_case": "test_opaque_predicates_pe_x86_64_preserves_native_observables",
+          "status": "complete"
+        },
+        "OpaquePredicates (AArch64)": {
+          "present": true,
+          "required_case": "test_pe_arm64_opaque_predicates_preserve_emulated_observables",
+          "status": "complete"
+        },
+        "OpaquePredicates (ARMNT)": {
+          "present": true,
+          "required_case": "test_pe_armnt_thumb_opaque_predicate_preserves_emulated_observables",
+          "status": "complete"
+        },
+        "OpaquePredicates (x86)": {
+          "present": true,
+          "required_case": "test_opaque_predicates_pe_x86_preserves_native_observables",
+          "status": "complete"
+        },
+        "PatternSubstitution": {
+          "present": true,
+          "required_case": "test_pattern_substitution_pe_x86_64_preserves_native_observables",
+          "status": "complete"
+        },
+        "PatternSubstitution (AArch64)": {
+          "present": true,
+          "required_case": "test_pe_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state",
+          "status": "complete"
+        },
+        "PatternSubstitution (ARMNT)": {
+          "present": true,
+          "required_case": "test_pe_armnt_thumb_pattern_substitution_preserves_flags_and_execution",
+          "status": "complete"
+        },
+        "PatternSubstitution (x86)": {
+          "present": true,
+          "required_case": "test_pattern_substitution_pe_x86_preserves_native_observables",
+          "status": "complete"
+        },
+        "PolymorphicEngine": {
+          "present": true,
+          "required_case": "test_polymorphic_engine_pe_x86_64_preserves_native_execution",
+          "status": "complete"
+        },
+        "PolymorphicEngine (AArch64)": {
+          "present": true,
+          "required_case": "test_pe_arm64_polymorphic_engine_pattern_profile_preserves_observables",
+          "status": "complete"
+        },
+        "PolymorphicEngine (ARMNT)": {
+          "present": true,
+          "required_case": "test_pe_armnt_thumb_polymorphic_engine_pattern_profile_preserves_observables",
+          "status": "complete"
+        },
+        "PolymorphicEngine (x86)": {
+          "present": true,
+          "required_case": "test_polymorphic_engine_pe_x86_preserves_native_execution",
+          "status": "complete"
+        },
+        "RegisterSubstitution": {
+          "present": true,
+          "required_case": "test_register_substitution_pe_x86_64_preserves_native_execution",
+          "status": "complete"
+        },
+        "RegisterSubstitution (x86)": {
+          "present": true,
+          "required_case": "test_tier1_pe_x86_pass_preserves_native_observables[register-substitution]",
+          "status": "complete"
+        },
+        "SelfModifyingCode": {
+          "present": true,
+          "required_case": "test_pe_x64_self_modifying_code_preserves_native_result_and_text_bounds",
+          "status": "complete"
+        },
+        "SelfModifyingCode (AArch64)": {
+          "present": true,
+          "required_case": "test_pe_arm64_self_modifying_code_executes_equivalently_at_preferred_and_rebased_bases",
+          "status": "complete"
+        },
+        "SelfModifyingCode (ARMNT)": {
+          "present": true,
+          "required_case": "test_pe_armnt_thumb_self_modification_preserves_execution_and_page_protection",
+          "status": "complete"
+        },
+        "SelfModifyingCode (x86)": {
+          "present": true,
+          "required_case": "test_pe_x86_self_modifying_code_preserves_native_result",
+          "status": "complete"
+        },
+        "ShortJumpPatching": {
+          "present": true,
+          "required_case": "test_short_jump_patching_pe_x86_64_preserves_flags",
+          "status": "complete"
+        },
+        "ShortJumpPatching (AArch64)": {
+          "present": true,
+          "required_case": "test_pe_arm64_short_jump_patching_preserves_conditional_branch_semantics",
+          "status": "complete"
+        },
+        "ShortJumpPatching (ARMNT)": {
+          "present": true,
+          "required_case": "test_pe_armnt_thumb_short_jump_patch_preserves_execution_and_image_identity",
+          "status": "complete"
+        },
+        "ShortJumpPatching (x86)": {
+          "present": true,
+          "required_case": "test_short_jump_patching_pe_x86_preserves_flags",
+          "status": "complete"
+        },
+        "StackStrings": {
+          "present": true,
+          "required_case": "test_stack_strings_pe_x86_64_preserves_native_result",
+          "status": "complete"
+        },
+        "StackStrings (AArch64)": {
+          "present": true,
+          "required_case": "test_pe_arm64_stack_strings_mutates_secret_and_preserves_emulated_result",
+          "status": "complete"
+        },
+        "StackStrings (ARMNT)": {
+          "present": true,
+          "required_case": "test_pe_armnt_thumb_stack_strings_mutates_and_preserves_execution",
+          "status": "complete"
+        },
+        "StackStrings (x86)": {
+          "present": true,
+          "required_case": "test_stack_strings_pe_x86_preserves_native_result",
+          "status": "complete"
+        },
+        "StringObfuscation": {
+          "present": true,
+          "required_case": "test_string_obfuscation_pe_x86_64_preserves_native_execution",
+          "status": "complete"
+        },
+        "StringObfuscation (x86)": {
+          "present": true,
+          "required_case": "test_string_obfuscation_pe_x86_preserves_native_execution",
+          "status": "complete"
+        }
+      },
+      "report": "windows-format-differential.xml",
+      "required_case": "test_fixed_base_pe_x64_straight_line_preview_preserves_semantics",
+      "required_case_present": true,
+      "required_cases": [
+        "test_fixed_base_pe_x64_straight_line_preview_preserves_semantics",
+        "test_public_pass_virtualizes_only_complete_fixed_base_armnt_function",
+        "test_public_pass_rolls_back_both_sites_after_corrupt_post_install_readback",
+        "test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_pe_x86.exe]",
+        "test_public_pass_rolls_back_both_sites_after_post_install_read_failure[corrupt-code_virtualization_pe_x86.exe]",
+        "test_pe_handler_checksum",
+        "test_pe_handler_checksum_and_imports",
+        "test_pe_handler_extended",
+        "test_pe_handler_real_binary",
+        "test_nop_insertion_pe_x86_64_preserves_repaired_integrity",
+        "test_api_hashing_pe_x86_64_preserves_native_execution",
+        "test_api_hashing_pe_x86_preserves_native_execution",
+        "test_nop_insertion_pe_x86_preserves_native_execution",
+        "test_tier1_pe_x86_pass_preserves_native_observables[instruction-substitution]",
+        "test_tier1_pe_x86_pass_preserves_native_observables[register-substitution]",
+        "test_tier1_pe_x86_pass_preserves_native_observables[instruction-expansion]",
+        "test_tier1_pe_x86_pass_preserves_native_observables[constant-unfolding]",
+        "test_instruction_substitution_pe_fixture_preserves_windows_exit_code",
+        "test_instruction_expansion_pe_x86_64_preserves_native_execution",
+        "test_register_substitution_pe_x86_64_preserves_native_execution",
+        "test_constant_unfolding_pe_x86_64_preserves_native_execution",
+        "test_tier1_pass_composition_pe_x86_64_preserves_native_execution",
+        "test_string_obfuscation_pe_x86_64_preserves_native_execution",
+        "test_string_obfuscation_pe_x86_preserves_native_execution",
+        "test_stack_strings_pe_x86_64_preserves_native_result",
+        "test_stack_strings_pe_x86_preserves_native_result",
+        "test_anti_disassembly_pe_x86_preserves_native_result",
+        "test_anti_disassembly_pe_x86_64_preserves_native_result",
+        "test_short_jump_patching_pe_x86_64_preserves_flags",
+        "test_short_jump_patching_pe_x86_preserves_flags",
+        "test_dead_code_injection_pe_preserves_native_execution[x86-64]",
+        "test_dead_code_injection_pe_preserves_native_execution[x86]",
+        "test_pattern_substitution_pe_x86_64_preserves_native_observables",
+        "test_pattern_substitution_pe_x86_preserves_native_observables",
+        "test_data_flow_mutation_pe_x86_64_preserves_native_observables",
+        "test_code_mobility_pe_x86_64_preserves_native_observables",
+        "test_code_mobility_pe_x86_preserves_native_observables",
+        "test_function_outlining_pe_x86_preserves_native_observables",
+        "test_function_outlining_pe_x86_64_preserves_native_observables",
+        "test_opaque_predicates_pe_x86_preserves_native_observables",
+        "test_opaque_predicates_pe_x86_64_preserves_native_observables",
+        "test_control_flow_flattening_pe_x86_preserves_native_observables",
+        "test_control_flow_flattening_pe_x86_64_preserves_native_observables",
+        "test_polymorphic_engine_pe_x86_64_preserves_native_execution",
+        "test_polymorphic_engine_pe_x86_preserves_native_execution",
+        "test_import_obfuscation_pe_x86_64_preserves_native_output",
+        "test_import_obfuscation_pe_x86_preserves_native_output",
+        "test_pe_x86_self_modifying_code_preserves_native_result",
+        "test_pe_x64_self_modifying_code_preserves_native_result_and_text_bounds",
+        "test_data_flow_mutation_pe_x86_preserves_native_observables",
+        "test_pe_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics",
+        "test_pe_arm64_opaque_predicates_preserve_emulated_observables",
+        "test_pe_arm64_short_jump_patching_preserves_conditional_branch_semantics",
+        "test_pe_x86_64_block_reordering_preserves_native_observables",
+        "test_pe_x86_block_reordering_preserves_native_observables",
+        "test_multiple_mutation_passes_on_x86_binary",
+        "test_instruction_substitution_pe_x86_64_preserves_native_execution",
+        "test_pe_arm32_instruction_expansion_preserves_thumb2_registers_and_flags",
+        "test_pe_armnt_thumb_block_reordering_preserves_emulated_state",
+        "test_pe_armnt_thumb_control_flow_flattening_preserves_emulated_observables",
+        "test_pe_armnt_thumb_opaque_predicate_preserves_emulated_observables",
+        "test_pe_armnt_thumb_anti_disassembly_preserves_emulated_state",
+        "test_pe_armnt_thumb_short_jump_patch_preserves_execution_and_image_identity",
+        "test_pe_armnt_constant_unfolding_preserves_thumb_register_and_flags",
+        "test_pe_armnt_thumb_code_mobility_moves_return_block_and_preserves_state",
+        "test_pe_armnt_thumb_function_outlining_preserves_emulated_state",
+        "test_pe_armnt_thumb_api_hashing_preserves_imported_call_observables",
+        "test_pe_armnt_thumb_import_obfuscation_preserves_emulated_call",
+        "test_pe_armnt_thumb_self_modification_preserves_execution_and_page_protection",
+        "test_pe_armnt_thumb_stack_strings_mutates_and_preserves_execution",
+        "test_pe_armnt_thumb_pattern_substitution_preserves_flags_and_execution",
+        "test_pe_armnt_thumb_polymorphic_engine_pattern_profile_preserves_observables",
+        "test_pe_arm64_control_flow_flattening_preserves_function_semantics",
+        "test_pe_arm64_block_reordering_preserves_full_observables",
+        "test_pe_arm64_anti_disassembly_preserves_full_state",
+        "test_pe_arm64_code_mobility_preserves_emulated_state",
+        "test_pe_arm64_function_outlining_preserves_emulated_state",
+        "test_pe_arm64_api_hashing_mutation_preserves_observable_state",
+        "test_pe_arm64_import_obfuscation_preserves_emulated_state",
+        "test_pe_arm64_self_modifying_code_executes_equivalently_at_preferred_and_rebased_bases",
+        "test_pe_arm64_stack_strings_mutates_secret_and_preserves_emulated_result",
+        "test_pe_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state",
+        "test_pe_arm64_polymorphic_engine_pattern_profile_preserves_observables"
+      ],
+      "skipped_count": 0,
+      "status": "complete"
+    }
+  },
+  "schema_version": 1,
+  "summary": {
+    "complete_platforms": 8,
+    "incomplete_platforms": [],
+    "platform_count": 8,
+    "status": "complete"
+  },
+  "workflow_run": {
+    "run_attempt": 1,
+    "run_id": 47974564937,
+    "source_sha": "45fd69304ba7f27ca5ea641059d8d5588750fb89"
+  }
+}

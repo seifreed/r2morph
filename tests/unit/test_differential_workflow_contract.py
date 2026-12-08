@@ -288,7 +288,8 @@ def test_windows_pe_differential_smoke_requires_stack_strings_preview() -> None:
         and '"test_short_jump_patching_pe_x86_64_preserves_flags"' in validator
         and '"test_tier1_pass_composition_pe_x86_64_preserves_native_execution"' in validator
         and "tier1_pass_composition_pe_x86_64_preserves_native_execution" in smoke.split("-k ", maxsplit=1)[1]
-        and "$cases.Count -ne $required.Count" in validator
+        and "foreach ($name in $required)" in validator
+        and "$cases.Count -ne $required.Count" not in validator
         and all(f'"{case}"' in validator for case in ia32_cases)
         and "-4102]" not in validator
         and anti_disassembly_case_name in smoke
@@ -314,7 +315,8 @@ def test_windows_pe_differential_smoke_requires_arm64_preview_evidence() -> None
     expect(
         all(case in smoke and case.removeprefix("test_") in smoke.split("-k ", maxsplit=1)[1] for case in cases)
         and all(f'"{case}"' in validator for case in cases)
-        and "$cases.Count -ne $required.Count" in validator
+        and "foreach ($name in $required)" in validator
+        and "$cases.Count -ne $required.Count" not in validator
     )
 
 
@@ -328,7 +330,8 @@ def test_windows_pe_differential_smoke_requires_armnt_thumb_data_flow_evidence()
         f"test_data_flow_mutation_pe_arm32_thumb.py::{case}" in smoke
         and case.removeprefix("test_") in smoke.split("-k ", maxsplit=1)[1]
         and f'"{case}"' in validator
-        and "$cases.Count -ne $required.Count" in validator
+        and "foreach ($name in $required)" in validator
+        and "$cases.Count -ne $required.Count" not in validator
     )
 
 

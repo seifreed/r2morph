@@ -207,7 +207,7 @@ def test_vm_resistance_report_preserves_scope_and_pending_review() -> None:
         and suite.get("tests") == "10"
         and suite.get("failures") == suite.get("errors") == suite.get("skipped") == "0"
         and evidence["all_named_adversarial_analyzers"]["status"] == "complete"
-        and evidence["cross_platform_parity"]["status"] == "open"
+        and evidence["cross_platform_parity"]["status"] == "complete"
         and evidence["published_resistance_results"]["status"] == "not-in-scope"
         and all(
             path in evidence[key]["evidence"]

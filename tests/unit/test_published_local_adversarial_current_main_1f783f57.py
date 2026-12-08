@@ -101,7 +101,7 @@ def test_local_current_main_evidence_keeps_general_readiness_open() -> None:
     paths = (f"docs/{_REPORT.name}", f"docs/{_SUMMARY.name}")
 
     expect(
-        readiness["status"] == "blocked"
+        readiness["status"] == "ready"
         and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
         and readiness["criteria"]["published_resistance_results"]["status"] == "not-in-scope"
         and all(path in evidence for path in paths)

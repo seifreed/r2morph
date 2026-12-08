@@ -58,7 +58,7 @@ def test_native_macho_arm64_evidence_keeps_full_platform_parity_open() -> None:
     criterion = readiness["criteria"]["cross_platform_parity"]
 
     expect(
-        criterion["status"] == "open"
+        criterion["status"] == "complete"
         and _REPORT.relative_to(_ROOT).as_posix() in criterion["evidence"]
         and "tests/unit/test_published_native_macho_arm64_848d0f5b.py" in criterion["evidence"]
     )
