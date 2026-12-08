@@ -4043,3 +4043,20 @@ x86-64 con Python 3.12 y radare2 6.2.6; fueron 14/14 sin skips después de
 instalar clang/lld en el contenedor. Se actualizó README y la matriz exhaustiva.
 La validación de contratos y la campaña CI exact-main de este avance siguen
 pendientes; `cross_platform_parity` continúa abierto.
+
+## Corrección — flags de IMUL en InstructionExpansion
+
+Una revisión del caso x86 identificó que `imul r, 2` → `shl r, 1` no conserva
+CF para todos los valores, y `imul r, 2` → `add r, r` tampoco reproduce CF/OF
+de signed overflow. Se retiraron las tres reglas IMUL del pass y se añadió una
+regresión Linux x86-64 que observa CF/OF con un valor que desborda, comprueba
+que el pass no muta el binario y conserva el código de salida 3. La prueba se
+exige también en el JUnit nativo y se enlaza en la celda InstructionExpansion.
+La evidencia positiva sigue limitada a la reescritura `shl` → `add; nop` cuya
+secuencia cabe en el rango original.
+
+La misma revisión encontró que un fallo parcial de escritura o al rellenar bytes
+sobrantes podía dejar el binario parcialmente mutado. El pass restaura los bytes
+originales antes de continuar y propaga un error si esa restauración falla. Las
+regresiones inyectan ambos fallos y comparan el archivo completo con su
+contenido original.

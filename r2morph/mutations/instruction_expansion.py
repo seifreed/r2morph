@@ -27,6 +27,10 @@ _MIN_EXPANDABLE_FUNCTION_SIZE_BYTES = 20
 _ARM_THUMB_BITS = 16
 
 
+class _InstructionExpansionRollbackError(RuntimeError):
+    """A failed rollback must escape the pass's best-effort assembly handler."""
+
+
 def _get_architecture_family(arch_info: dict[str, Any]) -> str:
     arch = arch_info.get("arch", "unknown")
     if arch == "arm" and arch_info.get("bits") == _ARM_THUMB_BITS and arch_info.get("format") == "PE32":
@@ -116,6 +120,17 @@ class InstructionExpansionPass(MutationPass):
         return is_safe_to_expand(instruction, function_size)
 
     @staticmethod
+    def _restore_original_bytes(binary: Any, address: int, original_bytes: bytes) -> None:
+        try:
+            restored = binary.write_bytes(address, original_bytes)
+        except Exception as error:
+            raise _InstructionExpansionRollbackError(
+                f"Failed to restore original instruction bytes at 0x{address:x}"
+            ) from error
+        if not restored:
+            raise _InstructionExpansionRollbackError(f"Failed to restore original instruction bytes at 0x{address:x}")
+
+    @staticmethod
     def _get_instructions(binary: Any, function: dict[str, Any]) -> list[dict[str, Any]]:
         try:
             instructions = binary.get_function_disasm(function["addr"])
@@ -157,20 +172,32 @@ class InstructionExpansionPass(MutationPass):
                 new_bytes.clear()
                 break
             new_bytes.extend(encoded)
-        if not new_bytes or len(new_bytes) > original_size:
+        original_bytes = binary.read_bytes(address, original_size)
+        if not new_bytes or len(new_bytes) > original_size or len(original_bytes) != original_size:
             return None
         replacement_bytes = bytes(new_bytes)
         checkpoint = self._create_mutation_checkpoint("insn_expand")
         baseline = {}
         if self._validation_manager is not None:
             baseline = self._validation_manager.capture_structural_baseline(binary, function["addr"])
-        original_bytes = binary.read_bytes(address, original_size)
-        if not binary.write_bytes(address, replacement_bytes):
+        try:
+            written = binary.write_bytes(address, replacement_bytes)
+        except Exception:
+            self._restore_original_bytes(binary, address, original_bytes)
+            raise
+        if not written:
+            self._restore_original_bytes(binary, address, original_bytes)
             return None
-        if len(new_bytes) < original_size and not binary.nop_fill(
-            address + len(new_bytes), original_size - len(new_bytes)
-        ):
+        try:
+            filled = len(new_bytes) == original_size or binary.nop_fill(
+                address + len(new_bytes), original_size - len(new_bytes)
+            )
+        except Exception:
+            self._restore_original_bytes(binary, address, original_bytes)
+            raise
+        if not filled:
             logger.warning("NOP fill failed at 0x%x after shorter expansion; rolling back", address + len(new_bytes))
+            self._restore_original_bytes(binary, address, original_bytes)
             self._rollback_uncommitted(
                 binary,
                 checkpoint,
@@ -255,6 +282,8 @@ class InstructionExpansionPass(MutationPass):
 
                 try:
                     size_increase_for_instruction = self._apply_single_expansion(binary, func, insn, chosen_expansion)
+                except _InstructionExpansionRollbackError:
+                    raise
                 except (ValueError, OSError, BrokenPipeError, RuntimeError) as error:
                     logger.debug(f"Failed to expand at 0x{address:x}: {error}")
                     continue

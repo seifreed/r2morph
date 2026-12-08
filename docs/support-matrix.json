@@ -564,7 +564,10 @@
           "format": "ELF",
           "architecture": "x86-64",
           "evidence": [
-            "tests/integration/test_mutations_comprehensive_real.py::TestMutationsComprehensiveReal::test_instruction_expansion_elf_x86_64_preserves_native_exit_code"
+            "tests/integration/test_mutations_comprehensive_real.py::TestMutationsComprehensiveReal::test_instruction_expansion_elf_x86_64_preserves_native_exit_code",
+            "tests/integration/test_mutations_comprehensive_real.py::TestMutationsComprehensiveReal::test_instruction_expansion_rejects_imul_flag_mismatch",
+            "tests/integration/test_mutations_comprehensive_real.py::TestMutationsComprehensiveReal::test_instruction_expansion_restores_bytes_when_nop_fill_fails",
+            "tests/integration/test_mutations_comprehensive_real.py::TestMutationsComprehensiveReal::test_instruction_expansion_restores_bytes_when_write_fails"
           ]
         },
         {
@@ -5489,7 +5492,10 @@
         "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_mutations_comprehensive_real.py::TestMutationsComprehensiveReal::test_instruction_expansion_elf_x86_64_preserves_native_exit_code"
+          "tests/integration/test_mutations_comprehensive_real.py::TestMutationsComprehensiveReal::test_instruction_expansion_elf_x86_64_preserves_native_exit_code",
+          "tests/integration/test_mutations_comprehensive_real.py::TestMutationsComprehensiveReal::test_instruction_expansion_rejects_imul_flag_mismatch",
+          "tests/integration/test_mutations_comprehensive_real.py::TestMutationsComprehensiveReal::test_instruction_expansion_restores_bytes_when_nop_fill_fails",
+          "tests/integration/test_mutations_comprehensive_real.py::TestMutationsComprehensiveReal::test_instruction_expansion_restores_bytes_when_write_fails"
         ]
       },
       {

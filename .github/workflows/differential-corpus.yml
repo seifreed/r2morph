@@ -2969,6 +2969,9 @@ jobs:
           tests/integration/test_real_mutations.py::TestRealMutations::test_instruction_substitution_real_mutates_and_preserves_native_result \
           tests/integration/test_protection_maturity_baseline.py::test_register_substitution_preserves_pie_live_in_arguments \
           tests/integration/test_mutations_comprehensive_real.py::TestMutationsComprehensiveReal::test_instruction_expansion_elf_x86_64_preserves_native_exit_code \
+          tests/integration/test_mutations_comprehensive_real.py::TestMutationsComprehensiveReal::test_instruction_expansion_rejects_imul_flag_mismatch \
+          tests/integration/test_mutations_comprehensive_real.py::TestMutationsComprehensiveReal::test_instruction_expansion_restores_bytes_when_nop_fill_fails \
+          tests/integration/test_mutations_comprehensive_real.py::TestMutationsComprehensiveReal::test_instruction_expansion_restores_bytes_when_write_fails \
           tests/integration/test_protection_maturity_baseline.py::test_constant_unfolding_fixture_records_a_semantic_mutation \
           tests/integration/test_protection_maturity_baseline.py::test_dead_code_injection_fixture_records_a_semantic_mutation \
           tests/integration/test_protection_maturity_baseline.py::test_control_flow_flattening_fixture_records_a_semantic_mutation \

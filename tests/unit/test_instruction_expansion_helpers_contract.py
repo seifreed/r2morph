@@ -9,7 +9,7 @@ from tests.utils.assertions import expect
 
 def test_instruction_expansion_helpers_cover_core_paths() -> None:
     expansions = match_expansion_pattern({"disasm": "imul eax, 2"}, "x86")
-    expect(expansions)
+    expect(not expansions)
 
     built = build_instruction_from_pattern(("shl", "reg", "1"), ["shl", "eax", "1"])
     expect(built == "shl eax, 1")
@@ -41,8 +41,8 @@ def test_arm64_three_operand_expansion_matches_shift_by_one() -> None:
     expect(match_expansion_pattern({"disasm": "lsl w1, w1, 1"}, "arm64"))
 
 
-def test_x86_three_operand_imul_matches_expansion_when_source_and_destination_match() -> None:
-    expect(match_expansion_pattern({"disasm": "imul eax, eax, 2"}, "x86"))
+def test_x86_three_operand_imul_is_excluded_for_flag_safety() -> None:
+    expect(not match_expansion_pattern({"disasm": "imul eax, eax, 2"}, "x86"))
 
 
 def test_x86_three_operand_imul_does_not_expand_different_source_register() -> None:

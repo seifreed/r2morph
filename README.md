@@ -1587,10 +1587,15 @@ unfolding, dead-code injection, control-flow flattening, AntiDisassembly,
 PatternSubstitution, CodeVirtualization, ImportObfuscation,
 SelfModifyingCode, StringObfuscation, and CodeMobility. Each selected case
 requires an applied mutation and checks the fixture's defined native result;
-this evidence remains specific to those fixtures and does not claim that every
-ELF x86-64 binary or pass profile is equivalent. InstructionExpansion supports
+the expansion failure cases instead require no mutation and exact byte
+restoration. This evidence remains specific to those fixtures and does not
+claim that every ELF x86-64 binary or pass profile is equivalent.
+InstructionExpansion supports
 replacement sequences only when their assembled bytes fit inside the original
-instruction range; it does not relocate code or grow the function.
+instruction range; it does not relocate code or grow the function. x86 IMUL
+rewrites are excluded because their CF/OF behavior differs from shift/add.
+If a write or leftover-byte fill fails, the pass restores the original
+instruction before continuing and raises if that restoration itself fails.
 PE x86 and x86-64 FunctionOutlining have bounded preview fixtures. They relocate
 branching functions' non-entry chunks into executable NOP space and preserve
 return code and stdout under Wine; Windows CI runs both fixtures natively. This

@@ -10,9 +10,10 @@ def test_instruction_expansion_helpers():
     expect(isinstance(expansions, list))
     expect(not (expansions))
 
-    # Test flag-safe expansion: imul reg, 2 → shl reg, 1
+    # IMUL sets CF/OF from signed overflow, unlike SHL or ADD.
     expansions = pass_obj._match_expansion_pattern({"disasm": "imul eax, 2"}, "x86")
     expect(isinstance(expansions, list))
+    expect(not expansions)
 
     # Build instruction from pattern with a valid register
     pattern = ("shl", "reg", "1")
