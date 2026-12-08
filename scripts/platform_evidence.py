@@ -30,7 +30,7 @@ _REQUIRED_CASES = {
         "test_x86_instruction_expansion_and_register_substitution_real",
         "test_x86_mutation_sequence_preserves_native_exit_code",
         "test_instruction_substitution_pe_x86_64_preserves_real_integrity",
-        "test_code_virtualization_pe_x86_64_target_is_rejected_before_mutation",
+        "test_code_virtualization_pe_x86_64_outside_preview_profile_is_skipped",
         "test_generated_arm64_loader_candidate_installs_and_executes[PE]",
         "test_generated_arm64_loader_candidate_installs_and_executes[Mach-O]",
         "test_public_pass_virtualizes_generated_arm64_leaf[PE]",
@@ -42,7 +42,7 @@ _REQUIRED_CASES = {
         "test_pe_arm64_rejects_unwind_and_signed_images",
         "test_pe_arm64_rejects_missing_dynamic_base",
         "test_macho_arm64_rejects_non_pie_and_code_signature",
-        "test_code_virtualization_macho_arm64_target_is_rejected_before_mutation",
+        "test_code_virtualization_macho_arm64_target_is_in_support_envelope",
         "test_macho_arm64_data_flow_mutation_preserves_native_observables",
         "test_macho_arm64_cff_nop_sled_preserves_native_observables",
         "test_macho_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state",
@@ -67,8 +67,8 @@ _REQUIRED_CASES = {
     ),
     "macos-x86-64": (
         "test_fixed_image_macho_x64_preview_preserves_abi_observables_and_limits_writes",
-        "test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_macho_i386-4102]",
-        "test_public_pass_rolls_back_both_sites_after_post_install_read_failure[corrupt-code_virtualization_macho_i386-4102]",
+        "test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_macho_i386]",
+        "test_public_pass_rolls_back_both_sites_after_post_install_read_failure[corrupt-code_virtualization_macho_i386]",
         "test_macho_x86_64_instruction_substitution_preserves_native_observables",
         "test_macho_x86_64_data_flow_mutation_preserves_native_observables",
         "test_macho_x86_64_api_hashing_preserves_native_observables",
@@ -95,8 +95,8 @@ _REQUIRED_CASES = {
         "test_fixed_base_pe_x64_straight_line_preview_preserves_semantics",
         "test_public_pass_virtualizes_only_complete_fixed_base_armnt_function",
         "test_public_pass_rolls_back_both_sites_after_corrupt_post_install_readback",
-        "test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_pe_x86.exe-4102]",
-        "test_public_pass_rolls_back_both_sites_after_post_install_read_failure[corrupt-code_virtualization_pe_x86.exe-4102]",
+        "test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_pe_x86.exe]",
+        "test_public_pass_rolls_back_both_sites_after_post_install_read_failure[corrupt-code_virtualization_pe_x86.exe]",
         "test_pe_handler_checksum",
         "test_pe_handler_checksum_and_imports",
         "test_pe_handler_extended",
@@ -299,7 +299,7 @@ _PASS_CASES = {
     "macos-x86-64": {
         "CodeVirtualization": "test_fixed_image_macho_x64_preview_preserves_abi_observables_and_limits_writes",
         "CodeVirtualization (x86)": (
-            "test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_macho_i386-4102]"
+            "test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_macho_i386]"
         ),
         "InstructionSubstitution": "test_macho_x86_64_instruction_substitution_preserves_native_observables",
         "DataFlowMutation": "test_macho_x86_64_data_flow_mutation_preserves_native_observables",
@@ -329,7 +329,7 @@ _PASS_CASES = {
         "CodeVirtualization": "test_fixed_base_pe_x64_straight_line_preview_preserves_semantics",
         "CodeVirtualization (ARM)": "test_public_pass_virtualizes_only_complete_fixed_base_armnt_function",
         "CodeVirtualization (x86)": (
-            "test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_pe_x86.exe-4102]"
+            "test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_pe_x86.exe]"
         ),
         "NopInsertion": "test_nop_insertion_pe_x86_64_preserves_repaired_integrity",
         "APIHashing": "test_api_hashing_pe_x86_64_preserves_native_execution",

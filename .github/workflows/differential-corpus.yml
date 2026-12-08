@@ -1581,6 +1581,18 @@ jobs:
             tests/integration/test_macho_arm32_nop_insertion.py \
             tests/integration/test_macho_arm32_register_substitution.py \
             tests/integration/test_macho_x86_nop_insertion.py \
+            tests/integration/test_macho_arm64_data_flow_mutation.py::test_macho_arm64_data_flow_mutation_preserves_native_observables \
+            tests/integration/test_macho_arm64_control_flow_flattening.py::test_macho_arm64_cff_nop_sled_preserves_native_observables \
+            tests/integration/test_pattern_substitution_macho_arm64.py::test_macho_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state \
+            tests/integration/test_stack_strings_macho_arm64.py::test_macho_arm64_stack_strings_mutates_literal_and_preserves_emulated_result \
+            tests/integration/test_anti_disassembly_macho_arm64.py::test_macho_arm64_anti_disassembly_preserves_full_state \
+            tests/integration/test_macho_arm64_api_hashing.py::test_macho_arm64_api_hashing_preserves_native_observables \
+            tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_block_reordering_mutates_real_function_and_preserves_full_state \
+            tests/integration/test_code_mobility_macho_arm64.py::test_macho_arm64_code_mobility_preserves_emulated_state \
+            tests/integration/test_function_outlining_macho_arm64.py::test_macho_arm64_function_outlining_preserves_emulated_state \
+            tests/integration/test_import_obfuscation_macho_arm64.py::test_macho_arm64_import_obfuscation_preserves_native_import_call \
+            tests/integration/test_macho_arm64_polymorphic_engine.py::test_macho_arm64_polymorphic_engine_pattern_profile_preserves_observables \
+            tests/integration/test_macho_arm64_short_jump_patching.py::test_macho_arm64_short_jump_patching_preserves_emulated_observables \
             tests/integration/test_mutations_x86_compiled_binary.py \
             tests/integration/test_mutation_passes_end_to_end_more2.py \
             tests/integration/test_code_virtualization_target_support_real.py \
@@ -1595,6 +1607,7 @@ jobs:
           python - <<'PY'
           import xml.etree.ElementTree as ET
           from pathlib import Path
+          from scripts.platform_evidence import _REQUIRED_CASES
 
           suite = ET.parse("cross-platform-differential.xml").getroot()
           cases = suite.findall(".//testcase")
@@ -1603,6 +1616,11 @@ jobs:
           if suite.findall(".//skipped"):
               raise SystemExit("cross-platform smoke contains skipped cases")
           names = {case.attrib.get("name", "") for case in cases}
+          missing_contract_cases = [
+              required for required in _REQUIRED_CASES["macos-arm64"] if not any(name.startswith(required) for name in names)
+          ]
+          if missing_contract_cases:
+              raise SystemExit(f"macOS ARM64 evidence is missing platform contract cases: {missing_contract_cases}")
           required = {
               "test_macho_handler_repair_and_codesign",
               "test_nop_insertion_arm64_preserves_native_output",
@@ -1718,6 +1736,7 @@ jobs:
             tests/integration/test_macho_x86_nop_insertion.py \
             tests/integration/test_macho_x86_pattern_substitution.py \
             tests/integration/test_macho_x86_register_substitution.py \
+            tests/integration/test_self_modifying_code_macho_x86_64.py::test_macho_x86_64_fixed_image_self_modification_preserves_execution_and_rejects_unsafe_images \
             tests/integration/test_code_virtualization_macho_x64_preview.py \
             tests/integration/test_code_virtualization_x86_32_backend.py \
             'tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_macho_i386]' \
@@ -1731,10 +1750,18 @@ jobs:
           python - <<'PY'
           import xml.etree.ElementTree as ET
           from pathlib import Path
+          from scripts.platform_evidence import _REQUIRED_CASES
 
           suite = ET.parse("macos-x86-64-differential.xml").getroot()
           cases = suite.findall(".//testcase")
           names = {case.attrib.get("name", "") for case in cases}
+          missing_contract_cases = [
+              required
+              for required in _REQUIRED_CASES["macos-x86-64"]
+              if not any(name.startswith(required) for name in names)
+          ]
+          if missing_contract_cases:
+              raise SystemExit(f"macOS Intel evidence is missing platform contract cases: {missing_contract_cases}")
           required = {
               "test_fixed_image_macho_x64_preview_preserves_abi_observables_and_limits_writes",
               "test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_macho_i386]",
@@ -1931,6 +1958,13 @@ jobs:
             }
           )
           if ($unexpectedSkips.Count -gt 0) { throw "Windows PE smoke contains unexpected skips" }
+          $contractRequiredJson = python -c "import json; from scripts.platform_evidence import _REQUIRED_CASES; print(json.dumps(_REQUIRED_CASES['windows-pe']))"
+          $contractRequired = @($contractRequiredJson | ConvertFrom-Json)
+          foreach ($requiredName in $contractRequired) {
+            if (-not ($cases | Where-Object { $_.name.StartsWith($requiredName, [System.StringComparison]::Ordinal) })) {
+              throw "Windows PE smoke is missing platform contract case $requiredName"
+            }
+          }
           $required = @(
             "test_pe_handler_checksum",
             "test_pe_handler_checksum_and_imports",
@@ -2436,17 +2470,31 @@ jobs:
             tests/integration/test_short_jump_patching_elf_aarch64.py \
             tests/integration/test_function_outlining_elf_aarch64.py \
             tests/integration/test_api_hashing_elf_aarch64.py \
-            tests/integration/test_self_modifying_code_elf_aarch64.py
+            tests/integration/test_self_modifying_code_elf_aarch64.py \
+            tests/integration/test_data_flow_mutation_elf_arm64.py::test_elf_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics \
+            tests/integration/test_control_flow_flattening_elf_arm64.py::test_arm64_cff_nop_sled_preserves_function_semantics \
+            tests/integration/test_pattern_substitution_elf_arm64.py::test_elf_arm64_pattern_substitution_rewrites_zero_move_and_preserves_results \
+            tests/integration/test_import_obfuscation_elf_aarch64.py::test_elf_aarch64_import_obfuscation_preserves_plt_behavior \
+            tests/integration/test_polymorphic_engine_elf_aarch64.py::test_elf_aarch64_polymorphic_engine_pattern_profile_preserves_observables \
+            tests/integration/test_polymorphic_engine_elf_arm32.py::test_elf_arm32_polymorphic_engine_pattern_profile_preserves_a32_observables \
+            tests/integration/test_code_virtualization_elf_aarch64.py::test_public_elf64_aarch64_virtualization_preserves_unicorn_state
 
       - name: Validate native ELF ARM64 evidence
         run: |
           python - <<'PY'
           import xml.etree.ElementTree as ET
+          from scripts.platform_evidence import _REQUIRED_CASES
 
           suite = ET.parse("elf-arm64-native.xml").getroot()
           cases = suite.findall(".//testcase")
+          names = {case.attrib.get("name", "") for case in cases}
           if suite.findall(".//failure") or suite.findall(".//error") or suite.findall(".//skipped"):
               raise SystemExit("native ELF ARM64 evidence is incomplete")
+          missing_contract_cases = [
+              required for required in _REQUIRED_CASES["elf-arm64"] if not any(name.startswith(required) for name in names)
+          ]
+          if missing_contract_cases:
+              raise SystemExit(f"native ELF ARM64 evidence is missing platform contract cases: {missing_contract_cases}")
           if not any(
               case.attrib.get("name", "").startswith("test_elf_arm64_nop_insertion_preserves_native_exit_code")
               for case in cases
@@ -2609,11 +2657,20 @@ jobs:
         run: |
           python - <<'PY'
           import xml.etree.ElementTree as ET
+          from scripts.platform_evidence import _REQUIRED_CASES
 
           suite = ET.parse("elf-x86-32-native.xml").getroot()
           cases = suite.findall(".//testcase")
+          contract_names = {case.attrib.get("name", "") for case in cases}
           if suite.findall(".//failure") or suite.findall(".//error") or suite.findall(".//skipped"):
               raise SystemExit("native ELF x86 32-bit evidence is incomplete")
+          missing_contract_cases = [
+              required
+              for required in _REQUIRED_CASES["elf-x86-32"]
+              if not any(name.startswith(required) for name in contract_names)
+          ]
+          if missing_contract_cases:
+              raise SystemExit(f"native ELF x86 32-bit evidence is missing platform contract cases: {missing_contract_cases}")
           if not any(
               case.attrib.get("name", "").startswith(
                   "test_elf_x86_32_instruction_substitution_preserves_native_exit_code"
@@ -2710,17 +2767,30 @@ jobs:
             tests/integration/test_opaque_predicates_elf_arm32_a32.py \
             tests/integration/test_short_jump_patching_elf_arm32_a32.py \
             tests/integration/test_code_virtualization_elf_arm32_a32.py \
-            tests/integration/test_self_modifying_code_elf_arm32_a32.py
+            tests/integration/test_self_modifying_code_elf_arm32_a32.py \
+            tests/integration/test_api_hashing_elf_arm32_a32.py::test_elf_arm32_a32_api_hashing_preserves_import_observables \
+            tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_code_mobility_preserves_emulated_exit_code \
+            tests/integration/test_function_outlining_elf_arm32.py::test_elf_arm32_a32_function_outlining_preserves_emulated_exit_code \
+            tests/integration/test_import_obfuscation_elf_arm32.py::test_elf_arm32_import_obfuscation_preserves_native_exit_code
 
       - name: Validate ELF ARM32 QEMU user-mode evidence
         run: |
           python - <<'PY'
           import xml.etree.ElementTree as ET
+          from scripts.platform_evidence import _REQUIRED_CASES
 
           suite = ET.parse("elf-arm-32-qemu-user.xml").getroot()
           cases = suite.findall(".//testcase")
+          contract_names = {case.attrib.get("name", "") for case in cases}
           if suite.findall(".//failure") or suite.findall(".//error") or suite.findall(".//skipped"):
               raise SystemExit("ELF ARM32 QEMU user-mode evidence is incomplete")
+          missing_contract_cases = [
+              required
+              for required in _REQUIRED_CASES["elf-arm-32"]
+              if not any(name.startswith(required) for name in contract_names)
+          ]
+          if missing_contract_cases:
+              raise SystemExit(f"ELF ARM32 QEMU evidence is missing platform contract cases: {missing_contract_cases}")
           if not any(
               case.attrib.get("name", "").startswith(
                   "test_elf_arm32_instruction_substitution_preserves_emulated_exit_code"

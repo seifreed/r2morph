@@ -3968,3 +3968,19 @@ por sus helpers Thumb. El error ocurría durante la importación, antes de corre
 los casos nativos. El setup instala ahora Unicorn explícitamente. La regresión
 del contrato falló antes del arreglo y las 10 pruebas del contrato pasan tras
 el cambio; falta confirmar el runner remoto.
+
+## Corrección — cobertura exigida por el agregador de plataformas
+
+La campaña `47941616944` falló en `Build platform evidence summary`: los
+comandos de los runners y `scripts/platform_evidence.py` no exigían el mismo
+conjunto de casos. Los validadores ahora contrastan cada JUnit contra
+`_REQUIRED_CASES`, y los cinco runners incompletos ejecutan los casos faltantes;
+ELF x86-32 ya tenía el conjunto requerido. También se reemplazaron los node IDs
+obsoletos de CodeVirtualization por los nombres actuales, incluidos los IDs
+parametrizados sin el sufijo antiguo `-4102`.
+
+Un contrato AST detecta referencias a pruebas inexistentes y otro fija los IDs
+parametrizados actuales. Pasan 23 pruebas del workflow y 32 del contrato de
+evidencia; Ruff, Black, YAML (13 jobs) y `git diff --check` pasan. Falta repetir
+la campaña completa desde el SHA actual; la corrida anterior no valida estos
+cambios.

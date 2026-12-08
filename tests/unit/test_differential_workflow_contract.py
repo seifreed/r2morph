@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 
+from scripts.platform_evidence import _REQUIRED_CASES
 from scripts.protection_maturity_baseline import _DIFFERENTIAL_PLATFORM_GAP_SCOPE
 from tests.utils.assertions import expect
 
@@ -23,6 +24,16 @@ def _workflow_step(workflow: str, name: str) -> str:
     return workflow[start:] if following_step < 0 else workflow[start:following_step]
 
 
+def _case_modules(case: str) -> tuple[str, ...]:
+    function_name = case.split("[", maxsplit=1)[0]
+    definition = f"def {function_name}("
+    return tuple(
+        path.relative_to(_ROOT).as_posix()
+        for path in (_ROOT / "tests" / "integration").rglob("*.py")
+        if definition in path.read_text(encoding="utf-8")
+    )
+
+
 def test_differential_smokes_require_successful_wheel_installation() -> None:
     workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
     wheel_build = _workflow_step(workflow, "Build and install package wheel")
@@ -30,6 +41,60 @@ def test_differential_smokes_require_successful_wheel_installation() -> None:
     required_condition = "steps.build_wheel.outcome == 'success'"
 
     expect("id: build_wheel" in wheel_build and all(required_condition in step for step in smoke_steps))
+
+
+def test_platform_evidence_requirements_are_run_and_validated_by_each_runner() -> None:
+    workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
+    jobs = {
+        "macos-arm64": (
+            "Run native cross-platform differential smoke",
+            "Validate native cross-platform differential evidence",
+        ),
+        "macos-x86-64": (
+            "Run native x86-64 Mach-O differential smoke",
+            "Validate native x86-64 Mach-O evidence",
+        ),
+        "windows-pe": (
+            "Run Windows PE format differential smoke",
+            "Validate Windows PE format differential evidence",
+        ),
+        "elf-arm64": ("Run native ELF ARM64 differential", "Validate native ELF ARM64 evidence"),
+        "elf-x86-32": ("Run native ELF x86 32-bit differential", "Validate native ELF x86 32-bit evidence"),
+        "elf-arm-32": ("Run ELF ARM32 QEMU user-mode differential", "Validate ELF ARM32 QEMU user-mode evidence"),
+    }
+
+    for platform, (smoke_name, validator_name) in jobs.items():
+        smoke = _workflow_step(workflow, smoke_name)
+        validator = _workflow_step(workflow, validator_name)
+        cases = _REQUIRED_CASES[platform]
+        undefined = [case for case in cases if not _case_modules(case)]
+        missing_commands = [case for case in cases if not any(module in smoke for module in _case_modules(case))]
+        contract_reference = (
+            f"_REQUIRED_CASES['{platform}']" if platform == "windows-pe" else f'_REQUIRED_CASES["{platform}"]'
+        )
+        contract_check_present = contract_reference in validator and (
+            "missing_contract_cases" in validator or "$contractRequired" in validator
+        )
+        missing_selectors = []
+        if platform == "windows-pe":
+            expression = smoke.split('-k "', maxsplit=1)[1].split('"', maxsplit=1)[0]
+            selectors = expression.split(" or ")
+            missing_selectors = [
+                case
+                for case in cases
+                if not any(selector in case.split("[", maxsplit=1)[0].removeprefix("test_") for selector in selectors)
+            ]
+
+        expect(
+            not undefined and not missing_commands and not missing_selectors and contract_check_present,
+            {
+                "platform": platform,
+                "undefined_cases": undefined,
+                "missing_commands": missing_commands,
+                "missing_selectors": missing_selectors,
+                "validator_uses_contract": contract_check_present,
+            },
+        )
 
 
 def test_fixed_smokes_run_once_per_differential_campaign() -> None:

@@ -54,6 +54,8 @@ contract is tested locally; each host run still has to pass before its remote
 evidence is accepted.
 The Windows ARM64 native smoke installs Unicorn because collecting its PE
 string test module also loads the ARMNT Thumb emulation helpers.
+The six-platform aggregate now uses `scripts/platform_evidence.py` as the
+required-case source for each runner report and rejects missing cases.
 
 Additional bounded ELF previews cover `BlockReordering`, `OpaquePredicates`,
 `CodeMobility`, `FunctionOutlining`, and `APIHashing` on static ELF32 ARM/A32,

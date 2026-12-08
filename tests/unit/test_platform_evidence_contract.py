@@ -1,13 +1,48 @@
 from __future__ import annotations
 
+import ast
 import json
 from pathlib import Path
 
 from scripts.platform_evidence import _PASS_CASES, _REQUIRED_CASES, summarize_platform_reports
 from tests.utils.assertions import expect
 
+_ROOT = Path(__file__).resolve().parents[2]
 _CODE_VIRTUALIZATION_ID = "code-virtualization"
 _PATTERN_SUBSTITUTION_ID = "pattern-substitution"
+
+
+def test_platform_evidence_required_cases_reference_current_pytest_tests() -> None:
+    integration_root = _ROOT / "tests" / "integration"
+    test_names = {
+        node.name
+        for path in integration_root.rglob("*.py")
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test_")
+    }
+    required_names = {case.split("[", maxsplit=1)[0] for cases in _REQUIRED_CASES.values() for case in cases}
+
+    expect(not required_names - test_names, sorted(required_names - test_names))
+
+
+def test_code_virtualization_evidence_uses_current_parametrized_node_ids() -> None:
+    expected_cases = {
+        "macos-x86-64": (
+            "test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_macho_i386]",
+            "test_public_pass_rolls_back_both_sites_after_post_install_read_failure[corrupt-code_virtualization_macho_i386]",
+        ),
+        "windows-pe": (
+            "test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_pe_x86.exe]",
+            "test_public_pass_rolls_back_both_sites_after_post_install_read_failure[corrupt-code_virtualization_pe_x86.exe]",
+        ),
+    }
+
+    expect(
+        all(case in _REQUIRED_CASES[platform] for platform, cases in expected_cases.items() for case in cases)
+        and _PASS_CASES["macos-x86-64"]["CodeVirtualization (x86)"] == expected_cases["macos-x86-64"][0]
+        and _PASS_CASES["windows-pe"]["CodeVirtualization (x86)"] == expected_cases["windows-pe"][0]
+        and not any("-4102]" in case for cases in _REQUIRED_CASES.values() for case in cases)
+    )
 
 
 def _write_report(path: Path, case_names: str | tuple[str, ...], *, skipped: bool = False) -> None:
