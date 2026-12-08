@@ -36,7 +36,10 @@
       "evidence_cells": [
         {
           "format": "ELF",
-          "architecture": "x86-64"
+          "architecture": "x86-64",
+          "evidence": [
+            "tests/integration/test_protection_maturity_baseline.py::test_nop_insertion_fixture_records_a_semantic_mutation"
+          ]
         },
         {
           "format": "ELF",
@@ -211,7 +214,10 @@
       "evidence_cells": [
         {
           "format": "ELF",
-          "architecture": "x86-64"
+          "architecture": "x86-64",
+          "evidence": [
+            "tests/integration/test_real_mutations.py::TestRealMutations::test_instruction_substitution_real_mutates_and_preserves_native_result"
+          ]
         },
         {
           "format": "ELF",
@@ -383,7 +389,10 @@
       "evidence_cells": [
         {
           "format": "ELF",
-          "architecture": "x86-64"
+          "architecture": "x86-64",
+          "evidence": [
+            "tests/integration/test_protection_maturity_baseline.py::test_register_substitution_preserves_pie_live_in_arguments"
+          ]
         },
         {
           "format": "ELF",
@@ -553,7 +562,10 @@
       "evidence_cells": [
         {
           "format": "ELF",
-          "architecture": "x86-64"
+          "architecture": "x86-64",
+          "evidence": [
+            "tests/integration/test_mutations_comprehensive_real.py::TestMutationsComprehensiveReal::test_instruction_expansion_elf_x86_64_preserves_native_exit_code"
+          ]
         },
         {
           "format": "ELF",
@@ -898,7 +910,10 @@
       "evidence_cells": [
         {
           "format": "ELF",
-          "architecture": "x86-64"
+          "architecture": "x86-64",
+          "evidence": [
+            "tests/integration/test_protection_maturity_baseline.py::test_dead_code_injection_fixture_records_a_semantic_mutation"
+          ]
         },
         {
           "format": "ELF",
@@ -1063,7 +1078,10 @@
       "evidence_cells": [
         {
           "format": "ELF",
-          "architecture": "x86-64"
+          "architecture": "x86-64",
+          "evidence": [
+            "tests/integration/test_protection_maturity_baseline.py::test_control_flow_flattening_fixture_records_a_semantic_mutation"
+          ]
         },
         {
           "format": "ELF",
@@ -1414,7 +1432,10 @@
       "evidence_cells": [
         {
           "format": "ELF",
-          "architecture": "x86-64"
+          "architecture": "x86-64",
+          "evidence": [
+            "tests/integration/test_code_virtualization_generic_isa_real.py::test_virtualized_compiler_generated_isa_mix_preserves_native_result[gcc-o2]"
+          ]
         },
         {
           "format": "PE",
@@ -1615,7 +1636,10 @@
       "evidence_cells": [
         {
           "format": "ELF",
-          "architecture": "x86-64"
+          "architecture": "x86-64",
+          "evidence": [
+            "tests/integration/test_protection_maturity_baseline.py::test_static_anti_disassembly_campaign_produces_evidence"
+          ]
         },
         {
           "format": "PE",
@@ -2138,7 +2162,10 @@
       "evidence_cells": [
         {
           "format": "ELF",
-          "architecture": "x86-64"
+          "architecture": "x86-64",
+          "evidence": [
+            "tests/integration/test_protection_maturity_baseline.py::test_constant_unfolding_fixture_records_a_semantic_mutation"
+          ]
         },
         {
           "format": "ELF",
@@ -2308,7 +2335,10 @@
       "evidence_cells": [
         {
           "format": "ELF",
-          "architecture": "x86-64"
+          "architecture": "x86-64",
+          "evidence": [
+            "tests/integration/test_code_mobility_elf_x86_64.py::test_elf_x86_64_code_mobility_preserves_native_result"
+          ]
         },
         {
           "format": "ELF",
@@ -3364,7 +3394,10 @@
       "evidence_cells": [
         {
           "format": "ELF",
-          "architecture": "x86-64"
+          "architecture": "x86-64",
+          "evidence": [
+            "tests/integration/test_elf_x86_64_string_obfuscation.py::test_elf_x86_64_string_obfuscation_preserves_native_exit_code_and_hides_unreferenced_string"
+          ]
         },
         {
           "format": "ELF",
@@ -3536,7 +3569,10 @@
       "evidence_cells": [
         {
           "format": "ELF",
-          "architecture": "x86-64"
+          "architecture": "x86-64",
+          "evidence": [
+            "tests/integration/test_protection_maturity_baseline.py::test_pattern_substitution_fixture_records_a_semantic_mutation"
+          ]
         },
         {
           "format": "PE",
@@ -5052,17 +5088,7 @@
         "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/product_smoke",
-          "tests/integration",
-          "tests/integration/test_nop_insertion_pe_real.py",
-          "tests/integration/test_mutation_nop_insertion_arm64.py",
-          "tests/integration/test_elf_arm32_native.py",
-          "tests/integration/test_elf_x86_32_native.py",
-          "tests/integration/test_elf_arm64_native.py",
-          "tests/integration/test_mutations_x86_compiled_binary.py",
-          "tests/integration/test_protection_maturity_baseline.py",
-          "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_mutates_code_and_preserves_image_structure",
-          "tests/integration/test_macho_x86_nop_insertion.py"
+          "tests/integration/test_protection_maturity_baseline.py::test_nop_insertion_fixture_records_a_semantic_mutation"
         ]
       },
       {
@@ -5196,14 +5222,7 @@
         "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/product_smoke",
-          "tests/integration",
-          "tests/integration/test_mutation_nop_insertion_arm64.py",
-          "tests/integration/test_elf_arm32_native.py",
-          "tests/integration/test_elf_x86_32_native.py",
-          "tests/integration/test_elf_arm64_native.py",
-          "tests/integration/test_mutation_passes_end_to_end_more2.py",
-          "tests/integration/test_nop_insertion_pe_real.py"
+          "tests/integration/test_real_mutations.py::TestRealMutations::test_instruction_substitution_real_mutates_and_preserves_native_result"
         ]
       },
       {
@@ -5337,13 +5356,7 @@
         "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/product_smoke",
-          "tests/integration",
-          "tests/integration/test_mutation_register_substitution_arm64.py",
-          "tests/integration/test_elf_arm32_native.py",
-          "tests/integration/test_elf_x86_32_native.py",
-          "tests/integration/test_elf_arm64_native.py",
-          "tests/integration/test_nop_insertion_pe_real.py"
+          "tests/integration/test_protection_maturity_baseline.py::test_register_substitution_preserves_pie_live_in_arguments"
         ]
       },
       {
@@ -5476,11 +5489,7 @@
         "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/product_smoke/test_stable_mutations.py",
-          "tests/unit/test_instruction_expansion_helpers_contract.py",
-          "tests/integration/test_mutation_instruction_expansion_unsupported.py",
-          "docs/compatibility-corpus.md",
-          "tests/integration/test_nop_insertion_pe_real.py"
+          "tests/integration/test_mutations_comprehensive_real.py::TestMutationsComprehensiveReal::test_instruction_expansion_elf_x86_64_preserves_native_exit_code"
         ]
       },
       {
@@ -5755,8 +5764,7 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "README.md",
-          "tests/integration"
+          "tests/integration/test_protection_maturity_baseline.py::test_dead_code_injection_fixture_records_a_semantic_mutation"
         ]
       },
       {
@@ -5889,19 +5897,7 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "README.md",
-          "tests/integration",
-          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_control_flow_flattening_preserves_exit_code",
-          "tests/integration/test_nop_insertion_pe_real.py::test_control_flow_flattening_pe_x86_preserves_native_observables",
-          ".github/workflows/ci.yml",
-          ".github/workflows/differential-corpus.yml",
-          "tests/integration/test_nop_insertion_pe_real.py::test_control_flow_flattening_pe_x86_64_preserves_native_observables",
-          "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_control_flow_flattening_preserves_native_observables",
-          "tests/integration/test_control_flow_flattening_elf_arm64.py::test_arm64_cff_nop_sled_preserves_function_semantics",
-          "tests/integration/test_macho_arm64_control_flow_flattening.py::test_macho_arm64_cff_nop_sled_preserves_native_observables",
-          "tests/integration/test_control_flow_flattening_pe_arm64.py::test_pe_arm64_control_flow_flattening_preserves_function_semantics",
-          "tests/integration/test_control_flow_flattening_pe_armnt_thumb.py::test_pe_armnt_thumb_control_flow_flattening_preserves_emulated_observables",
-          "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::test_elf_arm32_a32_control_flow_flattening_preserves_emulated_state"
+          "tests/integration/test_protection_maturity_baseline.py::test_control_flow_flattening_fixture_records_a_semantic_mutation"
         ]
       },
       {
@@ -6175,9 +6171,7 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "docs/protection-maturity.md",
-          "tests/integration",
-          "tests/integration/test_code_virtualization_generic_isa_real.py"
+          "tests/integration/test_code_virtualization_generic_isa_real.py::test_virtualized_compiler_generated_isa_mix_preserves_native_result[gcc-o2]"
         ]
       },
       {
@@ -6342,8 +6336,7 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "README.md",
-          "tests/integration"
+          "tests/integration/test_protection_maturity_baseline.py::test_static_anti_disassembly_campaign_produces_evidence"
         ]
       },
       {
@@ -6762,13 +6755,7 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "README.md",
-          "tests/integration",
-          "tests/integration/test_elf_arm32_native.py",
-          "tests/integration/test_elf_arm64_native.py",
-          "tests/integration/test_elf_x86_32_native.py",
-          "tests/integration/test_nop_insertion_pe_real.py",
-          "tests/integration/test_mutation_nop_insertion_arm64.py"
+          "tests/integration/test_protection_maturity_baseline.py::test_constant_unfolding_fixture_records_a_semantic_mutation"
         ]
       },
       {
@@ -6901,8 +6888,7 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "README.md",
-          "tests/integration"
+          "tests/integration/test_code_mobility_elf_x86_64.py::test_elf_x86_64_code_mobility_preserves_native_result"
         ]
       },
       {
@@ -7750,14 +7736,7 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "README.md",
-          "tests/integration/test_elf_x86_32_native.py",
-          "tests/integration/test_mutations_x86_compiled_binary.py",
-          "tests/integration/test_nop_insertion_pe_real.py",
-          "tests/integration/test_macho_arm64_string_obfuscation.py",
-          "tests/integration/test_pe_arm64_string_obfuscation.py",
-          "tests/unit/test_published_windows_arm64_pe_mutations_47574651833.py",
-          "tests/integration/test_macho_32bit_string_obfuscation.py"
+          "tests/integration/test_elf_x86_64_string_obfuscation.py::test_elf_x86_64_string_obfuscation_preserves_native_exit_code_and_hides_unreferenced_string"
         ]
       },
       {
@@ -7891,14 +7870,7 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "README.md",
-          "tests/integration",
-          "tests/integration/test_pattern_substitution_elf_arm64.py::test_elf_arm64_pattern_substitution_rewrites_zero_move_and_preserves_results",
-          "tests/integration/test_pattern_substitution_pe_arm64.py::test_pe_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state",
-          "tests/integration/test_pattern_substitution_macho_arm64.py::test_macho_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state",
-          "tests/integration/test_pattern_substitution_pe_armnt_thumb.py::test_pe_armnt_thumb_pattern_substitution_preserves_flags_and_execution",
-          "tests/integration/test_pattern_substitution_macho_arm32.py::test_macho_arm32_a32_pattern_substitution_preserves_flags_and_execution",
-          "tests/integration/test_pattern_substitution_elf_arm32.py::test_elf_arm32_a32_pattern_substitution_preserves_flags_and_execution"
+          "tests/integration/test_protection_maturity_baseline.py::test_pattern_substitution_fixture_records_a_semantic_mutation"
         ]
       },
       {

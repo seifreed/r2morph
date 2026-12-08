@@ -1600,7 +1600,22 @@ jobs:
             tests/integration/test_self_modifying_code_macho_arm64.py \
             tests/integration/test_self_modifying_code_macho_arm32.py \
             tests/integration/test_code_virtualization_aarch64_targets.py \
-            tests/integration/test_code_virtualization_macho_arm32_a32.py
+            tests/integration/test_code_virtualization_macho_arm32_a32.py \
+            tests/integration/test_block_reordering_macho_arm32.py::test_macho_arm32_block_reordering_preserves_emulated_state \
+            tests/integration/test_macho_arm32_dead_code_injection.py::test_macho_arm32_dead_code_injection_replaces_one_nop_object_instruction \
+            tests/integration/test_control_flow_flattening_macho_arm32_a32.py::test_macho_arm32_a32_control_flow_flattening_preserves_emulated_state \
+            tests/integration/test_macho_arm32_opaque_predicates.py::test_macho_arm32_a32_opaque_predicate_preserves_emulated_observables \
+            tests/integration/test_anti_disassembly_macho_arm32_a32.py::test_macho_arm32_a32_anti_disassembly_preserves_full_state \
+            tests/integration/test_data_flow_mutation_macho_arm32_a32.py::test_macho_arm32_a32_data_flow_mutates_supported_leaf_and_preserves_abi \
+            tests/integration/test_short_jump_patching_macho_arm32_thumb.py::test_macho_arm32_thumb_short_jump_patch_preserves_execution_and_mode \
+            tests/integration/test_macho_arm32_constant_unfolding.py::test_macho_arm32_constant_unfolding_mutates_one_object_instruction \
+            tests/integration/test_code_mobility_macho_arm32.py::test_macho_arm32_code_mobility_preserves_emulated_state \
+            tests/integration/test_function_outlining_macho_arm32.py::test_macho_arm32_function_outlining_preserves_emulated_state \
+            tests/integration/test_api_hashing_macho_arm32_a32.py::test_macho_arm32_a32_api_hash_dispatch_preserves_calls_and_selects_imports \
+            tests/integration/test_import_obfuscation_macho_arm32_a32.py::test_synthetic_macho_armv7_a32_import_obfuscation_preserves_call_semantics \
+            tests/integration/test_stack_strings_macho_arm32_a32.py::test_macho_arm32_a32_stack_strings_rewrites_and_preserves_abi_observables \
+            tests/integration/test_pattern_substitution_macho_arm32.py::test_macho_arm32_a32_pattern_substitution_preserves_flags_and_execution \
+            tests/integration/test_macho_arm32_polymorphic_engine.py::test_macho_arm32_polymorphic_engine_pattern_profile_preserves_observables
 
       - name: Validate native cross-platform differential evidence
         run: |
@@ -1665,6 +1680,21 @@ jobs:
               "test_pe_arm64_rejects_unwind_and_signed_images",
               "test_pe_arm64_rejects_missing_dynamic_base",
               "test_macho_arm64_rejects_non_pie_and_code_signature",
+              "test_macho_arm32_block_reordering_preserves_emulated_state",
+              "test_macho_arm32_dead_code_injection_replaces_one_nop_object_instruction",
+              "test_macho_arm32_a32_control_flow_flattening_preserves_emulated_state",
+              "test_macho_arm32_a32_opaque_predicate_preserves_emulated_observables",
+              "test_macho_arm32_a32_anti_disassembly_preserves_full_state",
+              "test_macho_arm32_a32_data_flow_mutates_supported_leaf_and_preserves_abi",
+              "test_macho_arm32_thumb_short_jump_patch_preserves_execution_and_mode",
+              "test_macho_arm32_constant_unfolding_mutates_one_object_instruction",
+              "test_macho_arm32_code_mobility_preserves_emulated_state",
+              "test_macho_arm32_function_outlining_preserves_emulated_state",
+              "test_macho_arm32_a32_api_hash_dispatch_preserves_calls_and_selects_imports",
+              "test_synthetic_macho_armv7_a32_import_obfuscation_preserves_call_semantics",
+              "test_macho_arm32_a32_stack_strings_rewrites_and_preserves_abi_observables",
+              "test_macho_arm32_a32_pattern_substitution_preserves_flags_and_execution",
+              "test_macho_arm32_polymorphic_engine_pattern_profile_preserves_observables",
           }
           missing = [prefix for prefix in required if not any(name.startswith(prefix) for name in names)]
           if missing:
@@ -1743,7 +1773,21 @@ jobs:
             'tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rolls_back_both_sites_after_post_install_read_failure[corrupt-code_virtualization_macho_i386]' \
             tests/integration/test_mutations_x86_compiled_binary.py::test_x86_mutation_sequence_preserves_native_exit_code \
             tests/integration/test_mutations_x86_compiled_binary.py::test_x86_instruction_expansion_and_register_substitution_real \
-            tests/integration/test_mutations_x86_compiled_binary.py::test_x86_block_reordering_preserves_native_exit_code
+            tests/integration/test_mutations_x86_compiled_binary.py::test_x86_block_reordering_preserves_native_exit_code \
+            tests/integration/test_macho_x86_instruction_expansion.py::test_macho_x86_instruction_expansion_preserves_defined_flags_and_branch \
+            tests/integration/test_macho_x86_block_reordering.py::test_macho_x86_block_reordering_preserves_emulated_observables \
+            tests/integration/test_macho_x86_control_flow_flattening.py::test_macho_x86_control_flow_flattening_preserves_emulated_observables \
+            tests/integration/test_macho_x86_opaque_predicates.py::test_macho_x86_opaque_predicates_preserve_emulated_observables \
+            tests/integration/test_macho_x86_data_flow_mutation.py::test_macho_x86_data_flow_mutation_preserves_emulated_observables \
+            tests/integration/test_macho_x86_short_jump_patching.py::test_macho_x86_short_jump_patching_preserves_count_zero_branch \
+            tests/integration/test_macho_x86_constant_unfolding.py::test_macho_x86_constant_unfolding_mutates_one_object_instruction \
+            tests/integration/test_macho_x86_code_mobility.py::test_macho_x86_code_mobility_preserves_emulated_observables \
+            tests/integration/test_macho_x86_function_outlining.py::test_macho_x86_function_outlining_preserves_emulated_observables \
+            tests/integration/test_api_hashing_macho_i386.py::test_macho_i386_api_hashing_preserves_import_observables \
+            tests/integration/test_import_obfuscation_macho_i386.py::test_synthetic_macho_i386_import_obfuscation_preserves_emulated_call_without_dyld \
+            tests/integration/test_self_modifying_code_macho_i386.py::test_synthetic_macho_i386_preview_preserves_semantics_and_models_mprotect \
+            tests/integration/test_macho_x86_stack_strings.py::test_macho_x86_stack_strings_preserves_emulated_observables \
+            tests/integration/test_macho_x86_polymorphic_engine.py::test_macho_x86_polymorphic_engine_substitution_profile_preserves_observables
 
       - name: Validate native x86-64 Mach-O evidence
         run: |
@@ -1783,6 +1827,20 @@ jobs:
               "test_macho_x86_64_function_outlining_preserves_native_observables",
               "test_macho_x86_64_code_mobility_preserves_native_observables",
               "test_macho_x86_64_polymorphic_engine_preserves_native_observables",
+              "test_macho_x86_instruction_expansion_preserves_defined_flags_and_branch",
+              "test_macho_x86_block_reordering_preserves_emulated_observables",
+              "test_macho_x86_control_flow_flattening_preserves_emulated_observables",
+              "test_macho_x86_opaque_predicates_preserve_emulated_observables",
+              "test_macho_x86_data_flow_mutation_preserves_emulated_observables",
+              "test_macho_x86_short_jump_patching_preserves_count_zero_branch",
+              "test_macho_x86_constant_unfolding_mutates_one_object_instruction",
+              "test_macho_x86_code_mobility_preserves_emulated_observables",
+              "test_macho_x86_function_outlining_preserves_emulated_observables",
+              "test_macho_i386_api_hashing_preserves_import_observables",
+              "test_synthetic_macho_i386_import_obfuscation_preserves_emulated_call_without_dyld",
+              "test_synthetic_macho_i386_preview_preserves_semantics_and_models_mprotect",
+              "test_macho_x86_stack_strings_preserves_emulated_observables",
+              "test_macho_x86_polymorphic_engine_substitution_profile_preserves_observables",
               "test_x86_mutation_sequence_preserves_native_exit_code",
               "test_x86_instruction_expansion_and_register_substitution_real",
               "test_x86_block_reordering_preserves_native_exit_code",
@@ -1942,7 +2000,33 @@ jobs:
             tests/integration/test_code_virtualization_pe_x64_preview.py `
             tests/integration/test_code_virtualization_x86_32_backend.py `
             tests/integration/test_code_virtualization_pe_armnt_thumb.py `
-            -k "public_pass_virtualizes_only_complete_fixed_base_armnt_function or public_pass_rolls_back_both_sites_after_corrupt_post_install_readback or fixed_base_pe_x64_straight_line_preview_preserves_semantics or public_pass_proves_and_virtualizes_complete_ia32_function or public_pass_rejects_relocatable_loader_targets or public_pass_rolls_back_both_sites_after_post_install_read_failure or pe_handler or instruction_substitution_pe_fixture_preserves_windows_exit_code or nop_insertion_pe_x86_64_preserves_repaired_integrity or nop_insertion_pe_x86_preserves_native_execution or tier1_pe_x86_pass_preserves_native_observables or instruction_expansion_pe_x86_64_preserves_native_execution or register_substitution_pe_x86_64_preserves_native_execution or constant_unfolding_pe_x86_64_preserves_native_execution or string_obfuscation_pe_x86_64_preserves_native_execution or string_obfuscation_pe_x86_preserves_native_execution or stack_strings_pe_x86_64_preserves_native_result or stack_strings_pe_x86_preserves_native_result or anti_disassembly_pe_x86_preserves_native_result or anti_disassembly_pe_x86_64_preserves_native_result or dead_code_injection_pe_preserves_native_execution or pattern_substitution_pe_x86_64_preserves_native_observables or pattern_substitution_pe_x86_preserves_native_observables or data_flow_mutation_pe_x86_64_preserves_native_observables or data_flow_mutation_pe_x86_preserves_native_observables or pe_armnt_thumb_data_flow_mutates_only_supported_leaf_and_preserves_abi or code_mobility_pe_x86_64_preserves_native_observables or code_mobility_pe_x86_preserves_native_observables or function_outlining_pe_x86_preserves_native_observables or function_outlining_pe_x86_64_preserves_native_observables or short_jump_patching_pe_x86_64_preserves_flags or short_jump_patching_pe_x86_preserves_flags or tier1_pe_x86_pass_preserves_native_execution or tier1_pass_composition_pe_x86_64_preserves_native_execution or multiple_mutation_passes_on_x86_binary or pe_x86_64_block_reordering_preserves_native_observables or pe_x86_block_reordering_preserves_native_observables or opaque_predicates_pe_x86_preserves_native_observables or opaque_predicates_pe_x86_64_preserves_native_observables or control_flow_flattening_pe_x86_preserves_native_observables or control_flow_flattening_pe_x86_64_preserves_native_observables or polymorphic_engine_pe_x86_64_preserves_native_execution or polymorphic_engine_pe_x86_preserves_native_execution or import_obfuscation_pe_x86_64_preserves_native_output or import_obfuscation_pe_x86_preserves_native_output or api_hashing_pe_x86_64_preserves_native_execution or api_hashing_pe_x86_preserves_native_execution or pe_x86_self_modifying_code_preserves_native_result or pe_x64_self_modifying_code_preserves_native_result_and_text_bounds or pe_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics or pe_arm64_opaque_predicates_preserve_emulated_observables or pe_arm64_short_jump_patching_preserves_conditional_branch_semantics or pe_arm32_dead_code_injection_replaces_only_pinned_thumb_nop or pe_arm32_instruction_substitution_replaces_only_thumb_nop or pe_arm32_nop_insertion_mutates_thumb_code_and_preserves_image or pe_arm32_register_substitution_renames_only_local_thumb_register or pe_arm32_string_obfuscation_mutates_only_unreferenced_data or pe_arm64_string_obfuscation_mutates_only_unreferenced_data"
+            tests/integration/test_pe_arm32_instruction_expansion_thumb.py::test_pe_arm32_instruction_expansion_preserves_thumb2_registers_and_flags `
+            tests/integration/test_block_reordering_pe_armnt_thumb.py::test_pe_armnt_thumb_block_reordering_preserves_emulated_state `
+            tests/integration/test_control_flow_flattening_pe_armnt_thumb.py::test_pe_armnt_thumb_control_flow_flattening_preserves_emulated_observables `
+            tests/integration/test_pe_armnt_thumb_opaque_predicates.py::test_pe_armnt_thumb_opaque_predicate_preserves_emulated_observables `
+            tests/integration/test_anti_disassembly_pe_armnt_thumb.py::test_pe_armnt_thumb_anti_disassembly_preserves_emulated_state `
+            tests/integration/test_short_jump_patching_pe_armnt_thumb.py::test_pe_armnt_thumb_short_jump_patch_preserves_execution_and_image_identity `
+            tests/integration/test_pe_armnt_constant_unfolding_thumb.py::test_pe_armnt_constant_unfolding_preserves_thumb_register_and_flags `
+            tests/integration/test_code_mobility_pe_armnt_thumb.py::test_pe_armnt_thumb_code_mobility_moves_return_block_and_preserves_state `
+            tests/integration/test_function_outlining_pe_armnt_thumb.py::test_pe_armnt_thumb_function_outlining_preserves_emulated_state `
+            tests/integration/test_api_hashing_pe_armnt_thumb.py::test_pe_armnt_thumb_api_hashing_preserves_imported_call_observables `
+            tests/integration/test_import_obfuscation_pe_armnt_thumb.py::test_pe_armnt_thumb_import_obfuscation_preserves_emulated_call `
+            tests/integration/test_self_modifying_code_pe_armnt_thumb.py::test_pe_armnt_thumb_self_modification_preserves_execution_and_page_protection `
+            tests/integration/test_stack_strings_pe_armnt_thumb.py::test_pe_armnt_thumb_stack_strings_mutates_and_preserves_execution `
+            tests/integration/test_pattern_substitution_pe_armnt_thumb.py::test_pe_armnt_thumb_pattern_substitution_preserves_flags_and_execution `
+            tests/integration/test_polymorphic_engine_pe_armnt_thumb.py::test_pe_armnt_thumb_polymorphic_engine_pattern_profile_preserves_observables `
+            tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_preserves_full_observables `
+            tests/integration/test_control_flow_flattening_pe_arm64.py::test_pe_arm64_control_flow_flattening_preserves_function_semantics `
+            tests/integration/test_anti_disassembly_pe_arm64.py::test_pe_arm64_anti_disassembly_preserves_full_state `
+            tests/integration/test_code_mobility_pe_arm64.py::test_pe_arm64_code_mobility_preserves_emulated_state `
+            tests/integration/test_function_outlining_pe_arm64.py::test_pe_arm64_function_outlining_preserves_emulated_state `
+            tests/integration/test_api_hashing_pe_arm64.py::test_pe_arm64_api_hashing_mutation_preserves_observable_state `
+            tests/integration/test_import_obfuscation_pe_arm64.py::test_pe_arm64_import_obfuscation_preserves_emulated_state `
+            tests/integration/test_self_modifying_code_pe_arm64.py::test_pe_arm64_self_modifying_code_executes_equivalently_at_preferred_and_rebased_bases `
+            tests/integration/test_stack_strings_pe_arm64.py::test_pe_arm64_stack_strings_mutates_secret_and_preserves_emulated_result `
+            tests/integration/test_pattern_substitution_pe_arm64.py::test_pe_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state `
+            tests/integration/test_polymorphic_engine_pe_arm64.py::test_pe_arm64_polymorphic_engine_pattern_profile_preserves_observables `
+            -k "public_pass_virtualizes_only_complete_fixed_base_armnt_function or public_pass_rolls_back_both_sites_after_corrupt_post_install_readback or fixed_base_pe_x64_straight_line_preview_preserves_semantics or public_pass_proves_and_virtualizes_complete_ia32_function or public_pass_rejects_relocatable_loader_targets or public_pass_rolls_back_both_sites_after_post_install_read_failure or pe_handler or instruction_substitution_pe_fixture_preserves_windows_exit_code or nop_insertion_pe_x86_64_preserves_repaired_integrity or nop_insertion_pe_x86_preserves_native_execution or tier1_pe_x86_pass_preserves_native_observables or instruction_expansion_pe_x86_64_preserves_native_execution or register_substitution_pe_x86_64_preserves_native_execution or constant_unfolding_pe_x86_64_preserves_native_execution or string_obfuscation_pe_x86_64_preserves_native_execution or string_obfuscation_pe_x86_preserves_native_execution or stack_strings_pe_x86_64_preserves_native_result or stack_strings_pe_x86_preserves_native_result or anti_disassembly_pe_x86_preserves_native_result or anti_disassembly_pe_x86_64_preserves_native_result or dead_code_injection_pe_preserves_native_execution or pattern_substitution_pe_x86_64_preserves_native_observables or pattern_substitution_pe_x86_preserves_native_observables or data_flow_mutation_pe_x86_64_preserves_native_observables or data_flow_mutation_pe_x86_preserves_native_observables or pe_armnt_thumb_data_flow_mutates_only_supported_leaf_and_preserves_abi or code_mobility_pe_x86_64_preserves_native_observables or code_mobility_pe_x86_preserves_native_observables or function_outlining_pe_x86_preserves_native_observables or function_outlining_pe_x86_64_preserves_native_observables or short_jump_patching_pe_x86_64_preserves_flags or short_jump_patching_pe_x86_preserves_flags or tier1_pe_x86_pass_preserves_native_execution or tier1_pass_composition_pe_x86_64_preserves_native_execution or multiple_mutation_passes_on_x86_binary or pe_x86_64_block_reordering_preserves_native_observables or pe_x86_block_reordering_preserves_native_observables or opaque_predicates_pe_x86_preserves_native_observables or opaque_predicates_pe_x86_64_preserves_native_observables or control_flow_flattening_pe_x86_preserves_native_observables or control_flow_flattening_pe_x86_64_preserves_native_observables or polymorphic_engine_pe_x86_64_preserves_native_execution or polymorphic_engine_pe_x86_preserves_native_execution or import_obfuscation_pe_x86_64_preserves_native_output or import_obfuscation_pe_x86_preserves_native_output or api_hashing_pe_x86_64_preserves_native_execution or api_hashing_pe_x86_preserves_native_execution or pe_x86_self_modifying_code_preserves_native_result or pe_x64_self_modifying_code_preserves_native_result_and_text_bounds or pe_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics or pe_arm64_opaque_predicates_preserve_emulated_observables or pe_arm64_short_jump_patching_preserves_conditional_branch_semantics or pe_arm32_dead_code_injection_replaces_only_pinned_thumb_nop or pe_arm32_instruction_substitution_replaces_only_thumb_nop or pe_arm32_nop_insertion_mutates_thumb_code_and_preserves_image or pe_arm32_register_substitution_renames_only_local_thumb_register or pe_arm32_string_obfuscation_mutates_only_unreferenced_data or pe_arm64_string_obfuscation_mutates_only_unreferenced_data or pe_arm32_instruction_expansion_preserves_thumb2_registers_and_flags or pe_armnt_thumb_block_reordering_preserves_emulated_state or pe_armnt_thumb_control_flow_flattening_preserves_emulated_observables or pe_armnt_thumb_opaque_predicate_preserves_emulated_observables or pe_armnt_thumb_anti_disassembly_preserves_emulated_state or pe_armnt_thumb_short_jump_patch_preserves_execution_and_image_identity or pe_armnt_constant_unfolding_preserves_thumb_register_and_flags or pe_armnt_thumb_code_mobility_moves_return_block_and_preserves_state or pe_armnt_thumb_function_outlining_preserves_emulated_state or pe_armnt_thumb_api_hashing_preserves_imported_call_observables or pe_armnt_thumb_import_obfuscation_preserves_emulated_call or pe_armnt_thumb_self_modification_preserves_execution_and_page_protection or pe_armnt_thumb_stack_strings_mutates_and_preserves_execution or pe_armnt_thumb_pattern_substitution_preserves_flags_and_execution or pe_armnt_thumb_polymorphic_engine_pattern_profile_preserves_observables or pe_arm64_block_reordering_preserves_full_observables or pe_arm64_control_flow_flattening_preserves_function_semantics or pe_arm64_anti_disassembly_preserves_full_state or pe_arm64_code_mobility_preserves_emulated_state or pe_arm64_function_outlining_preserves_emulated_state or pe_arm64_api_hashing_mutation_preserves_observable_state or pe_arm64_import_obfuscation_preserves_emulated_state or pe_arm64_self_modifying_code_executes_equivalently_at_preferred_and_rebased_bases or pe_arm64_stack_strings_mutates_secret_and_preserves_emulated_result or pe_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state or pe_arm64_polymorphic_engine_pattern_profile_preserves_observables"
 
       - name: Validate Windows PE format differential evidence
         shell: pwsh
@@ -2850,6 +2934,157 @@ jobs:
           name: elf-arm-32-qemu-user-${{ github.run_id }}-${{ github.run_attempt }}
           path: elf-arm-32-qemu-user.xml
 
+  elf-x86-64-native:
+    name: Native ELF x86-64 differential
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 install -y build-essential clang lld pkg-config wget cmake binutils
+          bash .github/scripts/install_radare2.sh
+
+      - name: Install dependencies and package
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "build>=1.2.0"
+          pip install -r requirements.txt
+          python -m build
+          python -m pip install --force-reinstall dist/*.whl
+
+      - name: Run native ELF x86-64 differential
+        run: |
+          pytest -W error -q --no-cov --tb=short \
+            --junitxml=elf-x86-64-native.xml \
+          tests/integration/test_protection_maturity_baseline.py::test_nop_insertion_fixture_records_a_semantic_mutation \
+          tests/integration/test_real_mutations.py::TestRealMutations::test_instruction_substitution_real_mutates_and_preserves_native_result \
+          tests/integration/test_protection_maturity_baseline.py::test_register_substitution_preserves_pie_live_in_arguments \
+          tests/integration/test_mutations_comprehensive_real.py::TestMutationsComprehensiveReal::test_instruction_expansion_elf_x86_64_preserves_native_exit_code \
+          tests/integration/test_protection_maturity_baseline.py::test_constant_unfolding_fixture_records_a_semantic_mutation \
+          tests/integration/test_protection_maturity_baseline.py::test_dead_code_injection_fixture_records_a_semantic_mutation \
+          tests/integration/test_protection_maturity_baseline.py::test_control_flow_flattening_fixture_records_a_semantic_mutation \
+          tests/integration/test_protection_maturity_baseline.py::test_static_anti_disassembly_campaign_produces_evidence \
+          tests/integration/test_protection_maturity_baseline.py::test_pattern_substitution_fixture_records_a_semantic_mutation \
+          'tests/integration/test_code_virtualization_generic_isa_real.py::test_virtualized_compiler_generated_isa_mix_preserves_native_result[gcc-o2]' \
+            tests/integration/test_polymorphic_engine_real.py::test_elf_x86_64_import_obfuscation_preserves_native_output \
+            tests/integration/test_self_modifying_code_native.py::test_elf_x86_64_self_modifying_code_preserves_native_exit_code \
+            tests/integration/test_elf_x86_64_string_obfuscation.py::test_elf_x86_64_string_obfuscation_preserves_native_exit_code_and_hides_unreferenced_string \
+            tests/integration/test_code_mobility_elf_x86_64.py::test_elf_x86_64_code_mobility_preserves_native_result
+
+      - name: Validate native ELF x86-64 evidence
+        run: |
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          from scripts.platform_evidence import _REQUIRED_CASES
+
+          suite = ET.parse("elf-x86-64-native.xml").getroot()
+          cases = suite.findall(".//testcase")
+          names = {case.attrib.get("name", "") for case in cases}
+          if suite.findall(".//failure") or suite.findall(".//error") or suite.findall(".//skipped"):
+              raise SystemExit("native ELF x86-64 evidence is incomplete")
+          missing = [required for required in _REQUIRED_CASES["elf-x86-64"] if not any(name.startswith(required) for name in names)]
+          if missing:
+              raise SystemExit(f"native ELF x86-64 evidence is missing required cases: {missing}")
+          PY
+
+      - name: Upload native ELF x86-64 evidence
+        uses: actions/upload-artifact@v7
+        if: always() && !cancelled()
+        with:
+          name: elf-x86-64-native-${{ github.run_id }}-${{ github.run_attempt }}
+          path: elf-x86-64-native.xml
+
+  windows-arm64-pe-native:
+    name: Native Windows ARM64 PE differential
+    runs-on: windows-11-arm
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.15 x64
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.15"
+          architecture: x64
+          cache: pip
+
+      - name: Install radare2
+        shell: pwsh
+        run: |
+          $version = "6.2.6"
+          $archiveName = "radare2-$version-w64.zip"
+          $archive = Join-Path $env:RUNNER_TEMP $archiveName
+          $url = "https://github.com/radareorg/radare2/releases/download/$version/$archiveName"
+          $expectedSha256 = "c648e354dd584b14ba31d0244feb338c7506eb5b55b8cb4f09b06ee0507de54f"
+          & ".github/scripts/download_verified_artifact.ps1" -Url $url -Output $archive -Sha256 $expectedSha256
+          $destination = Join-Path $env:RUNNER_TEMP "radare2-$version"
+          Expand-Archive -Path $archive -DestinationPath $destination -Force
+          $bin = Join-Path $destination "radare2-$version-w64\bin"
+          $bin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          & (Join-Path $bin "r2.bat") -v
+
+      - name: Install package and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . pytest pytest-cov unicorn
+
+      - name: Run Windows ARM64 PE differential
+        env:
+          R2MORPH_EXPECT_PE_ARM64_NATIVE: "1"
+          R2MORPH_RUNNER_ARCH: ${{ runner.arch }}
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml=windows-arm64-pe-differential.xml
+          tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_preserves_native_exit_code
+          tests/integration/test_pe_arm64_instruction_substitution.py::test_pe_arm64_instruction_substitution_preserves_native_exit_code
+          tests/integration/test_pe_arm64_register_substitution.py::test_pe_arm64_register_substitution_preserves_native_exit_code
+          tests/integration/test_pe_arm64_instruction_expansion.py::test_pe_arm64_instruction_expansion_preserves_native_exit_code
+          tests/integration/test_pe_arm64_dead_code_injection.py::test_pe_arm64_dead_code_injection_preserves_native_exit_code
+          tests/integration/test_pe_arm64_constant_unfolding.py::test_pe_arm64_constant_unfolding_preserves_native_exit_code
+          tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_preserves_full_observables
+          tests/integration/test_control_flow_flattening_pe_arm64.py::test_pe_arm64_control_flow_flattening_preserves_function_semantics
+          tests/integration/test_anti_disassembly_pe_arm64.py::test_pe_arm64_anti_disassembly_preserves_full_state
+          tests/integration/test_code_mobility_pe_arm64.py::test_pe_arm64_code_mobility_preserves_emulated_state
+          tests/integration/test_function_outlining_pe_arm64.py::test_pe_arm64_function_outlining_preserves_emulated_state
+          tests/integration/test_api_hashing_pe_arm64.py::test_pe_arm64_api_hashing_mutation_preserves_observable_state
+          tests/integration/test_import_obfuscation_pe_arm64.py::test_pe_arm64_import_obfuscation_preserves_emulated_state
+          tests/integration/test_self_modifying_code_pe_arm64.py::test_pe_arm64_self_modifying_code_executes_equivalently_at_preferred_and_rebased_bases
+          tests/integration/test_stack_strings_pe_arm64.py::test_pe_arm64_stack_strings_mutates_secret_and_preserves_emulated_result
+          tests/integration/test_pattern_substitution_pe_arm64.py::test_pe_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state
+          tests/integration/test_polymorphic_engine_pe_arm64.py::test_pe_arm64_polymorphic_engine_pattern_profile_preserves_observables
+
+      - name: Validate Windows ARM64 PE evidence
+        shell: pwsh
+        run: |
+          [xml]$suite = Get-Content -Raw windows-arm64-pe-differential.xml
+          $cases = @($suite.SelectNodes("//testcase"))
+          if ($suite.SelectNodes("//failure|//error|//skipped").Count -ne 0) {
+            throw "Native ARM64 PE evidence contains failures, errors, or skips"
+          }
+          $requiredJson = python -c "import json; from scripts.platform_evidence import _REQUIRED_CASES; print(json.dumps(_REQUIRED_CASES['windows-arm64-pe']))"
+          $requiredCases = @($requiredJson | ConvertFrom-Json)
+          foreach ($required in $requiredCases) {
+            $matches = @($cases | Where-Object { $_.GetAttribute("name").StartsWith($required, [System.StringComparison]::Ordinal) })
+            if ($matches.Count -ne 1) { throw "Expected exactly one native ARM64 case: $required; found $($matches.Count)" }
+          }
+
+      - name: Upload Windows ARM64 PE evidence
+        uses: actions/upload-artifact@v7
+        if: always() && !cancelled()
+        with:
+          name: windows-arm64-pe-differential-${{ github.run_id }}-${{ github.run_attempt }}
+          path: windows-arm64-pe-differential.xml
+
   aggregate-platform-differential:
     name: Aggregate platform differential evidence
     if: ${{ always() && !cancelled() }}
@@ -2860,6 +3095,8 @@ jobs:
       - elf-arm64-native
       - elf-x86-32-native
       - elf-arm-32-native
+      - elf-x86-64-native
+      - windows-arm64-pe-native
     runs-on: ubuntu-latest
     steps:
       - name: Checkout r2morph
@@ -2909,6 +3146,18 @@ jobs:
           name: elf-arm-32-qemu-user-${{ github.run_id }}-${{ github.run_attempt }}
           path: platform-evidence/elf-arm-32
 
+      - name: Download ELF x86-64 evidence
+        uses: actions/download-artifact@v8
+        with:
+          name: elf-x86-64-native-${{ github.run_id }}-${{ github.run_attempt }}
+          path: platform-evidence/elf-x86-64
+
+      - name: Download Windows ARM64 PE evidence
+        uses: actions/download-artifact@v8
+        with:
+          name: windows-arm64-pe-differential-${{ github.run_id }}-${{ github.run_attempt }}
+          path: platform-evidence/windows-arm64-pe
+
       - name: Validate aggregated platform evidence
         run: |
           python - <<'PY'
@@ -2922,6 +3171,8 @@ jobs:
               "elf-arm64": "test_elf_arm64_register_substitution_preserves_native_exit_code",
               "elf-x86-32": "test_elf_x86_32_register_substitution_preserves_native_exit_code",
               "elf-arm-32": "test_elf_arm32_instruction_substitution_preserves_emulated_exit_code",
+              "elf-x86-64": "test_elf_x86_64_import_obfuscation_preserves_native_output",
+              "windows-arm64-pe": "test_pe_arm64_nop_insertion_preserves_native_exit_code",
           }
           root = Path("platform-evidence")
           for platform, required_name in expected.items():

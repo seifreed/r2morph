@@ -4,6 +4,7 @@ Real integration tests for mutations using compiled binaries.
 
 import importlib.util
 import platform
+import shutil
 from pathlib import Path
 
 import pytest
@@ -124,6 +125,59 @@ class TestRealMutations:
 
         expect(orig_code == mut_code)
         expect(orig_output == mut_output)
+
+    def test_instruction_substitution_real_mutates_and_preserves_native_result(self, tmp_path):
+        """Prove InstructionSubstitution changes a known-equivalent native ELF instruction."""
+        if platform.system() != "Linux":
+            pytest.skip("Native ELF InstructionSubstitution fixture requires Linux")
+        compiler = shutil.which("cc")
+        if compiler is None:
+            pytest.skip("Native ELF InstructionSubstitution fixture requires a compiler")
+
+        source = tmp_path / "instruction_substitution.s"
+        source.write_text(
+            ".text\n"
+            ".globl _start\n"
+            ".type _start,@function\n"
+            "_start:\n"
+            "    mov $60, %eax\n"
+            "    xor %edi, %edi\n"
+            "    syscall\n"
+            "    nop\n"
+            ".size _start, .-_start\n",
+            encoding="ascii",
+        )
+        binary_path = tmp_path / "instruction_substitution"
+        run_command(
+            [compiler, "-nostdlib", "-static", "-Wl,-e,_start", "-o", str(binary_path), str(source)],
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=_REAL_BINARY_TIMEOUT_SECONDS,
+        )
+        output_path = tmp_path / "instruction_substitution_mutated"
+        original_bytes = binary_path.read_bytes()
+        original = run_command([binary_path], capture_output=True, timeout=_REAL_BINARY_TIMEOUT_SECONDS)
+
+        with MorphEngine() as engine:
+            engine.load_binary(binary_path).analyze()
+            engine.add_mutation(
+                InstructionSubstitutionPass(
+                    config={"probability": 1.0, "force_different": True, "strict_size": True, "seed": 31}
+                )
+            )
+            result = engine.run()
+            engine.save(output_path)
+
+        mutated = run_command([output_path], capture_output=True, timeout=_REAL_BINARY_TIMEOUT_SECONDS)
+        expect(result["total_mutations"] > 0, f"InstructionSubstitution applied no mutations: {result!r}")
+        expect(output_path.read_bytes() != original_bytes, "InstructionSubstitution did not change the binary")
+        expect(
+            (mutated.returncode, mutated.stdout, mutated.stderr)
+            == (original.returncode, original.stdout, original.stderr)
+            == (0, b"", b""),
+            f"InstructionSubstitution changed native execution: {original=}, {mutated=}",
+        )
 
     def test_multiple_mutations_real(self, conditional_binary, tmp_path):
         """Test multiple mutations on real binary."""

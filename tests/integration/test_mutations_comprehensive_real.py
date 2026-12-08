@@ -3,12 +3,14 @@ Comprehensive real tests for mutation modules using dataset binaries.
 """
 
 import importlib.util
+import platform
 import shutil
 from pathlib import Path
 
 import pytest
 
 from tests.utils.assertions import expect
+from tests.utils.process import run_command
 
 if importlib.util.find_spec("r2pipe") is None:
     pytest.skip("r2pipe not installed", allow_module_level=True)
@@ -171,6 +173,67 @@ class TestMutationsComprehensiveReal:
             result = pass_obj.apply(binary)
             expect(isinstance(result, dict))
             expect(not ("mutations_applied" not in result))
+
+    def test_instruction_expansion_elf_x86_64_preserves_native_exit_code(self, tmp_path):
+        """Prove the supported ELF x86-64 rewrite executes with the same result."""
+        if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+            pytest.skip("native ELF x86-64 execution requires a Linux x86-64 runner")
+
+        compiler = shutil.which("clang") or shutil.which("gcc")
+        if compiler is None:
+            raise RuntimeError("clang or gcc is required for the ELF x86-64 expansion fixture")
+
+        source = tmp_path / "elf_x86_64_instruction_expansion.S"
+        source.write_text(
+            ".text\n"
+            ".globl _start\n"
+            "_start:\n"
+            "    mov $21, %rdi\n"
+            "    .byte 0x48, 0xc1, 0xe7, 0x01\n"
+            "    mov $60, %rax\n"
+            "    syscall\n"
+            "    .rept 10\n"
+            "    nop\n"
+            "    .endr\n",
+            encoding="ascii",
+        )
+        binary_path = tmp_path / "elf_x86_64_instruction_expansion"
+        run_command(
+            [
+                compiler,
+                "-nostdlib",
+                "-static",
+                "-no-pie",
+                "-Wl,-e,_start",
+                "-x",
+                "assembler",
+                "-o",
+                binary_path,
+                source,
+            ],
+            check=True,
+            text=True,
+        )
+        original = run_command([binary_path], text=True, timeout=30)
+        pass_obj = InstructionExpansionPass(config={"max_expansions_per_function": 1, "probability": 1.0, "seed": 1337})
+
+        with Binary(binary_path, writable=True) as binary:
+            binary.analyze()
+            result = pass_obj.apply(binary)
+        records = pass_obj.get_records()
+        mutated = run_command([binary_path], text=True, timeout=30)
+
+        expect(result["mutations_applied"] == 1, f"ELF x86-64 instruction was not rewritten: {result!r}")
+        expect(len(records) == 1, f"unexpected expansion records: {records!r}")
+        expect(records[0].original_disasm.lower().startswith("shl"), records[0].original_disasm)
+        expect(records[0].mutated_disasm.lower() == "add rdi, rdi; nop", records[0].mutated_disasm)
+        expect(records[0].original_bytes != records[0].mutated_bytes, "instruction bytes did not change")
+        expect(
+            (original.returncode, original.stdout, original.stderr)
+            == (mutated.returncode, mutated.stdout, mutated.stderr)
+            == (42, "", ""),
+            "ELF x86-64 instruction expansion changed native execution",
+        )
 
     def test_block_reordering_comprehensive(self, ls_elf, tmp_path):
         """Test comprehensive block reordering."""

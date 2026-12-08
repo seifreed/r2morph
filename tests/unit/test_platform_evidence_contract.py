@@ -79,6 +79,14 @@ def test_platform_evidence_reports_complete_and_incomplete_targets(tmp_path: Pat
         tmp_path / "elf-arm-32" / "report.xml",
         _REQUIRED_CASES["elf-arm-32"],
     )
+    _write_report(
+        tmp_path / "elf-x86-64" / "report.xml",
+        _REQUIRED_CASES["elf-x86-64"],
+    )
+    _write_report(
+        tmp_path / "windows-arm64-pe" / "report.xml",
+        _REQUIRED_CASES["windows-arm64-pe"],
+    )
 
     report = summarize_platform_reports(tmp_path)
 
@@ -87,6 +95,8 @@ def test_platform_evidence_reports_complete_and_incomplete_targets(tmp_path: Pat
         and report["platforms"]["macos-arm64"]["status"] == "complete"
         and report["platforms"]["windows-pe"]["status"] == "incomplete"
         and report["platforms"]["macos-x86-64"]["status"] == "complete"
+        and report["platforms"]["elf-x86-64"]["status"] == "complete"
+        and report["platforms"]["windows-arm64-pe"]["status"] == "complete"
         and report["summary"]["incomplete_platforms"] == ["windows-pe"]
     )
 
@@ -135,6 +145,8 @@ def test_platform_evidence_publishes_pass_level_status(tmp_path: Path) -> None:
         and report["platforms"]["elf-x86-32"]["pass_evidence"]["Composition"]["status"] == "complete"
         and report["platforms"]["elf-x86-32"]["pass_evidence"]["PatternSubstitution"]["status"] == "complete"
         and report["platforms"]["elf-x86-32"]["pass_evidence"]["OpaquePredicates"]["status"] == "complete"
+        and report["platforms"]["elf-x86-64"]["pass_evidence"]["StringObfuscation"]["status"] == "complete"
+        and report["platforms"]["windows-arm64-pe"]["pass_evidence"]["ConstantUnfolding"]["status"] == "complete"
     )
 
 
@@ -309,6 +321,47 @@ def test_macos_arm64_evidence_requires_synthetic_macho_arm32_self_modifying_prev
     expect(_PASS_CASES["macos-arm64"]["SelfModifyingCode (ARM)"] == case_name)
 
 
+def test_new_platform_cells_have_exact_workflow_selectors_and_aggregate_artifacts() -> None:
+    workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
+    macos_arm64 = workflow.split("  cross-platform-differential:\n", maxsplit=1)[1].split(
+        "  cross-platform-differential-macos-x86-64:", maxsplit=1
+    )[0]
+    macos_x86 = workflow.split("  cross-platform-differential-macos-x86-64:", maxsplit=1)[1].split(
+        "  cross-platform-format-windows:", maxsplit=1
+    )[0]
+    windows_pe = workflow.split("  cross-platform-format-windows:", maxsplit=1)[1].split(
+        "  elf-arm64-native:", maxsplit=1
+    )[0]
+    elf_x86_64 = workflow.split("  elf-x86-64-native:", maxsplit=1)[1].split("  windows-arm64-pe-native:", maxsplit=1)[
+        0
+    ]
+    windows_arm64 = workflow.split("  windows-arm64-pe-native:", maxsplit=1)[1].split(
+        "  aggregate-platform-differential:", maxsplit=1
+    )[0]
+    windows_arm64_native_only = (
+        "test_pe_arm64_nop_insertion_preserves_native_exit_code",
+        "test_pe_arm64_instruction_substitution_preserves_native_exit_code",
+        "test_pe_arm64_register_substitution_preserves_native_exit_code",
+        "test_pe_arm64_instruction_expansion_preserves_native_exit_code",
+        "test_pe_arm64_dead_code_injection_preserves_native_exit_code",
+        "test_pe_arm64_constant_unfolding_preserves_native_exit_code",
+    )
+
+    expect(
+        all(case in macos_arm64 for case in _REQUIRED_CASES["macos-arm64"][-15:])
+        and all(case in macos_x86 for case in _REQUIRED_CASES["macos-x86-64"][-14:])
+        and all(case in windows_pe for case in _REQUIRED_CASES["windows-pe"][-26:])
+        and all(case in elf_x86_64 for case in _REQUIRED_CASES["elf-x86-64"])
+        and all(case in windows_arm64 for case in _REQUIRED_CASES["windows-arm64-pe"])
+        and all(case not in windows_pe for case in windows_arm64_native_only)
+        and all(case in windows_arm64 for case in windows_arm64_native_only)
+        and "elf-x86-64-native" in workflow
+        and "windows-arm64-pe-native" in workflow
+        and "platform-evidence/elf-x86-64" in workflow
+        and "platform-evidence/windows-arm64-pe" in workflow
+    )
+
+
 def test_platform_evidence_rejects_report_missing_required_case(tmp_path: Path) -> None:
     for platform_name in _REQUIRED_CASES:
         (tmp_path / platform_name).mkdir()
@@ -355,6 +408,20 @@ def test_macos_x86_64_pass_evidence_covers_every_declared_experimental_pass() ->
             "CodeMobility",
             "PolymorphicEngine",
             "SelfModifyingCode",
+            "InstructionExpansion (x86)",
+            "BlockReordering (x86)",
+            "ControlFlowFlattening (x86)",
+            "OpaquePredicates (x86)",
+            "DataFlowMutation (x86)",
+            "ShortJumpPatching (x86)",
+            "ConstantUnfolding (x86)",
+            "CodeMobility (x86)",
+            "FunctionOutlining (x86)",
+            "APIHashing (x86)",
+            "ImportObfuscation (x86)",
+            "SelfModifyingCode (x86)",
+            "StackStrings (x86)",
+            "PolymorphicEngine (x86)",
         }
         and set(_PASS_CASES["macos-x86-64"].values()) <= set(_REQUIRED_CASES["macos-x86-64"])
     )
@@ -484,6 +551,8 @@ def test_every_declared_nonofficial_cell_has_required_pass_evidence() -> None:
             x86_cell = label.endswith(" (x86)")
             arm64_cell = label.endswith(" (AArch64)")
             arm_cell = label.endswith(" (ARM)")
+            arm32_cell = label.endswith(" (ARM32)")
+            armnt_cell = label.endswith(" (ARMNT)")
             pe_arm64_cell = label.endswith(" (PE AArch64)")
             macho_arm64_cell = label.endswith(" (Mach-O AArch64)")
             macho_arm_cell = label.endswith(" (Mach-O ARM32/A32)")
@@ -491,16 +560,26 @@ def test_every_declared_nonofficial_cell_has_required_pass_evidence() -> None:
                 label.removesuffix(" (PE AArch64)")
                 .removesuffix(" (Mach-O AArch64)")
                 .removesuffix(" (Mach-O ARM32/A32)")
+                .removesuffix(" (ARM32)")
+                .removesuffix(" (ARMNT)")
                 .removesuffix(" (x86)")
                 .removesuffix(" (AArch64)")
                 .removesuffix(" (ARM)")
             )
             pass_name = pass_names.get(pass_label)
-            pass_format = "PE" if pe_arm64_cell else "Mach-O" if macho_arm64_cell or macho_arm_cell else file_format
+            pass_format = (
+                "PE"
+                if pe_arm64_cell or armnt_cell
+                else "Mach-O" if macho_arm64_cell or macho_arm_cell or arm32_cell else file_format
+            )
             pass_architecture = (
                 "AArch64"
-                if arm64_cell
-                else "ARM" if arm_cell or macho_arm_cell else "x86" if x86_cell else (architecture or "x86-64")
+                if arm64_cell or platform == "windows-arm64-pe"
+                else (
+                    "ARM"
+                    if arm_cell or macho_arm_cell or arm32_cell or armnt_cell
+                    else "x86" if x86_cell else (architecture or "x86-64")
+                )
             )
             if pass_name is None or case_name not in _REQUIRED_CASES[platform]:
                 unrequired.append(f"{platform}:{label}")

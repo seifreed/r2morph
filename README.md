@@ -1581,6 +1581,16 @@ These fixtures do not establish general PE parity.
 ELF x86-32 FunctionOutlining has one experimental fixture that relocates
 non-entry chunks to executable NOP space and preserves exit code 42. The case
 uses Unicorn on non-Linux hosts and does not establish general parity.
+The Linux x86-64 differential job now requires bounded native cases for NOP
+insertion, instruction/register substitution, instruction expansion, constant
+unfolding, dead-code injection, control-flow flattening, AntiDisassembly,
+PatternSubstitution, CodeVirtualization, ImportObfuscation,
+SelfModifyingCode, StringObfuscation, and CodeMobility. Each selected case
+requires an applied mutation and checks the fixture's defined native result;
+this evidence remains specific to those fixtures and does not claim that every
+ELF x86-64 binary or pass profile is equivalent. InstructionExpansion supports
+replacement sequences only when their assembled bytes fit inside the original
+instruction range; it does not relocate code or grow the function.
 PE x86 and x86-64 FunctionOutlining have bounded preview fixtures. They relocate
 branching functions' non-entry chunks into executable NOP space and preserve
 return code and stdout under Wine; Windows CI runs both fixtures natively. This

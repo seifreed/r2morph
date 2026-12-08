@@ -64,9 +64,8 @@ class InstructionExpansionPass(MutationPass):
         - max_expansion_size: Max instruction sequence length (default: 4)
     """
 
-    # Only single-instruction expansions are supported. Multi-instruction
-    # expansions (e.g., imul reg,3 -> mov tmp,reg; shl reg,1; add reg,tmp)
-    # require temporary register allocation and are not yet implemented.
+    # Replacement sequences must fit in the original instruction's byte range;
+    # sequences that need register allocation or code growth remain unsupported.
     #
     # FLAG SAFETY NOTE:
     # - inc/dec → add/sub: UNSAFE if CF is live (inc/dec preserve CF, add/sub modify it)
@@ -141,23 +140,32 @@ class InstructionExpansionPass(MutationPass):
         binary: Any,
         function: dict[str, Any],
         instruction: dict[str, Any],
-        pattern: tuple[str, ...],
+        pattern: list[tuple[str, ...]],
     ) -> int | None:
         address = int(instruction.get("addr", 0))
         original_size = int(instruction.get("size", 0))
         original_disasm = instruction.get("disasm", "")
-        replacement = self._build_instruction_from_pattern(pattern, original_disasm.lower().split())
-        if replacement is None:
+        instructions = [self._build_instruction_from_pattern(part, original_disasm.lower().split()) for part in pattern]
+        if not instructions or any(instruction is None for instruction in instructions):
             return None
-        new_bytes = binary.assemble(replacement, function["addr"])
+        replacements = [instruction for instruction in instructions if instruction is not None]
+        replacement = "; ".join(replacements)
+        new_bytes = bytearray()
+        for replacement_instruction in replacements:
+            encoded = binary.assemble(replacement_instruction, address + len(new_bytes))
+            if not encoded:
+                new_bytes.clear()
+                break
+            new_bytes.extend(encoded)
         if not new_bytes or len(new_bytes) > original_size:
             return None
+        replacement_bytes = bytes(new_bytes)
         checkpoint = self._create_mutation_checkpoint("insn_expand")
         baseline = {}
         if self._validation_manager is not None:
             baseline = self._validation_manager.capture_structural_baseline(binary, function["addr"])
         original_bytes = binary.read_bytes(address, original_size)
-        if not binary.write_bytes(address, new_bytes):
+        if not binary.write_bytes(address, replacement_bytes):
             return None
         if len(new_bytes) < original_size and not binary.nop_fill(
             address + len(new_bytes), original_size - len(new_bytes)
@@ -175,11 +183,14 @@ class InstructionExpansionPass(MutationPass):
             start_address=address,
             end_address=address + original_size - 1,
             original_bytes=original_bytes if original_bytes else b"",
-            mutated_bytes=mutated_bytes if mutated_bytes else new_bytes,
+            mutated_bytes=mutated_bytes if mutated_bytes else replacement_bytes,
             original_disasm=original_disasm,
             mutated_disasm=replacement,
             mutation_kind="instruction_expansion",
-            metadata={"expansion_type": "single", "structural_baseline": baseline},
+            metadata={
+                "expansion_type": "sequence" if len(replacements) > 1 else "single",
+                "structural_baseline": baseline,
+            },
         )
         if self._validation_manager is not None:
             outcome = self._validation_manager.validate_mutation(binary, record.to_dict())
@@ -242,16 +253,8 @@ class InstructionExpansionPass(MutationPass):
                 if address == 0 or insn.get("size", 0) == 0:
                     continue
 
-                if len(chosen_expansion) != 1:
-                    logger.debug(
-                        f"Skipping multi-instruction expansion at 0x{address:x} "
-                        f"(not implemented: would require {len(chosen_expansion)} instructions)"
-                    )
-                    continue
                 try:
-                    size_increase_for_instruction = self._apply_single_expansion(
-                        binary, func, insn, chosen_expansion[0]
-                    )
+                    size_increase_for_instruction = self._apply_single_expansion(binary, func, insn, chosen_expansion)
                 except (ValueError, OSError, BrokenPipeError, RuntimeError) as error:
                     logger.debug(f"Failed to expand at 0x{address:x}: {error}")
                     continue

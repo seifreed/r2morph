@@ -4022,3 +4022,24 @@ parametrizados actuales. Pasan 23 pruebas del workflow y 32 del contrato de
 evidencia; Ruff, Black, YAML (13 jobs) y `git diff --check` pasan. Falta repetir
 la campaña completa desde el SHA actual; la corrida anterior no valida estos
 cambios.
+
+## Avance — Evidencia nativa ELF x86-64
+
+El job diferencial ELF x86-64 ahora exige pruebas semánticas para las celdas
+seleccionadas de NOP, sustitución de instrucciones y registros, expansión,
+constant unfolding, dead-code injection, CFF, AntiDisassembly,
+PatternSubstitution, CodeVirtualization, ImportObfuscation,
+SelfModifyingCode, StringObfuscation y CodeMobility. Se añadieron referencias
+exactas a la matriz y el agregador las requiere en JUnit, evitando contar como
+cobertura una prueba que no se ejecutó. No se asignó evidencia a celdas sin un
+caso verificado.
+
+InstructionExpansion ahora puede escribir secuencias equivalentes cuando su
+codificación completa cabe en el rango original; sigue rechazando expansiones
+que requieran crecimiento o relocación. Una fixture fuerza la codificación de
+cuatro bytes de `shl rdi, 1` y prueba `add rdi, rdi; nop`, bytes mutados y el
+mismo código de salida nativo 42. Las 14 pruebas seleccionadas pasan en Linux
+x86-64 con Python 3.12 y radare2 6.2.6; fueron 14/14 sin skips después de
+instalar clang/lld en el contenedor. Se actualizó README y la matriz exhaustiva.
+La validación de contratos y la campaña CI exact-main de este avance siguen
+pendientes; `cross_platform_parity` continúa abierto.

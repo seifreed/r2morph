@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import shutil
 import sys
 from pathlib import Path
 from types import SimpleNamespace
+
+import pytest
 
 from r2morph.adapters.process import run_process
 from r2morph.core.binary import Binary
@@ -59,6 +62,7 @@ from scripts.protection_maturity_baseline import (
 from tests.conftest import _compile_elf_x86_64_binary
 from tests.integration.elf_emulator import emulate_exit_code
 from tests.utils.assertions import expect
+from tests.utils.platform_binaries import supports_native_elf_x86_64
 
 _DATASET = Path(__file__).resolve().parents[2] / "fixtures" / "dataset"
 _FIXTURE = _DATASET / "elf_vm_arith_x86_64"
@@ -71,6 +75,11 @@ _VARARGS_FIXTURE = _DATASET / "elf_vm_varargs_x86_64"
 _PACKED_INDEXED_FIXTURE = _DATASET / "elf_vm_fppackedidxnb_x86_64"
 _VEX_WORD_SHUFFLE_FIXTURE = _DATASET / "elf_vm_vex_word_shuffle_x86_64"
 _EXPECTED_PIE_EXIT_CODE = 73
+_EXPECTED_VEX_PIE_EXIT_CODE = 42
+_EXPECTED_ANTI_DISASSEMBLY_EXIT_CODE = 42
+_EXPECTED_ELF_X86_64_BITS = 64
+_ANTI_DISASSEMBLY_EVENT = "anti-disassembly"
+_REGISTER_SUBSTITUTION_EVENT = "register-substitution"
 _EXPECTED_PACKED_INDEXED_EXIT_CODE = 6
 _EXPECTED_VARARGS_EXIT_CODE = 69
 _EXPECTED_DATA_FLOW_EXIT_CODE = 14
@@ -187,6 +196,20 @@ data_flow_probe:
     ret
 .size data_flow_probe, .-data_flow_probe
 """
+_ANTI_DISASSEMBLY_SOURCE = """
+.text
+.globl _start
+.type _start,@function
+_start:
+    mov $42, %edi
+    mov $60, %eax
+    syscall
+.size _start, .-_start
+.section .text.cave,"ax",@progbits
+.rept 512
+    nop
+.endr
+"""
 _EXPECTED_INCOMPLETE_COVERAGE = {
     "runtime_observable": ["PatternSubstitution"],
     "output_size": ["PatternSubstitution"],
@@ -277,9 +300,31 @@ def test_static_campaign_bounds_mutation_function_scope() -> None:
 
 
 def test_static_anti_disassembly_campaign_produces_evidence(tmp_path: Path) -> None:
-    result = measure_fixture(_FIXTURE, range(20260924, 20260925), tmp_path, "AntiDisassembly")
+    if not supports_native_elf_x86_64():
+        pytest.skip("requires a native Linux x86_64 runtime oracle")
 
-    expect(result["runs"][0]["status"] == "passed")
+    fixture = _compile_elf_x86_64_binary(tmp_path, "anti_disassembly", _ANTI_DISASSEMBLY_SOURCE)
+    result = measure_fixture(fixture, range(4, 5), tmp_path / "measurement", "AntiDisassembly")
+    run = result["runs"][0]
+
+    expect(result["baseline"]["metrics"]["format"] == "ELF")
+    expect(result["baseline"]["metrics"]["architecture"] == "x86_64")
+    expect(result["baseline"]["metrics"]["bits"] == _EXPECTED_ELF_X86_64_BITS)
+    expect(run["status"] == "passed")
+    expect(run["transformation"]["pass_name"] == _ANTI_DISASSEMBLY_EVENT)
+    expect(run["transformation"]["status"] == "applied")
+    expect(run["transformation"]["total_injections"] > 0)
+    expect(run["output_sha256"] != result["baseline_sha256"])
+    expect(run["runtime_observable_equal"] is True)
+    expect(result["baseline_runtime"]["status"] == "completed")
+    expect(result["baseline_runtime"]["return_code"] == _EXPECTED_ANTI_DISASSEMBLY_EXIT_CODE)
+    expect(run["runtime"]["status"] == "completed")
+    expect(run["runtime"]["return_code"] == _EXPECTED_ANTI_DISASSEMBLY_EXIT_CODE)
+    expect(result["baseline_unicorn"]["status"] == "completed")
+    expect(result["baseline_unicorn"]["exit_code"] == _EXPECTED_ANTI_DISASSEMBLY_EXIT_CODE)
+    expect(run["unicorn"]["status"] == "completed")
+    expect(run["unicorn"]["exit_code"] == _EXPECTED_ANTI_DISASSEMBLY_EXIT_CODE)
+    expect(result["all_semantic_equal"] is True)
 
 
 def test_runtime_observation_allows_slow_runner_startup(tmp_path: Path) -> None:
@@ -298,14 +343,58 @@ def test_varargs_fixture_preserves_vector_abi_exit_code() -> None:
 
 
 def test_register_substitution_preserves_pie_live_in_arguments(tmp_path: Path) -> None:
+    if not supports_native_elf_x86_64():
+        pytest.skip("requires a native Linux x86_64 runtime oracle")
+
+    clang = shutil.which("clang")
+    lld = shutil.which("ld.lld")
+    if clang is None or lld is None:
+        pytest.skip("clang and ld.lld are required to build the ELF PIE fixture")
+    fixture = tmp_path / "register_substitution_pie"
+    source = _DATASET / "elf_vm_vex128_x86_64.S"
+    compile_result = run_process(
+        [
+            clang,
+            "--target=x86_64-unknown-linux-gnu",
+            "-nostdlib",
+            "-fpic",
+            "-static-pie",
+            "-fuse-ld=lld",
+            "-o",
+            str(fixture),
+            str(source),
+        ],
+        timeout=30,
+    )
+    expect(compile_result.returncode == 0, compile_result.stderr_text)
+    fixture.chmod(0o755)
     result = measure_fixture(
-        _PIE_FIXTURE,
+        fixture,
         range(20260901, 20260902),
-        tmp_path,
+        tmp_path / "measurement",
         "RegisterSubstitution",
     )
+    run = result["runs"][0]
 
-    expect(result["runs"][0]["unicorn"]["exit_code"] == _EXPECTED_PIE_EXIT_CODE)
+    expect(result["baseline"]["metrics"]["format"] == "ELF")
+    expect(result["baseline"]["metrics"]["architecture"] == "x86_64")
+    expect(result["baseline"]["metrics"]["bits"] == _EXPECTED_ELF_X86_64_BITS)
+    expect(result["baseline_unicorn"]["status"] == "completed")
+    expect(result["baseline_unicorn"]["load_bias"] != 0)
+    expect(result["baseline_runtime"]["status"] == "completed")
+    expect(result["baseline_runtime"]["return_code"] == _EXPECTED_VEX_PIE_EXIT_CODE)
+    expect(run["status"] == "passed")
+    expect(run["transformation"]["pass_name"] == _REGISTER_SUBSTITUTION_EVENT)
+    expect(run["transformation"]["status"] == "applied")
+    expect(run["output_sha256"] != result["baseline_sha256"])
+    expect(run["runtime_observable_equal"] is True)
+    expect(run["runtime_input_observable_equal"] is True)
+    expect(run["runtime"]["status"] == "completed")
+    expect(run["runtime"]["return_code"] == _EXPECTED_VEX_PIE_EXIT_CODE)
+    expect(run["unicorn"]["status"] == "completed")
+    expect(run["unicorn"]["load_bias"] != 0)
+    expect(run["unicorn"]["exit_code"] == _EXPECTED_VEX_PIE_EXIT_CODE)
+    expect(result["all_semantic_equal"] is True)
 
 
 def test_semantic_artifacts_emulates_pie_at_runtime_load_bias() -> None:
