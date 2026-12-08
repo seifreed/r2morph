@@ -62,7 +62,11 @@ exercise their intended mutation paths. The job on exact-main run
 passed all 17 selected cases with zero failures, errors, or skips, including
 block reordering, code mobility, function outlining, and self-modifying code.
 This verifies the bounded Windows ARM64 fixtures; the full platform aggregate
-is still running.
+from that run remains in progress and has two x86 expansion fixture failures;
+the latest source change below addresses them and needs a fresh exact-main run.
+The x86 `InstructionExpansion` rule rewrites `shl reg, 1` to `add reg, reg`,
+which fits the two-byte x86 encoding and preserves the defined arithmetic flags.
+Unsupported `imul` rewrites remain excluded because their CF/OF results differ.
 The eight-group platform aggregate now uses `scripts/platform_evidence.py` as the
 required-case source for each runner report and rejects missing cases.
 Its workflow contract also resolves every explicitly selected pytest node ID

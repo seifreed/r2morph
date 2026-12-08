@@ -1,3 +1,16 @@
+## Corrección de InstructionExpansion para x86 — 2026-12-08
+
+La campaña exact-main `47969551704` (SHA `5403bfa6`) encontró que el reemplazo
+`add reg, reg; nop` no cabía en el `shl reg, 1` de dos bytes presente en ELF
+x86-32, y el test PE x86 pedía una transformación `imul` que se excluyó por
+diferencias en CF/OF. El pase ahora usa `add reg, reg`, conserva el tamaño de la
+instrucción x86-32 y compara CF/OF/SF/ZF/PF en casos límite con Unicorn; el byte
+sobrante en x86-64 sigue rellenándose con NOP dentro del rango original. La
+fixture PE ahora ejercita `shl` y alcanza el tamaño mínimo de función de 20
+bytes, sin relajar la exclusión de `imul`. Pasan 2 pruebas PE con Wine, 4 casos
+ELF x86-32/x86-64 en Linux x86-64 y 2 pruebas unitarias; falta validar el fix
+en Windows CI y completar la agregación exact-main.
+
 ## Corrección de dependencias del diferencial Windows ARM64 PE — 2026-12-08
 
 El job de Windows ARM64 no instalaba LIEF aunque sus pruebas PE dependen de él

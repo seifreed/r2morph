@@ -1106,7 +1106,7 @@ def test_pattern_substitution_pe_x86_preserves_native_observables(tmp_path: Path
         pytest.param(
             InstructionExpansionPass,
             {"probability": 1.0, "max_expansions_per_function": 1, "seed": 1339},
-            '__asm__ volatile("imull $2, %%eax\\n" : "+a"(value));',
+            '__asm__ volatile("shll $1, %%eax\\n nop\\n" : "+a"(value));',
             "value + 2",
             id="instruction-expansion",
         ),

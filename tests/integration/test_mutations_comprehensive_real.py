@@ -226,7 +226,7 @@ class TestMutationsComprehensiveReal:
         expect(result["mutations_applied"] == 1, f"ELF x86-64 instruction was not rewritten: {result!r}")
         expect(len(records) == 1, f"unexpected expansion records: {records!r}")
         expect(records[0].original_disasm.lower().startswith("shl"), records[0].original_disasm)
-        expect(records[0].mutated_disasm.lower() == "add rdi, rdi; nop", records[0].mutated_disasm)
+        expect(records[0].mutated_disasm.lower() == "add rdi, rdi", records[0].mutated_disasm)
         expect(records[0].original_bytes != records[0].mutated_bytes, "instruction bytes did not change")
         expect(
             (original.returncode, original.stdout, original.stderr)

@@ -15,7 +15,7 @@ _MAX_EXPANDABLE_FUNCTION_SIZE_BYTES = 1000
 EXPANSION_RULES: dict[str, dict[tuple[str, ...], list[list[tuple[str, ...]]]]] = {
     "x86": {
         ("shl", "reg", "1"): [
-            [("add", "reg", "reg"), ("nop",)],
+            [("add", "reg", "reg")],
         ],
     },
     "arm": {
