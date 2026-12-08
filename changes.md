@@ -9,9 +9,10 @@ fixture movió el destino del salto protector fuera del stub para que no cree un
 xref de código ambiguo y el nuevo destino retorna con `bx lr`. README y digest
 del fixture se actualizaron con el cambio. La reproducción Linux pasa en el
 contenedor radare2 6.2.6 +1; las pruebas también normalizan las VAs preferidas
-que informa esa build en comparación con los offsets del fixture. Pasan 9
-pruebas APIHashing Mach-O en Linux y 2 casos opcionales se omiten; queda esperar
-CI exact-main y la campaña diferencial del nuevo commit.
+que informa esa build en comparación con los offsets del fixture y derivan el
+LR esperado desde la base virtual de `__text` (Homebrew informa direcciones
+relativas). Pasan 9 pruebas APIHashing Mach-O en Linux y 2 casos opcionales se
+omiten; queda esperar CI exact-main y la campaña diferencial del nuevo commit.
 
 ## Corrección de fixture Mach-O ARM64 — 2026-12-08
 

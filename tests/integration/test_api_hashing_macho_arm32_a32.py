@@ -48,8 +48,6 @@ _IMPORT_COUNT = 2
 _PUTS_RETURN = 42
 _WRITE_RETURN = 77
 _INITIAL_R4 = 0x55555555
-_PUTS_RETURN_OFFSET = 0x1418
-_WRITE_RETURN_OFFSET = 0x142C
 _REGISTERS = (
     UC_ARM_REG_R0,
     UC_ARM_REG_R1,
@@ -229,8 +227,8 @@ def test_macho_arm32_a32_api_hash_dispatch_preserves_calls_and_selects_imports(
     cave_offset = int(text["paddr"]) + start - int(text["vaddr"])
     allowed_offsets = set(range(cave_offset, cave_offset + len(record.get("mutated_bytes", "")) // 2))
     expected_calls = (
-        (_PUTS_TARGET, 11, 22, 33, 44, _runtime_address(_PUTS_RETURN_OFFSET, text)),
-        (_WRITE_TARGET, 55, 66, 77, 88, _runtime_address(_WRITE_RETURN_OFFSET, text)),
+        (_PUTS_TARGET, 11, 22, 33, 44, _runtime_address(int(text["vaddr"]) + 0x18, text)),
+        (_WRITE_TARGET, 55, 66, 77, 88, _runtime_address(int(text["vaddr"]) + 0x2C, text)),
     )
     site_records = record.get("metadata", {}).get("patched_call_sites", [])
     for site in site_records:
