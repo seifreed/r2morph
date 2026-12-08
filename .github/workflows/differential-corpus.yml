@@ -3039,7 +3039,7 @@ jobs:
       - name: Install package and test dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e . pytest pytest-cov unicorn
+          python -m pip install -e . pytest pytest-cov unicorn lief
 
       - name: Run Windows ARM64 PE differential
         env:

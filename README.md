@@ -54,6 +54,10 @@ contract is tested locally; each host run still has to pass before its remote
 evidence is accepted.
 The Windows ARM64 native smoke installs Unicorn because collecting its PE
 string test module also loads the ARMNT Thumb emulation helpers.
+The Windows ARM64 PE differential job also installs LIEF explicitly: its
+relocation, unwind, and import-table checks require the optional PE parser;
+without it those transformations fail closed and the evidence tests cannot
+exercise their intended mutation paths.
 The eight-group platform aggregate now uses `scripts/platform_evidence.py` as the
 required-case source for each runner report and rejects missing cases.
 Its workflow contract also resolves every explicitly selected pytest node ID

@@ -1,3 +1,13 @@
+## Corrección de dependencias del diferencial Windows ARM64 PE — 2026-12-08
+
+El job de Windows ARM64 no instalaba LIEF aunque sus pruebas PE dependen de él
+para comprobar relocaciones, unwind metadata e imports IAT. Sin el parser, los
+pases afectados rechazaban la imagen con cero mutaciones y la prueba de
+SelfModifyingCode no encontraba los imports; esos fallos eran de preparación del
+runner, no evidencia válida sobre las transformaciones. El job instala LIEF
+explícitamente. Los cuatro casos afectados pasan localmente en macOS; falta
+confirmar el resultado del job Windows y de la campaña exact-main tras el push.
+
 ## Corrección — referencias de datos en Mach-O ARM32 APIHashing — 2026-12-08
 
 El CI Linux con radare2 6.2.6 reportó referencias de datos desde
