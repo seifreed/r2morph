@@ -1022,6 +1022,8 @@ class APIHashingPass(MutationPass):
             if not xrefs:
                 continue
             for xref in xrefs:
+                if xref.get("perm") and "x" not in xref["perm"]:
+                    continue
                 call_site = xref.get("from", 0)
                 original = binary.read_bytes(call_site, 4) if call_site else b""
                 if len(original) != _ARM32_WORD_SIZE:

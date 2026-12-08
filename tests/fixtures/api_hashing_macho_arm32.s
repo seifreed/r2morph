@@ -22,7 +22,8 @@ _entry:
     pop {r4, pc}
     b _cave_end
 _cave_start:
-    .rept 51
+    .rept 50
     nop
     .endr
 _cave_end:
+    bx lr

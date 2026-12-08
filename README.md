@@ -91,6 +91,9 @@ arguments, return values, and the hash marker; dynamic linker resolution is
 not simulated. The ELF path derives radare2's relative or preferred-VA domain
 from the load mapping; the Mach-O path accepts verified import stubs reported
 by file offset, RVA, or preferred VA.
+Mach-O ARM32/A32 ignores import xrefs explicitly marked non-executable and
+continues to require every executable reference to decode as a verified direct
+`BL` to that import stub.
 
 ELF32 ARM/A32 `FunctionOutlining` moves only complete leaf functions made of
 register-only A32 instructions ending in `BX LR`. It requires static

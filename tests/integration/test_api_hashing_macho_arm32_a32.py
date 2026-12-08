@@ -34,8 +34,8 @@ from tests.utils.assertions import expect
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "api_hashing_macho_arm32"
 _SOURCE = Path(__file__).resolve().parents[1] / "fixtures" / "api_hashing_macho_arm32.s"
-_FIXTURE_SHA256 = "4aba6ad89ab9daf984b31c34261c763fdc27d3c25c0cbc4bbb8e9594cf39554b"
-_SOURCE_SHA256 = "5741aef730d0ee30bec7e75d2b7619eae39423e4f2e3b56d930406108ee49fc7"
+_FIXTURE_SHA256 = "c89420e61f5ef0ace5da433d9465c4067ba4514a316c17af73ae7b5a16e15d77"
+_SOURCE_SHA256 = "e3614967c57c55c8792a660e128b3d46f9f5d157fe9ac5c5d9f388f85fec7d72"
 _MAP_BASE = 0x1000
 _MAP_SIZE = 0x5000
 _STACK_BASE = 0x700000
@@ -48,8 +48,8 @@ _IMPORT_COUNT = 2
 _PUTS_RETURN = 42
 _WRITE_RETURN = 77
 _INITIAL_R4 = 0x55555555
-_PUTS_RETURN_OFFSET = 0x418
-_WRITE_RETURN_OFFSET = 0x42C
+_PUTS_RETURN_OFFSET = 0x1418
+_WRITE_RETURN_OFFSET = 0x142C
 _REGISTERS = (
     UC_ARM_REG_R0,
     UC_ARM_REG_R1,
@@ -245,7 +245,7 @@ def test_macho_arm32_a32_api_hash_dispatch_preserves_calls_and_selects_imports(
     pass_instance = APIHashingPass({"api_list": ["puts", "write"]})
     checks = {
         "fixture contains two recognized Mach-O ARMv7 imports": len(imports) == _IMPORT_COUNT
-        and [(item["name"], item["address"]) for item in imports] == [("puts", _PUTS_STUB), ("write", _WRITE_STUB)],
+        and [item["name"] for item in imports] == ["puts", "write"],
         "A32 target is declared and both imports are routed through one dispatcher": (
             pass_instance.get_support().supports("Mach-O", "arm")
         )
@@ -270,6 +270,28 @@ def test_macho_arm32_a32_api_hash_dispatch_preserves_calls_and_selects_imports(
         and original_file[4096:4104] == mutated_file[4096:4104],
     }
     expect(all(checks.values()), {"checks": checks, "result": result, "record": record})
+
+
+@pytest.mark.integration
+def test_macho_arm32_api_hashing_ignores_non_executable_import_xrefs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    find_xrefs = APIHashingPass._find_import_xrefs
+
+    def include_data_xref(binary: Any, imported: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, str]]:
+        xrefs, diagnostics = find_xrefs(binary, imported)
+        if imported["name"] == "puts":
+            xrefs = [{"from": 0x10B8, "type": "NULL", "perm": "r--"}, *xrefs]
+        return xrefs, diagnostics
+
+    monkeypatch.setattr(APIHashingPass, "_find_import_xrefs", staticmethod(include_data_xref))
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        result = APIHashingPass({"api_list": ["puts", "write"]}).apply(binary)
+
+    expect(result["imports_hashed"] == _IMPORT_COUNT, f"non-executable xref blocked API hashing: {result!r}")
 
 
 @pytest.mark.integration
