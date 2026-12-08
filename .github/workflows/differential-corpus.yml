@@ -2474,10 +2474,10 @@ jobs:
             tests/integration/test_data_flow_mutation_elf_arm64.py::test_elf_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics \
             tests/integration/test_control_flow_flattening_elf_arm64.py::test_arm64_cff_nop_sled_preserves_function_semantics \
             tests/integration/test_pattern_substitution_elf_arm64.py::test_elf_arm64_pattern_substitution_rewrites_zero_move_and_preserves_results \
-            tests/integration/test_import_obfuscation_elf_aarch64.py::test_elf_aarch64_import_obfuscation_preserves_plt_behavior \
+            tests/integration/test_import_obfuscation_elf_aarch64.py \
             tests/integration/test_polymorphic_engine_elf_aarch64.py::test_elf_aarch64_polymorphic_engine_pattern_profile_preserves_observables \
             tests/integration/test_polymorphic_engine_elf_arm32.py::test_elf_arm32_polymorphic_engine_pattern_profile_preserves_a32_observables \
-            tests/integration/test_code_virtualization_elf_aarch64.py::test_public_elf64_aarch64_virtualization_preserves_unicorn_state
+            tests/integration/test_code_virtualization_elf_aarch64.py
 
       - name: Validate native ELF ARM64 evidence
         run: |
@@ -2768,10 +2768,10 @@ jobs:
             tests/integration/test_short_jump_patching_elf_arm32_a32.py \
             tests/integration/test_code_virtualization_elf_arm32_a32.py \
             tests/integration/test_self_modifying_code_elf_arm32_a32.py \
-            tests/integration/test_api_hashing_elf_arm32_a32.py::test_elf_arm32_a32_api_hashing_preserves_import_observables \
-            tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_code_mobility_preserves_emulated_exit_code \
-            tests/integration/test_function_outlining_elf_arm32.py::test_elf_arm32_a32_function_outlining_preserves_emulated_exit_code \
-            tests/integration/test_import_obfuscation_elf_arm32.py::test_elf_arm32_import_obfuscation_preserves_native_exit_code
+            tests/integration/test_api_hashing_elf_arm32_a32.py::test_elf_arm32_a32_hash_dispatch_preserves_import_calls_and_arguments \
+            tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_code_mobility_preserves_machine_state \
+            tests/integration/test_function_outlining_elf_arm32.py::test_elf_arm32_function_outlining_preserves_full_modeled_state \
+            tests/integration/test_import_obfuscation_elf_arm32.py::test_elf_arm32_import_obfuscation_preserves_emulated_call
 
       - name: Validate ELF ARM32 QEMU user-mode evidence
         run: |

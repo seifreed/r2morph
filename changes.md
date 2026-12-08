@@ -1,3 +1,15 @@
+## Corrección de evidencia diferencial — 2026-12-08
+
+La campaña `47951960544` expuso dos huecos en los runners ELF: ARM64 no
+seleccionaba 11 casos exigidos (rechazos/rollback de ImportObfuscation y
+CodeVirtualization), y el runner ARM32 referenciaba cuatro node IDs que ya no
+existían, por lo que pytest producía un JUnit vacío. ARM64 ahora ejecuta los
+módulos completos de esas dos áreas y ARM32 apunta a los nombres de prueba
+vigentes. Un contrato unitario resuelve cada node ID explícito del workflow
+contra su función Python para evitar regresiones de selección. La validación
+local focalizada pasa; falta CI exact-main y la nueva campaña antes de aceptar
+evidencia o cerrar `cross_platform_parity`.
+
 ## Verificación — 2026-12-08
 
 CI encontró que el doble unitario `_Arm64ReferenceBinary` no implementaba

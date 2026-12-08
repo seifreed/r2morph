@@ -1,6 +1,8 @@
 """Workflow contracts for reproducible differential evidence."""
 
+import ast
 import json
+import re
 from pathlib import Path
 
 from scripts.platform_evidence import _REQUIRED_CASES
@@ -32,6 +34,20 @@ def _case_modules(case: str) -> tuple[str, ...]:
         for path in (_ROOT / "tests" / "integration").rglob("*.py")
         if definition in path.read_text(encoding="utf-8")
     )
+
+
+def test_workflow_explicit_pytest_node_ids_exist() -> None:
+    workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
+    node_ids = re.findall(r"(?m)^\s*(tests/[^\s]+\.py)::(test_[^\s\\]+)", workflow)
+    missing = []
+
+    for module, raw_name in node_ids:
+        function_name = raw_name.split("[", maxsplit=1)[0]
+        tree = ast.parse((_ROOT / module).read_text(encoding="utf-8"), filename=module)
+        if not any(isinstance(node, ast.FunctionDef) and node.name == function_name for node in tree.body):
+            missing.append(f"{module}::{raw_name}")
+
+    expect(not missing, {"undefined_pytest_node_ids": missing})
 
 
 def test_differential_smokes_require_successful_wheel_installation() -> None:
