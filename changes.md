@@ -1,3 +1,14 @@
+## Corrección del filtro del smoke Windows PE — 2026-12-08
+
+El run exact-main [`47972303156`](https://github.com/seifreed/r2morph/actions/runs/47972303156)
+pasó los 123 tests seleccionados del smoke Windows PE, pero el validador
+detectó que faltaba el caso requerido de InstructionSubstitution PE x86-64.
+El nodo estaba en los argumentos de pytest, aunque no en el filtro `-k`, que
+también lo excluía. El filtro ahora incluye el caso y la prueba de contrato
+comprueba tanto el nodo como el filtro. Los tests del gate y del contrato pasan
+56/56 en Python 3.15.2; falta repetir el workflow exact-main para validar el
+JUnit corregido y generar el agregado.
+
 ## Corrección de InstructionExpansion para x86 — 2026-12-08
 
 La campaña exact-main `47969551704` (SHA `5403bfa6`) encontró que el reemplazo

@@ -65,8 +65,11 @@ This verifies the bounded Windows ARM64 fixtures. In follow-up exact-main run
 [`47971281369`](https://github.com/seifreed/r2morph/actions/runs/47971281369),
 the 123 selected Windows PE tests passed, including x86 instruction expansion;
 its evidence validator found one required x86-64 substitution test missing from
-the workflow selection. A corrected run is required before the platform
-aggregate can close.
+the workflow selection. The exact-main rerun [`47972303156`](https://github.com/seifreed/r2morph/actions/runs/47972303156)
+again passed the 123 selected tests, but showed that pytest's `-k` filter
+excluded the case even though its node ID was listed. The filter and its
+workflow contract now require the case by both node ID and keyword; a new
+exact-main run is required before the platform aggregate can close.
 The x86 `InstructionExpansion` rule rewrites `shl reg, 1` to `add reg, reg`,
 which fits the two-byte x86 encoding and preserves the defined arithmetic flags.
 Unsupported `imul` rewrites remain excluded because their CF/OF results differ.
