@@ -1,3 +1,14 @@
+## Corrección de validación del smoke Windows PE — 2026-12-08
+
+El run exact-main [`47973678921`](https://github.com/seifreed/r2morph/actions/runs/47973678921)
+ejecutó 124 casos PE, con cero fallos, errores u omisiones y todos los nombres
+requeridos presentes. El validador todavía rechazaba el JUnit porque exigía que
+el total de casos coincidiera con una lista manual obsoleta de 73 entradas,
+aunque la matriz ya contiene casos parametrizados y 83 requisitos de contrato.
+Se quitó esa comparación de total fijo y se mantiene la comprobación individual
+de todos los casos requeridos. La prueba de contrato cubre ese criterio; falta
+validarlo en un nuevo run exact-main.
+
 ## Corrección del filtro del smoke Windows PE — 2026-12-08
 
 El run exact-main [`47972303156`](https://github.com/seifreed/r2morph/actions/runs/47972303156)

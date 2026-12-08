@@ -2125,9 +2125,6 @@ jobs:
             "test_pe_x86_self_modifying_code_preserves_native_result",
             "test_pe_x64_self_modifying_code_preserves_native_result_and_text_bounds"
           )
-          if ($cases.Count -ne $required.Count) {
-            throw "Windows PE smoke ran $($cases.Count) cases; expected $($required.Count) required cases"
-          }
           foreach ($name in $required) {
             if (-not ($cases | Where-Object { $_.name -ceq $name })) {
               throw "Windows PE smoke is missing $name"

@@ -70,6 +70,12 @@ again passed the 123 selected tests, but showed that pytest's `-k` filter
 excluded the case even though its node ID was listed. The filter and its
 workflow contract now require the case by both node ID and keyword; a new
 exact-main run is required before the platform aggregate can close.
+In run [`47973678921`](https://github.com/seifreed/r2morph/actions/runs/47973678921),
+the corrected smoke reported 124 cases with zero failures, errors, or skips
+and all required names present. Its validator still rejected the report because
+it compared that changing total with a stale list of 73 names. The validator
+now checks each required case without imposing a fixed total; another exact-main
+run is required to confirm the correction.
 The x86 `InstructionExpansion` rule rewrites `shl reg, 1` to `add reg, reg`,
 which fits the two-byte x86 encoding and preserves the defined arithmetic flags.
 Unsupported `imul` rewrites remain excluded because their CF/OF results differ.
