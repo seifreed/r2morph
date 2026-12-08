@@ -1951,6 +1951,7 @@ jobs:
             tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_x86_preserves_native_execution `
             tests/integration/test_nop_insertion_pe_real.py::test_tier1_pe_x86_pass_preserves_native_observables `
             tests/integration/test_nop_insertion_pe_real.py::test_instruction_substitution_pe_fixture_preserves_windows_exit_code `
+            tests/integration/test_nop_insertion_pe_real.py::test_instruction_substitution_pe_x86_64_preserves_native_execution `
             tests/integration/test_nop_insertion_pe_real.py::test_instruction_expansion_pe_x86_64_preserves_native_execution `
             tests/integration/test_nop_insertion_pe_real.py::test_register_substitution_pe_x86_64_preserves_native_execution `
             tests/integration/test_nop_insertion_pe_real.py::test_constant_unfolding_pe_x86_64_preserves_native_execution `

@@ -8,8 +8,12 @@ instrucción x86-32 y compara CF/OF/SF/ZF/PF en casos límite con Unicorn; el by
 sobrante en x86-64 sigue rellenándose con NOP dentro del rango original. La
 fixture PE ahora ejercita `shl` y alcanza el tamaño mínimo de función de 20
 bytes, sin relajar la exclusión de `imul`. Pasan 2 pruebas PE con Wine, 4 casos
-ELF x86-32/x86-64 en Linux x86-64 y 2 pruebas unitarias; falta validar el fix
-en Windows CI y completar la agregación exact-main.
+ELF x86-32/x86-64 en Linux x86-64 y 2 pruebas unitarias. El run posterior
+[`47971281369`](https://github.com/seifreed/r2morph/actions/runs/47971281369)
+pasó 123 casos del smoke Windows PE, incluidos los de x86 corregidos, pero su
+validador detectó que faltaba ejecutar el caso requerido de InstructionSubstitution
+PE x86-64; el workflow y su prueba de contrato se corrigen en el siguiente
+avance.
 
 ## Corrección de dependencias del diferencial Windows ARM64 PE — 2026-12-08
 

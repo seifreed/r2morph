@@ -61,9 +61,12 @@ exercise their intended mutation paths. The job on exact-main run
 [`47969551704`](https://github.com/seifreed/r2morph/actions/runs/47969551704)
 passed all 17 selected cases with zero failures, errors, or skips, including
 block reordering, code mobility, function outlining, and self-modifying code.
-This verifies the bounded Windows ARM64 fixtures; the full platform aggregate
-from that run remains in progress and has two x86 expansion fixture failures;
-the latest source change below addresses them and needs a fresh exact-main run.
+This verifies the bounded Windows ARM64 fixtures. In follow-up exact-main run
+[`47971281369`](https://github.com/seifreed/r2morph/actions/runs/47971281369),
+the 123 selected Windows PE tests passed, including x86 instruction expansion;
+its evidence validator found one required x86-64 substitution test missing from
+the workflow selection. A corrected run is required before the platform
+aggregate can close.
 The x86 `InstructionExpansion` rule rewrites `shl reg, 1` to `add reg, reg`,
 which fits the two-byte x86 encoding and preserves the defined arithmetic flags.
 Unsupported `imul` rewrites remain excluded because their CF/OF results differ.

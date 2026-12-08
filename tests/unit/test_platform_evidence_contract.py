@@ -276,6 +276,18 @@ def test_windows_pe_smoke_requires_each_api_hashing_architecture_once() -> None:
         expect(required_block.count(f'"{case_name}"') == 1)
 
 
+def test_windows_pe_smoke_executes_required_x64_instruction_substitution_case() -> None:
+    workflow = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "differential-corpus.yml"
+    text = workflow.read_text(encoding="utf-8")
+    windows_pe = text.split("  cross-platform-format-windows:", maxsplit=1)[1].split(
+        "  elf-arm64-native:", maxsplit=1
+    )[0]
+    smoke = windows_pe.split("Run Windows PE format differential smoke", maxsplit=1)[1].split(
+        "Validate Windows PE format differential evidence", maxsplit=1
+    )[0]
+    expect("test_instruction_substitution_pe_x86_64_preserves_native_execution" in smoke)
+
+
 def test_macos_x86_64_evidence_requires_native_macho_register_substitution() -> None:
     case_name = "test_macho_x86_64_register_substitution_preserves_native_observables"
     expect(
