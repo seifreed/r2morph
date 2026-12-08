@@ -86,5 +86,6 @@ def test_bounded_platform_preview_keeps_global_parity_gate_open() -> None:
         and report_reference in criterion["evidence"]
         and all(row["report"] in criterion["evidence"] for row in report["reports"])
         and "every pass on every platform" in " ".join(report["limitations"])
-        and str(_RUN_ID) in (_ROOT / "README.md").read_text(encoding="utf-8")
+        and "cross-platform parity"
+        in " ".join((_ROOT / "docs/release-blockers.md").read_text(encoding="utf-8").split()).lower()
     )

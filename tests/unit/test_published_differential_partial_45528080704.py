@@ -201,5 +201,5 @@ def test_partial_snapshot_keeps_full_release_gates_open() -> None:
             path in criteria["published_correctness_results"]["evidence"]
             for path in (manifest_path, *correctness_paths)
         )
-        and "45528080704" in (_ROOT / "README.md").read_text(encoding="utf-8")
+        and "45528080704" in (_ROOT / "docs/release-blockers.md").read_text(encoding="utf-8")
     )

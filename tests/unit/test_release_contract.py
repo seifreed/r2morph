@@ -1094,9 +1094,17 @@ def test_release_contract_rejects_missing_maturity_evidence_path() -> None:
     expect(rejected)
 
 
-def test_release_contract_rejects_stale_readme_support_summary() -> None:
+def test_release_contract_rejects_missing_readme_support_links(monkeypatch) -> None:
+    original_read_text = Path.read_text
+
+    def omit_support_links(path: Path, *args, **kwargs) -> str:
+        content = original_read_text(path, *args, **kwargs)
+        if path == _ROOT / "README.md":
+            content = content.replace("docs/support-matrix.json", "missing-support.json")
+        return content
+
+    monkeypatch.setattr(Path, "read_text", omit_support_links)
     matrix = json.loads((_ROOT / "docs" / "support-matrix.json").read_text(encoding="utf-8"))
-    matrix["matrix"]["summary"]["non_official_evidenced_cells"] += 1
 
     rejected = False
     try:
@@ -1121,27 +1129,23 @@ def test_readme_support_claims_match_release_artifacts() -> None:
     )
 
 
-def test_readme_function_outlining_elf_arm32_claim_requires_fixture_behavior_evidence(monkeypatch) -> None:
+def test_readme_pass_overview_requires_current_support_links(monkeypatch) -> None:
     original_read_text = Path.read_text
 
-    def omit_arm32_fixture_description(path: Path, *args, **kwargs) -> str:
+    def omit_maturity_link(path: Path, *args, **kwargs) -> str:
         content = original_read_text(path, *args, **kwargs)
         if path == _ROOT / "README.md":
-            content = content.replace(
-                "ELF ARM32 outlines supported A32 leaves and ignores a radare2 auto-function only when it is "
-                "unowned, all-zero, and unreferenced.",
-                "ELF ARM32 has a bounded preview.",
-            )
+            content = content.replace("docs/pass-maturity.md", "missing-maturity.md")
         return content
 
-    monkeypatch.setattr(Path, "read_text", omit_arm32_fixture_description)
+    monkeypatch.setattr(Path, "read_text", omit_maturity_link)
     matrix = json.loads((_ROOT / "docs" / "support-matrix.json").read_text(encoding="utf-8"))
 
     rejected = False
     try:
         _check_readme_pass_surface(matrix)
     except ValueError as exc:
-        rejected = "fixture evidence" in str(exc)
+        rejected = "detailed support contract" in str(exc)
 
     expect(rejected)
 
@@ -1341,11 +1345,13 @@ def test_independent_review_packet_keeps_vm_resistance_checklist() -> None:
 
 
 def test_vm_unsupported_instruction_diagnostics_remain_precise() -> None:
-    readme = " ".join((_ROOT / "README.md").read_text(encoding="utf-8").split())
+    corpus = " ".join((_ROOT / "docs" / "compatibility-corpus.md").read_text(encoding="utf-8").split())
     packet = " ".join((_ROOT / "docs" / "independent-review-packet.md").read_text(encoding="utf-8").split())
-    fragment = "instruction address, mnemonic, type, size, bounded opcode preview, capability, and reason"
+    fragment = (
+        "instruction address, mnemonic, type, size, and a bounded opcode preview alongside the capability and reason"
+    )
 
-    expect(fragment in readme and fragment in packet)
+    expect(fragment in corpus and "bounded opcode preview, capability, and reason" in packet)
 
 
 def test_release_contract_rejects_missing_documentation_link(tmp_path: Path) -> None:

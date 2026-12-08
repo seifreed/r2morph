@@ -2,7 +2,8 @@
 > The official target is Linux ELF x86-64. PE is preview/alpha, Mach-O is
 > experimental, and support varies by pass. The support tables and requirements
 > below are retained verbatim from v0.3.0; use the [current support matrix](docs/support-matrix.json)
-> and [pass maturity contract](docs/pass-maturity.md) for this release.
+> and [pass maturity contract](docs/pass-maturity.md) for this release. See the
+> [compatibility corpus](docs/compatibility-corpus.md) for measured behavior.
 
 <p align="center">
   <img src="https://img.shields.io/badge/r2morph-Binary%20Transformation-blue?style=for-the-badge" alt="r2morph">

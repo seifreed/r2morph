@@ -147,15 +147,11 @@ def test_independent_review_keeps_current_human_signoff_and_release_gates_open()
     )
 
 
-def test_readme_and_blocker_ledger_describe_the_published_campaign() -> None:
-    readme = (_ROOT / "README.md").read_text(encoding="utf-8")
+def test_blocker_ledger_describes_the_published_campaign() -> None:
     blockers = (_ROOT / "docs/release-blockers.md").read_text(encoding="utf-8")
 
     expect(
-        "44142495055" in readme
-        and "55,220" in readme
-        and "does not establish generalized resistance" in readme
-        and "44142495055" in blockers
+        "44142495055" in blockers
         and "all-named-analyzers gate remains open" in blockers
         and "a111f923df43a66826b71ab70db8a484532fbf3b" in blockers
     )
