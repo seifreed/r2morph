@@ -5,8 +5,12 @@ para comprobar relocaciones, unwind metadata e imports IAT. Sin el parser, los
 pases afectados rechazaban la imagen con cero mutaciones y la prueba de
 SelfModifyingCode no encontraba los imports; esos fallos eran de preparación del
 runner, no evidencia válida sobre las transformaciones. El job instala LIEF
-explícitamente. Los cuatro casos afectados pasan localmente en macOS; falta
-confirmar el resultado del job Windows y de la campaña exact-main tras el push.
+explícitamente. El job `Native Windows ARM64 PE differential` de CI exact-main
+[`47969551704`](https://github.com/seifreed/r2morph/actions/runs/47969551704)
+pasó 17/17 casos, con cero errores, fallos o skips; incluye BlockReordering,
+CodeMobility, FunctionOutlining y SelfModifyingCode. El JUnit está archivado
+como artefacto del run. La campaña completa sigue en curso y la paridad general
+permanece abierta.
 
 ## Corrección — referencias de datos en Mach-O ARM32 APIHashing — 2026-12-08
 

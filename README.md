@@ -57,7 +57,12 @@ string test module also loads the ARMNT Thumb emulation helpers.
 The Windows ARM64 PE differential job also installs LIEF explicitly: its
 relocation, unwind, and import-table checks require the optional PE parser;
 without it those transformations fail closed and the evidence tests cannot
-exercise their intended mutation paths.
+exercise their intended mutation paths. The job on exact-main run
+[`47969551704`](https://github.com/seifreed/r2morph/actions/runs/47969551704)
+passed all 17 selected cases with zero failures, errors, or skips, including
+block reordering, code mobility, function outlining, and self-modifying code.
+This verifies the bounded Windows ARM64 fixtures; the full platform aggregate
+is still running.
 The eight-group platform aggregate now uses `scripts/platform_evidence.py` as the
 required-case source for each runner report and rejects missing cases.
 Its workflow contract also resolves every explicitly selected pytest node ID
