@@ -3959,3 +3959,12 @@ del comando, del filtro `-k` o del conjunto requerido por el validador. Pasan
 22 pruebas del contrato, Ruff, Black, el parseo YAML (13 jobs) y
 `git diff --check`; falta que estos runners publiquen evidencia verde para el
 nuevo commit.
+
+## Corrección — dependencia del smoke Windows ARM64
+
+El CI exact-main `47948050680` detectó que el runner Windows ARM64 recogía el
+módulo `test_pe_arm64_string_obfuscation.py` sin instalar Unicorn, requerido
+por sus helpers Thumb. El error ocurría durante la importación, antes de correr
+los casos nativos. El setup instala ahora Unicorn explícitamente. La regresión
+del contrato falló antes del arreglo y las 10 pruebas del contrato pasan tras
+el cambio; falta confirmar el runner remoto.

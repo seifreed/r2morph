@@ -52,6 +52,8 @@ Dedicated differential jobs now require these bounded cases in their JUnit
 reports on macOS ARM64, macOS Intel, and Windows PE runners. The workflow
 contract is tested locally; each host run still has to pass before its remote
 evidence is accepted.
+The Windows ARM64 native smoke installs Unicorn because collecting its PE
+string test module also loads the ARMNT Thumb emulation helpers.
 
 Additional bounded ELF previews cover `BlockReordering`, `OpaquePredicates`,
 `CodeMobility`, `FunctionOutlining`, and `APIHashing` on static ELF32 ARM/A32,

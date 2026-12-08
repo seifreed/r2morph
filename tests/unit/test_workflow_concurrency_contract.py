@@ -144,6 +144,7 @@ def test_native_windows_arm64_pe_smoke_uses_arm_runner_and_python_315() -> None:
         and setup_python["with"]["python-version"] == "3.15"
         and setup_python["with"]["architecture"] == "x64"
         and "pytest pytest-cov" in install["run"]
+        and "unicorn" in install["run"]
         and smoke["env"]["R2MORPH_EXPECT_PE_ARM64_NATIVE"] == "1"
         and smoke["env"]["R2MORPH_RUNNER_ARCH"] == "${{ runner.arch }}"
         and "--junitxml=windows-arm64-pe-nop.xml" in smoke["run"]
