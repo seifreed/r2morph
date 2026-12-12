@@ -111,6 +111,9 @@ class _PeWithoutImageBase:
     def get_arch_info(self) -> dict[str, object]:
         return {"format": "PE32", "arch": "x86", "bits": 32}
 
+    def get_sections(self) -> list[dict[str, object]]:
+        return [{"name": ".rdata", "paddr": 0x200, "vaddr": 0x1000, "size": 6}]
+
 
 class _Arm64InteriorReferenceBinary(_ReferencedStringBinary):
     def get_arch_info(self) -> dict[str, object]:
