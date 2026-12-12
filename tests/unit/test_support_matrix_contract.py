@@ -34,7 +34,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 177, "preview": 65, "supported": 22}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 177, "preview": 64, "supported": 23}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -209,7 +209,7 @@ def test_support_matrix_records_macho_x86_nop_object_evidence_as_experimental() 
     )
 
 
-def test_support_matrix_records_pe_arm64_nop_evidence_as_preview() -> None:
+def test_support_matrix_records_pe_arm64_nop_evidence_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     matrix = build_matrix(document)
     cell = next(
@@ -220,7 +220,7 @@ def test_support_matrix_records_pe_arm64_nop_evidence_as_preview() -> None:
 
     expect(
         cell["status"] == "evidenced"
-        and cell["support_status"] == "preview"
+        and cell["support_status"] == "supported"
         and cell["evidence"]
         == [
             "tests/integration/test_pe_arm64_nop_insertion.py::"
@@ -236,7 +236,9 @@ def test_support_matrix_records_pe_arm64_nop_evidence_as_preview() -> None:
             "tests/integration/test_pe_arm64_nop_insertion.py::"
             "test_pe_arm64_nop_insertion_restores_after_failed_instruction_readback",
             "tests/integration/test_pe_arm64_nop_insertion.py::"
-            "test_pe_arm64_nop_insertion_preserves_native_exit_code",
+            "test_pe_arm64_nop_insertion_preserves_native_exit_code[rdata-self-move]",
+            "tests/integration/test_pe_arm64_nop_insertion.py::"
+            "test_pe_arm64_nop_insertion_preserves_native_exit_code[nop-and-multiple-self-moves]",
             "tests/unit/test_published_windows_arm64_pe_nop_47538242193.py::"
             "test_windows_arm64_nop_junit_records_one_passing_native_case",
             "tests/integration/test_pe_arm64_nop_insertion.py::"
@@ -2747,12 +2749,18 @@ def test_support_matrix_does_not_turn_declared_support_into_evidence() -> None:
     expect(cell["declared_support"] and cell["status"] == "not-supported" and cell["evidence"] == [])
 
 
-def test_support_matrix_keeps_non_official_targets_out_of_supported_status() -> None:
+def test_support_matrix_limits_non_official_stable_status_to_verified_cells() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cells = build_matrix(document)["cells"]
     non_official_cells = [cell for cell in cells if cell["format"] != "ELF" or cell["architecture"] != "x86-64"]
 
-    expect(non_official_cells and all(cell["support_status"] != "supported" for cell in non_official_cells))
+    supported_non_official = {
+        (cell["pass"], cell["format"], cell["architecture"])
+        for cell in non_official_cells
+        if cell["support_status"] == "supported"
+    }
+
+    expect(supported_non_official == {("nop", "PE", "AArch64")})
 
 
 def test_support_matrix_records_preview_cells_backed_by_native_smoke() -> None:

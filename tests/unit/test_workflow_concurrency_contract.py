@@ -13,6 +13,7 @@ _DEPENDENCY_WORKFLOWS = (
 _EXPECTED_CROSS_PLATFORM_TIMEOUT_MINUTES = 30
 _EXPECTED_NATIVE_MACHO_SMOKE_TIMEOUT_MINUTES = 5
 _EXPECTED_WINDOWS_ARM64_SMOKE_TIMEOUT_MINUTES = 30
+_EXPECTED_WINDOWS_PE_X86_NOP_TIMEOUT_MINUTES = 10
 _EXPECTED_ADVERSARIAL_MAX_PARALLEL = 8
 
 
@@ -165,6 +166,34 @@ def test_native_windows_arm64_pe_smoke_uses_arm_runner_and_python_315() -> None:
         and '"test_pe_arm64_dead_code_injection_preserves_native_exit_code"' in gate["run"]
         and "always()" in upload["if"]
         and upload["with"]["path"] == "windows-arm64-pe-nop.xml"
+    )
+
+
+def test_native_windows_pe_x86_nop_has_required_junit_cases() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["cross-platform-tests"]["steps"]
+    smoke = next(step for step in steps if step.get("name") == "Run required native PE x86 NOP cases")
+    gate = next(step for step in steps if step.get("name") == "Require complete native PE x86 NOP JUnit evidence")
+    upload = next(step for step in steps if step.get("name") == "Upload native PE x86 NOP evidence")
+    expected_cases = (
+        "test_nop_insertion_pe_x86_preserves_native_execution[0]",
+        "test_nop_insertion_pe_x86_preserves_native_execution[2]",
+        "test_nop_insertion_pe_x86_probability_zero_is_a_noop",
+        "test_nop_insertion_pe_x86_validation_rejection_restores_full_image",
+    )
+
+    expect(
+        smoke["if"] == "runner.os == 'Windows' && matrix.python-version == '3.12'"
+        and smoke["timeout-minutes"] == _EXPECTED_WINDOWS_PE_X86_NOP_TIMEOUT_MINUTES
+        and '--junitxml="$RUNNER_TEMP/windows-pe-x86-nop.xml"' in smoke["run"]
+        and all(case in smoke["run"] for case in expected_cases)
+        and gate["if"] == "always() && runner.os == 'Windows' && matrix.python-version == '3.12'"
+        and gate["shell"] == "pwsh"
+        and '"//failure|//error|//skipped"' in gate["run"]
+        and "$cases.Count -ne $expected.Count" in gate["run"]
+        and all(f'"{case}"' in gate["run"] for case in expected_cases)
+        and upload["if"] == "always() && runner.os == 'Windows' && matrix.python-version == '3.12'"
+        and upload["with"]["path"] == "${{ runner.temp }}/windows-pe-x86-nop.xml"
     )
 
 

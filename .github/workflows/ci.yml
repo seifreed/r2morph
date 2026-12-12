@@ -343,6 +343,50 @@ jobs:
           & (Join-Path $mingw32 'i686-w64-mingw32-gcc.exe') --version
           & (Join-Path $mingw64 'x86_64-w64-mingw32-gcc.exe') --version
 
+      - name: Run required native PE x86 NOP cases
+        if: runner.os == 'Windows' && matrix.python-version == '3.12'
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          python -W error -m pytest -s -vv --no-cov --tb=short -o faulthandler_timeout=60 \
+            --junitxml="$RUNNER_TEMP/windows-pe-x86-nop.xml" \
+            'tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_x86_preserves_native_execution[0]' \
+            'tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_x86_preserves_native_execution[2]' \
+            tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_x86_probability_zero_is_a_noop \
+            tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_x86_validation_rejection_restores_full_image
+
+      - name: Require complete native PE x86 NOP JUnit evidence
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
+        shell: pwsh
+        run: |
+          $reportPath = Join-Path $env:RUNNER_TEMP 'windows-pe-x86-nop.xml'
+          if (-not (Test-Path $reportPath -PathType Leaf)) { throw "Native PE x86 NOP JUnit report is missing: $reportPath" }
+          [xml]$report = Get-Content -Raw $reportPath
+          $cases = @($report.SelectNodes("//testcase"))
+          if ($report.SelectNodes("//failure|//error|//skipped").Count -ne 0) {
+            throw "Native PE x86 NOP evidence contains failures, errors, or skips"
+          }
+          $expected = @(
+            "test_nop_insertion_pe_x86_preserves_native_execution[0]",
+            "test_nop_insertion_pe_x86_preserves_native_execution[2]",
+            "test_nop_insertion_pe_x86_probability_zero_is_a_noop",
+            "test_nop_insertion_pe_x86_validation_rejection_restores_full_image"
+          )
+          if ($cases.Count -ne $expected.Count) { throw "Expected exactly $($expected.Count) native PE x86 NOP cases; found $($cases.Count)" }
+          foreach ($required in $expected) {
+            $matches = @($cases | Where-Object { $_.GetAttribute("name") -eq $required })
+            if ($matches.Count -ne 1) { throw "Expected exactly one native case: $required" }
+          }
+
+      - name: Upload native PE x86 NOP evidence
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-pe-x86-nop-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/windows-pe-x86-nop.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Run native PE x86 StackStrings smoke
         id: pe-stackstrings-x86
         if: runner.os == 'Windows' && matrix.python-version == '3.12'

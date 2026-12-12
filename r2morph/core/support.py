@@ -49,7 +49,8 @@ class SupportMatrix:
                 "string-obfuscation",
                 "pattern-substitution",
                 "polymorphic-engine",
-            )
+            ),
+            "windows/PE/arm64": ("nop",),
         }
     )
     experimental_mutations: tuple[str, ...] = ()

@@ -124,7 +124,8 @@
             "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_leaves_unsupported_branch_unchanged",
             "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_restores_partial_instruction_write",
             "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_restores_after_failed_instruction_readback",
-            "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_preserves_native_exit_code",
+            "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_preserves_native_exit_code[rdata-self-move]",
+            "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_preserves_native_exit_code[nop-and-multiple-self-moves]",
             "tests/unit/test_published_windows_arm64_pe_nop_47538242193.py::test_windows_arm64_nop_junit_records_one_passing_native_case",
             "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_validation_rejection_rolls_back_full_image"
           ]
@@ -213,7 +214,7 @@
         {
           "format": "PE",
           "architecture": "AArch64",
-          "support_status": "preview"
+          "support_status": "supported"
         },
         {
           "format": "PE",
@@ -4449,8 +4450,8 @@
       "unclaimed_cells": 0,
       "target_support_status_counts": {
         "experimental": 177,
-        "preview": 65,
-        "supported": 22
+        "preview": 64,
+        "supported": 23
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -5240,7 +5241,7 @@
         "format": "PE",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "preview",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_mutates_code_and_preserves_image_structure",
@@ -5249,7 +5250,8 @@
           "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_leaves_unsupported_branch_unchanged",
           "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_restores_partial_instruction_write",
           "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_restores_after_failed_instruction_readback",
-          "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_preserves_native_exit_code",
+          "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_preserves_native_exit_code[rdata-self-move]",
+          "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_preserves_native_exit_code[nop-and-multiple-self-moves]",
           "tests/unit/test_published_windows_arm64_pe_nop_47538242193.py::test_windows_arm64_nop_junit_records_one_passing_native_case",
           "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_validation_rejection_rolls_back_full_image"
         ]

@@ -81,6 +81,12 @@ continues to describe the five stable CLI options.
 | `pattern-substitution` | `MorphEngine.add_mutation("pattern-substitution")` |
 | `polymorphic-engine` | `MorphEngine.add_mutation("polymorphic-engine")` |
 
+### Additional stable cells
+
+| Target | Stable pass | Evidence boundary |
+|---|---|---|
+| Windows ARM64 · PE AArch64 | `nop` | Native Windows run [49025121094](https://github.com/seifreed/r2morph/actions/runs/49025121094) passed both hash-pinned fixtures and the write-safety cases. |
+
 The CLI currently exposes the five options listed above. The Python engine
 accepts all 22 pass IDs through `MorphEngine.add_mutation()`. For example:
 
@@ -208,16 +214,16 @@ native output and exit status stay unchanged. It also needs a Linux CI run.
 
 ### Other formats and architectures
 
-PE, Mach-O, ELF x86, ELF ARM, and ELF AArch64 have pass-specific preview or
-experimental support. Some evidence is structural or emulated; it does not
-establish support for every binary or native runtime parity. Check the exact
-pass/format/architecture cell in the [support matrix](docs/support-matrix.json)
-and the measured cases in the [compatibility corpus](docs/compatibility-corpus.md).
-PE AArch64 NOP replacements now honor zero probability, verify instruction
-readback, and restore the original bytes after a partial or stale write.
-Validation rejection now restores the complete image as well. The Windows
-ARM64 gate checks zero probability, unsupported branches, failed writes, and
-validation rollback; the exact-head run is still required.
+PE, Mach-O, ELF x86, ELF ARM, and ELF AArch64 still contain pass-specific
+preview or experimental cells. Some evidence is structural or emulated; it
+does not establish support for every binary or native runtime parity. Check
+the exact pass/format/architecture cell in the
+[support matrix](docs/support-matrix.json) and the measured cases in the
+[compatibility corpus](docs/compatibility-corpus.md).
+PE AArch64 NOP insertion is stable for its bounded, verified instruction
+rewrites: the native Windows ARM64 gate passed two hash-pinned fixtures,
+zero-probability cases, unsupported-branch checks, write/readback failures,
+and validation rollback in run [49025121094](https://github.com/seifreed/r2morph/actions/runs/49025121094).
 ELF AArch64 NOP checks now cover multiple instruction layouts, unsafe branches,
 zero probability, partial writes, and validation rollback. Linux ARM64 CI must
 run these cases before their support status changes.
