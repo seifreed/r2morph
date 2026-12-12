@@ -44,9 +44,14 @@ def test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution(tmp_p
         "    if (error != NULL && error->ExceptionRecord != NULL && "
         "error->ExceptionRecord->ExceptionCode == EXCEPTION_ACCESS_VIOLATION) {\n"
         "        ULONG_PTR *info = error->ExceptionRecord->ExceptionInformation;\n"
-        '        fprintf(stderr, "access violation: exception=%p eip=%p operation=%llu address=%p\\n", '
+        '        fprintf(stderr, "access violation: exception=%p eip=%p operation=%llu address=%p '
+        'eax=%p ebx=%p ecx=%p edx=%p esi=%p edi=%p ebp=%p esp=%p\\n", '
         "error->ExceptionRecord->ExceptionAddress, (void *)error->ContextRecord->Eip, "
-        "(unsigned long long)info[0], (void *)info[1]);\n"
+        "(unsigned long long)info[0], (void *)info[1], (void *)error->ContextRecord->Eax, "
+        "(void *)error->ContextRecord->Ebx, (void *)error->ContextRecord->Ecx, "
+        "(void *)error->ContextRecord->Edx, (void *)error->ContextRecord->Esi, "
+        "(void *)error->ContextRecord->Edi, (void *)error->ContextRecord->Ebp, "
+        "(void *)error->ContextRecord->Esp);\n"
         "        fflush(stderr);\n"
         "    }\n"
         "    return EXCEPTION_CONTINUE_SEARCH;\n"
