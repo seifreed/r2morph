@@ -1859,7 +1859,49 @@ jobs:
           python -W error -m pytest -s -vv --no-cov --tb=short \
             -o faulthandler_timeout=60 \
             --junitxml="$RUNNER_TEMP/windows-pe-api-hashing-x86-64-native.xml" \
-            tests/integration/test_nop_insertion_pe_real.py::test_api_hashing_pe_x86_64_preserves_native_execution
+            tests/integration/test_nop_insertion_pe_real.py::test_api_hashing_pe_x86_64_preserves_native_execution \
+            tests/integration/test_nop_insertion_pe_real.py::test_api_hashing_pe_x86_64_resolves_kernel32_exports \
+            tests/integration/test_api_hashing_pe_x64_resolver_paths.py::test_api_hashing_pe_x64_resolves_direct_export_and_preserves_all_arguments \
+            tests/integration/test_api_hashing_pe_x64_resolver_paths.py::test_api_hashing_pe_x64_forwarded_export_uses_verified_loader_fallback
+
+      - name: Require complete native Windows PE x86-64 APIHashing JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "windows-pe-api-hashing-x86-64-native.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Native PE x86-64 APIHashing JUnit report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_api_hashing_pe_x86_64_preserves_native_execution",
+              "test_api_hashing_pe_x86_64_resolves_kernel32_exports[ror13]",
+              "test_api_hashing_pe_x86_64_resolves_kernel32_exports[ror7]",
+              "test_api_hashing_pe_x86_64_resolves_kernel32_exports[djb2]",
+              "test_api_hashing_pe_x86_64_resolves_kernel32_exports[fnv1a]",
+              "test_api_hashing_pe_x86_64_resolves_kernel32_exports[crc32]",
+              "test_api_hashing_pe_x64_resolves_direct_export_and_preserves_all_arguments",
+              "test_api_hashing_pe_x64_forwarded_export_uses_verified_loader_fallback",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Native PE x86-64 APIHashing evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required native PE x86-64 APIHashing cases")
+          PY
 
       - name: Upload native APIHashing evidence
         if: always()

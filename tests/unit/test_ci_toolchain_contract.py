@@ -13,6 +13,7 @@ _INTEGRATION_REPRO_RETENTION_DAYS = 5
 _EXPECTED_ANGR_OPTIONAL_EXTRA_COUNT = 3
 _WINDOWS_TEST_REPORT_RETENTION_DAYS = 5
 _NATIVE_PE_SMOKE_STEP_TIMEOUT_MINUTES = 5
+_NATIVE_PE_API_HASHING_JOB_TIMEOUT_MINUTES = 30
 _WINDOWS_RADARE2_INSTALLER_COUNT = 3
 
 
@@ -337,6 +338,53 @@ def test_native_windows_pe_x86_64_instruction_substitution_requires_complete_jun
         and '".//skipped"' in gate["run"]
         and "len(cases) != len(required)" in gate["run"]
         and "duplicates" in gate["run"]
+    )
+
+
+def test_native_windows_pe_x86_64_api_hashing_requires_complete_junit_evidence() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    job = workflow["jobs"]["pe-api-hashing-x64-native"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run native PE x86-64 APIHashing test")
+    gate = next(
+        step for step in steps if step["name"] == "Require complete native Windows PE x86-64 APIHashing JUnit evidence"
+    )
+    upload = next(step for step in steps if step["name"] == "Upload native APIHashing evidence")
+    selectors = (
+        "test_api_hashing_pe_x86_64_preserves_native_execution",
+        "test_api_hashing_pe_x86_64_resolves_kernel32_exports",
+        "test_api_hashing_pe_x64_resolves_direct_export_and_preserves_all_arguments",
+        "test_api_hashing_pe_x64_forwarded_export_uses_verified_loader_fallback",
+    )
+    required_cases = (
+        "test_api_hashing_pe_x86_64_preserves_native_execution",
+        "test_api_hashing_pe_x86_64_resolves_kernel32_exports[ror13]",
+        "test_api_hashing_pe_x86_64_resolves_kernel32_exports[ror7]",
+        "test_api_hashing_pe_x86_64_resolves_kernel32_exports[djb2]",
+        "test_api_hashing_pe_x86_64_resolves_kernel32_exports[fnv1a]",
+        "test_api_hashing_pe_x86_64_resolves_kernel32_exports[crc32]",
+        "test_api_hashing_pe_x64_resolves_direct_export_and_preserves_all_arguments",
+        "test_api_hashing_pe_x64_forwarded_export_uses_verified_loader_fallback",
+    )
+
+    expect(
+        job["runs-on"] == "windows-latest"
+        and job["timeout-minutes"] == _NATIVE_PE_API_HASHING_JOB_TIMEOUT_MINUTES
+        and "mingw-w64-x86_64-gcc"
+        in next(step for step in steps if step.get("uses") == "msys2/setup-msys2@v2")["with"]["install"]
+        and "pip install -r requirements.txt"
+        in next(step for step in steps if step["name"] == "Install Python dependencies")["run"]
+        and '--junitxml="$RUNNER_TEMP/windows-pe-api-hashing-x86-64-native.xml"' in smoke["run"]
+        and all(selector in smoke["run"] for selector in selectors)
+        and gate["if"] == "always()"
+        and all(case in gate["run"] for case in required_cases)
+        and ".//failure" in gate["run"]
+        and ".//error" in gate["run"]
+        and ".//skipped" in gate["run"]
+        and "len(cases) != len(required)" in gate["run"]
+        and "duplicates" in gate["run"]
+        and upload["if"] == "always()"
+        and upload["with"]["path"] == "${{ runner.temp }}/windows-pe-api-hashing-x86-64-native.xml"
     )
 
 

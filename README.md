@@ -99,6 +99,8 @@ PE x86-64 API hashing remains experimental. Native Windows CI run
 passed the `malloc`/`free` parity fixture. A second native fixture now checks a
 Kernel32 import with all five hash algorithms; it passed in CI run
 [49014649149](https://github.com/seifreed/r2morph/actions/runs/49014649149).
+The Windows gate now also checks a direct export with five arguments and a
+forwarder fallback; exact-head evidence for these cases is pending.
 The broader per-target matrix still needs validation before stable status.
 The support matrix records target and pass maturity separately.
 
