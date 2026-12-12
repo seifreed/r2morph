@@ -10,6 +10,8 @@ Tests for architecture support:
 """
 
 import importlib
+import json
+from pathlib import Path
 
 from r2morph.analysis.abi_checker import ABI_SPECS, ABIType
 from r2morph.core.support import (
@@ -32,10 +34,31 @@ from tests.utils.assertions import expect
 _EXPECTED_SPEC_STACK_ALIGNMENT_16 = 16
 _EXPECTED_SPEC_STACK_ALIGNMENT_4 = 4
 _EXPECTED_SPEC_STACK_ALIGNMENT_8 = 8
+_EXPECTED_STABLE_PYTHON_PASS_COUNT = 22
 
 
 class TestArchitectureSupport:
     """Tests for architecture support matrix."""
+
+    def test_python_pass_maturity_is_scoped_to_the_official_target(self):
+        stable_passes = PRODUCT_SUPPORT.stable_passes_by_target
+        expect(list(stable_passes) == ["linux/ELF/x86_64"])
+        expect(len(stable_passes["linux/ELF/x86_64"]) == _EXPECTED_STABLE_PYTHON_PASS_COUNT)
+        expect(len(set(stable_passes["linux/ELF/x86_64"])) == _EXPECTED_STABLE_PYTHON_PASS_COUNT)
+        expect(set(PRODUCT_SUPPORT.stable_mutations) == {"nop", "substitute", "register", "expand", "block"})
+
+        matrix_path = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
+        matrix = json.loads(matrix_path.read_text(encoding="utf-8"))
+        expected = {
+            item["name"]
+            for item in matrix["passes"]
+            if item["stability"] == "tier-1"
+            and any(
+                cell["format"] == "ELF" and cell["architecture"] == "x86-64" and cell["support_status"] == "supported"
+                for cell in item["target_cells"]
+            )
+        }
+        expect(set(stable_passes["linux/ELF/x86_64"]) == expected)
 
     def test_x86_32_in_experimental(self):
         """Test x86_32 is in prolonged experimental architectures."""

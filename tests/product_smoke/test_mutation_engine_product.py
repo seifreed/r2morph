@@ -20,6 +20,7 @@ from tests.utils.process import run_command
 _EXPECTED_LEN_RESULT_TEST_CASES_2 = 2
 _EXPECTED_PAYLOAD_A_CONFIG_SEED_2026 = 2026
 _EXPECTED_PAYLOAD_CONFIG_SEED_1337 = 1337
+_EXPECTED_STABLE_PYTHON_PASS_COUNT = 22
 
 
 if importlib.util.find_spec("r2pipe") is None:
@@ -95,6 +96,11 @@ def test_product_mutate_generates_stable_report(stable_elf_binary: Path, tmp_pat
         )
     )
     expect(payload["support_matrix"]["stable_mutations"] == ["nop", "substitute", "register", "expand", "block"])
+    expect(list(payload["support_matrix"]["stable_passes_by_target"]) == ["linux/ELF/x86_64"])
+    expect(
+        len(payload["support_matrix"]["stable_passes_by_target"]["linux/ELF/x86_64"])
+        == _EXPECTED_STABLE_PYTHON_PASS_COUNT
+    )
 
 
 @pytest.mark.slow

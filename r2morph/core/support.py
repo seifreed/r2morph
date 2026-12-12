@@ -12,13 +12,46 @@ from r2morph.core.constants import ARCH_BITS_64
 
 @dataclass(frozen=True)
 class SupportMatrix:
-    """Machine-readable support matrix for the product."""
+    """Machine-readable product and pass support contract.
+
+    ``stable_mutations`` is the set exposed by the stable CLI. Pass maturity
+    for the Python API is target-specific and is represented separately by
+    ``stable_passes_by_target``.
+    """
 
     stable_formats: tuple[str, ...] = ("ELF",)
     stable_architectures: tuple[str, ...] = ("x86_64",)
     prolonged_experimental_formats: tuple[str, ...] = ("Mach-O", "PE")
     prolonged_experimental_architectures: tuple[str, ...] = ("arm64", "arm32", "x86")
     stable_mutations: tuple[str, ...] = ("nop", "substitute", "register", "expand", "block")
+    stable_passes_by_target: dict[str, tuple[str, ...]] = field(
+        default_factory=lambda: {
+            "linux/ELF/x86_64": (
+                "nop",
+                "substitute",
+                "register",
+                "instruction-expansion",
+                "block-reordering",
+                "dead-code-injection",
+                "control-flow-flattening",
+                "opaque-predicates",
+                "code-virtualization",
+                "anti-disassembly",
+                "data-flow-mutation",
+                "short-jump-patching",
+                "constant-unfolding",
+                "code-mobility",
+                "function-outlining",
+                "api-hashing",
+                "import-obfuscation",
+                "self-modifying-code",
+                "stack-strings",
+                "string-obfuscation",
+                "pattern-substitution",
+                "polymorphic-engine",
+            )
+        }
+    )
     experimental_mutations: tuple[str, ...] = ()
     stable_validators: tuple[str, ...] = ("structural", "runtime")
     experimental_validators: tuple[str, ...] = ("symbolic",)
@@ -125,5 +158,5 @@ def _parity_gap_scope(binary_format: str, architecture: str) -> list[str]:
 
 
 def is_stable_mutation(name: str) -> bool:
-    """Return whether a mutation name is part of the stable core."""
+    """Return whether a short mutation ID is exposed by the stable CLI."""
     return name in PRODUCT_SUPPORT.stable_mutations
