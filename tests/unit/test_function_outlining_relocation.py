@@ -202,6 +202,12 @@ def test_relocate_chunk_fails_closed_when_xref_metadata_is_unavailable() -> None
     expect({address: bytes(data) for address, data in binary.regions.items()} == original)
 
 
+def test_interior_reference_scan_rejects_chunks_over_64_bytes() -> None:
+    binary = _RelocationBinary(interior_xref=False)
+
+    expect(not FunctionOutliningPass._interior_references_absent(binary, _CHUNK_ADDRESS, 65))
+
+
 def test_relocate_chunk_accepts_complete_unreferenced_xref_scan() -> None:
     binary = _RelocationBinary(interior_xref=False)
     chunk = OutlinedChunk(
