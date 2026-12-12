@@ -154,9 +154,7 @@ def _build_machine(  # noqa: PLR0913
 
     machine.reg_write(UC_ARM_REG_SP, _STACK + 0x3FF8)
     machine.reg_write(UC_ARM_REG_LR, _RETURN | 1)
-    for register, value in zip(
-        (UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2, UC_ARM_REG_R3), _ARGUMENTS, strict=True
-    ):
+    for register, value in zip((UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2, UC_ARM_REG_R3), _ARGUMENTS, strict=True):
         machine.reg_write(register, value)
     for register, value in zip(
         (
@@ -246,5 +244,3 @@ def test_armnt_fallback_relative_to_cave_survives_image_rebase() -> None:
     machine.emu_start(actual_cave | 1, _RETURN, timeout=1_000_000, count=100_000)
 
     expect(machine.reg_read(UC_ARM_REG_R0) == sum(_ARGUMENTS[:2]))
-
-

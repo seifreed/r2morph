@@ -162,9 +162,7 @@ def test_armnt_import_discovery_marks_only_verified_thunks_for_fallback(monkeypa
 
 
 @pytest.mark.parametrize("fail_at", [_CAVE, _CALL_SITE])
-def test_armnt_partial_write_restores_cave_and_callsite(
-    monkeypatch: pytest.MonkeyPatch, fail_at: int
-) -> None:
+def test_armnt_partial_write_restores_cave_and_callsite(monkeypatch: pytest.MonkeyPatch, fail_at: int) -> None:
     binary = _MemoryBinary(fail_once_at=fail_at)
     mutation = APIHashingPass({"api_list": ["CreateFileA"]})
     monkeypatch.setattr(mutation, "_find_import_xrefs", lambda _binary, _imported: ([{"from": _CALL_SITE}], {}))
@@ -172,9 +170,7 @@ def test_armnt_partial_write_restores_cave_and_callsite(
     original_cave = binary.read_bytes(_CAVE, _CAVE_SIZE)
     original_call = binary.read_bytes(_CALL_SITE, 4)
 
-    applied, _ = mutation._apply_armnt_hashed_import(
-        binary, _import(), mutation._hash_api("CreateFileA"), caves, 0
-    )
+    applied, _ = mutation._apply_armnt_hashed_import(binary, _import(), mutation._hash_api("CreateFileA"), caves, 0)
 
     expect(not applied)
     expect(binary.read_bytes(_CAVE, _CAVE_SIZE) == original_cave)

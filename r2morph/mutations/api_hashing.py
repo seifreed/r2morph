@@ -1646,9 +1646,7 @@ class APIHashingPass(MutationPass):
             module_name = str(imported.get("dll", ""))
             if not module_name or module_name.lower() == "unknown":
                 raise ValueError("import module name is unavailable")
-            stub_size = len(
-                _assemble_pe_armnt_resolver(hash_value, algorithm, module_name, imported["address"])
-            )
+            stub_size = len(_assemble_pe_armnt_resolver(hash_value, algorithm, module_name, imported["address"]))
         except (AttributeError, KeyError, OSError, TypeError, ValueError, RuntimeError) as error:
             logger.warning(
                 "Skipping ARMNT API hashing for %s: resolver preflight failed (%s)", imported.get("name"), error
@@ -1720,8 +1718,7 @@ class APIHashingPass(MutationPass):
             mutated_bytes=stub,
             original_disasm=f"import {imported.get('name')} @ 0x{imported.get('address', 0):x}",
             mutated_disasm=(
-                f"PEB module/export hash resolver; fallback to import thunk "
-                f"0x{imported.get('address', 0):x}"
+                f"PEB module/export hash resolver; fallback to import thunk " f"0x{imported.get('address', 0):x}"
             ),
             mutation_kind="api_hashing",
             metadata={"patched_call_sites": patched},
