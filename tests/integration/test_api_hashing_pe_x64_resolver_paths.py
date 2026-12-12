@@ -104,6 +104,18 @@ def _build_direct_export_fixture(tmp_path: Path, compiler: str) -> tuple[Path, P
             "unsigned long long c, unsigned long long d, unsigned long long e) {\n"
             "    (void)a; (void)b; (void)c; (void)d; (void)e; return 0;\n"
             "}\n"
+            "__attribute__((naked, noinline)) static unsigned long long call_fixture_api(void) {\n"
+            "    __asm__ volatile(\n"
+            '        "subq $40, %rsp\\n\\t"\n'
+            '        "movq $5, 32(%rsp)\\n\\t"\n'
+            '        "movl $1, %ecx\\n\\t"\n'
+            '        "movl $2, %edx\\n\\t"\n'
+            '        "movl $3, %r8d\\n\\t"\n'
+            '        "movl $4, %r9d\\n\\t"\n'
+            '        "call *__imp_r2morph_fixture_api(%rip)\\n\\t"\n'
+            '        "addq $40, %rsp\\n\\t"\n'
+            '        "ret\\n\\t");\n'
+            "}\n"
             "int main(int argc, char **argv) {\n"
             "    if (argc > 1) {\n"
             "        DWORD old_protection = 0, ignored = 0;\n"
@@ -113,7 +125,7 @@ def _build_direct_export_fixture(tmp_path: Path, compiler: str) -> tuple[Path, P
             "        if (!VirtualProtect(&__imp_r2morph_fixture_api, sizeof(__imp_r2morph_fixture_api), "
             "old_protection, &ignored)) return 97;\n"
             "    }\n"
-            "    return r2morph_fixture_api(1, 2, 3, 4, 5) == 105 ? 42 : 99;\n"
+            "    return call_fixture_api() == 105 ? 42 : 99;\n"
             "}\n"
         ),
         encoding="ascii",
@@ -152,8 +164,13 @@ def _build_forwarder_fixture(tmp_path: Path, compiler: str) -> tuple[Path, Path]
     main_source.write_text(
         _add_code_cave(
             "__declspec(dllimport) unsigned long r2morph_forwarded_api(void);\n"
+            "__attribute__((naked, noinline)) static unsigned long call_forwarded_api(void) {\n"
+            '    __asm__ volatile("subq $40, %rsp\\n\\t'
+            "call *__imp_r2morph_forwarded_api(%rip)\\n\\t"
+            'addq $40, %rsp\\n\\tret\\n\\t");\n'
+            "}\n"
             "int main(void) {\n"
-            "    return r2morph_forwarded_api() != 0 ? 42 : 99;\n"
+            "    return call_forwarded_api() != 0 ? 42 : 99;\n"
             "}\n"
         ),
         encoding="ascii",
@@ -185,6 +202,15 @@ def _mutate(binary_path: Path, api_name: str) -> tuple[APIHashingPass, dict[str,
     return mutation_pass, result
 
 
+def _expect_direct_iat_call_site(record: Any, api_name: str) -> None:
+    call_sites = record.metadata.get("patched_call_sites", [])
+    expect(call_sites, f"{api_name} produced no patched call-site evidence")
+    expect(
+        any(bytes.fromhex(site["original_bytes"]).startswith(b"\xff\x15") for site in call_sites),
+        f"{api_name} fixture did not exercise a direct x64 IAT call: {call_sites!r}",
+    )
+
+
 @pytest.mark.integration
 def test_api_hashing_pe_x64_resolves_direct_export_and_preserves_all_arguments(tmp_path: Path) -> None:
     _require_resolver_assembler()
@@ -205,7 +231,7 @@ def test_api_hashing_pe_x64_resolves_direct_export_and_preserves_all_arguments(t
     expect(result["imports_hashed"] == 1, f"direct export was not hashed: {result!r}")
     records = mutation_pass.get_records()
     expect(len(records) == 1, f"expected one API-hash mutation record: {records!r}")
-    expect(records[0].metadata.get("patched_call_sites"), "direct export produced no patched call-site evidence")
+    _expect_direct_iat_call_site(records[0], _DIRECT_API)
 
     # Poison the original IAT target after the loader has populated it. A correct
     # direct export resolution must still call the DLL export by its name hash.
@@ -232,7 +258,7 @@ def test_api_hashing_pe_x64_forwarded_export_uses_verified_loader_fallback(tmp_p
     expect(result["imports_hashed"] == 1, f"forwarded export was not routed through API hashing: {result!r}")
     records = mutation_pass.get_records()
     expect(len(records) == 1, f"expected one forwarded API-hash mutation record: {records!r}")
-    expect(records[0].metadata.get("patched_call_sites"), "forwarder fallback produced no patched call site")
+    _expect_direct_iat_call_site(records[0], _FORWARDED_API)
 
     mutated = _run_pe(binary_path, runtime)
     expect(
