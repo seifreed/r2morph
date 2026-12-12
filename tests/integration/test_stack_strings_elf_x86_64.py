@@ -16,16 +16,29 @@ from tests.utils.process import run_command
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "stack_strings_elf_x86_64.s"
 _STRING = b"stack-string-elf-x86-64"
+_TAIL_STRING = b"stack-string-elf-x86-64-tail"
 _NATIVE_ELF_X86_64 = platform.system() == "Linux" and platform.machine().lower() in {"x86_64", "amd64"}
 
 
-def _build_fixture(tmp_path: Path, *, unsupported_reference: bool = False) -> Path:
+def _build_fixture(tmp_path: Path, *, unsupported_reference: bool = False, tail_jump: bool = False) -> Path:
     compiler = shutil.which("clang") or shutil.which("gcc")
     if compiler is None:
         pytest.skip("ELF x86-64 StackStrings fixture requires clang or gcc")
 
     source = tmp_path / "stack_strings_elf_x86_64.s"
     source_text = _FIXTURE.read_text(encoding="ascii")
+    if tail_jump:
+        source_text = source_text.replace(
+            "main:\n"
+            "    sub $8, %rsp\n"
+            "    lea stack_string_message(%rip), %rdi\n"
+            "    call puts@PLT\n"
+            "    xor %eax, %eax\n"
+            "    add $8, %rsp\n"
+            "    ret\n",
+            "main:\n    lea stack_string_tail_message(%rip), %rdi\n    jmp stack_string_tail_target\n",
+            1,
+        )
     if unsupported_reference:
         source_text = source_text.replace(
             "    lea stack_string_message(%rip), %rdi\n",
@@ -75,6 +88,33 @@ def test_elf_x86_64_stack_strings_mutates_and_preserves_native_observables(tmp_p
         "native exit/stdout/stderr are preserved": _run(protected) == baseline and baseline[0] == 0,
     }
     expect(all(checks.values()), {"checks": checks, "result": result, "records": records})
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(not _NATIVE_ELF_X86_64, reason="native ELF x86-64 execution requires Linux x86-64")
+def test_elf_x86_64_stack_strings_preserves_tail_jump_stack_alignment(tmp_path: Path) -> None:
+    original = _build_fixture(tmp_path, tail_jump=True)
+    protected = tmp_path / "stack_strings_elf_x86_64_tail_mutated"
+    shutil.copy2(original, protected)
+    before_bytes = protected.read_bytes()
+    baseline = _run(original)
+    mutation_pass = StackStringsPass(
+        {"probability": 1.0, "seed": 20261212, "encoding": "xor_single", "interleave_junk": False}
+    )
+
+    with Binary(protected, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    after_bytes = protected.read_bytes()
+    checks = {
+        "tail transfer was rewritten": result["strings_transformed"] == 1 and len(mutation_pass.get_records()) == 1,
+        "original literal is hidden": _TAIL_STRING + b"\x00" not in after_bytes,
+        "binary bytes changed": after_bytes != before_bytes,
+        "native exit/stdout/stderr are preserved": _run(protected) == baseline and baseline[0] == 0,
+    }
+    expect(all(checks.values()), {"checks": checks, "result": result, "baseline": baseline})
 
 
 @pytest.mark.integration

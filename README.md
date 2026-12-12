@@ -77,12 +77,17 @@ batch if any landing-pad installation fails. The [pass maturity contract](docs/p
 records write verification, rollback behavior, required native checks, and
 the limits for each target. Recent changes validate padding and scan
 instructions and bounded static pointers before string rewrites. Dead-code
-injection also skips padding when a branch targets its interior. Pattern
-substitution has a Linux x86-64 native smoke for one MOV-to-LEA case; broader
-pattern coverage remains experimental. The contract lists coverage and
-remaining limits. API hashing now has a hash-based PEB/export
-resolver for PE x86 and x86-64 executables, exercised with Unicorn fixtures;
-PE DLLs, native Windows execution, and the other target-specific resolver
+injection also skips padding when a branch targets its interior. StackStrings
+keeps SysV stack alignment in its supported ELF x86-64 tail-jump bridge.
+Pattern substitution has a Linux x86-64 native smoke for one MOV-to-LEA case;
+broader pattern coverage remains experimental. The contract lists coverage and
+remaining limits. API hashing resolves PE x86 and x86-64 executable exports by
+hash through the PEB, with Unicorn fixtures; PE ARMNT Thumb resolves direct
+exports from the requested loader DLL, with Unicorn fixtures across all five
+hash algorithms. ARMNT requires a verified
+original import thunk and a branch-over `.text` NOP cave; forwarded or
+unresolved exports fall back through that thunk. PE DLL behavior for x86/x64,
+native Windows execution, and the other target-specific resolver
 implementations remain open.
 Its forwarded-import fallback uses the loaded image base and verified thunk RVA,
 so it does not depend on the preferred PE image base.

@@ -1479,6 +1479,11 @@ class StackStringsPass(MutationPass):
         if reference.caller_cleanup_bytes:
             return self._x86_cdecl_stack_stub_instructions(build, reference)
         allocation = _stack_allocation_size(len(string_data) + reference.stack_buffer_offset)
+        if reference.transfer_kind == "jmp":
+            # A tail-jump site inherits the function-entry stack alignment
+            # (rsp % 16 == 8 on SysV x86-64), while this bridge uses call.
+            # Shift by eight so the nested call restores the callee-entry ABI.
+            allocation += 8
         instructions = [f"sub rsp, {allocation}"]
         for index, byte in enumerate(encoded_data):
             stack_offset = reference.stack_buffer_offset + index
@@ -1509,7 +1514,7 @@ class StackStringsPass(MutationPass):
                     else f"lea {reference.register}, [rsp]"
                 ),
                 f"call 0x{reference.call_target:x}",
-                f"add rsp, {_stack_allocation_size(len(build.original_data) + reference.stack_buffer_offset)}",
+                f"add rsp, {allocation}",
                 "ret" if reference.transfer_kind == "jmp" else f"jmp 0x{reference.continuation:x}",
             )
         )
