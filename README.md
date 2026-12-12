@@ -91,6 +91,7 @@ continues to describe the five stable CLI options.
 | Windows x64 · PE x86-64 | `api-hashing` | Native Windows run [49036816272](https://github.com/seifreed/r2morph/actions/runs/49036816272) passed eight resolver and execution cases, including all five hash algorithms, a five-argument direct export, forwarder fallback, and import-thunk parity. The boundary is PE executables with verified call sites and import thunks; DLLs fail closed. |
 | Linux x86 compatibility · ELF x86 | `nop` | Native Linux x86-64 run [49029982170](https://github.com/seifreed/r2morph/actions/runs/49029982170) passed 10 i386 execution, instruction-safety, no-op, and rollback cases without QEMU. |
 | Linux ARM64 · ELF AArch64 | `nop` | Native ARM64 Linux run [49029982170](https://github.com/seifreed/r2morph/actions/runs/49029982170) passed five execution, unsafe-branch, no-op, and rollback cases. |
+| Linux ARM64 · ELF AArch64 | `register` | Native Linux ARM64 run [49035814109](https://github.com/seifreed/r2morph/actions/runs/49035814109) passed five register-substitution cases. Stable support is limited to leaf functions with liveness-proven substitutions; functions containing calls are skipped. |
 
 The CLI currently exposes the five options listed above. The Python engine
 accepts all 22 pass IDs through `MorphEngine.add_mutation()`. For example:
@@ -255,8 +256,12 @@ PE x86-64 register substitution now has bounded native cases for optimized
 output with live carry, zero-probability no-op, validation rollback, and
 partial-write rollback. The dedicated Windows x64 JUnit gate is in place;
 native evidence remains pending an exact-head CI run.
-ELF AArch64 register substitution now has multi-input carry checks and
-full-image rollback cases; its expanded native ARM64 run is pending.
+ELF AArch64 register substitution is stable for its bounded leaf-function
+profile. The native ARM64 gate passed carry and wraparound inputs,
+zero-probability, validation-rejection, and partial-write rollback cases in run
+[49035814109](https://github.com/seifreed/r2morph/actions/runs/49035814109).
+Functions containing calls are skipped because interprocedural ABI liveness is
+not established; this does not claim general AArch64 parity.
 
 ## Validation and optional tools
 

@@ -345,12 +345,10 @@ def test_support_matrix_records_elf_aarch64_register_substitution_evidence() -> 
     )
 
     expect(
-        cell["support_status"] == "experimental"
+        cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
-            "tests/integration/test_elf_arm64_native.py::"
-            "test_elf_arm64_register_substitution_preserves_native_exit_code",
             "tests/integration/test_register_substitution_elf_arm64.py::"
             "test_elf_arm64_register_substitution_preserves_carry_and_multiple_inputs",
             "tests/integration/test_register_substitution_elf_arm64.py::"
@@ -361,6 +359,9 @@ def test_support_matrix_records_elf_aarch64_register_substitution_evidence() -> 
             "test_elf_arm64_register_substitution_partial_write_restores_full_image",
         ]
     )
+    maturity = _PASS_MATURITY.read_text(encoding="utf-8")
+    expect("Native Linux ARM64 run `49035814109` passed five dedicated cases" in maturity)
+    expect("functions containing `bl`, `blr`, or `blx` are skipped" in maturity)
 
 
 def test_support_matrix_records_pe_arm64_register_substitution_as_preview() -> None:

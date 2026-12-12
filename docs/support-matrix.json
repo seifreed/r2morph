@@ -452,7 +452,6 @@
           "format": "ELF",
           "architecture": "AArch64",
           "evidence": [
-            "tests/integration/test_elf_arm64_native.py::test_elf_arm64_register_substitution_preserves_native_exit_code",
             "tests/integration/test_register_substitution_elf_arm64.py::test_elf_arm64_register_substitution_preserves_carry_and_multiple_inputs",
             "tests/integration/test_register_substitution_elf_arm64.py::test_elf_arm64_register_substitution_probability_zero_is_a_noop",
             "tests/integration/test_register_substitution_elf_arm64.py::test_elf_arm64_register_substitution_validation_rejection_restores_full_image",
@@ -545,7 +544,7 @@
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -4457,9 +4456,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 174,
+        "experimental": 173,
         "preview": 62,
-        "supported": 28
+        "supported": 29
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -5500,10 +5499,9 @@
         "format": "ELF",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_elf_arm64_native.py::test_elf_arm64_register_substitution_preserves_native_exit_code",
           "tests/integration/test_register_substitution_elf_arm64.py::test_elf_arm64_register_substitution_preserves_carry_and_multiple_inputs",
           "tests/integration/test_register_substitution_elf_arm64.py::test_elf_arm64_register_substitution_probability_zero_is_a_noop",
           "tests/integration/test_register_substitution_elf_arm64.py::test_elf_arm64_register_substitution_validation_rejection_restores_full_image",
