@@ -30,7 +30,11 @@ _STUB = 0x200000
 _STACK = 0x700000
 _STACK_SIZE = 0x4000
 _RETURN = 0x710000
+_IMAGE_BASE = 0x5FF000
+_REBASED_IMAGE_BASE = 0x7FF000
+_FALLBACK_RVA = 0x1000
 _FALLBACK = 0x600000
+_EXPECTED_X86_PEB_LOADS = 2
 _API_NAME = "CreateFileA"
 _SAVED_REGISTERS = (0xB0B0, 0x5151, 0xD1D1, 0xE0E0)
 _SECOND_RETURN = 222
@@ -86,7 +90,12 @@ def _write_module_name(machine: Any, link: int, arch: str, name: str) -> None:
 
 
 def _build_machine(  # noqa: PLR0915
-    arch: str, stub: bytes, *, forwarder: bool = False, duplicate_export: bool = False
+    arch: str,
+    stub: bytes,
+    *,
+    forwarder: bool = False,
+    duplicate_export: bool = False,
+    runtime_image_base: int = _IMAGE_BASE,
 ) -> Any:
     mode = unicorn.UC_MODE_64 if arch == "x64" else unicorn.UC_MODE_32
     machine = unicorn.Uc(unicorn.UC_ARCH_X86, mode)
@@ -97,13 +106,14 @@ def _build_machine(  # noqa: PLR0915
     machine.mem_map(_STUB, 0x1000, unicorn.UC_PROT_ALL)
     machine.mem_map(_STACK, _STACK_SIZE, unicorn.UC_PROT_ALL)
     machine.mem_map(_RETURN, 0x1000, unicorn.UC_PROT_ALL)
-    machine.mem_map(_FALLBACK, 0x1000, unicorn.UC_PROT_ALL)
+    fallback_address = runtime_image_base + _FALLBACK_RVA
+    machine.mem_map(fallback_address, 0x1000, unicorn.UC_PROT_ALL)
     if arch == "x86":
         # Unicorn does not expose a writable FS base in 32-bit protected mode.
         # Replace the one TEB lookup with an equivalent absolute fixture address;
         # the PEB walk, export hash, call convention, and tail-call remain real.
         fs_peb_load = bytes.fromhex("64a130000000")
-        expect(stub.count(fs_peb_load) == 1)
+        expect(stub.count(fs_peb_load) == _EXPECTED_X86_PEB_LOADS)
         stub = stub.replace(fs_peb_load, b"\xa1" + (_TEB + 0x30).to_bytes(4, "little"))
     machine.mem_write(_STUB, stub)
 
@@ -120,6 +130,10 @@ def _build_machine(  # noqa: PLR0915
         machine.reg_write(x86_const.UC_X86_REG_MSR, (0xC0000100, _TEB))
         _put(machine, _TEB + 0x30, _PEB, 4)
 
+    if arch == "x64":
+        _put(machine, _PEB + 0x10, runtime_image_base, 8)
+    else:
+        _put(machine, _PEB + 0x08, runtime_image_base, 4)
     _put(machine, _PEB + ldr_offset, _LDR, 8 if arch == "x64" else 4)
     list_head = _LDR + list_offset
     first_link = _ENTRY0 + link_offset
@@ -139,8 +153,8 @@ def _build_machine(  # noqa: PLR0915
         _write_module(machine, _MODULE0, arch)
 
     fallback_target = _MODULE1 + 0x1000 if forwarder else _MODULE0 + 0x1000
-    fallback_displacement = fallback_target - (_FALLBACK + 5)
-    machine.mem_write(_FALLBACK, b"\xe9" + fallback_displacement.to_bytes(4, "little", signed=True))
+    fallback_displacement = fallback_target - (fallback_address + 5)
+    machine.mem_write(fallback_address, b"\xe9" + fallback_displacement.to_bytes(4, "little", signed=True))
 
     stack_pointer = _STACK + _STACK_SIZE - (8 if arch == "x64" else 4) - 0x100
     _put(machine, stack_pointer, _RETURN, pointer_size)
@@ -170,7 +184,7 @@ def _build_machine(  # noqa: PLR0915
 @pytest.mark.parametrize("algorithm", sorted(HASH_ALGORITHMS))
 def test_pe_resolver_stub_calls_matching_export_with_original_arguments(arch: str, algorithm: str) -> None:
     hash_value = HASH_ALGORITHMS[algorithm](_API_NAME)
-    stub = assemble_pe_resolver_stub(arch, hash_value, algorithm, "kernel32.dll", _FALLBACK)
+    stub = assemble_pe_resolver_stub(arch, hash_value, algorithm, "kernel32.dll", _FALLBACK_RVA)
     machine = _build_machine(arch, stub)
     machine.emu_start(_STUB, _RETURN, timeout=1_000_000, count=100_000)
     result_register = x86_const.UC_X86_REG_RAX if arch == "x64" else x86_const.UC_X86_REG_EAX
@@ -189,16 +203,32 @@ def test_pe_resolver_stub_calls_matching_export_with_original_arguments(arch: st
 @pytest.mark.parametrize("arch", ["x64", "x86"])
 def test_pe_resolver_skips_forwarded_export_and_uses_loaded_implementation(arch: str) -> None:
     hash_value = HASH_ALGORITHMS["ror13"](_API_NAME)
-    stub = assemble_pe_resolver_stub(arch, hash_value, "ror13", "kernel32.dll", _FALLBACK)
+    stub = assemble_pe_resolver_stub(arch, hash_value, "ror13", "kernel32.dll", _FALLBACK_RVA)
     machine = _build_machine(arch, stub, forwarder=True)
     machine.emu_start(_STUB, _RETURN, timeout=1_000_000, count=100_000)
     result_register = x86_const.UC_X86_REG_RAX if arch == "x64" else x86_const.UC_X86_REG_EAX
     expect(machine.reg_read(result_register) == _ARGUMENT_SUM[arch])
 
 
+@pytest.mark.parametrize("arch", ["x64", "x86"])
+def test_pe_resolver_fallback_uses_rebased_image_base(arch: str) -> None:
+    hash_value = HASH_ALGORITHMS["ror13"]("DefinitelyMissing")
+    stub = assemble_pe_resolver_stub(arch, hash_value, "ror13", "kernel32.dll", _FALLBACK_RVA)
+    machine = _build_machine(
+        arch,
+        stub,
+        runtime_image_base=_REBASED_IMAGE_BASE,
+    )
+
+    machine.emu_start(_STUB, _RETURN, timeout=1_000_000, count=100_000)
+
+    result_register = x86_const.UC_X86_REG_RAX if arch == "x64" else x86_const.UC_X86_REG_EAX
+    expect(machine.reg_read(result_register) == _ARGUMENT_SUM[arch])
+
+
 def test_pe_resolver_returns_zero_when_hash_is_not_exported() -> None:
     stub = assemble_pe_resolver_stub(
-        "x64", HASH_ALGORITHMS["ror13"]("DefinitelyMissing"), "ror13", "kernel32.dll", _FALLBACK
+        "x64", HASH_ALGORITHMS["ror13"]("DefinitelyMissing"), "ror13", "kernel32.dll", _FALLBACK_RVA
     )
     machine = _build_machine("x64", stub)
     machine.emu_start(_STUB, _RETURN, timeout=1_000_000, count=100_000)
@@ -209,7 +239,7 @@ def test_pe_resolver_returns_zero_when_hash_is_not_exported() -> None:
 @pytest.mark.parametrize("module_name", ["kernel32.dll", "kernelbase.dll"])
 def test_pe_resolver_selects_requested_module_when_names_collide(arch: str, module_name: str) -> None:
     hash_value = HASH_ALGORITHMS["ror13"](_API_NAME)
-    stub = assemble_pe_resolver_stub(arch, hash_value, "ror13", module_name, _FALLBACK)
+    stub = assemble_pe_resolver_stub(arch, hash_value, "ror13", module_name, _FALLBACK_RVA)
     machine = _build_machine(arch, stub, duplicate_export=True)
 
     machine.emu_start(_STUB, _RETURN, timeout=1_000_000, count=100_000)
@@ -238,14 +268,30 @@ def test_pe_pass_installs_hash_resolver_and_retargets_calls(
     )
     binary.path = "resolver-fixture.exe"
     binary.get_arch_info = lambda: {"arch": arch, "bits": 64 if arch == "x64" else 32}
-    monkeypatch.setattr(api_hashing_module, "read_pe_header", lambda _path: {"machine": machine})
+    monkeypatch.setattr(api_hashing_module, "read_pe_header", lambda _path: {"machine": machine, "image_base": base})
+    original_cmdj = binary.r2.cmdj
+
+    def pe_cmdj(command: str) -> Any:
+        if command == "ij":
+            return {"bin": {"bintype": "pe"}}
+        if command == f"pdj 1 @ 0x{plt:x}":
+            return [{"type": "irjmp", "ptr": hex(plt)}]
+        return original_cmdj(command)
+
+    monkeypatch.setattr(binary.r2, "cmdj", pe_cmdj)
 
     mutation = APIHashingPass({"api_list": [_API_NAME], "hash_algorithm": "ror13"})
     result = mutation.apply(binary)
 
     expect(result["imports_hashed"] == 1)
     record = mutation.get_records()[0]
-    expected_stub = assemble_pe_resolver_stub(arch, HASH_ALGORITHMS["ror13"](_API_NAME), "ror13", "kernel32.dll", plt)
+    expected_stub = assemble_pe_resolver_stub(
+        arch,
+        HASH_ALGORITHMS["ror13"](_API_NAME),
+        "ror13",
+        "kernel32.dll",
+        plt - base,
+    )
     expect(binary.read_bytes(record.start_address, len(expected_stub)) == expected_stub)
     expect(record.metadata["patched_call_sites"][0]["address"] == hex(call_site))
     expect(binary.read_bytes(call_site, 1) == b"\xe8")
@@ -264,7 +310,7 @@ def test_pe_pass_skips_mutation_without_verified_fallback_thunk(monkeypatch: pyt
         xrefs=[],
     )
     binary.path = "resolver-fixture.exe"
-    monkeypatch.setattr(api_hashing_module, "read_pe_header", lambda _path: {"machine": 0x8664})
+    monkeypatch.setattr(api_hashing_module, "read_pe_header", lambda _path: {"machine": 0x8664, "image_base": 0x1000})
     mutation = APIHashingPass({"api_list": [_API_NAME]})
 
     applied, cave_index = mutation._apply_hashed_import(

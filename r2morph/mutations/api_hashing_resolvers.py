@@ -271,7 +271,7 @@ def generate_pe_resolver_stub_x64(
     hash_value: int,
     algorithm: str = "ror13",
     module_name: str = "kernel32.dll",
-    fallback_address: int = 0,
+    fallback_rva: int = 0,
 ) -> str:
     """Generate a Windows x64 tail-call resolver that finds a unique direct export by hash.
 
@@ -408,7 +408,9 @@ api_resolver_entry:
     jz .not_found
     jmp r11
 .not_found:
-    mov rax, 0x{fallback_address & 0xFFFFFFFFFFFFFFFF:016x}
+    mov rax, qword ptr gs:[0x60]
+    mov rax, qword ptr [rax + 0x10]
+    add rax, 0x{fallback_rva & 0xFFFFFFFF:08x}
     jmp rax
 """
 
@@ -417,7 +419,7 @@ def generate_pe_resolver_stub_x86(
     hash_value: int,
     algorithm: str = "ror13",
     module_name: str = "kernel32.dll",
-    fallback_address: int = 0,
+    fallback_rva: int = 0,
 ) -> str:
     """Generate a module-scoped Windows x86 resolver with a loader-thunk fallback."""
     hash_value &= 0xFFFFFFFF
@@ -526,7 +528,9 @@ api_resolver_entry:
     ret
 .not_found:
     add esp, 40
-    mov eax, 0x{fallback_address & 0xFFFFFFFF:08x}
+    mov eax, dword ptr fs:[0x30]
+    mov eax, dword ptr [eax + 0x08]
+    add eax, 0x{fallback_rva & 0xFFFFFFFF:08x}
     jmp eax
 """
 
@@ -536,15 +540,15 @@ def assemble_pe_resolver_stub(
     hash_value: int,
     algorithm: str = "ror13",
     module_name: str = "kernel32.dll",
-    fallback_address: int = 0,
+    fallback_rva: int = 0,
 ) -> bytes:
     """Assemble an integrated PE resolver tail-call stub with Keystone."""
     if arch in {"x64", "amd64", "x86_64"}:
         mode = 8
-        source = generate_pe_resolver_stub_x64(hash_value, algorithm, module_name, fallback_address)
+        source = generate_pe_resolver_stub_x64(hash_value, algorithm, module_name, fallback_rva)
     elif arch in {"x86", "i386"}:
         mode = 4
-        source = generate_pe_resolver_stub_x86(hash_value, algorithm, module_name, fallback_address)
+        source = generate_pe_resolver_stub_x86(hash_value, algorithm, module_name, fallback_rva)
     else:
         raise ValueError(f"unsupported PE API resolver architecture: {arch}")
     return _assemble_labeled_x86(source, mode, 0)

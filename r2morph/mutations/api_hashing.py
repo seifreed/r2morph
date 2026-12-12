@@ -75,6 +75,7 @@ _ARMNT_BL_SECOND_MASK = 0xD000
 _PE_ARM64_MACHINE = 0xAA64
 _PE_I386_MACHINE = 0x14C
 _PE_AMD64_MACHINE = 0x8664
+_PE_IMAGE_RVA_MAX = 0xFFFFFFFF
 _ELF_AARCH64_MACHINE = 183
 _ELF_AARCH64_JUMP_SLOT = 1026
 _ELF64_HEADER_SIZE = 64
@@ -1893,7 +1894,7 @@ class APIHashingPass(MutationPass):
                 f"API hashing rollback could not be verified for {api_name}; binary must not be saved"
             )
 
-    def _apply_hashed_import(  # noqa: PLR0911, PLR0915
+    def _apply_hashed_import(  # noqa: PLR0911, PLR0912, PLR0915
         self, binary: Any, imported: dict[str, Any], hash_value: int, caves: list[CodeCave], cave_index: int
     ) -> tuple[bool, int]:
         arch_info = binary.get_arch_info() if hasattr(binary, "get_arch_info") else {}
@@ -1912,9 +1913,19 @@ class APIHashingPass(MutationPass):
         resolver_arch = None
         if isinstance(pe_machine, int):
             resolver_arch = {_PE_AMD64_MACHINE: "x64", _PE_I386_MACHINE: "x86"}.get(pe_machine)
-        if resolver_arch is not None and imported.get("pe_fallback_verified") is False:
-            logger.warning("Skipping API hashing for %s: original PE import thunk was not verified", api_name)
-            return False, cave_index
+        fallback_rva = 0
+        if resolver_arch is not None:
+            image_base = (pe_header or {}).get("image_base")
+            if imported.get("pe_fallback_verified") is not True:
+                logger.warning("Skipping API hashing for %s: original PE import thunk was not verified", api_name)
+                return False, cave_index
+            if not isinstance(image_base, int) or image_base <= 0 or not isinstance(plt_address, int):
+                logger.warning("Skipping API hashing for %s: PE image base is unavailable", api_name)
+                return False, cave_index
+            fallback_rva = plt_address - image_base
+            if not 0 <= fallback_rva <= _PE_IMAGE_RVA_MAX:
+                logger.warning("Skipping API hashing for %s: PE fallback thunk is outside the image", api_name)
+                return False, cave_index
         resolver_bytes = None
         if resolver_arch is not None:
             algorithm = self.hash_algorithm if self.hash_algorithm in HASH_ALGORITHMS else "ror13"
@@ -1923,7 +1934,7 @@ class APIHashingPass(MutationPass):
                 hash_value,
                 algorithm,
                 str(imported.get("dll", "kernel32.dll")),
-                int(plt_address),
+                fallback_rva,
             )
         stub_size = len(resolver_bytes) if resolver_bytes is not None else (11 if preserve_rax else 10)
         cave_address, cave_index = self._allocate_stub(caves, cave_index, stub_size)
