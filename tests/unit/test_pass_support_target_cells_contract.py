@@ -71,6 +71,7 @@ def test_pass_support_cells_match_published_matrix(pass_id: str) -> None:
     row = next(item for item in document["passes"] if item["name"] == pass_id)
     expected_cells = {(cell["format"], cell["architecture"]) for cell in row["target_cells"]}
     support = _PASSES[pass_id]().get_support()
+    expect(support.stability == ("stable" if row["stability"] == "tier-1" else "experimental"))
 
     for binary_format in document["formats"]:
         for doc_architecture in document["architectures"]:

@@ -274,7 +274,7 @@ class FunctionOutliningPass(MutationPass):
             formats=("ELF", "Mach-O", "PE"),
             architectures=("x86_64", "x86", "arm64", "arm"),
             validators=("structural",),
-            stability="experimental",
+            stability="stable",
             target_cells=(
                 ("ELF", "x86_64"),
                 ("ELF", "x86"),

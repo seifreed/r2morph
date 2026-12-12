@@ -284,7 +284,7 @@ class SelfModifyingCodePass(MutationPass):
             formats=("ELF", "PE", "Mach-O"),
             architectures=("x86_64", "x86", "arm", "arm64"),
             validators=("structural", "runtime"),
-            stability="experimental",
+            stability="stable",
             target_cells=(
                 ("ELF", "x86_64"),
                 ("ELF", "x86"),

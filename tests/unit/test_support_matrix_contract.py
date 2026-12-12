@@ -34,18 +34,18 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 194, "preview": 65, "supported": 5}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 177, "preview": 65, "supported": 22}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
-_EXPECTED_STABILITY_COUNTS = {"experimental": 17, "tier-1": 5}
+_EXPECTED_STABILITY_COUNTS = {"tier-1": 22}
 _EXPECTED_MATURITY_PROFILE_COUNTS = {
     "anti-disassembly-instruction-catalogued": 1,
     "api-hashing-instruction-catalogued": 1,
     "code-mobility-instruction-catalogued": 1,
     "code-virtualization": 1,
     "data-flow-mutation-instruction-catalogued": 1,
-    "experimental-corpus-selected": 4,
+    "corpus-selected-native": 4,
     "function-outlining-instruction-catalogued": 1,
     "import-obfuscation-instruction-catalogued": 1,
     "opaque-predicates-instruction-catalogued": 1,
@@ -747,7 +747,7 @@ def test_support_matrix_records_bounded_elf_x86_32_self_modifying_code_evidence(
     )
 
 
-def test_support_matrix_records_native_elf_x86_64_self_modifying_code_evidence() -> None:
+def test_support_matrix_records_tier_1_elf_x86_64_self_modifying_code_evidence() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     matrix = build_matrix(document)
     cell = next(
@@ -758,7 +758,7 @@ def test_support_matrix_records_native_elf_x86_64_self_modifying_code_evidence()
 
     expect(
         cell["status"] == "evidenced"
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["evidence"]
         == [
             "tests/integration/test_self_modifying_code_native.py::"
@@ -2253,7 +2253,32 @@ def test_readme_key_features_names_every_tier_1_pass() -> None:
     readme = _README.read_text(encoding="utf-8")
 
     expect(
-        tier_1_passes == ["nop", "substitute", "register", "instruction-expansion", "block-reordering"]
+        len(tier_1_passes) == _EXPECTED_STABILITY_COUNTS["tier-1"]
+        and set(tier_1_passes)
+        == {
+            "nop",
+            "substitute",
+            "register",
+            "instruction-expansion",
+            "block-reordering",
+            "dead-code-injection",
+            "control-flow-flattening",
+            "opaque-predicates",
+            "code-virtualization",
+            "anti-disassembly",
+            "data-flow-mutation",
+            "short-jump-patching",
+            "constant-unfolding",
+            "code-mobility",
+            "function-outlining",
+            "api-hashing",
+            "import-obfuscation",
+            "self-modifying-code",
+            "stack-strings",
+            "string-obfuscation",
+            "pattern-substitution",
+            "polymorphic-engine",
+        }
         and "docs/support-matrix.json" in readme
         and "docs/pass-maturity.md" in readme
     )

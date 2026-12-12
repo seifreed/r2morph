@@ -3,6 +3,7 @@ Unit tests for MorphEngine (real binaries required).
 """
 
 import importlib.util
+import json
 from pathlib import Path
 
 import pytest
@@ -18,6 +19,7 @@ if importlib.util.find_spec("yaml") is None:
 
 
 from r2morph import MorphEngine
+from r2morph.core.engine_mutations import resolve_mutation_pass
 from r2morph.mutations import InstructionSubstitutionPass, NopInsertionPass
 from tests._doubles.recording_binary_signer import RecordingBinarySigner
 
@@ -26,6 +28,54 @@ _EXPECTED_NAMES_BEFORE_COUNT_NOPINSERTION_2 = 2
 
 class TestMorphEngine:
     """Tests for the MorphEngine class."""
+
+    def test_engine_resolves_every_stable_pass_id(self):
+        expected = {
+            "nop-insertion": "NopInsertionPass",
+            "instruction-substitution": "InstructionSubstitutionPass",
+            "register-substitution": "RegisterSubstitutionPass",
+            "instruction-expansion": "InstructionExpansionPass",
+            "block-reordering": "BlockReorderingPass",
+            "dead-code-injection": "DeadCodeInjectionPass",
+            "control-flow-flattening": "ControlFlowFlatteningPass",
+            "opaque-predicates": "OpaquePredicatePass",
+            "code-virtualization": "CodeVirtualizationPass",
+            "anti-disassembly": "AntiDisassemblyPass",
+            "data-flow-mutation": "DataFlowMutationPass",
+            "short-jump-patching": "ShortJumpPatchingPass",
+            "constant-unfolding": "ConstantUnfoldingPass",
+            "code-mobility": "CodeMobilityPass",
+            "function-outlining": "FunctionOutliningPass",
+            "api-hashing": "APIHashingPass",
+            "import-obfuscation": "ImportTableObfuscationPass",
+            "self-modifying-code": "SelfModifyingCodePass",
+            "stack-strings": "StackStringsPass",
+            "string-obfuscation": "StringObfuscationPass",
+            "pattern-substitution": "PatternSubstitutionPass",
+            "polymorphic-engine": "PolymorphicEnginePass",
+        }
+
+        expect({name: type(resolve_mutation_pass(name)).__name__ for name in expected} == expected)
+
+        matrix_path = Path(__file__).parents[2] / "docs" / "support-matrix.json"
+        pass_names = {entry["name"] for entry in json.loads(matrix_path.read_text(encoding="utf-8"))["passes"]}
+        resolved_names = {name: type(resolve_mutation_pass(name)).__name__ for name in pass_names}
+        expect(set(resolved_names.values()).issubset(set(expected.values())))
+
+        with MorphEngine() as engine:
+            engine.add_mutation("stack-strings")
+            expect([mutation.name for mutation in engine.mutations] == ["StackStrings"])
+
+    def test_engine_retains_cli_aliases_for_stable_passes(self):
+        expected = {
+            "nop": "NopInsertionPass",
+            "substitute": "InstructionSubstitutionPass",
+            "register": "RegisterSubstitutionPass",
+            "expand": "InstructionExpansionPass",
+            "block": "BlockReorderingPass",
+        }
+
+        expect({name: type(resolve_mutation_pass(name)).__name__ for name in expected} == expected)
 
     def test_engine_load_and_analyze(self, tmp_path):
         test_file = Path(__file__).parents[2] / "fixtures" / "synthetic" / "simple"

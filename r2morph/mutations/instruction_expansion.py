@@ -90,7 +90,7 @@ class InstructionExpansionPass(MutationPass):
             formats=("ELF", "PE", "Mach-O"),
             architectures=("x86_64", "x86", "arm", "arm64"),
             validators=("structural", "runtime"),
-            stability="experimental",
+            stability="stable",
             notes=("architecture-specific equivalent expansion rules",),
         )
         self.probability = self.config.get("probability", 0.2)

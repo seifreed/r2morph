@@ -276,7 +276,7 @@ def test_pattern_substitution_produces_valid_size_reducing_mutations(
     expect(report["discarded_mutations"] == [])
     expect(all(m[MUTATION_NAME_KEY] == "PatternSubstitution" for m in report["mutations"]))
     expect(all(m["metadata"]["validation_passed"] is True for m in report["mutations"]))
-    expect(report["pass_support"]["PatternSubstitution"]["stability"] == "experimental")
+    expect(report["pass_support"]["PatternSubstitution"]["stability"] == "stable")
 
 
 def test_pattern_substitution_preserves_instruction_region_size(

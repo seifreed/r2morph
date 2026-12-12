@@ -898,7 +898,7 @@
     },
     {
       "name": "dead-code-injection",
-      "stability": "experimental",
+      "stability": "tier-1",
       "formats": [
         "ELF",
         "Mach-O",
@@ -1007,7 +1007,7 @@
         {
           "format": "ELF",
           "architecture": "x86-64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "ELF",
@@ -1068,7 +1068,7 @@
     },
     {
       "name": "control-flow-flattening",
-      "stability": "experimental",
+      "stability": "tier-1",
       "formats": [
         "ELF",
         "PE",
@@ -1186,7 +1186,7 @@
         {
           "format": "ELF",
           "architecture": "x86-64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "ELF",
@@ -1247,7 +1247,7 @@
     },
     {
       "name": "opaque-predicates",
-      "stability": "experimental",
+      "stability": "tier-1",
       "formats": [
         "ELF",
         "PE",
@@ -1363,7 +1363,7 @@
         {
           "format": "ELF",
           "architecture": "x86-64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "ELF",
@@ -1427,7 +1427,7 @@
     },
     {
       "name": "code-virtualization",
-      "stability": "experimental",
+      "stability": "tier-1",
       "formats": [
         "ELF",
         "PE",
@@ -1567,7 +1567,7 @@
         {
           "format": "ELF",
           "architecture": "x86-64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "PE",
@@ -1631,7 +1631,7 @@
     },
     {
       "name": "anti-disassembly",
-      "stability": "experimental",
+      "stability": "tier-1",
       "formats": [
         "ELF",
         "PE",
@@ -1743,7 +1743,7 @@
         {
           "format": "ELF",
           "architecture": "x86-64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "PE",
@@ -1807,7 +1807,7 @@
     },
     {
       "name": "data-flow-mutation",
-      "stability": "experimental",
+      "stability": "tier-1",
       "formats": [
         "ELF",
         "PE",
@@ -1925,7 +1925,7 @@
         {
           "format": "ELF",
           "architecture": "x86-64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "PE",
@@ -1990,7 +1990,7 @@
     },
     {
       "name": "short-jump-patching",
-      "stability": "experimental",
+      "stability": "tier-1",
       "formats": [
         "ELF",
         "PE",
@@ -2102,7 +2102,7 @@
         {
           "format": "ELF",
           "architecture": "x86-64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "PE",
@@ -2166,7 +2166,7 @@
     },
     {
       "name": "constant-unfolding",
-      "stability": "experimental",
+      "stability": "tier-1",
       "formats": [
         "ELF",
         "PE",
@@ -2278,7 +2278,7 @@
         {
           "format": "ELF",
           "architecture": "x86-64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "ELF",
@@ -2339,7 +2339,7 @@
     },
     {
       "name": "code-mobility",
-      "stability": "experimental",
+      "stability": "tier-1",
       "formats": [
         "ELF",
         "Mach-O",
@@ -2449,7 +2449,7 @@
         {
           "format": "ELF",
           "architecture": "x86-64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "ELF",
@@ -2510,7 +2510,7 @@
     },
     {
       "name": "function-outlining",
-      "stability": "experimental",
+      "stability": "tier-1",
       "formats": [
         "ELF",
         "Mach-O",
@@ -2621,7 +2621,7 @@
         {
           "format": "ELF",
           "architecture": "x86-64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "ELF",
@@ -2682,7 +2682,7 @@
     },
     {
       "name": "api-hashing",
-      "stability": "experimental",
+      "stability": "tier-1",
       "formats": [
         "ELF",
         "Mach-O",
@@ -2794,7 +2794,7 @@
         {
           "format": "ELF",
           "architecture": "x86-64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "ELF",
@@ -2858,7 +2858,7 @@
     },
     {
       "name": "import-obfuscation",
-      "stability": "experimental",
+      "stability": "tier-1",
       "formats": [
         "ELF",
         "PE",
@@ -2975,7 +2975,7 @@
         {
           "format": "ELF",
           "architecture": "x86-64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "ELF",
@@ -3036,7 +3036,7 @@
     },
     {
       "name": "self-modifying-code",
-      "stability": "experimental",
+      "stability": "tier-1",
       "formats": [
         "ELF",
         "PE",
@@ -3162,7 +3162,7 @@
         {
           "format": "ELF",
           "architecture": "x86-64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "ELF",
@@ -3223,7 +3223,7 @@
     },
     {
       "name": "stack-strings",
-      "stability": "experimental",
+      "stability": "tier-1",
       "formats": [
         "ELF",
         "Mach-O",
@@ -3347,7 +3347,7 @@
         {
           "format": "ELF",
           "architecture": "x86-64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -3413,7 +3413,7 @@
     },
     {
       "name": "string-obfuscation",
-      "stability": "experimental",
+      "stability": "tier-1",
       "formats": [
         "ELF",
         "PE",
@@ -3528,7 +3528,7 @@
         {
           "format": "ELF",
           "architecture": "x86-64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "ELF",
@@ -3589,7 +3589,7 @@
     },
     {
       "name": "pattern-substitution",
-      "stability": "experimental",
+      "stability": "tier-1",
       "formats": [
         "ELF",
         "PE",
@@ -3701,7 +3701,7 @@
         {
           "format": "ELF",
           "architecture": "x86-64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "PE",
@@ -3769,7 +3769,7 @@
     },
     {
       "name": "polymorphic-engine",
-      "stability": "experimental",
+      "stability": "tier-1",
       "formats": [
         "ELF",
         "PE",
@@ -3875,7 +3875,7 @@
         {
           "format": "ELF",
           "architecture": "x86-64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "ELF",
@@ -4283,7 +4283,7 @@
         "decompiler_effectiveness": "Comparable radare2, angr, and Ghidra evidence is recorded in scheduled adversarial benchmark run 36381653200 for all 22 declared passes; optional analyzer slots remain explicit.",
         "compatibility": "General CodeVirtualization targets Linux ELF x86-64. PE32+ and Mach-O x86-64 are bounded experimental previews restricted to the documented fixtures and fixed-image profiles."
       },
-      "experimental-corpus-selected": {
+      "corpus-selected-native": {
         "formats": [
           "ELF"
         ],
@@ -4311,14 +4311,14 @@
       "register": "tier-1-native",
       "instruction-expansion": "tier-1-native",
       "block-reordering": "tier-1-native",
-      "dead-code-injection": "experimental-corpus-selected",
-      "control-flow-flattening": "experimental-corpus-selected",
+      "dead-code-injection": "corpus-selected-native",
+      "control-flow-flattening": "corpus-selected-native",
       "opaque-predicates": "opaque-predicates-instruction-catalogued",
       "code-virtualization": "code-virtualization",
       "anti-disassembly": "anti-disassembly-instruction-catalogued",
       "data-flow-mutation": "data-flow-mutation-instruction-catalogued",
       "short-jump-patching": "short-jump-patching-instruction-catalogued",
-      "constant-unfolding": "experimental-corpus-selected",
+      "constant-unfolding": "corpus-selected-native",
       "code-mobility": "code-mobility-instruction-catalogued",
       "function-outlining": "function-outlining-instruction-catalogued",
       "api-hashing": "api-hashing-instruction-catalogued",
@@ -4326,7 +4326,7 @@
       "self-modifying-code": "self-modifying-code-instruction-catalogued",
       "stack-strings": "stack-strings-instruction-catalogued",
       "string-obfuscation": "string-obfuscation-instruction-catalogued",
-      "pattern-substitution": "experimental-corpus-selected",
+      "pattern-substitution": "corpus-selected-native",
       "polymorphic-engine": "polymorphic-engine-instruction-catalogued"
     }
   },
@@ -4408,9 +4408,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 194,
+        "experimental": 177,
         "preview": 65,
-        "supported": 5
+        "supported": 22
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -4594,16 +4594,15 @@
         "total_parity_blockers": 0
       },
       "stability_counts": {
-        "experimental": 17,
-        "tier-1": 5
+        "tier-1": 22
       },
       "maturity_profile_counts": {
         "anti-disassembly-instruction-catalogued": 1,
         "api-hashing-instruction-catalogued": 1,
         "code-mobility-instruction-catalogued": 1,
         "code-virtualization": 1,
+        "corpus-selected-native": 4,
         "data-flow-mutation-instruction-catalogued": 1,
-        "experimental-corpus-selected": 4,
         "function-outlining-instruction-catalogued": 1,
         "import-obfuscation-instruction-catalogued": 1,
         "opaque-predicates-instruction-catalogued": 1,
@@ -5802,7 +5801,7 @@
         "format": "ELF",
         "architecture": "x86-64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_protection_maturity_baseline.py::test_dead_code_injection_fixture_records_a_semantic_mutation",
@@ -5937,7 +5936,7 @@
         "format": "ELF",
         "architecture": "x86-64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_protection_maturity_baseline.py::test_control_flow_flattening_fixture_records_a_semantic_mutation",
@@ -6070,7 +6069,7 @@
         "format": "ELF",
         "architecture": "x86-64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_opaque_predicates_elf_x86_64.py::test_elf_x86_64_opaque_predicate_mutation_preserves_native_observables",
@@ -6203,7 +6202,7 @@
         "format": "ELF",
         "architecture": "x86-64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_code_virtualization_generic_isa_real.py::test_virtualized_compiler_generated_isa_mix_preserves_native_result[gcc-o2]"
@@ -6368,7 +6367,7 @@
         "format": "ELF",
         "architecture": "x86-64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_protection_maturity_baseline.py::test_static_anti_disassembly_campaign_produces_evidence",
@@ -6506,7 +6505,7 @@
         "format": "ELF",
         "architecture": "x86-64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_data_flow_mutation_elf_x86_64.py::test_elf_x86_64_data_flow_mutates_dead_register_and_preserves_execution",
@@ -6639,7 +6638,7 @@
         "format": "ELF",
         "architecture": "x86-64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_short_jump_patching_elf_x86_64.py::test_elf_x86_64_short_jump_patching_preserves_native_branch_and_flags",
@@ -6772,7 +6771,7 @@
         "format": "ELF",
         "architecture": "x86-64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_protection_maturity_baseline.py::test_constant_unfolding_fixture_records_a_semantic_mutation"
@@ -6905,7 +6904,7 @@
         "format": "ELF",
         "architecture": "x86-64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_code_mobility_elf_x86_64.py::test_elf_x86_64_code_mobility_preserves_native_result",
@@ -7041,7 +7040,7 @@
         "format": "ELF",
         "architecture": "x86-64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_function_outlining_elf_x86_64.py::test_elf_x86_64_function_outlining_preserves_native_result",
@@ -7178,7 +7177,7 @@
         "format": "ELF",
         "architecture": "x86-64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_api_hashing_elf_x86_64.py::test_elf_x86_64_api_hashing_preserves_variadic_rax_argument"
@@ -7313,7 +7312,7 @@
         "format": "ELF",
         "architecture": "x86-64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_polymorphic_engine_real.py::test_elf_x86_64_import_obfuscation_preserves_native_output",
@@ -7456,7 +7455,7 @@
         "format": "ELF",
         "architecture": "x86-64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_self_modifying_code_native.py::test_elf_x86_64_self_modifying_code_preserves_native_exit_code",
@@ -7603,7 +7602,7 @@
         "format": "ELF",
         "architecture": "x86-64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_stack_strings_elf_x86_64.py::test_elf_x86_64_stack_strings_mutates_and_preserves_native_observables",
@@ -7741,7 +7740,7 @@
         "format": "ELF",
         "architecture": "x86-64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_x86_64_string_obfuscation.py::test_elf_x86_64_string_obfuscation_preserves_native_exit_code_and_hides_unreferenced_string",
@@ -7876,7 +7875,7 @@
         "format": "ELF",
         "architecture": "x86-64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_protection_maturity_baseline.py::test_pattern_substitution_fixture_records_a_semantic_mutation"
@@ -8008,7 +8007,7 @@
         "format": "ELF",
         "architecture": "x86-64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_polymorphic_engine_elf_x86_64_rollback.py::test_elf_x86_64_polymorphic_engine_rolls_back_a_failed_subpass"

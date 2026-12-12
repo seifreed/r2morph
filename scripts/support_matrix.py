@@ -223,7 +223,7 @@ _VM_RESISTANCE_GAP_EVIDENCE = {
 _NATIVE_EVIDENCE_PROFILES = {
     "tier-1-native",
     "code-virtualization",
-    "experimental-corpus-selected",
+    "corpus-selected-native",
     "anti-disassembly-instruction-catalogued",
     "api-hashing-instruction-catalogued",
     "code-mobility-instruction-catalogued",

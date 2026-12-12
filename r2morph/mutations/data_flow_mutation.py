@@ -104,7 +104,7 @@ class DataFlowMutationPass(MutationPass):
             formats=("ELF", "PE", "Mach-O"),
             architectures=("x86", "x86_64", "arm64", "arm"),
             validators=("structural", "runtime"),
-            stability="experimental",
+            stability="stable",
             target_cells=(
                 ("ELF", "x86_64"),
                 ("PE", "x86_64"),

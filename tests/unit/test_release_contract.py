@@ -69,7 +69,7 @@ _EXPECTED_ADVERSARIAL_TOOLS = [
 ]
 _EXPECTED_ADVERSARIAL_SHARDS = 32
 _CURRENT_ANGR_EVIDENCE = "docs/protection-adversarial-angr-local-2026-09-20.json"
-_CORPUS_SELECTED_EXPERIMENTAL_PASSES = {
+_CORPUS_SELECTED_NATIVE_PASSES = {
     "dead-code-injection",
     "control-flow-flattening",
     "constant-unfolding",
@@ -379,17 +379,17 @@ def test_compatibility_corpus_documents_closed_virtualization_diagnostics() -> N
     )
 
 
-def test_support_matrix_uses_corpus_selected_profile_for_measured_experimental_passes() -> None:
+def test_support_matrix_uses_corpus_selected_profile_for_measured_tier_1_passes() -> None:
     matrix = json.loads((_ROOT / "docs" / "support-matrix.json").read_text(encoding="utf-8"))
     maturity = matrix["maturity"]
 
     expect(
         all(
-            maturity["pass_profiles"][pass_name] == "experimental-corpus-selected"
-            for pass_name in _CORPUS_SELECTED_EXPERIMENTAL_PASSES
+            maturity["pass_profiles"][pass_name] == "corpus-selected-native"
+            for pass_name in _CORPUS_SELECTED_NATIVE_PASSES
         )
-        and "output-size" in maturity["profiles"]["experimental-corpus-selected"]["performance"]
-        and "adversarial benchmark" in maturity["profiles"]["experimental-corpus-selected"]["decompiler_effectiveness"]
+        and "output-size" in maturity["profiles"]["corpus-selected-native"]["performance"]
+        and "adversarial benchmark" in maturity["profiles"]["corpus-selected-native"]["decompiler_effectiveness"]
     )
 
 
@@ -1050,9 +1050,9 @@ def test_release_contract_rejects_stale_generated_support_matrix() -> None:
     expect(rejected)
 
 
-def test_release_contract_rejects_tier_1_profile_drift() -> None:
+def test_release_contract_rejects_tier_1_profile_without_official_target() -> None:
     matrix = json.loads((_ROOT / "docs" / "support-matrix.json").read_text(encoding="utf-8"))
-    matrix["maturity"]["pass_profiles"]["nop"] = "experimental"
+    matrix["maturity"]["profiles"]["tier-1-native"]["formats"] = ["PE"]
     matrix["matrix"] = build_matrix(matrix)
 
     rejected = False
@@ -1135,7 +1135,7 @@ def test_readme_rejects_stale_pass_maturity_counts(monkeypatch) -> None:
     def stale_counts(path: Path, *args, **kwargs) -> str:
         content = original_read_text(path, *args, **kwargs)
         if path == _ROOT / "README.md":
-            content = content.replace("5 passes are Tier 1", "3 passes are Tier 1")
+            content = content.replace("All 22 mutation passes are Tier 1", "All 20 mutation passes are Tier 1")
         return content
 
     monkeypatch.setattr(Path, "read_text", stale_counts)

@@ -48,7 +48,12 @@ def _disassembly_mnemonics(*disassemblies: str) -> list[str]:
 
 @dataclass(frozen=True)
 class PassSupport:
-    """Machine-readable support declaration for a mutation pass."""
+    """Machine-readable support declaration for a mutation pass.
+
+    ``stability`` describes the official Linux ELF x86-64 target. The target
+    list only declares where a pass has an implementation; platform-specific
+    maturity claims remain in the support matrix.
+    """
 
     formats: tuple[str, ...]
     architectures: tuple[str, ...]

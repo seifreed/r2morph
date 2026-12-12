@@ -80,7 +80,7 @@ class StringObfuscationPass(MutationPass):
             formats=("ELF", "Mach-O", "PE"),
             architectures=("x86_64", "x86", "arm64", "arm32"),
             validators=("structural",),
-            stability="experimental",
+            stability="stable",
             notes=(
                 "obfuscates string data in sections",
                 "only encodes strings with no discovered references",

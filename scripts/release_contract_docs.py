@@ -86,24 +86,37 @@ def _check_readme_cross_platform_parity(matrix: dict[str, object]) -> None:
     summary = matrix["matrix"]["summary"]
     stability_counts = summary["stability_counts"]
     stable_passes = [entry["name"] for entry in matrix["passes"] if entry["stability"] == "tier-1"]
-    experimental_passes = [entry["name"] for entry in matrix["passes"] if entry["stability"] == "experimental"]
+    experimental_count = stability_counts.get("experimental", 0)
+    experimental_scope = (
+        "No passes remain experimental on the official target."
+        if experimental_count == 0
+        else f"{experimental_count} remain experimental on the official target"
+    )
+    non_official_experimental = any(
+        cell["support_status"] == "experimental"
+        for entry in matrix["passes"]
+        for cell in entry["target_cells"]
+        if (cell["format"], cell["architecture"]) != (target["format"], target["architecture"])
+    )
 
     for fragment in (
         f"The supported baseline is {target_description}.",
-        f"{len(stable_passes)} passes are Tier 1",
-        f"{stability_counts['experimental']} remain experimental",
+        f"All {len(stable_passes)} mutation passes are Tier 1",
+        experimental_scope,
         "pass-specific preview or experimental support",
+        "Other targets remain",
         "docs/support-matrix.json",
     ):
         if fragment not in readme:
             raise ValueError(f"README support scope is missing or stale: {fragment}")
 
-    stable_section = readme.split("### Tier 1:", 1)[-1].split("### Experimental passes", 1)[0]
-    experimental_section = readme.split("### Experimental passes", 1)[-1].split("### Other formats", 1)[0]
+    stable_section = readme.split("### Tier 1:", 1)[-1].split("## Other formats", 1)[0]
     if any(f"`{name}`" not in stable_section for name in stable_passes):
         raise ValueError("README Tier 1 pass list does not match the support matrix")
-    if any(f"`{name}`" not in experimental_section for name in experimental_passes):
-        raise ValueError("README experimental pass list does not match the support matrix")
+    if stability_counts.get("experimental", 0) != 0 or (
+        non_official_experimental and "Other targets remain" not in readme
+    ):
+        raise ValueError("README must distinguish official pass maturity from target-specific limitations")
 
 
 def _check_readme_differential_summary() -> None:
@@ -148,9 +161,9 @@ def _check_pass_maturity_gap_summary(matrix: dict[str, object]) -> None:
         f"{summary['non_official_evidence_percent']}% non-official evidence",
         f"{summary['parity_blocker_totals']['total_parity_blockers']} total parity blockers",
         f"{stability_counts['tier-1']} tier-1 passes",
-        f"{stability_counts['experimental']} experimental passes",
+        f"{stability_counts.get('experimental', 0)} experimental passes on the official target",
         f"{maturity_profile_counts['tier-1-native']} tier-1-native profile passes",
-        f"{maturity_profile_counts['experimental-corpus-selected']} experimental-corpus-selected profile passes",
+        f"{maturity_profile_counts['corpus-selected-native']} corpus-selected-native profile passes",
         f"{maturity_profile_counts['code-virtualization']} code-virtualization profile pass",
         performance_fragment,
         (

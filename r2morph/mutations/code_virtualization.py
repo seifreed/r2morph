@@ -1009,7 +1009,7 @@ class CodeVirtualizationPass(MutationPass):
                 ("ELF", "arm64"),
             ),
             validators=("structural",),
-            stability="experimental",
+            stability="stable",
             notes=(
                 "translates 64-bit register runs to VM bytecode",
                 "injects a generated interpreter into an extended segment",

@@ -15,7 +15,6 @@ try:
         FULL_EVIDENCE_PERCENT,
         PUBLIC_CLI_ALIASES,
         ROOT,
-        TIER_1_MATURITY_PROFILE,
         VM_RESISTANCE_EVIDENCE_QUALITY,
     )
 except ModuleNotFoundError:
@@ -24,7 +23,6 @@ except ModuleNotFoundError:
         FULL_EVIDENCE_PERCENT,
         PUBLIC_CLI_ALIASES,
         ROOT,
-        TIER_1_MATURITY_PROFILE,
         VM_RESISTANCE_EVIDENCE_QUALITY,
     )
 
@@ -35,10 +33,19 @@ def _load_matrix() -> dict[str, object]:
 
 
 def _check_tier_1_maturity(matrix: dict[str, object], pass_profiles: dict[str, str]) -> None:
-    tier_1_passes = {entry["name"] for entry in matrix["passes"] if entry["stability"] == "tier-1"}
-    tier_1_profiles = {name for name, profile_name in pass_profiles.items() if profile_name == TIER_1_MATURITY_PROFILE}
-    if tier_1_profiles != tier_1_passes:
-        raise ValueError("tier-1 passes must exactly match the tier-1 maturity profile")
+    profiles = matrix["maturity"]["profiles"]
+    official = matrix["official_target"]
+    for pass_entry in matrix["passes"]:
+        if pass_entry["stability"] != "tier-1":
+            continue
+        profile_name = pass_profiles.get(pass_entry["name"])
+        profile = profiles.get(profile_name)
+        if not isinstance(profile, dict):
+            raise ValueError(f"tier-1 pass has no maturity profile: {pass_entry['name']}")
+        if official["format"] not in profile["formats"] or official["architecture"] not in profile["architectures"]:
+            raise ValueError(f"tier-1 pass profile omits the official target: {pass_entry['name']}")
+        if not profile["unit_tests"] or not profile["e2e_tests"]:
+            raise ValueError(f"tier-1 pass has incomplete test evidence: {pass_entry['name']}")
 
 
 def _check_maturity_profile_values(profile_name: str, profile: dict[str, object]) -> None:

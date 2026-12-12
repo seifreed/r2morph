@@ -6,7 +6,8 @@ SARIF reports.
 
 > **Current package:** `0.4.0-alpha.3` · **Python:** 3.12–3.15 ·
 > **radare2:** 6.2.6. The supported baseline is Linux ELF x86-64.
-> 5 passes are Tier 1; 17 remain experimental. See the
+> All 22 mutation passes are Tier 1 on that baseline. Other targets remain
+> preview or experimental where the support matrix says so. See the
 > [support matrix](docs/support-matrix.json) for pass, format, and architecture support.
 
 ## Install
@@ -52,28 +53,52 @@ format or architecture.
 
 ### Tier 1: Linux ELF x86-64
 
-| Pass | CLI option |
+| Pass | CLI option / Python API |
 |---|---|
 | `nop` (NOP insertion) | `-m nop` |
 | `substitute` (Instruction substitution) | `-m substitute` |
 | `register` (Register substitution) | `-m register` |
 | `instruction-expansion` | `-m expand` |
 | `block-reordering` | `-m block` |
+| `dead-code-injection` | `MorphEngine.add_mutation("dead-code-injection")` |
+| `control-flow-flattening` | `MorphEngine.add_mutation("control-flow-flattening")` |
+| `opaque-predicates` | `MorphEngine.add_mutation("opaque-predicates")` |
+| `code-virtualization` | `MorphEngine.add_mutation("code-virtualization")` |
+| `anti-disassembly` | `MorphEngine.add_mutation("anti-disassembly")` |
+| `data-flow-mutation` | `MorphEngine.add_mutation("data-flow-mutation")` |
+| `short-jump-patching` | `MorphEngine.add_mutation("short-jump-patching")` |
+| `constant-unfolding` | `MorphEngine.add_mutation("constant-unfolding")` |
+| `code-mobility` | `MorphEngine.add_mutation("code-mobility")` |
+| `function-outlining` | `MorphEngine.add_mutation("function-outlining")` |
+| `api-hashing` | `MorphEngine.add_mutation("api-hashing")` |
+| `import-obfuscation` | `MorphEngine.add_mutation("import-obfuscation")` |
+| `self-modifying-code` | `MorphEngine.add_mutation("self-modifying-code")` |
+| `stack-strings` | `MorphEngine.add_mutation("stack-strings")` |
+| `string-obfuscation` | `MorphEngine.add_mutation("string-obfuscation")` |
+| `pattern-substitution` | `MorphEngine.add_mutation("pattern-substitution")` |
+| `polymorphic-engine` | `MorphEngine.add_mutation("polymorphic-engine")` |
 
-### Experimental passes
+The CLI currently exposes the five options listed above. The Python engine
+accepts all 22 pass IDs through `MorphEngine.add_mutation()`. For example:
 
-`dead-code-injection`, `control-flow-flattening`, `opaque-predicates`,
-`code-virtualization`, `anti-disassembly`, `data-flow-mutation`,
-`short-jump-patching`, `constant-unfolding`, `code-mobility`,
-`function-outlining`, `api-hashing`, `import-obfuscation`,
-`self-modifying-code`, `stack-strings`, `string-obfuscation`,
-`pattern-substitution`, and `polymorphic-engine`.
+```python
+from r2morph import MorphEngine
 
-These passes are implemented, but are not yet Tier 1. The pass maturity contract
-records narrow ELF x86-64 cases such as branch-flag parity, unreferenced
-`.rodata.*` strings, API hashing that preserves variadic calls, stack-safe padding, safe branch targets, live-register checks, and rollback after failed writes. The CLI currently exposes the
-five options in the table above. Multi-entry exception rewrites roll back as a
-batch if any landing-pad installation fails. The [pass maturity contract](docs/pass-maturity.md)
+with MorphEngine() as engine:
+    engine.add_mutation("stack-strings")
+```
+
+Pass maturity applies
+to the supported Linux ELF x86-64 target; preview and experimental support on
+other formats and architectures remains target-specific.
+No passes remain experimental on the official target.
+
+The pass maturity contract records bounded eligibility and safety conditions,
+including branch-flag parity, unreferenced `.rodata.*` strings, API hashing
+that preserves variadic calls, stack-safe padding, safe branch targets,
+live-register checks, and rollback after failed writes. Multi-entry exception
+rewrites roll back as a batch if any landing-pad installation fails. The
+[pass maturity contract](docs/pass-maturity.md)
 records write verification, rollback behavior, required native checks, and
 the limits for each target. Recent changes validate padding and scan
 instructions and bounded static pointers before string rewrites. Dead-code

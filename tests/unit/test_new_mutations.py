@@ -256,7 +256,7 @@ class TestDataFlowMutationPass:
         expect("x86" in support.architectures)
         expect(support.formats == ("ELF", "PE", "Mach-O"))
         expect(support.formats == ("ELF", "PE", "Mach-O"))
-        expect(support.stability == "experimental")
+        expect(support.stability == "stable")
 
     def test_analyze_function_liveness(self):
         """Test liveness analysis."""
@@ -441,7 +441,7 @@ class TestStringObfuscationPass:
 
         expect(not ("x86_64" not in support.architectures))
         expect(not ("ELF" not in support.formats))
-        expect(support.stability == "experimental")
+        expect(support.stability == "stable")
 
 
 class TestImportTableObfuscationPass:
@@ -464,7 +464,7 @@ class TestImportTableObfuscationPass:
         expect(not ("x86_64" not in support.architectures))
         expect(not ("ELF" not in support.formats))
         expect(not ("PE" not in support.formats))
-        expect(support.stability == "experimental")
+        expect(support.stability == "stable")
 
     def test_get_binary_format_uses_loader_format(self):
         binary_format = ImportTableObfuscationPass()._get_binary_format(_FormatBinary())
@@ -512,7 +512,7 @@ class TestConstantUnfoldingPass:
         expect(not ("x86_64" not in support.architectures))
         expect(not ("arm" not in support.architectures))
         expect(not ("ELF" not in support.formats))
-        expect(support.stability == "experimental")
+        expect(support.stability == "stable")
 
     def test_unfold_zero(self):
         """Test zero constant unfolding."""
