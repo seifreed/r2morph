@@ -96,12 +96,16 @@ def test_product_mutate_generates_stable_report(stable_elf_binary: Path, tmp_pat
         )
     )
     expect(payload["support_matrix"]["stable_mutations"] == ["nop", "substitute", "register", "expand", "block"])
-    expect(list(payload["support_matrix"]["stable_passes_by_target"]) == ["linux/ELF/x86_64", "windows/PE/arm64"])
+    expect(
+        list(payload["support_matrix"]["stable_passes_by_target"])
+        == ["linux/ELF/x86_64", "windows/PE/arm64", "windows/PE/x86"]
+    )
     expect(
         len(payload["support_matrix"]["stable_passes_by_target"]["linux/ELF/x86_64"])
         == _EXPECTED_STABLE_PYTHON_PASS_COUNT
     )
     expect(payload["support_matrix"]["stable_passes_by_target"]["windows/PE/arm64"] == ["nop"])
+    expect(payload["support_matrix"]["stable_passes_by_target"]["windows/PE/x86"] == ["nop"])
 
 
 @pytest.mark.slow

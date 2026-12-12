@@ -109,7 +109,8 @@
           "format": "PE",
           "architecture": "x86",
           "evidence": [
-            "tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_x86_preserves_native_execution",
+            "tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_x86_preserves_native_execution[0]",
+            "tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_x86_preserves_native_execution[2]",
             "tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_x86_probability_zero_is_a_noop",
             "tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_x86_validation_rejection_restores_full_image"
           ]
@@ -209,7 +210,7 @@
         {
           "format": "PE",
           "architecture": "x86",
-          "support_status": "preview"
+          "support_status": "supported"
         },
         {
           "format": "PE",
@@ -4450,8 +4451,8 @@
       "unclaimed_cells": 0,
       "target_support_status_counts": {
         "experimental": 177,
-        "preview": 64,
-        "supported": 23
+        "preview": 63,
+        "supported": 24
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -5228,10 +5229,11 @@
         "format": "PE",
         "architecture": "x86",
         "declared_support": true,
-        "support_status": "preview",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_x86_preserves_native_execution",
+          "tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_x86_preserves_native_execution[0]",
+          "tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_x86_preserves_native_execution[2]",
           "tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_x86_probability_zero_is_a_noop",
           "tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_x86_validation_rejection_restores_full_image"
         ]

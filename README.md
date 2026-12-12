@@ -86,6 +86,7 @@ continues to describe the five stable CLI options.
 | Target | Stable pass | Evidence boundary |
 |---|---|---|
 | Windows ARM64 · PE AArch64 | `nop` | Native Windows run [49025121094](https://github.com/seifreed/r2morph/actions/runs/49025121094) passed both hash-pinned fixtures and the write-safety cases. |
+| Windows x64 (WoW64) · PE x86 | `nop` | Native Windows run [49027169506](https://github.com/seifreed/r2morph/actions/runs/49027169506) passed both optimization fixtures, probability-zero, and rollback cases. |
 
 The CLI currently exposes the five options listed above. The Python engine
 accepts all 22 pass IDs through `MorphEngine.add_mutation()`. For example:

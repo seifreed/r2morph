@@ -42,10 +42,11 @@ class TestArchitectureSupport:
 
     def test_python_pass_maturity_is_scoped_to_verified_target_cells(self):
         stable_passes = PRODUCT_SUPPORT.stable_passes_by_target
-        expect(list(stable_passes) == ["linux/ELF/x86_64", "windows/PE/arm64"])
+        expect(list(stable_passes) == ["linux/ELF/x86_64", "windows/PE/arm64", "windows/PE/x86"])
         expect(len(stable_passes["linux/ELF/x86_64"]) == _EXPECTED_STABLE_PYTHON_PASS_COUNT)
         expect(len(set(stable_passes["linux/ELF/x86_64"])) == _EXPECTED_STABLE_PYTHON_PASS_COUNT)
         expect(stable_passes["windows/PE/arm64"] == ("nop",))
+        expect(stable_passes["windows/PE/x86"] == ("nop",))
         expect(set(PRODUCT_SUPPORT.stable_mutations) == {"nop", "substitute", "register", "expand", "block"})
 
         matrix_path = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"

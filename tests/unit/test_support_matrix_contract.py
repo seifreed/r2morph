@@ -34,7 +34,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 177, "preview": 64, "supported": 23}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 177, "preview": 63, "supported": 24}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -81,7 +81,7 @@ def test_non_official_target_can_be_supported_independently() -> None:
     cells = {(cell["pass"], cell["format"], cell["architecture"]): cell for cell in build_matrix(document)["cells"]}
     expect(
         cells[("nop", "PE", "AArch64")]["support_status"] == "supported"
-        and cells[("nop", "PE", "x86")]["support_status"] == "preview"
+        and cells[("nop", "PE", "x86")]["support_status"] == "supported"
         and cells[("nop", "ELF", "x86-64")]["support_status"] == "supported"
     )
 
@@ -130,7 +130,7 @@ def test_support_matrix_marks_unsupported_combinations_without_evidence() -> Non
     expect(not unsupported)
 
 
-def test_support_matrix_records_pe_x86_nop_evidence_as_preview() -> None:
+def test_support_matrix_records_pe_x86_nop_evidence_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     matrix = build_matrix(document)
     cell = next(
@@ -139,10 +139,13 @@ def test_support_matrix_records_pe_x86_nop_evidence_as_preview() -> None:
 
     expect(
         cell["status"] == "evidenced"
-        and cell["support_status"] == "preview"
+        and cell["support_status"] == "supported"
         and cell["evidence"]
         == [
-            "tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_x86_preserves_native_execution",
+            "tests/integration/test_nop_insertion_pe_real.py::"
+            "test_nop_insertion_pe_x86_preserves_native_execution[0]",
+            "tests/integration/test_nop_insertion_pe_real.py::"
+            "test_nop_insertion_pe_x86_preserves_native_execution[2]",
             "tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_x86_probability_zero_is_a_noop",
             "tests/integration/test_nop_insertion_pe_real.py::"
             "test_nop_insertion_pe_x86_validation_rejection_restores_full_image",
@@ -1164,7 +1167,8 @@ def test_support_matrix_records_pe_x86_tier1_mutation_evidence() -> None:
 
     expect(
         all(
-            cells[pass_name]["status"] == "evidenced" and cells[pass_name]["support_status"] == "preview"
+            cells[pass_name]["status"] == "evidenced"
+            and cells[pass_name]["support_status"] == ("supported" if pass_name == "nop" else "preview")
             for pass_name in expected_passes
         )
     )
@@ -2760,7 +2764,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
         if cell["support_status"] == "supported"
     }
 
-    expect(supported_non_official == {("nop", "PE", "AArch64")})
+    expect(supported_non_official == {("nop", "PE", "AArch64"), ("nop", "PE", "x86")})
 
 
 def test_support_matrix_records_preview_cells_backed_by_native_smoke() -> None:

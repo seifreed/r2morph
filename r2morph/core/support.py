@@ -51,6 +51,7 @@ class SupportMatrix:
                 "polymorphic-engine",
             ),
             "windows/PE/arm64": ("nop",),
+            "windows/PE/x86": ("nop",),
         }
     )
     experimental_mutations: tuple[str, ...] = ()
