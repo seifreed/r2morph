@@ -35,7 +35,7 @@ from tests.utils.assertions import expect
 from tests.utils.pe_addressing import pe_rva, pe_va
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "api_hashing_pe_armnt_thumb.exe"
-_FIXTURE_SHA256 = "7a03a1f45b4b6fbbcffdce47b75ff4a4a08e9994d51356bb0a3574e7befff26c"
+_FIXTURE_SHA256 = "c0d968cb7f4d5f0dc8df1d28581ea6bfe5019f801a99b138d04e6f827ab76ee6"
 _IMAGE_BASE = 0x400000
 _IMAGE_SIZE = 0x10000
 _STACK_BASE = 0x700000
@@ -45,6 +45,8 @@ _RETURN_SENTINEL = 0x600000
 _CALL_RVA = 0x1000
 _CAVE_RVA = 0x100A
 _GUARD_RVA = 0x1008
+_CALL_FILE_OFFSET = 0x400
+_STUB_FILE_OFFSET = 0x40A
 _MACHINE_ARMNT = 0x1C4
 _REGISTERS = (
     UC_ARM_REG_R0,
@@ -124,9 +126,13 @@ def test_pe_armnt_thumb_import_obfuscation_preserves_emulated_call(tmp_path: Pat
     after_sections = sections
     after = [_emulate(after_image, after_sections, seed, flags) for seed in (0x1234, 0x87654321) for flags in range(16)]
     changed = {offset for offset, (old, new) in enumerate(zip(source, after_image, strict=True)) if old != new}
-    expected_changed = {0x402, 0x40B, 0x40C, 0x40D}
-    call = after_image[0x400:0x404]
-    stub = after_image[0x40A:0x40E]
+    # .text maps RVA 0x1000 to file offset 0x400; the stub RVA 0x100A maps to 0x40A.
+    expected_callsite_changes = {0x402, 0x403}
+    expected_stub_changes = {0x40B, 0x40C, 0x40D}
+    changed_callsite = changed & set(range(_CALL_FILE_OFFSET, _CALL_FILE_OFFSET + 4))
+    changed_stub = changed & set(range(_STUB_FILE_OFFSET, _STUB_FILE_OFFSET + 4))
+    call = after_image[_CALL_FILE_OFFSET : _CALL_FILE_OFFSET + 4]
+    stub = after_image[_STUB_FILE_OFFSET : _STUB_FILE_OFFSET + 4]
     expect(
         (original_header or {}).get("machine") == _MACHINE_ARMNT
         and (read_pe_header(target) or {}).get("machine") == _MACHINE_ARMNT
@@ -142,7 +148,9 @@ def test_pe_armnt_thumb_import_obfuscation_preserves_emulated_call(tmp_path: Pat
         == _IMAGE_BASE + _CAVE_RVA
         and ImportTableObfuscationPass._thumb_wide_branch_target(_IMAGE_BASE + _CAVE_RVA, stub, link=False)
         == pe_va(imported["address"], _IMAGE_BASE)
-        and changed == expected_changed
+        and changed_callsite == expected_callsite_changes
+        and changed_stub == expected_stub_changes
+        and changed == changed_callsite | changed_stub
         and len(source) == len(after_image),
         f"{result=}, {records=}, {changed=}",
     )

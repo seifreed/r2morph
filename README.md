@@ -88,6 +88,9 @@ incoming references and skips chunks over 64 bytes or with unavailable xrefs.
 Code mobility on ELF x86-64 skips a block if another instruction targets an
 overwritten interior instruction; incomplete disassembly or unavailable
 reference data also makes the pass leave that block unchanged.
+Import obfuscation rejects code caves when reference metadata is missing; its
+PE ARMNT preview uses a guarded cave up to 512 bytes but writes only the stub
+and call-site bytes.
 Pattern substitution has a Linux x86-64 native smoke for one MOV-to-LEA case;
 broader pattern coverage remains experimental. The contract lists coverage and
 remaining limits. API hashing resolves PE x86 and x86-64 executable exports by

@@ -43,7 +43,7 @@ _ARMNT_B_OPCODE = 0xE000
 _ARMNT_NOP = b"\x00\xbf"
 _ARMNT_RETURN = b"\x70\x47"
 _ARMNT_MIN_CAVE_SIZE_BYTES = 4
-_ARMNT_MAX_CAVE_SIZE_BYTES = 256
+_ARMNT_MAX_CAVE_SIZE_BYTES = 512
 _ARMNT_IMPORT_THUNK_INSTRUCTION_COUNT = 3
 _ARM64_INSTRUCTION_SIZE_BYTES = 4
 _ARM64_BRANCH_MASK = 0xFC000000
@@ -215,6 +215,31 @@ class ImportTableObfuscationPass(MutationPass):
         displacement = int.from_bytes(instruction[1:], "little", signed=True)
         return address + _RELATIVE_CALL_SIZE_BYTES + displacement
 
+    @staticmethod
+    def _has_incoming_reference(binary: Any, address: int) -> bool | None:
+        """Return whether an address has xrefs; None means the answer is unavailable."""
+        command_json = getattr(getattr(binary, "r2", None), "cmdj", None)
+        if not callable(command_json):
+            return None
+        try:
+            references = command_json(f"axtj @ 0x{address:x}")
+        except Exception:
+            return None
+        return bool(references) if isinstance(references, list) else None
+
+    @classmethod
+    def _has_incoming_references(cls, binary: Any, start: int, end: int, step: int) -> bool | None:
+        """Check every instruction boundary in a range; unknown metadata is not clear."""
+        if step <= 0 or start >= end or (end - start) % step:
+            return None
+        for address in range(start, end, step):
+            referenced = cls._has_incoming_reference(binary, address)
+            if referenced is None:
+                return None
+            if referenced:
+                return True
+        return False
+
     def _find_x86_macho_caves(self, binary: Any) -> list[CodeCave]:
         """Find only guarded, unreferenced NOP runs in executable i386 Mach-O text."""
         caves: list[CodeCave] = []
@@ -251,17 +276,15 @@ class ImportTableObfuscationPass(MutationPass):
                 try:
                     guard_instructions = binary.r2.cmdj(f"pdj 1 @ 0x{guard_address:x}") or []
                     cave_instructions = binary.r2.cmdj(f"pdj {run_size} @ 0x{cave_address:x}") or []
-                    has_xrefs = any(
-                        binary.r2.cmdj(f"axtj @ 0x{item:x}") for item in range(cave_address, cave_address + run_size)
-                    )
                 except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
                     continue
+                has_xrefs = self._has_incoming_references(binary, cave_address, cave_address + run_size, 1)
                 if (
                     len(guard_instructions) == 1
                     and guard_instructions[0].get("reloc") is False
                     and len(cave_instructions) == run_size
                     and all(item.get("reloc") is False and item.get("type") == "nop" for item in cave_instructions)
-                    and not has_xrefs
+                    and has_xrefs is False
                 ):
                     caves.append(CodeCave(cave_address, run_size, name, True))
         return caves
@@ -621,11 +644,11 @@ class ImportTableObfuscationPass(MutationPass):
                     instructions = binary.r2.cmdj(f"pdj {run_size // 4} @ 0x{cave_address:x}") or []
                     guard_instructions = binary.r2.cmdj(f"pdj 1 @ 0x{guard_address:x}") or []
                     landing_instructions = binary.r2.cmdj(f"pdj 1 @ 0x{cave_address + run_size:x}") or []
-                    referenced = any(
-                        binary.r2.cmdj(f"axtj @ 0x{item:x}") for item in range(cave_address, cave_address + run_size, 4)
-                    )
                 except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
                     continue
+                referenced = self._has_incoming_references(
+                    binary, cave_address, cave_address + run_size, _ARM64_INSTRUCTION_SIZE_BYTES
+                )
                 if (
                     len(instructions) == run_size // 4
                     and all(
@@ -652,7 +675,7 @@ class ImportTableObfuscationPass(MutationPass):
                         )
                         for start, end, name in function_records
                     )
-                    and not referenced
+                    and referenced is False
                 ):
                     caves.append(CodeCave(cave_address, run_size, name, True))
         return caves
@@ -1221,10 +1244,10 @@ class ImportTableObfuscationPass(MutationPass):
                 ):
                     continue
                 try:
-                    if binary.r2.cmdj(f"axtj @ {cave_address}"):
-                        continue
                     guard_instructions = binary.r2.cmdj(f"pdj 1 @ {guard_address}") or []
                 except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+                    continue
+                if self._has_incoming_reference(binary, cave_address) is not False:
                     continue
                 if len(guard_instructions) != 1 or guard_instructions[0].get("reloc") is not False:
                     continue
@@ -1281,12 +1304,11 @@ class ImportTableObfuscationPass(MutationPass):
                 try:
                     instructions = binary.r2.cmdj(f"pdj {run_size // 4} @ 0x{cave_address:x}") or []
                     guard_instructions = binary.r2.cmdj(f"pdj 1 @ 0x{guard_address:x}") or []
-                    referenced = any(
-                        binary.r2.cmdj(f"axtj @ 0x{item:x}")
-                        for item in range(cave_address, cave_address + run_size, _ARM32_INSTRUCTION_SIZE_BYTES)
-                    )
                 except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
                     continue
+                referenced = self._has_incoming_references(
+                    binary, cave_address, cave_address + run_size, _ARM32_INSTRUCTION_SIZE_BYTES
+                )
                 if (
                     len(instructions) == run_size // _ARM32_INSTRUCTION_SIZE_BYTES
                     and all(
@@ -1297,7 +1319,7 @@ class ImportTableObfuscationPass(MutationPass):
                     )
                     and len(guard_instructions) == 1
                     and guard_instructions[0].get("reloc") is False
-                    and not referenced
+                    and referenced is False
                 ):
                     caves.append(CodeCave(cave_address, run_size, name, True))
         return caves
@@ -1345,18 +1367,17 @@ class ImportTableObfuscationPass(MutationPass):
                 try:
                     instructions = binary.r2.cmdj(f"pdj {run_size // 4} @ 0x{cave_address:x}") or []
                     guard_instructions = binary.r2.cmdj(f"pdj 1 @ 0x{guard_address:x}") or []
-                    referenced = any(
-                        binary.r2.cmdj(f"axtj @ 0x{item:x}")
-                        for item in range(cave_address, cave_address + run_size, _ARM64_INSTRUCTION_SIZE_BYTES)
-                    )
                 except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
                     continue
+                referenced = self._has_incoming_references(
+                    binary, cave_address, cave_address + run_size, _ARM64_INSTRUCTION_SIZE_BYTES
+                )
                 if (
                     len(instructions) == run_size // 4
                     and all(item.get("reloc") is False for item in instructions)
                     and len(guard_instructions) == 1
                     and guard_instructions[0].get("reloc") is False
-                    and not referenced
+                    and referenced is False
                 ):
                     caves.append(CodeCave(cave_address, run_size, name, True))
         return caves
@@ -1401,11 +1422,11 @@ class ImportTableObfuscationPass(MutationPass):
                 try:
                     instructions = binary.r2.cmdj(f"pdj {run_size // 2} @ 0x{cave_address:x}") or []
                     guard_instructions = binary.r2.cmdj(f"pdj 1 @ 0x{guard_address:x}") or []
-                    referenced = any(
-                        binary.r2.cmdj(f"axtj @ 0x{item:x}") for item in range(cave_address, cave_address + run_size, 2)
-                    )
                 except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
                     continue
+                referenced = self._has_incoming_references(
+                    binary, cave_address, cave_address + run_size, _ARMNT_INSTRUCTION_SIZE_BYTES
+                )
                 if (
                     len(instructions) == run_size // _ARMNT_INSTRUCTION_SIZE_BYTES
                     and all(
@@ -1416,7 +1437,7 @@ class ImportTableObfuscationPass(MutationPass):
                     )
                     and len(guard_instructions) == 1
                     and guard_instructions[0].get("reloc") is False
-                    and not referenced
+                    and referenced is False
                 ):
                     caves.append(CodeCave(cave_address, run_size, name, True))
         return caves
@@ -1522,7 +1543,7 @@ class ImportTableObfuscationPass(MutationPass):
         return matches[0] if len(matches) == 1 else None
 
     @staticmethod
-    def _verify_arm32_macho_section(  # noqa: PLR0911, PLR0913, PLR0917
+    def _verify_arm32_macho_section(  # noqa: PLR0911, PLR0913
         binary: Any,
         path: Path,
         segment: dict[str, Any],
