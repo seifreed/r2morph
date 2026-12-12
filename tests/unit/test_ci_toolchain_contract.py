@@ -333,6 +333,7 @@ def test_native_windows_pe_x86_64_instruction_substitution_requires_complete_jun
         and all(case in smoke["run"] for case in required_cases)
         and gate["if"] == "always() && runner.os == 'Windows' && matrix.python-version == '3.12'"
         and all(case in gate["run"] for case in required_cases)
+        and gate["shell"] == "bash"
         and '".//failure"' in gate["run"]
         and '".//error"' in gate["run"]
         and '".//skipped"' in gate["run"]
@@ -377,6 +378,7 @@ def test_native_windows_pe_x86_64_api_hashing_requires_complete_junit_evidence()
         and '--junitxml="$RUNNER_TEMP/windows-pe-api-hashing-x86-64-native.xml"' in smoke["run"]
         and all(selector in smoke["run"] for selector in selectors)
         and gate["if"] == "always()"
+        and gate["shell"] == "bash"
         and all(case in gate["run"] for case in required_cases)
         and ".//failure" in gate["run"]
         and ".//error" in gate["run"]

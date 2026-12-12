@@ -915,6 +915,7 @@ jobs:
 
       - name: Require native PE x86-64 InstructionSubstitution JUnit evidence
         if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
+        shell: bash
         run: |
           python - <<'PY'
           import os
@@ -1866,6 +1867,7 @@ jobs:
 
       - name: Require complete native Windows PE x86-64 APIHashing JUnit evidence
         if: always()
+        shell: bash
         run: |
           python - <<'PY'
           import os
