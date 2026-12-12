@@ -17,7 +17,7 @@ _CAVE = 0x2000
 _CAVE_SIZE = 128
 _FUNCTIONS = [{"addr": _ENTRY, "size": _ENTRY_SIZE}]
 _BLOCKS = [{"addr": _ENTRY, "size": 32, "type": "function", "jump": None, "fail": None}]
-_DISASM = [{"disasm": "mov eax, ebx"}]
+_DISASM = [{"offset": _ENTRY, "size": 2, "bytes": "89d8", "disasm": "mov eax, ebx"}]
 _SECTIONS = [{"name": ".x", "vaddr": _CAVE, "vsize": _CAVE_SIZE, "perm": "r-x"}]
 
 
@@ -106,7 +106,7 @@ def _elf_x86_64_binary(
         regions={_ENTRY: b"\xcc" * _ENTRY_SIZE, _CAVE: b"\x90" * _CAVE_SIZE},
         functions=_FUNCTIONS,
         blocks=_BLOCKS,
-        disasm=[{"offset": _ENTRY + offset, "size": 1, "disasm": "nop"} for offset in range(32)],
+        disasm=[{"offset": _ENTRY + offset, "size": 1, "bytes": "90", "disasm": "nop"} for offset in range(32)],
         sections=_SECTIONS,
     )
     cast(Any, binary).r2 = _ElfX8664MobilityR2(binary, xrefs=xrefs, unreadable=unreadable)

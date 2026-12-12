@@ -21,19 +21,19 @@ FUNCS = [{"addr": 0x1000, "size": 64}]
 BLOCKS = [{"addr": 0x1000, "size": 8}, {"addr": 0x1008, "size": 8}]
 PDJ = {
     0x1000: [
-        {"offset": 0x1000, "size": 4, "disasm": "mov eax, ebx"},
-        {"offset": 0x1004, "size": 4, "disasm": "nop"},
+        {"offset": 0x1000, "size": 4, "disasm": "add r8d, r9d", "bytes": "2e4501c8"},
+        {"offset": 0x1004, "size": 4, "disasm": "add r8d, r9d", "bytes": "2e4501c8"},
     ],
     0x1008: [
-        {"offset": 0x1008, "size": 4, "disasm": "mov ecx, edx"},
-        {"offset": 0x100C, "size": 4, "disasm": "nop"},
+        {"offset": 0x1008, "size": 4, "disasm": "add r8d, r9d", "bytes": "2e4501c8"},
+        {"offset": 0x100C, "size": 4, "disasm": "add r8d, r9d", "bytes": "2e4501c8"},
     ],
 }
 
 
 def test_far_cave_offset_is_skipped_not_overflowerror() -> None:
     binary = InMemoryOutliningBinary(
-        regions={0x1000: b"\xcc" * 16, 0x90000000: b"\x90" * 128},
+        regions={0x1000: bytes.fromhex("2e4501c8" * 4), 0x90000000: b"\x90" * 128},
         functions=FUNCS,
         blocks=BLOCKS,
         pdj=PDJ,
@@ -49,7 +49,7 @@ def test_far_cave_offset_is_skipped_not_overflowerror() -> None:
 
 def test_in_range_cave_still_outlines_chunk() -> None:
     binary = InMemoryOutliningBinary(
-        regions={0x1000: b"\xcc" * 16, 0x2000: b"\x90" * 128},
+        regions={0x1000: bytes.fromhex("2e4501c8" * 4), 0x2000: b"\x90" * 128},
         functions=FUNCS,
         blocks=BLOCKS,
         pdj=PDJ,
@@ -90,13 +90,13 @@ def test_overlapping_block_ranges_are_not_relocated_twice() -> None:
     ]
     pdj = {
         address: [
-            {"offset": address, "size": 4, "disasm": "mov eax, ebx"},
-            {"offset": address + 4, "size": 4, "disasm": "nop"},
+            {"offset": address, "size": 4, "disasm": "add r8d, r9d", "bytes": "2e4501c8"},
+            {"offset": address + 4, "size": 4, "disasm": "add r8d, r9d", "bytes": "2e4501c8"},
         ]
         for address in (0x1000, 0x1008, 0x100C, 0x1014)
     }
     binary = InMemoryOutliningBinary(
-        regions={0x1000: b"\x90" * 64, 0x2000: b"\x90" * 256},
+        regions={0x1000: bytes.fromhex("2e4501c8" * 16), 0x2000: b"\x90" * 256},
         functions=FUNCS,
         blocks=blocks,
         pdj=pdj,

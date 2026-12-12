@@ -16,6 +16,7 @@ _CHUNK_ADDRESS = 0x1000
 _LINEAR_PREFIX_SIZE = 5
 _LINEAR_ADDR_STREAM_SIZE = 9
 _RELOCATION_WRITE_COUNT = 2
+_RIP_RELATIVE_LOAD_SIZE = 7
 
 
 class _ChunkBinary:
@@ -29,6 +30,13 @@ class _AddressChunkBinary:
     def read_bytes(self, address: int, size: int) -> bytes:
         if address == _CHUNK_ADDRESS and size == _LINEAR_ADDR_STREAM_SIZE:
             return b"\x89\xd8\x83\xc0\x01\x83\xc0\x02"
+        return b""
+
+
+class _SevenByteChunkBinary:
+    def read_bytes(self, address: int, size: int) -> bytes:
+        if address == _CHUNK_ADDRESS and size == _RIP_RELATIVE_LOAD_SIZE:
+            return bytes.fromhex("488b0534120000")
         return b""
 
 
@@ -71,8 +79,8 @@ class _RelocationBinary:
 
 def _chunk_with_branch_terminator() -> OutlinedChunk:
     instructions: list[dict[str, Any]] = [
-        {"offset": _CHUNK_ADDRESS, "size": 2, "disasm": "mov eax, ebx"},
-        {"offset": 0x1002, "size": 3, "disasm": "add eax, 1"},
+        {"offset": _CHUNK_ADDRESS, "size": 2, "bytes": "89d8", "disasm": "mov eax, ebx"},
+        {"offset": 0x1002, "size": 3, "bytes": "83c001", "disasm": "add eax, 1"},
         {"offset": 0x1005, "size": 2, "type": "cjmp", "disasm": "je 0x1010", "jump": 0x1010},
     ]
     return OutlinedChunk(1, _CHUNK_ADDRESS, instructions)
@@ -95,8 +103,8 @@ def test_chunk_bytes_uses_addr_when_radare2_omits_offset() -> None:
         1,
         _CHUNK_ADDRESS,
         [
-            {"addr": _CHUNK_ADDRESS, "size": 4, "disasm": "mov eax, ebx"},
-            {"addr": 0x1004, "size": 5, "disasm": "add eax, 2"},
+            {"addr": _CHUNK_ADDRESS, "size": 4, "bytes": "89d8", "disasm": "mov eax, ebx"},
+            {"addr": 0x1004, "size": 5, "bytes": "83c002", "disasm": "add eax, 2"},
         ],
     )
 
@@ -152,6 +160,22 @@ def test_chunk_bytes_rejects_memory_instruction_without_decodable_bytes() -> Non
     expect(FunctionOutliningPass._chunk_bytes(_ChunkBinary(), chunk) is None)
 
 
+def test_chunk_bytes_rejects_memory_instruction_when_raw_bytes_are_missing() -> None:
+    chunk = OutlinedChunk(
+        1,
+        _CHUNK_ADDRESS,
+        [
+            {
+                "offset": _CHUNK_ADDRESS,
+                "size": _RIP_RELATIVE_LOAD_SIZE,
+                "disasm": "mov rax, qword [0x223b]",
+            }
+        ],
+    )
+
+    expect(FunctionOutliningPass._chunk_bytes(_SevenByteChunkBinary(), chunk) is None)
+
+
 def test_relocate_chunk_rejects_internal_branch_target() -> None:
     chunk = OutlinedChunk(
         1,
@@ -173,8 +197,8 @@ def test_relocate_chunk_rejects_incoming_reference_to_interior_byte() -> None:
         1,
         _CHUNK_ADDRESS,
         [
-            {"offset": _CHUNK_ADDRESS, "size": 2, "disasm": "mov eax, ebx"},
-            {"offset": _CHUNK_ADDRESS + 2, "size": 3, "disasm": "add eax, 1"},
+            {"offset": _CHUNK_ADDRESS, "size": 2, "bytes": "89d8", "disasm": "mov eax, ebx"},
+            {"offset": _CHUNK_ADDRESS + 2, "size": 3, "bytes": "83c001", "disasm": "add eax, 1"},
         ],
     )
 
@@ -191,8 +215,8 @@ def test_relocate_chunk_fails_closed_when_xref_metadata_is_unavailable() -> None
         1,
         _CHUNK_ADDRESS,
         [
-            {"offset": _CHUNK_ADDRESS, "size": 2, "disasm": "mov eax, ebx"},
-            {"offset": _CHUNK_ADDRESS + 2, "size": 3, "disasm": "add eax, 1"},
+            {"offset": _CHUNK_ADDRESS, "size": 2, "bytes": "89d8", "disasm": "mov eax, ebx"},
+            {"offset": _CHUNK_ADDRESS + 2, "size": 3, "bytes": "83c001", "disasm": "add eax, 1"},
         ],
     )
 
@@ -214,8 +238,8 @@ def test_relocate_chunk_accepts_complete_unreferenced_xref_scan() -> None:
         1,
         _CHUNK_ADDRESS,
         [
-            {"offset": _CHUNK_ADDRESS, "size": 2, "disasm": "mov eax, ebx"},
-            {"offset": _CHUNK_ADDRESS + 2, "size": 3, "disasm": "add eax, 1"},
+            {"offset": _CHUNK_ADDRESS, "size": 2, "bytes": "89d8", "disasm": "mov eax, ebx"},
+            {"offset": _CHUNK_ADDRESS + 2, "size": 3, "bytes": "83c001", "disasm": "add eax, 1"},
         ],
     )
 

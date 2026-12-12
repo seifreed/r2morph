@@ -64,10 +64,16 @@ def has_memory_operand(instruction: dict[str, Any]) -> bool | None:
 
 
 def instructions_are_relocatable(instructions: list[dict[str, Any]]) -> bool:
-    """Return whether instructions can be copied without changing addresses."""
+    """Return whether instructions can be copied without changing addresses.
+
+    Raw instruction bytes are required: text disassembly can hide a PC-relative
+    memory operand behind its resolved absolute target, which becomes invalid
+    after relocation.
+    """
     for instruction in instructions:
+        raw_bytes = instruction.get("bytes")
         instruction_type = str(instruction.get("type", "")).lower()
-        if instruction_type in _NON_RELOCATABLE_TYPES:
+        if not isinstance(raw_bytes, str) or not raw_bytes or instruction_type in _NON_RELOCATABLE_TYPES:
             return False
         if isinstance(instruction.get("jump"), int) or isinstance(instruction.get("fail"), int):
             return False

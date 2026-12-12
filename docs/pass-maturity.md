@@ -72,6 +72,9 @@ unavailable; its scan is capped at 64 bytes. PolymorphicEngine now treats an
 unregistered configured transition as an operation failure and rolls back
 earlier stages. These safeguards improve failure behavior but do not promote
 either pass: native Linux ELF x86-64 runtime and corpus gates still apply.
+CodeMobility and FunctionOutlining now require raw instruction bytes to prove
+relocatability; a decoded record without bytes is rejected. This also does not
+promote either pass without the required native runtime and corpus evidence.
 
 The generated matrix summary records evidenced versus not-supported cells,
 including official and non-official targets, so the Linux ELF x86-64 baseline

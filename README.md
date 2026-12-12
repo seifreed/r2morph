@@ -88,6 +88,9 @@ Opaque predicates also skip ELF x86-64 rewrites when any overwritten interior
 byte has an incoming reference or reference data is unavailable.
 Function outlining on ELF x86-64 checks every overwritten interior byte for
 incoming references and skips chunks over 64 bytes or with unavailable xrefs.
+Code mobility and function outlining also require raw instruction bytes before
+accepting a relocation; a decoded instruction without bytes is not considered
+safe to move.
 Code mobility on ELF x86-64 skips a block if another instruction targets an
 overwritten interior instruction; incomplete disassembly or unavailable
 reference data also makes the pass leave that block unchanged.

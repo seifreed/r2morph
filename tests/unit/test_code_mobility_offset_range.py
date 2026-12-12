@@ -18,7 +18,7 @@ from tests.utils.assertions import expect
 CONFIG = {"probability": 1.0, "preserve_order": True}
 FUNCS = [{"addr": 0x1000, "size": 64}]
 BLOCKS = [{"addr": 0x1000, "size": 32, "type": "function", "jump": None, "fail": None}]
-DISASM = [{"disasm": "mov eax, ebx"}]
+DISASM = [{"offset": 0x1000, "size": 2, "bytes": "89d8", "disasm": "mov eax, ebx"}]
 
 
 def test_far_cave_offset_is_skipped_not_overflowerror() -> None:
