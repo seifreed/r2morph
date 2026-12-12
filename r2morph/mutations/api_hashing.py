@@ -29,6 +29,9 @@ from typing import Any
 
 from r2morph.mutations import api_hashing_hashes as _hashes
 from r2morph.mutations.api_hashing_resolvers import (
+    assemble_pe_resolver_stub as _assemble_pe_resolver_stub,
+)
+from r2morph.mutations.api_hashing_resolvers import (
     generate_resolve_function as _generate_resolve_function,
 )
 from r2morph.mutations.api_hashing_resolvers import (
@@ -70,6 +73,8 @@ _ARMNT_B_OPCODE = 0xE000
 _ARMNT_BL_FIRST_OPCODE = 0xF000
 _ARMNT_BL_SECOND_MASK = 0xD000
 _PE_ARM64_MACHINE = 0xAA64
+_PE_I386_MACHINE = 0x14C
+_PE_AMD64_MACHINE = 0x8664
 _ELF_AARCH64_MACHINE = 183
 _ELF_AARCH64_JUMP_SLOT = 1026
 _ELF64_HEADER_SIZE = 64
@@ -231,6 +236,7 @@ class APIHashingPass(MutationPass):
                 name = imp.get("name", "")
                 addr = imp.get("plt", imp.get("addr", 0))
                 xref_addresses = [addr]
+                pe_fallback_verified = None
                 if elf_aarch64:
                     # A symbol name alone is not enough: only accept one well-formed
                     # AArch64 JUMP_SLOT whose PLT and GOT slot are inside loaded sections.
@@ -254,6 +260,11 @@ class APIHashingPass(MutationPass):
                         addr = self._resolve_pe_import_thunk(r2, name, iat_address, pe_header)
                     if addr != iat_address:
                         xref_addresses.insert(0, addr)
+                    if machine in {_PE_AMD64_MACHINE, _PE_I386_MACHINE}:
+                        image_base = int((pe_header or {}).get("image_base", 0))
+                        iat_addresses = {iat_address, image_base + iat_address}
+                        instructions = r2.cmdj(f"pdj 1 @ 0x{addr:x}") or []
+                        pe_fallback_verified = self._indirect_jump_target(instructions) in iat_addresses
                 if name and addr:
                     imported = {
                         "name": name,
@@ -263,6 +274,8 @@ class APIHashingPass(MutationPass):
                     }
                     if binary_type == "pe":
                         imported["xref_addresses"] = xref_addresses
+                        if pe_fallback_verified is not None:
+                            imported["pe_fallback_verified"] = pe_fallback_verified
                     imports.append(imported)
 
         except Exception as e:
@@ -1880,20 +1893,48 @@ class APIHashingPass(MutationPass):
                 f"API hashing rollback could not be verified for {api_name}; binary must not be saved"
             )
 
-    def _apply_hashed_import(  # noqa: PLR0911
+    def _apply_hashed_import(  # noqa: PLR0911, PLR0915
         self, binary: Any, imported: dict[str, Any], hash_value: int, caves: list[CodeCave], cave_index: int
     ) -> tuple[bool, int]:
         arch_info = binary.get_arch_info() if hasattr(binary, "get_arch_info") else {}
         arch = str(arch_info.get("arch", "")).lower()
         preserve_rax = arch in {"x86", "i386", "amd64", "x86_64"} and arch_info.get("bits") == _X86_64_BITS
-        stub_size = 11 if preserve_rax else 10
         api_name = imported.get("name", "")
         plt_address = imported.get("address", 0)
+        pe_header = None
+        binary_path = getattr(binary, "path", None)
+        if binary_path is not None:
+            try:
+                pe_header = read_pe_header(binary_path)
+            except (OSError, TypeError, ValueError):
+                pe_header = None
+        pe_machine = (pe_header or {}).get("machine")
+        resolver_arch = None
+        if isinstance(pe_machine, int):
+            resolver_arch = {_PE_AMD64_MACHINE: "x64", _PE_I386_MACHINE: "x86"}.get(pe_machine)
+        if resolver_arch is not None and imported.get("pe_fallback_verified") is False:
+            logger.warning("Skipping API hashing for %s: original PE import thunk was not verified", api_name)
+            return False, cave_index
+        resolver_bytes = None
+        if resolver_arch is not None:
+            algorithm = self.hash_algorithm if self.hash_algorithm in HASH_ALGORITHMS else "ror13"
+            resolver_bytes = _assemble_pe_resolver_stub(
+                resolver_arch,
+                hash_value,
+                algorithm,
+                str(imported.get("dll", "kernel32.dll")),
+                int(plt_address),
+            )
+        stub_size = len(resolver_bytes) if resolver_bytes is not None else (11 if preserve_rax else 10)
         cave_address, cave_index = self._allocate_stub(caves, cave_index, stub_size)
         if cave_address is None:
             logger.warning("Skipping API hashing for %s: no executable code cave is available", api_name)
             return False, cave_index
-        stub_bytes = self._build_stub(api_name, hash_value, plt_address, cave_address, preserve_rax=preserve_rax)
+        stub_bytes = (
+            resolver_bytes
+            if resolver_bytes is not None
+            else self._build_stub(api_name, hash_value, plt_address, cave_address, preserve_rax=preserve_rax)
+        )
         if stub_bytes is None:
             return False, cave_index
         original_cave = binary.read_bytes(cave_address, stub_size)
@@ -1936,9 +1977,13 @@ class APIHashingPass(MutationPass):
             mutated_bytes=stub_bytes,
             original_disasm=f"import {api_name} @ 0x{plt_address:x}",
             mutated_disasm=(
-                f"mov r11d, 0x{hash_value:08x}; jmp 0x{plt_address:x}"
-                if preserve_rax
-                else f"mov eax, 0x{hash_value:08x}; jmp 0x{plt_address:x}"
+                f"PEB export resolver ({resolver_arch}, {self.hash_algorithm}) by hash 0x{hash_value:08x}"
+                if resolver_bytes is not None
+                else (
+                    f"mov r11d, 0x{hash_value:08x}; jmp 0x{plt_address:x}"
+                    if preserve_rax
+                    else f"mov eax, 0x{hash_value:08x}; jmp 0x{plt_address:x}"
+                )
             ),
             mutation_kind="api_hashing",
             metadata={"patched_call_sites": patched_sites},
@@ -1946,7 +1991,7 @@ class APIHashingPass(MutationPass):
         logger.debug(f"Hashed {api_name} -> 0x{hash_value:08X} ({len(patched_sites)} call sites patched)")
         return True, cave_index
 
-    def apply(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0912
+    def apply(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0912, PLR0915
         """
         Apply API hashing mutation.
 
@@ -2028,16 +2073,20 @@ class APIHashingPass(MutationPass):
             else:
                 skipped_count += 1
 
+        reported_arch = self.arch
+        if arm64_macho or arm64_pe or arm64_elf:
+            reported_arch = "arm64"
+        elif armnt_pe:
+            reported_arch = "armnt"
+        elif i386_macho:
+            reported_arch = "x86"
+
         return {
             "imports_found": len(imports),
             "imports_hashed": hashed_count,
             "imports_skipped": skipped_count,
             "hash_algorithm": self.hash_algorithm,
-            "architecture": (
-                "arm64"
-                if arm64_macho or arm64_pe or arm64_elf
-                else "armnt" if armnt_pe else "x86" if i386_macho else self.arch
-            ),
+            "architecture": reported_arch,
         }
 
     def get_api_hashes(self) -> dict[str, int]:
