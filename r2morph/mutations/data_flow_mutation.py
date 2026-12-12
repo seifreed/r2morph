@@ -221,6 +221,11 @@ class DataFlowMutationPass(MutationPass):
             "sysenter",
             "svc",
             "eret",
+            "int",
+            "int1",
+            "int3",
+            "into",
+            "iret",
         }:
             return True
         # shortcut: ARM64 branches/calls are excluded until their full CFG/ABI effects are modeled.

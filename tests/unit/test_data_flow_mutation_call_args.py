@@ -91,6 +91,26 @@ def test_call_instruction_is_external_abi_boundary() -> None:
     expect(pass_obj._has_external_abi_boundary(call_instruction))
 
 
+def test_software_interrupt_is_external_abi_boundary() -> None:
+    pass_obj = DataFlowMutationPass()
+    interrupt = {"addr": 0x1005, "next_addr": 0x1007, "disasm": "int 0x80"}
+
+    expect(pass_obj._has_external_abi_boundary(interrupt, {"addr": 0x1000, "size": 7}))
+
+
+def test_function_with_software_interrupt_has_no_substitution_candidates() -> None:
+    class _InterruptBinary:
+        def get_function_disasm(self, _address: int) -> list[dict[str, object]]:
+            return [
+                {"offset": 0x1000, "size": 5, "disasm": "mov rax, 1"},
+                {"offset": 0x1005, "size": 2, "disasm": "int 0x80"},
+            ]
+
+    candidates = DataFlowMutationPass()._analyze_candidates(_InterruptBinary(), {"addr": 0x1000}, "x86_64")
+
+    expect(candidates == [])
+
+
 def test_external_tail_jump_is_external_abi_boundary() -> None:
     pass_obj = DataFlowMutationPass()
     tail_jump = {

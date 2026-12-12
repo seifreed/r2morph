@@ -80,6 +80,8 @@ instructions and bounded static pointers before string rewrites. Dead-code
 injection also skips padding when a branch targets its interior and verifies
 the original bytes still match the disassembly. StackStrings keeps SysV stack
 alignment in its supported ELF x86-64 tail-jump bridge.
+Data-flow mutation treats x86 software interrupts as ABI boundaries, so it
+does not rewrite preceding register values whose state may be observed there.
 Anti-disassembly skips its semantic-padding fallback if function disassembly is
 unavailable, since the pass cannot rule out branches into overwritten bytes.
 Opaque predicates also skip ELF x86-64 rewrites when any overwritten interior
@@ -92,6 +94,8 @@ reference data also makes the pass leave that block unchanged.
 Import obfuscation rejects code caves when reference metadata is missing; its
 PE ARMNT preview uses a guarded cave up to 512 bytes but writes only the stub
 and call-site bytes.
+ELF x86-64 self-modifying code restores the decrypted text page to RX and
+traps if either protection change fails.
 Pattern substitution has a Linux x86-64 native smoke for one MOV-to-LEA case;
 broader pattern coverage remains experimental. The contract lists coverage and
 remaining limits. API hashing resolves PE x86 and x86-64 executable exports by
