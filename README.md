@@ -95,7 +95,8 @@ Import obfuscation rejects code caves when reference metadata is missing; its
 PE ARMNT preview uses a guarded cave up to 512 bytes but writes only the stub
 and call-site bytes.
 ELF x86-64 self-modifying code restores the decrypted text page to RX and
-traps if either protection change fails.
+traps if either protection change fails; its native Linux check verifies the
+resulting page permissions after decryption.
 Pattern substitution has a Linux x86-64 native smoke for one MOV-to-LEA case;
 broader pattern coverage remains experimental. The contract lists coverage and
 remaining limits. API hashing resolves PE x86 and x86-64 executable exports by
