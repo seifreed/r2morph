@@ -20,7 +20,7 @@ from typing import Any
 
 import r2morph.core.randomness as random
 from r2morph.core.constants import ARCH_BITS_64, MAX_FUNCTION_ANALYSIS_COUNT
-from r2morph.mutations.base import MutationPass
+from r2morph.mutations.base import MutationPass, MutationRollbackError
 from r2morph.mutations.instruction_substitution_arm64 import apply_arm64_mov_substitution
 from r2morph.mutations.instruction_substitution_helpers import (
     equivalent_flags_written,
@@ -197,6 +197,25 @@ class InstructionSubstitutionPass(MutationPass):
         self._rollback_mutation(binary, checkpoint)
         return False
 
+    @staticmethod
+    def _restore_failed_write(binary: Any, address: int, original_bytes: bytes) -> None:
+        """Restore and verify an instruction span after a rejected write."""
+        try:
+            if binary.read_bytes(address, len(original_bytes)) == original_bytes:
+                return
+        except Exception as error:
+            logger.warning("Could not inspect failed instruction write at 0x%x: %s", address, error)
+
+        try:
+            binary.write_bytes(address, original_bytes)
+            restored_bytes = binary.read_bytes(address, len(original_bytes))
+        except Exception as error:
+            raise MutationRollbackError(
+                f"Instruction-substitution rollback could not verify bytes at 0x{address:x}"
+            ) from error
+        if restored_bytes != original_bytes:
+            raise MutationRollbackError(f"Instruction-substitution rollback could not verify bytes at 0x{address:x}")
+
     def _apply_equivalent(
         self,
         binary: Any,
@@ -221,7 +240,13 @@ class InstructionSubstitutionPass(MutationPass):
                 f"Skipping substitution: size mismatch ({new_size} vs {original_size}, strict={self.strict_size})"
             )
             return False
-        if not binary.write_bytes(address, new_bytes):
+        try:
+            write_succeeded = binary.write_bytes(address, new_bytes)
+        except Exception:
+            self._restore_failed_write(binary, address, original_bytes)
+            raise
+        if not write_succeeded:
+            self._restore_failed_write(binary, address, original_bytes)
             return False
         if use_padding and not binary.nop_fill(address + new_size, original_size - new_size):
             self._rollback_uncommitted(
@@ -265,6 +290,22 @@ class InstructionSubstitutionPass(MutationPass):
             address,
         )
         return True
+
+    def _try_apply_equivalent(
+        self,
+        binary: Any,
+        function: dict[str, Any],
+        instruction: dict[str, Any],
+        choice: _SubstitutionChoice,
+    ) -> bool:
+        address = instruction.get("addr", 0)
+        try:
+            return self._apply_equivalent(binary, function, instruction, choice)
+        except MutationRollbackError:
+            raise
+        except (ValueError, OSError, BrokenPipeError, RuntimeError) as error:
+            logger.error("Failed to substitute at 0x%x: %s", address, error)
+            return False
 
     def apply(self, binary: Any) -> dict[str, Any]:
         """
@@ -337,14 +378,11 @@ class InstructionSubstitutionPass(MutationPass):
                     chosen,
                     arch_family,
                 )
-                try:
-                    if not self._apply_equivalent(binary, func, insn, choice):
-                        continue
-                    func_mutations += 1
-                    mutations_applied += 1
-                    self._init_substitution_rules()
-                except (ValueError, OSError, BrokenPipeError, RuntimeError) as error:
-                    logger.error(f"Failed to substitute at 0x{address:x}: {error}")
+                if not self._try_apply_equivalent(binary, func, insn, choice):
+                    continue
+                func_mutations += 1
+                mutations_applied += 1
+                self._init_substitution_rules()
 
             if func_mutations > 0:
                 functions_mutated += 1

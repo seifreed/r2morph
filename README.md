@@ -248,7 +248,10 @@ zero-probability behavior, call-containing functions, and validator rollback;
 its native Windows ARM64 run is pending.
 PE x86-64 instruction substitution now checks live carry, optimized output,
 zero-probability no-op, and validation rollback; the native Windows CI run is
-pending.
+pending. Failed or partial writes restore and verify the original instruction
+bytes; focused transaction tests cover write rejection, write exceptions, and
+an unverifiable rollback. Native Windows execution of the partial-write case
+still needs exact-head CI evidence.
 ELF AArch64 register substitution now has multi-input carry checks and
 full-image rollback cases; its expanded native ARM64 run is pending.
 

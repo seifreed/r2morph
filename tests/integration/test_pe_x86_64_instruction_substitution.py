@@ -17,6 +17,8 @@ from r2morph.session import MorphSession
 from tests.utils.assertions import expect
 from tests.utils.process import run_command
 
+_MIN_PARTIAL_WRITE_LENGTH = 2
+
 
 def _toolchain() -> tuple[str, str | None]:
     is_windows = platform.system() == "Windows"
@@ -24,6 +26,8 @@ def _toolchain() -> tuple[str, str | None]:
     if compiler is None and is_windows:
         compiler = shutil.which("gcc")
     runtime = None if is_windows else shutil.which("wine")
+    if is_windows and compiler is None:
+        raise RuntimeError("a MinGW x86-64 compiler is required for native Windows PE tests")
     if compiler is None or (not is_windows and runtime is None):
         pytest.skip("a PE compiler and native Windows or Wine runtime are required")
     return compiler, runtime
@@ -196,3 +200,51 @@ def test_pe_x86_64_substitution_validation_rejection_rolls_back_full_image(tmp_p
         "validation rejection changed native fixture output",
     )
     expect(session.cleanup(), "instruction-substitution session cleanup failed")
+
+
+@pytest.mark.integration
+def test_pe_x86_64_substitution_partial_write_restores_native_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    binary_path, runtime = _build_fixture(tmp_path)
+    original_image = binary_path.read_bytes()
+    original_execution = _execute(binary_path, runtime)
+    expect(original_execution.returncode == 0, f"original PE fixture failed: {original_execution!r}")
+    write_state: dict[str, Any] = {}
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        original_write_bytes = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            if not write_state:
+                if len(data) < _MIN_PARTIAL_WRITE_LENGTH:
+                    return False
+                original_bytes = binary.read_bytes(address, len(data))
+                write_state.update(address=address, original_bytes=original_bytes)
+                partial_size = max(1, len(data) // 2)
+                expect(
+                    original_write_bytes(address, data[:partial_size]),
+                    "could not inject the partial PE instruction write",
+                )
+                return False
+            if address == write_state["address"] and data == write_state["original_bytes"]:
+                return original_write_bytes(address, data)
+            return False
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        mutation_pass = InstructionSubstitutionPass(
+            {"probability": 1.0, "max_substitutions_per_function": 1, "force_different": True, "seed": 1337}
+        )
+        result = mutation_pass.apply(binary)
+        expect(write_state, "the fixture did not exercise a partial instruction write")
+        expect(result["mutations_applied"] == 0, f"rejected partial write was counted: {result!r}")
+        expect(not mutation_pass.get_records(), "partial-write rollback retained a mutation record")
+
+    expect(binary_path.read_bytes() == original_image, "partial PE instruction write did not restore the full image")
+    restored_execution = _execute(binary_path, runtime)
+    expect(
+        (restored_execution.returncode, restored_execution.stdout, restored_execution.stderr)
+        == (original_execution.returncode, original_execution.stdout, original_execution.stderr),
+        f"partial PE instruction rollback changed native execution: {original_execution!r} -> {restored_execution!r}",
+    )
