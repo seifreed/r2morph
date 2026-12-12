@@ -2995,7 +2995,7 @@ jobs:
             tests/integration/test_dead_code_injection_elf_x86_64.py::test_elf_x86_64_dead_code_injection_leaves_flag_live_padding_unchanged \
             tests/integration/test_code_mobility_elf_x86_64.py::test_elf_x86_64_code_mobility_rejects_relocatable_object_without_writes \
             tests/integration/test_code_mobility_elf_x86_64.py::test_elf_x86_64_code_mobility_rejects_pie_without_writes \
-            tests/integration/test_control_flow_flattening_elf_x86_64_redzone.py::test_elf_x86_64_control_flow_flattening_preserves_live_red_zone_data
+            tests/integration/test_control_flow_flattening_elf_x86_64_redzone.py::test_elf_x86_64_control_flow_flattening_fails_closed_for_live_red_zone_data
 
       - name: Validate native ELF x86-64 evidence
         run: |

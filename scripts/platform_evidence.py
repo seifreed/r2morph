@@ -317,7 +317,7 @@ _REQUIRED_CASES = {
         "test_elf_x86_64_dead_code_injection_leaves_flag_live_padding_unchanged",
         "test_elf_x86_64_code_mobility_rejects_relocatable_object_without_writes",
         "test_elf_x86_64_code_mobility_rejects_pie_without_writes",
-        "test_elf_x86_64_control_flow_flattening_preserves_live_red_zone_data",
+        "test_elf_x86_64_control_flow_flattening_fails_closed_for_live_red_zone_data",
     ),
     "windows-arm64-pe": (
         "test_pe_arm64_nop_insertion_preserves_native_exit_code",
@@ -583,7 +583,7 @@ _PASS_CASES = {
         "InstructionExpansion": "test_instruction_expansion_elf_x86_64_preserves_native_exit_code",
         "ConstantUnfolding": "test_constant_unfolding_fixture_records_a_semantic_mutation",
         "DeadCodeInjection": "test_elf_x86_64_dead_code_injection_mutates_flag_dead_padding_and_preserves_observables",
-        "ControlFlowFlattening": "test_elf_x86_64_control_flow_flattening_preserves_live_red_zone_data",
+        "ControlFlowFlattening": "test_elf_x86_64_control_flow_flattening_fails_closed_for_live_red_zone_data",
         "AntiDisassembly": "test_static_anti_disassembly_campaign_produces_evidence",
         "PatternSubstitution": "test_pattern_substitution_fixture_records_a_semantic_mutation",
         "CodeVirtualization": "test_virtualized_compiler_generated_isa_mix_preserves_native_result[gcc-o2]",

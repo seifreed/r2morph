@@ -1086,7 +1086,7 @@
           "architecture": "x86-64",
           "evidence": [
             "tests/integration/test_protection_maturity_baseline.py::test_control_flow_flattening_fixture_records_a_semantic_mutation",
-            "tests/integration/test_control_flow_flattening_elf_x86_64_redzone.py::test_elf_x86_64_control_flow_flattening_preserves_live_red_zone_data"
+            "tests/integration/test_control_flow_flattening_elf_x86_64_redzone.py::test_elf_x86_64_control_flow_flattening_fails_closed_for_live_red_zone_data"
           ]
         },
         {
@@ -5941,7 +5941,7 @@
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_protection_maturity_baseline.py::test_control_flow_flattening_fixture_records_a_semantic_mutation",
-          "tests/integration/test_control_flow_flattening_elf_x86_64_redzone.py::test_elf_x86_64_control_flow_flattening_preserves_live_red_zone_data"
+          "tests/integration/test_control_flow_flattening_elf_x86_64_redzone.py::test_elf_x86_64_control_flow_flattening_fails_closed_for_live_red_zone_data"
         ]
       },
       {
