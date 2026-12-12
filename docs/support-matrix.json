@@ -2720,7 +2720,8 @@
           "format": "PE",
           "architecture": "x86-64",
           "evidence": [
-            "tests/integration/test_nop_insertion_pe_real.py::test_api_hashing_pe_x86_64_preserves_native_execution"
+            "tests/integration/test_nop_insertion_pe_real.py::test_api_hashing_pe_x86_64_preserves_native_execution",
+            "tests/integration/test_nop_insertion_pe_real.py::test_api_hashing_pe_x86_64_resolves_kernel32_exports"
           ]
         },
         {
@@ -7227,7 +7228,8 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_nop_insertion_pe_real.py::test_api_hashing_pe_x86_64_preserves_native_execution"
+          "tests/integration/test_nop_insertion_pe_real.py::test_api_hashing_pe_x86_64_preserves_native_execution",
+          "tests/integration/test_nop_insertion_pe_real.py::test_api_hashing_pe_x86_64_resolves_kernel32_exports"
         ]
       },
       {

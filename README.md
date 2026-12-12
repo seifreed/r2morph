@@ -86,8 +86,10 @@ accepts all 22 pass IDs through `MorphEngine.add_mutation()`. For example:
 
 PE x86-64 API hashing remains preview. Native Windows CI run
 [48997991099](https://github.com/seifreed/r2morph/actions/runs/48997991099)
-passed one parity fixture; broader per-target evidence is still required for
-stable status. The support matrix records target and pass maturity separately.
+passed the `malloc`/`free` parity fixture. A second native fixture now checks a
+Kernel32 import with all five hash algorithms; its Windows result is pending.
+The broader per-target matrix still needs validation before stable status.
+The support matrix records target and pass maturity separately.
 
 ```python
 from r2morph import MorphEngine

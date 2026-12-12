@@ -2124,7 +2124,10 @@ def test_support_matrix_records_pe_x86_and_x86_64_api_hashing_as_experimental() 
         and pe_x64["support_status"] == "experimental"
         and pe_x64["status"] == "evidenced"
         and pe_x64["evidence"]
-        == ["tests/integration/test_nop_insertion_pe_real.py::" "test_api_hashing_pe_x86_64_preserves_native_execution"]
+        == [
+            "tests/integration/test_nop_insertion_pe_real.py::test_api_hashing_pe_x86_64_preserves_native_execution",
+            "tests/integration/test_nop_insertion_pe_real.py::test_api_hashing_pe_x86_64_resolves_kernel32_exports",
+        ]
         and pe_x86["declared_support"]
         and pe_x86["support_status"] == "experimental"
         and pe_x86["status"] == "evidenced"

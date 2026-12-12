@@ -553,7 +553,8 @@ jobs:
         run: |
           python -W error -m pytest -s -vv --no-cov --tb=short -o faulthandler_timeout=60 \
             --junitxml="$RUNNER_TEMP/windows-pe-api-hashing-x86-64.xml" \
-            tests/integration/test_nop_insertion_pe_real.py::test_api_hashing_pe_x86_64_preserves_native_execution
+            tests/integration/test_nop_insertion_pe_real.py::test_api_hashing_pe_x86_64_preserves_native_execution \
+            tests/integration/test_nop_insertion_pe_real.py::test_api_hashing_pe_x86_64_resolves_kernel32_exports
 
       - name: Run native PE x86 APIHashing smoke
         id: pe-api-hashing-x86

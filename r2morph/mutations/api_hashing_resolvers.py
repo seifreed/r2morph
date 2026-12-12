@@ -272,13 +272,14 @@ def generate_pe_resolver_stub_x64(
     algorithm: str = "ror13",
     module_name: str = "kernel32.dll",
     fallback_rva: int = 0,
+    fallback_is_iat: bool = False,
 ) -> str:
     """Generate a Windows x64 tail-call resolver that finds a unique direct export by hash.
 
     The resolver selects the importing module by its case-insensitive loader name,
     then searches that module's exports for the API hash. If it cannot resolve a
-    direct export, it tail-jumps through the original verified import thunk so the
-    Windows loader retains responsibility for forwarded exports and API sets.
+    direct export, it tail-jumps through the original verified import thunk or IAT
+    slot so the Windows loader retains responsibility for forwarded exports and API sets.
     Incoming Windows x64 argument registers are restored before either tail call.
     """
     hash_value &= 0xFFFFFFFF
@@ -411,6 +412,7 @@ api_resolver_entry:
     mov rax, qword ptr gs:[0x60]
     mov rax, qword ptr [rax + 0x10]
     add rax, 0x{fallback_rva & 0xFFFFFFFF:08x}
+    {"mov rax, qword ptr [rax]" if fallback_is_iat else ""}
     jmp rax
 """
 
@@ -535,17 +537,19 @@ api_resolver_entry:
 """
 
 
-def assemble_pe_resolver_stub(
+def assemble_pe_resolver_stub(  # noqa: PLR0913
     arch: str,
     hash_value: int,
     algorithm: str = "ror13",
     module_name: str = "kernel32.dll",
     fallback_rva: int = 0,
+    *,
+    fallback_is_iat: bool = False,
 ) -> bytes:
     """Assemble an integrated PE resolver tail-call stub with Keystone."""
     if arch in {"x64", "amd64", "x86_64"}:
         mode = 8
-        source = generate_pe_resolver_stub_x64(hash_value, algorithm, module_name, fallback_rva)
+        source = generate_pe_resolver_stub_x64(hash_value, algorithm, module_name, fallback_rva, fallback_is_iat)
     elif arch in {"x86", "i386"}:
         mode = 4
         source = generate_pe_resolver_stub_x86(hash_value, algorithm, module_name, fallback_rva)

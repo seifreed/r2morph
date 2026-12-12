@@ -1993,6 +1993,7 @@ jobs:
             tests/integration/test_self_modifying_code_native.py::test_pe_x86_self_modifying_code_preserves_native_result `
             tests/integration/test_self_modifying_code_native.py::test_pe_x64_self_modifying_code_preserves_native_result_and_text_bounds `
             tests/integration/test_nop_insertion_pe_real.py::test_api_hashing_pe_x86_64_preserves_native_execution `
+            tests/integration/test_nop_insertion_pe_real.py::test_api_hashing_pe_x86_64_resolves_kernel32_exports `
             tests/integration/test_nop_insertion_pe_real.py::test_api_hashing_pe_x86_preserves_native_execution `
             tests/integration/test_data_flow_mutation_pe_arm64.py::test_pe_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics `
             tests/integration/test_pe_arm64_opaque_predicates.py::test_pe_arm64_opaque_predicates_preserve_emulated_observables `
@@ -2111,6 +2112,7 @@ jobs:
             "test_import_obfuscation_pe_x86_64_preserves_native_output",
             "test_import_obfuscation_pe_x86_preserves_native_output",
             "test_api_hashing_pe_x86_64_preserves_native_execution",
+            "test_api_hashing_pe_x86_64_resolves_kernel32_exports",
             "test_api_hashing_pe_x86_preserves_native_execution",
             "test_pe_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics",
             "test_pe_arm64_opaque_predicates_preserve_emulated_observables",

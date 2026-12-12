@@ -267,6 +267,7 @@ class APIHashingPass(MutationPass):
                 addr = imp.get("plt", imp.get("addr", 0))
                 xref_addresses = [addr]
                 pe_fallback_verified = None
+                pe_fallback_is_iat = False
                 if elf_aarch64:
                     # A symbol name alone is not enough: only accept one well-formed
                     # AArch64 JUMP_SLOT whose PLT and GOT slot are inside loaded sections.
@@ -291,7 +292,16 @@ class APIHashingPass(MutationPass):
                         addr = self._resolve_pe_import_thunk(r2, name, iat_address, pe_header)
                     if addr != iat_address:
                         xref_addresses.insert(0, addr)
-                    if machine in {_PE_AMD64_MACHINE, _PE_I386_MACHINE}:
+                    if machine == _PE_AMD64_MACHINE and addr == iat_address:
+                        image_base = int((pe_header or {}).get("image_base", 0))
+                        iat_addresses = {iat_address, image_base + iat_address}
+                        instructions = r2.cmdj(f"pdj 1 @ 0x{addr:x}") or []
+                        if self._indirect_jump_target(instructions) in iat_addresses:
+                            pe_fallback_verified = True
+                        else:
+                            pe_fallback_is_iat = self._has_verified_pe_iat_callsite(binary, iat_addresses)
+                            pe_fallback_verified = pe_fallback_is_iat
+                    elif machine in {_PE_AMD64_MACHINE, _PE_I386_MACHINE}:
                         image_base = int((pe_header or {}).get("image_base", 0))
                         iat_addresses = {iat_address, image_base + iat_address}
                         instructions = r2.cmdj(f"pdj 1 @ 0x{addr:x}") or []
@@ -307,6 +317,7 @@ class APIHashingPass(MutationPass):
                         imported["xref_addresses"] = xref_addresses
                         if pe_fallback_verified is not None:
                             imported["pe_fallback_verified"] = pe_fallback_verified
+                            imported["pe_fallback_is_iat"] = pe_fallback_is_iat
                     imports.append(imported)
 
         except Exception as e:
@@ -1457,6 +1468,31 @@ class APIHashingPass(MutationPass):
         return iat_address
 
     @staticmethod
+    def _has_verified_pe_iat_callsite(binary: Any, iat_addresses: set[int]) -> bool:
+        """Verify a direct x64 `call [rip+IAT]` before using the IAT as fallback."""
+        r2 = getattr(binary, "r2", None)
+        if r2 is None:
+            return False
+        for iat_address in iat_addresses:
+            try:
+                xrefs = r2.cmdj(f"axtj @ {iat_address}") or []
+            except (ValueError, OSError, BrokenPipeError, RuntimeError):
+                continue
+            for xref in xrefs:
+                call_site = xref.get("from")
+                try:
+                    call_site = int(call_site, 0) if isinstance(call_site, str) else int(call_site)
+                    call_bytes = binary.read_bytes(call_site, _INDIRECT_IAT_CALL_SIZE)
+                except (TypeError, ValueError, OSError, RuntimeError):
+                    continue
+                if len(call_bytes) < _INDIRECT_IAT_CALL_SIZE or not call_bytes.startswith(b"\xff\x15"):
+                    continue
+                displacement = int.from_bytes(call_bytes[2:6], "little", signed=True)
+                if call_site + _INDIRECT_IAT_CALL_SIZE + displacement in iat_addresses:
+                    return True
+        return False
+
+    @staticmethod
     def _allocate_stub(caves: list[CodeCave], cave_index: int, stub_size: int) -> tuple[int | None, int]:
         while cave_index < len(caves):
             cave = caves[cave_index]
@@ -2276,6 +2312,7 @@ class APIHashingPass(MutationPass):
                 algorithm,
                 str(imported.get("dll", "kernel32.dll")),
                 fallback_rva,
+                fallback_is_iat=bool(imported.get("pe_fallback_is_iat", False)),
             )
         stub_size = len(resolver_bytes) if resolver_bytes is not None else (11 if preserve_rax else 10)
         cave_address, cave_index = self._allocate_stub(caves, cave_index, stub_size)

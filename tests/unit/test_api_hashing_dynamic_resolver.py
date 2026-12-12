@@ -91,13 +91,14 @@ def _write_module_name(machine: Any, link: int, arch: str, name: str) -> None:
     machine.mem_write(name_address, wide_name)
 
 
-def _build_machine(  # noqa: PLR0915
+def _build_machine(  # noqa: PLR0913, PLR0915
     arch: str,
     stub: bytes,
     *,
     forwarder: bool = False,
     duplicate_export: bool = False,
     runtime_image_base: int = _IMAGE_BASE,
+    fallback_is_iat: bool = False,
 ) -> Any:
     mode = unicorn.UC_MODE_64 if arch == "x64" else unicorn.UC_MODE_32
     machine = unicorn.Uc(unicorn.UC_ARCH_X86, mode)
@@ -155,8 +156,11 @@ def _build_machine(  # noqa: PLR0915
         _write_module(machine, _MODULE0, arch)
 
     fallback_target = _MODULE1 + 0x1000 if forwarder else _MODULE0 + 0x1000
-    fallback_displacement = fallback_target - (fallback_address + 5)
-    machine.mem_write(fallback_address, b"\xe9" + fallback_displacement.to_bytes(4, "little", signed=True))
+    if fallback_is_iat:
+        _put(machine, fallback_address, fallback_target, 8)
+    else:
+        fallback_displacement = fallback_target - (fallback_address + 5)
+        machine.mem_write(fallback_address, b"\xe9" + fallback_displacement.to_bytes(4, "little", signed=True))
 
     stack_pointer = _STACK + _STACK_SIZE - (8 if arch == "x64" else 4) - 0x100
     _put(machine, stack_pointer, _RETURN, pointer_size)
@@ -228,6 +232,16 @@ def test_pe_resolver_fallback_uses_rebased_image_base(arch: str) -> None:
     expect(machine.reg_read(result_register) == _ARGUMENT_SUM[arch])
 
 
+def test_pe_x64_resolver_fallback_dereferences_verified_iat_slot() -> None:
+    hash_value = HASH_ALGORITHMS["ror13"]("DefinitelyMissing")
+    stub = assemble_pe_resolver_stub("x64", hash_value, "ror13", "kernel32.dll", _FALLBACK_RVA, fallback_is_iat=True)
+    machine = _build_machine("x64", stub, fallback_is_iat=True)
+
+    machine.emu_start(_STUB, _RETURN, timeout=1_000_000, count=100_000)
+
+    expect(machine.reg_read(x86_const.UC_X86_REG_RAX) == _ARGUMENT_SUM["x64"])
+
+
 def test_pe_resolver_returns_zero_when_hash_is_not_exported() -> None:
     stub = assemble_pe_resolver_stub(
         "x64", HASH_ALGORITHMS["ror13"]("DefinitelyMissing"), "ror13", "kernel32.dll", _FALLBACK_RVA
@@ -271,7 +285,15 @@ def test_pe_pass_installs_hash_resolver_and_retargets_calls(
         base_addr=base,
         contents=bytes(image),
         section={"name": ".text", "vaddr": base, "size": len(image), "vsize": len(image), "perm": "r-x"},
-        imports=[{"name": _API_NAME, "plt": plt, "type": "FUNC", "libname": "kernel32.dll"}],
+        imports=[
+            {
+                "name": _API_NAME,
+                "plt": plt,
+                "type": "FUNC",
+                "libname": "kernel32.dll",
+                "pe_fallback_verified": True,
+            }
+        ],
         xrefs=[{"from": call_site}],
     )
     binary.path = "resolver-fixture.exe"

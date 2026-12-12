@@ -13,7 +13,7 @@ import pytest
 from r2morph.adapters.process import ProcessTimeoutError
 from r2morph.core.binary import Binary
 from r2morph.mutations.anti_disassembly import AntiDisassemblyPass
-from r2morph.mutations.api_hashing import APIHashingPass
+from r2morph.mutations.api_hashing import HASH_ALGORITHMS, APIHashingPass
 from r2morph.mutations.code_mobility import CodeMobilityPass
 from r2morph.mutations.constant_unfolding import ConstantUnfoldingPass
 from r2morph.mutations.control_flow_flattening import ControlFlowFlatteningPass
@@ -135,6 +135,52 @@ def test_api_hashing_pe_x86_64_preserves_native_execution(tmp_path: Path) -> Non
     expect(
         (mutated.returncode, mutated.stdout) == (original.returncode, original.stdout),
         "PE x86-64 API hashing changed native execution: "
+        f"original=(rc={original.returncode}, stdout={original.stdout!r}, stderr={original.stderr!r}); "
+        f"mutated=(rc={mutated.returncode}, stdout={mutated.stdout!r}, stderr={mutated.stderr!r})",
+    )
+
+
+@pytest.mark.parametrize("hash_algorithm", tuple(HASH_ALGORITHMS))
+def test_api_hashing_pe_x86_64_resolves_kernel32_exports(tmp_path: Path, hash_algorithm: str) -> None:
+    compiler, runtime = _pe_toolchain()
+    source = tmp_path / "kernel32_api_hashing.c"
+    source.write_text(
+        "__declspec(dllimport) unsigned long GetCurrentProcessId(void);\n"
+        '__asm__(".section .text$zz\\n.Lapi_hashing_cave:\\n'
+        ' jmp 1f\\n.rept 4096\\n nop\\n.endr\\n1: ret\\n");\n'
+        "static unsigned long direct_getpid(void) { unsigned long result; "
+        '__asm__ volatile("subq $40, %%rsp\\n\\tcall *__imp_GetCurrentProcessId(%%rip)\\n\\taddq $40, %%rsp" '
+        ': "=a"(result) : : "rcx", "rdx", "r8", "r9", "memory"); return result; }\n'
+        "int main(void) { return direct_getpid() == 0 ? 1 : 42; }\n",
+        encoding="ascii",
+    )
+    binary_path = tmp_path / "kernel32_api_hashing.exe"
+    run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
+    original = _run_pe(binary_path, runtime)
+    expect(
+        (original.returncode, original.stdout) == (42, b""),
+        "PE x86-64 Kernel32 fixture failed before mutation: "
+        f"rc={original.returncode}, stdout={original.stdout!r}, stderr={original.stderr!r}",
+    )
+
+    api_hashing = APIHashingPass(config={"api_list": ["GetCurrentProcessId"], "hash_algorithm": hash_algorithm})
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = api_hashing.apply(binary)
+        binary.save()
+
+    handler = PEHandler(binary_path)
+    expect(handler.fix_checksum(), "failed to repair the PE checksum after Kernel32 API hashing")
+    expect(handler.validate_integrity()[0], "PE integrity validation failed after Kernel32 API hashing")
+    mutated = _run_pe(binary_path, runtime)
+    expect(
+        result["imports_hashed"] == 1,
+        f"PE Kernel32 API hashing did not patch GetCurrentProcessId: {result!r}",
+    )
+    _assert_api_hashing_callsite_records(api_hashing)
+    expect(
+        (mutated.returncode, mutated.stdout) == (original.returncode, original.stdout),
+        f"PE x86-64 Kernel32 API hashing failed with {hash_algorithm}: "
         f"original=(rc={original.returncode}, stdout={original.stdout!r}, stderr={original.stderr!r}); "
         f"mutated=(rc={mutated.returncode}, stdout={mutated.stdout!r}, stderr={mutated.stderr!r})",
     )

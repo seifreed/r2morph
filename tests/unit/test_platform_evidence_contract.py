@@ -231,10 +231,16 @@ def test_macos_x86_64_evidence_requires_native_import_obfuscation() -> None:
 
 def test_windows_pe_evidence_requires_native_api_hashing() -> None:
     case_name = "test_api_hashing_pe_x86_64_preserves_native_execution"
+    kernel32_case_name = "test_api_hashing_pe_x86_64_resolves_kernel32_exports"
     x86_case_name = "test_api_hashing_pe_x86_preserves_native_execution"
-    expect(case_name in _REQUIRED_CASES["windows-pe"] and x86_case_name in _REQUIRED_CASES["windows-pe"])
+    expect(
+        case_name in _REQUIRED_CASES["windows-pe"]
+        and kernel32_case_name in _REQUIRED_CASES["windows-pe"]
+        and x86_case_name in _REQUIRED_CASES["windows-pe"]
+    )
     expect(
         _PASS_CASES["windows-pe"]["APIHashing"] == case_name
+        and _PASS_CASES["windows-pe"]["APIHashing (Kernel32; all hash algorithms)"] == kernel32_case_name
         and _PASS_CASES["windows-pe"]["APIHashing (x86)"] == x86_case_name
     )
 
@@ -588,6 +594,7 @@ def test_every_declared_nonofficial_cell_has_required_pass_evidence() -> None:
             macho_arm_cell = label.endswith(" (Mach-O ARM32/A32)")
             pass_label = (
                 label.removesuffix(" (PE AArch64)")
+                .removesuffix(" (Kernel32; all hash algorithms)")
                 .removesuffix(" (Mach-O AArch64)")
                 .removesuffix(" (Mach-O ARM32/A32)")
                 .removesuffix(" (ARM32)")

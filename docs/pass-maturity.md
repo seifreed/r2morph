@@ -98,8 +98,10 @@ x86-64 non-`ET_EXEC` inputs before relocation. PatternSubstitution changes
 flags only when liveness proves they are dead. APIHashing normalizes verified
 PE thunk RVAs and VAs. The native Windows PE x86-64 APIHashing fixture passed
 in CI run `48997991099`; it covers the two imported APIs in that fixture and
-does not promote the broader PE x86-64 matrix. The APIHashing cell remains
-experimental pending wider per-target validation.
+does not promote the broader PE x86-64 matrix. A second native fixture now
+checks a Kernel32 import across all five hash algorithms; its Windows result is
+pending. The APIHashing cell remains experimental pending wider per-target
+validation.
 
 Native validation on 2026-12-12 used Debian 13.8 (trixie) amd64 image
 `python@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7`
