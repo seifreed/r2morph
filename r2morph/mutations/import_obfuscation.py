@@ -1529,8 +1529,24 @@ class ImportTableObfuscationPass(MutationPass):
         stubs_meta = cls._macho_arm32_section_metadata(sections, "__stubs")
         if text_meta is None or stubs_meta is None:
             return None
-        text = cls._verify_arm32_macho_section(binary, path, segment, text_meta, r2_sections, r2_base, image_base)
-        stubs = cls._verify_arm32_macho_section(binary, path, segment, stubs_meta, r2_sections, r2_base, image_base)
+        text = cls._verify_arm32_macho_section(
+            binary,
+            path,
+            segment,
+            section=text_meta,
+            r2_sections=r2_sections,
+            r2_base=r2_base,
+            image_base=image_base,
+        )
+        stubs = cls._verify_arm32_macho_section(
+            binary,
+            path,
+            segment,
+            section=stubs_meta,
+            r2_sections=r2_sections,
+            r2_base=r2_base,
+            image_base=image_base,
+        )
         if text is None or stubs is None:
             return None
         return image_base, text, stubs
@@ -1547,6 +1563,7 @@ class ImportTableObfuscationPass(MutationPass):
         binary: Any,
         path: Path,
         segment: dict[str, Any],
+        *,
         section: dict[str, Any],
         r2_sections: list[dict[str, Any]],
         r2_base: int,
