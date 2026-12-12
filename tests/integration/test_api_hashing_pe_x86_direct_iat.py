@@ -32,12 +32,27 @@ def test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution(tmp_p
     source = tmp_path / "api_hashing_x86_direct_iat.c"
     source.write_text(
         "#include <windows.h>\n"
+        "#include <stdio.h>\n"
         '__asm__(".section .text$zz\\n.Lapi_hashing_cave:\\n'
         ' jmp 1f\\n.rept 4096\\n nop\\n.endr\\n1: ret\\n");\n'
         "__attribute__((naked, noinline)) static DWORD direct_getpid(void) {\n"
         '    __asm__ volatile("call *__imp__GetCurrentProcessId@0\\n\\tret");\n'
         "}\n"
-        "int main(void) { return direct_getpid() != 0 ? 42 : 1; }\n",
+        "static LONG CALLBACK report_access_violation(PEXCEPTION_POINTERS error) {\n"
+        "    if (error != NULL && error->ExceptionRecord != NULL && "
+        "error->ExceptionRecord->ExceptionCode == EXCEPTION_ACCESS_VIOLATION) {\n"
+        "        ULONG_PTR *info = error->ExceptionRecord->ExceptionInformation;\n"
+        '        fprintf(stderr, "access violation: exception=%p eip=%p operation=%llu address=%p\\n", '
+        "error->ExceptionRecord->ExceptionAddress, (void *)error->ContextRecord->Eip, "
+        "(unsigned long long)info[0], (void *)info[1]);\n"
+        "        fflush(stderr);\n"
+        "    }\n"
+        "    return EXCEPTION_CONTINUE_SEARCH;\n"
+        "}\n"
+        "int main(void) {\n"
+        "    AddVectoredExceptionHandler(1, report_access_violation);\n"
+        "    return direct_getpid() != 0 ? 42 : 1;\n"
+        "}\n",
         encoding="ascii",
     )
     binary_path = tmp_path / "api_hashing_x86_direct_iat.exe"
