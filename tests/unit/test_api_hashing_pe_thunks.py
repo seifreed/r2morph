@@ -7,6 +7,10 @@ import pytest
 from r2morph.mutations.api_hashing import APIHashingPass
 from tests.utils.assertions import expect
 
+_X86_CALLSITE = 0x402000
+_X86_IAT_VA = 0x401000
+_X86_CALL_SIZE = 6
+
 
 class _R2:
     def __init__(self, *, bits: str, iat: int, thunk: int, target: int) -> None:
@@ -53,7 +57,6 @@ def test_find_imports_resolves_verified_pe_iat_jump_thunks(
         "r2morph.mutations.api_hashing.read_pe_header",
         lambda _path: {"image_base": image_base, "is_pe32_plus": bits == "64"},
     )
-
     imports = APIHashingPass({"api_list": ["malloc"]})._find_imports(binary)
 
     expect(
@@ -68,6 +71,48 @@ def test_find_imports_resolves_verified_pe_iat_jump_thunks(
             }
         ]
     )
+
+
+@pytest.mark.parametrize("iat_operand", [0x401000, 0xDEADBEEF])
+def test_find_imports_requires_pe_x86_direct_iat_operand_match(
+    monkeypatch: pytest.MonkeyPatch, iat_operand: int
+) -> None:
+    call_site = _X86_CALLSITE
+
+    class _X86R2:
+        def cmdj(self, command: str):
+            if command == "ij":
+                return {"bin": {"bintype": "pe", "bits": "32"}}
+            if command == "iij":
+                return [{"name": "malloc", "plt": 0x1000, "libname": "kernel32.dll"}]
+            if command == "aflj":
+                return []
+            if command in {"axtj @ 4096", "axtj @ 4198400"}:
+                return [{"from": call_site, "type": "CALL"}]
+            if command == "pdj 1 @ 0x1000":
+                return []
+            raise AssertionError(f"unexpected radare2 command: {command}")
+
+    class _X86Binary:
+        r2 = _X86R2()
+        path = "unused.exe"
+
+        @staticmethod
+        def read_bytes(address: int, size: int) -> bytes:
+            expect(address == call_site)
+            expect(size == _X86_CALL_SIZE)
+            return b"\xff\x15" + iat_operand.to_bytes(4, "little")
+
+    monkeypatch.setattr(
+        "r2morph.mutations.api_hashing.read_pe_header",
+        lambda _path: {"image_base": 0x400000, "is_pe32_plus": False, "machine": 0x14C},
+    )
+
+    imports = APIHashingPass({"api_list": ["malloc"]})._find_imports(_X86Binary())
+
+    expect(len(imports) == 1)
+    expect(imports[0]["pe_fallback_verified"] is (iat_operand == _X86_IAT_VA))
+    expect(imports[0]["pe_fallback_is_iat"] is (iat_operand == _X86_IAT_VA))
 
 
 def test_indirect_jump_without_pointer_is_not_a_verified_thunk() -> None:

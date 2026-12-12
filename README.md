@@ -160,13 +160,15 @@ it can return a shorter block instead of hanging. The two added native cases
 still need a Linux CI run; broader pattern coverage remains experimental. See
 the contract for scope and limits. API hashing
 resolves PE x86 and x86-64 executable exports by hash through the PEB, with
-Unicorn fixtures; PE ARMNT Thumb resolves direct
-exports from the requested loader DLL, with Unicorn fixtures across all five
-hash algorithms. ARMNT requires a verified
+Unicorn fixtures. When no import jump thunk is found, x86/x64 can use an
+original direct IAT call only after its encoded operand is checked against the
+import slot; the runtime resolver then dereferences that verified slot.
+PE ARMNT Thumb resolves direct exports from the requested loader DLL, with
+Unicorn fixtures across all five hash algorithms. ARMNT requires a verified
 original import thunk and a branch-over `.text` NOP cave; forwarded or
 unresolved exports fall back through that thunk. PE DLL behavior for x86/x64,
-native Windows execution, and the other target-specific resolver
-implementations remain open.
+native Windows execution of the direct-IAT fallback, and the other
+target-specific resolver implementations remain open.
 Its forwarded-import fallback uses the loaded image base and verified thunk RVA,
 so it does not depend on the preferred PE image base.
 PE x86-64 cave selection is restricted to up to 64 KiB of NOPs in executable

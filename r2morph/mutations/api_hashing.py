@@ -299,7 +299,15 @@ class APIHashingPass(MutationPass):
                         if self._indirect_jump_target(instructions) in iat_addresses:
                             pe_fallback_verified = True
                         else:
-                            pe_fallback_is_iat = self._has_verified_pe_iat_callsite(binary, iat_addresses)
+                            pe_fallback_is_iat = self._has_verified_pe_iat_callsite(binary, iat_addresses, is_x64=True)
+                            pe_fallback_verified = pe_fallback_is_iat
+                    elif machine == _PE_I386_MACHINE and addr == iat_address:
+                        image_base = int((pe_header or {}).get("image_base", 0))
+                        iat_addresses = {iat_address, image_base + iat_address}
+                        instructions = r2.cmdj(f"pdj 1 @ 0x{addr:x}") or []
+                        pe_fallback_verified = self._indirect_jump_target(instructions) in iat_addresses
+                        if not pe_fallback_verified:
+                            pe_fallback_is_iat = self._has_verified_pe_iat_callsite(binary, iat_addresses, is_x64=False)
                             pe_fallback_verified = pe_fallback_is_iat
                     elif machine in {_PE_AMD64_MACHINE, _PE_I386_MACHINE}:
                         image_base = int((pe_header or {}).get("image_base", 0))
@@ -1468,8 +1476,8 @@ class APIHashingPass(MutationPass):
         return iat_address
 
     @staticmethod
-    def _has_verified_pe_iat_callsite(binary: Any, iat_addresses: set[int]) -> bool:
-        """Verify a direct x64 `call [rip+IAT]` before using the IAT as fallback."""
+    def _has_verified_pe_iat_callsite(binary: Any, iat_addresses: set[int], *, is_x64: bool) -> bool:
+        """Verify a direct x86/x64 indirect call operand before using its IAT as fallback."""
         r2 = getattr(binary, "r2", None)
         if r2 is None:
             return False
@@ -1487,8 +1495,9 @@ class APIHashingPass(MutationPass):
                     continue
                 if len(call_bytes) < _INDIRECT_IAT_CALL_SIZE or not call_bytes.startswith(b"\xff\x15"):
                     continue
-                displacement = int.from_bytes(call_bytes[2:6], "little", signed=True)
-                if call_site + _INDIRECT_IAT_CALL_SIZE + displacement in iat_addresses:
+                operand = int.from_bytes(call_bytes[2:6], "little", signed=is_x64)
+                target = call_site + _INDIRECT_IAT_CALL_SIZE + operand if is_x64 else operand
+                if target in iat_addresses:
                     return True
         return False
 

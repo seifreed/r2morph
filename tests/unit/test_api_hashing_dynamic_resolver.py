@@ -157,7 +157,7 @@ def _build_machine(  # noqa: PLR0913, PLR0915
 
     fallback_target = _MODULE1 + 0x1000 if forwarder else _MODULE0 + 0x1000
     if fallback_is_iat:
-        _put(machine, fallback_address, fallback_target, 8)
+        _put(machine, fallback_address, fallback_target, 8 if arch == "x64" else 4)
     else:
         fallback_displacement = fallback_target - (fallback_address + 5)
         machine.mem_write(fallback_address, b"\xe9" + fallback_displacement.to_bytes(4, "little", signed=True))
@@ -240,6 +240,16 @@ def test_pe_x64_resolver_fallback_dereferences_verified_iat_slot() -> None:
     machine.emu_start(_STUB, _RETURN, timeout=1_000_000, count=100_000)
 
     expect(machine.reg_read(x86_const.UC_X86_REG_RAX) == _ARGUMENT_SUM["x64"])
+
+
+def test_pe_x86_resolver_fallback_dereferences_verified_iat_slot() -> None:
+    hash_value = HASH_ALGORITHMS["ror13"]("DefinitelyMissing")
+    stub = assemble_pe_resolver_stub("x86", hash_value, "ror13", "kernel32.dll", _FALLBACK_RVA, fallback_is_iat=True)
+    machine = _build_machine("x86", stub, fallback_is_iat=True)
+
+    machine.emu_start(_STUB, _RETURN, timeout=1_000_000, count=100_000)
+
+    expect(machine.reg_read(x86_const.UC_X86_REG_EAX) == _ARGUMENT_SUM["x86"])
 
 
 def test_pe_resolver_returns_zero_when_hash_is_not_exported() -> None:

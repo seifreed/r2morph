@@ -422,6 +422,7 @@ def generate_pe_resolver_stub_x86(
     algorithm: str = "ror13",
     module_name: str = "kernel32.dll",
     fallback_rva: int = 0,
+    fallback_is_iat: bool = False,
 ) -> str:
     """Generate a module-scoped Windows x86 resolver with a loader-thunk fallback."""
     hash_value &= 0xFFFFFFFF
@@ -533,6 +534,7 @@ api_resolver_entry:
     mov eax, dword ptr fs:[0x30]
     mov eax, dword ptr [eax + 0x08]
     add eax, 0x{fallback_rva & 0xFFFFFFFF:08x}
+    {"mov eax, dword ptr [eax]" if fallback_is_iat else ""}
     jmp eax
 """
 
@@ -552,7 +554,7 @@ def assemble_pe_resolver_stub(  # noqa: PLR0913
         source = generate_pe_resolver_stub_x64(hash_value, algorithm, module_name, fallback_rva, fallback_is_iat)
     elif arch in {"x86", "i386"}:
         mode = 4
-        source = generate_pe_resolver_stub_x86(hash_value, algorithm, module_name, fallback_rva)
+        source = generate_pe_resolver_stub_x86(hash_value, algorithm, module_name, fallback_rva, fallback_is_iat)
     else:
         raise ValueError(f"unsupported PE API resolver architecture: {arch}")
     return _assemble_labeled_x86(source, mode, 0)
