@@ -24,6 +24,12 @@ class _MemoryBinary:
         self.memory = bytearray(_ORIGINAL)
         self.write_mode = write_mode
         self.write_count = 0
+        self.xrefs: dict[int, list[dict[str, int]]] = {}
+        self.r2 = SimpleNamespace(cmdj=self._cmdj)
+
+    def _cmdj(self, command: str) -> list[dict[str, int]]:
+        target = int(command.rsplit("0x", 1)[1], 16)
+        return self.xrefs.get(target, [])
 
     def read_bytes(self, address: int, size: int) -> bytes:
         expect(address == _ADDRESS, f"unexpected read address: {address:#x}")
@@ -163,6 +169,28 @@ def test_successful_write_is_verified_and_records_exact_original_bytes() -> None
     expect(len(records) == 1)
     expect(records[0].original_bytes == _ORIGINAL.hex())
     expect(records[0].mutated_bytes == _REPLACEMENT.hex())
+
+
+def test_padding_with_interior_branch_target_fails_closed_before_writes() -> None:
+    binary = _MemoryBinary()
+    binary.xrefs[_ADDRESS + 2] = [{"from": 0x2000}]
+
+    mutations, points, mutation_pass = _apply(binary)
+
+    expect(mutations == 0 and points == 1)
+    expect(bytes(binary.memory) == _ORIGINAL and binary.write_count == 0)
+    expect(not mutation_pass.get_records())
+
+
+def test_unavailable_xref_metadata_fails_closed_before_writes() -> None:
+    binary = _MemoryBinary()
+    binary.r2.cmdj = lambda _command: None
+
+    mutations, points, mutation_pass = _apply(binary)
+
+    expect(mutations == 0 and points == 1)
+    expect(bytes(binary.memory) == _ORIGINAL and binary.write_count == 0)
+    expect(not mutation_pass.get_records())
 
 
 def test_zero_probability_never_mutates_even_when_random_draw_is_zero(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -23,6 +23,7 @@ from r2morph.mutations.dead_code_injection_helpers import (
 from r2morph.mutations.instruction_substitution_helpers import flags_live_at
 
 logger = logging.getLogger(__name__)
+_MAX_PADDING_REFERENCE_SCAN_BYTES = 64
 
 
 class DeadCodeInjectionPass(MutationPass):
@@ -210,6 +211,10 @@ class DeadCodeInjectionPass(MutationPass):
     ) -> tuple[int, int, bytes, bytes] | None:
         inject_addr = point["addr"]
         available_size = point["size"]
+        if self._has_interior_references(binary, inject_addr, available_size):
+            logger.debug("Skipping NOP replacement at 0x%x: reference enters the padding interior", inject_addr)
+            return None
+
         dead_code = self._generate_dead_code_for_size(binary, available_size, func_addr)
         if not dead_code:
             logger.debug(
@@ -235,6 +240,26 @@ class DeadCodeInjectionPass(MutationPass):
             return None
 
         return inject_addr, available_size, dead_code, original_bytes
+
+    @staticmethod
+    def _has_interior_references(binary: Any, address: int, size: int) -> bool:
+        """Return true unless xrefs prove no target enters bytes after the run start."""
+        if size <= 1:
+            return False
+        if size > _MAX_PADDING_REFERENCE_SCAN_BYTES:
+            return True
+        r2 = getattr(binary, "r2", None)
+        query = getattr(r2, "cmdj", None)
+        if not callable(query):
+            return True
+        for target in range(address + 1, address + size):
+            try:
+                xrefs = query(f"axtj @ 0x{target:x}")
+            except Exception:
+                return True
+            if not isinstance(xrefs, list) or xrefs:
+                return True
+        return False
 
     @staticmethod
     def _read_injection_bytes(binary: Any, address: int, size: int) -> bytes | None:

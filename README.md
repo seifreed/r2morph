@@ -76,7 +76,8 @@ five options in the table above. Multi-entry exception rewrites roll back as a
 batch if any landing-pad installation fails. The [pass maturity contract](docs/pass-maturity.md)
 records write verification, rollback behavior, required native checks, and
 the limits for each target. Recent changes validate padding and scan
-instructions and bounded static pointers before string rewrites. The contract
+instructions and bounded static pointers before string rewrites. Dead-code
+injection also skips padding when a branch targets its interior. The contract
 lists coverage and remaining limits. API hashing now has a hash-based PEB/export
 resolver for PE x86 and x86-64 executables, exercised with Unicorn fixtures;
 PE DLLs, native Windows execution, and the other target-specific resolver
