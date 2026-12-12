@@ -26,6 +26,7 @@ class SupportMatrix:
     stable_mutations: tuple[str, ...] = ("nop", "substitute", "register", "expand", "block")
     stable_passes_by_target: dict[str, tuple[str, ...]] = field(
         default_factory=lambda: {
+            "linux/ELF/arm64": ("nop",),
             "linux/ELF/x86": ("nop",),
             "linux/ELF/x86_64": (
                 "nop",
@@ -53,6 +54,7 @@ class SupportMatrix:
             ),
             "windows/PE/arm64": ("nop",),
             "windows/PE/x86": ("nop",),
+            "windows/PE/x86_64": ("nop",),
         }
     )
     experimental_mutations: tuple[str, ...] = ()

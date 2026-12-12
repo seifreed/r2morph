@@ -87,7 +87,9 @@ continues to describe the five stable CLI options.
 |---|---|---|
 | Windows ARM64 · PE AArch64 | `nop` | Native Windows run [49025121094](https://github.com/seifreed/r2morph/actions/runs/49025121094) passed both hash-pinned fixtures and the write-safety cases. |
 | Windows x64 (WoW64) · PE x86 | `nop` | Native Windows run [49027169506](https://github.com/seifreed/r2morph/actions/runs/49027169506) passed both optimization fixtures, probability-zero, and rollback cases. |
-| Linux x86 compatibility · ELF x86 | `nop` | Native Linux x86-64 run [49029135578](https://github.com/seifreed/r2morph/actions/runs/49029135578) passed 10 i386 execution, instruction-safety, no-op, and rollback cases without QEMU. |
+| Windows x64 · PE x86-64 | `nop` | Native Windows run [49029982170](https://github.com/seifreed/r2morph/actions/runs/49029982170) passed six execution, integrity, no-op, and rollback cases for bounded self-moves. |
+| Linux x86 compatibility · ELF x86 | `nop` | Native Linux x86-64 run [49029982170](https://github.com/seifreed/r2morph/actions/runs/49029982170) passed 10 i386 execution, instruction-safety, no-op, and rollback cases without QEMU. |
+| Linux ARM64 · ELF AArch64 | `nop` | Native ARM64 Linux run [49029982170](https://github.com/seifreed/r2morph/actions/runs/49029982170) passed five execution, unsafe-branch, no-op, and rollback cases. |
 
 The CLI currently exposes the five options listed above. The Python engine
 accepts all 22 pass IDs through `MorphEngine.add_mutation()`. For example:

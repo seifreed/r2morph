@@ -102,7 +102,12 @@
           "format": "PE",
           "architecture": "x86-64",
           "evidence": [
-            "tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_x86_64_preserves_repaired_integrity"
+            "tests/integration/test_pe_x86_64_nop_native.py::test_native_pe_x86_64_nop_preserves_execution_and_exact_recorded_write[0]",
+            "tests/integration/test_pe_x86_64_nop_native.py::test_native_pe_x86_64_nop_preserves_execution_and_exact_recorded_write[2]",
+            "tests/integration/test_pe_x86_64_nop_native.py::test_native_pe_x86_64_nop_probability_zero_is_a_byte_noop",
+            "tests/integration/test_pe_x86_64_nop_native.py::test_native_pe_x86_64_nop_validation_rejection_restores_and_executes_original_image",
+            "tests/integration/test_pe_x86_64_nop_native.py::test_native_pe_x86_64_nop_partial_write_failure_restores_and_executes_original_image[write-false]",
+            "tests/integration/test_pe_x86_64_nop_native.py::test_native_pe_x86_64_nop_partial_write_failure_restores_and_executes_original_image[write-true]"
           ]
         },
         {
@@ -185,7 +190,7 @@
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -205,7 +210,7 @@
         {
           "format": "PE",
           "architecture": "x86-64",
-          "support_status": "preview"
+          "support_status": "supported"
         },
         {
           "format": "PE",
@@ -4450,9 +4455,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 176,
-        "preview": 63,
-        "supported": 25
+        "experimental": 175,
+        "preview": 62,
+        "supported": 27
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -5192,7 +5197,7 @@
         "format": "ELF",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_arm64_native.py::test_elf_arm64_nop_insertion_preserves_native_exit_code",
@@ -5218,10 +5223,15 @@
         "format": "PE",
         "architecture": "x86-64",
         "declared_support": true,
-        "support_status": "preview",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_x86_64_preserves_repaired_integrity"
+          "tests/integration/test_pe_x86_64_nop_native.py::test_native_pe_x86_64_nop_preserves_execution_and_exact_recorded_write[0]",
+          "tests/integration/test_pe_x86_64_nop_native.py::test_native_pe_x86_64_nop_preserves_execution_and_exact_recorded_write[2]",
+          "tests/integration/test_pe_x86_64_nop_native.py::test_native_pe_x86_64_nop_probability_zero_is_a_byte_noop",
+          "tests/integration/test_pe_x86_64_nop_native.py::test_native_pe_x86_64_nop_validation_rejection_restores_and_executes_original_image",
+          "tests/integration/test_pe_x86_64_nop_native.py::test_native_pe_x86_64_nop_partial_write_failure_restores_and_executes_original_image[write-false]",
+          "tests/integration/test_pe_x86_64_nop_native.py::test_native_pe_x86_64_nop_partial_write_failure_restores_and_executes_original_image[write-true]"
         ]
       },
       {

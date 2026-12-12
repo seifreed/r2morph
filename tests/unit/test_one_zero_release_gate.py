@@ -381,7 +381,14 @@ def test_readiness_completes_compatibility_contract_without_claiming_parity() ->
         and "cross_platform_parity" not in readiness["blocking_criteria"]
         and matrix["cell_count"] == _EXPECTED_SUPPORT_MATRIX_CELLS
         and len(matrix["cells"]) == _EXPECTED_SUPPORT_MATRIX_CELLS
-        and supported_non_official == {("nop", "PE", "AArch64"), ("nop", "PE", "x86"), ("nop", "ELF", "x86")}
+        and supported_non_official
+        == {
+            ("nop", "PE", "AArch64"),
+            ("nop", "PE", "x86"),
+            ("nop", "ELF", "x86"),
+            ("nop", "ELF", "AArch64"),
+            ("nop", "PE", "x86-64"),
+        }
     )
 
 

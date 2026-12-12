@@ -34,7 +34,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 176, "preview": 63, "supported": 25}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 175, "preview": 62, "supported": 27}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -82,7 +82,10 @@ def test_non_official_target_can_be_supported_independently() -> None:
     expect(
         cells[("nop", "PE", "AArch64")]["support_status"] == "supported"
         and cells[("nop", "PE", "x86")]["support_status"] == "supported"
+        and cells[("nop", "PE", "x86-64")]["support_status"] == "supported"
         and cells[("nop", "ELF", "x86")]["support_status"] == "supported"
+        and cells[("nop", "ELF", "AArch64")]["support_status"] == "supported"
+        and cells[("nop", "PE", "x86-64")]["support_status"] == "supported"
         and cells[("nop", "ELF", "x86-64")]["support_status"] == "supported"
     )
 
@@ -288,7 +291,7 @@ def test_support_matrix_records_expanded_elf_arm64_nop_safety_evidence() -> None
 
     expect(
         cell["status"] == "evidenced"
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["evidence"]
         == [
             "tests/integration/test_elf_arm64_native.py::test_elf_arm64_nop_insertion_preserves_native_exit_code",
@@ -299,6 +302,36 @@ def test_support_matrix_records_expanded_elf_arm64_nop_safety_evidence() -> None
             "test_elf_arm64_nop_insertion_restores_partial_instruction_write",
             "tests/integration/test_elf_arm64_native.py::"
             "test_elf_arm64_nop_insertion_validation_rejection_restores_full_image",
+        ]
+    )
+
+
+def test_support_matrix_records_pe_x86_64_nop_evidence_as_supported() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    matrix = build_matrix(document)
+    cell = next(
+        cell
+        for cell in matrix["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("nop", "PE", "x86-64")
+    )
+
+    expect(
+        cell["status"] == "evidenced"
+        and cell["support_status"] == "supported"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_pe_x86_64_nop_native.py::"
+            "test_native_pe_x86_64_nop_preserves_execution_and_exact_recorded_write[0]",
+            "tests/integration/test_pe_x86_64_nop_native.py::"
+            "test_native_pe_x86_64_nop_preserves_execution_and_exact_recorded_write[2]",
+            "tests/integration/test_pe_x86_64_nop_native.py::"
+            "test_native_pe_x86_64_nop_probability_zero_is_a_byte_noop",
+            "tests/integration/test_pe_x86_64_nop_native.py::"
+            "test_native_pe_x86_64_nop_validation_rejection_restores_and_executes_original_image",
+            "tests/integration/test_pe_x86_64_nop_native.py::"
+            "test_native_pe_x86_64_nop_partial_write_failure_restores_and_executes_original_image[write-false]",
+            "tests/integration/test_pe_x86_64_nop_native.py::"
+            "test_native_pe_x86_64_nop_partial_write_failure_restores_and_executes_original_image[write-true]",
         ]
     )
 
@@ -2766,7 +2799,16 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
         if cell["support_status"] == "supported"
     }
 
-    expect(supported_non_official == {("nop", "PE", "AArch64"), ("nop", "PE", "x86"), ("nop", "ELF", "x86")})
+    expect(
+        supported_non_official
+        == {
+            ("nop", "PE", "AArch64"),
+            ("nop", "PE", "x86"),
+            ("nop", "ELF", "x86"),
+            ("nop", "ELF", "AArch64"),
+            ("nop", "PE", "x86-64"),
+        }
+    )
 
 
 def test_support_matrix_records_preview_cells_backed_by_native_smoke() -> None:
