@@ -28,7 +28,7 @@ from typing import Any, cast
 import r2morph.core.randomness as random
 from r2morph.core.constants import MAX_FUNCTION_ANALYSIS_COUNT
 from r2morph.mutations import code_virtualization_region_classification as classification
-from r2morph.mutations.base import MutationPass
+from r2morph.mutations.base import MutationPass, MutationRollbackError
 from r2morph.mutations.code_virtualization_aarch64 import build_branch as build_aarch64_branch
 from r2morph.mutations.code_virtualization_aarch64 import build_vm_blob as build_aarch64_vm_blob
 from r2morph.mutations.code_virtualization_aarch64 import decode_leaf_run as decode_aarch64_leaf_run
@@ -99,6 +99,7 @@ from r2morph.mutations.code_virtualization_engine import (
 )
 from r2morph.mutations.code_virtualization_engine_models import VirtualizedAddress
 from r2morph.mutations.code_virtualization_inject import (
+    ELFInjectionTransaction,
     inject_blob,
     is_macho_x64_fixed_image_preview_target,
     is_pe_fixed_base_preview_target,
@@ -1106,13 +1107,16 @@ class CodeVirtualizationPass(MutationPass):
             return None
         return _RunBuild(blob_vaddr, blob, bytes(original_bytes), span)
 
-    def _install_run(self, binary: Any, run: _Run, build: _RunBuild) -> dict[str, Any] | None:  # noqa: PLR0911
+    def _install_run(  # noqa: PLR0911, PLR0912, PLR0915
+        self, binary: Any, run: _Run, build: _RunBuild
+    ) -> dict[str, Any] | None:
         checkpoint = self._create_mutation_checkpoint("virtualize")
         binary_format = str(binary.get_arch_info().get("format", "")).lower()
         is_pe = binary_format.startswith("pe")
         is_macho = binary_format.startswith("mach")
+        transaction = ELFInjectionTransaction(binary) if binary_format.startswith("elf") else None
         is_preview = is_pe or is_macho
-        if is_pe and self._validation_manager is not None and checkpoint is None:
+        if self._validation_manager is not None and checkpoint is None and transaction is None:
             return None
         cave_before = binary.read_bytes(build.blob_vaddr, len(build.blob)) if is_preview else None
         preview_target = (
@@ -1122,52 +1126,108 @@ class CodeVirtualizationPass(MutationPass):
             return None
         relative = build.blob_vaddr - (run.start + _TRAMPOLINE_SIZE)
         if not -(1 << 31) <= relative < (1 << 31):
+            if transaction is not None:
+                transaction.rollback()
             return None
-        injected_vaddr = inject_blob(binary, build.blob, expected_vaddr=build.blob_vaddr)
-        if injected_vaddr is None:
-            return None
-        if injected_vaddr != build.blob_vaddr:
-            self._rollback_uncommitted(binary, checkpoint, reason="VM blob landed at an unexpected vaddr; aborting")
-            return None
-        trampoline = b"\xe9" + struct.pack("<i", relative) + b"\x90" * (build.span - _TRAMPOLINE_SIZE)
-        if not binary.write_bytes(run.start, trampoline):
-            if (
-                is_preview
-                and cave_before is not None
-                and not self._restore_preview_run(binary, run, build, cave_before)
-            ):
-                raise RuntimeError("CodeVirtualization rollback verification failed")
-            self._rollback_uncommitted(binary, checkpoint, reason="failed to write VM trampoline; aborting")
-            return None
-        if is_preview and binary.read_bytes(run.start, build.span) != trampoline:
-            if cave_before is not None and not self._restore_preview_run(binary, run, build, cave_before):
-                raise RuntimeError("CodeVirtualization rollback verification failed")
-            self._rollback_uncommitted(binary, checkpoint, reason="Preview trampoline read-back mismatch; aborting")
-            return None
-        record = self._record_mutation(
-            function_address=run.start,
-            start_address=run.start,
-            end_address=run.continuation - 1,
-            original_bytes=build.original_bytes,
-            mutated_bytes=binary.read_bytes(run.start, build.span),
-            original_disasm=f"; {len(run.ops)} instructions",
-            mutated_disasm=f"; trampoline -> VM ({len(build.blob)} bytes)",
-            mutation_kind="code_virtualization",
-            metadata={
-                "instructions_count": len(run.ops),
-                "affected_instruction_mnemonics": sorted(
-                    {mnemonic for op in run.ops if isinstance(mnemonic := getattr(op, "mnemonic", None), str)}
-                ),
-                "bytecode_size": len(build.blob),
-            },
-        )
-        if self._validate_mutation_or_rollback(binary, record, checkpoint):
-            return None
-        return {
-            "instructions": len(run.ops),
-            "bytecode": len(build.blob),
-            "body_ranges": ((run.start, build.span),),
-        }
+        record = None
+        try:
+            if transaction is None:
+                injected_vaddr = inject_blob(binary, build.blob, expected_vaddr=build.blob_vaddr)
+            else:
+                injected_vaddr = inject_blob(
+                    binary,
+                    build.blob,
+                    expected_vaddr=build.blob_vaddr,
+                    transaction=transaction,
+                )
+            if injected_vaddr is None:
+                if transaction is not None:
+                    transaction.rollback()
+                return None
+            if injected_vaddr != build.blob_vaddr:
+                self._rollback_uncommitted(binary, checkpoint, reason="VM blob landed at an unexpected vaddr; aborting")
+                if transaction is not None:
+                    transaction.rollback()
+                return None
+            trampoline = b"\xe9" + struct.pack("<i", relative) + b"\x90" * (build.span - _TRAMPOLINE_SIZE)
+            if transaction is None:
+                trampoline_written = binary.write_bytes(run.start, trampoline)
+            else:
+                try:
+                    transaction.write_virtual(run.start, trampoline)
+                    trampoline_written = True
+                except OSError:
+                    trampoline_written = False
+            if not trampoline_written:
+                if (
+                    is_preview
+                    and cave_before is not None
+                    and not self._restore_preview_run(binary, run, build, cave_before)
+                ):
+                    raise RuntimeError("CodeVirtualization rollback verification failed")
+                self._rollback_uncommitted(binary, checkpoint, reason="failed to write VM trampoline; aborting")
+                if transaction is not None:
+                    transaction.rollback()
+                return None
+            if is_preview and binary.read_bytes(run.start, build.span) != trampoline:
+                if cave_before is not None and not self._restore_preview_run(binary, run, build, cave_before):
+                    raise RuntimeError("CodeVirtualization rollback verification failed")
+                self._rollback_uncommitted(binary, checkpoint, reason="Preview trampoline read-back mismatch; aborting")
+                if transaction is not None:
+                    transaction.rollback()
+                return None
+            record = self._record_mutation(
+                function_address=run.start,
+                start_address=run.start,
+                end_address=run.continuation - 1,
+                original_bytes=build.original_bytes,
+                mutated_bytes=binary.read_bytes(run.start, build.span),
+                original_disasm=f"; {len(run.ops)} instructions",
+                mutated_disasm=f"; trampoline -> VM ({len(build.blob)} bytes)",
+                mutation_kind="code_virtualization",
+                metadata={
+                    "instructions_count": len(run.ops),
+                    "affected_instruction_mnemonics": sorted(
+                        {mnemonic for op in run.ops if isinstance(mnemonic := getattr(op, "mnemonic", None), str)}
+                    ),
+                    "bytecode_size": len(build.blob),
+                },
+            )
+            if transaction is None:
+                if self._validate_mutation_or_rollback(binary, record, checkpoint):
+                    return None
+            elif self._validation_manager is not None:
+                outcome = self._validation_manager.validate_mutation(binary, record.to_dict())
+                if not outcome.passed:
+                    if self._records and self._records[-1] is record:
+                        self._records.pop()
+                    transaction.rollback()
+                    return None
+            if transaction is not None:
+                if not transaction.verify():
+                    if self._records and self._records[-1] is record:
+                        self._records.pop()
+                    transaction.rollback()
+                    return None
+                transaction.commit()
+            return {
+                "instructions": len(run.ops),
+                "bytecode": len(build.blob),
+                "body_ranges": ((run.start, build.span),),
+            }
+        except BaseException as error:
+            if transaction is not None:
+                try:
+                    transaction.rollback()
+                except MutationRollbackError as rollback_error:
+                    raise rollback_error from error
+                except Exception as rollback_error:
+                    raise MutationRollbackError("CodeVirtualization rollback verification failed") from rollback_error
+            elif checkpoint is not None:
+                self._rollback_mutation(binary, checkpoint)
+            if record is not None and self._records and self._records[-1] is record:
+                self._records.pop()
+            raise
 
     @staticmethod
     def _restore_preview_run(binary: Any, run: _Run, build: _RunBuild, cave_before: bytes) -> bool:
@@ -2054,30 +2114,70 @@ class CodeVirtualizationPass(MutationPass):
             )
         return build_vm_eh_frame(blob_vaddr, len(blob), unwind.frame_size, metadata_vaddr, unwind.call_ranges)
 
-    def _install_region_payload(
+    def _install_region_payload(  # noqa: PLR0912
         self,
         binary: Any,
         region: Any,
         blob_vaddr: int,
         blob: bytes,
         unwind: _UnwindPayload,
-    ) -> tuple[Any] | None:
+    ) -> tuple[Any, ELFInjectionTransaction | None] | None:
         checkpoint = self._create_mutation_checkpoint("virtualize_function")
+        binary_format = str(binary.get_arch_info().get("format", "")).lower()
+        transaction = ELFInjectionTransaction(binary) if binary_format.startswith("elf") else None
+        if self._validation_manager is not None and checkpoint is None and transaction is None:
+            return None
         unwind_metadata = self._build_unwind_metadata(blob_vaddr, blob, unwind)
-        injected_vaddr = inject_blob(binary, blob, unwind_metadata=unwind_metadata)
-        if injected_vaddr is None:
-            return None
-        if injected_vaddr != blob_vaddr:
-            self._rollback_uncommitted(binary, checkpoint, reason="VM blob landed at an unexpected vaddr; aborting")
-            return None
-        relative = injected_vaddr - (region.entry_vaddr + _TRAMPOLINE_SIZE)
-        trampoline = b"\xe9" + struct.pack("<i", relative)
-        if not binary.write_bytes(region.entry_vaddr, trampoline):
-            self._rollback_uncommitted(binary, checkpoint, reason="failed to write VM trampoline; aborting")
-            return None
-        return (checkpoint,)
+        try:
+            if transaction is None:
+                injected_vaddr = inject_blob(binary, blob, unwind_metadata=unwind_metadata)
+            else:
+                injected_vaddr = inject_blob(
+                    binary,
+                    blob,
+                    unwind_metadata=unwind_metadata,
+                    transaction=transaction,
+                )
+            if injected_vaddr is None:
+                if transaction is not None:
+                    transaction.rollback()
+                return None
+            if injected_vaddr != blob_vaddr:
+                self._rollback_uncommitted(binary, checkpoint, reason="VM blob landed at an unexpected vaddr; aborting")
+                if transaction is not None:
+                    transaction.rollback()
+                return None
+            relative = injected_vaddr - (region.entry_vaddr + _TRAMPOLINE_SIZE)
+            trampoline = b"\xe9" + struct.pack("<i", relative)
+            if transaction is None:
+                if not binary.write_bytes(region.entry_vaddr, trampoline):
+                    self._rollback_uncommitted(binary, checkpoint, reason="failed to write VM trampoline; aborting")
+                    return None
+            else:
+                try:
+                    transaction.write_virtual(region.entry_vaddr, trampoline)
+                except OSError:
+                    self._rollback_uncommitted(binary, checkpoint, reason="failed to write VM trampoline; aborting")
+                    transaction.rollback()
+                    return None
+            return checkpoint, transaction
+        except BaseException as error:
+            if transaction is not None:
+                try:
+                    transaction.rollback()
+                except MutationRollbackError as rollback_error:
+                    raise rollback_error from error
+            elif checkpoint is not None:
+                self._rollback_uncommitted(binary, checkpoint, reason="CodeVirtualization region installation failed")
+            raise
 
-    def _overwrite_region_body(self, binary: Any, region: Any, checkpoint: Any) -> bool:
+    def _overwrite_region_body(
+        self,
+        binary: Any,
+        region: Any,
+        checkpoint: Any,
+        transaction: ELFInjectionTransaction | None,
+    ) -> bool:
         trampoline_end = region.entry_vaddr + _TRAMPOLINE_SIZE
         for address, size in region.body_ranges:
             fill_start = max(address, trampoline_end)
@@ -2085,12 +2185,18 @@ class CodeVirtualizationPass(MutationPass):
             if fill_size <= 0:
                 continue
             junk = bytes(random.randrange(256) for _ in range(fill_size))
-            if not binary.write_bytes(fill_start, junk):
+            try:
+                if transaction is None:
+                    if not binary.write_bytes(fill_start, junk):
+                        raise OSError("virtualization body write failed")
+                else:
+                    transaction.write_virtual(fill_start, junk)
+            except OSError:
                 self._rollback_uncommitted(binary, checkpoint, reason="failed to overwrite dead body; aborting")
                 return False
         return True
 
-    def _emit_region(
+    def _emit_region(  # noqa: PLR0911, PLR0912
         self,
         binary: Any,
         func: dict[str, Any],
@@ -2107,36 +2213,66 @@ class CodeVirtualizationPass(MutationPass):
         installed = self._install_region_payload(binary, region, blob_vaddr, blob, unwind)
         if installed is None:
             return None
-        checkpoint = installed[0]
-        if options.overwrite_body and not self._overwrite_region_body(binary, region, checkpoint):
-            return None
+        checkpoint, transaction = installed
+        record = None
+        try:
+            if options.overwrite_body and not self._overwrite_region_body(binary, region, checkpoint, transaction):
+                if transaction is not None:
+                    transaction.rollback()
+                return None
 
-        instruction_count = sum(1 for item in region.instructions if item[0] != "exit")
-        record = self._record_mutation(
-            function_address=func["addr"],
-            start_address=region.entry_vaddr,
-            end_address=region.entry_vaddr + _TRAMPOLINE_SIZE - 1,
-            original_bytes=original_bytes,
-            mutated_bytes=binary.read_bytes(region.entry_vaddr, _TRAMPOLINE_SIZE),
-            original_disasm=f"; {instruction_count} instructions (control-flow region)",
-            mutated_disasm=f"; trampoline -> VM ({len(blob)} bytes)",
-            mutation_kind="code_virtualization",
-            metadata={
-                "instructions_count": instruction_count,
-                "affected_instruction_mnemonics": list(region.source_mnemonics),
-                "bytecode_size": len(blob),
-                "nested_vm": nested,
-                "landing_pad_entries": sorted(region.entry_map),
-            },
-        )
-        if self._validate_mutation_or_rollback(binary, record, checkpoint):
-            return None
-        return {
-            "blob_vaddr": blob_vaddr,
-            "instructions": instruction_count,
-            "bytecode": len(blob),
-            "body_ranges": tuple(region.body_ranges),
-        }
+            instruction_count = sum(1 for item in region.instructions if item[0] != "exit")
+            record = self._record_mutation(
+                function_address=func["addr"],
+                start_address=region.entry_vaddr,
+                end_address=region.entry_vaddr + _TRAMPOLINE_SIZE - 1,
+                original_bytes=original_bytes,
+                mutated_bytes=binary.read_bytes(region.entry_vaddr, _TRAMPOLINE_SIZE),
+                original_disasm=f"; {instruction_count} instructions (control-flow region)",
+                mutated_disasm=f"; trampoline -> VM ({len(blob)} bytes)",
+                mutation_kind="code_virtualization",
+                metadata={
+                    "instructions_count": instruction_count,
+                    "affected_instruction_mnemonics": list(region.source_mnemonics),
+                    "bytecode_size": len(blob),
+                    "nested_vm": nested,
+                    "landing_pad_entries": sorted(region.entry_map),
+                },
+            )
+            if transaction is None:
+                if self._validate_mutation_or_rollback(binary, record, checkpoint):
+                    return None
+            elif self._validation_manager is not None:
+                outcome = self._validation_manager.validate_mutation(binary, record.to_dict())
+                if not outcome.passed:
+                    if self._records and self._records[-1] is record:
+                        self._records.pop()
+                    transaction.rollback()
+                    return None
+            if transaction is not None:
+                if not transaction.verify():
+                    if self._records and self._records[-1] is record:
+                        self._records.pop()
+                    transaction.rollback()
+                    return None
+                transaction.commit()
+            return {
+                "blob_vaddr": blob_vaddr,
+                "instructions": instruction_count,
+                "bytecode": len(blob),
+                "body_ranges": tuple(region.body_ranges),
+            }
+        except BaseException as error:
+            if transaction is not None:
+                try:
+                    transaction.rollback()
+                except MutationRollbackError as rollback_error:
+                    raise rollback_error from error
+            elif checkpoint is not None:
+                self._rollback_mutation(binary, checkpoint)
+            if record is not None and self._records and self._records[-1] is record:
+                self._records.pop()
+            raise
 
     def apply(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0911
         """Apply code virtualization to provable register runs."""
@@ -3387,7 +3523,7 @@ class CodeVirtualizationPass(MutationPass):
         return bias
 
     @staticmethod
-    def _prove_armnt_thumb_complete_function(  # noqa: PLR0911, PLR0913, PLR0917
+    def _prove_armnt_thumb_complete_function(  # noqa: PLR0911, PLR0913
         binary: Any,
         function: dict[str, Any],
         blocks: list[dict[str, Any]],

@@ -36,8 +36,10 @@ import logging
 import struct
 from dataclasses import dataclass
 from itertools import pairwise
+from pathlib import Path
 from typing import Any
 
+from r2morph.mutations.base import MutationRollbackError
 from r2morph.platform.elf_unwind import _PT_GNU_EH_FRAME
 
 logger = logging.getLogger(__name__)
@@ -153,6 +155,179 @@ def _write_physical(binary: Any, offset: int, data: bytes) -> None:
             binary.r2.cmd(f"wx {chunk.hex()} @ {offset + pos}")
     finally:
         binary.r2.cmd("e io.va=1")
+
+
+class ELFInjectionTransaction:
+    """Record and verify ELF image writes, restoring all touched ranges on failure."""
+
+    def __init__(self, binary: Any) -> None:
+        self.binary = binary
+        binary_path = getattr(binary, "path", None)
+        if binary_path is None:
+            raise ValueError("ELF injection requires a backing file for verified rollback")
+        self.path = Path(binary_path)
+        self.original_size = self.path.stat().st_size
+        self._writes: list[tuple[int, bytes, bytes]] = []
+        self._virtual_writes: list[tuple[int, bytes, bytes]] = []
+        self._original_segments: list[tuple[int, bytes]] = []
+        self._covered: list[tuple[int, int]] = []
+        self._closed = False
+
+    def _read_file(self, offset: int, size: int) -> bytes:
+        with self.path.open("rb") as source:
+            source.seek(offset)
+            return source.read(size)
+
+    def _capture_original(self, offset: int, size: int) -> None:
+        start = max(0, offset)
+        end = min(offset + size, self.original_size)
+        if start >= end:
+            return
+
+        cursor = start
+        for covered_start, covered_end in self._covered:
+            if covered_end <= cursor:
+                continue
+            if covered_start >= end:
+                break
+            if covered_start > cursor:
+                stop = min(covered_start, end)
+                original = self._read_file(cursor, stop - cursor)
+                if len(original) != stop - cursor:
+                    raise OSError(f"Could not checkpoint ELF bytes at file offset 0x{cursor:x}")
+                self._original_segments.append((cursor, original))
+            cursor = max(cursor, covered_end)
+            if cursor >= end:
+                break
+        if cursor < end:
+            original = self._read_file(cursor, end - cursor)
+            if len(original) != end - cursor:
+                raise OSError(f"Could not checkpoint ELF bytes at file offset 0x{cursor:x}")
+            self._original_segments.append((cursor, original))
+
+        merged: list[tuple[int, int]] = []
+        for left, right in sorted([*self._covered, (start, end)]):
+            if merged and left <= merged[-1][1]:
+                merged[-1] = (merged[-1][0], max(merged[-1][1], right))
+            else:
+                merged.append((left, right))
+        self._covered = merged
+
+    def write(self, offset: int, data: bytes) -> None:
+        """Capture preimage, write a physical range, and verify exact readback."""
+        if self._closed:
+            raise RuntimeError("ELF injection transaction is already closed")
+        if offset < 0 or not data:
+            raise ValueError("ELF injection writes require a non-negative offset and non-empty data")
+        current_size = self.path.stat().st_size
+        existing_size = max(0, min(len(data), current_size - offset))
+        before = self._read_file(offset, existing_size)
+        if len(before) != existing_size:
+            raise OSError(f"Could not checkpoint ELF bytes at file offset 0x{offset:x}")
+        self._capture_original(offset, len(data))
+        self._writes.append((offset, before, bytes(data)))
+        _write_physical(self.binary, offset, data)
+        if _read_physical(self.binary, offset, len(data)) != data or self._read_file(offset, len(data)) != data:
+            raise OSError(f"ELF injection write readback mismatch at file offset 0x{offset:x}")
+
+    def write_virtual(self, address: int, data: bytes) -> None:
+        """Capture, write, and verify a virtual-address mutation in the image."""
+        if self._closed:
+            raise RuntimeError("ELF injection transaction is already closed")
+        before = self.binary.read_bytes(address, len(data))
+        if len(before) != len(data):
+            raise OSError(f"Could not checkpoint ELF bytes at virtual address 0x{address:x}")
+        self._virtual_writes.append((address, bytes(before), bytes(data)))
+        written = self.binary.write_bytes(address, data)
+        if not written or self.binary.read_bytes(address, len(data)) != data:
+            raise OSError(f"ELF injection virtual write readback mismatch at 0x{address:x}")
+
+    def verify(self) -> bool:
+        """Verify every injection write after all program-header edits complete."""
+        for index, (offset, _before, expected) in enumerate(self._writes):
+            remaining = [(offset, expected)]
+            for later_offset, _later_before, later_expected in self._writes[index + 1 :]:
+                later_end = later_offset + len(later_expected)
+                next_remaining: list[tuple[int, bytes]] = []
+                for segment_offset, segment in remaining:
+                    segment_end = segment_offset + len(segment)
+                    if later_end <= segment_offset or later_offset >= segment_end:
+                        next_remaining.append((segment_offset, segment))
+                        continue
+                    if segment_offset < later_offset:
+                        next_remaining.append((segment_offset, segment[: later_offset - segment_offset]))
+                    if later_end < segment_end:
+                        suffix_start = later_end - segment_offset
+                        next_remaining.append((later_end, segment[suffix_start:]))
+                remaining = next_remaining
+            for segment_offset, segment in remaining:
+                if (
+                    _read_physical(self.binary, segment_offset, len(segment)) != segment
+                    or self._read_file(segment_offset, len(segment)) != segment
+                ):
+                    return False
+        return all(
+            self.binary.read_bytes(address, len(expected)) == expected
+            for address, _before, expected in self._virtual_writes
+        )
+
+    def rollback(self) -> None:  # noqa: PLR0912
+        """Restore all journaled ranges and the original file length, then verify."""
+        if self._closed:
+            return
+        failures: list[Exception] = []
+        for address, before, _expected in reversed(self._virtual_writes):
+            try:
+                self.binary.write_bytes(address, before)
+            except Exception as error:
+                failures.append(error)
+        for offset, before, _expected in reversed(self._writes):
+            if not before:
+                continue
+            try:
+                _write_physical(self.binary, offset, before)
+            except Exception as error:
+                failures.append(error)
+        try:
+            with self.path.open("r+b") as output:
+                output.truncate(self.original_size)
+        except Exception as error:
+            failures.append(error)
+        reload_binary = getattr(self.binary, "reload", None)
+        if callable(reload_binary):
+            try:
+                reload_binary()
+            except Exception as error:
+                failures.append(error)
+        for address, before, _expected in self._virtual_writes:
+            try:
+                if self.binary.read_bytes(address, len(before)) != before:
+                    raise OSError(f"ELF injection virtual rollback mismatch at 0x{address:x}")
+            except Exception as error:
+                failures.append(error)
+        try:
+            if self.path.stat().st_size != self.original_size:
+                raise OSError("ELF injection rollback did not restore the original file length")
+            for offset, original in self._original_segments:
+                if self._read_file(offset, len(original)) != original:
+                    raise OSError(f"ELF injection rollback file mismatch at 0x{offset:x}")
+                if _read_physical(self.binary, offset, len(original)) != original:
+                    raise OSError(f"ELF injection rollback readback mismatch at 0x{offset:x}")
+        except Exception as error:
+            failures.append(error)
+        self._closed = True
+        if failures:
+            raise MutationRollbackError("ELF CodeVirtualization rollback could not be verified") from failures[0]
+
+    def commit(self) -> None:
+        self._closed = True
+
+
+def _write_injection(binary: Any, offset: int, data: bytes, journal: ELFInjectionTransaction | None) -> None:
+    if journal is None:
+        _write_physical(binary, offset, data)
+    else:
+        journal.write(offset, data)
 
 
 def _file_size(binary: Any) -> int:
@@ -1086,15 +1261,19 @@ def predict_blob_vaddr(binary: Any, *, allow_inline: bool = True) -> int | None:
         return _predict_pe_blob_vaddr(binary)
     if str(arch_info.get("format", "")).lower().startswith("mach"):
         return _predict_macho_blob_vaddr(binary)
-    if str(arch_info.get("format", "")).lower().startswith("mach"):
-        return _predict_macho_blob_vaddr(binary)
     placement = _plan_placement(binary, allow_inline=allow_inline)
     if placement is None:
         return None
     return placement.blob_vaddr
 
 
-def _inject_inline_blob(binary: Any, placement: _Placement, blob: bytes, metadata: bytes = b"") -> int | None:
+def _inject_inline_blob(
+    binary: Any,
+    placement: _Placement,
+    blob: bytes,
+    metadata: bytes = b"",
+    journal: ELFInjectionTransaction | None = None,
+) -> int | None:
     """Extend the selected executable load and write the blob into its tail."""
     if placement.inline_load_index is None:
         return None
@@ -1125,8 +1304,8 @@ def _inject_inline_blob(binary: Any, placement: _Placement, blob: bytes, metadat
         struct.pack_into("<Q", table, eh_base + _P_MEMSZ, len(payload_metadata))
     if not _ensure_header_load_spans_table(table, placement.e_phoff, placement.e_phnum):
         return None
-    _write_physical(binary, placement.blob_offset, payload)
-    _write_physical(binary, placement.e_phoff, bytes(table))
+    _write_injection(binary, placement.blob_offset, payload, journal)
+    _write_injection(binary, placement.e_phoff, bytes(table), journal)
     if _read_physical(binary, placement.blob_offset, len(payload)) != payload:
         logger.warning("VM blob read-back mismatch at inline offset 0x%x; injection failed", placement.blob_offset)
         return None
@@ -1139,7 +1318,13 @@ def _inject_inline_blob(binary: Any, placement: _Placement, blob: bytes, metadat
     return placement.blob_vaddr
 
 
-def _inject_replacement_blob(binary: Any, placement: _Placement, blob: bytes, metadata: bytes) -> int | None:
+def _inject_replacement_blob(
+    binary: Any,
+    placement: _Placement,
+    blob: bytes,
+    metadata: bytes,
+    journal: ELFInjectionTransaction | None = None,
+) -> int | None:
     """Use a merged PT_NOTE slot for one appended executable load."""
     if placement.replacement_load_index is None:
         return None
@@ -1187,15 +1372,21 @@ def _inject_replacement_blob(binary: Any, placement: _Placement, blob: bytes, me
         struct.pack_into("<Q", table, eh_base + _P_FILESZ, len(payload_metadata))
         struct.pack_into("<Q", table, eh_base + _P_MEMSZ, len(payload_metadata))
     if _ensure_header_load_spans_table(table, placement.e_phoff, placement.e_phnum):
-        _write_physical(binary, placement.append_offset, payload)
-        _write_physical(binary, placement.e_phoff, bytes(table))
+        _write_injection(binary, placement.append_offset, payload, journal)
+        _write_injection(binary, placement.e_phoff, bytes(table), journal)
         if _read_physical(binary, placement.blob_offset, len(payload)) == payload:
             return placement.blob_vaddr
         logger.warning("VM blob read-back mismatch at replacement offset 0x%x; injection failed", placement.blob_offset)
     return None
 
 
-def _inject_fragmented_blob(binary: Any, placement: _Placement, blob: bytes, metadata: bytes) -> int | None:
+def _inject_fragmented_blob(
+    binary: Any,
+    placement: _Placement,
+    blob: bytes,
+    metadata: bytes,
+    journal: ELFInjectionTransaction | None = None,
+) -> int | None:
     metadata_offset = _metadata_offset(placement.blob_vaddr, len(blob)) if metadata else len(blob)
     payload_metadata = metadata
     if metadata:
@@ -1216,10 +1407,10 @@ def _inject_fragmented_blob(binary: Any, placement: _Placement, blob: bytes, met
         return None
     table, table_offset = relocated
     table_padding = bytes(placement.blob_offset - placement.append_offset)
-    _write_physical(binary, placement.file_size, padding + table_padding + payload)
-    _write_physical(binary, table_offset, table)
-    _write_physical(binary, _E_PHOFF, struct.pack("<Q", table_offset))
-    _write_physical(binary, _E_PHNUM, struct.pack("<H", new_phnum))
+    _write_injection(binary, placement.file_size, padding + table_padding + payload, journal)
+    _write_injection(binary, table_offset, table, journal)
+    _write_injection(binary, _E_PHOFF, struct.pack("<Q", table_offset), journal)
+    _write_injection(binary, _E_PHNUM, struct.pack("<H", new_phnum), journal)
     if _read_physical(binary, placement.blob_offset, len(payload)) != payload:
         logger.warning("VM blob read-back mismatch at file offset 0x%x; injection failed", placement.blob_offset)
         return None
@@ -1271,12 +1462,13 @@ def _inject_pe_blob(binary: Any, blob: bytes, expected_vaddr: int | None) -> int
     return address
 
 
-def inject_blob(  # noqa: PLR0911
+def inject_blob(  # noqa: PLR0911, PLR0912
     binary: Any,
     blob: bytes,
     unwind_metadata: bytes | None = None,
     *,
     expected_vaddr: int | None = None,
+    transaction: ELFInjectionTransaction | None = None,
 ) -> int | None:
     """
     Place ``blob`` in an existing executable load or adjacent new fragments.
@@ -1299,16 +1491,39 @@ def inject_blob(  # noqa: PLR0911
         if unwind_metadata:
             return None
         return _inject_macho_blob(binary, blob, expected_vaddr)
-    if str(arch_info.get("format", "")).lower().startswith("mach"):
-        if unwind_metadata:
-            return None
-        return _inject_macho_blob(binary, blob, expected_vaddr)
-    placement = _plan_placement(binary, allow_inline=unwind_metadata is None)
-    if placement is None:
-        logger.debug("ELF64 geometry admits no fragmented payload; skipping virtualization")
+    owns_transaction = transaction is None
+    try:
+        journal = transaction or ELFInjectionTransaction(binary)
+    except (OSError, TypeError, ValueError) as error:
+        logger.warning("Skipping ELF VM injection without a rollback-capable backing file: %s", error)
         return None
-    if placement.replacement_load_index is not None:
-        return _inject_replacement_blob(binary, placement, blob, unwind_metadata or b"")
-    if placement.inline_load_index is not None:
-        return _inject_inline_blob(binary, placement, blob, unwind_metadata or b"")
-    return _inject_fragmented_blob(binary, placement, blob, unwind_metadata or b"")
+
+    try:
+        placement = _plan_placement(binary, allow_inline=unwind_metadata is None)
+        if placement is None:
+            logger.debug("ELF64 geometry admits no fragmented payload; skipping virtualization")
+            journal.commit()
+            return None
+        if placement.replacement_load_index is not None:
+            result = _inject_replacement_blob(binary, placement, blob, unwind_metadata or b"", journal)
+        elif placement.inline_load_index is not None:
+            result = _inject_inline_blob(binary, placement, blob, unwind_metadata or b"", journal)
+        else:
+            result = _inject_fragmented_blob(binary, placement, blob, unwind_metadata or b"", journal)
+
+        if result is None:
+            journal.rollback()
+            return None
+        if not journal.verify():
+            journal.rollback()
+            logger.warning("ELF VM injection readback failed; original image restored")
+            return None
+        if owns_transaction:
+            journal.commit()
+        return result
+    except BaseException as error:
+        try:
+            journal.rollback()
+        except MutationRollbackError as rollback_error:
+            raise rollback_error from error
+        raise

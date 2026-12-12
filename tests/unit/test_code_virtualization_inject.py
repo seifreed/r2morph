@@ -24,11 +24,14 @@ import shutil
 import struct
 from dataclasses import astuple, replace
 from pathlib import Path
+from random import Random
 from types import SimpleNamespace
 
 import pytest
 
+import r2morph.mutations.code_virtualization_inject as injection
 from r2morph.core.binary import Binary
+from r2morph.mutations.code_virtualization import CodeVirtualizationPass, RegionOptions, _Run, _RunBuild
 from r2morph.mutations.code_virtualization_inject import (
     _MAX_PHDR_ENTRIES,
     _PHDR_ENTRY_SIZE,
@@ -36,6 +39,7 @@ from r2morph.mutations.code_virtualization_inject import (
     _file_size,
     _fragment_sizes,
     _pe_preview_cave,
+    _Placement,
     _read_physical,
     _replacement_note_index,
     _write_physical,
@@ -101,6 +105,9 @@ _BLOB = bytes((index * 13 + 5) & 0xFF for index in range(_BLOB_SIZE))
 # Comfortably past one r2 command buffer (~2 KiB of blob = ~4 KiB of hex).
 _OVERSIZED_BLOB_SIZE = 8192
 _FRAGMENTED_BLOB_SIZE = 0x9000
+_ENTRY_WRITE_SIZE = 5
+_PARTIAL_FAILURE_WRITE_ATTEMPT = 2
+_ROLLBACK_CORRUPTION_WRITE_ATTEMPT = 3
 
 
 def _align_up(value: int, alignment: int) -> int:
@@ -136,6 +143,360 @@ def _inject_into(path: Path, blob: bytes) -> int | None:
         return inject_blob(binary, blob)
     finally:
         binary.close()
+
+
+@pytest.mark.parametrize(
+    ("fixture", "blob", "expected_route"),
+    (
+        (_FIXTURE_LARGE_WRITE, _BLOB, "_inject_inline_blob"),
+        (_FIXTURE_EXEC, _BLOB, "_inject_fragmented_blob"),
+        (
+            _FIXTURE_DYN,
+            bytes((index * 17 + 3) & 0xFF for index in range(_FRAGMENTED_BLOB_SIZE)),
+            "_inject_fragmented_blob",
+        ),
+    ),
+)
+def test_elf_injection_rolls_back_partial_physical_writes(
+    fixture: Path,
+    blob: bytes,
+    expected_route: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    target = _copy_fixture(fixture, tmp_path)
+    original_image = target.read_bytes()
+    route_calls: list[str] = []
+
+    for route_name in ("_inject_inline_blob", "_inject_replacement_blob", "_inject_fragmented_blob"):
+        original_route = getattr(injection, route_name)
+
+        def record_route(*args: object, _name: str = route_name, _route=original_route, **kwargs: object) -> object:
+            route_calls.append(_name)
+            return _route(*args, **kwargs)
+
+        monkeypatch.setattr(injection, route_name, record_route)
+
+    original_write = injection._write_physical
+    partial_write_injected = False
+
+    def fail_after_partial_write(binary: object, offset: int, data: bytes) -> None:
+        nonlocal partial_write_injected
+        if not partial_write_injected:
+            partial_write_injected = True
+            original_write(binary, offset, data[: max(1, len(data) // 2)])
+            raise OSError("injected partial physical write")
+        original_write(binary, offset, data)
+
+    monkeypatch.setattr(injection, "_write_physical", fail_after_partial_write)
+    binary = Binary(str(target), writable=True)
+    binary.open()
+    try:
+        with pytest.raises(OSError, match="injected partial physical write"):
+            inject_blob(binary, blob)
+    finally:
+        binary.close()
+
+    expect(route_calls == [expected_route], f"unexpected injection route: {route_calls!r}")
+    expect(target.read_bytes() == original_image, "partial ELF injection did not restore the original image")
+
+
+def test_replacement_elf_injection_rolls_back_partial_physical_writes(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    target = _write_synthetic_elf(tmp_path / "replacement", e_phnum=4)
+    raw = bytearray(target.read_bytes())
+    e_phoff = struct.unpack_from("<Q", raw, _E_PHOFF)[0]
+    file_size = len(raw)
+    first_note_offset = file_size - 8
+    last_note_offset = file_size - 4
+    first_note = _phdr_entry(4, _PF_R, first_note_offset, _SYNTHETIC_IMAGE_BASE + first_note_offset, 4, 4)
+    last_note = _phdr_entry(4, _PF_R, last_note_offset, _SYNTHETIC_IMAGE_BASE + last_note_offset, 4, 4)
+    raw[e_phoff + 2 * _PHDR_ENTRY_SIZE : e_phoff + 3 * _PHDR_ENTRY_SIZE] = first_note
+    raw[e_phoff + 3 * _PHDR_ENTRY_SIZE : e_phoff + 4 * _PHDR_ENTRY_SIZE] = last_note
+    target.write_bytes(raw)
+    original_image = target.read_bytes()
+    placement = _Placement(
+        file_size=file_size,
+        append_offset=_align_up(file_size, _SEGMENT_ALIGN),
+        segment_vaddr=_SYNTHETIC_IMAGE_BASE + 0x2000,
+        blob_offset=_align_up(file_size, _SEGMENT_ALIGN),
+        blob_segment_vaddr=_SYNTHETIC_IMAGE_BASE + 0x2000,
+        blob_vaddr=_SYNTHETIC_IMAGE_BASE + 0x2000,
+        e_phoff=e_phoff,
+        e_phnum=4,
+        table=bytes(raw[e_phoff : e_phoff + 4 * _PHDR_ENTRY_SIZE]),
+        replacement_load_index=3,
+    )
+    monkeypatch.setattr(injection, "_plan_placement", lambda _binary, **_kwargs: placement)
+    original_write = injection._write_physical
+    partial_write_injected = False
+
+    def fail_after_partial_write(binary: object, offset: int, data: bytes) -> None:
+        nonlocal partial_write_injected
+        if not partial_write_injected:
+            partial_write_injected = True
+            original_write(binary, offset, data[: max(1, len(data) // 2)])
+            raise OSError("injected replacement write failure")
+        original_write(binary, offset, data)
+
+    monkeypatch.setattr(injection, "_write_physical", fail_after_partial_write)
+    binary = Binary(str(target), writable=True)
+    binary.open()
+    try:
+        with pytest.raises(OSError, match="injected replacement write failure"):
+            inject_blob(binary, _BLOB)
+    finally:
+        binary.close()
+
+    expect(target.read_bytes() == original_image, "replacement injection did not restore the original image")
+
+
+def test_elf_injection_rolls_back_a_corrupt_readback(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    target = _copy_fixture(_FIXTURE_LARGE_WRITE, tmp_path)
+    original_image = target.read_bytes()
+    original_write = injection._write_physical
+    original_read = injection._read_physical
+    written_range: tuple[int, int] | None = None
+    corrupt_readback = True
+
+    def observe_write(binary: object, offset: int, data: bytes) -> None:
+        nonlocal written_range
+        written_range = (offset, len(data))
+        original_write(binary, offset, data)
+
+    def corrupt_one_readback(binary: object, offset: int, size: int) -> bytes:
+        nonlocal corrupt_readback
+        actual = original_read(binary, offset, size)
+        if corrupt_readback and written_range == (offset, size):
+            corrupt_readback = False
+            return bytes((actual[0] ^ 0xFF,)) + actual[1:]
+        return actual
+
+    monkeypatch.setattr(injection, "_write_physical", observe_write)
+    monkeypatch.setattr(injection, "_read_physical", corrupt_one_readback)
+    binary = Binary(str(target), writable=True)
+    binary.open()
+    try:
+        with pytest.raises(OSError, match="readback mismatch"):
+            inject_blob(binary, _BLOB)
+    finally:
+        binary.close()
+
+    expect(target.read_bytes() == original_image, "readback mismatch did not restore the original image")
+
+
+def test_elf_injection_raises_when_rollback_cannot_be_verified(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    target = _copy_fixture(_FIXTURE_LARGE_WRITE, tmp_path)
+    original_image = target.read_bytes()
+    original_write = injection._write_physical
+    write_attempts = 0
+
+    def corrupt_write_and_fail(binary: object, offset: int, data: bytes) -> None:
+        nonlocal write_attempts
+        write_attempts += 1
+        if write_attempts == _PARTIAL_FAILURE_WRITE_ATTEMPT:
+            original_write(binary, offset, data[: max(1, len(data) // 2)])
+            raise OSError("injected partial physical write")
+        if write_attempts == _ROLLBACK_CORRUPTION_WRITE_ATTEMPT:
+            original_write(binary, offset, bytes(len(data)))
+            return
+        original_write(binary, offset, data)
+
+    monkeypatch.setattr(injection, "_write_physical", corrupt_write_and_fail)
+    binary = Binary(str(target), writable=True)
+    binary.open()
+    try:
+        with pytest.raises(injection.MutationRollbackError, match="rollback could not be verified"):
+            inject_blob(binary, _BLOB)
+    finally:
+        binary.close()
+
+    expect(target.read_bytes() != original_image, "fault injection did not exercise an unverifiable restore")
+
+
+def _prepare_virtualization_install(target: Path) -> tuple[Binary, int, bytes, int]:
+    binary = Binary(str(target), writable=True)
+    binary.open()
+    binary.analyze()
+    functions = binary.get_functions()
+    function = next(
+        candidate
+        for candidate in functions
+        if isinstance(candidate.get("offset", candidate.get("addr")), int)
+        and len(binary.read_bytes(candidate.get("offset", candidate.get("addr")), _ENTRY_WRITE_SIZE))
+        == _ENTRY_WRITE_SIZE
+    )
+    start = int(function.get("offset", function.get("addr")))
+    original = binary.read_bytes(start, _ENTRY_WRITE_SIZE)
+    blob_vaddr = predict_blob_vaddr(binary)
+    if blob_vaddr is None:
+        binary.close()
+        raise AssertionError("could not predict VM blob address for the fixture")
+    return binary, start, original, blob_vaddr
+
+
+def test_virtualization_restores_blob_and_entry_after_partial_trampoline_write(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    target = _copy_fixture(_FIXTURE_LARGE_WRITE, tmp_path)
+    original_image = target.read_bytes()
+    binary, start, original, blob_vaddr = _prepare_virtualization_install(target)
+    write_bytes = binary.write_bytes
+    fail_once = True
+
+    def fail_entry_write(address: int, data: bytes) -> bool:
+        nonlocal fail_once
+        if address == start and fail_once:
+            fail_once = False
+            write_bytes(address, data[:2])
+            return False
+        return write_bytes(address, data)
+
+    monkeypatch.setattr(binary, "write_bytes", fail_entry_write)
+    pass_instance = CodeVirtualizationPass(config={"max_functions": 1})
+    try:
+        result = pass_instance._install_run(
+            binary,
+            _Run(start, start + len(original), []),
+            _RunBuild(blob_vaddr, _BLOB, original, len(original)),
+        )
+    finally:
+        binary.close()
+
+    expect(result is None, "partial trampoline write should reject the VM installation")
+    expect(target.read_bytes() == original_image, "partial trampoline write left the VM blob or entry modified")
+    expect(pass_instance.get_records() == [], "failed VM installation recorded an uncommitted mutation")
+
+
+def test_virtualization_validation_rejection_restores_image_without_session_checkpoint(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    target = _copy_fixture(_FIXTURE_LARGE_WRITE, tmp_path)
+    original_image = target.read_bytes()
+    binary, start, original, blob_vaddr = _prepare_virtualization_install(target)
+    pass_instance = CodeVirtualizationPass(config={"max_functions": 1})
+    monkeypatch.setattr(
+        pass_instance,
+        "_validation_manager",
+        SimpleNamespace(validate_mutation=lambda *_args: SimpleNamespace(passed=False)),
+    )
+    try:
+        result = pass_instance._install_run(
+            binary,
+            _Run(start, start + len(original), []),
+            _RunBuild(blob_vaddr, _BLOB, original, len(original)),
+        )
+    finally:
+        binary.close()
+
+    expect(result is None, "rejected VM mutation must not be reported as applied")
+    expect(target.read_bytes() == original_image, "validator rejection without checkpoint left the VM image modified")
+    expect(pass_instance.get_records() == [], "rejected VM mutation retained an uncommitted record")
+
+
+def test_virtualization_validator_exception_restores_image_without_session_checkpoint(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    target = _copy_fixture(_FIXTURE_LARGE_WRITE, tmp_path)
+    original_image = target.read_bytes()
+    binary, start, original, blob_vaddr = _prepare_virtualization_install(target)
+    pass_instance = CodeVirtualizationPass(config={"max_functions": 1})
+
+    def raise_validation(*_args: object) -> object:
+        raise ValueError("injected validation failure")
+
+    monkeypatch.setattr(pass_instance, "_validation_manager", SimpleNamespace(validate_mutation=raise_validation))
+    try:
+        with pytest.raises(ValueError, match="injected validation failure"):
+            pass_instance._install_run(
+                binary,
+                _Run(start, start + len(original), []),
+                _RunBuild(blob_vaddr, _BLOB, original, len(original)),
+            )
+    finally:
+        binary.close()
+
+    expect(target.read_bytes() == original_image, "validator exception without checkpoint left the VM image modified")
+    expect(pass_instance.get_records() == [], "validator exception retained an uncommitted record")
+
+
+def test_virtualization_region_install_restores_blob_and_dispatch_after_partial_write(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    target = _copy_fixture(_FIXTURE_LARGE_WRITE, tmp_path)
+    original_image = target.read_bytes()
+    binary, start, _original, blob_vaddr = _prepare_virtualization_install(target)
+    write_bytes = binary.write_bytes
+    fail_once = True
+
+    def fail_dispatch_write(address: int, data: bytes) -> bool:
+        nonlocal fail_once
+        if address == start and fail_once:
+            fail_once = False
+            write_bytes(address, data[:2])
+            return False
+        return write_bytes(address, data)
+
+    monkeypatch.setattr(binary, "write_bytes", fail_dispatch_write)
+    pass_instance = CodeVirtualizationPass(config={"max_functions": 1})
+    monkeypatch.setattr(pass_instance, "_build_unwind_metadata", lambda *_args: b"")
+    region = SimpleNamespace(entry_vaddr=start)
+    try:
+        result = pass_instance._install_region_payload(binary, region, blob_vaddr, _BLOB, SimpleNamespace())
+    finally:
+        binary.close()
+
+    expect(result is None, "partial dispatch write should reject the VM region")
+    expect(target.read_bytes() == original_image, "partial dispatch write left the VM blob or entry modified")
+
+
+def test_virtualization_region_validation_rejection_restores_image_without_checkpoint(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    target = _copy_fixture(_FIXTURE_LARGE_WRITE, tmp_path)
+    original_image = target.read_bytes()
+    binary, start, original, blob_vaddr = _prepare_virtualization_install(target)
+    pass_instance = CodeVirtualizationPass(config={"max_functions": 1})
+    monkeypatch.setattr(pass_instance, "_build_unwind_metadata", lambda *_args: b"")
+    monkeypatch.setattr(
+        pass_instance,
+        "_build_region_payload",
+        lambda *_args: (blob_vaddr, _BLOB, original, SimpleNamespace(), False),
+    )
+    monkeypatch.setattr(
+        pass_instance,
+        "_validation_manager",
+        SimpleNamespace(validate_mutation=lambda *_args: SimpleNamespace(passed=False)),
+    )
+    region = SimpleNamespace(
+        entry_vaddr=start,
+        body_ranges=(),
+        instructions=[("mov",)],
+        source_mnemonics=["mov"],
+        entry_map={},
+    )
+    options = RegionOptions(rng=Random(1), use_nesting=False, overwrite_body=False)  # noqa: S311
+    try:
+        result = pass_instance._emit_region(binary, {"addr": start}, region, options)
+    finally:
+        binary.close()
+
+    expect(result is None, "rejected VM region must not be reported as applied")
+    expect(target.read_bytes() == original_image, "region validation rejection left the VM image modified")
+    expect(pass_instance.get_records() == [], "rejected VM region retained an uncommitted record")
 
 
 def _predict_for(path: Path) -> int | None:
