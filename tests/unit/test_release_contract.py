@@ -53,7 +53,7 @@ _EXPECTED_DIFFERENTIAL_BLOCKERS = 5
 _EXPECTED_ADVERSARIAL_BLOCKERS = 1
 _EXPECTED_TOTAL_MATURITY_BLOCKERS = 0
 _DIFFERENTIAL_SYSTEM_DEPENDENCY_JOBS = 7
-_EXPECTED_CI_VERIFIED_DOWNLOAD_CALLS = 2
+_EXPECTED_CI_VERIFIED_DOWNLOAD_CALLS = 3
 _EXPECTED_DIFFERENTIAL_VERIFIED_DOWNLOAD_CALLS = 2
 _EXPECTED_EXTENDED_FALSE_POSITIVE_MEASURED_PASSES = 12
 _EXPECTED_ADVERSARIAL_TOOLS = [
@@ -2329,7 +2329,7 @@ def test_differential_platform_validators_use_named_evidence_not_exact_counts() 
         "if len(cases) !=" not in workflow
         and "cross-format smoke coverage drift" in workflow
         and "cross-platform smoke coverage drift" in workflow
-        and "test_elf_x86_32_block_reordering_preserves_emulated_exit_code" in workflow
+        and "test_elf_x86_32_block_reordering_preserves_execution" in workflow
         and "test_elf_arm64_complex_pass_sequence_preserves_native_exit_code" in workflow
         and "test_elf_arm32_complex_pass_sequence_preserves_emulated_exit_code" in workflow
         and "test_code_virtualization_macho_arm64_target_is_in_support_envelope" in workflow
