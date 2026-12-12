@@ -85,6 +85,23 @@ Both native cases are skipped on macOS and still require Linux CI execution.
 CodeVirtualization now defines a Linux ELF x86-64 PIE regression that requires
 an applied application-function mutation, excludes PLT thunks, and compares
 native execution before/after. It remains pending a Linux CI run.
+Additional Linux-native regressions now cover DataFlowMutation flag and call
+boundaries, rollback after partial relocation writes in CodeMobility and
+FunctionOutlining, and validation-rejection rollback in OpaquePredicates,
+StringObfuscation, and StackStrings. ImportObfuscation also has a native
+ELF x86-64 import-redirection parity case and now records the real pre-write
+cave bytes for rollback. Local macOS runs cannot execute these Linux-only
+cases; they remain pending Linux CI or pinned Linux-container results and do
+not close the compatibility-corpus gate.
+
+Native validation on 2026-12-12 used Debian 13.8 (trixie) amd64 image
+`python@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7`
+and Radare2 6.2.6 (`+1 abi:174`, commit
+`06a7c9d35468676cc3fe6ea299885cf53aa8ad9b`). The Radare2 package SHA-256 was
+`0dddf90e217e38a6a658881b9ec7e217198487c75b7f82a332b3cbd30834636f`. The
+command ran the two DeadCodeInjection and two ControlFlowFlattening native ELF
+tests listed in the pass table; all four passed. This closes their focused
+native fixture check, but not the current full-tree compatibility-corpus gate.
 
 The generated matrix summary records evidenced versus not-supported cells,
 including official and non-official targets, so the Linux ELF x86-64 baseline

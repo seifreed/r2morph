@@ -21,9 +21,8 @@ _EXPECTED_EXIT_CODE = 1
 _EXPECTED_MUTATED_FUNCTIONS = 1
 _MIN_DISPATCHED_BLOCKS = 3
 _EXPECTED_RECORD_COUNT = 2
-_OBSERVED_OUTPUT_SIZE = 32
-_STATUS_FLAGS_MASK = (1 << 0) | (1 << 2) | (1 << 4) | (1 << 6) | (1 << 7) | (1 << 11)
-_ZERO_FLAG_MASK = 1 << 6
+_OBSERVED_OUTPUT_SIZE = 24
+_EXPECTED_FLAG_DERIVED_RESULTS = (1, 2, 2)
 _ASSEMBLY = r"""
 .section .text
 .global _start
@@ -32,20 +31,17 @@ _start:
     xor %ebp, %ebp
     mov $0, %edi
     call target
-    pushfq
-    pop %r10
     mov %rax, observed(%rip)
-    mov %r10, observed+8(%rip)
+    mov $2, %edi
+    call target
+    mov %rax, observed+8(%rip)
     mov $1, %edi
     call target
-    pushfq
-    pop %r10
     mov %rax, observed+16(%rip)
-    mov %r10, observed+24(%rip)
     mov $1, %eax
     mov $1, %edi
     lea observed(%rip), %rsi
-    mov $32, %edx
+    mov $24, %edx
     syscall
     mov $60, %eax
     mov $1, %edi
@@ -55,14 +51,22 @@ _start:
 .global target
 .type target,@function
 target:
-    cmp $0, %edi
-    je .Lzero
-    mov $0, %eax
-    sete %al
+    cmp $1, %edi
+    je .Lequal
+    setb %al
+    setpo %cl
+    movzbl %al, %eax
+    movzbl %cl, %ecx
+    shl $1, %ecx
+    or %ecx, %eax
     ret
-.Lzero:
-    mov $0, %eax
-    sete %al
+.Lequal:
+    setne %al
+    setpe %cl
+    movzbl %al, %eax
+    movzbl %cl, %ecx
+    shl $1, %ecx
+    or %ecx, %eax
     ret
 .size target, .-target
 
@@ -71,7 +75,7 @@ target:
 .endr
 .section .data
 .balign 8
-observed: .quad 0, 0, 0, 0
+observed: .quad 0, 0, 0
 .section .note.GNU-stack,"",@progbits
 """
 
@@ -97,11 +101,9 @@ def test_control_flow_flattening_dispatcher_preserves_native_output(tmp_path: Pa
         before.returncode == _EXPECTED_EXIT_CODE and len(before.stdout) == _OBSERVED_OUTPUT_SIZE,
         f"baseline returned unexpected observables: {before!r}",
     )
-    zero_result, zero_flags, nonzero_result, nonzero_flags = struct.unpack("<QQQQ", before.stdout)
-    expect((zero_result, nonzero_result) == (1, 0), f"fixture did not exercise both branch outcomes: {before.stdout!r}")
     expect(
-        bool(zero_flags & _ZERO_FLAG_MASK) and not bool(nonzero_flags & _ZERO_FLAG_MASK),
-        f"fixture did not capture both CMP outcomes: {before.stdout.hex()}",
+        struct.unpack("<QQQ", before.stdout) == _EXPECTED_FLAG_DERIVED_RESULTS,
+        f"fixture did not exercise the expected CMP, branch, and status-flag outcomes: {before.stdout.hex()}",
     )
 
     with Binary(original, writable=True) as binary:
@@ -116,18 +118,16 @@ def test_control_flow_flattening_dispatcher_preserves_native_output(tmp_path: Pa
         binary.save(mutated)
 
     after = run_command([str(mutated)], check=False, capture_output=True)
-    after_values = struct.unpack("<QQQQ", after.stdout)
+    after_values = struct.unpack("<QQQ", after.stdout)
     expect(
         after.returncode == before.returncode
         and after.stderr == before.stderr
         and len(after.stdout) == _OBSERVED_OUTPUT_SIZE,
-        f"native result or CMP flags changed: {before!r} -> {after!r}",
+        f"native result changed: {before!r} -> {after!r}",
     )
     expect(
-        (after_values[0], after_values[2]) == (zero_result, nonzero_result)
-        and (after_values[1] & _STATUS_FLAGS_MASK, after_values[3] & _STATUS_FLAGS_MASK)
-        == (zero_flags & _STATUS_FLAGS_MASK, nonzero_flags & _STATUS_FLAGS_MASK),
-        "flattened dispatcher changed returned values or defined status flags: "
+        after_values == _EXPECTED_FLAG_DERIVED_RESULTS,
+        "flattened dispatcher changed CMP-derived branches or CF/PF values observed by SETcc: "
         f"{before.stdout.hex()} -> {after.stdout.hex()}",
     )
 

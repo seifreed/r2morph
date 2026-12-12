@@ -5,6 +5,7 @@ from __future__ import annotations
 import platform
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
@@ -115,6 +116,44 @@ def test_elf_x86_64_stack_strings_preserves_tail_jump_stack_alignment(tmp_path: 
         "native exit/stdout/stderr are preserved": _run(protected) == baseline and baseline[0] == 0,
     }
     expect(all(checks.values()), {"checks": checks, "result": result, "baseline": baseline})
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(not _NATIVE_ELF_X86_64, reason="native ELF x86-64 execution requires Linux x86-64")
+def test_elf_x86_64_stack_strings_validation_rejection_restores_binary(tmp_path: Path) -> None:
+    original = _build_fixture(tmp_path)
+    protected = tmp_path / "stack_strings_elf_x86_64_rejected"
+    shutil.copy2(original, protected)
+    before_bytes = protected.read_bytes()
+    baseline = _run(original)
+    mutation_pass = StackStringsPass(
+        {"probability": 1.0, "seed": 20261212, "encoding": "xor_single", "interleave_junk": False}
+    )
+    validated_records: list[dict] = []
+
+    def reject_mutation(binary, record):
+        address = record["metadata"]["string_address"]
+        size = record["metadata"]["string_size"]
+        expect(binary.read_bytes(address, size) != _STRING + b"\x00")
+        validated_records.append(record)
+        return SimpleNamespace(passed=False)
+
+    with Binary(protected, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass._validation_manager = SimpleNamespace(validate_mutation=reject_mutation)
+        result = mutation_pass.apply(binary)
+        expect(len(validated_records) == 1, "native stack-string rewrite must reach rejecting validation")
+        expect(result["strings_transformed"] == 0)
+        expect(mutation_pass.get_records() == [])
+        binary.save()
+
+    after_bytes = protected.read_bytes()
+    checks = {
+        "literal and executable image were restored byte-for-byte": after_bytes == before_bytes,
+        "native behavior remains unchanged": _run(protected) == baseline and baseline[0] == 0,
+        "original literal is restored": _STRING + b"\x00" in after_bytes,
+    }
+    expect(all(checks.values()), {"checks": checks, "result": result})
 
 
 @pytest.mark.integration

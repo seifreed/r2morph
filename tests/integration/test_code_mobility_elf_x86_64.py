@@ -84,6 +84,51 @@ def test_elf_x86_64_code_mobility_preserves_native_result(tmp_path: Path) -> Non
 
 
 @pytest.mark.integration
+def test_elf_x86_64_code_mobility_rolls_back_rejected_partial_write(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("ELF x86-64 CodeMobility rollback proof requires native Linux x86-64")
+    compiler = shutil.which("cc")
+    if compiler is None:
+        pytest.skip("ELF x86-64 CodeMobility proof requires a C/assembler toolchain")
+
+    binary_path = _build_fixture(tmp_path, compiler)
+    original_bytes = binary_path.read_bytes()
+    original = run_command([binary_path], text=True, timeout=30)
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        real_write_bytes = binary.write_bytes
+        addresses_rejected: set[int] = set()
+        rejected_any = False
+
+        def partially_reject_first_write(address: int, payload: bytes) -> bool:
+            nonlocal rejected_any
+            if address not in addresses_rejected:
+                rejected_any = True
+                addresses_rejected.add(address)
+                if payload:
+                    real_write_bytes(address, payload[:1])
+                return False
+            addresses_rejected.remove(address)
+            return real_write_bytes(address, payload)
+
+        monkeypatch.setattr(binary, "write_bytes", partially_reject_first_write)
+        result = CodeMobilityPass({"probability": 1.0, "max_blocks": 50, "seed": 31}).apply(binary)
+    after = run_command([binary_path], text=True, timeout=30)
+
+    expect(rejected_any, "CodeMobility did not attempt a relocation write")
+    expect(result["blocks_moved"] == 0, f"CodeMobility accepted a rejected partial write: {result!r}")
+    expect(binary_path.read_bytes() == original_bytes, "CodeMobility failed to restore all partial writes")
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (after.returncode, after.stdout, after.stderr)
+        == (_EXPECTED_EXIT_CODE, "", ""),
+        f"CodeMobility rollback changed native execution: {original=}, {after=}, {result=}",
+    )
+
+
+@pytest.mark.integration
 def test_elf_x86_64_code_mobility_rejects_relocatable_object_without_writes(tmp_path: Path) -> None:
     if platform.system() not in {"Linux", "Darwin"}:
         pytest.skip("ELF x86-64 relocatable-object analysis requires Linux or macOS")

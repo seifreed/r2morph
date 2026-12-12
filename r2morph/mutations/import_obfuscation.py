@@ -1990,11 +1990,6 @@ class ImportTableObfuscationPass(MutationPass):
         if not call_xrefs:
             logger.debug(f"No call xrefs for import {name} at 0x{plt_address:x}, skipping")
             return None, cave_index, False
-        arm64_target = self._is_arm64_target(binary)
-        armnt_target = self._is_armnt_target(binary)
-        arm32_target = self._is_arm32_macho_executable(binary)
-        elf_arm32_target = self._is_elf_arm32_exec(binary)
-        preserve_stub = arm64_target or armnt_target or arm32_target or elf_arm32_target
         # A failed call-site transaction must restore the exact cave selected
         # by allocation, which may differ from the first candidate cave.
         initial_cave_index = cave_index
@@ -2040,7 +2035,7 @@ class ImportTableObfuscationPass(MutationPass):
             function_address=None,
             start_address=stub_address,
             end_address=stub_address + len(stub_bytes) - 1,
-            original_bytes=original_stub if preserve_stub else b"\x00" * len(stub_bytes),
+            original_bytes=original_stub,
             mutated_bytes=stub_bytes,
             original_disasm=f"import:{name}@0x{plt_address:x}",
             mutated_disasm=f"stub@0x{stub_address:x}->{patched} call sites",

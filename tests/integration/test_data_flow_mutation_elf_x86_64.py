@@ -88,3 +88,43 @@ def test_elf_x86_64_data_flow_preserves_live_register_without_writes(tmp_path: P
         original == after == (_EXPECTED_EXIT_CODE, "", ""),
         f"ELF x86-64 live-register fixture changed native result: {original=}, {after=}, {result=}",
     )
+
+
+@pytest.mark.integration
+def test_elf_x86_64_data_flow_preserves_flags_across_dead_register_substitution(tmp_path: Path) -> None:
+    compiler = _require_linux_x86_64()
+    binary_path = _build_fixture(tmp_path, compiler, "data_flow_mutation_elf_x86_64_flags.s")
+    before_bytes = binary_path.read_bytes()
+    original = _execute(binary_path)
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = DataFlowMutationPass({"probability": 1.0, "max_mutations_per_function": 1, "seed": 31})
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+
+    mutated = _execute(binary_path)
+    expect(result["mutations_applied"] == 1, f"expected one dead-register substitution: {result!r}")
+    expect(len(records) == 1 and records[0].original_disasm.lower().startswith("mov "))
+    expect(binary_path.read_bytes() != before_bytes, "DataFlowMutation did not change the flags fixture")
+    expect(
+        original == mutated == (1, "", ""),
+        f"dead-register substitution changed a live condition flag: {original=}, {mutated=}, {result=}",
+    )
+
+
+@pytest.mark.integration
+def test_elf_x86_64_data_flow_skips_functions_crossing_call_abi_boundary(tmp_path: Path) -> None:
+    compiler = _require_linux_x86_64()
+    binary_path = _build_fixture(tmp_path, compiler, "data_flow_mutation_elf_x86_64_call.s")
+    before_bytes = binary_path.read_bytes()
+    original = _execute(binary_path)
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = DataFlowMutationPass({"probability": 1.0, "max_mutations_per_function": 1, "seed": 31}).apply(binary)
+
+    after = _execute(binary_path)
+    expect(result["mutations_applied"] == 0, f"function crossing call ABI was mutated: {result!r}")
+    expect(binary_path.read_bytes() == before_bytes, "DataFlowMutation wrote across an unmodeled call ABI")
+    expect(original == after == (_EXPECTED_EXIT_CODE, "", ""))

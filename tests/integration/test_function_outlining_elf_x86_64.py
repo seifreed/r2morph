@@ -67,6 +67,48 @@ def test_elf_x86_64_function_outlining_preserves_native_result(tmp_path: Path) -
 
 
 @pytest.mark.integration
+def test_elf_x86_64_function_outlining_rolls_back_rejected_partial_write(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    compiler = _require_native_linux()
+    binary_path = _build_fixture(tmp_path, compiler)
+    before_bytes = binary_path.read_bytes()
+    original = run_command([binary_path], text=True, timeout=30)
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        real_write_bytes = binary.write_bytes
+        addresses_rejected: set[int] = set()
+        rejected_any = False
+
+        def partially_reject_first_write(address: int, payload: bytes) -> bool:
+            nonlocal rejected_any
+            if address not in addresses_rejected:
+                rejected_any = True
+                addresses_rejected.add(address)
+                if payload:
+                    real_write_bytes(address, payload[:1])
+                return False
+            addresses_rejected.remove(address)
+            return real_write_bytes(address, payload)
+
+        monkeypatch.setattr(binary, "write_bytes", partially_reject_first_write)
+        mutation_pass = FunctionOutliningPass({"probability": 1.0, "min_chunks": 2, "max_chunks": 2, "seed": 31})
+        result = mutation_pass.apply(binary)
+
+    after = run_command([binary_path], text=True, timeout=30)
+    expect(rejected_any, "FunctionOutlining did not attempt a relocation write")
+    expect(result["chunks_relocated"] == 0, f"FunctionOutlining accepted a rejected partial write: {result!r}")
+    expect(binary_path.read_bytes() == before_bytes, "FunctionOutlining failed to restore all partial writes")
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (after.returncode, after.stdout, after.stderr)
+        == (_EXPECTED_EXIT_CODE, "", ""),
+        f"FunctionOutlining rollback changed native execution: {original=}, {after=}, {result=}",
+    )
+
+
+@pytest.mark.integration
 def test_elf_x86_64_function_outlining_rejects_relocatable_object_without_writes(tmp_path: Path) -> None:
     compiler = _require_native_linux()
     binary_path = _build_fixture(tmp_path, compiler, relocatable=True)

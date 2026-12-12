@@ -80,6 +80,8 @@ instructions and bounded static pointers before string rewrites. Dead-code
 injection also skips padding when a branch targets its interior and verifies
 the original bytes still match the disassembly. StackStrings keeps SysV stack
 alignment in its supported ELF x86-64 tail-jump bridge.
+Dead-code injection's native Linux cases confirm that flag-dead padding can be
+replaced without changing process output and flag-live padding remains intact.
 Data-flow mutation treats x86 software interrupts as ABI boundaries, so it
 does not rewrite preceding register values whose state may be observed there.
 Anti-disassembly skips its semantic-padding fallback if function disassembly is
@@ -94,9 +96,15 @@ safe to move.
 Code mobility on ELF x86-64 skips a block if another instruction targets an
 overwritten interior instruction; incomplete disassembly or unavailable
 reference data also makes the pass leave that block unchanged.
+Linux-native regression cases now exercise partial-write rollback for both
+relocation passes, live-flag and call-boundary behavior for data-flow mutation,
+and validation-rejection rollback for opaque predicates, string obfuscation,
+and stack strings. These focused tests still need execution on Linux; they do
+not establish the full compatibility-corpus gate required for promotion.
 Import obfuscation rejects code caves when reference metadata is missing; its
 PE ARMNT preview uses a guarded cave up to 512 bytes but writes only the stub
-and call-site bytes.
+and call-site bytes. ELF x86-64 mutation records preserve the actual original
+cave bytes; a native import-redirection parity case is pending Linux CI.
 Short-jump patching expands into neighboring NOP bytes only when reference
 metadata proves the consumed bytes have no incoming branches; scans are capped
 at 64 bytes. The polymorphic engine now treats an unregistered configured
@@ -124,8 +132,9 @@ still resolves those imports by name; this pass does not hide imported names or
 resolve exports independently.
 Full control-flow flattening now rewrites only a closed, memory-free ELF
 x86-64 leaf-function profile. Native integration cases now compare output and
-defined branch flags and verify rollback after validation rejection; both need
-a Linux CI run before promotion.
+defined branch flags and verify rollback after validation rejection. Both
+passed in a pinned Debian 13.8 x86-64 container with Radare2 6.2.6; the full
+compatibility-corpus gate is still required before promotion.
 Code virtualization now has a Linux ELF x86-64 PIE integration case that
 checks a real application function is virtualized, PLT thunks are skipped, and
 native output and exit status stay unchanged. It also needs a Linux CI run.
