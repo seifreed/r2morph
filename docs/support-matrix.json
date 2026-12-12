@@ -742,7 +742,7 @@
           "format": "ELF",
           "architecture": "x86",
           "evidence": [
-            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_block_reordering_preserves_emulated_exit_code"
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_block_reordering_preserves_execution"
           ]
         },
         {
@@ -1860,7 +1860,7 @@
           "format": "ELF",
           "architecture": "x86",
           "evidence": [
-            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_data_flow_mutation_preserves_emulated_exit_code"
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_data_flow_mutation_preserves_execution"
           ]
         },
         {
@@ -1911,7 +1911,7 @@
         "tests/integration",
         "tests/integration/test_macho_x86_data_flow_mutation.py::test_macho_x86_data_flow_mutation_preserves_emulated_observables",
         "docs/protection-platform-macho-x86-64-data-flow-2026-12-03-47033979860.json",
-        "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_data_flow_mutation_preserves_emulated_exit_code",
+        "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_data_flow_mutation_preserves_execution",
         "tests/integration/test_macho_arm64_data_flow_mutation.py::test_macho_arm64_data_flow_mutation_preserves_native_observables",
         "tests/integration/test_data_flow_mutation_elf_arm64.py::test_elf_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics",
         "tests/integration/test_data_flow_mutation_pe_arm64.py::test_pe_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics",
@@ -5684,7 +5684,7 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_block_reordering_preserves_emulated_exit_code"
+          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_block_reordering_preserves_execution"
         ]
       },
       {
@@ -6521,7 +6521,7 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_data_flow_mutation_preserves_emulated_exit_code"
+          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_data_flow_mutation_preserves_execution"
         ]
       },
       {

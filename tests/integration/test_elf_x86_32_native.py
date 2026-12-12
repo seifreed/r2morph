@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import platform
 import shutil
 import struct
@@ -48,6 +49,16 @@ _ELF32_STACK_SIZE = 0x10000
 _ELF32_SYSCALL_INTERRUPT = 0x80
 _ELF32_EXIT_SYSCALL = 1
 _ELF32_INSTRUCTION_LIMIT = 10_000
+_REQUIRE_NATIVE_X86_32_ENV = "R2MORPH_REQUIRE_NATIVE_ELF_X86_32"
+
+
+@pytest.fixture(autouse=True)
+def _require_native_x86_32_runtime_when_requested() -> None:
+    if os.environ.get(_REQUIRE_NATIVE_X86_32_ENV) != "1":
+        return
+    native_compat_host = platform.system() == "Linux" and platform.machine().lower() in {"x86_64", "amd64"}
+    if not native_compat_host:
+        pytest.fail("the ELF x86-32 evidence job requires native Linux x86-64 compatibility execution")
 
 
 def _build_x86_32_elf(
@@ -587,16 +598,22 @@ def test_elf_x86_32_pattern_substitution_preserves_execution(tmp_path: Path) -> 
     )
 
 
-def test_elf_x86_32_data_flow_mutation_preserves_emulated_exit_code(tmp_path: Path) -> None:
+def test_elf_x86_32_data_flow_mutation_preserves_execution(tmp_path: Path) -> None:
     binary_path = _build_x86_32_elf(tmp_path, fixture="data_flow")
-    original_exit_code = _emulate_elf32_exit_code(binary_path)
+
+    def execute() -> int:
+        if platform.system() == "Linux" and platform.machine().lower() in {"x86_64", "amd64"}:
+            return run_command([binary_path], timeout=30).returncode
+        return _emulate_elf32_exit_code(binary_path)
+
+    original_exit_code = execute()
     with Binary(binary_path, writable=True) as binary:
         binary.analyze()
         result = DataFlowMutationPass({"probability": 1.0, "max_mutations_per_function": 5, "seed": 20261203}).apply(
             binary
         )
 
-    mutated_exit_code = _emulate_elf32_exit_code(binary_path)
+    mutated_exit_code = execute()
     expect(result["mutations_applied"] > 0, f"ELF x86-32 data-flow mutation made no change: {result!r}")
     expect(result["liveness_analysis_used"] > 0 and result["use_liveness"] is True)
     expect(
@@ -758,17 +775,23 @@ def _emulate_elf32_exit_code(binary_path: Path) -> int:
     return exit_codes[0]
 
 
-def test_elf_x86_32_block_reordering_preserves_emulated_exit_code(tmp_path: Path) -> None:
+def test_elf_x86_32_block_reordering_preserves_execution(tmp_path: Path) -> None:
     if platform.system() == "Darwin" and shutil.which("ld.lld") is None:
         pytest.skip("ld.lld is required to link an ELF32 fixture on macOS")
 
     binary_path = _build_x86_32_elf(tmp_path, complex_fixture=True)
-    original_exit_code = _emulate_elf32_exit_code(binary_path)
+
+    def execute() -> int:
+        if platform.system() == "Linux" and platform.machine().lower() in {"x86_64", "amd64"}:
+            return run_command([binary_path], timeout=30).returncode
+        return _emulate_elf32_exit_code(binary_path)
+
+    original_exit_code = execute()
     with Binary(binary_path, writable=True) as binary:
         binary.analyze()
         result = BlockReorderingPass({"probability": 1.0, "seed": 1, "max_functions": 10}).apply(binary)
 
-    mutated_exit_code = _emulate_elf32_exit_code(binary_path)
+    mutated_exit_code = execute()
     expect(result["mutations_applied"] > 0, f"ELF x86-32 block reordering made no change: {result!r}")
     expect(
         (original_exit_code, mutated_exit_code) == (42, 42),

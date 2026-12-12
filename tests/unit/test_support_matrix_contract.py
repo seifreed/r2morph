@@ -1987,10 +1987,7 @@ def test_support_matrix_records_elf_x86_data_flow_mutation_as_experimental() -> 
         and cell["support_status"] == "experimental"
         and cell["status"] == "evidenced"
         and cell["evidence"]
-        == [
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_data_flow_mutation_preserves_emulated_exit_code"
-        ]
+        == ["tests/integration/test_elf_x86_32_native.py::" "test_elf_x86_32_data_flow_mutation_preserves_execution"]
     )
 
 

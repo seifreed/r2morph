@@ -223,6 +223,14 @@ def test_elf_x86_32_evidence_requires_real_import_obfuscation_import() -> None:
     expect(_PASS_CASES["elf-x86-32"]["ImportObfuscation"] == case_name)
 
 
+def test_elf_x86_32_platform_evidence_requires_native_compatibility_execution() -> None:
+    workflow = Path(".github/workflows/differential-corpus.yml").read_text(encoding="utf-8")
+    native_step = workflow.split("      - name: Run native ELF x86 32-bit differential\n", maxsplit=1)[1].split(
+        "      - name:", maxsplit=1
+    )[0]
+    expect('R2MORPH_REQUIRE_NATIVE_ELF_X86_32: "1"' in native_step)
+
+
 def test_macos_x86_64_evidence_requires_native_import_obfuscation() -> None:
     case_name = "test_macho_x86_64_import_obfuscation_preserves_rosetta_observables"
     expect(case_name in _REQUIRED_CASES["macos-x86-64"])
@@ -475,12 +483,10 @@ def test_platform_pass_evidence_maps_remaining_declared_cells() -> None:
         == "test_elf_arm32_string_obfuscation_preserves_emulated_exit_code"
         and _PASS_CASES["elf-arm-32"]["DeadCodeInjection"]
         == "test_elf_arm32_dead_code_injection_preserves_emulated_exit_code"
-        and _PASS_CASES["elf-x86-32"]["BlockReordering"]
-        == "test_elf_x86_32_block_reordering_preserves_emulated_exit_code"
+        and _PASS_CASES["elf-x86-32"]["BlockReordering"] == "test_elf_x86_32_block_reordering_preserves_execution"
         and _PASS_CASES["elf-x86-32"]["PatternSubstitution"]
         == "test_elf_x86_32_pattern_substitution_preserves_execution"
-        and _PASS_CASES["elf-x86-32"]["DataFlowMutation"]
-        == "test_elf_x86_32_data_flow_mutation_preserves_emulated_exit_code"
+        and _PASS_CASES["elf-x86-32"]["DataFlowMutation"] == "test_elf_x86_32_data_flow_mutation_preserves_execution"
         and _PASS_CASES["elf-x86-32"]["AntiDisassembly"] == "test_elf_x86_32_anti_disassembly_preserves_exit_code"
         and _PASS_CASES["elf-x86-32"]["ShortJumpPatching"]
         == "test_elf_x86_32_short_jump_patching_preserves_flags_and_exit_code"

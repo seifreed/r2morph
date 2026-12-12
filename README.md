@@ -187,6 +187,9 @@ when interior xrefs are available and absent, and checks a dependent
 conditional branch at native runtime. This does not claim dispatcher-based
 flattening support for x86-32. The x86-32 polymorphic-engine smoke also selects
 a deterministic instruction-substitution stage and checks native exit parity.
+The Linux x86-32 evidence job now requires native compatibility execution for
+the DataFlowMutation and BlockReordering fixtures; the target remains
+experimental until the full pass matrix is validated.
 Code virtualization now has a Linux ELF x86-64 PIE integration case that
 checks a real application function is virtualized, PLT thunks are skipped, and
 native output and exit status stay unchanged. It also needs a Linux CI run.
