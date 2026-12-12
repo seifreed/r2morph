@@ -1085,7 +1085,8 @@
           "format": "ELF",
           "architecture": "x86-64",
           "evidence": [
-            "tests/integration/test_protection_maturity_baseline.py::test_control_flow_flattening_fixture_records_a_semantic_mutation"
+            "tests/integration/test_protection_maturity_baseline.py::test_control_flow_flattening_fixture_records_a_semantic_mutation",
+            "tests/integration/test_control_flow_flattening_elf_x86_64_redzone.py::test_elf_x86_64_control_flow_flattening_preserves_live_red_zone_data"
           ]
         },
         {
@@ -2691,7 +2692,10 @@
       "evidence_cells": [
         {
           "format": "ELF",
-          "architecture": "x86-64"
+          "architecture": "x86-64",
+          "evidence": [
+            "tests/integration/test_api_hashing_elf_x86_64.py::test_elf_x86_64_api_hashing_preserves_variadic_rax_argument"
+          ]
         },
         {
           "format": "ELF",
@@ -5927,7 +5931,8 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_protection_maturity_baseline.py::test_control_flow_flattening_fixture_records_a_semantic_mutation"
+          "tests/integration/test_protection_maturity_baseline.py::test_control_flow_flattening_fixture_records_a_semantic_mutation",
+          "tests/integration/test_control_flow_flattening_elf_x86_64_redzone.py::test_elf_x86_64_control_flow_flattening_preserves_live_red_zone_data"
         ]
       },
       {
@@ -7177,11 +7182,7 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "README.md",
-          "tests/integration",
-          "tests/integration/test_macho_arm64_api_hashing.py::test_macho_arm64_api_hashing_preserves_native_observables",
-          "tests/integration/test_macho_arm64_api_hashing.py",
-          "tests/unit/test_arch_support.py"
+          "tests/integration/test_api_hashing_elf_x86_64.py::test_elf_x86_64_api_hashing_preserves_variadic_rax_argument"
         ]
       },
       {

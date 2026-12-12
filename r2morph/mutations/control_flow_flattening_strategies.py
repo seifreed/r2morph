@@ -19,6 +19,7 @@ from r2morph.utils.dead_code import (
 
 _MIN_PRECEDING_INSTRUCTION_COUNT = 2
 _MIN_PREDICATE_SPACE_BYTES = 2
+_X86_64_BITS = 64
 _AARCH64_INSTRUCTION_SIZE_BYTES = 4
 _AARCH64_MIN_BRANCH_OVER_DEAD_CODE_SIZE_BYTES = 8
 _THUMB_INSTRUCTION_SIZE_BYTES = 2
@@ -27,6 +28,7 @@ _THUMB_BRANCH_SIZE_BYTES = 2
 _THUMB_BRANCH_MAX_FORWARD_BYTES = 2046
 _THUMB_NOP = bytes.fromhex("00bf")
 _THUMB_DEAD_MOV = bytes.fromhex("e446")
+_X86_64_STACKLESS_DEAD_CODE = ["nop", "xchg rax, rax", "nop", "lea rax, [rax]", "nop"]
 
 
 @dataclass(frozen=True)
@@ -157,7 +159,9 @@ def _write_opaque_predicate(
 def insert_dead_code_with_predicate(binary: Any, addr: int, size: int, arch: str, bits: int) -> bool:
     """Insert dead code containing an opaque predicate into a NOP sled."""
     if arch == "x86":
-        dead_code = generate_x86_dead_code_for_size(size, bits)
+        # push/pop templates overwrite memory below RSP. On x86-64 that is the
+        # System V red zone, which a leaf function may use for live locals.
+        dead_code = _X86_64_STACKLESS_DEAD_CODE if bits == _X86_64_BITS else generate_x86_dead_code_for_size(size, bits)
     elif arch == "arm":
         dead_code = generate_arm_dead_code_for_size(size, bits)
     else:

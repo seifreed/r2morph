@@ -47,6 +47,7 @@ _SIGNED_32_MAX = (1 << 31) - 1
 _RELATIVE_CALL_SIZE = 5
 _INDIRECT_IAT_CALL_SIZE = 6
 _I386_BITS = 32
+_X86_64_BITS = 64
 _ARM64_NOP = 0xD503201F
 _ARM64_BITS = 64
 _ARM64_INSTRUCTION_SIZE = 4
@@ -1699,12 +1700,24 @@ class APIHashingPass(MutationPass):
         return True, cave_index
 
     @staticmethod
-    def _build_stub(api_name: str, hash_value: int, plt_address: int, cave_address: int) -> bytes | None:
-        jump_offset = plt_address - (cave_address + 10)
+    def _build_stub(
+        api_name: str,
+        hash_value: int,
+        plt_address: int,
+        cave_address: int,
+        *,
+        preserve_rax: bool = False,
+    ) -> bytes | None:
+        stub_size = 11 if preserve_rax else 10
+        jump_offset = plt_address - (cave_address + stub_size)
         if not _SIGNED_32_MIN <= jump_offset <= _SIGNED_32_MAX:
             logger.debug(f"Stub jump offset out of range for {api_name} (cave 0x{cave_address:x})")
             return None
-        load_hash = b"\xb8" + (hash_value & 0xFFFFFFFF).to_bytes(4, "little")
+        if preserve_rax:
+            # RAX carries the System V variadic vector-argument count in AL.
+            load_hash = b"\x41\xbb" + (hash_value & 0xFFFFFFFF).to_bytes(4, "little")
+        else:
+            load_hash = b"\xb8" + (hash_value & 0xFFFFFFFF).to_bytes(4, "little")
         return load_hash + b"\xe9" + jump_offset.to_bytes(4, "little", signed=True)
 
     @staticmethod
@@ -1785,14 +1798,17 @@ class APIHashingPass(MutationPass):
     def _apply_hashed_import(
         self, binary: Any, imported: dict[str, Any], hash_value: int, caves: list[CodeCave], cave_index: int
     ) -> tuple[bool, int]:
-        stub_size = 10
+        arch_info = binary.get_arch_info() if hasattr(binary, "get_arch_info") else {}
+        arch = str(arch_info.get("arch", "")).lower()
+        preserve_rax = arch in {"x86", "i386", "amd64", "x86_64"} and arch_info.get("bits") == _X86_64_BITS
+        stub_size = 11 if preserve_rax else 10
         api_name = imported.get("name", "")
         plt_address = imported.get("address", 0)
         cave_address, cave_index = self._allocate_stub(caves, cave_index, stub_size)
         if cave_address is None:
             logger.warning("Skipping API hashing for %s: no executable code cave is available", api_name)
             return False, cave_index
-        stub_bytes = self._build_stub(api_name, hash_value, plt_address, cave_address)
+        stub_bytes = self._build_stub(api_name, hash_value, plt_address, cave_address, preserve_rax=preserve_rax)
         if stub_bytes is None:
             return False, cave_index
         original_cave = binary.read_bytes(cave_address, stub_size)
@@ -1819,7 +1835,11 @@ class APIHashingPass(MutationPass):
             original_bytes=original_cave,
             mutated_bytes=stub_bytes,
             original_disasm=f"import {api_name} @ 0x{plt_address:x}",
-            mutated_disasm=f"mov eax, 0x{hash_value:08x}; jmp 0x{plt_address:x}",
+            mutated_disasm=(
+                f"mov r11d, 0x{hash_value:08x}; jmp 0x{plt_address:x}"
+                if preserve_rax
+                else f"mov eax, 0x{hash_value:08x}; jmp 0x{plt_address:x}"
+            ),
             mutation_kind="api_hashing",
             metadata={"patched_call_sites": patched_sites},
         )
