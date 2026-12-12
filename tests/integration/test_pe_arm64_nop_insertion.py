@@ -274,8 +274,13 @@ def test_pe_arm64_nop_insertion_validation_rejection_rolls_back_full_image(tmp_p
 
 
 @pytest.mark.integration
+@pytest.mark.parametrize(("fixture", "fixture_sha256", "expected_originals", "_has_evidence_string"), _FIXTURE_CASES)
 def test_pe_arm64_nop_insertion_preserves_native_exit_code(
     tmp_path: Path,
+    fixture: Path,
+    fixture_sha256: str,
+    expected_originals: frozenset[str],
+    _has_evidence_string: bool,
 ) -> None:
     if os.environ.get("R2MORPH_EXPECT_PE_ARM64_NATIVE") != "1":
         pytest.skip("requires the dedicated native Windows ARM64 runner")
@@ -283,39 +288,32 @@ def test_pe_arm64_nop_insertion_preserves_native_exit_code(
     runner_architecture = os.environ.get("R2MORPH_RUNNER_ARCH", "")
     expect(platform.system() == "Windows" and runner_architecture == "ARM64")
 
-    outcomes = {}
-    for fixture_case in _FIXTURE_CASES:
-        fixture, fixture_sha256, expected_originals, _ = fixture_case.values
-        fixture_is_pinned = hashlib.sha256(fixture.read_bytes()).hexdigest() == fixture_sha256
-        expect(fixture_is_pinned)
-        # Execute only the hash-pinned repository fixture and its derived copy.
-        original = subprocess.run([str(fixture)], capture_output=True, timeout=10, check=False)  # noqa: S603
-        target = tmp_path / fixture.name
-        shutil.copyfile(fixture, target)
-        with Binary(target, writable=True) as binary:
-            binary.analyze("aa")
-            mutation_pass = NopInsertionPass({"max_nops_per_function": 8, "probability": 1.0, "seed": 1337})
-            result = mutation_pass.apply(binary)
-            records = mutation_pass.get_records()
-        mutated = subprocess.run([str(target)], capture_output=True, timeout=10, check=False)  # noqa: S603
-        outcomes[fixture.name] = {
-            "mutations_applied": result["mutations_applied"],
-            "expected_mutations": len(expected_originals),
-            "original_forms_match": {record.original_disasm.lower() for record in records} == expected_originals,
-            "original_exit_code": original.returncode,
-            "mutated_exit_code": mutated.returncode,
-            "stdout_matches": original.stdout == mutated.stdout,
-            "stderr_matches": original.stderr == mutated.stderr,
-        }
-
+    expect(hashlib.sha256(fixture.read_bytes()).hexdigest() == fixture_sha256)
+    # Execute only the hash-pinned repository fixture and its derived copy.
+    original = subprocess.run([str(fixture)], capture_output=True, timeout=10, check=False)  # noqa: S603
+    target = tmp_path / fixture.name
+    shutil.copyfile(fixture, target)
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aa")
+        mutation_pass = NopInsertionPass({"max_nops_per_function": 8, "probability": 1.0, "seed": 1337})
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+    mutated = subprocess.run([str(target)], capture_output=True, timeout=10, check=False)  # noqa: S603
+    outcome = {
+        "fixture": fixture.name,
+        "mutations_applied": result["mutations_applied"],
+        "expected_mutations": len(expected_originals),
+        "original_forms_match": {record.original_disasm.lower() for record in records} == expected_originals,
+        "original_exit_code": original.returncode,
+        "mutated_exit_code": mutated.returncode,
+        "stdout_matches": original.stdout == mutated.stdout,
+        "stderr_matches": original.stderr == mutated.stderr,
+    }
     expect(
-        all(
-            outcome["mutations_applied"] == outcome["expected_mutations"]
-            and outcome["original_forms_match"]
-            and outcome["original_exit_code"] == outcome["mutated_exit_code"] == _EXPECTED_EXIT_CODE
-            and outcome["stdout_matches"]
-            and outcome["stderr_matches"]
-            for outcome in outcomes.values()
-        ),
-        outcomes,
+        outcome["mutations_applied"] == outcome["expected_mutations"]
+        and outcome["original_forms_match"]
+        and outcome["original_exit_code"] == outcome["mutated_exit_code"] == _EXPECTED_EXIT_CODE
+        and outcome["stdout_matches"]
+        and outcome["stderr_matches"],
+        outcome,
     )

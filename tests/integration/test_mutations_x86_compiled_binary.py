@@ -18,6 +18,8 @@ from r2morph.platform.codesign import CodeSigner
 from tests.utils.assertions import expect
 from tests.utils.process import run_command
 
+_X86_64_BITS = 64
+
 
 def _clang_available() -> bool:
     return shutil.which("clang") is not None
@@ -107,23 +109,87 @@ def _copy_writable(tmp_path: Path, src: Path) -> Path:
     return dst
 
 
-def test_x86_nop_insertion_and_substitution_real(x86_binary_path: Path, tmp_path: Path):
-    randomness.seed(0)
+def _assert_x86_nop_native_execution(x86_binary_path: Path, tmp_path: Path) -> Path:
+    original = run_command(["arch", "-x86_64", x86_binary_path], text=True, timeout=30)
     writable_path = _copy_writable(tmp_path, x86_binary_path)
 
     with Binary(writable_path, writable=True) as bin_obj:
         bin_obj.analyze("aa")
+        text = next(section for section in bin_obj.get_sections() if section["name"].endswith("__text"))
+        arch_info = bin_obj.get_arch_info()
+        image_info = bin_obj.r2.cmdj("ij")
+        mutation_pass = NopInsertionPass(
+            config={
+                "probability": 1.0,
+                "max_nops_per_function": 5,
+                "use_creative_nops": False,
+                "seed": 20261212,
+            }
+        )
+        result = mutation_pass.apply(bin_obj)
+        records = [record.to_dict() for record in mutation_pass.get_records()]
+        bin_obj.save()
 
-        nop_pass = NopInsertionPass(config={"probability": 1.0, "max_nops_per_function": 5, "use_creative_nops": True})
-        nop_result = nop_pass.apply(bin_obj)
+    mutated_before_signing = writable_path.read_bytes()
+    original_bytes = x86_binary_path.read_bytes()
+    changed_offsets = {
+        offset
+        for offset, (before, after) in enumerate(zip(original_bytes, mutated_before_signing, strict=True))
+        if before != after
+    }
+    expected_offsets = {
+        text["paddr"] + record["start_address"] - text["vaddr"] + offset
+        for record in records
+        for offset in record["changed_byte_offsets"]
+    }
 
+    expect(
+        arch_info["arch"] == "x86"
+        and arch_info["bits"] == _X86_64_BITS
+        and arch_info["format"] == "MACH064"
+        and "executable" in image_info["core"]["type"].lower()
+        and result["mutations_applied"] > 0
+        and len(records) == result["mutations_applied"]
+        and changed_offsets == expected_offsets
+        and all(
+            mutated_before_signing[
+                text["paddr"]
+                + record["start_address"]
+                - text["vaddr"] : text["paddr"]
+                + record["start_address"]
+                - text["vaddr"]
+                + len(bytes.fromhex(record["mutated_bytes"]))
+            ]
+            == bytes.fromhex(record["mutated_bytes"])
+            for record in records
+        ),
+        f"Mach-O x86-64 NOP writes were not exact: {result=}, {records=}, {changed_offsets=}, {expected_offsets=}",
+    )
+    expect(CodeSigner().sign(writable_path, adhoc=True), "failed to re-sign NOP-mutated Mach-O x86-64 image")
+    mutated = run_command(["arch", "-x86_64", writable_path], text=True, timeout=30)
+    expect(
+        (mutated.returncode, mutated.stdout, mutated.stderr) == (original.returncode, original.stdout, original.stderr),
+        f"Mach-O x86-64 NOP insertion changed native observables: original={original!r}, mutated={mutated!r}",
+    )
+    return writable_path
+
+
+def test_x86_nop_insertion_and_substitution_real(x86_binary_path: Path, tmp_path: Path):
+    writable_path = _assert_x86_nop_native_execution(x86_binary_path, tmp_path)
+    randomness.seed(0)
+
+    with Binary(writable_path, writable=True) as bin_obj:
+        bin_obj.analyze("aa")
         sub_pass = InstructionSubstitutionPass(
             config={"probability": 1.0, "max_substitutions_per_function": 5, "force_different": True}
         )
         sub_result = sub_pass.apply(bin_obj)
 
-    expect(nop_result["mutations_applied"] > 0)
     expect(sub_result["mutations_applied"] > 0)
+
+
+def test_x86_nop_insertion_preserves_native_exit_code(x86_binary_path: Path, tmp_path: Path):
+    _assert_x86_nop_native_execution(x86_binary_path, tmp_path)
 
 
 def test_x86_mutation_sequence_preserves_native_exit_code(x86_binary_path: Path, tmp_path: Path):

@@ -484,8 +484,64 @@ def _pe_code_file_offsets(records: list[Any], sections: list[dict[str, Any]]) ->
     return expected
 
 
+def _assert_pe_x86_nop_write_failure_rolls_back(
+    tmp_path: Path,
+    compiler: str,
+    runtime: str | None,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    report_success: bool,
+) -> None:
+    fixture_dir = tmp_path / ("partial-success" if report_success else "partial-failure")
+    fixture_dir.mkdir()
+    binary_path = _build_pe_x86_nop_fixture(fixture_dir, compiler, "2")
+    original_image = binary_path.read_bytes()
+    original_execution = _run_pe(binary_path, runtime)
+    attempted: set[int] = set()
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        target = next(function for function in binary.get_functions() if "nop_candidates" in function.get("name", ""))
+        candidate_addresses = {
+            int(instruction["addr"])
+            for instruction in binary.get_function_disasm(target["addr"])
+            if instruction.get("bytes", "").lower() in _PE_X86_SAFE_NOP_BYTES
+        }
+        expect(len(candidate_addresses) == _PE_X86_SAFE_NOP_COUNT)
+        real_write_bytes = binary.write_bytes
+
+        def partial_write(write_address: int, data: bytes) -> bool:
+            if write_address in candidate_addresses and write_address not in attempted and data == b"\x90\x90":
+                attempted.add(write_address)
+                expect(real_write_bytes(write_address, data[:1]))
+                return report_success
+            return real_write_bytes(write_address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        mutation_pass = NopInsertionPass(
+            {"probability": 1.0, "max_nops_per_function": 3, "use_creative_nops": False, "seed": 1337}
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    mutated_execution = _run_pe(binary_path, runtime)
+    expect(
+        attempted == candidate_addresses
+        and result["mutations_applied"] == 0
+        and not mutation_pass.get_records()
+        and binary_path.read_bytes() == original_image,
+        f"partial PE x86 write was accepted or not restored: {result!r}, {attempted=}, {candidate_addresses=}",
+    )
+    expect(
+        _pe_execution_observables(mutated_execution, runtime) == _pe_execution_observables(original_execution, runtime),
+        "partial PE x86 write failure changed native execution observables",
+    )
+
+
 @pytest.mark.parametrize("optimization", ["0", "2"])
-def test_nop_insertion_pe_x86_preserves_native_execution(tmp_path: Path, optimization: str) -> None:
+def test_nop_insertion_pe_x86_preserves_native_execution(
+    tmp_path: Path, optimization: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
     compiler, runtime = _pe_x86_toolchain()
     binary_path = _build_pe_x86_nop_fixture(tmp_path, compiler, optimization)
     handler = PEHandler(binary_path)
@@ -535,6 +591,8 @@ def test_nop_insertion_pe_x86_preserves_native_execution(tmp_path: Path, optimiz
         _pe_execution_observables(mutated_execution, runtime) == _pe_execution_observables(original_execution, runtime),
         f"PE x86 NOP insertion changed native observables: {original_execution!r}, {mutated_execution!r}",
     )
+    _assert_pe_x86_nop_write_failure_rolls_back(tmp_path, compiler, runtime, monkeypatch, report_success=False)
+    _assert_pe_x86_nop_write_failure_rolls_back(tmp_path, compiler, runtime, monkeypatch, report_success=True)
 
 
 def test_nop_insertion_pe_x86_probability_zero_is_a_noop(tmp_path: Path) -> None:
@@ -573,10 +631,11 @@ def test_nop_insertion_pe_x86_validation_rejection_restores_full_image(tmp_path:
     mutation_pass = NopInsertionPass(
         {"probability": 1.0, "max_nops_per_function": 3, "use_creative_nops": False, "seed": 1337}
     )
+    validation_calls: list[dict[str, Any]] = []
     mutation_pass.bind_runtime(
         validation_manager=SimpleNamespace(
             capture_structural_baseline=lambda *_args: {},
-            validate_mutation=lambda *_args: SimpleNamespace(passed=False),
+            validate_mutation=lambda _binary, record: validation_calls.append(record) or SimpleNamespace(passed=False),
         ),
         session=session,
         checkpoint_per_mutation=True,
@@ -588,7 +647,10 @@ def test_nop_insertion_pe_x86_validation_rejection_restores_full_image(tmp_path:
         binary.save()
 
     rejected_execution = _run_pe(working_path, runtime)
-    expect(result["mutations_applied"] == 0, f"rejected PE x86 NOP mutation was counted: {result!r}")
+    expect(
+        result["mutations_applied"] == 0 and len(validation_calls) == _PE_X86_SAFE_NOP_COUNT,
+        f"rejected PE x86 NOP mutations were not all validated or were counted: {result!r}, {validation_calls!r}",
+    )
     expect(not mutation_pass.get_records(), "rejected PE x86 NOP mutation retained records")
     expect(working_path.read_bytes() == original_image, "validation rejection did not restore the full PE image")
     expect(
@@ -597,6 +659,44 @@ def test_nop_insertion_pe_x86_validation_rejection_restores_full_image(tmp_path:
         "validation rejection changed PE x86 execution",
     )
     expect(session.cleanup(), "PE x86 NOP rollback session cleanup failed")
+
+    error_session = MorphSession(tmp_path / "pe-x86-nop-validator-error")
+    error_path = error_session.start(original_path)
+    validation_errors: list[dict[str, Any]] = []
+
+    def raise_validation_error(_binary: Any, record: dict[str, Any]) -> Any:
+        validation_errors.append(record)
+        raise RuntimeError("simulated validator failure")
+
+    error_pass = NopInsertionPass(
+        {"probability": 1.0, "max_nops_per_function": 3, "use_creative_nops": False, "seed": 1337}
+    )
+    error_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=raise_validation_error,
+        ),
+        session=error_session,
+        checkpoint_per_mutation=True,
+    )
+    with Binary(error_path, writable=True) as binary:
+        binary.analyze("aa")
+        error_result = error_pass.apply(binary)
+        binary.save()
+
+    error_execution = _run_pe(error_path, runtime)
+    expect(
+        error_result["mutations_applied"] == 0
+        and len(validation_errors) == _PE_X86_SAFE_NOP_COUNT
+        and not error_pass.get_records()
+        and error_path.read_bytes() == original_image
+        and error_session.cleanup(),
+        f"validator exception did not restore all PE x86 NOP candidates: {error_result!r}",
+    )
+    expect(
+        _pe_execution_observables(error_execution, runtime) == _pe_execution_observables(original_execution, runtime),
+        "validator exception changed PE x86 execution observables",
+    )
 
 
 def test_stack_strings_pe_x86_64_preserves_native_result(tmp_path: Path) -> None:
