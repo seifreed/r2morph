@@ -5,6 +5,7 @@ from __future__ import annotations
 import platform
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -26,6 +27,7 @@ from r2morph.mutations.short_jump_patching import ShortJumpPatchingPass
 from r2morph.mutations.stack_strings import StackStringsPass
 from r2morph.mutations.string_obfuscation import StringObfuscationPass
 from r2morph.platform.codesign import CodeSigner
+from r2morph.session import MorphSession
 from tests.utils.assertions import expect
 from tests.utils.process import run_command
 
@@ -56,7 +58,7 @@ def _build_x86_64_macho(tmp_path: Path) -> Path:
     return binary
 
 
-def _build_x86_64_macho_with_substitution_forms(tmp_path: Path) -> Path:
+def _build_x86_64_macho_with_substitution_forms(tmp_path: Path, optimization: str = "-O0") -> Path:
     clang = shutil.which("clang")
     if clang is None:
         raise FileNotFoundError("clang is required for the native Mach-O integration test")
@@ -82,9 +84,9 @@ def _build_x86_64_macho_with_substitution_forms(tmp_path: Path) -> Path:
         "return value == 1 ? 0 : 1; }\n",
         encoding="utf-8",
     )
-    binary = tmp_path / "macho_x86_64_substitution_forms"
+    binary = tmp_path / f"macho_x86_64_substitution_forms_{optimization[1:]}"
     run_command(
-        [clang, "-arch", "x86_64", "-O0", "-fno-inline", "-o", binary, source],
+        [clang, "-arch", "x86_64", optimization, "-fno-inline", "-o", binary, source],
         check=True,
         text=True,
         timeout=30,
@@ -268,13 +270,14 @@ def _execute_x86_64_macho(binary: Path) -> tuple[int, str, str]:
 
 
 @pytest.mark.integration
-def test_macho_x86_64_instruction_substitution_preserves_native_observables(tmp_path: Path) -> None:
+@pytest.mark.parametrize("optimization", ["-O0", "-O2"])
+def test_macho_x86_64_instruction_substitution_preserves_native_observables(tmp_path: Path, optimization: str) -> None:
     if platform.system() != "Darwin":
         pytest.skip("x86-64 Mach-O execution requires macOS")
     if platform.machine().lower() not in {"x86_64", "amd64"}:
         pytest.skip("native x86-64 Mach-O execution requires an Intel macOS host")
 
-    original = _build_x86_64_macho_with_substitution_forms(tmp_path)
+    original = _build_x86_64_macho_with_substitution_forms(tmp_path, optimization)
     protected = tmp_path / "macho_x86_64_substituted"
     shutil.copy2(original, protected)
     with Binary(protected, writable=True) as binary:
@@ -324,6 +327,45 @@ def test_macho_x86_64_instruction_substitution_preserves_native_observables(tmp_
         and original_result == substituted_result == (0, "1\n", ""),
         f"Mach-O instruction substitution coverage failed: {result=}, {original_forms=}, "
         f"{unsupported_bytes.hex()=}, {unsupported_after.hex()=}, {original_result=}, {substituted_result=}",
+    )
+
+
+@pytest.mark.integration
+def test_macho_x86_64_instruction_substitution_rolls_back_rejected_mutations(tmp_path: Path) -> None:
+    if platform.system() != "Darwin":
+        pytest.skip("x86-64 Mach-O execution requires macOS")
+    if platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native x86-64 Mach-O execution requires an Intel macOS host")
+
+    original = _build_x86_64_macho_with_substitution_forms(tmp_path)
+    original_bytes = original.read_bytes()
+    session = MorphSession(tmp_path / "rollback-session")
+    working_copy = session.start(original)
+
+    class RejectEverySubstitution:
+        @staticmethod
+        def capture_structural_baseline(_binary: Binary, _function_address: int) -> dict[str, object]:
+            return {}
+
+        @staticmethod
+        def validate_mutation(_binary: Binary, _record: dict[str, object]) -> SimpleNamespace:
+            return SimpleNamespace(passed=False)
+
+    with Binary(working_copy, writable=True) as binary:
+        binary.analyze("aa")
+        mutation_pass = InstructionSubstitutionPass({"probability": 1.0, "force_different": True, "seed": 123})
+        mutation_pass.bind_runtime(
+            validation_manager=RejectEverySubstitution(), session=session, checkpoint_per_mutation=True
+        )
+        result = mutation_pass.run(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, f"rejected mutations were counted as applied: {result!r}")
+    expect(not mutation_pass.get_records(), "rejected substitutions left mutation records behind")
+    expect(working_copy.read_bytes() == original_bytes, "rejected Mach-O substitutions were not fully rolled back")
+    expect(
+        _execute_x86_64_macho(working_copy) == _execute_x86_64_macho(original),
+        "Mach-O execution changed after every substitution was rejected",
     )
 
 
