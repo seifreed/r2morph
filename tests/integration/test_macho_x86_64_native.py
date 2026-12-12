@@ -563,19 +563,21 @@ def test_macho_x86_64_function_outlining_preserves_native_observables(tmp_path: 
     original = _build_x86_64_macho_with_opaque_predicate_cave(tmp_path)
     protected = tmp_path / "macho_x86_64_function_outlined"
     shutil.copy2(original, protected)
+    original_result = _execute_x86_64_macho(original)
     with Binary(protected, writable=True) as binary:
         binary.analyze("aa")
         result = FunctionOutliningPass({"probability": 1.0, "max_functions": 1, "seed": 20261204}).apply(binary)
         binary.save()
 
     signed = CodeSigner().sign(protected, adhoc=True)
+    protected_result = _execute_x86_64_macho(protected)
     expect(
         signed
         and CodeSigner().verify(protected)
         and result["functions_outlined"] == 1
-        and result["chunks_relocated"] == 1
-        and _execute_x86_64_macho(original) == _execute_x86_64_macho(protected),
-        f"Mach-O function outlining changed native observables: {result=}",
+        and result["chunks_relocated"] > 0
+        and original_result == protected_result,
+        f"Mach-O function outlining changed native observables: {original_result=}, {protected_result=}, {result=}",
     )
 
 

@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 
 import r2morph.core.randomness as random
 from r2morph.core.constants import MINIMUM_FUNCTION_SIZE
+from r2morph.mutations.base import MutationRollbackError
 from r2morph.mutations.instruction_substitution_helpers import (
     flags_live_after,
     instruction_flags_written,
@@ -41,6 +42,15 @@ class UnfoldMutation:
     original_disassembly: str
     instructions: tuple[str, ...]
     baseline: dict[str, Any]
+
+
+@dataclass(frozen=True, slots=True)
+class _UnfoldTransaction:
+    address: int
+    replacement: bytes
+    expected_padding: bytes
+    original_bytes: bytes
+    checkpoint: str | None
 
 
 def get_reg_mapping(bits: int) -> dict[str, list[str]]:
@@ -90,7 +100,8 @@ def unfold_zero(reg: str, bits: int, binary: Any, base_addr: int) -> list[str] |
 def unfold_one(reg: str, bits: int, binary: Any, base_addr: int) -> list[str] | None:
     """Unfold setting register to one."""
     if _is_arm64_register(reg):
-        return [f"orr {reg}, wzr, 1"]
+        zero_register = "wzr" if reg.startswith("w") else "xzr"
+        return [f"orr {reg}, {zero_register}, 1"]
     if _is_arm32_register(reg, bits):
         return None
     if random.random() < _ALTERNATE_ONE_PROBABILITY:
@@ -279,31 +290,23 @@ def apply_single_unfold(
     """Assemble, write, validate, and record a single unfold. Returns True on success."""
     addr = mutation.address
     orig_size = mutation.original_size
-    all_bytes = b""
-    for inst in mutation.instructions:
-        inst_bytes = binary.assemble(inst, mutation.function_address)
-        if inst_bytes:
-            all_bytes += inst_bytes
-
+    all_bytes = _assemble_unfold(mutation, binary)
     if not all_bytes or len(all_bytes) > orig_size:
         return False
 
-    original_bytes = binary.read_bytes(addr, orig_size)
+    original_bytes = _read_unfold_original(binary, addr, orig_size)
+    if original_bytes is None:
+        return False
+    expected_padding = _expected_unfold_padding(binary, orig_size - len(all_bytes))
+    if expected_padding is None:
+        return False
+
     mutation_checkpoint = pass_obj._create_mutation_checkpoint("unfold")
-
-    if not binary.write_bytes(addr, all_bytes):
+    transaction = _UnfoldTransaction(addr, all_bytes, expected_padding, original_bytes, mutation_checkpoint)
+    mutated_bytes = _write_unfold_transactionally(pass_obj, binary, transaction)
+    if mutated_bytes is None:
         return False
 
-    if len(all_bytes) < orig_size and not binary.nop_fill(addr + len(all_bytes), orig_size - len(all_bytes)):
-        logger.warning("NOP fill failed at 0x%x after shorter unfold; rolling back", addr + len(all_bytes))
-        if pass_obj._session is not None and mutation_checkpoint is not None:
-            pass_obj._session.rollback_to(mutation_checkpoint)
-        binary.reload()
-        if pass_obj._rollback_policy == "fail-fast":
-            raise RuntimeError("constant_unfolding NOP fill failed; aborting (fail-fast)")
-        return False
-
-    mutated_bytes = binary.read_bytes(addr, orig_size)
     record = pass_obj._record_mutation(
         function_address=mutation.function_address,
         start_address=addr,
@@ -327,18 +330,176 @@ def apply_single_unfold(
             "structural_baseline": mutation.baseline,
         },
     )
-    if pass_obj._validation_manager is not None:
-        outcome = pass_obj._validation_manager.validate_mutation(binary, record.to_dict())
-        if not outcome.passed and mutation_checkpoint is not None:
-            if pass_obj._session is not None:
-                pass_obj._session.rollback_to(mutation_checkpoint)
-            binary.reload()
-            if pass_obj._records:
-                pass_obj._records.pop()
+    return _validate_unfold_record(pass_obj, binary, record, transaction)
+
+
+def _assemble_unfold(mutation: UnfoldMutation, binary: Any) -> bytes | None:
+    """Assemble every replacement instruction or reject the complete sequence."""
+    assembled: list[bytes] = []
+    for instruction in mutation.instructions:
+        try:
+            instruction_bytes = cast(bytes | None, binary.assemble(instruction, mutation.function_address))
+        except Exception as error:
+            logger.debug("Failed to assemble constant-unfold instruction '%s': %s", instruction, error)
+            return None
+        if not instruction_bytes:
+            logger.debug("Failed to assemble constant-unfold instruction '%s'", instruction)
+            return None
+        assembled.append(instruction_bytes)
+    return b"".join(assembled)
+
+
+def _read_unfold_original(binary: Any, address: int, size: int) -> bytes | None:
+    """Read and validate the entire original patch span before writing."""
+    try:
+        original_bytes = cast(bytes, binary.read_bytes(address, size))
+    except Exception as error:
+        logger.debug("Failed to read constant-unfold bytes at 0x%x: %s", address, error)
+        return None
+    if len(original_bytes) != size:
+        logger.debug("Could not read the full constant-unfold span at 0x%x", address)
+        return None
+    return original_bytes
+
+
+def _expected_unfold_padding(binary: Any, size: int) -> bytes | None:
+    """Return the exact architecture-specific bytes written by Binary.nop_fill."""
+    if size == 0:
+        return b""
+    try:
+        arch_info = binary.get_arch_info()
+        arch = str(arch_info.get("arch", "")).lower()
+        bits = int(arch_info.get("bits", 0))
+    except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+        return None
+    if arch in {"x86", "x86_64"}:
+        return b"\x90" * size
+    if arch in {"arm64", "aarch64"} and bits == _BITS_64:
+        return b"\x1f\x20\x03\xd5" * (size // 4) + b"\x00" * (size % 4)
+    if arch == "arm":
+        return b"\x00\x00\xa0\xe1" * (size // 4) + b"\x00" * (size % 4)
+    return None
+
+
+def _write_unfold_transactionally(
+    pass_obj: Any,
+    binary: Any,
+    transaction: _UnfoldTransaction,
+) -> bytes | None:
+    """Write replacement and NOP padding, verify the full span, or restore it."""
+    address = transaction.address
+    assembled = transaction.replacement
+    expected_padding = transaction.expected_padding
+    original_bytes = transaction.original_bytes
+    mutation_checkpoint = transaction.checkpoint
+    try:
+        write_succeeded = bool(binary.write_bytes(address, assembled))
+    except Exception as error:
+        write_succeeded = False
+        logger.debug("Constant-unfold write failed at 0x%x: %s", address, error)
+    if not write_succeeded:
+        _restore_unfold_bytes(pass_obj, binary, address, original_bytes, mutation_checkpoint)
+        return None
+
+    try:
+        fill_succeeded = len(assembled) == len(original_bytes) or binary.nop_fill(
+            address + len(assembled), len(original_bytes) - len(assembled)
+        )
+        if not fill_succeeded:
+            logger.warning("NOP fill failed at 0x%x after shorter unfold; rolling back", address + len(assembled))
+            _restore_unfold_bytes(pass_obj, binary, address, original_bytes, mutation_checkpoint)
             if pass_obj._rollback_policy == "fail-fast":
-                raise RuntimeError("Mutation-level validation failed")
-            return False
-    return True
+                raise RuntimeError("constant_unfolding NOP fill failed; aborting (fail-fast)")
+            return None
+        mutated_bytes = cast(bytes, binary.read_bytes(address, len(original_bytes)))
+    except MutationRollbackError:
+        raise
+    except Exception as error:
+        _restore_unfold_bytes(pass_obj, binary, address, original_bytes, mutation_checkpoint)
+        logger.debug("Constant-unfold write verification failed at 0x%x: %s", address, error)
+        return None
+
+    if mutated_bytes != assembled + expected_padding:
+        _restore_unfold_bytes(pass_obj, binary, address, original_bytes, mutation_checkpoint)
+        logger.warning("Constant-unfold readback mismatch at 0x%x; original bytes restored", address)
+        return None
+    return mutated_bytes
+
+
+def _validate_unfold_record(
+    pass_obj: Any,
+    binary: Any,
+    record: Any,
+    transaction: _UnfoldTransaction,
+) -> bool:
+    """Validate the mutation, restoring and dropping its record on rejection."""
+    if pass_obj._validation_manager is None:
+        return True
+    try:
+        outcome = pass_obj._validation_manager.validate_mutation(binary, record.to_dict())
+    except Exception:
+        _restore_unfold_bytes(
+            pass_obj,
+            binary,
+            transaction.address,
+            transaction.original_bytes,
+            transaction.checkpoint,
+        )
+        if pass_obj._records:
+            pass_obj._records.pop()
+        raise
+    if outcome.passed:
+        return True
+    _restore_unfold_bytes(
+        pass_obj,
+        binary,
+        transaction.address,
+        transaction.original_bytes,
+        transaction.checkpoint,
+    )
+    if pass_obj._records:
+        pass_obj._records.pop()
+    if pass_obj._rollback_policy == "fail-fast":
+        raise RuntimeError("Mutation-level validation failed")
+    return False
+
+
+def _restore_unfold_bytes(
+    pass_obj: Any,
+    binary: Any,
+    address: int,
+    original_bytes: bytes,
+    mutation_checkpoint: str | None,
+) -> None:
+    """Restore the full mutation span and verify it, with or without a session."""
+    rollback_cause: Exception | None = None
+    if pass_obj._session is not None and mutation_checkpoint is not None:
+        try:
+            pass_obj._session.rollback_to(mutation_checkpoint)
+            binary.reload()
+        except Exception as error:
+            rollback_cause = error
+
+    try:
+        restored = binary.read_bytes(address, len(original_bytes))
+    except Exception as error:
+        restored = b""
+        rollback_cause = rollback_cause or error
+
+    if restored != original_bytes:
+        try:
+            binary.write_bytes(address, original_bytes)
+            binary.reload()
+            restored = binary.read_bytes(address, len(original_bytes))
+        except Exception as error:
+            rollback_cause = rollback_cause or error
+            restored = b""
+
+    if restored != original_bytes:
+        rollback_error = MutationRollbackError(f"Constant unfolding could not verify rollback at 0x{address:x}")
+        if rollback_cause is not None:
+            raise rollback_error from rollback_cause
+        raise rollback_error
 
 
 __all__ = [

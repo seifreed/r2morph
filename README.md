@@ -76,9 +76,10 @@ five options in the table above. Multi-entry exception rewrites roll back as a
 batch if any landing-pad installation fails. The [pass maturity contract](docs/pass-maturity.md)
 records write verification, rollback behavior, required native checks, and
 the limits for each target. Recent fixes also verify short-jump rollback,
-handle the counter width of x86 `LOOP` instructions, and restore pattern
-substitutions after failed writes or validation; these passes remain
-experimental until their target evidence is complete.
+handle the counter width of x86 `LOOP` instructions, restore pattern
+substitutions after failed writes or validation, and verify constant
+unfolding writes; these passes remain experimental until their target
+evidence is complete.
 
 ### Other formats and architectures
 

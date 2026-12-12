@@ -16,7 +16,7 @@ import logging
 from typing import Any, ClassVar
 
 import r2morph.core.randomness as random
-from r2morph.mutations.base import MutationPass
+from r2morph.mutations.base import MutationPass, MutationRollbackError
 from r2morph.mutations.constant_unfolding_helpers import (
     UnfoldMutation,
     apply_single_unfold,
@@ -250,6 +250,8 @@ class ConstantUnfoldingPass(MutationPass):
             if applied:
                 logger.debug("Unfolded constant: '%s' -> '%s' at 0x%x", disasm, "; ".join(unfolded), addr)
             return applied, is_constant, new_size - orig_size if applied else 0
+        except MutationRollbackError:
+            raise
         except (ValueError, OSError, BrokenPipeError, RuntimeError) as exc:
             logger.debug("Failed to unfold constant at 0x%x: %s", addr, exc)
             return False, is_constant, 0

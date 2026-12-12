@@ -31,6 +31,9 @@ class InMemoryUnfoldBinary:
     def assemble(self, instruction: str, addr: int) -> bytes:
         return self._assembled
 
+    def get_arch_info(self) -> dict[str, int | str]:
+        return {"arch": "x86_64", "bits": 64}
+
     def read_bytes(self, addr: int, size: int) -> bytes:
         start = self._offset(addr)
         return bytes(self._buffer[start : start + size])
