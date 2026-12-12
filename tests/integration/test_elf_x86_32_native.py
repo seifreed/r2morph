@@ -7,6 +7,7 @@ import platform
 import shutil
 import struct
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
@@ -35,6 +36,7 @@ from r2morph.mutations.self_modifying_code import SelfModifyingCodePass
 from r2morph.mutations.short_jump_patching import ShortJumpPatchingPass
 from r2morph.mutations.stack_strings import StackStringsPass
 from r2morph.mutations.string_obfuscation import StringObfuscationPass
+from r2morph.session import MorphSession
 from tests.utils.assertions import expect
 from tests.utils.process import run_command
 
@@ -154,6 +156,27 @@ def _build_x86_32_elf(
         "    int $0x80\n"
         ".size _start, .-_start\n"
     )
+    nop_variant_prefix = (
+        ".text\n"
+        ".globl _start\n"
+        ".type _start,@function\n"
+        "_start:\n"
+        "    call compute\n"
+        "    movl %eax, %ebx\n"
+        "    movl $1, %eax\n"
+        "    int $0x80\n"
+        ".size _start, .-_start\n"
+        ".type compute,@function\n"
+        "compute:\n"
+        "    movl $41, %eax\n"
+        "    addl $1, %eax\n"
+    )
+    nop_candidate_sources = {
+        "nop_mov_eax": nop_variant_prefix + "    movl %eax, %eax\n    ret\n.size compute, .-compute\n",
+        "nop_lea_eax": nop_variant_prefix + "    leal 0(%eax), %eax\n    ret\n.size compute, .-compute\n",
+        "nop_xchg_ecx": nop_variant_prefix + "    xchgl %ecx, %ecx\n    ret\n.size compute, .-compute\n",
+        "nop_unsafe_subregister": nop_variant_prefix + "    movb %al, %al\n    ret\n.size compute, .-compute\n",
+    }
     self_modifying_code_source = (
         ".text\n"
         ".globl _start\n"
@@ -470,6 +493,7 @@ def _build_x86_32_elf(
         "self_modifying_code": self_modifying_code_source,
         "nop_observables": nop_observables_source,
         "nop_no_candidate": nop_no_candidate_source,
+        **nop_candidate_sources,
     }.get(fixture, complex_source if complex_fixture else basic_source)
     source.write_text(fixture_source, encoding="ascii")
     binary_path = tmp_path / "x86_32_exit"
@@ -484,6 +508,52 @@ def _build_x86_32_elf(
             "-Wl,-e,_start",
             "-x",
             "assembler",
+            "-o",
+            binary_path,
+            source,
+        ],
+        check=True,
+        text=True,
+    )
+    return binary_path
+
+
+def _build_x86_32_compiler_elf(tmp_path: Path) -> Path:
+    compiler = shutil.which("clang") or shutil.which("gcc")
+    if compiler is None:
+        raise RuntimeError("clang or gcc is required for the compiler-generated ELF x86 32-bit fixture")
+    target_flags = ["-target", "i386-linux-gnu"] if Path(compiler).name == "clang" else ["-m32"]
+    source = tmp_path / "x86_32_compiler_generated.c"
+    source.write_text(
+        "typedef unsigned int u32;\n"
+        "__attribute__((noinline, used)) static u32 compute(u32 value) {\n"
+        "    volatile u32 result = value;\n"
+        '    __asm__ volatile ("movl %0, %0" : "+a"(value));\n'
+        "    if (result < 40) result += 5;\n"
+        "    if (result > 100) result -= 7;\n"
+        "    return result + (value - value);\n"
+        "}\n"
+        "__attribute__((noreturn, used)) void _start(void) {\n"
+        "    u32 status = compute(42);\n"
+        '    __asm__ volatile ("int $0x80" : : "a"(1), "b"(status) : "memory");\n'
+        "    __builtin_unreachable();\n"
+        "}\n",
+        encoding="ascii",
+    )
+    binary_path = tmp_path / "x86_32_compiler_generated"
+    linker_flags = ["-fuse-ld=lld"] if platform.system() == "Darwin" else []
+    run_command(
+        [
+            compiler,
+            *target_flags,
+            "-O2",
+            "-fno-pie",
+            "-fno-stack-protector",
+            "-nostdlib",
+            "-static",
+            *linker_flags,
+            "-Wl,-e,_start",
+            "-Wl,--build-id=none",
             "-o",
             binary_path,
             source,
@@ -1060,6 +1130,186 @@ def test_elf_x86_32_nop_insertion_preserves_native_exit_code(tmp_path: Path) -> 
         no_candidate_execution == _ELF32_EXPECTED_SUCCESS_EXIT,
         f"ELF x86-32 NOP no-op changed native execution: {no_candidate_execution!r}",
     )
+
+
+@pytest.mark.parametrize(
+    ("fixture", "expected_original"),
+    [
+        ("nop_mov_eax", "89c0"),
+        ("nop_lea_eax", "8d00"),
+        ("nop_xchg_ecx", "87c9"),
+        ("nop_unsafe_subregister", None),
+    ],
+)
+def test_elf_x86_32_nop_rewrites_supported_forms_and_rejects_subregisters(
+    tmp_path: Path, fixture: str, expected_original: str | None
+) -> None:
+    native_compat_host = platform.system() == "Linux" and platform.machine().lower() in {"x86_64", "amd64"}
+
+    def execute(path: Path) -> int:
+        if native_compat_host:
+            return run_command([path], timeout=30).returncode
+        return _emulate_elf32_exit_code(path)
+
+    binary_path = _build_x86_32_elf(tmp_path, fixture=fixture)
+    before = binary_path.read_bytes()
+    original_exit = execute(binary_path)
+    mutation_pass = NopInsertionPass(
+        config={"max_nops_per_function": 1, "probability": 1.0, "seed": 1337, "use_creative_nops": False}
+    )
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+        binary.save()
+
+    after = binary_path.read_bytes()
+    mutated_exit = execute(binary_path)
+    if expected_original is None:
+        expect(result["mutations_applied"] == 0 and not records, f"unsafe subregister was accepted: {result!r}")
+        expect(after == before, "rejected x86 subregister self-move changed the ELF image")
+        expect(original_exit == mutated_exit == _ELF32_EXPECTED_SUCCESS_EXIT)
+        return
+
+    expect(result["mutations_applied"] == 1 and len(records) == 1, f"supported form was not rewritten: {result!r}")
+    record = records[0]
+    expect(record.original_bytes == expected_original, f"unexpected candidate bytes: {record!r}")
+    expect(record.mutated_bytes == "90" * (len(expected_original) // 2), f"rewrite was not exact NOP fill: {record!r}")
+    changed_start = _elf32_file_offset(binary_path, record.start_address, len(record.original_bytes) // 2)
+    changed_offsets = [index for index, pair in enumerate(zip(before, after, strict=True)) if pair[0] != pair[1]]
+    expect(
+        changed_offsets == list(range(changed_start, changed_start + len(record.original_bytes) // 2)),
+        f"supported-form rewrite changed bytes outside its record: {changed_offsets=}, {record=}",
+    )
+    expect(
+        original_exit == mutated_exit == _ELF32_EXPECTED_SUCCESS_EXIT,
+        f"supported-form rewrite changed execution: {original_exit=}, {mutated_exit=}, {record=}",
+    )
+
+
+def test_elf_x86_32_nop_insertion_preserves_optimized_compiler_output(tmp_path: Path) -> None:
+    native_compat_host = platform.system() == "Linux" and platform.machine().lower() in {"x86_64", "amd64"}
+
+    def execute(path: Path) -> int:
+        if native_compat_host:
+            return run_command([path], timeout=30).returncode
+        return _emulate_elf32_exit_code(path)
+
+    binary_path = _build_x86_32_compiler_elf(tmp_path)
+    original_image = binary_path.read_bytes()
+    original_exit = execute(binary_path)
+    mutation_pass = NopInsertionPass(
+        config={"max_nops_per_function": 1, "probability": 1.0, "seed": 1337, "use_creative_nops": False}
+    )
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        functions = binary.get_functions()
+        compute = next(function for function in functions if function.get("name", "").endswith("compute"))
+        instructions = binary.get_function_disasm(compute["addr"])
+        candidates = [instruction for instruction in instructions if instruction.get("disasm") == "mov eax, eax"]
+        expect(
+            len(candidates) == 1, f"optimized compiler output lost the explicit self-move candidate: {instructions!r}"
+        )
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+        binary.save()
+
+    mutated_image = binary_path.read_bytes()
+    mutated_exit = execute(binary_path)
+    expect(result["mutations_applied"] == 1 and len(records) == 1, f"compiler output was not mutated: {result!r}")
+    record = records[0]
+    expect(record.start_address == candidates[0]["addr"], f"pass changed an unrelated compiler instruction: {record!r}")
+    expect(
+        record.original_bytes == candidates[0]["bytes"],
+        f"compiler instruction bytes were not recorded exactly: {record!r}",
+    )
+    expect(record.mutated_bytes == "90" * (len(record.original_bytes) // 2))
+    changed_start = _elf32_file_offset(binary_path, record.start_address, len(record.original_bytes) // 2)
+    changed_offsets = [
+        index for index, pair in enumerate(zip(original_image, mutated_image, strict=True)) if pair[0] != pair[1]
+    ]
+    expect(
+        changed_offsets == list(range(changed_start, changed_start + len(record.original_bytes) // 2)),
+        f"compiler-output rewrite changed bytes outside its mutation record: {changed_offsets=}, {record=}",
+    )
+    expect(
+        original_exit == mutated_exit == _ELF32_EXPECTED_SUCCESS_EXIT,
+        f"optimized compiler output changed behavior: {original_exit=}, {mutated_exit=}",
+    )
+
+
+def test_elf_x86_32_nop_disassembly_failure_leaves_image_unchanged(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    binary_path = _build_x86_32_elf(tmp_path, fixture="nop_mov_eax")
+    original_image = binary_path.read_bytes()
+    mutation_pass = NopInsertionPass(
+        config={"max_nops_per_function": 1, "probability": 1.0, "seed": 1337, "use_creative_nops": False}
+    )
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        compute = next(function for function in binary.get_functions() if function.get("name", "").endswith("compute"))
+        get_function_disasm = binary.get_function_disasm
+
+        def malformed_disassembly(address: int) -> list[dict[str, object]]:
+            if address == compute["addr"]:
+                raise RuntimeError("simulated truncated disassembly response")
+            return get_function_disasm(address)
+
+        monkeypatch.setattr(binary, "get_function_disasm", malformed_disassembly)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(
+        result["mutations_applied"] == 0 and not mutation_pass.get_records(),
+        f"bad disassembly was not rejected: {result!r}",
+    )
+    expect(binary_path.read_bytes() == original_image, "disassembly failure changed the complete ELF image")
+
+
+def test_elf_x86_32_nop_validation_rejection_rolls_back_full_image(tmp_path: Path) -> None:
+    native_compat_host = platform.system() == "Linux" and platform.machine().lower() in {"x86_64", "amd64"}
+
+    def execute(path: Path) -> int:
+        if native_compat_host:
+            return run_command([path], timeout=30).returncode
+        return _emulate_elf32_exit_code(path)
+
+    original_path = _build_x86_32_elf(tmp_path, fixture="nop_mov_eax")
+    original_image = original_path.read_bytes()
+    original_exit = execute(original_path)
+    session = MorphSession(tmp_path / "nop-rollback-session")
+    working_path = session.start(original_path)
+    mutation_pass = NopInsertionPass(
+        config={"max_nops_per_function": 1, "probability": 1.0, "seed": 1337, "use_creative_nops": False}
+    )
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda *_args: SimpleNamespace(passed=False),
+        ),
+        session=session,
+        checkpoint_per_mutation=True,
+    )
+
+    with Binary(working_path, writable=True) as binary:
+        binary.analyze()
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    rejected_image = working_path.read_bytes()
+    rejected_exit = execute(working_path)
+    expect(result["mutations_applied"] == 0, f"rejected NOP mutation was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "rejected NOP mutation retained a record")
+    expect(rejected_image == original_image, "validation rejection failed to restore the complete ELF image")
+    expect(
+        original_exit == rejected_exit == _ELF32_EXPECTED_SUCCESS_EXIT,
+        f"rejected NOP mutation changed execution: {original_exit=}, {rejected_exit=}",
+    )
+    expect(session.cleanup(), "NOP validation-rejection session cleanup failed")
 
 
 def test_elf_x86_32_register_substitution_preserves_native_exit_code(tmp_path: Path) -> None:

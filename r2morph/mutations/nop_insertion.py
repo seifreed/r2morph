@@ -12,7 +12,7 @@ from typing import Any, ClassVar
 
 import r2morph.core.randomness as random
 from r2morph.core.constants import MINIMUM_FUNCTION_SIZE
-from r2morph.mutations.base import MutationPass
+from r2morph.mutations.base import MutationPass, MutationRollbackError
 from r2morph.mutations.nop_insertion_helpers import (
     CALLER_SAVED_32BIT as _CALLER_SAVED_32BIT,
 )
@@ -351,20 +351,38 @@ class NopInsertionPass(MutationPass):
         baseline = {}
         if self._validation_manager is not None:
             baseline = self._validation_manager.capture_structural_baseline(binary, function["addr"])
-        if not binary.write_bytes(address, new_bytes):
+        try:
+            write_succeeded = binary.write_bytes(address, new_bytes)
+            mutated_bytes = binary.read_bytes(address, size)
+        except Exception:
+            self._restore_arm64_instruction(binary, address, original_bytes)
+            return False
+        if not write_succeeded or mutated_bytes != new_bytes:
+            self._restore_arm64_instruction(binary, address, original_bytes)
             return False
         self._record_mutation(
             function_address=function["addr"],
             start_address=address,
             end_address=address + size - 1,
             original_bytes=original_bytes,
-            mutated_bytes=binary.read_bytes(address, size),
+            mutated_bytes=mutated_bytes,
             original_disasm=instruction.get("disasm", ""),
             mutated_disasm=replacement,
             mutation_kind="nop_insertion",
             metadata={"structural_baseline": baseline, "size": size},
         )
         return True
+
+    @staticmethod
+    def _restore_arm64_instruction(binary: Any, address: int, original_bytes: bytes) -> None:
+        """Restore and verify an ARM64 instruction after a failed write/readback."""
+        try:
+            binary.write_bytes(address, original_bytes)
+            restored_bytes = binary.read_bytes(address, len(original_bytes))
+            if restored_bytes != original_bytes:
+                raise RuntimeError("instruction bytes did not match the saved original")
+        except Exception as error:
+            raise MutationRollbackError(f"failed to restore ARM64 NOP rewrite at 0x{address:x}") from error
 
     def _apply_arm64_safe_nops(self, binary: Any) -> dict[str, Any]:
         """Apply safe ARM64 substitutions that preserve semantics."""
@@ -384,6 +402,8 @@ class NopInsertionPass(MutationPass):
 
             func_mutations = 0
             for insn in instructions:
+                if random.random() >= self.probability:
+                    continue
                 if not self._apply_arm64_instruction(binary, func, insn):
                     continue
                 func_mutations += 1

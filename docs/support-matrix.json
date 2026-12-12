@@ -52,7 +52,11 @@
           "format": "ELF",
           "architecture": "x86",
           "evidence": [
-            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_nop_insertion_preserves_native_exit_code"
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_nop_insertion_preserves_native_exit_code",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_nop_rewrites_supported_forms_and_rejects_subregisters",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_nop_insertion_preserves_optimized_compiler_output",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_nop_disassembly_failure_leaves_image_unchanged",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_nop_validation_rejection_rolls_back_full_image"
           ]
         },
         {
@@ -102,6 +106,10 @@
           "architecture": "AArch64",
           "evidence": [
             "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_mutates_code_and_preserves_image_structure",
+            "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_zero_probability_is_a_noop",
+            "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_leaves_unsupported_branch_unchanged",
+            "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_restores_partial_instruction_write",
+            "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_restores_after_failed_instruction_readback",
             "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_preserves_native_exit_code",
             "tests/unit/test_published_windows_arm64_pe_nop_47538242193.py::test_windows_arm64_nop_junit_records_one_passing_native_case"
           ]
@@ -5137,7 +5145,11 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_nop_insertion_preserves_native_exit_code"
+          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_nop_insertion_preserves_native_exit_code",
+          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_nop_rewrites_supported_forms_and_rejects_subregisters",
+          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_nop_insertion_preserves_optimized_compiler_output",
+          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_nop_disassembly_failure_leaves_image_unchanged",
+          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_nop_validation_rejection_rolls_back_full_image"
         ]
       },
       {
@@ -5193,6 +5205,10 @@
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_mutates_code_and_preserves_image_structure",
+          "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_zero_probability_is_a_noop",
+          "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_leaves_unsupported_branch_unchanged",
+          "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_restores_partial_instruction_write",
+          "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_restores_after_failed_instruction_readback",
           "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_preserves_native_exit_code",
           "tests/unit/test_published_windows_arm64_pe_nop_47538242193.py::test_windows_arm64_nop_junit_records_one_passing_native_case"
         ]

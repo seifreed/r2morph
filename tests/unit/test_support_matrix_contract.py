@@ -70,6 +70,22 @@ def test_support_matrix_has_one_cell_per_declared_combination() -> None:
     expect(matrix["cell_count"] == expected_count and len(matrix["cells"]) == expected_count)
 
 
+def test_non_official_target_can_be_supported_independently() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    nop_pass = next(item for item in document["passes"] if item["name"] == "nop")
+    arm64_cell = next(
+        cell for cell in nop_pass["target_cells"] if (cell["format"], cell["architecture"]) == ("PE", "AArch64")
+    )
+    arm64_cell["support_status"] = "supported"
+
+    cells = {(cell["pass"], cell["format"], cell["architecture"]): cell for cell in build_matrix(document)["cells"]}
+    expect(
+        cells[("nop", "PE", "AArch64")]["support_status"] == "supported"
+        and cells[("nop", "PE", "x86")]["support_status"] == "preview"
+        and cells[("nop", "ELF", "x86-64")]["support_status"] == "supported"
+    )
+
+
 def test_support_matrix_report_matches_current_declarations() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
 
@@ -184,9 +200,43 @@ def test_support_matrix_records_pe_arm64_nop_evidence_as_preview() -> None:
             "tests/integration/test_pe_arm64_nop_insertion.py::"
             "test_pe_arm64_nop_insertion_mutates_code_and_preserves_image_structure",
             "tests/integration/test_pe_arm64_nop_insertion.py::"
+            "test_pe_arm64_nop_insertion_zero_probability_is_a_noop",
+            "tests/integration/test_pe_arm64_nop_insertion.py::"
+            "test_pe_arm64_nop_insertion_leaves_unsupported_branch_unchanged",
+            "tests/integration/test_pe_arm64_nop_insertion.py::"
+            "test_pe_arm64_nop_insertion_restores_partial_instruction_write",
+            "tests/integration/test_pe_arm64_nop_insertion.py::"
+            "test_pe_arm64_nop_insertion_restores_after_failed_instruction_readback",
+            "tests/integration/test_pe_arm64_nop_insertion.py::"
             "test_pe_arm64_nop_insertion_preserves_native_exit_code",
             "tests/unit/test_published_windows_arm64_pe_nop_47538242193.py::"
             "test_windows_arm64_nop_junit_records_one_passing_native_case",
+        ]
+    )
+
+
+def test_support_matrix_records_expanded_elf_x86_nop_safety_evidence() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("nop", "ELF", "x86")
+    )
+
+    expect(
+        cell["status"] == "evidenced"
+        and cell["support_status"] == "experimental"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_elf_x86_32_native.py::" "test_elf_x86_32_nop_insertion_preserves_native_exit_code",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_nop_rewrites_supported_forms_and_rejects_subregisters",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_nop_insertion_preserves_optimized_compiler_output",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_nop_disassembly_failure_leaves_image_unchanged",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_nop_validation_rejection_rolls_back_full_image",
         ]
     )
 

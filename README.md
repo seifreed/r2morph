@@ -87,7 +87,8 @@ accepts all 22 pass IDs through `MorphEngine.add_mutation()`. For example:
 PE x86-64 API hashing remains experimental. Native Windows CI run
 [48997991099](https://github.com/seifreed/r2morph/actions/runs/48997991099)
 passed the `malloc`/`free` parity fixture. A second native fixture now checks a
-Kernel32 import with all five hash algorithms; its Windows result is pending.
+Kernel32 import with all five hash algorithms; it passed in CI run
+[49014649149](https://github.com/seifreed/r2morph/actions/runs/49014649149).
 The broader per-target matrix still needs validation before stable status.
 The support matrix records target and pass maturity separately.
 
@@ -98,9 +99,10 @@ with MorphEngine() as engine:
     engine.add_mutation("stack-strings")
 ```
 
-Pass maturity applies
-to the supported Linux ELF x86-64 target; preview and experimental support on
-other formats and architectures remains target-specific.
+Pass maturity is tracked for each exact pass/format/architecture combination.
+Linux ELF x86-64 remains the official target; other cells can be promoted
+individually when their own runtime, safety, and compatibility evidence meets
+the contract.
 No passes remain experimental on the official target.
 
 The pass maturity contract records bounded eligibility and safety conditions,
@@ -165,6 +167,8 @@ original direct IAT call only after its encoded operand is checked against the
 import slot; the runtime resolver then dereferences that verified slot. PE x86
 call rewriting also clears any matching HIGHLOW relocation so ASLR does not
 alter the new relative-call displacement.
+Regression tests also simulate rebasing and partial-write rollback for the
+relocation entry and rewritten call bytes.
 PE ARMNT Thumb resolves direct exports from the requested loader DLL, with
 Unicorn fixtures across all five hash algorithms. ARMNT requires a verified
 original import thunk and a branch-over `.text` NOP cave; forwarded or
@@ -194,6 +198,9 @@ a deterministic instruction-substitution stage and checks native exit parity.
 The Linux x86-32 evidence job now requires native compatibility execution for
 the DataFlowMutation and BlockReordering fixtures; the target remains
 experimental until the full pass matrix is validated.
+ELF x86-32 NOP checks now cover MOV, LEA, and XCHG self-operations, optimized
+compiler output, unsafe subregister rejection, disassembly failure, and
+validation rollback. The expanded cases still need Linux native CI.
 Code virtualization now has a Linux ELF x86-64 PIE integration case that
 checks a real application function is virtualized, PLT thunks are skipped, and
 native output and exit status stay unchanged. It also needs a Linux CI run.
@@ -205,6 +212,9 @@ experimental support. Some evidence is structural or emulated; it does not
 establish support for every binary or native runtime parity. Check the exact
 pass/format/architecture cell in the [support matrix](docs/support-matrix.json)
 and the measured cases in the [compatibility corpus](docs/compatibility-corpus.md).
+PE AArch64 NOP replacements now honor zero probability, verify instruction
+readback, and restore the original bytes after a partial or stale write. Native
+Windows ARM64 verification of the expanded cases is still required.
 
 ## Validation and optional tools
 

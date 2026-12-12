@@ -748,8 +748,6 @@ def _validated_target_support_cell(
     if support_status not in _TARGET_SUPPORT_STATUSES:
         raise ValueError(f"invalid target support status for pass {mutation_pass.get('name')}: {target}")
     is_official = (binary_format, architecture) == official_target
-    if support_status == "supported" and not is_official:
-        raise ValueError(f"only the official target may be marked supported: {mutation_pass.get('name')}: {target}")
     if is_official:
         expected_status = "supported" if mutation_pass.get("stability") == "tier-1" else "experimental"
         if support_status != expected_status:
