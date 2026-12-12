@@ -94,6 +94,10 @@ reference data also makes the pass leave that block unchanged.
 Import obfuscation rejects code caves when reference metadata is missing; its
 PE ARMNT preview uses a guarded cave up to 512 bytes but writes only the stub
 and call-site bytes.
+Short-jump patching expands into neighboring NOP bytes only when reference
+metadata proves the consumed bytes have no incoming branches; scans are capped
+at 64 bytes. The polymorphic engine now treats an unregistered configured
+transition as a failure and rolls back earlier stages.
 ELF x86-64 self-modifying code restores the decrypted text page to RX and
 traps if either protection change fails; its native Linux check verifies the
 resulting page permissions after decryption.

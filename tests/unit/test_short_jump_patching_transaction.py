@@ -129,6 +129,66 @@ def test_successful_write_records_exact_verified_patch_bytes() -> None:
     expect(records[0].mutated_bytes == _REPLACEMENT.hex())
 
 
+class _SlackBinary(_MemoryBinary):
+    def __init__(self, *, references: set[int] | None = None, xref_error: bool = False) -> None:
+        super().__init__()
+        self.memory = bytearray(b"\x75\x02\x90\x90")
+        self.references = references or set()
+        self.xref_error = xref_error
+
+    def get_xrefs_to(self, address: int) -> list[dict[str, int]]:
+        if self.xref_error:
+            raise RuntimeError("xref lookup unavailable")
+        return [{"from": 0x3000, "to": address}] if address in self.references else []
+
+
+def _write_with_slack(binary: _SlackBinary) -> bool:
+    instruction = {"addr": _ADDRESS, "size": 2, "mnemonic": "jne", "disasm": "jne 0x2000"}
+    return ShortJumpPatchingPass()._write_patch(
+        binary,
+        _FUNCTION_ADDRESS,
+        instruction,
+        (_REPLACEMENT, "jne 0x1004", "jmp 0x2000", "0x2000"),
+    )
+
+
+def test_short_jump_expansion_rejects_referenced_nop_slack_before_write() -> None:
+    binary = _SlackBinary(references={_ADDRESS + 2})
+
+    applied = _write_with_slack(binary)
+
+    expect(not applied)
+    expect(binary.write_count == 0)
+    expect(bytes(binary.memory) == b"\x75\x02\x90\x90")
+
+
+def test_short_jump_expansion_fails_closed_when_slack_xrefs_are_unavailable() -> None:
+    binary = _SlackBinary(xref_error=True)
+
+    applied = _write_with_slack(binary)
+
+    expect(not applied)
+    expect(binary.write_count == 0)
+    expect(bytes(binary.memory) == b"\x75\x02\x90\x90")
+
+
+def test_short_jump_expansion_accepts_unreferenced_nop_slack() -> None:
+    binary = _SlackBinary()
+    mutation_pass = ShortJumpPatchingPass()
+    instruction = {"addr": _ADDRESS, "size": 2, "mnemonic": "jne", "disasm": "jne 0x2000"}
+
+    applied = mutation_pass._write_patch(
+        binary,
+        _FUNCTION_ADDRESS,
+        instruction,
+        (_REPLACEMENT, "jne 0x1004", "jmp 0x2000", "0x2000"),
+    )
+
+    expect(applied)
+    expect(bytes(binary.memory) == _REPLACEMENT)
+    expect(len(mutation_pass.get_records()) == 1)
+
+
 @pytest.mark.parametrize(
     "case",
     [

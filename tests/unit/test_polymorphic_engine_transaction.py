@@ -80,6 +80,21 @@ def test_direct_apply_restores_the_whole_file_after_a_later_stage_fails(tmp_path
     expect(binary.reload_count == 1)
 
 
+def test_unregistered_transition_is_a_failure_and_rolls_back_prior_stages(tmp_path: Path) -> None:
+    image = tmp_path / "sample.bin"
+    original = b"0123456789"
+    image.write_bytes(original)
+    binary = _FileBinary(image)
+    mutation_pass = _transactional_engine()
+    del mutation_pass.engine.mutations["FailingWrite"]
+
+    with pytest.raises(RuntimeError, match="Polymorphic transition 'FailingWrite' failed"):
+        mutation_pass.apply(binary)
+
+    expect(image.read_bytes() == original)
+    expect(binary.reload_count == 1)
+
+
 def test_direct_apply_raises_rollback_error_when_file_restore_cannot_be_verified(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

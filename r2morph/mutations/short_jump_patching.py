@@ -42,6 +42,7 @@ _ARM64_NOP = bytes.fromhex("1f2003d5")
 _ARM64_CB_BRANCH_CLASS = 0x34000000
 _ARM64_TB_BRANCH_CLASS = 0x36000000
 _ARM64_B_OPCODE = 0x14000000
+_MAX_PATCH_REFERENCE_SCAN_BYTES = 64
 _ELF64_HEADER_SIZE = 64
 _ELF64_PROGRAM_HEADER_SIZE = 56
 _ELF_ET_EXEC = 2
@@ -1084,6 +1085,38 @@ class ShortJumpPatchingPass(MutationPass):
         return None
 
     @staticmethod
+    def _has_no_incoming_references(binary: Any, address: int, size: int) -> bool:
+        """Prove that every byte in newly consumed NOP slack has no incoming xref."""
+        if size < 0 or size > _MAX_PATCH_REFERENCE_SCAN_BYTES:
+            logger.warning("Cannot safely scan %d bytes of short-jump patch slack", size)
+            return False
+        get_xrefs_to = getattr(binary, "get_xrefs_to", None)
+        if not callable(get_xrefs_to):
+            logger.warning("Cannot safely expand short-jump patch at 0x%x: xref lookup unavailable", address)
+            return False
+
+        for target in range(address, address + size):
+            try:
+                references = get_xrefs_to(target)
+            except Exception as error:
+                logger.warning(
+                    "Cannot safely expand short-jump patch at 0x%x: xref lookup failed: %s",
+                    address,
+                    error,
+                )
+                return False
+            if not isinstance(references, list):
+                logger.warning(
+                    "Cannot safely expand short-jump patch at 0x%x: malformed xref result",
+                    address,
+                )
+                return False
+            if references:
+                logger.debug("Skipping short-jump patch at 0x%x: patch slack byte 0x%x has xrefs", address, target)
+                return False
+        return True
+
+    @staticmethod
     def _pad_patch(
         binary: Any,
         function_address: int,
@@ -1183,6 +1216,8 @@ class ShortJumpPatchingPass(MutationPass):
         size = instruction.get("size", 0)
         patch_size = self._patch_span_size(binary, address, size, len(assembled), padding_nop)
         if patch_size is None:
+            return False
+        if patch_size > size and not self._has_no_incoming_references(binary, address + size, patch_size - size):
             return False
         original_bytes = binary.read_bytes(address, patch_size)
         if len(original_bytes) != patch_size:

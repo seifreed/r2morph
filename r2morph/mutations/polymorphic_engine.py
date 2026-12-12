@@ -288,7 +288,17 @@ class PolymorphicEngine:
             mutation = self.mutations.get(mutation_name)
 
             if mutation is None:
-                logger.warning(f"Mutation '{mutation_name}' not registered")
+                error = f"Mutation '{mutation_name}' not registered"
+                logger.error(error)
+                mutations_applied.append(
+                    MutationResult(
+                        name=mutation_name,
+                        state_before=self.current_state,
+                        state_after=self.current_state,
+                        success=False,
+                        error=error,
+                    )
+                )
                 break
 
             logger.info(f"Iteration {iteration}: Applying {mutation_name}")

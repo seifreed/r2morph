@@ -65,6 +65,14 @@ contract until they have equivalent real-fixture coverage.
 The machine-readable format and evidence paths are in
 [`support-matrix.json`](support-matrix.json). A pass cannot be promoted by a
 single fixture or a static disassembly result alone.
+
+Recent fail-closed safeguards make ShortJumpPatching reject expanded NOP slack
+when any consumed byte has an incoming reference or reference metadata is
+unavailable; its scan is capped at 64 bytes. PolymorphicEngine now treats an
+unregistered configured transition as an operation failure and rolls back
+earlier stages. These safeguards improve failure behavior but do not promote
+either pass: native Linux ELF x86-64 runtime and corpus gates still apply.
+
 The generated matrix summary records evidenced versus not-supported cells,
 including official and non-official targets, so the Linux ELF x86-64 baseline
 and PE, Mach-O, ARM, and AArch64 parity gaps are visible without expanding every
