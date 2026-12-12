@@ -56,6 +56,42 @@ def _build_x86_64_macho(tmp_path: Path) -> Path:
     return binary
 
 
+def _build_x86_64_macho_with_substitution_forms(tmp_path: Path) -> Path:
+    clang = shutil.which("clang")
+    if clang is None:
+        raise FileNotFoundError("clang is required for the native Mach-O integration test")
+    source = tmp_path / "macho_x86_64_substitution_forms.c"
+    source.write_text(
+        "#include <stdio.h>\n"
+        "__attribute__((noinline)) unsigned long transform(void) {\n"
+        "    unsigned long result;\n"
+        '    __asm__ volatile("mov $0, %%rax\\n\\t"'
+        '                  "xor %%ebx, %%ebx\\n\\t"'
+        '                  "sub %%ecx, %%ecx\\n\\t"'
+        '                  "mov %%rdx, %%rdx\\n\\t"'
+        '                  "add $1, %%rax\\n\\t"'
+        '                  "test %%rax, %%rax\\n\\t"'
+        '                  "mov %%rax, %0"'
+        '                  : "=r"(result) : : "rax", "rbx", "rcx", "rdx", "cc");\n'
+        "    return result;\n"
+        "}\n"
+        "__attribute__((naked, noinline, used)) void unsupported_shape(void) {\n"
+        '    __asm__ volatile("cpuid\\n\\tret");\n'
+        "}\n"
+        'int main(void) { unsigned long value = transform(); printf("%lu\\n", value); '
+        "return value == 1 ? 0 : 1; }\n",
+        encoding="utf-8",
+    )
+    binary = tmp_path / "macho_x86_64_substitution_forms"
+    run_command(
+        [clang, "-arch", "x86_64", "-O0", "-fno-inline", "-o", binary, source],
+        check=True,
+        text=True,
+        timeout=30,
+    )
+    return binary
+
+
 def _build_x86_64_macho_with_api_hashing_cave(tmp_path: Path) -> Path:
     clang = shutil.which("clang")
     if clang is None:
@@ -238,17 +274,57 @@ def test_macho_x86_64_instruction_substitution_preserves_native_observables(tmp_
     if platform.machine().lower() not in {"x86_64", "amd64"}:
         pytest.skip("native x86-64 Mach-O execution requires an Intel macOS host")
 
-    original = _build_x86_64_macho(tmp_path)
+    original = _build_x86_64_macho_with_substitution_forms(tmp_path)
     protected = tmp_path / "macho_x86_64_substituted"
     shutil.copy2(original, protected)
     with Binary(protected, writable=True) as binary:
         binary.analyze("aa")
-        result = InstructionSubstitutionPass({"probability": 1.0, "force_different": True}).apply(binary)
+        functions = binary.get_functions()
+        transform = next(function for function in functions if "_transform" in function["name"])
+        unsupported = next(function for function in functions if "_unsupported_shape" in function["name"])
+        unsupported_bytes = binary.read_bytes(unsupported["addr"], unsupported["size"])
+        mutation_pass = InstructionSubstitutionPass({"probability": 1.0, "force_different": True, "seed": 123})
+        result = mutation_pass.run(binary)
         binary.save()
 
     original_result = _execute_x86_64_macho(original)
     substituted_result = _execute_x86_64_macho(protected)
-    expect(result["mutations_applied"] > 0 and original_result == substituted_result == (0, "hello\n", ""))
+    with Binary(protected) as binary:
+        binary.analyze("aa")
+        unsupported_after = binary.read_bytes(unsupported["addr"], unsupported["size"])
+
+    transform_end = transform["addr"] + transform["size"]
+    transform_mutations = [
+        mutation for mutation in result["mutations"] if transform["addr"] <= mutation["start_address"] < transform_end
+    ]
+    original_forms = {mutation["metadata"]["equivalence_original_pattern"] for mutation in transform_mutations}
+    expected_forms = {
+        "mov rax, 0",
+        "xor ebx, ebx",
+        "sub ecx, ecx",
+        "mov rdx, rdx",
+        "add rax, 1",
+        "test rax, rax",
+    }
+    unsupported_mutations = [
+        mutation
+        for mutation in result["mutations"]
+        if unsupported["addr"] <= mutation["start_address"] < unsupported["addr"] + unsupported["size"]
+    ]
+    expect(
+        result["mutations_applied"] >= len(expected_forms)
+        and expected_forms <= original_forms
+        and all(
+            mutation["metadata"]["equivalence_replacement_pattern"]
+            != mutation["metadata"]["equivalence_original_pattern"]
+            for mutation in transform_mutations
+        )
+        and unsupported_after == unsupported_bytes
+        and not unsupported_mutations
+        and original_result == substituted_result == (0, "1\n", ""),
+        f"Mach-O instruction substitution coverage failed: {result=}, {original_forms=}, "
+        f"{unsupported_bytes.hex()=}, {unsupported_after.hex()=}, {original_result=}, {substituted_result=}",
+    )
 
 
 @pytest.mark.integration
