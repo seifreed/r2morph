@@ -19,6 +19,7 @@ Anti-disassembly makes static analysis difficult by:
 from __future__ import annotations
 
 import logging
+import re
 import struct
 from typing import Any
 
@@ -112,6 +113,49 @@ def _cave_is_unreferenced(binary: Any, address: int, size: int) -> bool:
 
     r2 = getattr(binary, "r2", None)
     return not callable(getattr(r2, "cmdj", None))
+
+
+def _has_interior_control_flow_target(binary: Any, address: int, size: int) -> bool:  # noqa: PLR0911
+    """Reject a decoy when a direct branch enters inside its byte range.
+
+    The safe-padding snippet preserves fall-through from its first byte, but
+    its embedded call opcode is not safe as an alternate entry. Disassembling
+    known functions catches intra-function branch targets that radare2's
+    ``axtj`` query does not consistently report.
+    """
+    get_functions = getattr(binary, "get_functions", None)
+    get_function_disasm = getattr(binary, "get_function_disasm", None)
+    if not callable(get_functions) or not callable(get_function_disasm):
+        return False
+
+    try:
+        functions = get_functions()
+        if not isinstance(functions, list):
+            return True
+        if not functions and callable(getattr(getattr(binary, "r2", None), "cmdj", None)):
+            return True
+        for function in functions:
+            function_address = function.get("addr", function.get("offset"))
+            if not isinstance(function_address, int):
+                return True
+            instructions = get_function_disasm(function_address)
+            if not instructions and function.get("size", 0) > 0:
+                return True
+            for instruction in instructions:
+                if str(instruction.get("type", "")).lower() not in {"call", "ucall", "jmp", "ujmp", "cjmp"}:
+                    continue
+                target = instruction.get("jump")
+                if not isinstance(target, int):
+                    disassembly = str(instruction.get("opcode") or instruction.get("disasm") or "")
+                    match = re.search(r"\b(0x[0-9a-f]+)\s*$", disassembly, re.IGNORECASE)
+                    if match is None:
+                        continue
+                    target = int(match.group(1), 16)
+                if address < target < address + size:
+                    return True
+    except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+        return True
+    return False
 
 
 def _is_elf_arm64(arch_info: dict[str, Any]) -> bool:
@@ -352,7 +396,10 @@ class AntiDisassemblyPass(MutationPass):
                     original_bytes = binary.read_bytes(allocation.address, len(candidate_bytes))
                     is_zero_padding = original_bytes == b"\x00" * len(candidate_bytes)
                     is_nop_padding = original_bytes == b"\x90" * len(candidate_bytes)
-                    if candidate in SAFE_PADDING_X64 and not is_nop_padding:
+                    if candidate in SAFE_PADDING_X64 and (
+                        not is_nop_padding
+                        or _has_interior_control_flow_target(binary, allocation.address, len(candidate_bytes))
+                    ):
                         continue
                     if candidate not in SAFE_PADDING_X64 and (
                         not is_zero_padding

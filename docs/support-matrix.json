@@ -1648,7 +1648,8 @@
           "format": "ELF",
           "architecture": "x86-64",
           "evidence": [
-            "tests/integration/test_protection_maturity_baseline.py::test_static_anti_disassembly_campaign_produces_evidence"
+            "tests/integration/test_protection_maturity_baseline.py::test_static_anti_disassembly_campaign_produces_evidence",
+            "tests/integration/test_anti_disassembly_elf_x86_64.py::test_elf_x86_64_anti_disassembly_rejects_nop_cave_with_interior_branch_target"
           ]
         },
         {
@@ -6370,7 +6371,8 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_protection_maturity_baseline.py::test_static_anti_disassembly_campaign_produces_evidence"
+          "tests/integration/test_protection_maturity_baseline.py::test_static_anti_disassembly_campaign_produces_evidence",
+          "tests/integration/test_anti_disassembly_elf_x86_64.py::test_elf_x86_64_anti_disassembly_rejects_nop_cave_with_interior_branch_target"
         ]
       },
       {
