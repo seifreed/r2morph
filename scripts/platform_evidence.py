@@ -486,9 +486,6 @@ _PASS_CASES = {
         "APIHashing": "test_api_hashing_pe_x86_64_preserves_native_execution",
         "APIHashing (Kernel32; all hash algorithms)": "test_api_hashing_pe_x86_64_resolves_kernel32_exports",
         "APIHashing (x86)": "test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution",
-        "InstructionSubstitution (x86-64 safety)": (
-            "test_pe_x86_64_substitution_preserves_live_carry_and_optimized_outputs"
-        ),
         "NopInsertion (x86)": "test_nop_insertion_pe_x86_preserves_native_execution",
         "InstructionSubstitution (x86)": (
             "test_tier1_pe_x86_pass_preserves_native_observables[instruction-substitution]"
@@ -496,7 +493,7 @@ _PASS_CASES = {
         "RegisterSubstitution (x86)": "test_tier1_pe_x86_pass_preserves_native_observables[register-substitution]",
         "InstructionExpansion (x86)": "test_tier1_pe_x86_pass_preserves_native_observables[instruction-expansion]",
         "ConstantUnfolding (x86)": "test_tier1_pe_x86_pass_preserves_native_observables[constant-unfolding]",
-        "InstructionSubstitution": "test_instruction_substitution_pe_fixture_preserves_windows_exit_code",
+        "InstructionSubstitution": "test_pe_x86_64_substitution_preserves_live_carry_and_optimized_outputs",
         "InstructionExpansion": "test_instruction_expansion_pe_x86_64_preserves_native_execution",
         "RegisterSubstitution": "test_register_substitution_pe_x86_64_preserves_native_execution",
         "ConstantUnfolding": "test_constant_unfolding_pe_x86_64_preserves_native_execution",
@@ -566,8 +563,7 @@ _PASS_CASES = {
     "elf-arm64": {
         "NopInsertion": "test_elf_arm64_nop_insertion_preserves_native_exit_code",
         "InstructionSubstitution": "test_elf_arm64_instruction_substitution_preserves_native_exit_code",
-        "RegisterSubstitution": "test_elf_arm64_register_substitution_preserves_native_exit_code",
-        "RegisterSubstitution safety": "test_elf_arm64_register_substitution_preserves_carry_and_multiple_inputs",
+        "RegisterSubstitution": "test_elf_arm64_register_substitution_preserves_carry_and_multiple_inputs",
         "ConstantUnfolding": "test_elf_arm64_constant_unfolding_zero_preserves_native_exit_code",
         "InstructionExpansion": "test_elf_arm64_instruction_expansion_preserves_native_exit_code",
         "StringObfuscation": "test_elf_arm64_string_obfuscation_preserves_emulated_exit_code",

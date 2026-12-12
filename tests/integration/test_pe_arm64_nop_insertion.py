@@ -253,7 +253,8 @@ def test_pe_arm64_nop_insertion_preserves_native_exit_code(
     expect(platform.system() == "Windows" and runner_architecture == "ARM64")
 
     outcomes = {}
-    for fixture, fixture_sha256, expected_originals, _ in _FIXTURE_CASES:
+    for fixture_case in _FIXTURE_CASES:
+        fixture, fixture_sha256, expected_originals, _ = fixture_case.values
         fixture_is_pinned = hashlib.sha256(fixture.read_bytes()).hexdigest() == fixture_sha256
         expect(fixture_is_pinned)
         # Execute only the hash-pinned repository fixture and its derived copy.
