@@ -39,10 +39,15 @@ _PREVIEW_PASS_NAMES = (
 _COMPOSITION_PASS_NAMES = tuple(name for name in _PREVIEW_PASS_NAMES if name != "NopInsertion")
 
 
-def _build_pass(mutation_name: str, seed: int) -> MutationPass:
+def _build_pass(mutation_name: str, seed: int, *, force_different: bool = False) -> MutationPass:
     if mutation_name == "InstructionSubstitution":
         return InstructionSubstitutionPass(
-            config={"max_substitutions_per_function": 2, "probability": 1.0, "seed": seed}
+            config={
+                "max_substitutions_per_function": 2,
+                "probability": 1.0,
+                "seed": seed,
+                "force_different": force_different,
+            }
         )
     if mutation_name == "NopInsertion":
         return NopInsertionPass(config={"max_nops_per_function": 2, "probability": 1.0, "seed": seed})
@@ -151,7 +156,8 @@ def _build_target(
             return _build_x86_32_expansion_elf(tmp_path, complex_fixture=complex_fixture), lambda path: run_command(
                 [path], text=True, timeout=30
             )
-        return _build_x86_32_elf(tmp_path, complex_fixture=complex_fixture), lambda path: run_command(
+        fixture = "preview_mutation" if mutation_name in {"ConstantUnfolding", "InstructionSubstitution"} else None
+        return _build_x86_32_elf(tmp_path, complex_fixture=complex_fixture, fixture=fixture), lambda path: run_command(
             [path], text=True, timeout=30
         )
     raise ValueError(f"unknown preview target: {target}")
@@ -172,7 +178,7 @@ def test_platform_pass_preview_target_preserves_exit_code(
     with Binary(binary_path, writable=True) as binary:
         binary.analyze()
         seed = 20260919 if mutation_name == "ConstantUnfolding" else 1337
-        result = _build_pass(mutation_name, seed).apply(binary)
+        result = _build_pass(mutation_name, seed, force_different=target == "x86-32").apply(binary)
 
     mutated = execute(binary_path)
     expect(
@@ -207,7 +213,7 @@ def test_platform_pass_composition_preview_target_preserves_exit_code(
         binary.save()
         binary.reload()
         binary.analyze("aa")
-        second_result = _build_pass(mutation_name, 20260921).apply(binary)
+        second_result = _build_pass(mutation_name, 20260921, force_different=target == "x86-32").apply(binary)
 
     mutated = execute(binary_path)
     expect(

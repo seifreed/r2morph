@@ -231,6 +231,26 @@ def _build_x86_32_elf(
         "    ret\n"
         ".size _start, .-_start\n"
     )
+    preview_source = (
+        ".text\n"
+        ".globl _start\n"
+        ".type _start,@function\n"
+        "_start:\n"
+        "    call compute\n"
+        "    movl %eax, %ebx\n"
+        "    movl $1, %eax\n"
+        "    int $0x80\n"
+        ".size _start, .-_start\n"
+        ".type compute,@function\n"
+        "compute:\n"
+        "    movl $0, %edx\n"
+        "    movl $40, %ecx\n"
+        "    movl %ecx, %ecx\n"
+        "    addl $2, %ecx\n"
+        "    movl %ecx, %eax\n"
+        "    ret\n"
+        ".size compute, .-compute\n"
+    )
     pattern_source = (
         ".text\n"
         ".globl _start\n"
@@ -493,6 +513,7 @@ def _build_x86_32_elf(
         "self_modifying_code": self_modifying_code_source,
         "nop_observables": nop_observables_source,
         "nop_no_candidate": nop_no_candidate_source,
+        "preview_mutation": preview_source,
         **nop_candidate_sources,
     }.get(fixture, complex_source if complex_fixture else basic_source)
     source.write_text(fixture_source, encoding="ascii")
