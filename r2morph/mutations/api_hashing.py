@@ -1751,7 +1751,10 @@ class APIHashingPass(MutationPass):
 
     @staticmethod
     def _patch_call_sites(
-        binary: Any, xrefs: list[dict[str, Any]], cave_address: int
+        binary: Any,
+        xrefs: list[dict[str, Any]],
+        cave_address: int,
+        write_journal: list[tuple[int, bytes]],
     ) -> tuple[list[dict[str, str]], dict[str, Any]]:
         patched_sites = []
         skipped: dict[str, int] = {}
@@ -1780,7 +1783,13 @@ class APIHashingPass(MutationPass):
                 logger.debug(f"Call-site offset out of range for call at 0x{call_site:x}")
                 continue
             patched_call = call_opcode + new_offset.to_bytes(4, "little", signed=True)
-            if binary.write_bytes(call_site, patched_call):
+            write_journal.append((call_site, original_call[:call_size]))
+            try:
+                write_succeeded = binary.write_bytes(call_site, patched_call)
+                write_verified = binary.read_bytes(call_site, len(patched_call)) == patched_call
+            except Exception:
+                write_succeeded = write_verified = False
+            if write_succeeded and write_verified:
                 patched_sites.append(
                     {
                         "address": hex(call_site),
@@ -1790,12 +1799,40 @@ class APIHashingPass(MutationPass):
                 )
             else:
                 skipped["write_failed"] = skipped.get("write_failed", 0) + 1
+                break
         diagnostics: dict[str, Any] = {"xref_count": len(xrefs), **skipped}
         if opcode_prefix_counts:
             diagnostics["unsupported_opcode_prefixes"] = opcode_prefix_counts
         return patched_sites, diagnostics
 
-    def _apply_hashed_import(
+    @staticmethod
+    def _restore_hashed_import_writes(binary: Any, originals: list[tuple[int, bytes]]) -> bool:
+        """Restore and verify every modified region in reverse write order."""
+        restored = True
+        for address, original in reversed(originals):
+            try:
+                binary.write_bytes(address, original)
+            except Exception:
+                restored = False
+            try:
+                restored = binary.read_bytes(address, len(original)) == original and restored
+            except Exception:
+                restored = False
+        return restored
+
+    def _rollback_hashed_import(
+        self,
+        binary: Any,
+        originals: list[tuple[int, bytes]],
+        api_name: str,
+    ) -> None:
+        if not self._restore_hashed_import_writes(binary, originals):
+            logger.critical("API hashing rollback could not be verified for %s; binary must not be saved", api_name)
+            raise MutationRollbackError(
+                f"API hashing rollback could not be verified for {api_name}; binary must not be saved"
+            )
+
+    def _apply_hashed_import(  # noqa: PLR0911
         self, binary: Any, imported: dict[str, Any], hash_value: int, caves: list[CodeCave], cave_index: int
     ) -> tuple[bool, int]:
         arch_info = binary.get_arch_info() if hasattr(binary, "get_arch_info") else {}
@@ -1812,18 +1849,33 @@ class APIHashingPass(MutationPass):
         if stub_bytes is None:
             return False, cave_index
         original_cave = binary.read_bytes(cave_address, stub_size)
-        if not original_cave:
+        if len(original_cave) != stub_size:
             logger.debug(f"Skipping API hashing for {api_name}: cannot read cave bytes at 0x{cave_address:x}")
             return False, cave_index
-        if not binary.write_bytes(cave_address, stub_bytes):
+        write_journal = [(cave_address, original_cave)]
+        try:
+            stub_written = binary.write_bytes(cave_address, stub_bytes)
+            stub_verified = binary.read_bytes(cave_address, len(stub_bytes)) == stub_bytes
+        except Exception:
+            self._rollback_hashed_import(binary, write_journal, api_name)
+            raise
+        if not stub_written or not stub_verified:
+            self._rollback_hashed_import(binary, write_journal, api_name)
             logger.warning("Skipping API hashing for %s: failed to write its resolver stub", api_name)
             return False, cave_index
-        xrefs, lookup_diagnostics = self._find_import_xrefs(binary, imported)
-        patched_sites, diagnostics = self._patch_call_sites(binary, xrefs, cave_address)
+        try:
+            xrefs, lookup_diagnostics = self._find_import_xrefs(binary, imported)
+            patched_sites, diagnostics = self._patch_call_sites(binary, xrefs, cave_address, write_journal)
+        except Exception:
+            self._rollback_hashed_import(binary, write_journal, api_name)
+            raise
         diagnostics.update(lookup_diagnostics)
+        if diagnostics.get("write_failed"):
+            self._rollback_hashed_import(binary, write_journal, api_name)
+            logger.warning("Skipping API hashing for %s: a call-site write could not be verified", api_name)
+            return False, cave_index
         if not patched_sites:
-            if not binary.write_bytes(cave_address, original_cave):
-                logger.error("Failed to restore unused API hashing stub for %s at 0x%x", api_name, cave_address)
+            self._rollback_hashed_import(binary, write_journal, api_name)
             logger.warning(
                 "Skipping API hashing for %s: no patchable call sites were found (%s)", api_name, diagnostics
             )

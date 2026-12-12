@@ -2983,7 +2983,14 @@ jobs:
             tests/integration/test_opaque_predicates_elf_x86_64.py::test_elf_x86_64_opaque_predicate_mutation_preserves_native_observables \
             tests/integration/test_opaque_predicates_elf_x86_64.py::test_elf_x86_64_opaque_predicate_leaves_binary_unchanged_without_cave \
             tests/integration/test_constant_unfolding_elf_x86_64_add_sub.py::test_elf_x86_64_constant_unfolding_add_and_sub_preserve_native_observables \
-            tests/integration/test_constant_unfolding_elf_x86_64_add_sub.py::test_elf_x86_64_constant_unfolding_rejects_flag_live_add_without_writing
+            tests/integration/test_constant_unfolding_elf_x86_64_add_sub.py::test_elf_x86_64_constant_unfolding_rejects_flag_live_add_without_writing \
+            tests/integration/test_function_outlining_elf_x86_64.py::test_elf_x86_64_function_outlining_preserves_native_result \
+            tests/integration/test_function_outlining_elf_x86_64.py::test_elf_x86_64_function_outlining_rejects_relocatable_object_without_writes \
+            tests/integration/test_stack_strings_elf_x86_64.py::test_elf_x86_64_stack_strings_mutates_and_preserves_native_observables \
+            tests/integration/test_stack_strings_elf_x86_64.py::test_elf_x86_64_stack_strings_rejects_nonadjacent_reference_without_writes \
+            tests/integration/test_api_hashing_elf_x86_64.py::test_elf_x86_64_api_hashing_preserves_variadic_rax_argument \
+            tests/integration/test_self_modifying_code_elf_x86_64_rollback.py::test_elf_x86_64_self_modifying_code_rolls_back_when_entry_write_fails \
+            tests/integration/test_anti_disassembly_elf_x86_64.py::test_elf_x86_64_anti_disassembly_rejects_nop_cave_with_interior_branch_target
 
       - name: Validate native ELF x86-64 evidence
         run: |

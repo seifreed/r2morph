@@ -306,6 +306,13 @@ _REQUIRED_CASES = {
         "test_elf_x86_64_opaque_predicate_leaves_binary_unchanged_without_cave",
         "test_elf_x86_64_constant_unfolding_add_and_sub_preserve_native_observables",
         "test_elf_x86_64_constant_unfolding_rejects_flag_live_add_without_writing",
+        "test_elf_x86_64_function_outlining_preserves_native_result",
+        "test_elf_x86_64_function_outlining_rejects_relocatable_object_without_writes",
+        "test_elf_x86_64_stack_strings_mutates_and_preserves_native_observables",
+        "test_elf_x86_64_stack_strings_rejects_nonadjacent_reference_without_writes",
+        "test_elf_x86_64_api_hashing_preserves_variadic_rax_argument",
+        "test_elf_x86_64_self_modifying_code_rolls_back_when_entry_write_fails",
+        "test_elf_x86_64_anti_disassembly_rejects_nop_cave_with_interior_branch_target",
     ),
     "windows-arm64-pe": (
         "test_pe_arm64_nop_insertion_preserves_native_exit_code",
@@ -583,6 +590,9 @@ _PASS_CASES = {
         "CodeMobility": "test_elf_x86_64_code_mobility_preserves_native_result",
         "DataFlowMutation": "test_elf_x86_64_data_flow_mutates_dead_register_and_preserves_execution",
         "OpaquePredicates": "test_elf_x86_64_opaque_predicate_mutation_preserves_native_observables",
+        "FunctionOutlining": "test_elf_x86_64_function_outlining_preserves_native_result",
+        "StackStrings": "test_elf_x86_64_stack_strings_mutates_and_preserves_native_observables",
+        "APIHashing": "test_elf_x86_64_api_hashing_preserves_variadic_rax_argument",
     },
     "windows-arm64-pe": {
         "NopInsertion": "test_pe_arm64_nop_insertion_preserves_native_exit_code",

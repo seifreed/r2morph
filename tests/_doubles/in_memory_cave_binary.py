@@ -41,6 +41,7 @@ class InMemoryCaveBinary:
     ) -> None:
         self._cave_byte = cave_byte
         self._functions = functions or []
+        self._memory: dict[int, int] = {}
         r2_type = _CaveR2WithXrefQuery if provide_xref_query else _CaveR2
         self.r2 = r2_type(cave_byte)
         self.writes: list[tuple[int, bytes]] = []
@@ -52,11 +53,14 @@ class InMemoryCaveBinary:
         return [{"name": ".text", "vaddr": 0x1000, "vsize": 0x1000, "perm": "rx"}]
 
     def write_bytes(self, addr: int, data: bytes) -> bool:
-        self.writes.append((addr, bytes(data)))
+        payload = bytes(data)
+        self.writes.append((addr, payload))
+        for offset, value in enumerate(payload):
+            self._memory[addr + offset] = value
         return True
 
     def read_bytes(self, addr: int, size: int) -> bytes:
-        return bytes([self._cave_byte]) * size
+        return bytes(self._memory.get(addr + offset, self._cave_byte) for offset in range(size))
 
     def get_functions(self) -> list[dict[str, int]]:
         return list(self._functions)

@@ -476,7 +476,51 @@ class FunctionOutliningPass(MutationPass):
             return None
         return b"\xe9" + offset.to_bytes(4, "little", signed=True)
 
-    def _relocate_chunk(
+    @staticmethod
+    def _restore_relocation_writes(binary: Any, touched: list[tuple[int, bytes, str]]) -> None:
+        """Restore and verify every region touched by an incomplete relocation."""
+        failures: list[Exception] = []
+        for address, original, label in reversed(touched):
+            try:
+                binary.write_bytes(address, original)
+            except Exception as error:
+                failures.append(error)
+            try:
+                restored = binary.read_bytes(address, len(original)) == original
+            except Exception as error:
+                failures.append(error)
+                restored = False
+            if not restored:
+                failures.append(OSError(f"function outlining {label} rollback failed at 0x{address:x}"))
+
+        if failures:
+            error = MutationRollbackError(
+                "Function outlining rollback could not verify all modified bytes; binary must not be saved"
+            )
+            raise error from failures[0]
+
+    @classmethod
+    def _write_relocation_transaction(
+        cls,
+        binary: Any,
+        writes: list[tuple[int, bytes, bytes, str]],
+    ) -> bool:
+        """Apply each relocation write and restore all touched regions on failure."""
+        touched: list[tuple[int, bytes, str]] = []
+        try:
+            for address, payload, original, label in writes:
+                touched.append((address, original, label))
+                if not binary.write_bytes(address, payload) or binary.read_bytes(address, len(payload)) != payload:
+                    cls._restore_relocation_writes(binary, touched)
+                    return False
+        except MutationRollbackError:
+            raise
+        except Exception:
+            cls._restore_relocation_writes(binary, touched)
+            raise
+        return True
+
+    def _relocate_chunk(  # noqa: PLR0911
         self,
         binary: Any,
         function_address: int,
@@ -502,6 +546,8 @@ class FunctionOutliningPass(MutationPass):
         if cave_address is None:
             return False, cave_index
         cave_bytes = binary.read_bytes(cave_address, needed)
+        if len(cave_bytes) != needed or binary.read_bytes(first_address, chunk_size) != original_bytes:
+            return False, cave_index
         return_jump = self._relative_jump(first_address + chunk_size, cave_address + needed)
         trampoline = self._relative_jump(cave_address, first_address + _RELATIVE_JUMP_SIZE_BYTES)
         if return_jump is None:
@@ -510,24 +556,27 @@ class FunctionOutliningPass(MutationPass):
             logger.debug(f"Trampoline offset out of range for chunk at 0x{first_address:x}")
         if return_jump is None or trampoline is None:
             return False, cave_index
-        if binary.write_bytes(cave_address, original_bytes + return_jump):
-            rewritten = trampoline + b"\x90" * (chunk_size - _RELATIVE_JUMP_SIZE_BYTES)
-            if binary.write_bytes(first_address, rewritten):
-                self._record_mutation(
-                    function_address=function_address,
-                    start_address=first_address,
-                    end_address=first_address + chunk_size,
-                    original_bytes=original_bytes,
-                    mutated_bytes=rewritten,
-                    original_disasm=disasm,
-                    mutated_disasm=f"jmp 0x{cave_address:x} (outlined chunk)",
-                    mutation_kind="function_outlining",
-                )
-                self._relocated_ranges.append((first_address, chunk_end))
-                return True, cave_index
-            logger.warning("Trampoline write failed at 0x%x; chunk not outlined, skipping record", first_address)
-            binary.write_bytes(cave_address, cave_bytes)
-        return False, cave_index
+        rewritten = trampoline + b"\x90" * (chunk_size - _RELATIVE_JUMP_SIZE_BYTES)
+        writes = [
+            (cave_address, original_bytes + return_jump, bytes(cave_bytes), "cave"),
+            (first_address, rewritten, original_bytes, "entry"),
+        ]
+        if not self._write_relocation_transaction(binary, writes):
+            logger.warning("Function outlining write failed at 0x%x; rolling back relocation", first_address)
+            return False, cave_index
+
+        self._record_mutation(
+            function_address=function_address,
+            start_address=first_address,
+            end_address=first_address + chunk_size,
+            original_bytes=original_bytes,
+            mutated_bytes=rewritten,
+            original_disasm=disasm,
+            mutated_disasm=f"jmp 0x{cave_address:x} (outlined chunk)",
+            mutation_kind="function_outlining",
+        )
+        self._relocated_ranges.append((first_address, chunk_end))
+        return True, cave_index
 
     def apply(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0912
         """

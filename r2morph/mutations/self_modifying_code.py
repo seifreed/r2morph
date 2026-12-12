@@ -3498,7 +3498,7 @@ class SelfModifyingCodePass(MutationPass):
         return bytes(stub)
 
     @staticmethod
-    def _write_transformation(  # noqa: PLR0911, PLR0913, PLR0917
+    def _write_transformation(  # noqa: PLR0913, PLR0917
         binary: Any,
         func_addr: int,
         cave_addr: int,
@@ -3517,34 +3517,55 @@ class SelfModifyingCodePass(MutationPass):
             return None
 
         original_cave = binary.read_bytes(cave_addr, len(stub_bytes))
-        if len(original_cave) != len(stub_bytes):
+        if (
+            len(original_cave) != len(stub_bytes)
+            or binary.read_bytes(func_addr, len(original_function)) != original_function
+        ):
             logger.debug(f"Could not snapshot complete code cave at 0x{cave_addr:x}")
             return None
 
-        def restore_original() -> None:
-            for address, original in ((func_addr, original_function), (cave_addr, original_cave)):
-                try:
-                    restored = binary.write_bytes(address, original)
-                    verified = binary.read_bytes(address, len(original)) == original
-                except (AttributeError, OSError, RuntimeError, ValueError):
-                    restored = verified = False
-                if not restored or not verified:
-                    logger.error("Failed to restore self-modifying bytes at 0x%x", address)
-
-        if not binary.write_bytes(cave_addr, stub_bytes):
-            logger.debug(f"Failed to write stub at cave 0x{cave_addr:x}")
-            restore_original()
-            return None
-        if not binary.write_bytes(func_addr + 5, encrypted_body):
-            logger.debug(f"Failed to write encrypted body at 0x{func_addr + 5:x}")
-            restore_original()
-            return None
-
         jump_bytes = b"\xe9" + struct.pack("<i", jump_offset)
-        if not binary.write_bytes(func_addr, jump_bytes):
-            logger.debug(f"Failed to write jmp at 0x{func_addr:x}")
-            restore_original()
-            return None
+        original_entry = original_function[:_RELATIVE_JUMP_SIZE_BYTES]
+        original_body = original_function[_RELATIVE_JUMP_SIZE_BYTES:]
+        writes = (
+            (cave_addr, stub_bytes, original_cave, "stub"),
+            (func_addr + _RELATIVE_JUMP_SIZE_BYTES, encrypted_body, original_body, "encrypted body"),
+            (func_addr, jump_bytes, original_entry, "entry jump"),
+        )
+        attempted: list[tuple[int, bytes, str]] = []
+
+        def rollback() -> None:
+            failures: list[Exception] = []
+            for address, original, label in reversed(attempted):
+                try:
+                    binary.write_bytes(address, original)
+                    restored = binary.read_bytes(address, len(original)) == original
+                except Exception as error:
+                    restored = False
+                    failures.append(error)
+                if not restored:
+                    failures.append(OSError(f"self-modifying-code {label} rollback failed at 0x{address:x}"))
+            if failures:
+                error = MutationRollbackError(
+                    "Self-modifying-code rollback could not verify all modified bytes; binary must not be saved"
+                )
+                raise error from failures[0]
+
+        for address, replacement, original, label in writes:
+            attempted.append((address, original, label))
+            try:
+                write_succeeded = binary.write_bytes(address, replacement)
+                write_matches = binary.read_bytes(address, len(replacement)) == replacement
+            except Exception as error:
+                try:
+                    rollback()
+                except MutationRollbackError as rollback_error:
+                    raise rollback_error from error
+                raise
+            if not write_succeeded or not write_matches:
+                logger.debug("Failed to verify self-modifying-code %s write at 0x%x", label, address)
+                rollback()
+                return None
         return jump_bytes
 
     def apply(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0912, PLR0915

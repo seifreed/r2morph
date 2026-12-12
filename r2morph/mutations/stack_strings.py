@@ -42,7 +42,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import r2morph.core.randomness as random
-from r2morph.mutations.base import MutationPass
+from r2morph.mutations.base import MutationPass, MutationRollbackError
 from r2morph.mutations.stack_strings_helpers import (
     EncodingScheme,
     StackStringOptions,
@@ -1649,8 +1649,54 @@ class StackStringsPass(MutationPass):
 
     @staticmethod
     def _restore_writes(binary: Any, writes: tuple[tuple[int, bytes], ...]) -> None:
-        for address, data in writes:
-            binary.write_bytes(address, data)
+        failures: list[Exception] = []
+        for address, original in reversed(writes):
+            try:
+                binary.write_bytes(address, original)
+            except Exception as error:
+                failures.append(error)
+            try:
+                restored = binary.read_bytes(address, len(original)) == original
+            except Exception as error:
+                restored = False
+                failures.append(error)
+            if not restored:
+                failures.append(OSError(f"stack-string rollback failed at 0x{address:x}"))
+
+        if failures:
+            error = MutationRollbackError(
+                "Stack-string rewrite rollback could not verify all modified bytes; binary must not be saved"
+            )
+            raise error from failures[0]
+
+    @classmethod
+    def _write_transactionally(
+        cls,
+        binary: Any,
+        writes: tuple[tuple[int, bytes, bytes], ...],
+    ) -> bool:
+        """Apply cave, literal, and entry writes as one verified transaction."""
+        try:
+            for address, replacement, original in writes:
+                if len(replacement) != len(original) or binary.read_bytes(address, len(original)) != original:
+                    return False
+        except Exception:
+            return False
+
+        attempted: list[tuple[int, bytes]] = []
+        for address, replacement, original in writes:
+            # Include the target before writing because a false result or
+            # exception can still follow a partial write.
+            attempted.append((address, original))
+            try:
+                written = binary.write_bytes(address, replacement)
+                matches = binary.read_bytes(address, len(replacement)) == replacement
+            except Exception:
+                written = matches = False
+            if not written or not matches:
+                cls._restore_writes(binary, tuple(attempted))
+                return False
+        return True
 
     def _install_payload(self, binary: Any, prepared: _PreparedRewrite, allocation: Any) -> _InstalledPayload | None:
         instructions = self._stack_stub_instructions(prepared.build, prepared.reference)
@@ -1711,19 +1757,14 @@ class StackStringsPass(MutationPass):
         if payload is None:
             return False
 
-        if not binary.write_bytes(allocation.address, payload.actual):
-            return False
-        if not binary.write_bytes(prepared.string_address, prepared.build.encoded_data):
-            self._restore_writes(binary, ((allocation.address, payload.original_cave),))
-            return False
-        if not binary.write_bytes(reference.reference_address, payload.patched_site):
-            self._restore_writes(
-                binary,
-                (
-                    (prepared.string_address, prepared.original_string),
-                    (allocation.address, payload.original_cave),
-                ),
-            )
+        if not self._write_transactionally(
+            binary,
+            (
+                (allocation.address, payload.actual, payload.original_cave),
+                (prepared.string_address, prepared.build.encoded_data, prepared.original_string),
+                (reference.reference_address, payload.patched_site, payload.original_site),
+            ),
+        ):
             return False
 
         self._record_mutation(
@@ -1752,6 +1793,8 @@ class StackStringsPass(MutationPass):
         try:
             prepared = self._prepare_rewrite(binary, string_info)
             return prepared is not None and self._install_rewrite(binary, prepared)
+        except MutationRollbackError:
+            raise
         except (OSError, RuntimeError, TypeError, ValueError) as error:
             logger.debug("Skipping stack string at 0x%x: %s", string_info["address"], error)
             return False

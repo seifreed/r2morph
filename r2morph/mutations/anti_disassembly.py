@@ -41,7 +41,7 @@ from r2morph.mutations.anti_disassembly_snippets import (
     generate_opaque_predicate_x64,
     generate_sled_obfuscation,
 )
-from r2morph.mutations.base import MutationPass
+from r2morph.mutations.base import MutationPass, MutationRollbackError
 from r2morph.platform.pe_handler_parsing import read_pe_header
 from r2morph.relocations.cave_injector import CodeCaveInjector
 
@@ -394,6 +394,8 @@ class AntiDisassemblyPass(MutationPass):
                 for cave in caves:
                     allocation = injector.allocate_from_cave(cave, len(candidate_bytes), alignment=1)
                     original_bytes = binary.read_bytes(allocation.address, len(candidate_bytes))
+                    if len(original_bytes) != len(candidate_bytes):
+                        continue
                     is_zero_padding = original_bytes == b"\x00" * len(candidate_bytes)
                     is_nop_padding = original_bytes == b"\x90" * len(candidate_bytes)
                     if candidate in SAFE_PADDING_X64 and (
@@ -406,13 +408,73 @@ class AntiDisassemblyPass(MutationPass):
                         or not _cave_is_unreferenced(binary, allocation.address, len(candidate_bytes))
                     ):
                         continue
-                    if binary.write_bytes(allocation.address, candidate_bytes):
+                    try:
+                        write_succeeded = binary.write_bytes(allocation.address, candidate_bytes)
+                        written_bytes = binary.read_bytes(allocation.address, len(candidate_bytes))
+                    except Exception:
+                        self._restore_cave_bytes(binary, allocation.address, original_bytes)
+                        raise
+                    if write_succeeded and written_bytes == candidate_bytes:
                         return allocation.address, original_bytes, candidate_bytes, candidate
+                    self._restore_cave_bytes(binary, allocation.address, original_bytes)
             logger.debug("No executable code cave can hold anti-disassembly decoy")
             return None
+        except MutationRollbackError:
+            raise
         except Exception as e:
             logger.debug(f"Failed to inject snippet: {e}")
             return None
+
+    @staticmethod
+    def _restore_cave_bytes(binary: Any, address: int, original_bytes: bytes) -> None:
+        """Restore and verify cave bytes after a failed or partial write."""
+        try:
+            binary.write_bytes(address, original_bytes)
+        except Exception as error:
+            write_error: Exception | None = error
+        else:
+            write_error = None
+
+        try:
+            restored_bytes = binary.read_bytes(address, len(original_bytes))
+        except Exception as error:
+            restored_bytes = None
+            if write_error is None:
+                write_error = error
+
+        if restored_bytes != original_bytes:
+            error = MutationRollbackError(f"Failed to restore anti-disassembly cave bytes at 0x{address:x}")
+            if write_error is not None:
+                raise error from write_error
+            raise error
+
+    def _rollback_rejected_injection(
+        self,
+        binary: Any,
+        mutation_checkpoint: Any,
+        injection: tuple[int, bytes],
+        record: Any,
+        *,
+        fail_fast: bool = True,
+    ) -> None:
+        """Restore a rejected decoy, including runs without session checkpoints."""
+        address, original_bytes = injection
+        restored = False
+        if mutation_checkpoint is not None and self._session is not None:
+            try:
+                self._session.rollback_to(mutation_checkpoint)
+                binary.reload()
+                restored = binary.read_bytes(address, len(original_bytes)) == original_bytes
+            except Exception as error:
+                logger.warning("Session rollback failed for anti-disassembly cave at 0x%x: %s", address, error)
+
+        if not restored:
+            self._restore_cave_bytes(binary, address, original_bytes)
+
+        if self._records and self._records[-1] is record:
+            self._records.pop()
+        if fail_fast and self._rollback_policy == "fail-fast":
+            raise RuntimeError("Anti-disassembly mutation validation failed")
 
     def apply(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0911, PLR0912, PLR0915
         """
@@ -509,7 +571,7 @@ class AntiDisassemblyPass(MutationPass):
                 injection = self._inject_snippet(binary, snippet)
                 if injection is not None:
                     injection_addr, original_bytes, mutated_bytes, applied_snippet = injection
-                    self._record_mutation(
+                    record = self._record_mutation(
                         function_address=func["addr"],
                         start_address=injection_addr,
                         end_address=injection_addr + len(mutated_bytes) - 1,
@@ -525,11 +587,24 @@ class AntiDisassemblyPass(MutationPass):
                     )
 
                     if self._validation_manager is not None:
-                        outcome = self._validation_manager.validate_mutation(
-                            binary, self._records[-1].to_dict() if self._records else {}
-                        )
-                        if not outcome.passed and mutation_checkpoint is not None:
-                            self._rollback_mutation(binary, mutation_checkpoint)
+                        try:
+                            outcome = self._validation_manager.validate_mutation(binary, record.to_dict())
+                        except Exception:
+                            self._rollback_rejected_injection(
+                                binary,
+                                mutation_checkpoint,
+                                (injection_addr, original_bytes),
+                                record,
+                                fail_fast=False,
+                            )
+                            raise
+                        if not outcome.passed:
+                            self._rollback_rejected_injection(
+                                binary,
+                                mutation_checkpoint,
+                                (injection_addr, original_bytes),
+                                record,
+                            )
                             continue
 
                     injections_by_type[applied_snippet.disasm_type] += 1
