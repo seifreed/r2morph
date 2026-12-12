@@ -74,6 +74,48 @@ def test_partial_cave_write_is_rolled_back_before_skipping_block() -> None:
     expect(mutation_pass.get_records() == [])
 
 
+def test_architecture_transaction_preflights_all_regions_without_checkpoint() -> None:
+    binary = InMemoryMobilityBinary(
+        regions={_ENTRY: b"\xcc" * _ENTRY_SIZE, _CAVE: b"\x90" * _CAVE_SIZE},
+        functions=_FUNCTIONS,
+        blocks=_BLOCKS,
+        disasm=_DISASM,
+        sections=_SECTIONS,
+    )
+    original_entry = binary.read_bytes(_ENTRY, 4)
+    original_cave = binary.read_bytes(_CAVE, 4)
+    writes: list[tuple[int, bytes, bytes, str]] = [
+        (_CAVE, b"\xcc" * 4, original_cave, "cave"),
+        (_ENTRY, b"\xeb\x00\x90\x90", b"\x00" * 4, "entry"),
+    ]
+
+    applied = CodeMobilityPass._write_mobility_transaction(binary, writes)
+
+    expect(not applied, "transaction accepted a stale entry snapshot")
+    expect(binary.read_bytes(_CAVE, 4) == original_cave, "preflight failure wrote the cave")
+    expect(binary.read_bytes(_ENTRY, 4) == original_entry, "preflight failure changed the entry")
+
+
+def test_architecture_transaction_rejects_overlapping_regions_before_writes() -> None:
+    binary = InMemoryMobilityBinary(
+        regions={_ENTRY: b"\xcc" * _ENTRY_SIZE},
+        functions=_FUNCTIONS,
+        blocks=_BLOCKS,
+        disasm=_DISASM,
+        sections=_SECTIONS,
+    )
+    original = binary.read_bytes(_ENTRY, 8)
+    writes: list[tuple[int, bytes, bytes, str]] = [
+        (_ENTRY, b"\x11" * 4, original[:4], "first"),
+        (_ENTRY + 2, b"\x22" * 4, original[2:], "overlap"),
+    ]
+
+    applied = CodeMobilityPass._write_mobility_transaction(binary, writes)
+
+    expect(not applied, "transaction accepted overlapping relocation regions")
+    expect(binary.read_bytes(_ENTRY, 8) == original, "overlap rejection changed bytes")
+
+
 def test_partial_entry_write_restores_entry_and_cave() -> None:
     binary = _PartialWriteBinary(failed_address=_ENTRY)
     original = _original_bytes(binary)

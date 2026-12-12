@@ -539,7 +539,24 @@ class CodeMobilityPass(MutationPass):
         binary: Any,
         writes: list[tuple[int, bytes, bytes, str]],
     ) -> bool:
-        """Apply cave and entry writes atomically, restoring all attempted writes on failure."""
+        """Preflight, apply, and verify related writes as one local transaction.
+
+        This journal is deliberately independent of mutation-session checkpoints:
+        architecture-specific direct writes must remain safe when ``apply`` is
+        called without an engine/session wrapper.
+        """
+        ranges: list[tuple[int, int]] = []
+        for address, payload, original, label in writes:
+            if not payload or len(payload) != len(original):
+                return False
+            end = address + len(payload)
+            if any(address < other_end and other_start < end for other_start, other_end in ranges):
+                return False
+            ranges.append((address, end))
+            if binary.read_bytes(address, len(original)) != original:
+                logger.debug("Skipping stale code mobility %s snapshot at 0x%x", label, address)
+                return False
+
         touched: list[tuple[int, bytes, str]] = []
         for address, payload, original, label in writes:
             touched.append((address, original, label))
@@ -1430,12 +1447,13 @@ class CodeMobilityPass(MutationPass):
                     continue
                 padding_size = (size - _THUMB_INSTRUCTION_SIZE_BYTES) // _THUMB_INSTRUCTION_SIZE_BYTES
                 trampoline = branch + _THUMB_NOP * padding_size
-                if not binary.write_bytes(cave.address, original) or binary.read_bytes(cave.address, size) != original:
-                    binary.write_bytes(cave.address, cave_bytes)
-                    continue
-                if not binary.write_bytes(address, trampoline) or binary.read_bytes(address, size) != trampoline:
-                    binary.write_bytes(address, original)
-                    binary.write_bytes(cave.address, cave_bytes)
+                if not self._write_mobility_transaction(
+                    binary,
+                    [
+                        (cave.address, original, cave_bytes, "cave"),
+                        (address, trampoline, original, "entry"),
+                    ],
+                ):
                     continue
                 disasm_text = "; ".join(str(instruction.get("disasm", "")) for instruction in instructions)
                 self._record_mutation(
@@ -1617,12 +1635,13 @@ class CodeMobilityPass(MutationPass):
                 if branch is None:
                     continue
                 trampoline = branch + _ARM64_NOP * (size // _ARM64_INSTRUCTION_SIZE_BYTES - 1)
-                if not binary.write_bytes(cave.address, original) or binary.read_bytes(cave.address, size) != original:
-                    binary.write_bytes(cave.address, cave_bytes)
-                    continue
-                if not binary.write_bytes(address, trampoline) or binary.read_bytes(address, size) != trampoline:
-                    binary.write_bytes(address, original)
-                    binary.write_bytes(cave.address, cave_bytes)
+                if not self._write_mobility_transaction(
+                    binary,
+                    [
+                        (cave.address, original, cave_bytes, "cave"),
+                        (address, trampoline, original, "entry"),
+                    ],
+                ):
                     continue
                 disasm_text = "; ".join(str(instruction.get("disasm", "")) for instruction in instructions)
                 self._record_mutation(
@@ -1639,9 +1658,7 @@ class CodeMobilityPass(MutationPass):
                 return {"blocks_moved": 1, "sections_created": 0, "avg_block_size": size}
         return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
 
-    def _apply_elf_arm64(  # noqa: PLR0912, PLR0915
-        self, binary: Any, functions: list[dict[str, Any]]
-    ) -> dict[str, Any]:
+    def _apply_elf_arm64(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, Any]:
         """Move one terminal register-only block inside a narrowly validated ELF .text."""
         # shortcut: static ET_EXEC only; no dynamic loader, relocations, unwind records, or layout repair.
         text = self._elf_arm64_text_range_if_safe(binary)
@@ -1705,25 +1722,13 @@ class CodeMobilityPass(MutationPass):
                 if branch is None:
                     continue
                 trampoline = branch + _ARM64_NOP * (size // _ARM64_INSTRUCTION_SIZE_BYTES - 1)
-                try:
-                    cave_written = binary.write_bytes(cave.address, original)
-                    cave_verified = cave_written and binary.read_bytes(cave.address, size) == original
-                except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
-                    cave_verified = False
-                if not cave_verified:
-                    if not self._restore_elf_arm64_bytes(binary, cave.address, cave_bytes):
-                        raise MutationRollbackError(f"ELF AArch64 cave rollback failed at 0x{cave.address:x}")
-                    continue
-                try:
-                    trampoline_written = binary.write_bytes(address, trampoline)
-                    trampoline_verified = trampoline_written and binary.read_bytes(address, size) == trampoline
-                except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
-                    trampoline_verified = False
-                if not trampoline_verified:
-                    source_restored = self._restore_elf_arm64_bytes(binary, address, original)
-                    cave_restored = self._restore_elf_arm64_bytes(binary, cave.address, cave_bytes)
-                    if not source_restored or not cave_restored:
-                        raise MutationRollbackError(f"ELF AArch64 code mobility rollback failed at 0x{address:x}")
+                if not self._write_mobility_transaction(
+                    binary,
+                    [
+                        (cave.address, original, cave_bytes, "cave"),
+                        (address, trampoline, original, "entry"),
+                    ],
+                ):
                     continue
                 disasm_text = "; ".join(str(instruction.get("disasm", "")) for instruction in instructions)
                 self._record_mutation(
@@ -1740,16 +1745,7 @@ class CodeMobilityPass(MutationPass):
                 return {"blocks_moved": 1, "sections_created": 0, "avg_block_size": size}
         return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
 
-    @staticmethod
-    def _restore_elf_arm64_bytes(binary: Any, address: int, data: bytes) -> bool:
-        try:
-            return bool(binary.write_bytes(address, data)) and binary.read_bytes(address, len(data)) == data
-        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
-            return False
-
-    def _apply_elf_arm32(  # noqa: PLR0912, PLR0915
-        self, binary: Any, functions: list[dict[str, Any]]
-    ) -> dict[str, Any]:
+    def _apply_elf_arm32(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, Any]:
         """Move one terminal register-only A32 block within a validated ELF32 .text."""
         # shortcut: static ET_EXEC only; reject relocations, unwind records, and dynamic loading.
         text = self._elf_arm32_text_range_if_safe(binary)
@@ -1811,25 +1807,13 @@ class CodeMobilityPass(MutationPass):
                 if branch is None:
                     continue
                 trampoline = branch + _ARM32_NOP * (size // _ARM32_INSTRUCTION_SIZE_BYTES - 1)
-                try:
-                    cave_written = binary.write_bytes(cave.address, original)
-                    cave_verified = cave_written and binary.read_bytes(cave.address, size) == original
-                except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
-                    cave_verified = False
-                if not cave_verified:
-                    if not self._restore_elf_arm64_bytes(binary, cave.address, cave_bytes):
-                        raise MutationRollbackError(f"ELF ARM cave rollback failed at 0x{cave.address:x}")
-                    continue
-                try:
-                    source_written = binary.write_bytes(address, trampoline)
-                    source_verified = source_written and binary.read_bytes(address, size) == trampoline
-                except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
-                    source_verified = False
-                if not source_verified:
-                    source_restored = self._restore_elf_arm64_bytes(binary, address, original)
-                    cave_restored = self._restore_elf_arm64_bytes(binary, cave.address, cave_bytes)
-                    if not source_restored or not cave_restored:
-                        raise MutationRollbackError(f"ELF ARM code mobility rollback failed at 0x{address:x}")
+                if not self._write_mobility_transaction(
+                    binary,
+                    [
+                        (cave.address, original, cave_bytes, "cave"),
+                        (address, trampoline, original, "entry"),
+                    ],
+                ):
                     continue
                 disasm_text = "; ".join(str(instruction.get("disasm", "")) for instruction in instructions)
                 self._record_mutation(
@@ -2018,12 +2002,13 @@ class CodeMobilityPass(MutationPass):
                 if branch is None:
                     continue
                 trampoline = branch + _ARM32_NOP * (size // _ARM32_INSTRUCTION_SIZE_BYTES - 1)
-                if not binary.write_bytes(cave.address, original) or binary.read_bytes(cave.address, size) != original:
-                    binary.write_bytes(cave.address, cave_bytes)
-                    continue
-                if not binary.write_bytes(address, trampoline) or binary.read_bytes(address, size) != trampoline:
-                    binary.write_bytes(address, original)
-                    binary.write_bytes(cave.address, cave_bytes)
+                if not self._write_mobility_transaction(
+                    binary,
+                    [
+                        (cave.address, original, cave_bytes, "cave"),
+                        (address, trampoline, original, "entry"),
+                    ],
+                ):
                     continue
                 disasm_text = "; ".join(str(instruction.get("disasm", "")) for instruction in instructions)
                 self._record_mutation(
@@ -2040,7 +2025,7 @@ class CodeMobilityPass(MutationPass):
                 return {"blocks_moved": 1, "sections_created": 0, "avg_block_size": size}
         return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
 
-    def _apply_pe_arm64(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, Any]:  # noqa: PLR0912
+    def _apply_pe_arm64(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, Any]:
         """Move one relocation-free, register-only return block into zero-filled .text."""
         # shortcut: relocation-free images and terminal blocks only; ARM64 relocation and unwind repair are unsupported.
         if not self._pe_arm64_has_no_relocations(binary):
@@ -2099,12 +2084,13 @@ class CodeMobilityPass(MutationPass):
                 if branch is None:
                     continue
                 trampoline = branch + _ARM64_NOP * (size // _ARM64_INSTRUCTION_SIZE_BYTES - 1)
-                if not binary.write_bytes(cave.address, original) or binary.read_bytes(cave.address, size) != original:
-                    binary.write_bytes(cave.address, cave_bytes)
-                    continue
-                if not binary.write_bytes(address, trampoline) or binary.read_bytes(address, size) != trampoline:
-                    binary.write_bytes(address, original)
-                    binary.write_bytes(cave.address, cave_bytes)
+                if not self._write_mobility_transaction(
+                    binary,
+                    [
+                        (cave.address, original, cave_bytes, "cave"),
+                        (address, trampoline, original, "entry"),
+                    ],
+                ):
                     continue
                 disasm_text = "; ".join(str(instruction.get("disasm", "")) for instruction in instructions)
                 self._record_mutation(

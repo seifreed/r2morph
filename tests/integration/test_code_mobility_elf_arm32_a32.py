@@ -222,7 +222,7 @@ def test_elf_arm32_a32_unrecoverable_cave_rollback_aborts_pipeline_without_savin
         engine.add_mutation(CodeMobilityPass({"probability": 1.0, "max_blocks": 1, "seed": 31}))
         save_calls: list[Path] = []
         monkeypatch.setattr(engine, "save", lambda path: save_calls.append(Path(path)))
-        with pytest.raises(MutationRollbackError, match="ELF ARM cave rollback failed"):
+        with pytest.raises(MutationRollbackError, match="Code mobility rollback could not verify"):
             engine.run(EngineRunOptions(rollback_policy="skip-invalid-pass"))
             engine.save(output)
 
