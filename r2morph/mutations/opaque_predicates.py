@@ -1360,7 +1360,7 @@ class OpaquePredicatePass(MutationPass):
                         result = allocation.address, needed, payload, rewritten, original_bytes
         return result
 
-    def _relocate_predicate(  # noqa: PLR0913
+    def _relocate_predicate(  # noqa: PLR0913, PLR0917
         self,
         binary: Any,
         injector: CodeCaveInjector,

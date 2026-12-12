@@ -3523,7 +3523,7 @@ class CodeVirtualizationPass(MutationPass):
         return bias
 
     @staticmethod
-    def _prove_armnt_thumb_complete_function(  # noqa: PLR0911, PLR0913
+    def _prove_armnt_thumb_complete_function(  # noqa: PLR0911, PLR0913, PLR0917
         binary: Any,
         function: dict[str, Any],
         blocks: list[dict[str, Any]],

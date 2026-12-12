@@ -1522,7 +1522,7 @@ class ImportTableObfuscationPass(MutationPass):
         return matches[0] if len(matches) == 1 else None
 
     @staticmethod
-    def _verify_arm32_macho_section(  # noqa: PLR0911, PLR0913
+    def _verify_arm32_macho_section(  # noqa: PLR0911, PLR0913, PLR0917
         binary: Any,
         path: Path,
         segment: dict[str, Any],
