@@ -1698,6 +1698,42 @@ class StackStringsPass(MutationPass):
                 return False
         return True
 
+    def _validate_rewrite(
+        self,
+        binary: Any,
+        record: Any,
+        writes: tuple[tuple[int, bytes, bytes], ...],
+    ) -> bool:
+        """Validate a committed rewrite and restore its bytes without a session checkpoint."""
+        if self._validation_manager is None:
+            return True
+
+        original_writes = tuple((address, original) for address, _replacement, original in writes)
+        try:
+            outcome = self._validation_manager.validate_mutation(binary, record.to_dict())
+        except Exception as validation_error:
+            try:
+                self._restore_writes(binary, original_writes)
+            except MutationRollbackError as rollback_error:
+                if self._records and self._records[-1] is record:
+                    self._records.pop()
+                raise rollback_error from validation_error
+            if self._records and self._records[-1] is record:
+                self._records.pop()
+            raise
+
+        if outcome.passed:
+            return True
+
+        try:
+            self._restore_writes(binary, original_writes)
+        finally:
+            if self._records and self._records[-1] is record:
+                self._records.pop()
+        if self._rollback_policy == "fail-fast":
+            raise RuntimeError("Stack-string mutation validation failed")
+        return False
+
     def _install_payload(self, binary: Any, prepared: _PreparedRewrite, allocation: Any) -> _InstalledPayload | None:
         instructions = self._stack_stub_instructions(prepared.build, prepared.reference)
         actual = self._assemble_instructions(binary, instructions, allocation.address)
@@ -1757,17 +1793,15 @@ class StackStringsPass(MutationPass):
         if payload is None:
             return False
 
-        if not self._write_transactionally(
-            binary,
-            (
-                (allocation.address, payload.actual, payload.original_cave),
-                (prepared.string_address, prepared.build.encoded_data, prepared.original_string),
-                (reference.reference_address, payload.patched_site, payload.original_site),
-            ),
-        ):
+        writes = (
+            (allocation.address, payload.actual, payload.original_cave),
+            (prepared.string_address, prepared.build.encoded_data, prepared.original_string),
+            (reference.reference_address, payload.patched_site, payload.original_site),
+        )
+        if not self._write_transactionally(binary, writes):
             return False
 
-        self._record_mutation(
+        record = self._record_mutation(
             function_address=reference.function_address,
             start_address=reference.reference_address,
             end_address=reference.reference_address + reference.span - 1,
@@ -1787,7 +1821,7 @@ class StackStringsPass(MutationPass):
                 "affected_instruction_mnemonics": _affected_instruction_mnemonics(reference, self.encoding),
             },
         )
-        return True
+        return self._validate_rewrite(binary, record, writes)
 
     def _rewrite_string(self, binary: Any, string_info: dict[str, Any]) -> bool:
         try:
@@ -1796,6 +1830,8 @@ class StackStringsPass(MutationPass):
         except MutationRollbackError:
             raise
         except (OSError, RuntimeError, TypeError, ValueError) as error:
+            if self._rollback_policy == "fail-fast":
+                raise
             logger.debug("Skipping stack string at 0x%x: %s", string_info["address"], error)
             return False
 

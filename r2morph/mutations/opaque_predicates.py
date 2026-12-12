@@ -162,6 +162,82 @@ class OpaquePredicatePass(MutationPass):
         )
         return selected
 
+    @staticmethod
+    def _rollback_predicate_writes(binary: Any, writes: list[tuple[int, bytes, str]]) -> None:
+        """Restore all attempted writes and verify every original byte."""
+        failures: list[Exception] = []
+        for address, original, label in reversed(writes):
+            try:
+                binary.write_bytes(address, original)
+            except Exception as error:
+                failures.append(error)
+            try:
+                restored = binary.read_bytes(address, len(original)) == original
+            except Exception as error:
+                restored = False
+                failures.append(error)
+            if not restored:
+                failures.append(OSError(f"opaque predicate {label} rollback failed at 0x{address:x}"))
+        if failures:
+            raise MutationRollbackError(
+                "Opaque predicate rollback could not verify all modified bytes; binary must not be saved"
+            ) from failures[0]
+
+    def _write_predicate_ranges(
+        self,
+        binary: Any,
+        writes: list[tuple[int, bytes, bytes, str]],
+        journal: list[tuple[int, bytes, str]],
+    ) -> bool:
+        """Preflight and verify a set of predicate writes, restoring partial writes."""
+        attempted: list[tuple[int, bytes, str]] = []
+        for address, original, replacement, _label in writes:
+            if not original or len(original) != len(replacement):
+                return False
+            try:
+                if binary.read_bytes(address, len(original)) != original:
+                    return False
+            except Exception:
+                return False
+        for address, original, replacement, label in writes:
+            attempted.append((address, original, label))
+            try:
+                written = bool(binary.write_bytes(address, replacement))
+                readback = binary.read_bytes(address, len(replacement))
+            except Exception:
+                written = False
+                readback = b""
+            if not written or readback != replacement:
+                self._rollback_predicate_writes(binary, attempted)
+                return False
+
+        journal.extend(attempted)
+        return True
+
+    def _validate_predicate_batch(
+        self,
+        binary: Any,
+        journal: list[tuple[int, bytes, str]],
+        record_start: int,
+    ) -> bool:
+        """Validate inserted predicates and roll them back without a session checkpoint."""
+        if self._validation_manager is None or record_start >= len(self._records):
+            return True
+        try:
+            outcome = self._validation_manager.validate_mutation(binary, self._records[-1].to_dict())
+        except Exception as error:
+            try:
+                self._rollback_predicate_writes(binary, journal)
+            except MutationRollbackError as rollback_error:
+                raise rollback_error from error
+            del self._records[record_start:]
+            raise
+        if outcome.passed:
+            return True
+        self._rollback_predicate_writes(binary, journal)
+        del self._records[record_start:]
+        return False
+
     def _insert_opaque_predicates(  # noqa: PLR0911, PLR0912, PLR0915
         self, binary: Any, func: dict[str, Any], injector: CodeCaveInjector
     ) -> int:
@@ -258,10 +334,11 @@ class OpaquePredicatePass(MutationPass):
             logger.debug("Skipping opaque predicates: no block has dead scratch-register and flag state")
             return 0
 
-        mutation_checkpoint = self._create_mutation_checkpoint("opaque_predicate")
         baseline = {}
         if self._validation_manager is not None:
             baseline = self._validation_manager.capture_structural_baseline(binary, func_addr)
+        journal: list[tuple[int, bytes, str]] = []
+        record_start = len(self._records)
 
         for _ in range(num_predicates):
             if random.random() > self.probability:
@@ -285,7 +362,7 @@ class OpaquePredicatePass(MutationPass):
             )
 
             predicate = self._generate_predicate(binary, predicate_type, safe_registers[bb_addr][0])
-            relocation = self._relocate_predicate(binary, injector, bb_addr, bb_size, predicate)
+            relocation = self._relocate_predicate(binary, injector, bb_addr, bb_size, predicate, journal)
             if relocation is None:
                 continue
             cave_address, original_bytes, mutated_bytes = relocation
@@ -307,11 +384,8 @@ class OpaquePredicatePass(MutationPass):
             mutations += 1
             logger.debug("Inserted %s predicate at 0x%x via cave 0x%x", predicate_type, bb_addr, cave_address)
 
-        if mutations > 0 and self._validation_manager is not None and mutation_checkpoint is not None and self._records:
-            outcome = self._validation_manager.validate_mutation(binary, self._records[-1].to_dict())
-            if not outcome.passed:
-                self._rollback_mutation(binary, mutation_checkpoint)
-                return 0
+        if mutations and not self._validate_predicate_batch(binary, journal, record_start):
+            return 0
 
         return mutations
 
@@ -327,10 +401,11 @@ class OpaquePredicatePass(MutationPass):
         if not safe_blocks:
             return 0
 
-        mutation_checkpoint = self._create_mutation_checkpoint("opaque_predicate")
         baseline = {}
         if self._validation_manager is not None:
             baseline = self._validation_manager.capture_structural_baseline(binary, function_address)
+        journal: list[tuple[int, bytes, str]] = []
+        record_start = len(self._records)
         mutations = 0
         for _ in range(num_predicates):
             if random.random() > self.probability or not safe_blocks:
@@ -341,11 +416,9 @@ class OpaquePredicatePass(MutationPass):
             if original_bytes != _ARM32_NOP_BYTES * _ARM32_PREDICATE_INSTRUCTION_COUNT or mutated_bytes is None:
                 safe_blocks.remove(block_address)
                 continue
-            if (
-                not binary.write_bytes(block_address, mutated_bytes)
-                or binary.read_bytes(block_address, len(mutated_bytes)) != mutated_bytes
+            if not self._write_predicate_ranges(
+                binary, [(block_address, original_bytes, mutated_bytes, "entry")], journal
             ):
-                binary.write_bytes(block_address, original_bytes)
                 safe_blocks.remove(block_address)
                 continue
             self._record_mutation(
@@ -366,11 +439,8 @@ class OpaquePredicatePass(MutationPass):
             safe_blocks.remove(block_address)
             mutations += 1
 
-        if mutations > 0 and self._validation_manager is not None and mutation_checkpoint is not None and self._records:
-            outcome = self._validation_manager.validate_mutation(binary, self._records[-1].to_dict())
-            if not outcome.passed:
-                self._rollback_mutation(binary, mutation_checkpoint)
-                return 0
+        if mutations and not self._validate_predicate_batch(binary, journal, record_start):
+            return 0
         return mutations
 
     @staticmethod
@@ -446,10 +516,11 @@ class OpaquePredicatePass(MutationPass):
         if not safe_blocks:
             return 0
 
-        mutation_checkpoint = self._create_mutation_checkpoint("opaque_predicate")
         baseline = {}
         if self._validation_manager is not None:
             baseline = self._validation_manager.capture_structural_baseline(binary, function_address)
+        journal: list[tuple[int, bytes, str]] = []
+        record_start = len(self._records)
         mutations = 0
         for _ in range(num_predicates):
             if random.random() > self.probability or not safe_blocks:
@@ -460,11 +531,9 @@ class OpaquePredicatePass(MutationPass):
             if original_bytes != _THUMB_NOP_BYTES * _THUMB_PREDICATE_INSTRUCTION_COUNT or mutated_bytes is None:
                 safe_blocks.remove(block_address)
                 continue
-            if (
-                not binary.write_bytes(block_address, mutated_bytes)
-                or binary.read_bytes(block_address, len(mutated_bytes)) != mutated_bytes
+            if not self._write_predicate_ranges(
+                binary, [(block_address, original_bytes, mutated_bytes, "entry")], journal
             ):
-                binary.write_bytes(block_address, original_bytes)
                 safe_blocks.remove(block_address)
                 continue
             self._record_mutation(
@@ -485,11 +554,8 @@ class OpaquePredicatePass(MutationPass):
             safe_blocks.remove(block_address)
             mutations += 1
 
-        if mutations > 0 and self._validation_manager is not None and mutation_checkpoint is not None and self._records:
-            outcome = self._validation_manager.validate_mutation(binary, self._records[-1].to_dict())
-            if not outcome.passed:
-                self._rollback_mutation(binary, mutation_checkpoint)
-                return 0
+        if mutations and not self._validate_predicate_batch(binary, journal, record_start):
+            return 0
         return mutations
 
     @staticmethod
@@ -580,17 +646,18 @@ class OpaquePredicatePass(MutationPass):
         if not safe_blocks:
             return 0
 
-        mutation_checkpoint = self._create_mutation_checkpoint("opaque_predicate")
         baseline = {}
         if self._validation_manager is not None:
             baseline = self._validation_manager.capture_structural_baseline(binary, function_address)
+        journal: list[tuple[int, bytes, str]] = []
+        record_start = len(self._records)
         mutations = 0
         for _ in range(num_predicates):
             if random.random() > self.probability or not safe_blocks:
                 continue
             block_address = random.choice(safe_blocks)
             predicate_type = random.choice(("always_true", "always_false"))
-            relocation = self._relocate_macho_arm64_predicate(binary, injector, block_address, predicate_type)
+            relocation = self._relocate_macho_arm64_predicate(binary, injector, block_address, predicate_type, journal)
             if relocation is None:
                 continue
             cave_address, original_bytes, mutated_bytes = relocation
@@ -612,11 +679,8 @@ class OpaquePredicatePass(MutationPass):
             safe_blocks.remove(block_address)
             mutations += 1
 
-        if mutations > 0 and self._validation_manager is not None and mutation_checkpoint is not None and self._records:
-            outcome = self._validation_manager.validate_mutation(binary, self._records[-1].to_dict())
-            if not outcome.passed:
-                self._rollback_mutation(binary, mutation_checkpoint)
-                return 0
+        if mutations and not self._validate_predicate_batch(binary, journal, record_start):
+            return 0
         return mutations
 
     @staticmethod
@@ -665,17 +729,18 @@ class OpaquePredicatePass(MutationPass):
         if not safe_blocks:
             return 0
 
-        mutation_checkpoint = self._create_mutation_checkpoint("opaque_predicate")
         baseline = {}
         if self._validation_manager is not None:
             baseline = self._validation_manager.capture_structural_baseline(binary, function_address)
+        journal: list[tuple[int, bytes, str]] = []
+        record_start = len(self._records)
         mutations = 0
         for _ in range(num_predicates):
             if random.random() > self.probability or not safe_blocks:
                 continue
             block_address = random.choice(safe_blocks)
             predicate_type = random.choice(("always_true", "always_false"))
-            relocation = self._relocate_pe_arm64_predicate(binary, injector, block_address, predicate_type)
+            relocation = self._relocate_pe_arm64_predicate(binary, injector, block_address, predicate_type, journal)
             if relocation is None:
                 continue
             cave_address, original_bytes, mutated_bytes = relocation
@@ -697,11 +762,8 @@ class OpaquePredicatePass(MutationPass):
             safe_blocks.remove(block_address)
             mutations += 1
 
-        if mutations > 0 and self._validation_manager is not None and mutation_checkpoint is not None and self._records:
-            outcome = self._validation_manager.validate_mutation(binary, self._records[-1].to_dict())
-            if not outcome.passed:
-                self._rollback_mutation(binary, mutation_checkpoint)
-                return 0
+        if mutations and not self._validate_predicate_batch(binary, journal, record_start):
+            return 0
         return mutations
 
     @staticmethod
@@ -750,10 +812,11 @@ class OpaquePredicatePass(MutationPass):
         safe_blocks = self._safe_elf_arm32_a32_predicate_blocks(binary, basic_blocks)
         if not safe_blocks:
             return 0
-        checkpoint = self._create_mutation_checkpoint("opaque_predicate")
         baseline = {}
         if self._validation_manager is not None:
             baseline = self._validation_manager.capture_structural_baseline(binary, function_address)
+        journal: list[tuple[int, bytes, str]] = []
+        record_start = len(self._records)
         mutations = 0
         for _ in range(num_predicates):
             if random.random() > self.probability or not safe_blocks:
@@ -764,15 +827,7 @@ class OpaquePredicatePass(MutationPass):
             if original != _ARM32_NOP_BYTES * _ARM32_PREDICATE_INSTRUCTION_COUNT or payload is None:
                 safe_blocks.remove(address)
                 continue
-            if not binary.write_bytes(address, payload) or binary.read_bytes(address, len(payload)) != payload:
-                try:
-                    restored = (
-                        binary.write_bytes(address, original) and binary.read_bytes(address, len(original)) == original
-                    )
-                except (AttributeError, OSError, RuntimeError, ValueError):
-                    restored = False
-                if not restored:
-                    logger.critical("Failed to restore ELF ARM32 opaque-predicate bytes after a rejected write")
+            if not self._write_predicate_ranges(binary, [(address, original, payload, "entry")], journal):
                 safe_blocks.remove(address)
                 continue
             self._record_mutation(
@@ -788,11 +843,8 @@ class OpaquePredicatePass(MutationPass):
             )
             safe_blocks.remove(address)
             mutations += 1
-        if mutations and self._validation_manager is not None and checkpoint is not None and self._records:
-            outcome = self._validation_manager.validate_mutation(binary, self._records[-1].to_dict())
-            if not outcome.passed:
-                self._rollback_mutation(binary, checkpoint)
-                return 0
+        if mutations and not self._validate_predicate_batch(binary, journal, record_start):
+            return 0
         return mutations
 
     @staticmethod
@@ -949,17 +1001,18 @@ class OpaquePredicatePass(MutationPass):
         if not safe_blocks:
             return 0
 
-        mutation_checkpoint = self._create_mutation_checkpoint("opaque_predicate")
         baseline = {}
         if self._validation_manager is not None:
             baseline = self._validation_manager.capture_structural_baseline(binary, function_address)
+        journal: list[tuple[int, bytes, str]] = []
+        record_start = len(self._records)
         mutations = 0
         for _ in range(num_predicates):
             if random.random() > self.probability or not safe_blocks:
                 continue
             block_address = random.choice(safe_blocks)
             predicate_type = random.choice(("always_true", "always_false"))
-            relocation = self._mutate_elf_arm64_predicate(binary, block_address, predicate_type)
+            relocation = self._mutate_elf_arm64_predicate(binary, block_address, predicate_type, journal)
             if relocation is None:
                 continue
             original_bytes, mutated_bytes = relocation
@@ -980,11 +1033,8 @@ class OpaquePredicatePass(MutationPass):
             safe_blocks.remove(block_address)
             mutations += 1
 
-        if mutations > 0 and self._validation_manager is not None and mutation_checkpoint is not None and self._records:
-            outcome = self._validation_manager.validate_mutation(binary, self._records[-1].to_dict())
-            if not outcome.passed:
-                self._rollback_mutation(binary, mutation_checkpoint)
-                return 0
+        if mutations and not self._validate_predicate_batch(binary, journal, record_start):
+            return 0
         return mutations
 
     @staticmethod
@@ -1046,7 +1096,11 @@ class OpaquePredicatePass(MutationPass):
         return safe
 
     def _mutate_elf_arm64_predicate(
-        self, binary: Any, block_address: int, predicate_type: str
+        self,
+        binary: Any,
+        block_address: int,
+        predicate_type: str,
+        journal: list[tuple[int, bytes, str]],
     ) -> tuple[bytes, bytes] | None:
         """Replace a reserved six-NOP sequence in executable .text transactionally."""
         original_bytes = binary.read_bytes(block_address, _ARM64_PREDICATE_CAVE_SIZE_BYTES)
@@ -1068,10 +1122,7 @@ class OpaquePredicatePass(MutationPass):
         )
         if payload is None:
             return None
-        if not binary.write_bytes(block_address, payload):
-            restored = binary.write_bytes(block_address, original_bytes)
-            if not restored or binary.read_bytes(block_address, len(original_bytes)) != original_bytes:
-                logger.critical("Failed to restore ELF AArch64 opaque-predicate bytes after a rejected write")
+        if not self._write_predicate_ranges(binary, [(block_address, original_bytes, payload, "entry")], journal):
             return None
         return original_bytes, bytes(payload)
 
@@ -1105,7 +1156,12 @@ class OpaquePredicatePass(MutationPass):
         return instruction.to_bytes(4, "little")
 
     def _relocate_macho_arm64_predicate(
-        self, binary: Any, injector: CodeCaveInjector, block_address: int, predicate_type: str
+        self,
+        binary: Any,
+        injector: CodeCaveInjector,
+        block_address: int,
+        predicate_type: str,
+        journal: list[tuple[int, bytes, str]],
     ) -> tuple[int, bytes, bytes] | None:
         """Write a 24-byte cave trampoline and a single-instruction branch transactionally."""
         original_bytes = binary.read_bytes(block_address, _ARM64_INSTRUCTION_SIZE_BYTES)
@@ -1120,15 +1176,23 @@ class OpaquePredicatePass(MutationPass):
         if payload is None or trampoline is None:
             return None
         cave_before = binary.read_bytes(allocation.address, len(payload))
-        if len(cave_before) != len(payload) or not binary.write_bytes(allocation.address, payload):
+        if len(cave_before) != len(payload):
             return None
-        if not binary.write_bytes(block_address, trampoline):
-            binary.write_bytes(allocation.address, cave_before)
+        writes = [
+            (allocation.address, cave_before, payload, "cave"),
+            (block_address, original_bytes, trampoline, "entry"),
+        ]
+        if not self._write_predicate_ranges(binary, writes, journal):
             return None
         return allocation.address, original_bytes, bytes(trampoline)
 
     def _relocate_pe_arm64_predicate(
-        self, binary: Any, injector: CodeCaveInjector, block_address: int, predicate_type: str
+        self,
+        binary: Any,
+        injector: CodeCaveInjector,
+        block_address: int,
+        predicate_type: str,
+        journal: list[tuple[int, bytes, str]],
     ) -> tuple[int, bytes, bytes] | None:
         """Write the PE trampoline only into an in-range executable .text cave."""
         original_bytes = binary.read_bytes(block_address, _ARM64_INSTRUCTION_SIZE_BYTES)
@@ -1153,10 +1217,13 @@ class OpaquePredicatePass(MutationPass):
         if payload is None or trampoline is None:
             return None
         cave_before = binary.read_bytes(allocation.address, len(payload))
-        if len(cave_before) != len(payload) or not binary.write_bytes(allocation.address, payload):
+        if len(cave_before) != len(payload):
             return None
-        if not binary.write_bytes(block_address, trampoline):
-            binary.write_bytes(allocation.address, cave_before)
+        writes = [
+            (allocation.address, cave_before, payload, "cave"),
+            (block_address, original_bytes, trampoline, "entry"),
+        ]
+        if not self._write_predicate_ranges(binary, writes, journal):
             return None
         return allocation.address, original_bytes, bytes(trampoline)
 
@@ -1281,13 +1348,14 @@ class OpaquePredicatePass(MutationPass):
                         result = allocation.address, needed, payload, rewritten, original_bytes
         return result
 
-    def _relocate_predicate(
+    def _relocate_predicate(  # noqa: PLR0913
         self,
         binary: Any,
         injector: CodeCaveInjector,
         block_address: int,
         block_size: int,
         predicate: list[str],
+        journal: list[tuple[int, bytes, str]] | None = None,
     ) -> tuple[int, bytes, bytes] | None:
         """Relocate a safe block prefix so predicate injection preserves execution."""
         plan = self._prepare_predicate_relocation(binary, injector, block_address, block_size, predicate)
@@ -1301,46 +1369,14 @@ class OpaquePredicatePass(MutationPass):
             or binary.read_bytes(block_address, len(original_bytes)) != original_bytes
         ):
             return None
-        touched: list[tuple[int, bytes, str]] = []
-
-        def rollback() -> None:
-            failures: list[Exception] = []
-            for address, original, label in reversed(touched):
-                with suppress(Exception):
-                    binary.write_bytes(address, original)
-                try:
-                    actual = binary.read_bytes(address, len(original))
-                except Exception as exc:
-                    actual = None
-                    failures.append(exc)
-                if actual != original:
-                    failures.append(OSError(f"opaque predicate {label} rollback failed at 0x{address:x}"))
-            if failures:
-                error = MutationRollbackError(
-                    "Opaque predicate rollback could not verify all modified bytes; binary must not be saved"
-                )
-                raise error from failures[0]
-
-        touched.append((cave_address, cave_bytes, "cave"))
-        try:
-            cave_written = binary.write_bytes(cave_address, payload)
-            cave_matches = binary.read_bytes(cave_address, len(payload)) == payload
-        except Exception:
-            cave_written = cave_matches = False
-        if not cave_written or not cave_matches:
-            rollback()
+        writes = [
+            (cave_address, cave_bytes, payload, "cave"),
+            (block_address, original_bytes, rewritten, "entry"),
+        ]
+        local_journal = journal if journal is not None else []
+        if not self._write_predicate_ranges(binary, writes, local_journal):
             return None
-
-        touched.append((block_address, original_bytes, "entry"))
-        try:
-            entry_written = binary.write_bytes(block_address, rewritten)
-            entry_matches = binary.read_bytes(block_address, len(rewritten)) == rewritten
-        except Exception:
-            entry_written = entry_matches = False
-        if entry_written and entry_matches:
-            return cave_address, original_bytes, rewritten
-        rollback()
-        return None
+        return cave_address, original_bytes, rewritten
 
     def _assemble_predicate(self, binary: Any, instructions: list[str], addr: int) -> bytes | None:
         """

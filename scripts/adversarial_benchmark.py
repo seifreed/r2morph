@@ -298,7 +298,7 @@ def benchmark_pair(
     return report
 
 
-def benchmark_corpus(  # noqa: PLR0913, PLR0917
+def benchmark_corpus(  # noqa: PLR0913
     dataset: Path,
     pass_names: tuple[str, ...] = (DEFAULT_MUTATION_NAME,),
     fixture_shard_index: int = 0,

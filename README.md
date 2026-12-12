@@ -75,14 +75,9 @@ records narrow ELF x86-64 cases such as branch-flag parity, unreferenced
 five options in the table above. Multi-entry exception rewrites roll back as a
 batch if any landing-pad installation fails. The [pass maturity contract](docs/pass-maturity.md)
 records write verification, rollback behavior, required native checks, and
-the limits for each target. Recent fixes also verify short-jump rollback,
-handle the counter width of x86 `LOOP` instructions, restore pattern
-substitutions after failed writes or validation, and verify constant
-unfolding writes; DataFlowMutation restores its original instruction after
-failed validation. ELF CodeVirtualization now restores payload, headers, and
-entrypoint writes together on failure. APIHashing verifies its ARM32 A32
-dispatch writes, but does not dynamically resolve import names by hash. These
-passes remain experimental until their target evidence is complete.
+the limits for each target. Recent work improves rollback after partial
+writes and failed validation across several passes; the contract documents
+the exact coverage and remaining limits.
 
 ### Other formats and architectures
 

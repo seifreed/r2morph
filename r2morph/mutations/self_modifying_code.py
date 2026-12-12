@@ -35,8 +35,8 @@ from __future__ import annotations
 
 import logging
 import struct
-from contextlib import suppress
 from functools import partial
+from itertools import pairwise
 from typing import Any
 
 import r2morph.core.randomness as random
@@ -569,6 +569,63 @@ class SelfModifyingCodePass(MutationPass):
             return None
         return struct.pack("<I", 0xEA000000 | ((displacement >> 2) & 0xFFFFFF))
 
+    @staticmethod
+    def _install_transactional_writes(
+        binary: Any,
+        writes: tuple[tuple[int, bytes, bytes, str], ...],
+    ) -> bool:
+        """Install non-overlapping byte ranges and verify them, restoring on any failure."""
+        invalid_write = any(
+            not replacement or len(replacement) != len(original) for _, replacement, original, _ in writes
+        )
+        if not writes or invalid_write:
+            return False
+
+        ranges = sorted((address, address + len(original)) for address, _, original, _ in writes)
+        if any(start < previous_end for (_, previous_end), (start, _) in pairwise(ranges)):
+            return False
+
+        # Compare every snapshot before the first write so stale analysis cannot
+        # cause an otherwise avoidable partially installed transformation.
+        for address, _, original, _ in writes:
+            if binary.read_bytes(address, len(original)) != original:
+                return False
+
+        attempted: list[tuple[int, bytes, str]] = []
+
+        def rollback(cause: Exception | None = None) -> None:
+            failures: list[Exception] = []
+            for address, original, label in reversed(attempted):
+                try:
+                    result = binary.write_bytes(address, original)
+                    restored = result and binary.read_bytes(address, len(original)) == original
+                except Exception as error:
+                    restored = False
+                    failures.append(error)
+                if not restored:
+                    failures.append(OSError(f"self-modifying-code {label} rollback failed at 0x{address:x}"))
+            if failures:
+                rollback_failure = MutationRollbackError(
+                    "Self-modifying-code rollback could not verify all modified bytes; binary must not be saved"
+                )
+                raise rollback_failure from (cause or failures[0])
+
+        for address, replacement, original, label in writes:
+            attempted.append((address, original, label))
+            try:
+                written = binary.write_bytes(address, replacement)
+                matches = binary.read_bytes(address, len(replacement)) == replacement
+            except Exception as cause:
+                try:
+                    rollback(cause)
+                except MutationRollbackError as rollback_error:
+                    raise rollback_error from cause
+                raise
+            if not written or not matches:
+                rollback()
+                return False
+        return True
+
     @classmethod
     def _build_xor_decrypt_stub_macho_arm32(  # noqa: PLR0913
         cls,
@@ -624,7 +681,7 @@ class SelfModifyingCodePass(MutationPass):
         return bytes(stub)
 
     @classmethod
-    def _write_transformation_macho_arm32(  # noqa: PLR0913, PLR0917
+    def _write_transformation_macho_arm32(  # noqa: PLR0913
         cls,
         binary: Any,
         func_addr: int,
@@ -643,40 +700,19 @@ class SelfModifyingCodePass(MutationPass):
         if len(original_cave) != len(stub_bytes):
             return None
 
-        def restore_original() -> None:
-            restored_function = False
-            restored_cave = False
-            with suppress(Exception):
-                binary.write_bytes(func_addr, original_function)
-            with suppress(Exception):
-                restored_function = binary.read_bytes(func_addr, len(original_function)) == original_function
-            with suppress(Exception):
-                binary.write_bytes(cave_addr, original_cave)
-            with suppress(Exception):
-                restored_cave = binary.read_bytes(cave_addr, len(original_cave)) == original_cave
-            if not (restored_function and restored_cave):
-                raise RuntimeError("Mach-O ARM32 self-modifying-code rollback verification failed")
-
-        try:
-            success = (
-                binary.write_bytes(cave_addr, stub_bytes)
-                and binary.write_bytes(func_addr + _ARM32_ENTRY_PATCH_SIZE_BYTES, encrypted_body)
-                and binary.write_bytes(func_addr, branch)
-            )
-            if (
-                success
-                and binary.read_bytes(cave_addr, len(stub_bytes)) == stub_bytes
-                and binary.read_bytes(func_addr, len(original_function)) == branch + encrypted_body
-            ):
-                return branch
-        except Exception:
-            try:
-                restore_original()
-            except Exception as rollback_error:
-                raise RuntimeError("Mach-O ARM32 self-modifying-code rollback failed") from rollback_error
-            raise
-        restore_original()
-        return None
+        if len(original_function) != _ARM32_ENTRY_PATCH_SIZE_BYTES + len(encrypted_body):
+            return None
+        writes = (
+            (cave_addr, stub_bytes, original_cave, "decryptor cave"),
+            (
+                func_addr + _ARM32_ENTRY_PATCH_SIZE_BYTES,
+                encrypted_body,
+                original_function[_ARM32_ENTRY_PATCH_SIZE_BYTES:],
+                "encrypted body",
+            ),
+            (func_addr, branch, original_function[:_ARM32_ENTRY_PATCH_SIZE_BYTES], "entry branch"),
+        )
+        return branch if cls._install_transactional_writes(binary, writes) else None
 
     @staticmethod
     def _has_straight_line_thumb_body(binary: Any, function_address: int, function_size: int) -> bool:  # noqa: PLR0911
@@ -1157,7 +1193,7 @@ class SelfModifyingCodePass(MutationPass):
         return None
 
     @classmethod
-    def _write_transformation_elf_arm32(  # noqa: PLR0913, PLR0917
+    def _write_transformation_elf_arm32(  # noqa: PLR0913
         cls,
         binary: Any,
         func_addr: int,
@@ -1173,33 +1209,19 @@ class SelfModifyingCodePass(MutationPass):
         if len(original_cave) != len(stub_bytes):
             return None
 
-        def restore() -> None:
-            if not (
-                binary.write_bytes(func_addr, original_function)
-                and binary.read_bytes(func_addr, len(original_function)) == original_function
-                and binary.write_bytes(cave_addr, original_cave)
-                and binary.read_bytes(cave_addr, len(original_cave)) == original_cave
-            ):
-                raise MutationRollbackError("ELF ARM32 self-modifying-code rollback verification failed")
-
-        try:
-            success = (
-                binary.write_bytes(cave_addr, stub_bytes)
-                and binary.write_bytes(func_addr + _ARM32_INSTRUCTION_SIZE_BYTES, encrypted_body)
-                and binary.write_bytes(func_addr, branch)
-            )
-            if (
-                success
-                and binary.read_bytes(cave_addr, len(stub_bytes)) == stub_bytes
-                and binary.read_bytes(func_addr, len(original_function)) == branch + encrypted_body
-            ):
-                return branch
-        except Exception:
-            logger.exception("ELF ARM32 self-modifying-code installation failed")
-            restore()
-            raise
-        restore()
-        return None
+        if len(original_function) != _ARM32_INSTRUCTION_SIZE_BYTES + len(encrypted_body):
+            return None
+        writes = (
+            (cave_addr, stub_bytes, original_cave, "decryptor cave"),
+            (
+                func_addr + _ARM32_INSTRUCTION_SIZE_BYTES,
+                encrypted_body,
+                original_function[_ARM32_INSTRUCTION_SIZE_BYTES:],
+                "encrypted body",
+            ),
+            (func_addr, branch, original_function[:_ARM32_INSTRUCTION_SIZE_BYTES], "entry branch"),
+        )
+        return branch if cls._install_transactional_writes(binary, writes) else None
 
     @staticmethod
     def _elf_arm64_runtime_supported(binary: Any) -> bool:  # noqa: PLR0911
@@ -1537,7 +1559,7 @@ class SelfModifyingCodePass(MutationPass):
         return None
 
     @classmethod
-    def _write_transformation_elf_arm64(  # noqa: PLR0913, PLR0917
+    def _write_transformation_elf_arm64(  # noqa: PLR0913
         cls,
         binary: Any,
         func_addr: int,
@@ -1552,24 +1574,19 @@ class SelfModifyingCodePass(MutationPass):
         original_cave = binary.read_bytes(cave_addr, len(stub_bytes))
         if len(original_cave) != len(stub_bytes):
             return None
-        try:
-            success = (
-                binary.write_bytes(cave_addr, stub_bytes)
-                and binary.write_bytes(func_addr + _ARM64_ENTRY_PATCH_SIZE_BYTES, encrypted_body)
-                and binary.write_bytes(func_addr, branch)
-            )
-            if (
-                success
-                and binary.read_bytes(cave_addr, len(stub_bytes)) == stub_bytes
-                and binary.read_bytes(func_addr, len(original_function)) == branch + encrypted_body
-            ):
-                return branch
-        except Exception:
-            logger.exception("ELF AArch64 self-modifying-code installation failed")
-            cls._restore_elf_arm64_transformation(binary, func_addr, cave_addr, original_function, original_cave)
-            raise
-        cls._restore_elf_arm64_transformation(binary, func_addr, cave_addr, original_function, original_cave)
-        return None
+        if len(original_function) != _ARM64_ENTRY_PATCH_SIZE_BYTES + len(encrypted_body):
+            return None
+        writes = (
+            (cave_addr, stub_bytes, original_cave, "decryptor cave"),
+            (
+                func_addr + _ARM64_ENTRY_PATCH_SIZE_BYTES,
+                encrypted_body,
+                original_function[_ARM64_ENTRY_PATCH_SIZE_BYTES:],
+                "encrypted body",
+            ),
+            (func_addr, branch, original_function[:_ARM64_ENTRY_PATCH_SIZE_BYTES], "entry branch"),
+        )
+        return branch if cls._install_transactional_writes(binary, writes) else None
 
     @staticmethod
     def _restore_elf_arm64_transformation(
@@ -1822,7 +1839,7 @@ class SelfModifyingCodePass(MutationPass):
         return bytes(stub)
 
     @classmethod
-    def _write_transformation_pe_arm64(  # noqa: PLR0913, PLR0917
+    def _write_transformation_pe_arm64(  # noqa: PLR0913
         cls,
         binary: Any,
         func_addr: int,
@@ -1840,18 +1857,22 @@ class SelfModifyingCodePass(MutationPass):
             return None
         if len(original_cave) != len(stub_bytes):
             return None
-        if (
-            binary.write_bytes(cave_addr, stub_bytes)
-            and binary.write_bytes(func_addr + _ARM64_ENTRY_PATCH_SIZE_BYTES, encrypted_body)
-            and binary.write_bytes(func_addr, branch)
-        ):
-            return branch
-        binary.write_bytes(func_addr, original_function)
-        binary.write_bytes(cave_addr, original_cave)
-        return None
+        if len(original_function) != _ARM64_ENTRY_PATCH_SIZE_BYTES + len(encrypted_body):
+            return None
+        writes = (
+            (cave_addr, stub_bytes, original_cave, "decryptor cave"),
+            (
+                func_addr + _ARM64_ENTRY_PATCH_SIZE_BYTES,
+                encrypted_body,
+                original_function[_ARM64_ENTRY_PATCH_SIZE_BYTES:],
+                "encrypted body",
+            ),
+            (func_addr, branch, original_function[:_ARM64_ENTRY_PATCH_SIZE_BYTES], "entry branch"),
+        )
+        return branch if cls._install_transactional_writes(binary, writes) else None
 
     @classmethod
-    def _write_transformation_macho_arm64(  # noqa: PLR0913, PLR0917
+    def _write_transformation_macho_arm64(  # noqa: PLR0913
         cls,
         binary: Any,
         func_addr: int,
@@ -1867,38 +1888,19 @@ class SelfModifyingCodePass(MutationPass):
         if len(original_cave) != len(stub_bytes):
             return None
 
-        def restore_original() -> None:
-            restored_function = binary.write_bytes(func_addr, original_function) and (
-                binary.read_bytes(func_addr, len(original_function)) == original_function
-            )
-            restored_cave = binary.write_bytes(cave_addr, original_cave) and (
-                binary.read_bytes(cave_addr, len(original_cave)) == original_cave
-            )
-            if not (restored_function and restored_cave):
-                raise RuntimeError("Mach-O ARM64 self-modifying-code rollback verification failed")
-
-        try:
-            success = (
-                binary.write_bytes(cave_addr, stub_bytes)
-                and binary.write_bytes(func_addr + _ARM64_ENTRY_PATCH_SIZE_BYTES, encrypted_body)
-                and binary.write_bytes(func_addr, branch)
-            )
-            if (
-                success
-                and binary.read_bytes(cave_addr, len(stub_bytes)) == stub_bytes
-                and binary.read_bytes(func_addr, len(original_function)) == branch + encrypted_body
-            ):
-                return branch
-        except Exception:
-            logger.exception("Mach-O ARM64 self-modifying-code installation or rollback failed")
-            try:
-                restore_original()
-            except Exception as rollback_error:
-                logger.exception("Mach-O ARM64 self-modifying-code rollback failed")
-                raise RuntimeError("Mach-O ARM64 self-modifying-code rollback failed") from rollback_error
-            raise
-        restore_original()
-        return None
+        if len(original_function) != _ARM64_ENTRY_PATCH_SIZE_BYTES + len(encrypted_body):
+            return None
+        writes = (
+            (cave_addr, stub_bytes, original_cave, "decryptor cave"),
+            (
+                func_addr + _ARM64_ENTRY_PATCH_SIZE_BYTES,
+                encrypted_body,
+                original_function[_ARM64_ENTRY_PATCH_SIZE_BYTES:],
+                "encrypted body",
+            ),
+            (func_addr, branch, original_function[:_ARM64_ENTRY_PATCH_SIZE_BYTES], "entry branch"),
+        )
+        return branch if cls._install_transactional_writes(binary, writes) else None
 
     @staticmethod
     def _position_fixed_image_bits(binary: Any) -> int | None:  # noqa: PLR0911, PLR0912
@@ -2901,7 +2903,7 @@ class SelfModifyingCodePass(MutationPass):
         return struct.pack("<HH", first, second)
 
     @classmethod
-    def _write_transformation_pe_armnt(  # noqa: PLR0913, PLR0917
+    def _write_transformation_pe_armnt(  # noqa: PLR0913
         cls,
         binary: Any,
         func_addr: int,
@@ -2919,15 +2921,19 @@ class SelfModifyingCodePass(MutationPass):
             return None
         if len(original_cave) != len(stub_bytes):
             return None
-        if (
-            binary.write_bytes(cave_addr, stub_bytes)
-            and binary.write_bytes(func_addr + _THUMB_ENTRY_PATCH_SIZE_BYTES, encrypted_body)
-            and binary.write_bytes(func_addr, branch)
-        ):
-            return branch
-        binary.write_bytes(func_addr, original_function)
-        binary.write_bytes(cave_addr, original_cave)
-        return None
+        if len(original_function) != _THUMB_ENTRY_PATCH_SIZE_BYTES + len(encrypted_body):
+            return None
+        writes = (
+            (cave_addr, stub_bytes, original_cave, "decryptor cave"),
+            (
+                func_addr + _THUMB_ENTRY_PATCH_SIZE_BYTES,
+                encrypted_body,
+                original_function[_THUMB_ENTRY_PATCH_SIZE_BYTES:],
+                "encrypted body",
+            ),
+            (func_addr, branch, original_function[:_THUMB_ENTRY_PATCH_SIZE_BYTES], "entry branch"),
+        )
+        return branch if cls._install_transactional_writes(binary, writes) else None
 
     @classmethod
     def _is_position_fixed_image(cls, binary: Any) -> bool:
@@ -2997,7 +3003,7 @@ class SelfModifyingCodePass(MutationPass):
             binary, function_address
         )
 
-    def _build_xor_decrypt_stub(  # noqa: PLR0913, PLR0915, PLR0917
+    def _build_xor_decrypt_stub(  # noqa: PLR0913, PLR0915
         self,
         cave_addr: int,
         func_addr: int,
@@ -3498,7 +3504,7 @@ class SelfModifyingCodePass(MutationPass):
         return bytes(stub)
 
     @staticmethod
-    def _write_transformation(  # noqa: PLR0913, PLR0917
+    def _write_transformation(  # noqa: PLR0913
         binary: Any,
         func_addr: int,
         cave_addr: int,

@@ -170,9 +170,11 @@ def _is_elf_arm64(arch_info: dict[str, Any]) -> bool:
 def _restore_arm64_patch(binary: Any, address: int, original: bytes) -> None:
     try:
         if not binary.write_bytes(address, original) or binary.read_bytes(address, len(original)) != original:
-            raise RuntimeError("AArch64 anti-disassembly rollback verification failed")
+            raise MutationRollbackError("AArch64 anti-disassembly rollback verification failed")
     except Exception as error:
-        raise RuntimeError("AArch64 anti-disassembly rollback failed") from error
+        if isinstance(error, MutationRollbackError):
+            raise
+        raise MutationRollbackError("AArch64 anti-disassembly rollback failed") from error
 
 
 def _is_static_elf32_arm_executable(binary: Any) -> bool:  # noqa: PLR0911, PLR0912
@@ -270,9 +272,11 @@ def _is_static_elf32_arm_executable(binary: Any) -> bool:  # noqa: PLR0911, PLR0
 def _restore_arm32_patch(binary: Any, address: int, original: bytes) -> None:
     try:
         if not binary.write_bytes(address, original) or binary.read_bytes(address, len(original)) != original:
-            raise RuntimeError("ARM32 anti-disassembly rollback verification failed")
+            raise MutationRollbackError("ARM32 anti-disassembly rollback verification failed")
     except Exception as error:
-        raise RuntimeError("ARM32 anti-disassembly rollback failed") from error
+        if isinstance(error, MutationRollbackError):
+            raise
+        raise MutationRollbackError("ARM32 anti-disassembly rollback failed") from error
 
 
 def _pe_armnt_thumb_candidate(binary: Any, address: int) -> bytes | None:
@@ -740,7 +744,9 @@ class AntiDisassemblyPass(MutationPass):
             "architecture": "arm",
         }
 
-    def _apply_pe_armnt_thumb(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, Any]:  # noqa: PLR0912
+    def _apply_pe_armnt_thumb(  # noqa: PLR0912, PLR0915
+        self, binary: Any, functions: list[dict[str, Any]]
+    ) -> dict[str, Any]:
         """Hide an unreachable Thumb return behind a branch while preserving two NOPs."""
         arch_info = binary.get_arch_info()
         if (
@@ -790,12 +796,16 @@ class AntiDisassemblyPass(MutationPass):
                     baseline = {}
                     if self._validation_manager is not None:
                         baseline = self._validation_manager.capture_structural_baseline(binary, function_start)
-                    if not binary.write_bytes(address, _PE_ARMNT_DECOY):
+                    try:
+                        write_succeeded = binary.write_bytes(address, _PE_ARMNT_DECOY)
+                        written_bytes = binary.read_bytes(address, len(_PE_ARMNT_DECOY))
+                    except Exception:
+                        self._restore_cave_bytes(binary, address, original_bytes)
+                        raise
+                    if not write_succeeded or written_bytes != _PE_ARMNT_DECOY:
+                        self._restore_cave_bytes(binary, address, original_bytes)
                         continue
-                    if binary.read_bytes(address, len(_PE_ARMNT_DECOY)) != _PE_ARMNT_DECOY:
-                        binary.write_bytes(address, original_bytes)
-                        continue
-                    self._record_mutation(
+                    record = self._record_mutation(
                         function_address=function_start,
                         start_address=address,
                         end_address=address + len(_PE_ARMNT_DECOY) - 1,
@@ -807,9 +817,25 @@ class AntiDisassemblyPass(MutationPass):
                         metadata={"disasm_type": "false_branch", "structural_baseline": baseline},
                     )
                     if self._validation_manager is not None:
-                        outcome = self._validation_manager.validate_mutation(binary, self._records[-1].to_dict())
-                        if not outcome.passed and checkpoint is not None:
-                            self._rollback_mutation(binary, checkpoint)
+                        try:
+                            outcome = self._validation_manager.validate_mutation(binary, record.to_dict())
+                        except Exception:
+                            self._rollback_rejected_injection(
+                                binary,
+                                checkpoint,
+                                (address, original_bytes),
+                                record,
+                                fail_fast=False,
+                            )
+                            raise
+                        if not outcome.passed:
+                            self._rollback_rejected_injection(
+                                binary,
+                                checkpoint,
+                                (address, original_bytes),
+                                record,
+                                fail_fast=False,
+                            )
                             continue
                     injected_count += 1
                     break

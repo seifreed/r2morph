@@ -11,6 +11,16 @@ _CAVE_ADDRESS = 0x2000
 _ORIGINAL_FUNCTION = b"ENTRYBODY!"
 _ENCRYPTED_BODY = b"CRYPT"
 _STUB = b"DECRYPTOR"
+_TARGET_FUNCTION = b"ENTRYBODY"
+_TARGET_ENCRYPTED_BODY = _TARGET_FUNCTION[4:]
+_TARGET_WRITERS = (
+    "_write_transformation_elf_arm32",
+    "_write_transformation_macho_arm32",
+    "_write_transformation_elf_arm64",
+    "_write_transformation_pe_arm64",
+    "_write_transformation_macho_arm64",
+    "_write_transformation_pe_armnt",
+)
 
 
 class _MemoryBinary:
@@ -119,3 +129,48 @@ def test_stale_function_snapshot_is_rejected_without_writes() -> None:
 
     expect(_install(binary) is None, "stale function bytes were unexpectedly modified")
     expect(not binary.write_calls, "stale function snapshot caused writes")
+
+
+@pytest.mark.parametrize("writer_name", _TARGET_WRITERS)
+@pytest.mark.parametrize("failing_write", [1, 2, 3])
+def test_target_writer_partial_write_rolls_back_every_attempted_range(writer_name: str, failing_write: int) -> None:
+    binary = _MemoryBinary()
+    binary._seed(_FUNCTION_ADDRESS, _TARGET_FUNCTION)
+    binary.failures[failing_write] = (1, False)
+
+    result = getattr(SelfModifyingCodePass, writer_name)(
+        binary,
+        _FUNCTION_ADDRESS,
+        _CAVE_ADDRESS,
+        _STUB,
+        _TARGET_ENCRYPTED_BODY,
+        _TARGET_FUNCTION,
+    )
+
+    expect(result is None, f"{writer_name} accepted an unverified partial write")
+    expect(binary.read_bytes(_FUNCTION_ADDRESS, len(_TARGET_FUNCTION)) == _TARGET_FUNCTION, "function was not restored")
+    expect(binary.read_bytes(_CAVE_ADDRESS, len(_STUB)) == b"." * len(_STUB), "cave was not restored")
+
+
+@pytest.mark.parametrize("writer_name", _TARGET_WRITERS)
+def test_target_writer_stops_and_rolls_back_if_entry_install_fails(writer_name: str) -> None:
+    binary = _MemoryBinary()
+    binary._seed(_FUNCTION_ADDRESS, _TARGET_FUNCTION)
+    binary.failures[3] = (1, False)
+    binary.failures[4] = (0, False)
+
+    with pytest.raises(MutationRollbackError, match="binary must not be saved"):
+        getattr(SelfModifyingCodePass, writer_name)(
+            binary,
+            _FUNCTION_ADDRESS,
+            _CAVE_ADDRESS,
+            _STUB,
+            _TARGET_ENCRYPTED_BODY,
+            _TARGET_FUNCTION,
+        )
+
+    expect(
+        binary.read_bytes(_FUNCTION_ADDRESS, len(_TARGET_FUNCTION)) != _TARGET_FUNCTION,
+        "the simulated entry rollback failure unexpectedly restored the function",
+    )
+    expect(binary.read_bytes(_CAVE_ADDRESS, len(_STUB)) == b"." * len(_STUB), "cave rollback was skipped")
