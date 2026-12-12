@@ -1270,6 +1270,72 @@ def test_elf_x86_32_nop_disassembly_failure_leaves_image_unchanged(
     expect(binary_path.read_bytes() == original_image, "disassembly failure changed the complete ELF image")
 
 
+def test_elf_x86_32_nop_probability_zero_is_a_full_image_noop(tmp_path: Path) -> None:
+    native_compat_host = platform.system() == "Linux" and platform.machine().lower() in {"x86_64", "amd64"}
+
+    def execute(path: Path) -> int:
+        if native_compat_host:
+            return run_command([path], timeout=30).returncode
+        return _emulate_elf32_exit_code(path)
+
+    binary_path = _build_x86_32_elf(tmp_path, fixture="nop_mov_eax")
+    original_image = binary_path.read_bytes()
+    original_exit = execute(binary_path)
+    mutation_pass = NopInsertionPass(
+        config={"max_nops_per_function": 1, "probability": 0.0, "seed": 1337, "use_creative_nops": False}
+    )
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, f"probability=0 applied ELF x86-32 NOPs: {result!r}")
+    expect(not mutation_pass.get_records(), "probability=0 retained ELF x86-32 NOP records")
+    expect(binary_path.read_bytes() == original_image, "probability=0 changed the complete ELF x86-32 image")
+    expect(
+        execute(binary_path) == original_exit == _ELF32_EXPECTED_SUCCESS_EXIT,
+        "probability=0 changed ELF x86-32 execution",
+    )
+
+
+def test_elf_x86_32_nop_partial_write_restores_full_image(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    binary_path = _build_x86_32_elf(tmp_path, fixture="nop_mov_eax")
+    original_image = binary_path.read_bytes()
+    mutation_pass = NopInsertionPass(
+        config={"max_nops_per_function": 1, "probability": 1.0, "seed": 1337, "use_creative_nops": False}
+    )
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        compute = next(function for function in binary.get_functions() if function.get("name", "").endswith("compute"))
+        candidate = next(
+            instruction
+            for instruction in binary.get_function_disasm(compute["addr"])
+            if instruction.get("disasm", "").lower() == "mov eax, eax"
+        )
+        address = candidate["addr"]
+        real_write_bytes = binary.write_bytes
+        partial_failure = False
+
+        def partial_write_once(write_address: int, data: bytes) -> bool:
+            nonlocal partial_failure
+            if write_address == address and not partial_failure:
+                partial_failure = True
+                expect(real_write_bytes(write_address, data[:1]), "failed to simulate a partial x86 NOP write")
+                return False
+            return real_write_bytes(write_address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write_once)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(partial_failure, "ELF x86-32 NOP candidate did not exercise partial-write handling")
+    expect(result["mutations_applied"] == 0, f"partial ELF x86-32 NOP write was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "partial ELF x86-32 NOP write retained a mutation record")
+    expect(binary_path.read_bytes() == original_image, "partial ELF x86-32 NOP write changed the full image")
+
+
 def test_elf_x86_32_nop_validation_rejection_rolls_back_full_image(tmp_path: Path) -> None:
     native_compat_host = platform.system() == "Linux" and platform.machine().lower() in {"x86_64", "amd64"}
 

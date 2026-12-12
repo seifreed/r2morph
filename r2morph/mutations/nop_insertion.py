@@ -166,14 +166,13 @@ class NopInsertionPass(MutationPass):
         instruction: dict[str, Any],
         arch_family: str,
         bits: int,
-    ) -> str | None:
+    ) -> tuple[str, bytes] | None:
         address = instruction.get("addr", 0)
         size = instruction.get("size", 0)
         if size in (3, 4, 5) and arch_family == "x86":
             jump_bytes = self._generate_jmp_dead_code(size, bits, binary, address)
-            if jump_bytes and binary.write_bytes(address, jump_bytes):
-                logger.info(f"Inserted jmp+dead code NOP ({size} bytes) at 0x{address:x}")
-                return "jmp+dead-code"
+            if jump_bytes and len(jump_bytes) == size:
+                return "jmp+dead-code", jump_bytes
 
         equivalents = (
             list(safe_x86_nop_equivalents(instruction.get("disasm", ""), bits))
@@ -183,13 +182,19 @@ class NopInsertionPass(MutationPass):
         random.shuffle(equivalents)
         for equivalent in equivalents:
             nop_bytes = binary.assemble(equivalent, function_address)
-            if not nop_bytes or len(nop_bytes) > size or not binary.write_bytes(address, nop_bytes):
+            if not nop_bytes or len(nop_bytes) > size:
                 continue
-            if len(nop_bytes) < size:
-                binary.nop_fill(address + len(nop_bytes), size - len(nop_bytes))
-            logger.info(f"Inserted creative NOP '{equivalent}' at 0x{address:x}")
-            return equivalent
+            padding = self._nop_fill_bytes(arch_family, bits, size - len(nop_bytes))
+            return equivalent, nop_bytes + padding
         return None
+
+    @staticmethod
+    def _nop_fill_bytes(arch_family: str, bits: int, size: int) -> bytes:
+        """Return the bytes written by Binary.nop_fill for the supported families."""
+        if arch_family == "arm":
+            nop = b"\x1f\x20\x03\xd5" if bits == _BITS_64 else b"\x00\x00\xa0\xe1"
+            return nop * (size // len(nop)) + b"\x00" * (size % len(nop))
+        return b"\x90" * size
 
     def _rewrite_candidate(
         self,
@@ -198,32 +203,64 @@ class NopInsertionPass(MutationPass):
         instruction: dict[str, Any],
         arch_family: str,
         bits: int,
-    ) -> str | None:
+    ) -> tuple[str, bytes] | None:
         if self.use_creative_nops and random.random() < _CREATIVE_NOP_PROBABILITY:
             replacement = self._write_creative_nop(binary, function_address, instruction, arch_family, bits)
             if replacement is not None:
                 return replacement
 
-        address = instruction.get("addr", 0)
         size = instruction.get("size", 0)
-        if not binary.nop_fill(address, size):
-            return None
-        logger.info(f"Inserted {size} plain NOPs at 0x{address:x}")
-        return f"nop x{size}"
+        return f"nop x{size}", self._nop_fill_bytes(arch_family, bits, size)
 
-    def _accept_candidate(self, binary: Any, record: Any, checkpoint: Any) -> bool:
+    def _restore_instruction_bytes(self, binary: Any, address: int, original_bytes: bytes) -> None:
+        """Restore an instruction write and verify every original byte."""
+        try:
+            binary.write_bytes(address, original_bytes)
+            restored_bytes = binary.read_bytes(address, len(original_bytes))
+            if restored_bytes != original_bytes:
+                raise RuntimeError("instruction bytes did not match the saved original")
+        except Exception as error:
+            raise MutationRollbackError(f"failed to restore NOP rewrite at 0x{address:x}") from error
+
+    def _write_instruction_transactionally(
+        self, binary: Any, address: int, original_bytes: bytes, replacement_bytes: bytes
+    ) -> bool:
+        """Write a complete instruction replacement, restoring it on any uncertainty."""
+        try:
+            write_succeeded = binary.write_bytes(address, replacement_bytes)
+            mutated_bytes = binary.read_bytes(address, len(original_bytes))
+        except Exception:
+            self._restore_instruction_bytes(binary, address, original_bytes)
+            return False
+        if not write_succeeded or mutated_bytes != replacement_bytes:
+            self._restore_instruction_bytes(binary, address, original_bytes)
+            return False
+        return True
+
+    def _accept_candidate(self, binary: Any, record: Any, checkpoint: Any, original_bytes: bytes) -> bool:
         if self._validation_manager is None:
             return True
-        outcome = self._validation_manager.validate_mutation(binary, record.to_dict())
-        if outcome.passed or checkpoint is None:
+        try:
+            outcome = self._validation_manager.validate_mutation(binary, record.to_dict())
+        except Exception:
+            self._rollback_candidate(binary, record, checkpoint, original_bytes)
+            raise
+        if outcome.passed:
             return True
-        if self._session is not None:
-            self._session.rollback_to(checkpoint)
-        binary.reload()
-        self._records.pop()
+        self._rollback_candidate(binary, record, checkpoint, original_bytes)
         if self._rollback_policy == "fail-fast":
             raise RuntimeError("Mutation-level validation failed")
         return False
+
+    def _rollback_candidate(self, binary: Any, record: Any, checkpoint: Any, original_bytes: bytes) -> None:
+        """Undo a rejected candidate with a session checkpoint or verified local restore."""
+        if checkpoint is not None and self._session is not None:
+            self._session.rollback_to(checkpoint)
+            binary.reload()
+        else:
+            self._restore_instruction_bytes(binary, record.start_address, original_bytes)
+        if self._records and self._records[-1] is record:
+            self._records.pop()
 
     def _apply_candidate(
         self,
@@ -240,12 +277,21 @@ class NopInsertionPass(MutationPass):
         if self._validation_manager is not None:
             baseline = self._validation_manager.capture_structural_baseline(binary, function["addr"])
         original_bytes = binary.read_bytes(address, size)
-        replacement = self._rewrite_candidate(binary, function["addr"], instruction, arch_family, bits)
-        if replacement is None:
+        rewrite = self._rewrite_candidate(binary, function["addr"], instruction, arch_family, bits)
+        if rewrite is None:
             return False
-        mutated_bytes = binary.read_bytes(address, size)
-        if mutated_bytes == original_bytes:
+        replacement, replacement_bytes = rewrite
+        if len(replacement_bytes) != size or replacement_bytes == original_bytes:
             return False
+        if not self._write_instruction_transactionally(binary, address, original_bytes, replacement_bytes):
+            return False
+        if replacement == "jmp+dead-code":
+            logger.info("Inserted jmp+dead code NOP (%d bytes) at 0x%x", size, address)
+        elif replacement.startswith("nop x"):
+            logger.info("Inserted %d plain NOPs at 0x%x", size, address)
+        else:
+            logger.info("Inserted creative NOP '%s' at 0x%x", replacement, address)
+        mutated_bytes = replacement_bytes
         record = self._record_mutation(
             function_address=function["addr"],
             start_address=address,
@@ -257,7 +303,7 @@ class NopInsertionPass(MutationPass):
             mutation_kind="nop_insertion",
             metadata={"structural_baseline": baseline, "size": size},
         )
-        return self._accept_candidate(binary, record, checkpoint)
+        return self._accept_candidate(binary, record, checkpoint, original_bytes)
 
     def apply(self, binary: Any) -> dict[str, Any]:
         """
@@ -298,6 +344,8 @@ class NopInsertionPass(MutationPass):
                     func_mutations += 1
                     mutations_applied += 1
                     self._init_nop_equivalents()
+                except MutationRollbackError:
+                    raise
                 except (ValueError, OSError, BrokenPipeError, RuntimeError) as e:
                     logger.error(f"Failed to insert NOP at 0x{address:x}: {e}")
 
@@ -352,38 +400,20 @@ class NopInsertionPass(MutationPass):
         baseline = {}
         if self._validation_manager is not None:
             baseline = self._validation_manager.capture_structural_baseline(binary, function["addr"])
-        try:
-            write_succeeded = binary.write_bytes(address, new_bytes)
-            mutated_bytes = binary.read_bytes(address, size)
-        except Exception:
-            self._restore_arm64_instruction(binary, address, original_bytes)
-            return False
-        if not write_succeeded or mutated_bytes != new_bytes:
-            self._restore_arm64_instruction(binary, address, original_bytes)
+        if not self._write_instruction_transactionally(binary, address, original_bytes, new_bytes):
             return False
         record = self._record_mutation(
             function_address=function["addr"],
             start_address=address,
             end_address=address + size - 1,
             original_bytes=original_bytes,
-            mutated_bytes=mutated_bytes,
+            mutated_bytes=new_bytes,
             original_disasm=instruction.get("disasm", ""),
             mutated_disasm=replacement,
             mutation_kind="nop_insertion",
             metadata={"structural_baseline": baseline, "size": size},
         )
-        return self._accept_candidate(binary, record, checkpoint)
-
-    @staticmethod
-    def _restore_arm64_instruction(binary: Any, address: int, original_bytes: bytes) -> None:
-        """Restore and verify an ARM64 instruction after a failed write/readback."""
-        try:
-            binary.write_bytes(address, original_bytes)
-            restored_bytes = binary.read_bytes(address, len(original_bytes))
-            if restored_bytes != original_bytes:
-                raise RuntimeError("instruction bytes did not match the saved original")
-        except Exception as error:
-            raise MutationRollbackError(f"failed to restore ARM64 NOP rewrite at 0x{address:x}") from error
+        return self._accept_candidate(binary, record, checkpoint, original_bytes)
 
     def _apply_arm64_safe_nops(self, binary: Any) -> dict[str, Any]:
         """Apply safe ARM64 substitutions that preserve semantics."""
@@ -473,9 +503,13 @@ class NopInsertionPass(MutationPass):
         if replacement is None or new_bytes is None:
             return False
         original_bytes = binary.read_bytes(address, size)
-        if not binary.write_bytes(address, new_bytes):
+        checkpoint = self._create_mutation_checkpoint("arm32_nop")
+        baseline = {}
+        if self._validation_manager is not None:
+            baseline = self._validation_manager.capture_structural_baseline(binary, function["addr"])
+        if not self._write_instruction_transactionally(binary, address, original_bytes, new_bytes):
             return False
-        self._record_mutation(
+        record = self._record_mutation(
             function_address=function["addr"],
             start_address=address,
             end_address=address + size - 1,
@@ -484,8 +518,9 @@ class NopInsertionPass(MutationPass):
             original_disasm=disasm,
             mutated_disasm=replacement,
             mutation_kind="nop_insertion",
+            metadata={"structural_baseline": baseline, "size": size},
         )
-        return True
+        return self._accept_candidate(binary, record, checkpoint, original_bytes)
 
     def _apply_arm32_safe_nops(self, binary: Any) -> dict[str, Any]:
         """Apply safe ARM32 NOP substitutions (4-byte instructions)."""

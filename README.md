@@ -200,7 +200,8 @@ the DataFlowMutation and BlockReordering fixtures; the target remains
 experimental until the full pass matrix is validated.
 ELF x86-32 NOP checks now cover MOV, LEA, and XCHG self-operations, optimized
 compiler output, unsafe subregister rejection, disassembly failure, and
-validation rollback. The expanded cases still need Linux native CI.
+validation rollback. They also verify probability-zero no-op and recovery from
+a partial write. The expanded cases still need Linux native CI.
 Code virtualization now has a Linux ELF x86-64 PIE integration case that
 checks a real application function is virtualized, PLT thunks are skipped, and
 native output and exit status stay unchanged. It also needs a Linux CI run.
@@ -220,6 +221,9 @@ validation rollback; the exact-head run is still required.
 ELF AArch64 NOP checks now cover multiple instruction layouts, unsafe branches,
 zero probability, partial writes, and validation rollback. Linux ARM64 CI must
 run these cases before their support status changes.
+Mach-O ARM32 and i386 NOP object tests now cover unsafe candidates, zero
+probability, validator failures, and partial writes. They verify object layout
+and emulated state; they do not prove executable-image runtime parity.
 PE x86 NOP checks now compare optimized and unoptimized fixtures, exact write
 locations, and execution results; unsafe subregisters and callee-saved
 registers stay unchanged. Zero-probability and validation-rollback cases are
