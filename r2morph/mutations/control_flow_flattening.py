@@ -93,7 +93,6 @@ from r2morph.mutations.control_flow_flattening_strategies import (
     insert_thumb_branch_over_dead_code,
 )
 from r2morph.mutations.full_cff import FullControlFlowFlatteningPass
-from r2morph.mutations.instruction_substitution_helpers import flags_live_at
 from r2morph.platform.pe_handler_parsing import read_pe_header
 from r2morph.relocations.cave_injector import CodeCaveInjector
 
@@ -541,11 +540,8 @@ class ControlFlowFlatteningPass(MutationPass):
                 predicates_added += inserted
                 mutations["jump_obfuscations"] += inserted
                 mutations["total"] += inserted
-            # The dead-code sequences clobber status flags, so insert them only when those flags are dead.
-            elif (
-                nop_size >= X86_RELATIVE_BRANCH_SIZE_BYTES
-                and not flags_live_at(all_instrs, nop_start, arch_family)
-                and insert_dead_code_with_predicate(binary, nop_start, nop_size, arch_family, bits)
+            elif nop_size >= X86_RELATIVE_BRANCH_SIZE_BYTES and insert_dead_code_with_predicate(
+                binary, nop_start, nop_size, arch_family, bits
             ):
                 predicates_added += 1
                 mutations["opaque_predicates"] += 1

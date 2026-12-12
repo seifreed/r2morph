@@ -15,6 +15,8 @@ from r2morph.utils.dead_code import generate_nop_sequence
 
 _MIN_PRECEDING_INSTRUCTION_COUNT = 2
 _MIN_PREDICATE_SPACE_BYTES = 2
+_MIN_X86_NOP_RUN_BYTES = 2
+_MAX_X86_NOP_RUN_BYTES = 64
 _X86_32_BITS = 32
 _X86_64_BITS = 64
 _AARCH64_INSTRUCTION_SIZE_BYTES = 4
@@ -160,6 +162,8 @@ def insert_dead_code_with_predicate(binary: Any, addr: int, size: int, arch: str
         dead_code = _X86_32_STACKLESS_DEAD_CODE
     else:
         return False
+    if not nop_run_has_no_interior_references(binary, addr, size):
+        return False
     assembled = assemble_bounded(binary, dead_code, size)
     if not assembled:
         return False
@@ -168,6 +172,22 @@ def insert_dead_code_with_predicate(binary: Any, addr: int, size: int, arch: str
         assembled += generate_nop_sequence(arch, bits, size - len(assembled))
 
     return write_bytes_transactionally(binary, addr, assembled)
+
+
+def nop_run_has_no_interior_references(binary: Any, addr: int, size: int) -> bool:
+    """Fail closed when an xref can enter an overwritten byte or xrefs are unavailable."""
+    if size < _MIN_X86_NOP_RUN_BYTES or size > _MAX_X86_NOP_RUN_BYTES:
+        return False
+
+    try:
+        r2 = binary.r2
+        for offset in range(1, size):
+            references = r2.cmdj(f"axtj @ {addr + offset}")
+            if references is None or references:
+                return False
+    except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+        return False
+    return True
 
 
 def insert_arm64_branch_over_dead_code(binary: Any, addr: int, size: int) -> bool:  # noqa: PLR0911

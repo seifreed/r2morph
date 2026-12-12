@@ -168,6 +168,11 @@ x86-64 leaf-function profile. Native integration cases now compare output and
 defined branch flags and verify rollback after validation rejection. Both
 passed in a pinned Debian 13.8 x86-64 container with Radare2 6.2.6; the full
 compatibility-corpus gate is still required before promotion.
+ELF x86-32 currently has a narrower CFF smoke: it replaces an unreferenced
+NOP run of at most 64 bytes with flag-preserving identity instructions, only
+when interior xrefs are available and absent, and checks a dependent
+conditional branch at native runtime. This does not claim dispatcher-based
+flattening support for x86-32.
 Code virtualization now has a Linux ELF x86-64 PIE integration case that
 checks a real application function is virtualized, PLT thunks are skipped, and
 native output and exit status stay unchanged. It also needs a Linux CI run.
