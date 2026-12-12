@@ -58,6 +58,9 @@ _start:
 target:
     mov %r8, %r9
     mov %r9d, %eax
+    .rept 9
+    nop
+    .endr
     ret
 .size target, .-target
 .section .note.GNU-stack,"",@progbits
@@ -96,6 +99,7 @@ _NATIVE_ADD_LEA_ASSEMBLY = r"""
 _start:
     movabs $0x123456789abcdef0, %rax
     add $7, %rax
+    cmp %rax, %rax
     mov %rax, observed(%rip)
     mov $1, %eax
     mov $1, %edi

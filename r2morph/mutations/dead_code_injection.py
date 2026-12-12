@@ -20,7 +20,6 @@ from r2morph.mutations.dead_code_injection_helpers import (
     generate_dead_code_for_size,
     is_safe_injection_point,
 )
-from r2morph.mutations.instruction_substitution_helpers import flags_live_at
 
 logger = logging.getLogger(__name__)
 _MAX_PADDING_REFERENCE_SCAN_BYTES = 64
@@ -194,11 +193,6 @@ class DeadCodeInjectionPass(MutationPass):
         point: dict[str, Any],
     ) -> int:
         if random.random() >= self.probability:
-            return 0
-
-        inject_addr = point["addr"]
-        # ARM replacements are flag-neutral self-MOVs; retain the x86 guard.
-        if "x86" in arch_family.lower() and flags_live_at(instructions, inject_addr, arch_family):
             return 0
 
         prepared = self._prepare_injection(binary, func_addr, point)

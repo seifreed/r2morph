@@ -90,7 +90,7 @@ def generate_dead_code_for_size(
     func_addr: int,
     code_complexity: str,
 ) -> bytes | None:
-    """Assemble a state-preserving replacement for executable NOP padding."""
+    """Assemble flag-neutral NOP/self-move replacement bytes for executable padding."""
     arch_family, bits = binary.get_arch_family()
     if code_complexity == "simple":
         return generate_nop_sequence(arch_family, bits, max_size)

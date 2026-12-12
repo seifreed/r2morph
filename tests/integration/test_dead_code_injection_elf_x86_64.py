@@ -87,8 +87,9 @@ def test_elf_x86_64_dead_code_injection_leaves_flag_live_padding_unchanged(tmp_p
     original_bytes = binary_path.read_bytes()
     original_result = _run(binary_path)
     mutation = _mutate(binary_path)
+    mutated_bytes = binary_path.read_bytes()
 
-    expect(mutation["mutations_applied"] == 0, f"flag-live fixture was unexpectedly mutated: {mutation!r}")
-    expect(binary_path.read_bytes() == original_bytes, "flag-live ELF fixture was modified")
+    expect(mutation["mutations_applied"] > 0, f"flag-neutral filler did not replace flag-live padding: {mutation!r}")
+    expect(mutated_bytes != original_bytes, "DeadCodeInjection reported no change to flag-live padding")
     expect(original_result == _EXPECTED, f"unexpected baseline result: {original_result!r}")
-    expect(_run(binary_path) == original_result, "flag-live ELF result changed after the no-write pass")
+    expect(_run(binary_path) == original_result, "flag-neutral padding replacement changed native behavior")

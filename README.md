@@ -80,8 +80,9 @@ instructions and bounded static pointers before string rewrites. Dead-code
 injection also skips padding when a branch targets its interior and verifies
 the original bytes still match the disassembly. StackStrings keeps SysV stack
 alignment in its supported ELF x86-64 tail-jump bridge.
-Dead-code injection's native Linux cases confirm that flag-dead padding can be
-replaced without changing process output and flag-live padding remains intact.
+Dead-code injection's native Linux cases confirm that its flag-neutral
+self-move replacements preserve process output even when padding follows a
+flag-setting instruction.
 Data-flow mutation treats x86 software interrupts as ABI boundaries, so it
 does not rewrite preceding register values whose state may be observed there.
 Anti-disassembly skips its semantic-padding fallback if function disassembly is

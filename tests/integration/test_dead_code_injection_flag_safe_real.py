@@ -57,7 +57,7 @@ def _region_after_injection(fixture: Path, tmp_path: Path, seed: int) -> bytes:
         return _function_region(binary)[1]
 
 
-def test_flag_live_padding_is_never_overwritten(tmp_path: Path) -> None:
+def test_flag_live_padding_replacement_preserves_real_instructions(tmp_path: Path) -> None:
     if not _FLAG_LIVE.exists():
         pytest.skip("flag-live fixture not available")
     with Binary(_FLAG_LIVE, writable=False) as binary:
@@ -65,10 +65,18 @@ def test_flag_live_padding_is_never_overwritten(tmp_path: Path) -> None:
         _, original = _function_region(binary)
     sled_off, sled_len = _find_nop_sled(original)
 
+    inserted = False
     for seed in range(0, 25):
         mutated = _region_after_injection(_FLAG_LIVE, tmp_path, seed)
+        expect(len(mutated) == len(original), "injection changed the function byte budget")
+        expect(mutated[:sled_off] == original[:sled_off], f"bytes before padding changed at seed {seed}")
+        expect(
+            mutated[sled_off + sled_len :] == original[sled_off + sled_len :],
+            f"bytes after padding changed at seed {seed}",
+        )
         sled = mutated[sled_off : sled_off + sled_len]
-        expect(sled == bytes([_NOP]) * sled_len, f"flag-live padding overwritten at seed {seed}: {sled.hex()}")
+        inserted |= sled != bytes([_NOP]) * sled_len
+    expect(inserted, "flag-neutral filler was not emitted into flag-live padding")
 
 
 def test_flag_dead_padding_injection_leaves_real_instructions_intact(tmp_path: Path) -> None:
