@@ -49,8 +49,16 @@ def test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution(tmp_p
         "    }\n"
         "    return EXCEPTION_CONTINUE_SEARCH;\n"
         "}\n"
+        "static void report_import_target(void) {\n"
+        '    HMODULE kernel32 = GetModuleHandleA("kernel32.dll");\n'
+        '    FARPROC expected = GetProcAddress(kernel32, "GetCurrentProcessId");\n'
+        "    FARPROC imported = (FARPROC)GetCurrentProcessId;\n"
+        '    fprintf(stderr, "API target: expected=%p imported=%p image=%p module=%p\\n", '
+        "expected, imported, GetModuleHandleA(NULL), kernel32);\n"
+        "}\n"
         "int main(void) {\n"
         "    AddVectoredExceptionHandler(1, report_access_violation);\n"
+        "    report_import_target();\n"
         "    return direct_getpid() != 0 ? 42 : 1;\n"
         "}\n",
         encoding="ascii",
@@ -83,6 +91,14 @@ def test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution(tmp_p
 
     records = api_hashing.get_records()
     call_sites = [site for record in records for site in record.metadata["patched_call_sites"]]
+    resolver_details = [
+        {
+            "start": hex(record.start_address),
+            "bytes": record.mutated_bytes,
+            "patched_call_sites": record.metadata.get("patched_call_sites", []),
+        }
+        for record in records
+    ]
     expect(call_sites, "PE x86 API hashing emitted no patched call-site evidence")
     expect(
         all(bytes.fromhex(site["original_bytes"]).startswith(b"\xff\x15") for site in call_sites),
@@ -92,5 +108,6 @@ def test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution(tmp_p
         (mutated.returncode, mutated.stdout) == (original.returncode, original.stdout),
         "PE x86 direct-IAT API hashing changed native execution: "
         f"original=(rc={original.returncode}, stdout={original.stdout!r}, stderr={original.stderr!r}); "
-        f"mutated=(rc={mutated.returncode}, stdout={mutated.stdout!r}, stderr={mutated.stderr!r})",
+        f"mutated=(rc={mutated.returncode}, stdout={mutated.stdout!r}, stderr={mutated.stderr!r}); "
+        f"resolver_details={resolver_details!r}",
     )
