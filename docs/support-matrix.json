@@ -2870,7 +2870,8 @@
           "format": "ELF",
           "architecture": "x86-64",
           "evidence": [
-            "tests/integration/test_polymorphic_engine_real.py::test_elf_x86_64_import_obfuscation_preserves_native_output"
+            "tests/integration/test_polymorphic_engine_real.py::test_elf_x86_64_import_obfuscation_preserves_native_output",
+            "tests/integration/test_import_obfuscation_elf_x86_64.py::test_elf_x86_64_import_obfuscation_rolls_back_stub_when_call_patch_fails"
           ]
         },
         {
@@ -7317,7 +7318,8 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_polymorphic_engine_real.py::test_elf_x86_64_import_obfuscation_preserves_native_output"
+          "tests/integration/test_polymorphic_engine_real.py::test_elf_x86_64_import_obfuscation_preserves_native_output",
+          "tests/integration/test_import_obfuscation_elf_x86_64.py::test_elf_x86_64_import_obfuscation_rolls_back_stub_when_call_patch_fails"
         ]
       },
       {
