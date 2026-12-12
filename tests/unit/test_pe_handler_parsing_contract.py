@@ -15,6 +15,7 @@ from tests.utils.assertions import expect
 _EXPECTED_COFF_NUM_SECTIONS_3 = 3
 _EXPECTED_OPT_ENTRY_POINT_4096 = 0x1000
 _EXPECTED_SEC_SIZE_4096 = 0x1000
+_EXPECTED_SIZE_HEADERS_512 = 0x200
 _EXPECTED_RELOCATION_RVA = 0x3000
 _EXPECTED_RELOCATION_SIZE = 0x100
 
@@ -96,3 +97,17 @@ def test_pe_handler_parsing_round_trip() -> None:
     expect(get_checksum_offset(_PE_BINARY) == header["checksum_offset"])
     expect(not (calculate_pe_checksum(_PE_BINARY) < 0))
     expect(not (len(get_sections_fallback(_PE_BINARY)) < 1))
+
+
+def test_parses_pe32_base_relocation_directory() -> None:
+    optional_header = bytearray(96 + 16 * 8)
+    struct.pack_into("<H", optional_header, 0, 0x10B)
+    struct.pack_into("<I", optional_header, 60, 0x200)
+    struct.pack_into("<I", optional_header, 92, 16)
+    struct.pack_into("<II", optional_header, 96 + 5 * 8, 0x3000, 0x100)
+
+    parsed = parse_optional_header(bytes(optional_header), False)
+
+    expect(parsed["size_headers"] == _EXPECTED_SIZE_HEADERS_512)
+    expect(parsed["base_relocation_rva"] == _EXPECTED_RELOCATION_RVA)
+    expect(parsed["base_relocation_size"] == _EXPECTED_RELOCATION_SIZE)
