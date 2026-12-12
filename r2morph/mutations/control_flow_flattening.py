@@ -582,7 +582,7 @@ class ControlFlowFlatteningPass(MutationPass):
         logger.debug(f"No mutations applied to {func_name}")
         return None
 
-    def _record_cff_mutation(  # noqa: PLR0913, PLR0917
+    def _record_cff_mutation(  # noqa: PLR0913
         self,
         func_addr: int,
         blocks: list[Any],
