@@ -84,7 +84,7 @@ continues to describe the five stable CLI options.
 The CLI currently exposes the five options listed above. The Python engine
 accepts all 22 pass IDs through `MorphEngine.add_mutation()`. For example:
 
-PE x86-64 API hashing remains preview. Native Windows CI run
+PE x86-64 API hashing remains experimental. Native Windows CI run
 [48997991099](https://github.com/seifreed/r2morph/actions/runs/48997991099)
 passed the `malloc`/`free` parity fixture. A second native fixture now checks a
 Kernel32 import with all five hash algorithms; its Windows result is pending.
