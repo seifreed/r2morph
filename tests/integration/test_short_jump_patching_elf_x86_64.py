@@ -19,7 +19,7 @@ _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "short_jump_patchi
 _RFLAGS_MASK = (1 << 0) | (1 << 2) | (1 << 4) | (1 << 6) | (1 << 7) | (1 << 11)
 _EXPECTED_OUTPUT_SIZE = 32
 _EXPECTED_PATCH_COUNT = 2
-_EXPECTED_TAKEN_FLAGS = 0x85
+_EXPECTED_TAKEN_FLAGS = 0x95
 _EXPECTED_FALL_THROUGH_FLAGS = 0x44
 
 

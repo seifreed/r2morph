@@ -275,8 +275,13 @@ def test_elf_x86_64_self_modifying_code_restores_text_page_to_rx(tmp_path: Path)
                 break
         expect(permissions == "r-xp", f"decrypted code page must return to read/execute only, got {permissions!r}")
     finally:
-        process.kill()
+        if process.poll() is None:
+            process.kill()
         process.wait(timeout=5)
+        if process.stdout is not None:
+            process.stdout.close()
+        if process.stderr is not None:
+            process.stderr.close()
 
 
 def test_pe_x86_self_modifying_code_preserves_native_result(tmp_path: Path) -> None:
