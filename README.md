@@ -69,9 +69,11 @@ format or architecture.
 `self-modifying-code`, `stack-strings`, `string-obfuscation`,
 `pattern-substitution`, and `polymorphic-engine`.
 
-These passes are implemented, but are not yet Tier 1. The CLI currently exposes
-the five options in the table above. Detailed per-pass evidence, target limits,
-and maturity requirements are in the [pass maturity contract](docs/pass-maturity.md).
+These passes are implemented, but are not yet Tier 1. Some have narrowly scoped
+native ELF x86-64 cases; for example, short-jump patching checks `loopne` flag
+parity and rejects unsupported branch forms. The CLI currently exposes the five
+options in the table above. See the [pass maturity contract](docs/pass-maturity.md)
+for exact evidence and limits.
 
 ### Other formats and architectures
 

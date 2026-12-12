@@ -55,7 +55,7 @@ from typing import Any
 
 import r2morph.core.randomness as random
 from r2morph.analysis.exception_reader import ExceptionInfoReader
-from r2morph.core.constants import MINIMUM_FUNCTION_SIZE
+from r2morph.core.constants import ARCH_BITS_64, MINIMUM_FUNCTION_SIZE
 from r2morph.mutations.base import MutationPass, MutationRollbackError
 from r2morph.mutations.code_mobility_helpers import (
     can_move_block,
@@ -559,6 +559,9 @@ class CodeMobilityPass(MutationPass):
                 return self._apply_elf_arm64(binary, functions)
             logger.warning("Skipping unsupported ELF AArch64 code mobility input")
             return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
+        if self._is_elf_x86_64_architecture(binary) and not self._is_elf_x86_64_executable(binary):
+            logger.warning("Skipping unsupported ELF x86-64 code mobility input")
+            return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
         if self._is_macho_arm64_object(binary):
             return self._apply_macho_arm64_object(binary, functions)
         if self._is_macho_arm32_object(binary):
@@ -645,6 +648,31 @@ class CodeMobilityPass(MutationPass):
             "sections_created": 0,
             "avg_block_size": total_size // max(len(interleaved_blocks), 1),
         }
+
+    @staticmethod
+    def _is_elf_x86_64_architecture(binary: Any) -> bool:
+        """Recognize ELF x86-64 before applying generic executable relocation."""
+        try:
+            architecture = binary.get_arch_info()
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return False
+        return bool(
+            architecture.get("format") in {"ELF", "ELF64"}
+            and architecture.get("arch") == "x86"
+            and architecture.get("bits") == ARCH_BITS_64
+            and architecture.get("endian") == "little"
+        )
+
+    @staticmethod
+    def _is_elf_x86_64_executable(binary: Any) -> bool:
+        """Accept only ELF ET_EXEC; ET_DYN and ET_REL need separate relocation support."""
+        if not CodeMobilityPass._is_elf_x86_64_architecture(binary):
+            return False
+        try:
+            file_type = (binary.r2.cmdj("ij") or {}).get("core", {}).get("type")
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return False
+        return file_type in {"EXEC (Executable file)", "Executable file"}
 
     @staticmethod
     def _is_elf_arm64_architecture(binary: Any) -> bool:

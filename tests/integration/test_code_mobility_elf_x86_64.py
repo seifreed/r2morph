@@ -14,17 +14,7 @@ from tests.utils.assertions import expect
 from tests.utils.process import run_command
 
 _EXPECTED_EXIT_CODE = 42
-
-
-@pytest.mark.integration
-def test_elf_x86_64_code_mobility_preserves_native_result(tmp_path: Path) -> None:
-    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
-        pytest.skip("ELF x86-64 CodeMobility proof requires native Linux x86-64")
-    compiler = shutil.which("cc")
-    if compiler is None:
-        pytest.skip("ELF x86-64 CodeMobility proof requires a C/assembler toolchain")
-
-    source = """\
+_SOURCE = """\
 .text
 .globl _start
 .type _start,@function
@@ -49,15 +39,34 @@ code_mobility_cave:
     ret
 .size code_mobility_cave, .-code_mobility_cave
 """
-    binary_path = tmp_path / "code_mobility_elf_x86_64"
-    built = run_command(
-        [compiler, "-nostdlib", "-static", "-Wl,-e,_start", "-x", "assembler", "-o", binary_path, "-"],
-        input=source,
-        text=True,
-        timeout=30,
-    )
-    expect(built.returncode == 0, f"failed to build ELF fixture: {built.stderr}")
 
+
+def _build_fixture(tmp_path: Path, compiler: str, *, file_type: str = "ET_EXEC") -> Path:
+    suffix = {"ET_EXEC": "", "ET_REL": ".o", "ET_DYN": ".pie"}[file_type]
+    binary_path = tmp_path / f"code_mobility_elf_x86_64{suffix}"
+    command = (
+        [compiler, "-c"]
+        if file_type == "ET_REL"
+        else [compiler, "-nostdlib", "-pie" if file_type == "ET_DYN" else "-static", "-Wl,-e,_start"]
+    )
+    if file_type == "ET_REL" and platform.system() == "Darwin":
+        command.extend(["-target", "x86_64-linux-gnu"])
+    command.extend(["-x", "assembler", "-o", str(binary_path), "-"])
+    built = run_command(command, input=_SOURCE, text=True, timeout=30)
+    expect(built.returncode == 0, f"failed to build ELF fixture: {built.stderr}")
+    return binary_path
+
+
+@pytest.mark.integration
+def test_elf_x86_64_code_mobility_preserves_native_result(tmp_path: Path) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("ELF x86-64 CodeMobility proof requires native Linux x86-64")
+    compiler = shutil.which("cc")
+    if compiler is None:
+        pytest.skip("ELF x86-64 CodeMobility proof requires a C/assembler toolchain")
+
+    binary_path = _build_fixture(tmp_path, compiler)
+    original_bytes = binary_path.read_bytes()
     original = run_command([binary_path], text=True, timeout=30)
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aaa")
@@ -65,7 +74,48 @@ code_mobility_cave:
     mutated = run_command([binary_path], text=True, timeout=30)
 
     expect(result["blocks_moved"] > 0, f"ELF x86-64 CodeMobility moved no block: {result!r}")
+    expect(binary_path.read_bytes() != original_bytes, "ELF x86-64 CodeMobility did not change the fixture")
     expect(
-        original.returncode == mutated.returncode == _EXPECTED_EXIT_CODE,
+        (original.returncode, original.stdout, original.stderr)
+        == (mutated.returncode, mutated.stdout, mutated.stderr)
+        == (_EXPECTED_EXIT_CODE, "", ""),
         f"ELF x86-64 CodeMobility changed native result: {original=}, {mutated=}, {result=}",
     )
+
+
+@pytest.mark.integration
+def test_elf_x86_64_code_mobility_rejects_relocatable_object_without_writes(tmp_path: Path) -> None:
+    if platform.system() not in {"Linux", "Darwin"}:
+        pytest.skip("ELF x86-64 relocatable-object analysis requires Linux or macOS")
+    compiler = shutil.which("cc")
+    if compiler is None:
+        pytest.skip("ELF x86-64 CodeMobility proof requires a C/assembler toolchain")
+
+    binary_path = _build_fixture(tmp_path, compiler, file_type="ET_REL")
+    original_bytes = binary_path.read_bytes()
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = CodeMobilityPass({"probability": 1.0, "max_blocks": 50, "seed": 31}).apply(binary)
+
+    expect(result["blocks_moved"] == 0, f"CodeMobility accepted unsupported ELF ET_REL: {result!r}")
+    expect(binary_path.read_bytes() == original_bytes, "unsupported ELF ET_REL input was modified")
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(
+    platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"},
+    reason="ELF x86-64 ET_DYN analysis requires Linux x86-64",
+)
+def test_elf_x86_64_code_mobility_rejects_pie_without_writes(tmp_path: Path) -> None:
+    compiler = shutil.which("cc")
+    if compiler is None:
+        pytest.skip("ELF x86-64 CodeMobility proof requires a C/assembler toolchain")
+
+    binary_path = _build_fixture(tmp_path, compiler, file_type="ET_DYN")
+    original_bytes = binary_path.read_bytes()
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = CodeMobilityPass({"probability": 1.0, "max_blocks": 50, "seed": 31}).apply(binary)
+
+    expect(result["blocks_moved"] == 0, f"CodeMobility accepted unsupported ELF ET_DYN: {result!r}")
+    expect(binary_path.read_bytes() == original_bytes, "unsupported ELF ET_DYN input was modified")

@@ -1993,7 +1993,11 @@
       "evidence_cells": [
         {
           "format": "ELF",
-          "architecture": "x86-64"
+          "architecture": "x86-64",
+          "evidence": [
+            "tests/integration/test_short_jump_patching_elf_x86_64.py::test_elf_x86_64_short_jump_patching_preserves_native_branch_and_flags",
+            "tests/integration/test_short_jump_patching_elf_x86_64.py::test_elf_x86_64_unsupported_short_conditions_are_rejected_without_writes"
+          ]
         },
         {
           "format": "PE",
@@ -2340,7 +2344,9 @@
           "format": "ELF",
           "architecture": "x86-64",
           "evidence": [
-            "tests/integration/test_code_mobility_elf_x86_64.py::test_elf_x86_64_code_mobility_preserves_native_result"
+            "tests/integration/test_code_mobility_elf_x86_64.py::test_elf_x86_64_code_mobility_preserves_native_result",
+            "tests/integration/test_code_mobility_elf_x86_64.py::test_elf_x86_64_code_mobility_rejects_relocatable_object_without_writes",
+            "tests/integration/test_code_mobility_elf_x86_64.py::test_elf_x86_64_code_mobility_rejects_pie_without_writes"
           ]
         },
         {
@@ -3211,7 +3217,11 @@
       "evidence_cells": [
         {
           "format": "ELF",
-          "architecture": "x86-64"
+          "architecture": "x86-64",
+          "evidence": [
+            "tests/integration/test_stack_strings_elf_x86_64.py::test_elf_x86_64_stack_strings_mutates_and_preserves_native_observables",
+            "tests/integration/test_stack_strings_elf_x86_64.py::test_elf_x86_64_stack_strings_rejects_nonadjacent_reference_without_writes"
+          ]
         },
         {
           "format": "Mach-O",
@@ -6623,13 +6633,8 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "README.md",
-          "tests/integration",
-          "tests/integration/test_nop_insertion_pe_real.py::test_short_jump_patching_pe_x86_64_preserves_flags",
-          "tests/integration/test_nop_insertion_pe_real.py::test_short_jump_patching_pe_x86_preserves_flags",
-          "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_short_jump_patching_preserves_flags",
-          "tests/integration/test_short_jump_patching_pe_arm64.py::test_pe_arm64_short_jump_patching_preserves_conditional_branch_semantics",
-          "tests/integration/test_macho_arm64_short_jump_patching.py::test_macho_arm64_short_jump_patching_preserves_emulated_observables"
+          "tests/integration/test_short_jump_patching_elf_x86_64.py::test_elf_x86_64_short_jump_patching_preserves_native_branch_and_flags",
+          "tests/integration/test_short_jump_patching_elf_x86_64.py::test_elf_x86_64_unsupported_short_conditions_are_rejected_without_writes"
         ]
       },
       {
@@ -6894,7 +6899,9 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_code_mobility_elf_x86_64.py::test_elf_x86_64_code_mobility_preserves_native_result"
+          "tests/integration/test_code_mobility_elf_x86_64.py::test_elf_x86_64_code_mobility_preserves_native_result",
+          "tests/integration/test_code_mobility_elf_x86_64.py::test_elf_x86_64_code_mobility_rejects_relocatable_object_without_writes",
+          "tests/integration/test_code_mobility_elf_x86_64.py::test_elf_x86_64_code_mobility_rejects_pie_without_writes"
         ]
       },
       {
@@ -7592,20 +7599,8 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "README.md",
-          "tests/integration",
-          "tests/integration/test_macho_x86_64_native.py",
-          "tests/integration/test_nop_insertion_pe_real.py",
-          "tests/integration/test_stack_strings_elf_arm64.py::test_elf_arm64_stack_strings_preserves_exit_code_and_hides_string",
-          "tests/integration/test_stack_strings_pe_arm64.py::test_pe_arm64_stack_strings_mutates_secret_and_preserves_emulated_result",
-          "tests/integration/test_stack_strings_macho_arm64.py::test_macho_arm64_stack_strings_mutates_literal_and_preserves_emulated_result",
-          "tests/integration/test_stack_strings_macho_arm64.py::test_macho_arm64_unsupported_encodings_leave_image_unchanged",
-          "tests/integration/test_stack_strings_pe_armnt_thumb.py::test_pe_armnt_thumb_stack_strings_mutates_and_preserves_execution",
-          "tests/fixtures/pe_armnt_stack_strings_thumb.exe",
-          "tests/fixtures/pe_armnt_stack_strings_thumb.s",
-          "tests/integration/test_stack_strings_macho_arm32_a32.py::test_macho_arm32_a32_stack_strings_rewrites_and_preserves_abi_observables",
-          "tests/fixtures/macho_arm32_stack_strings",
-          "tests/fixtures/macho_arm32_stack_strings.s"
+          "tests/integration/test_stack_strings_elf_x86_64.py::test_elf_x86_64_stack_strings_mutates_and_preserves_native_observables",
+          "tests/integration/test_stack_strings_elf_x86_64.py::test_elf_x86_64_stack_strings_rejects_nonadjacent_reference_without_writes"
         ]
       },
       {
