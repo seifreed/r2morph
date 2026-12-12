@@ -15,7 +15,9 @@ _ADDRESS = 0x1000
 _ORIGINAL = b"\x90\x90\x90\x90"
 _REPLACEMENT = b"\x89\xdb\x90\x90"
 _FUNCTION = {"addr": _ADDRESS, "offset": _ADDRESS, "size": len(_ORIGINAL)}
-_INSTRUCTIONS = [{"addr": _ADDRESS, "offset": _ADDRESS, "size": len(_ORIGINAL), "opcode": "nop"}]
+_INSTRUCTIONS = [
+    {"addr": _ADDRESS, "offset": _ADDRESS, "size": len(_ORIGINAL), "opcode": "nop", "bytes": _ORIGINAL.hex()}
+]
 _WRITE_COUNT_WITH_RESTORATION = 2
 
 
@@ -174,6 +176,30 @@ def test_successful_write_is_verified_and_records_exact_original_bytes() -> None
 def test_padding_with_interior_branch_target_fails_closed_before_writes() -> None:
     binary = _MemoryBinary()
     binary.xrefs[_ADDRESS + 2] = [{"from": 0x2000}]
+
+    mutations, points, mutation_pass = _apply(binary)
+
+    expect(mutations == 0 and points == 1)
+    expect(bytes(binary.memory) == _ORIGINAL and binary.write_count == 0)
+    expect(not mutation_pass.get_records())
+
+
+def test_bytes_that_changed_after_disassembly_fail_closed_before_writes() -> None:
+    binary = _MemoryBinary()
+    binary.memory[0] = 0xCC
+
+    mutations, points, mutation_pass = _apply(binary)
+
+    expect(mutations == 0 and points == 1)
+    expect(bytes(binary.memory) == b"\xcc" + _ORIGINAL[1:] and binary.write_count == 0)
+    expect(not mutation_pass.get_records())
+
+
+def test_padding_without_decoded_bytes_fails_closed_before_writes() -> None:
+    binary = _MemoryBinary()
+    binary.get_function_disasm = lambda _address: [
+        {"addr": _ADDRESS, "offset": _ADDRESS, "size": len(_ORIGINAL), "opcode": "nop"}
+    ]
 
     mutations, points, mutation_pass = _apply(binary)
 

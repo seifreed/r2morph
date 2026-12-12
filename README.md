@@ -77,8 +77,9 @@ batch if any landing-pad installation fails. The [pass maturity contract](docs/p
 records write verification, rollback behavior, required native checks, and
 the limits for each target. Recent changes validate padding and scan
 instructions and bounded static pointers before string rewrites. Dead-code
-injection also skips padding when a branch targets its interior. StackStrings
-keeps SysV stack alignment in its supported ELF x86-64 tail-jump bridge.
+injection also skips padding when a branch targets its interior and verifies
+the original bytes still match the disassembly. StackStrings keeps SysV stack
+alignment in its supported ELF x86-64 tail-jump bridge.
 Anti-disassembly skips its semantic-padding fallback if function disassembly is
 unavailable, since the pass cannot rule out branches into overwritten bytes.
 Opaque predicates also skip ELF x86-64 rewrites when any overwritten interior

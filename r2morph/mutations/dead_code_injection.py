@@ -172,6 +172,9 @@ class DeadCodeInjectionPass(MutationPass):
         if not injection_points:
             return 0, 0
 
+        for point in injection_points:
+            point["_disassembled_bytes"] = self._disassembled_padding_bytes(instructions, point["addr"], point["size"])
+
         num_to_inject = min(self.max_injections, len(injection_points))
         selected_points = random.sample(injection_points, num_to_inject)
 
@@ -211,8 +214,15 @@ class DeadCodeInjectionPass(MutationPass):
     ) -> tuple[int, int, bytes, bytes] | None:
         inject_addr = point["addr"]
         available_size = point["size"]
-        if self._has_interior_references(binary, inject_addr, available_size):
-            logger.debug("Skipping NOP replacement at 0x%x: reference enters the padding interior", inject_addr)
+        disassembled_bytes = point.get("_disassembled_bytes")
+        if (
+            not isinstance(disassembled_bytes, bytes)
+            or len(disassembled_bytes) != available_size
+            or self._has_interior_references(binary, inject_addr, available_size)
+        ):
+            logger.debug(
+                "Skipping NOP replacement at 0x%x: padding bytes or reference metadata unverified", inject_addr
+            )
             return None
 
         dead_code = self._generate_dead_code_for_size(binary, available_size, func_addr)
@@ -225,8 +235,13 @@ class DeadCodeInjectionPass(MutationPass):
             return None
 
         original_window = self._read_injection_bytes(binary, inject_addr, available_size)
-        if original_window is None or len(original_window) != available_size or len(dead_code) > available_size:
-            logger.debug("Skipping NOP replacement at 0x%x: original bytes unreadable", inject_addr)
+        if (
+            original_window is None
+            or len(original_window) != available_size
+            or len(dead_code) > available_size
+            or original_window != disassembled_bytes
+        ):
+            logger.debug("Skipping NOP replacement at 0x%x: original bytes changed or unreadable", inject_addr)
             return None
         original_bytes = original_window[: len(dead_code)]
         if not original_bytes or len(original_bytes) != len(dead_code):
@@ -240,6 +255,41 @@ class DeadCodeInjectionPass(MutationPass):
             return None
 
         return inject_addr, available_size, dead_code, original_bytes
+
+    @classmethod
+    def _disassembled_padding_bytes(cls, instructions: list[dict[str, Any]], address: int, size: int) -> bytes | None:
+        """Return exact decoded bytes for a contiguous NOP run, or None if unproven."""
+        end = address + size
+        cursor = address
+        decoded = bytearray()
+        for instruction in instructions:
+            instruction_address = instruction.get("addr", instruction.get("offset"))
+            if not isinstance(instruction_address, int) or instruction_address < address or instruction_address >= end:
+                continue
+            instruction_size = instruction.get("size")
+            encoded = instruction.get("bytes")
+            if (
+                instruction_address != cursor
+                or isinstance(instruction_size, bool)
+                or not isinstance(instruction_size, int)
+                or instruction_size <= 0
+                or cls._instruction_mnemonic(instruction) not in cls.PADDING_INSTRUCTIONS
+            ):
+                return None
+            try:
+                instruction_bytes = bytes.fromhex(encoded) if isinstance(encoded, str) else encoded
+            except ValueError:
+                return None
+            if not isinstance(instruction_bytes, bytes) or len(instruction_bytes) != instruction_size:
+                return None
+            decoded.extend(instruction_bytes)
+            cursor += instruction_size
+        return bytes(decoded) if cursor == end and len(decoded) == size else None
+
+    @staticmethod
+    def _instruction_mnemonic(instruction: dict[str, Any]) -> str:
+        text = instruction.get("opcode") or instruction.get("disasm") or ""
+        return text.split()[0].lower() if text else ""
 
     @staticmethod
     def _has_interior_references(binary: Any, address: int, size: int) -> bool:
