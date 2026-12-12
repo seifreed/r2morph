@@ -28,6 +28,7 @@ from typing import Any
 
 import r2morph.core.randomness as random
 from r2morph.analysis.cfg import CFGBuilder, ControlFlowGraph
+from r2morph.core.constants import ARCH_BITS_64
 from r2morph.mutations.base import MutationPass
 from r2morph.mutations.full_cff_helpers import (
     assemble_dispatcher,
@@ -185,37 +186,22 @@ class FullControlFlowFlatteningPass(MutationPass):
         if len(blocks) < self.cff_config.min_blocks:
             return None
 
+        # The production dispatcher backend currently proves only a closed
+        # x86-64 ELF leaf profile. Other formats must fail closed instead of
+        # using the old template-only patcher, which did not execute blocks.
+        if arch not in {"x86", "x86_64"} or bits != ARCH_BITS_64:
+            return None
+
         dispatcher_blocks = self._create_dispatcher_blocks(cfg)
         if not dispatcher_blocks:
             return None
-
-        state_table = self._generate_state_table(dispatcher_blocks)
-        dispatcher_code = self._generate_dispatcher_code(state_table, arch, bits, cfg.function_address)
-
-        if not dispatcher_code:
-            return None
-
-        code_bytes = self._assemble_dispatcher(binary, dispatcher_code)
-        if not code_bytes:
-            return None
-
-        allocation = cave_injector.insert_code(
-            code_bytes,
-            allow_section_creation=self.cff_config.create_new_section,
-        )
-
-        if not allocation:
-            logger.warning("Could not allocate space for dispatcher")
-            return None
-
-        dispatcher_addr = allocation.address
 
         patched = patch_function_blocks(
             PatchFunctionRequest(
                 binary=binary,
                 cfg=cfg,
                 dispatcher_blocks=dispatcher_blocks,
-                dispatcher_addr=dispatcher_addr,
+                dispatcher_addr=0,
                 validation_manager=self._validation_manager,
                 create_mutation_checkpoint=self._create_mutation_checkpoint,
                 record_mutation=self._record_mutation,
@@ -224,6 +210,8 @@ class FullControlFlowFlatteningPass(MutationPass):
                 rollback_policy=self._rollback_policy,
             )
         )
+        if patched <= 0:
+            return None
 
         return {
             "total_mutations": patched,

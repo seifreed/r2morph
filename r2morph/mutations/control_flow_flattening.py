@@ -74,6 +74,7 @@ import logging
 from typing import Any
 
 import r2morph.core.randomness as random
+from r2morph.analysis.cfg import CFGBuilder
 from r2morph.core.constants import ARCH_BITS_64, X86_RELATIVE_BRANCH_SIZE_BYTES
 from r2morph.mutations.base import MutationPass, MutationRollbackError
 from r2morph.mutations.cff_jump_obfuscator import JumpObfuscator, write_bytes_transactionally
@@ -91,8 +92,10 @@ from r2morph.mutations.control_flow_flattening_strategies import (
     insert_dead_code_with_predicate,
     insert_thumb_branch_over_dead_code,
 )
+from r2morph.mutations.full_cff import FullControlFlowFlatteningPass
 from r2morph.mutations.instruction_substitution_helpers import flags_live_at
 from r2morph.platform.pe_handler_parsing import read_pe_header
+from r2morph.relocations.cave_injector import CodeCaveInjector
 
 logger = logging.getLogger(__name__)
 _PE_ARMNT_MACHINE = 0x1C4
@@ -434,6 +437,42 @@ class ControlFlowFlatteningPass(MutationPass):
 
         # Get architecture info
         arch_family, bits = binary.get_arch_family()
+        arch_info = binary.get_arch_info()
+        if arch_info.get("format") in {"ELF", "ELF64"} and arch_family == "x86" and bits == ARCH_BITS_64:
+            dispatcher_pass = FullControlFlowFlatteningPass(
+                {
+                    "max_functions": 1,
+                    "min_blocks": self.min_blocks,
+                    "probability": 1.0,
+                    "create_new_section": False,
+                }
+            )
+            dispatcher_pass.name = self.name
+            dispatcher_pass._records = self._records
+            dispatcher_pass._active_seed = self._active_seed
+            dispatcher_pass.bind_runtime(
+                validation_manager=self._validation_manager,
+                session=self._session,
+                rollback_policy=self._rollback_policy,
+                checkpoint_per_mutation=self._checkpoint_per_mutation,
+            )
+            cfg = CFGBuilder(binary).build_cfg(func_addr, func_name)
+            result = dispatcher_pass._flatten_function_cff(
+                binary,
+                cfg,
+                CodeCaveInjector(binary),
+                "x86_64",
+                bits,
+            )
+            self._mutation_counter = dispatcher_pass._mutation_counter
+            if result is None:
+                return None
+            self._validation_status = "passed" if self._validation_manager is not None else "not_run"
+            return {
+                "opaque_predicates": 0,
+                "jump_obfuscations": result["blocks_flattened"],
+                "total": result["total_mutations"],
+            }
         if (
             binary.get_arch_info().get("format") == "ELF32"
             and arch_family == "arm"
@@ -543,7 +582,7 @@ class ControlFlowFlatteningPass(MutationPass):
         logger.debug(f"No mutations applied to {func_name}")
         return None
 
-    def _record_cff_mutation(  # noqa: PLR0913
+    def _record_cff_mutation(  # noqa: PLR0913, PLR0917
         self,
         func_addr: int,
         blocks: list[Any],

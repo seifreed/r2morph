@@ -80,6 +80,9 @@ instructions and bounded static pointers before string rewrites. The contract
 lists coverage and remaining limits. API hashing now has a hash-based PEB/export
 resolver for PE x86 and x86-64, exercised with Unicorn fixtures; native Windows
 execution and the other target-specific resolver implementations remain open.
+Full control-flow flattening now rewrites only a closed, memory-free ELF
+x86-64 leaf-function profile; native Linux parity is still required, so the
+pass remains experimental.
 
 ### Other formats and architectures
 

@@ -68,7 +68,7 @@ class _Record:
         return dict(self.payload)
 
 
-def test_full_cff_patching_applies_jump_and_records_mutation() -> None:
+def test_full_cff_patching_fails_closed_without_a_verified_cfg() -> None:
     binary = _Binary()
     validation_manager = _ValidationManager(passed=True)
     session = _Session()
@@ -100,18 +100,14 @@ def test_full_cff_patching_applies_jump_and_records_mutation() -> None:
         )
     )
 
-    expect(patched == 1)
-    expect(binary.writes and binary.writes[0][0] == _EXPECTED_BINARY_WRITES_0_0_4106)
-    expect(validation_manager.captured == [(binary, 4096)])
-    expect(validation_manager.validated)
-    expect(records)
-    expect(
-        records[0].to_dict()["metadata"]["dispatcher_addr"]
-        == _EXPECTED_RECORDS_0_TO_DICT_METADATA_DISPATCHER_ADDR_12288
-    )
+    expect(patched == 0)
+    expect(binary.writes == [])
+    expect(validation_manager.captured == [])
+    expect(validation_manager.validated == [])
+    expect(records == [])
 
 
-def test_full_cff_patching_rolls_back_failed_validation() -> None:
+def test_full_cff_patching_does_not_checkpoint_or_mutate_unsupported_cfg() -> None:
     binary = _Binary()
     validation_manager = _ValidationManager(passed=False)
     session = _Session()
@@ -133,6 +129,9 @@ def test_full_cff_patching_rolls_back_failed_validation() -> None:
     )
 
     expect(patched == 0)
-    expect(session.rollbacks == ["checkpoint:full_cff"])
-    expect(not (binary.reload_called is not True))
+    expect(session.rollbacks == [])
+    expect(not binary.reload_called)
+    expect(binary.writes == [])
+    expect(validation_manager.captured == [])
+    expect(validation_manager.validated == [])
     expect(records == [])
