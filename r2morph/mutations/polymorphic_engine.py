@@ -435,6 +435,11 @@ class PolymorphicEnginePass(MutationPass):
 
         result = self.engine.run(binary, max_iterations=self.max_iterations)
 
+        failed_transitions = [mutation for mutation in result.mutations_applied if not mutation.success]
+        if failed_transitions:
+            failure = failed_transitions[0]
+            raise RuntimeError(f"Polymorphic transition {failure.name!r} failed: {failure.error or 'unknown error'}")
+
         seen_records: set[int] = set()
         for mutation_result in result.mutations_applied:
             for record in mutation_result.records:

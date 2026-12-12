@@ -22,6 +22,8 @@ inspects the engine state ``_setup_engine`` built.
 
 from __future__ import annotations
 
+import pytest
+
 from r2morph.mutations.base import MutationPass
 from r2morph.mutations.polymorphic_engine import PolymorphicEngine, PolymorphicEnginePass
 from r2morph.mutations.polymorphic_engine_models import EngineState
@@ -84,15 +86,8 @@ def test_disabled_mutation_is_not_registered_either() -> None:
     )
 
 
-def test_apply_reports_dispatch_without_false_mutation_count() -> None:
-    """End-to-end: with default config and a minimal Binary stand-in,
-    ``apply`` must actually try to invoke the first transition's
-    mutation. Pre-fix every iteration broke BEFORE invocation with
-    ``"Mutation 'InstructionSubstitution' not registered"`` -- the
-    counters stayed at zero. The mutation is now dispatched, while this
-    minimal stand-in produces no records. The contract this test pins is
-    "the dispatcher reaches the mutation object" without counting a
-    transition as an applied mutation."""
+def test_apply_propagates_failed_dispatched_mutation() -> None:
+    """A dispatched transition failure must reach the pipeline for rollback."""
 
     class _BinaryStandIn:
         """Bare-minimum Binary protocol surface so the engine can call
@@ -115,22 +110,8 @@ def test_apply_reports_dispatch_without_false_mutation_count() -> None:
             return {"arch": "x86_64", "bits": 64}
 
     pass_obj = PolymorphicEnginePass({"max_iterations": 20})
-    result = pass_obj.apply(_BinaryStandIn())
-
-    expect(
-        not (result["iterations"] <= 0),
-        "PolymorphicEnginePass.apply() did not advance past the first "
-        f"transition -- mutations are likely unregistered; result={result!r}",
-    )
-    expect(
-        result["transitions_applied"] == result["iterations"],
-        f"transition count is not exposed consistently; result={result!r}",
-    )
-    expect(
-        result["mutations_applied"] == 0,
-        "PolymorphicEnginePass.apply() counted a transition without a "
-        f"MutationRecord as a mutation; result={result!r}",
-    )
+    with pytest.raises(RuntimeError, match="Polymorphic transition 'InstructionSubstitution' failed"):
+        pass_obj.apply(_BinaryStandIn())
 
 
 class _RecordingPass(MutationPass):

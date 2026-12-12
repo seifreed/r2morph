@@ -1821,7 +1821,11 @@
       "evidence_cells": [
         {
           "format": "ELF",
-          "architecture": "x86-64"
+          "architecture": "x86-64",
+          "evidence": [
+            "tests/integration/test_data_flow_mutation_elf_x86_64.py::test_elf_x86_64_data_flow_mutates_dead_register_and_preserves_execution",
+            "tests/integration/test_data_flow_mutation_elf_x86_64.py::test_elf_x86_64_data_flow_preserves_live_register_without_writes"
+          ]
         },
         {
           "format": "PE",
@@ -3779,7 +3783,10 @@
       "evidence_cells": [
         {
           "format": "ELF",
-          "architecture": "x86-64"
+          "architecture": "x86-64",
+          "evidence": [
+            "tests/integration/test_polymorphic_engine_elf_x86_64_rollback.py::test_elf_x86_64_polymorphic_engine_rolls_back_a_failed_subpass"
+          ]
         },
         {
           "format": "ELF",
@@ -6500,19 +6507,8 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "README.md",
-          "tests/integration",
-          "tests/integration/test_macho_x86_data_flow_mutation.py::test_macho_x86_data_flow_mutation_preserves_emulated_observables",
-          "docs/protection-platform-macho-x86-64-data-flow-2026-12-03-47033979860.json",
-          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_data_flow_mutation_preserves_emulated_exit_code",
-          "tests/integration/test_macho_arm64_data_flow_mutation.py::test_macho_arm64_data_flow_mutation_preserves_native_observables",
-          "tests/integration/test_data_flow_mutation_elf_arm64.py::test_elf_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics",
-          "tests/integration/test_data_flow_mutation_pe_arm64.py::test_pe_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics",
-          "tests/integration/test_data_flow_mutation_pe_arm32_thumb.py::test_pe_armnt_thumb_data_flow_mutates_only_supported_leaf_and_preserves_abi",
-          "tests/integration/test_data_flow_mutation_macho_arm32_a32.py::test_macho_arm32_a32_data_flow_mutates_supported_leaf_and_preserves_abi",
-          "tests/fixtures/macho_arm32_data_flow_a32.o",
-          "tests/fixtures/macho_arm32_data_flow_a32.s",
-          "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::test_elf_arm32_a32_data_flow_mutates_only_supported_leaf_and_preserves_abi"
+          "tests/integration/test_data_flow_mutation_elf_x86_64.py::test_elf_x86_64_data_flow_mutates_dead_register_and_preserves_execution",
+          "tests/integration/test_data_flow_mutation_elf_x86_64.py::test_elf_x86_64_data_flow_preserves_live_register_without_writes"
         ]
       },
       {
@@ -8013,8 +8009,7 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "README.md",
-          "tests/integration"
+          "tests/integration/test_polymorphic_engine_elf_x86_64_rollback.py::test_elf_x86_64_polymorphic_engine_rolls_back_a_failed_subpass"
         ]
       },
       {
