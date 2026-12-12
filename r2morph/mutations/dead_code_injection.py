@@ -7,6 +7,7 @@ insertion are not supported.
 from __future__ import annotations
 
 import logging
+import math
 from typing import Any
 
 import r2morph.core.randomness as random
@@ -16,7 +17,6 @@ from r2morph.mutations.dead_code_injection_helpers import (
     PADDING_INSTRUCTIONS as _PADDING_INSTRUCTIONS,
 )
 from r2morph.mutations.dead_code_injection_helpers import (
-    find_injection_points,
     generate_dead_code_for_size,
     is_safe_injection_point,
 )
@@ -47,6 +47,7 @@ class DeadCodeInjectionPass(MutationPass):
         self.probability = self.config.get("probability", 0.4)
         self.code_complexity = self.config.get("code_complexity", "medium")
         self.min_padding_size = self.config.get("min_padding_size", 3)
+        self._validate_configuration()
         self.set_support(
             formats=("ELF", "Mach-O", "PE"),
             architectures=("x86_64", "x86", "arm64", "arm"),
@@ -67,6 +68,26 @@ class DeadCodeInjectionPass(MutationPass):
                 ("PE", "arm"),
             ),
         )
+
+    def _validate_configuration(self) -> None:
+        """Reject values that would make pass selection unsafe or misleading."""
+        if isinstance(self.max_injections, bool) or not isinstance(self.max_injections, int) or self.max_injections < 0:
+            raise ValueError("max_injections_per_function must be a non-negative integer")
+        if (
+            isinstance(self.probability, bool)
+            or not isinstance(self.probability, (int, float))
+            or not math.isfinite(self.probability)
+            or not 0.0 <= self.probability <= 1.0
+        ):
+            raise ValueError("probability must be a finite number between 0.0 and 1.0")
+        if (
+            isinstance(self.min_padding_size, bool)
+            or not isinstance(self.min_padding_size, int)
+            or self.min_padding_size < 1
+        ):
+            raise ValueError("min_padding_size must be a positive integer")
+        if self.code_complexity not in {"simple", "medium", "complex"}:
+            raise ValueError("code_complexity must be one of: simple, medium, complex")
 
     def apply(self, binary: Any) -> dict[str, Any]:
         """
@@ -168,7 +189,7 @@ class DeadCodeInjectionPass(MutationPass):
         arch_family: str,
         point: dict[str, Any],
     ) -> int:
-        if random.random() > self.probability:
+        if random.random() >= self.probability:
             return 0
 
         inject_addr = point["addr"]
@@ -198,8 +219,8 @@ class DeadCodeInjectionPass(MutationPass):
             )
             return None
 
-        original_window = binary.read_bytes(inject_addr, available_size)
-        if len(original_window) != available_size or len(dead_code) > available_size:
+        original_window = self._read_injection_bytes(binary, inject_addr, available_size)
+        if original_window is None or len(original_window) != available_size or len(dead_code) > available_size:
             logger.debug("Skipping NOP replacement at 0x%x: original bytes unreadable", inject_addr)
             return None
         original_bytes = original_window[: len(dead_code)]
@@ -208,11 +229,21 @@ class DeadCodeInjectionPass(MutationPass):
             return None
 
         # Do not overwrite another mutation that changed this region after analysis.
-        if binary.read_bytes(inject_addr, len(original_bytes)) != original_bytes:
+        current_bytes = self._read_injection_bytes(binary, inject_addr, len(original_bytes))
+        if current_bytes != original_bytes:
             logger.debug("Skipping NOP replacement at 0x%x: padding changed after analysis", inject_addr)
             return None
 
         return inject_addr, available_size, dead_code, original_bytes
+
+    @staticmethod
+    def _read_injection_bytes(binary: Any, address: int, size: int) -> bytes | None:
+        try:
+            data = binary.read_bytes(address, size)
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError) as error:
+            logger.debug("Dead-code preflight read failed at 0x%x: %s", address, error)
+            return None
+        return data if isinstance(data, bytes) else None
 
     def _apply_prepared_injection(
         self,
@@ -311,7 +342,48 @@ class DeadCodeInjectionPass(MutationPass):
             self._records.pop()
 
     def _find_injection_points(self, instructions: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        return find_injection_points(instructions, self.min_padding_size, self.PADDING_INSTRUCTIONS)
+        """Find NOP runs only when their decoded instructions are byte-contiguous."""
+        injection_points: list[dict[str, Any]] = []
+        run_start: int | None = None
+        run_size = 0
+        run_end: int | None = None
+
+        def finish_run() -> None:
+            nonlocal run_start, run_size, run_end
+            if run_start is not None and run_size >= self.min_padding_size:
+                injection_points.append({"addr": run_start, "size": run_size, "type": "padding"})
+            run_start = None
+            run_size = 0
+            run_end = None
+
+        for instruction in instructions:
+            text = instruction.get("opcode") or instruction.get("disasm") or ""
+            mnemonic = text.split()[0].lower() if text else ""
+            address = instruction.get("addr", instruction.get("offset"))
+            size = instruction.get("size")
+
+            if (
+                mnemonic not in self.PADDING_INSTRUCTIONS
+                or isinstance(address, bool)
+                or not isinstance(address, int)
+                or address < 0
+                or isinstance(size, bool)
+                or not isinstance(size, int)
+                or size < 1
+            ):
+                finish_run()
+                continue
+
+            if run_end is not None and address != run_end:
+                finish_run()
+
+            if run_start is None:
+                run_start = address
+            run_size += size
+            run_end = address + size
+
+        finish_run()
+        return injection_points
 
     def _is_safe_injection_point(self, insn: dict[str, Any], instructions: list[dict[str, Any]], index: int) -> bool:
         return is_safe_injection_point(insn, instructions, index, self.PADDING_INSTRUCTIONS)

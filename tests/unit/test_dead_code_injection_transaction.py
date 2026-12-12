@@ -163,3 +163,21 @@ def test_successful_write_is_verified_and_records_exact_original_bytes() -> None
     expect(len(records) == 1)
     expect(records[0].original_bytes == _ORIGINAL.hex())
     expect(records[0].mutated_bytes == _REPLACEMENT.hex())
+
+
+def test_zero_probability_never_mutates_even_when_random_draw_is_zero(monkeypatch: pytest.MonkeyPatch) -> None:
+    binary = _MemoryBinary()
+    mutation_pass = _pass()
+    mutation_pass.probability = 0.0
+    monkeypatch.setattr("r2morph.mutations.dead_code_injection.random.random", lambda: 0.0)
+
+    result = mutation_pass._inject_at_point(
+        binary,
+        _ADDRESS,
+        _INSTRUCTIONS,
+        "arm",
+        {"addr": _ADDRESS, "size": len(_ORIGINAL), "type": "padding"},
+    )
+
+    expect(result == 0 and binary.write_count == 0)
+    expect(bytes(binary.memory) == _ORIGINAL)
