@@ -20,7 +20,6 @@ _ASCII_UPPER_A = 0x41
 _ASCII_UPPER_Z = 0x5A
 _ASCII_LOWER_A = 0x61
 _ASCII_LOWER_Z = 0x7A
-_ARM64_BITS = 64
 
 
 class StringObfuscationPass(MutationPass):
@@ -204,6 +203,24 @@ class StringObfuscationPass(MutationPass):
         except Exception as error:
             logger.warning("Cannot scan instruction references conservatively: %s", error)
             return None
+
+    @staticmethod
+    def _is_macho_relocatable_object_without_functions(binary: Any, binary_format: str) -> bool:
+        """Allow relocation-backed xref analysis for Mach-O objects with no decoded functions."""
+        if not binary_format.startswith("mach"):
+            return False
+        try:
+            r2 = getattr(binary, "r2", None)
+            command = getattr(r2, "cmdj", None)
+            info = command("ij") if callable(command) else None
+            core = info.get("core", {}) if isinstance(info, dict) else {}
+            binary_info = info.get("bin", {}) if isinstance(info, dict) else {}
+        except Exception as error:
+            logger.warning("Cannot verify Mach-O object type for string reference scan: %s", error)
+            return False
+        if not isinstance(core, dict) or not isinstance(binary_info, dict):
+            return False
+        return core.get("type") == "Relocatable object" and binary_info.get("bintype") == "mach0"
 
     @staticmethod
     def _map_file_offset_references(
@@ -459,8 +476,19 @@ class StringObfuscationPass(MutationPass):
         if callable(get_arch_info):
             architecture = get_arch_info()
             binary_format = str(architecture.get("format", "")).lower()
-            instruction_scan_required = binary_format.startswith("pe") or (
-                architecture.get("arch") == "arm" and architecture.get("bits") == _ARM64_BITS
+            # Xref databases can miss decoded absolute/file-offset operands.
+            # Scan them on every target with decoded functions. Mach-O MH_OBJECT
+            # files can legitimately have no functions; for those, retain the
+            # relocation-aware per-byte xref check instead of suppressing all
+            # object-level string mutations.
+            try:
+                functions = binary.get_functions()
+            except Exception:
+                functions = None
+            instruction_scan_required = not (
+                isinstance(functions, list)
+                and not functions
+                and self._is_macho_relocatable_object_without_functions(binary, binary_format)
             )
             if binary_format.startswith("pe"):
                 binary_path = getattr(binary, "path", None)

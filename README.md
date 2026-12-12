@@ -75,9 +75,9 @@ records narrow ELF x86-64 cases such as branch-flag parity, unreferenced
 five options in the table above. Multi-entry exception rewrites roll back as a
 batch if any landing-pad installation fails. The [pass maturity contract](docs/pass-maturity.md)
 records write verification, rollback behavior, required native checks, and
-the limits for each target. Recent changes validate padding and code
-references before writes and improve rollback; the contract documents the exact
-coverage and remaining limits.
+the limits for each target. Recent changes validate padding and scan
+instruction operands before string rewrites. The contract lists coverage and
+remaining limits.
 
 ### Other formats and architectures
 

@@ -93,6 +93,47 @@ def test_string_reference_scan_fails_closed_when_xref_lookup_is_unavailable() ->
     expect(not StringObfuscationPass._is_unreferenced(NoXrefs(), 0x1000, 4))
 
 
+def test_elf_instruction_operand_reference_is_rejected_when_xrefs_are_missing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class XrefBlindElf(_MemoryBinary):
+        def __init__(self) -> None:
+            super().__init__(b"referenced-marker\x00")
+            self.address = 0x1000
+
+        @staticmethod
+        def is_analyzed() -> bool:
+            return True
+
+        @staticmethod
+        def get_arch_info() -> dict[str, object]:
+            return {"format": "ELF", "arch": "x86", "bits": 64}
+
+        def get_sections(self) -> list[dict[str, object]]:
+            return [{"name": ".rodata", "paddr": 0, "vaddr": self.address, "size": len(self.memory)}]
+
+        @staticmethod
+        def get_functions() -> list[dict[str, int]]:
+            return [{"addr": 0x2000}]
+
+        def get_function_disasm(self, _address: int) -> list[dict[str, int]]:
+            # Simulate incomplete radare2 xrefs while preserving the decoded
+            # absolute operand that points at the string.
+            return [{"ptr": self.address}]
+
+    binary = XrefBlindElf()
+    binary.references.clear()
+    original = bytes(binary.memory)
+    monkeypatch.setattr("r2morph.mutations.string_obfuscation.random.random", lambda: 0.0)
+    mutation_pass = StringObfuscationPass({"probability": 1.0, "encoding": "rot13"})
+
+    result = mutation_pass.apply(binary)
+
+    expect(result["mutations_applied"] == 0)
+    expect(binary.write_count == 0)
+    expect(bytes(binary.memory) == original)
+
+
 def test_mutation_record_does_not_contain_original_string_content(monkeypatch: pytest.MonkeyPatch) -> None:
     binary = _MemoryBinary()
     pass_obj = StringObfuscationPass({"probability": 1.0, "encoding": "rot13"})
