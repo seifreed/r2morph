@@ -200,8 +200,7 @@ def test_support_matrix_records_macho_x86_nop_object_evidence_as_experimental() 
             "test_macho_x86_nop_insertion_validation_rejection_restores_full_image",
             "tests/integration/test_macho_x86_nop_insertion.py::"
             "test_macho_x86_nop_insertion_validator_exception_restores_full_image",
-            "tests/integration/test_macho_x86_nop_insertion.py::"
-            "test_macho_x86_nop_insertion_restores_partial_write",
+            "tests/integration/test_macho_x86_nop_insertion.py::" "test_macho_x86_nop_insertion_restores_partial_write",
             "tests/integration/test_macho_x86_nop_insertion.py::"
             "test_macho_x86_nop_insertion_restores_incomplete_successful_write",
         ]
@@ -263,10 +262,8 @@ def test_support_matrix_records_expanded_elf_x86_nop_safety_evidence() -> None:
             "test_elf_x86_32_nop_disassembly_failure_leaves_image_unchanged",
             "tests/integration/test_elf_x86_32_native.py::"
             "test_elf_x86_32_nop_validation_rejection_rolls_back_full_image",
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_nop_probability_zero_is_a_full_image_noop",
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_nop_partial_write_restores_full_image",
+            "tests/integration/test_elf_x86_32_native.py::" "test_elf_x86_32_nop_probability_zero_is_a_full_image_noop",
+            "tests/integration/test_elf_x86_32_native.py::" "test_elf_x86_32_nop_partial_write_restores_full_image",
         ]
     )
 
