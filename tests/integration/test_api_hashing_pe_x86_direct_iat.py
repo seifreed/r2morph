@@ -1,4 +1,5 @@
 import platform
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -33,6 +34,7 @@ def test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution(tmp_p
     source.write_text(
         "#include <windows.h>\n"
         "#include <stdio.h>\n"
+        "#include <string.h>\n"
         '__asm__(".section .text$zz\\n.Lapi_hashing_cave:\\n'
         ' jmp 1f\\n.rept 4096\\n nop\\n.endr\\n1: ret\\n");\n'
         "__attribute__((naked, noinline)) static DWORD direct_getpid(void) {\n"
@@ -55,6 +57,27 @@ def test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution(tmp_p
         "    FARPROC imported = (FARPROC)GetCurrentProcessId;\n"
         '    fprintf(stderr, "API target: expected=%p imported=%p image=%p module=%p\\n", '
         "expected, imported, GetModuleHandleA(NULL), kernel32);\n"
+        "    BYTE *image = (BYTE *)GetModuleHandleA(NULL);\n"
+        "    IMAGE_DOS_HEADER *dos = (IMAGE_DOS_HEADER *)image;\n"
+        "    IMAGE_NT_HEADERS32 *nt = (IMAGE_NT_HEADERS32 *)(image + dos->e_lfanew);\n"
+        "    IMAGE_DATA_DIRECTORY imports = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT];\n"
+        "    IMAGE_IMPORT_DESCRIPTOR *descriptor = (IMAGE_IMPORT_DESCRIPTOR *)(image + imports.VirtualAddress);\n"
+        "    for (; descriptor->Name != 0; ++descriptor) {\n"
+        "        DWORD names_rva = descriptor->OriginalFirstThunk != 0 ?\n"
+        "                         descriptor->OriginalFirstThunk : descriptor->FirstThunk;\n"
+        "        IMAGE_THUNK_DATA32 *names = (IMAGE_THUNK_DATA32 *)(image + names_rva);\n"
+        "        IMAGE_THUNK_DATA32 *iat = (IMAGE_THUNK_DATA32 *)(image + descriptor->FirstThunk);\n"
+        "        for (; names->u1.AddressOfData != 0; ++names, ++iat) {\n"
+        "            if (IMAGE_SNAP_BY_ORDINAL32(names->u1.Ordinal)) continue;\n"
+        "            IMAGE_IMPORT_BY_NAME *import = (IMAGE_IMPORT_BY_NAME *)(image + names->u1.AddressOfData);\n"
+        '            if (strcmp((const char *)import->Name, "GetCurrentProcessId") == 0) {\n'
+        '                fprintf(stderr, "IAT slot: address=%p value=%p\\n", &iat->u1.Function, '
+        "(void *)(ULONG_PTR)iat->u1.Function);\n"
+        "                return;\n"
+        "            }\n"
+        "        }\n"
+        "    }\n"
+        '    fprintf(stderr, "IAT slot: GetCurrentProcessId not found\\n");\n'
         "}\n"
         "int main(void) {\n"
         "    AddVectoredExceptionHandler(1, report_access_violation);\n"
@@ -70,6 +93,14 @@ def test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution(tmp_p
         (original.returncode, original.stdout) == (42, b""),
         "PE x86 direct-IAT fixture failed before mutation: "
         f"rc={original.returncode}, stdout={original.stdout!r}, stderr={original.stderr!r}",
+    )
+    import_target = re.search(rb"API target: expected=([0-9a-fA-F]+)", original.stderr)
+    iat_target = re.search(rb"IAT slot: address=([0-9a-fA-F]+) value=([0-9a-fA-F]+)", original.stderr)
+    expect(import_target is not None, f"fixture did not report the expected API target: {original.stderr!r}")
+    expect(iat_target is not None, f"fixture did not report the direct IAT slot: {original.stderr!r}")
+    expect(
+        int(iat_target.group(2), 16) == int(import_target.group(1), 16),
+        f"fixture IAT target differs from GetProcAddress: {original.stderr!r}",
     )
 
     api_hashing = APIHashingPass(config={"api_list": ["GetCurrentProcessId"], "arch": "x86"})
