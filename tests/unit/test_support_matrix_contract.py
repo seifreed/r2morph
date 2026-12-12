@@ -34,7 +34,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 175, "preview": 62, "supported": 27}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 173, "preview": 62, "supported": 29}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -2812,6 +2812,8 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("nop", "ELF", "x86"),
             ("nop", "ELF", "AArch64"),
             ("nop", "PE", "x86-64"),
+            ("register", "ELF", "AArch64"),
+            ("api-hashing", "PE", "x86-64"),
         }
     )
 
