@@ -342,6 +342,41 @@ def test_native_windows_pe_x86_64_instruction_substitution_requires_complete_jun
     )
 
 
+def test_native_windows_pe_x86_64_register_substitution_requires_complete_junit_evidence() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["cross-platform-tests"]["steps"]
+    smoke = next(step for step in steps if step.get("id") == "pe-register-substitution-x86-64")
+    gate = next(
+        step for step in steps if step["name"] == "Require native PE x86-64 RegisterSubstitution JUnit evidence"
+    )
+    upload = next(step for step in steps if step["name"] == "Upload native PE x86-64 RegisterSubstitution evidence")
+    required_cases = (
+        "test_pe_x86_64_register_substitution_preserves_live_flags_and_optimized_output",
+        "test_pe_x86_64_register_substitution_probability_zero_is_byte_noop",
+        "test_pe_x86_64_register_substitution_validation_rejection_rolls_back_full_image",
+        "test_pe_x86_64_register_substitution_write_failure_restores_full_image",
+    )
+
+    expect(
+        smoke["if"] == "runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'"
+        and smoke["continue-on-error"] is True
+        and '--junitxml="$RUNNER_TEMP/windows-pe-register-substitution-x86-64.xml"' in smoke["run"]
+        and all(case in smoke["run"] for case in required_cases)
+        and gate["if"]
+        == "always() && runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'"
+        and all(case in gate["run"] for case in required_cases)
+        and gate["shell"] == "bash"
+        and ".//failure" in gate["run"]
+        and ".//error" in gate["run"]
+        and ".//skipped" in gate["run"]
+        and "len(cases) != len(required)" in gate["run"]
+        and "duplicates" in gate["run"]
+        and upload["if"]
+        == "always() && runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'"
+        and upload["with"]["path"] == "${{ runner.temp }}/windows-pe-register-substitution-x86-64.xml"
+    )
+
+
 def test_native_windows_pe_x86_64_api_hashing_requires_complete_junit_evidence() -> None:
     workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
     job = workflow["jobs"]["pe-api-hashing-x64-native"]
