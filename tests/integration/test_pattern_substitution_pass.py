@@ -8,7 +8,9 @@ and validated end-to-end.
 
 import importlib.util
 import json
+import platform
 import shutil
+import sys
 from io import StringIO
 from pathlib import Path
 
@@ -30,6 +32,32 @@ from r2morph.mutations.pattern_substitution import PatternSubstitutionPass
 from r2morph.mutations.pattern_types import Instruction
 from r2morph.utils.logging import setup_logging
 from tests.integration.elf_emulator import emulate_exit_code
+from tests.utils.process import run_command
+
+_LINUX_X86_64 = "x86_64"
+_EXPECTED_NATIVE_EXIT = 42
+_NATIVE_ASSEMBLY = r"""
+.section .text
+.global _start
+.type _start,@function
+_start:
+    xor %ebp, %ebp
+    mov $42, %r8
+    call target
+    mov %eax, %edi
+    mov $60, %eax
+    syscall
+.size _start, .-_start
+
+.global target
+.type target,@function
+target:
+    mov %r8, %r9
+    mov %r9d, %eax
+    ret
+.size target, .-target
+.section .note.GNU-stack,"",@progbits
+"""
 
 
 def test_enumerate_substitutions_reports_per_match_edits_without_mutating():
@@ -182,3 +210,48 @@ def test_pattern_substitution_preserves_flag_live_fixture_exit(tmp_path):
         binary.save()
 
     expect(stats["mutations_applied"] == 0 and emulate_exit_code(mutated) == before)
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(
+    sys.platform != "linux" or platform.machine().lower() not in {_LINUX_X86_64, "amd64"},
+    reason="requires native Linux x86-64",
+)
+def test_pattern_substitution_preserves_native_elf_x86_64_result(tmp_path: Path) -> None:
+    compiler = shutil.which("gcc") or shutil.which("clang")
+    if compiler is None:
+        pytest.skip("requires a native x86-64 compiler")
+
+    source = tmp_path / "pattern-native.S"
+    original = tmp_path / "pattern-original"
+    mutated = tmp_path / "pattern-mutated"
+    source.write_text(_NATIVE_ASSEMBLY)
+    run_command(
+        [compiler, "-nostdlib", "-no-pie", "-Wl,--build-id=none", str(source), "-o", str(original)],
+        check=True,
+        capture_output=True,
+    )
+    original_result = run_command([str(original)], capture_output=True)
+    shutil.copyfile(original, mutated)
+    mutation_pass = PatternSubstitutionPass({"probability": 1.0, "max_substitutions_per_function": 20, "seed": 1337})
+
+    with Binary(mutated, writable=True) as binary:
+        binary.analyze("aaa")
+        target = next(function for function in binary.get_functions() if function.get("name") == "sym.target")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    mutated_result = run_command([str(mutated)], capture_output=True)
+    records = mutation_pass.get_records()
+    expect(result["mutations_applied"] == 1, f"expected one register-move substitution: {result!r}")
+    expect(
+        len(records) == 1 and records[0].function_address == target["addr"],
+        f"substitution targeted an unexpected function: {records!r}, target={target!r}",
+    )
+    expect(
+        original_result.returncode == mutated_result.returncode == _EXPECTED_NATIVE_EXIT
+        and original_result.stdout == mutated_result.stdout
+        and original_result.stderr == mutated_result.stderr,
+        "native ELF x86-64 substitution changed process observables: "
+        f"original={original_result!r}, mutated={mutated_result!r}",
+    )
