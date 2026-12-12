@@ -5,8 +5,17 @@ from types import SimpleNamespace
 import pytest
 
 from r2morph.mutations.base import MutationRollbackError
-from r2morph.mutations.string_obfuscation import StringObfuscationPass
+from r2morph.mutations.string_obfuscation import (
+    _STATIC_POINTER_SCAN_CHUNK_BYTES,
+    StringObfuscationPass,
+    _StaticPointerWorkBudget,
+    _StringReferenceScan,
+)
 from tests.utils.assertions import expect
+
+_TABLE_ADDRESS = 0x2000
+_MINIMUM_CHUNK_READS = 2
+_MAXIMUM_CHUNK_READS = 3
 
 
 class _MemoryBinary:
@@ -132,6 +141,166 @@ def test_elf_instruction_operand_reference_is_rejected_when_xrefs_are_missing(
     expect(result["mutations_applied"] == 0)
     expect(binary.write_count == 0)
     expect(bytes(binary.memory) == original)
+
+
+@pytest.mark.parametrize(
+    ("pointer_form", "byteorder"),
+    [("virtual_address", "little"), ("file_offset", "little"), ("virtual_address", "big")],
+)
+def test_static_data_pointer_reference_is_rejected_without_xrefs_or_instruction_operands(
+    pointer_form: str,
+    byteorder: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    string_address = 0x1000
+    string_file_offset = 0x100
+    string_bytes = b"referenced-marker\x00"
+    target_offset = 3
+    pointer_value = (
+        string_address + target_offset if pointer_form == "virtual_address" else string_file_offset + target_offset
+    )
+    pointer_bytes = pointer_value.to_bytes(8, byteorder)
+
+    class DataPointerElf:
+        def __init__(self) -> None:
+            self.string_memory = bytearray(string_bytes)
+            self.table_memory = bytearray(pointer_bytes)
+            self.write_count = 0
+
+        @staticmethod
+        def is_analyzed() -> bool:
+            return True
+
+        @staticmethod
+        def get_arch_info() -> dict[str, object]:
+            return {"format": "ELF", "arch": "x86", "bits": 64, "endian": byteorder}
+
+        @staticmethod
+        def get_functions() -> list[dict[str, int]]:
+            return [{"addr": 0x3000}]
+
+        @staticmethod
+        def get_function_disasm(_address: int) -> list[dict[str, object]]:
+            return [{"offset": 0x3000, "size": 1, "disasm": "nop"}]
+
+        @staticmethod
+        def get_sections() -> list[dict[str, object]]:
+            return [
+                {
+                    "name": ".rodata",
+                    "paddr": string_file_offset,
+                    "vaddr": string_address,
+                    "size": len(string_bytes),
+                },
+                {"name": ".data", "paddr": 0x200, "vaddr": 0x2000, "size": len(pointer_bytes)},
+            ]
+
+        def read_bytes(self, address: int, size: int) -> bytes:
+            if string_address <= address < string_address + len(self.string_memory):
+                offset = address - string_address
+                return bytes(self.string_memory[offset : offset + size])
+            if _TABLE_ADDRESS <= address < _TABLE_ADDRESS + len(self.table_memory):
+                offset = address - _TABLE_ADDRESS
+                return bytes(self.table_memory[offset : offset + size])
+            return b""
+
+        def write_bytes(self, address: int, data: bytes) -> bool:
+            self.write_count += 1
+            offset = address - string_address
+            self.string_memory[offset : offset + len(data)] = data
+            return True
+
+        @staticmethod
+        def get_xrefs_to(_address: int) -> list[dict[str, int]]:
+            return []
+
+    binary = DataPointerElf()
+    original = bytes(binary.string_memory)
+    monkeypatch.setattr("r2morph.mutations.string_obfuscation.random.random", lambda: 0.0)
+
+    result = StringObfuscationPass({"probability": 1.0, "encoding": "rot13"}).apply(binary)
+
+    expect(result["mutations_applied"] == 0)
+    expect(binary.write_count == 0)
+    expect(bytes(binary.string_memory) == original)
+
+
+def test_static_pointer_scan_budget_fails_closed_before_loading_large_sections() -> None:
+    section_size = 16 * 1024 * 1024
+    budget = _StaticPointerWorkBudget(remaining_search_bytes=128 * 1024 * 1024)
+
+    class LargeSectionMetadata:
+        def __init__(self) -> None:
+            self.section_reads = 0
+
+        def get_xrefs_to(self, _address: int) -> list[dict[str, int]]:
+            return []
+
+        def read_bytes(self, _address: int, _size: int) -> bytes:
+            self.section_reads += 1
+            raise AssertionError("budget check should happen before any large section read")
+
+    binary = LargeSectionMetadata()
+    reference_scan = _StringReferenceScan(
+        instruction_references=frozenset(),
+        instruction_scan_required=True,
+        static_reference_regions=[(0x100, 0x1000, section_size)],
+        static_pointer_width=8,
+        static_byteorder="little",
+        static_pointer_budget=budget,
+        address_base=0,
+        static_scan_required=True,
+    )
+
+    is_unreferenced = StringObfuscationPass._is_unreferenced(
+        binary,
+        0x2000,
+        64,
+        reference_scan=reference_scan,
+        static_reference_targets=(0x2000, 0x1000),
+    )
+
+    expect(not is_unreferenced, "budget exhaustion must reject a candidate instead of assuming it is unused")
+    expect(binary.section_reads == 0, "budget should prevent loading a large section")
+    expect(budget.remaining_search_bytes == 128 * 1024 * 1024, "denied scans must not consume work budget")
+
+
+def test_static_pointer_scan_carries_pointer_bytes_across_bounded_chunks() -> None:
+    base = 0x4000
+    section_size = 2 * _STATIC_POINTER_SCAN_CHUNK_BYTES + 32
+    target = 0x123456789ABCDEF0
+    data = bytearray(section_size)
+    pointer_offset = _STATIC_POINTER_SCAN_CHUNK_BYTES - 4
+    data[pointer_offset : pointer_offset + 8] = target.to_bytes(8, "little")
+
+    class ChunkedSection:
+        def __init__(self) -> None:
+            self.max_read_size = 0
+            self.read_count = 0
+
+        def read_bytes(self, address: int, size: int) -> bytes:
+            self.max_read_size = max(self.max_read_size, size)
+            self.read_count += 1
+            offset = address - base
+            return bytes(data[offset : offset + size])
+
+    binary = ChunkedSection()
+    reference_scan = _StringReferenceScan(
+        instruction_references=frozenset(),
+        instruction_scan_required=False,
+        static_reference_regions=[(0, base, section_size)],
+        static_pointer_width=8,
+        static_byteorder="little",
+        static_pointer_budget=_StaticPointerWorkBudget(remaining_search_bytes=128 * 1024 * 1024),
+        address_base=0,
+        static_scan_required=True,
+    )
+
+    result = StringObfuscationPass._has_static_pointer_reference(binary, reference_scan, (target,), 1)
+
+    expect(result is True, "a pointer spanning two reads must still be detected")
+    expect(binary.max_read_size == _STATIC_POINTER_SCAN_CHUNK_BYTES)
+    expect(_MINIMUM_CHUNK_READS <= binary.read_count <= _MAXIMUM_CHUNK_READS)
 
 
 def test_mutation_record_does_not_contain_original_string_content(monkeypatch: pytest.MonkeyPatch) -> None:

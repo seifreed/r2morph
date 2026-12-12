@@ -8,7 +8,8 @@ runtime decode stubs.
 from __future__ import annotations
 
 import logging
-from typing import Any, ClassVar
+from dataclasses import dataclass
+from typing import Any, ClassVar, Literal
 
 import r2morph.core.randomness as random
 from r2morph.mutations.base import MutationPass, MutationRollbackError
@@ -20,6 +21,29 @@ _ASCII_UPPER_A = 0x41
 _ASCII_UPPER_Z = 0x5A
 _ASCII_LOWER_A = 0x61
 _ASCII_LOWER_Z = 0x7A
+_MAX_STATIC_POINTER_SCAN_STRING_BYTES = 8192
+_MAX_STATIC_POINTER_SEARCH_BYTES = 128 * 1024 * 1024
+_STATIC_POINTER_SCAN_CHUNK_BYTES = 1024 * 1024
+_BITS_THUMB = 16
+_BITS_32 = 32
+_BITS_64 = 64
+
+
+@dataclass
+class _StaticPointerWorkBudget:
+    remaining_search_bytes: int
+
+
+@dataclass(frozen=True)
+class _StringReferenceScan:
+    instruction_references: frozenset[int] | None
+    instruction_scan_required: bool
+    static_reference_regions: list[tuple[int, int, int]] | None
+    static_pointer_width: int | None
+    static_byteorder: Literal["little", "big"] | None
+    static_pointer_budget: _StaticPointerWorkBudget
+    address_base: int
+    static_scan_required: bool
 
 
 class StringObfuscationPass(MutationPass):
@@ -250,14 +274,8 @@ class StringObfuscationPass(MutationPass):
         return frozenset(mapped_references)
 
     @staticmethod
-    def _is_unreferenced(
-        binary: Any,
-        address: int,
-        size: int,
-        *,
-        instruction_references: frozenset[int] | None = None,
-        instruction_scan_required: bool = False,
-    ) -> bool:
+    def _has_no_xrefs(binary: Any, address: int, size: int) -> bool:
+        """Return true only when every byte in a candidate range has a complete empty xref result."""
         try:
             for byte_address in range(address, address + size):
                 references = binary.get_xrefs_to(byte_address)
@@ -270,15 +288,224 @@ class StringObfuscationPass(MutationPass):
         except Exception as error:
             logger.warning("Cannot prove string at 0x%x is unreferenced: %s", address, error)
             return False
+        return True
 
-        if instruction_scan_required:
-            if instruction_references is None:
+    @staticmethod
+    def _is_unreferenced(
+        binary: Any,
+        address: int,
+        size: int,
+        *,
+        reference_scan: _StringReferenceScan | None = None,
+        static_reference_targets: tuple[int, ...] = (),
+    ) -> bool:
+        if not StringObfuscationPass._has_no_xrefs(binary, address, size):
+            return False
+
+        if reference_scan is not None and reference_scan.instruction_scan_required:
+            if reference_scan.instruction_references is None:
                 logger.warning("Cannot prove string at 0x%x is unreferenced: instruction scan unavailable", address)
                 return False
-            if any(address <= reference < address + size for reference in instruction_references):
+            if any(address <= reference < address + size for reference in reference_scan.instruction_references):
                 logger.info("Skipping string with an instruction reference at 0x%x", address)
                 return False
+
+        if reference_scan is not None and reference_scan.static_scan_required:
+            if (
+                reference_scan.static_reference_regions is None
+                or reference_scan.static_pointer_width not in (4, 8)
+                or reference_scan.static_byteorder not in ("little", "big")
+            ):
+                logger.warning("Cannot prove string at 0x%x is unreferenced: static pointer scan unavailable", address)
+                return False
+            static_reference = StringObfuscationPass._has_static_pointer_reference(
+                binary,
+                reference_scan,
+                static_reference_targets,
+                size,
+            )
+            if static_reference is not False:
+                logger.info("Skipping string with a static data pointer at 0x%x", address)
+                return False
         return True
+
+    @staticmethod
+    def _map_static_reference_regions(
+        sections: list[dict[str, Any]],
+    ) -> list[tuple[int, int, int]] | None:
+        """Validate file and virtual mappings without loading section contents."""
+        if not sections:
+            return None
+
+        regions: list[tuple[int, int, int]] = []
+        for section in sections:
+            size = section.get("size", section.get("vsize"))
+            if isinstance(size, bool) or not isinstance(size, int) or size < 0:
+                return None
+            if size == 0:
+                continue
+
+            file_offset = section.get("paddr")
+            virtual_address = section.get("vaddr", section.get("addr"))
+            if (
+                isinstance(file_offset, bool)
+                or not isinstance(file_offset, int)
+                or file_offset < 0
+                or isinstance(virtual_address, bool)
+                or not isinstance(virtual_address, int)
+                or virtual_address < 0
+            ):
+                return None
+            regions.append((file_offset, virtual_address, size))
+        return regions
+
+    @classmethod
+    def _prepare_reference_scan(
+        cls, binary: Any, sections: list[dict[str, Any]]
+    ) -> tuple[_StringReferenceScan | None, str | None]:
+        """Prepare conservative instruction, static-data, and xref scans."""
+        get_arch_info = getattr(binary, "get_arch_info", None)
+        if not callable(get_arch_info):
+            return None, None
+
+        architecture = get_arch_info()
+        binary_format = str(architecture.get("format", "")).lower()
+        try:
+            functions = binary.get_functions()
+        except Exception:
+            functions = None
+        instruction_scan_required = not (
+            isinstance(functions, list)
+            and not functions
+            and cls._is_macho_relocatable_object_without_functions(binary, binary_format)
+        )
+
+        bits = architecture.get("bits")
+        if bits == _BITS_64:
+            pointer_width = 8
+        elif bits in (_BITS_THUMB, _BITS_32):
+            # Thumb reports 16-bit instructions; the architecture uses 32-bit pointers.
+            pointer_width = 4
+        else:
+            pointer_width = None
+
+        endian = str(architecture.get("endian", "")).lower()
+        byteorder: Literal["little", "big"] | None = None
+        if endian == "little":
+            byteorder = "little"
+        elif endian == "big":
+            byteorder = "big"
+        address_base = 0
+        if binary_format.startswith("pe"):
+            binary_path = getattr(binary, "path", None)
+            header = read_pe_header(binary_path) if binary_path is not None else None
+            image_base = header.get("image_base") if isinstance(header, dict) else None
+            if not isinstance(image_base, int) or image_base <= 0:
+                logger.warning("Cannot safely obfuscate PE strings without a valid image base")
+                return None, "PE image base unavailable"
+            address_base = image_base
+
+        instruction_references = (
+            cls._instruction_reference_values(binary, address_base) if instruction_scan_required else None
+        )
+        reference_regions = cls._map_static_reference_regions(sections)
+        return (
+            _StringReferenceScan(
+                instruction_references=instruction_references,
+                instruction_scan_required=instruction_scan_required,
+                static_reference_regions=reference_regions,
+                static_pointer_width=pointer_width,
+                static_byteorder=byteorder,
+                static_pointer_budget=_StaticPointerWorkBudget(_MAX_STATIC_POINTER_SEARCH_BYTES),
+                address_base=address_base,
+                static_scan_required=True,
+            ),
+            None,
+        )
+
+    @staticmethod
+    def _build_static_pointer_patterns(
+        reference_scan: _StringReferenceScan,
+        target_bases: tuple[int, ...],
+        target_size: int,
+    ) -> set[bytes] | None:
+        """Build all encodings of pointers into a candidate range."""
+        if target_size > _MAX_STATIC_POINTER_SCAN_STRING_BYTES:
+            logger.info("Skipping oversized string range during static pointer scan")
+            return None
+        pointer_width = reference_scan.static_pointer_width
+        byteorder = reference_scan.static_byteorder
+        if pointer_width not in (4, 8) or byteorder not in ("little", "big"):
+            return None
+
+        valid_bases = {base for base in target_bases if base >= 0}
+        max_pointer = (1 << (pointer_width * 8)) - 1
+        patterns: set[bytes] = set()
+        for base in valid_bases:
+            for displacement in range(target_size):
+                target = base + displacement
+                if target <= max_pointer:
+                    patterns.add(target.to_bytes(pointer_width, byteorder, signed=False))
+        return patterns
+
+    @staticmethod
+    def _search_static_pointer_patterns(
+        binary: Any,
+        regions: list[tuple[int, int, int]],
+        patterns: set[bytes],
+        pointer_width: int,
+    ) -> bool | None:
+        """Search sections in bounded chunks, returning None when any read is incomplete."""
+        for _file_offset, virtual_address, size in regions:
+            offset = 0
+            overlap = b""
+            while offset < size:
+                chunk_size = min(_STATIC_POINTER_SCAN_CHUNK_BYTES, size - offset)
+                try:
+                    data = binary.read_bytes(virtual_address + offset, chunk_size)
+                except Exception as error:
+                    logger.warning(
+                        "Cannot scan section at 0x%x for string pointers: %s", virtual_address + offset, error
+                    )
+                    return None
+                if not isinstance(data, (bytes, bytearray)) or len(data) != chunk_size:
+                    logger.warning(
+                        "Cannot scan section at 0x%x for string pointers: incomplete read", virtual_address + offset
+                    )
+                    return None
+                section_data = overlap + bytes(data)
+                if any(section_data.find(pattern) >= 0 for pattern in patterns):
+                    return True
+                overlap = section_data[-(pointer_width - 1) :] if pointer_width > 1 else b""
+                offset += chunk_size
+        return False
+
+    @staticmethod
+    def _has_static_pointer_reference(
+        binary: Any,
+        reference_scan: _StringReferenceScan,
+        target_bases: tuple[int, ...],
+        target_size: int,
+    ) -> bool | None:
+        """Search mapped sections within one shared work budget; None means fail closed."""
+        regions = reference_scan.static_reference_regions
+        pointer_width = reference_scan.static_pointer_width
+        patterns = StringObfuscationPass._build_static_pointer_patterns(reference_scan, target_bases, target_size)
+        if regions is None or patterns is None or pointer_width not in (4, 8):
+            return None
+        if not patterns:
+            return False
+        section_bytes = sum(
+            size + max(0, (size - 1) // _STATIC_POINTER_SCAN_CHUNK_BYTES) * (pointer_width - 1)
+            for _file_offset, _virtual_address, size in regions
+        )
+        estimated_search_bytes = section_bytes * len(patterns)
+        budget = reference_scan.static_pointer_budget
+        if estimated_search_bytes > budget.remaining_search_bytes:
+            logger.info("Skipping string: static pointer scan work budget exhausted")
+            return None
+        budget.remaining_search_bytes -= estimated_search_bytes
+        return StringObfuscationPass._search_static_pointer_patterns(binary, regions, patterns, pointer_width)
 
     @staticmethod
     def _select_data_sections(sections: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -431,20 +658,30 @@ class StringObfuscationPass(MutationPass):
         binary: Any,
         section: dict[str, Any],
         *,
-        reference_base: int = 0,
-        instruction_references: frozenset[int] | None = None,
-        instruction_scan_required: bool = False,
+        reference_scan: _StringReferenceScan | None = None,
     ) -> tuple[bool, int, int]:
         """Process one data section and return candidate, mutation, and byte counts."""
+        section_file_offset = section.get("paddr")
+        if isinstance(section_file_offset, bool) or not isinstance(section_file_offset, int):
+            section_file_offset = -1
         strings = [
             string
-            for string in self._find_strings(binary, section, reference_base=reference_base)
+            for string in self._find_strings(
+                binary,
+                section,
+                reference_base=reference_scan.address_base if reference_scan is not None else 0,
+            )
             if self._is_unreferenced(
                 binary,
                 string.get("reference_addr", string["addr"]),
                 string["size"],
-                instruction_references=instruction_references,
-                instruction_scan_required=instruction_scan_required,
+                reference_scan=reference_scan,
+                static_reference_targets=(
+                    string["reference_addr"],
+                    string["addr"],
+                    section_file_offset + string["offset_in_section"],
+                    string["reference_addr"] - (reference_scan.address_base if reference_scan is not None else 0),
+                ),
             )
         ]
         if not strings:
@@ -469,42 +706,14 @@ class StringObfuscationPass(MutationPass):
 
         self._ensure_analyzed(binary)
 
-        instruction_scan_required = False
-        instruction_references: frozenset[int] | None = None
-        reference_base = 0
-        get_arch_info = getattr(binary, "get_arch_info", None)
-        if callable(get_arch_info):
-            architecture = get_arch_info()
-            binary_format = str(architecture.get("format", "")).lower()
-            # Xref databases can miss decoded absolute/file-offset operands.
-            # Scan them on every target with decoded functions. Mach-O MH_OBJECT
-            # files can legitimately have no functions; for those, retain the
-            # relocation-aware per-byte xref check instead of suppressing all
-            # object-level string mutations.
-            try:
-                functions = binary.get_functions()
-            except Exception:
-                functions = None
-            instruction_scan_required = not (
-                isinstance(functions, list)
-                and not functions
-                and self._is_macho_relocatable_object_without_functions(binary, binary_format)
-            )
-            if binary_format.startswith("pe"):
-                binary_path = getattr(binary, "path", None)
-                header = read_pe_header(binary_path) if binary_path is not None else None
-                image_base = header.get("image_base") if isinstance(header, dict) else None
-                if not isinstance(image_base, int) or image_base <= 0:
-                    logger.warning("Cannot safely obfuscate PE strings without a valid image base")
-                    return {"mutations_applied": 0, "skipped": True, "reason": "PE image base unavailable"}
-                reference_base = image_base
-            if instruction_scan_required:
-                instruction_references = self._instruction_reference_values(binary, reference_base)
-
         sections = binary.get_sections()
         if not sections:
             logger.warning("No sections found in binary")
             return {"mutations_applied": 0, "skipped": True, "reason": "no sections"}
+
+        reference_scan, skip_reason = self._prepare_reference_scan(binary, sections)
+        if skip_reason is not None:
+            return {"mutations_applied": 0, "skipped": True, "reason": skip_reason}
 
         data_sections = self._select_data_sections(sections)
 
@@ -518,9 +727,7 @@ class StringObfuscationPass(MutationPass):
             has_candidates, mutation_count, encoded_size = self._process_section(
                 binary,
                 section,
-                reference_base=reference_base,
-                instruction_references=instruction_references,
-                instruction_scan_required=instruction_scan_required,
+                reference_scan=reference_scan,
             )
             if not has_candidates:
                 continue
