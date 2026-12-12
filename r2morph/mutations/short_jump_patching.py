@@ -12,11 +12,12 @@ count-branch instruction to skip a near jump when the count reaches zero.
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import r2morph.core.randomness as random
-from r2morph.mutations.base import MutationPass
+from r2morph.mutations.base import MutationPass, MutationRollbackError
 from r2morph.platform.elf_handler import ELFHandler
 from r2morph.platform.pe_handler_parsing import read_pe_header
 
@@ -27,8 +28,12 @@ _SHORT_BRANCH_SIZE = 2
 _NEAR_JUMP_SIZE = 5
 _X86_BITS = 32
 _X86_64_BITS = 64
+_X86_REX_MIN = 0x40
+_X86_REX_MAX = 0x4F
 _REL32_MIN = -(1 << 31)
 _REL32_MAX = (1 << 31) - 1
+_X86_LEGACY_PREFIXES = frozenset((0xF0, 0xF2, 0xF3, 0x2E, 0x36, 0x3E, 0x26, 0x64, 0x65, 0x66, 0x67))
+_X86_ADDRESS_SIZE_PREFIX = 0x67
 _ARM64_BRANCHES = frozenset(("cbz", "cbnz", "tbz", "tbnz"))
 _ARM64_BITS = 64
 _ARM64_INSTRUCTION_SIZE = 4
@@ -134,6 +139,15 @@ SHORT_JUMP_EXCLUSIVE = {
     "jecxz": ("jecxz", "jmp"),
     "jrcxz": ("jrcxz", "jmp"),
 }
+
+
+@dataclass(frozen=True)
+class _PatchWrite:
+    address: int
+    patch_size: int
+    assembled: bytes
+    original_bytes: bytes
+    checkpoint: Any
 
 
 def _encode_near_jump(binary: Any, address: int, target: int) -> bytes | None:
@@ -933,7 +947,13 @@ class ShortJumpPatchingPass(MutationPass):
             return None
         target = f"0x{operand:x}" if isinstance(operand, int) else operand
         guard, jump = replacement
-        prefix = "lea rcx, [rcx - 1]" if mnemonic.startswith("loop") else None
+        prefix = None
+        if mnemonic.startswith("loop"):
+            counter = self._loop_counter_register(binary, instruction_address, instruction)
+            if counter is None:
+                return None
+            counter_register, guard = counter
+            prefix = f"lea {counter_register}, [{counter_register} - 1]"
         prefix_bytes = binary.assemble(prefix, function_addr=instruction_address) if prefix else b""
         if prefix and not prefix_bytes:
             return None
@@ -952,11 +972,44 @@ class ShortJumpPatchingPass(MutationPass):
             return None
 
         assembled = prefix_bytes + guard_bytes + jump_bytes
-        if not assembled:
-            logger.debug(f"Failed to assemble replacement at 0x{instruction.get('addr', 0):x}")
-            return None
         description = "; ".join(part for part in (prefix, f"{guard} 0x{skip_address:x}") if part)
         return assembled, description, f"{jump} {target}", target
+
+    @staticmethod
+    def _loop_counter_register(
+        binary: Any, instruction_address: int, instruction: dict[str, Any]
+    ) -> tuple[str, str] | None:
+        """Return a safe LOOP counter register and matching count-zero branch.
+
+        LOOP uses the address-size attribute to select CX, ECX, or RCX. The
+        pass supports the default 32/64-bit counter and the 32-bit override in
+        long mode. The 16-bit counter form is deliberately rejected because
+        expressing its decrement while preserving the upper register bits is
+        not currently supported.
+        """
+        try:
+            bits = int(binary.get_arch_info().get("bits", 0))
+            size = int(instruction.get("size", 0))
+            encoded = binary.read_bytes(instruction_address, size)
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+        if bits not in {_X86_BITS, _X86_64_BITS} or size < 1 or len(encoded) != size:
+            return None
+
+        address_size_override = False
+        for byte in encoded:
+            if byte in _X86_LEGACY_PREFIXES:
+                address_size_override |= byte == _X86_ADDRESS_SIZE_PREFIX
+                continue
+            if bits == _X86_64_BITS and _X86_REX_MIN <= byte <= _X86_REX_MAX:
+                continue
+            break
+
+        if bits == _X86_64_BITS:
+            return ("ecx", "jecxz") if address_size_override else ("rcx", "jrcxz")
+        if address_size_override:
+            return None
+        return "ecx", "jecxz"
 
     @staticmethod
     def _assemble_count_zero_patch(
@@ -1037,19 +1090,85 @@ class ShortJumpPatchingPass(MutationPass):
         instruction_address: int,
         patch_size: int,
         assembled: bytes,
-    ) -> bool:
+    ) -> bytes | None:
         if len(assembled) == patch_size:
-            return True
+            return b""
         nop_count = patch_size - len(assembled)
         nop_pad = binary.assemble("\n".join(["nop"] * nop_count), function_addr=function_address)
-        if nop_pad and binary.write_bytes(instruction_address + len(assembled), nop_pad):
-            return True
+        if isinstance(nop_pad, bytes) and nop_pad and binary.write_bytes(instruction_address + len(assembled), nop_pad):
+            return nop_pad
         logger.warning(
             "NOP padding failed at 0x%x (need %d bytes); rolling back short-jump patch",
             instruction_address + len(assembled),
             nop_count,
         )
-        return False
+        return None
+
+    def _restore_patch(
+        self,
+        binary: Any,
+        address: int,
+        original_bytes: bytes,
+        checkpoint: Any,
+    ) -> None:
+        """Restore and verify the complete original patch span or fail closed."""
+        if self._session is not None and checkpoint is not None:
+            try:
+                self._session.rollback_to(checkpoint)
+                binary.reload()
+            except Exception as error:
+                logger.warning("Checkpoint rollback failed for short-jump patch at 0x%x: %s", address, error)
+
+        try:
+            current = binary.read_bytes(address, len(original_bytes))
+        except Exception:
+            current = b""
+        if current == original_bytes:
+            return
+
+        try:
+            binary.write_bytes(address, original_bytes)
+        except Exception as error:
+            logger.warning("Direct restoration failed for short-jump patch at 0x%x: %s", address, error)
+        try:
+            restored = binary.read_bytes(address, len(original_bytes))
+        except Exception:
+            restored = b""
+        if restored != original_bytes:
+            raise MutationRollbackError(f"Short-jump rollback could not verify original bytes at 0x{address:x}")
+
+    def _install_patch(
+        self,
+        binary: Any,
+        function_address: int,
+        patch_write: _PatchWrite,
+    ) -> bytes | None:
+        """Install the replacement, verifying every byte or restoring the span."""
+        address = patch_write.address
+        try:
+            if not binary.write_bytes(address, patch_write.assembled):
+                self._restore_patch(binary, address, patch_write.original_bytes, patch_write.checkpoint)
+                return None
+            padding = self._pad_patch(
+                binary,
+                function_address,
+                address,
+                patch_write.patch_size,
+                patch_write.assembled,
+            )
+            if padding is None:
+                self._restore_patch(binary, address, patch_write.original_bytes, patch_write.checkpoint)
+                return None
+            mutated_bytes = binary.read_bytes(address, patch_write.patch_size)
+        except Exception:
+            self._restore_patch(binary, address, patch_write.original_bytes, patch_write.checkpoint)
+            raise
+
+        if not isinstance(mutated_bytes, bytes) or mutated_bytes != patch_write.assembled + padding:
+            self._restore_patch(binary, address, patch_write.original_bytes, patch_write.checkpoint)
+            logger.warning("Short-jump patch readback mismatch at 0x%x; original bytes restored", address)
+            return None
+        return mutated_bytes
 
     def _write_patch(
         self,
@@ -1066,31 +1185,26 @@ class ShortJumpPatchingPass(MutationPass):
         if patch_size is None:
             return False
         original_bytes = binary.read_bytes(address, patch_size)
-        if not original_bytes:
+        if len(original_bytes) != patch_size:
             return False
         checkpoint = self._create_mutation_checkpoint("short_jump")
         baseline = {}
         if self._validation_manager is not None:
             baseline = self._validation_manager.capture_structural_baseline(binary, function_address)
-        if not binary.write_bytes(address, assembled):
-            if not binary.write_bytes(address, original_bytes):
-                logger.error("Failed to restore partially written short-jump patch at 0x%x", address)
-            return False
-        if not self._pad_patch(binary, function_address, address, patch_size, assembled):
-            self._rollback_uncommitted(
-                binary,
-                checkpoint,
-                reason="Short-jump NOP padding failed; aborting (fail-fast)",
-            )
+        mutated_bytes = self._install_patch(
+            binary,
+            function_address,
+            _PatchWrite(address, patch_size, assembled, original_bytes, checkpoint),
+        )
+        if mutated_bytes is None:
             return False
         mnemonic = self._instruction_mnemonic(instruction)
-        mutated_bytes = binary.read_bytes(address, patch_size)
         record = self._record_mutation(
             function_address=function_address,
             start_address=address,
             end_address=address + patch_size - 1,
             original_bytes=original_bytes,
-            mutated_bytes=mutated_bytes if mutated_bytes else assembled,
+            mutated_bytes=mutated_bytes,
             original_disasm=instruction.get("disasm", ""),
             mutated_disasm=f"{prefix}; {jump}",
             mutation_kind="short_jump_patching",
@@ -1100,8 +1214,19 @@ class ShortJumpPatchingPass(MutationPass):
                 "structural_baseline": baseline,
             },
         )
-        if self._validate_mutation_or_rollback(binary, record, checkpoint):
-            return False
+        if self._validation_manager is not None:
+            try:
+                outcome = self._validation_manager.validate_mutation(binary, record.to_dict())
+            except Exception:
+                self._records.pop()
+                self._restore_patch(binary, address, original_bytes, checkpoint)
+                raise
+            if not outcome.passed:
+                self._records.pop()
+                self._restore_patch(binary, address, original_bytes, checkpoint)
+                if self._rollback_policy == "fail-fast":
+                    raise RuntimeError("Mutation-level validation failed")
+                return False
         logger.info(f"Patched {mnemonic} at 0x{address:x} -> {prefix}; {jump} {target}")
         return True
 

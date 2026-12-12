@@ -41,10 +41,12 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
+from pathlib import Path
+from stat import S_IMODE
 from typing import Any
 
 import r2morph.core.randomness as random
-from r2morph.mutations.base import MutationPass
+from r2morph.mutations.base import MutationPass, MutationRollbackError
 from r2morph.mutations.polymorphic_engine_models import (
     EngineRunResult,
     EngineState,
@@ -55,6 +57,72 @@ from r2morph.mutations.polymorphic_engine_noop import NoOp
 from r2morph.mutations.polymorphic_engine_setup import EngineSetupConfig, setup_default_engine
 
 logger = logging.getLogger(__name__)
+
+
+class _WriteJournalBinary:
+    """Protocol-compatible write journal for binaries without a backing path.
+
+    The normal ``Binary`` implementation exposes its file path, allowing the
+    engine to checkpoint the complete image. This fallback keeps direct use
+    with lightweight BinaryAccessProtocol implementations transactional for
+    writes made through ``write_bytes``.
+    """
+
+    def __init__(self, binary: Any) -> None:
+        self._binary = binary
+        self._writes: list[tuple[int, bytes]] = []
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._binary, name)
+
+    def write_bytes(self, address: int, data: bytes) -> bool:
+        original = self._binary.read_bytes(address, len(data))
+        if len(original) != len(data):
+            raise RuntimeError(f"Could not checkpoint write at 0x{address:x}")
+        self._writes.append((address, original))
+        return bool(self._binary.write_bytes(address, data))
+
+    def restore(self) -> None:
+        failures: list[Exception] = []
+        for address, original in reversed(self._writes):
+            try:
+                self._binary.write_bytes(address, original)
+                if self._binary.read_bytes(address, len(original)) != original:
+                    raise RuntimeError(f"readback mismatch at 0x{address:x}")
+            except Exception as error:
+                failures.append(error)
+        if failures:
+            raise MutationRollbackError(
+                "Polymorphic engine rollback could not verify all journaled bytes"
+            ) from failures[0]
+
+
+def _checkpoint_file(binary: Any) -> tuple[Path, bytes, int] | None:
+    """Capture the complete file image when the binary exposes a path."""
+    binary_path = getattr(binary, "path", None)
+    if binary_path is None:
+        return None
+    path = Path(binary_path)
+    return path, path.read_bytes(), S_IMODE(path.stat().st_mode)
+
+
+def _restore_file_checkpoint(binary: Any, checkpoint: tuple[Path, bytes, int]) -> None:
+    """Restore and verify a full file image, then refresh the binary handle."""
+    path, original, mode = checkpoint
+    try:
+        path.write_bytes(original)
+        path.chmod(mode)
+        if path.read_bytes() != original:
+            raise MutationRollbackError("Polymorphic engine rollback could not verify the restored file")
+        reload_binary = getattr(binary, "reload", None)
+        if callable(reload_binary):
+            reload_binary()
+        if path.read_bytes() != original:
+            raise MutationRollbackError("Polymorphic engine rollback changed after reloading the binary")
+    except MutationRollbackError:
+        raise
+    except Exception as error:
+        raise MutationRollbackError("Polymorphic engine rollback could not restore the full file") from error
 
 
 class PolymorphicEngine:
@@ -180,9 +248,6 @@ class PolymorphicEngine:
         for trans in valid_transitions:
             if self.rng.random() <= trans.probability:
                 return trans
-
-        if valid_transitions:
-            return valid_transitions[0]
 
         return None
 
@@ -432,6 +497,25 @@ class PolymorphicEnginePass(MutationPass):
         self._reset_random()
         self._records.clear()
         logger.info("Starting polymorphic engine")
+
+        checkpoint = _checkpoint_file(binary)
+        journal = None if checkpoint is not None else _WriteJournalBinary(binary)
+        engine_binary = binary if journal is None else journal
+
+        try:
+            return self._apply_engine(engine_binary)
+        except BaseException as error:
+            try:
+                if checkpoint is not None:
+                    _restore_file_checkpoint(binary, checkpoint)
+                elif journal is not None:
+                    journal.restore()
+            except MutationRollbackError as rollback_error:
+                raise rollback_error from error
+            raise
+
+    def _apply_engine(self, binary: Any) -> dict[str, Any]:
+        """Run the composed stages and build pass-level statistics."""
 
         result = self.engine.run(binary, max_iterations=self.max_iterations)
 
