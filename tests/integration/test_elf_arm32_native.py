@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import platform
 import shutil
+import stat
 import struct
 from pathlib import Path
 
@@ -22,6 +23,7 @@ from tests.utils.process import run_command
 
 _ARM32_NOP_INSTRUCTION_SIZE = 4
 _ARM32_EXPECTED_SUCCESS_EXIT = 42
+_ARM32_EXPECTED_FAILURE_EXIT = 99
 
 
 def _build_arm32_elf(tmp_path: Path, complex_fixture: bool = False) -> Path:
@@ -98,6 +100,7 @@ def _build_arm32_nop_observables_elf(tmp_path: Path, *, has_candidate: bool = Tr
         raise RuntimeError("arm-linux-gnueabihf-gcc is required for the ELF ARM32 NOP fixture")
     source = tmp_path / "arm32_nop_observables.S"
     candidate = "    mov r2, r2\n" if has_candidate else "    mov r2, r3\n"
+    register_setup = "" if has_candidate else "    mov r3, #41\n"
     source.write_text(
         ".text\n"
         ".global _start\n"
@@ -119,6 +122,7 @@ def _build_arm32_nop_observables_elf(tmp_path: Path, *, has_candidate: bool = Tr
         ".type compute,%function\n"
         "compute:\n"
         "    mov r2, #40\n"
+        f"{register_setup}"
         "    cmp r2, #40\n"
         f"{candidate}"
         "    beq flags_preserved\n"
@@ -356,14 +360,12 @@ def test_elf_arm32_nop_rewrite_preserves_flags_and_callee_saved_state_and_writes
         f"replacement did not preserve the A32 instruction width: {record!r}",
     )
     file_offset = _elf32_file_offset(binary_path, record.start_address, _ARM32_NOP_INSTRUCTION_SIZE)
-    changed_offsets = [
-        index
-        for index, (before, after) in enumerate(zip(original_image, mutated_image, strict=True))
-        if before != after
-    ]
+    expected_image = bytearray(original_image)
+    expected_image[file_offset : file_offset + _ARM32_NOP_INSTRUCTION_SIZE] = bytes.fromhex(record.mutated_bytes)
     expect(
-        changed_offsets == list(range(file_offset, file_offset + _ARM32_NOP_INSTRUCTION_SIZE)),
-        f"A32 NOP rewrite changed bytes outside the recorded instruction: {changed_offsets=}, {record=}",
+        mutated_image == bytes(expected_image),
+        f"A32 NOP rewrite changed bytes outside the recorded instruction or wrote an unexpected instruction: "
+        f"{file_offset=}, {record=}",
     )
     expect(
         (original.returncode, original.stdout, original.stderr)
@@ -404,7 +406,7 @@ def test_elf_arm32_nop_probability_zero_and_unsafe_mov_are_noops(tmp_path: Path)
     expect(
         run_command(["qemu-arm", unsafe_path], timeout=30).returncode
         == unsafe_original.returncode
-        == _ARM32_EXPECTED_SUCCESS_EXIT
+        == _ARM32_EXPECTED_FAILURE_EXIT
     )
 
 
@@ -414,6 +416,7 @@ def test_elf_arm32_nop_partial_write_is_restored_and_not_counted(
     _require_arm32_qemu_runner()
     binary_path = _build_arm32_nop_observables_elf(tmp_path)
     original_image = binary_path.read_bytes()
+    original_mode = stat.S_IMODE(binary_path.stat().st_mode)
     original = run_command(["qemu-arm", binary_path], timeout=30)
     mutation_pass = NopInsertionPass(
         config={"max_nops_per_function": 1, "probability": 1.0, "seed": 1337, "use_creative_nops": False}
@@ -439,12 +442,20 @@ def test_elf_arm32_nop_partial_write_is_restored_and_not_counted(
     expect(not first_write, "the NOP candidate did not exercise the injected partial-write failure")
     expect(result["mutations_applied"] == 0 and not records, f"partial A32 NOP write was counted: {result!r}")
     expect(binary_path.read_bytes() == original_image, "partial A32 NOP write was not fully restored")
+    restored_mode = stat.S_IMODE(binary_path.stat().st_mode)
+    expect(
+        restored_mode == original_mode,
+        f"partial A32 NOP rollback changed executable mode: {original_mode:o} -> {restored_mode:o}",
+    )
     restored = run_command(["qemu-arm", binary_path], timeout=30)
     expect(
         (original.returncode, original.stdout, original.stderr)
         == (restored.returncode, restored.stdout, restored.stderr)
         == (_ARM32_EXPECTED_SUCCESS_EXIT, "", ""),
-        "restoring a partial A32 NOP write did not preserve execution",
+        "restoring a partial A32 NOP write did not preserve execution: "
+        f"original_execution={(original.returncode, original.stdout, original.stderr)!r}, "
+        f"restored_execution={(restored.returncode, restored.stdout, restored.stderr)!r}, "
+        f"original_mode={original_mode:o}, restored_mode={restored_mode:o}",
     )
 
 
