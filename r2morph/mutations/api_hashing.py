@@ -76,6 +76,7 @@ _PE_ARM64_MACHINE = 0xAA64
 _PE_I386_MACHINE = 0x14C
 _PE_AMD64_MACHINE = 0x8664
 _PE_IMAGE_RVA_MAX = 0xFFFFFFFF
+_IMAGE_FILE_DLL = 0x2000
 _ELF_AARCH64_MACHINE = 183
 _ELF_AARCH64_JUMP_SLOT = 1026
 _ELF64_HEADER_SIZE = 64
@@ -1916,6 +1917,10 @@ class APIHashingPass(MutationPass):
         fallback_rva = 0
         if resolver_arch is not None:
             image_base = (pe_header or {}).get("image_base")
+            characteristics = (pe_header or {}).get("characteristics")
+            if not isinstance(characteristics, int) or characteristics & _IMAGE_FILE_DLL:
+                logger.warning("Skipping API hashing for %s: PE DLL fallback is not supported", api_name)
+                return False, cave_index
             if imported.get("pe_fallback_verified") is not True:
                 logger.warning("Skipping API hashing for %s: original PE import thunk was not verified", api_name)
                 return False, cave_index

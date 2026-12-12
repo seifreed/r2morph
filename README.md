@@ -78,8 +78,11 @@ records write verification, rollback behavior, required native checks, and
 the limits for each target. Recent changes validate padding and scan
 instructions and bounded static pointers before string rewrites. The contract
 lists coverage and remaining limits. API hashing now has a hash-based PEB/export
-resolver for PE x86 and x86-64, exercised with Unicorn fixtures; native Windows
-execution and the other target-specific resolver implementations remain open.
+resolver for PE x86 and x86-64 executables, exercised with Unicorn fixtures;
+PE DLLs, native Windows execution, and the other target-specific resolver
+implementations remain open.
+Its forwarded-import fallback uses the loaded image base and verified thunk RVA,
+so it does not depend on the preferred PE image base.
 Full control-flow flattening now rewrites only a closed, memory-free ELF
 x86-64 leaf-function profile; native Linux parity is still required, so the
 pass remains experimental.

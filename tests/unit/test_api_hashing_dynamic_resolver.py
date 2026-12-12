@@ -36,6 +36,8 @@ _FALLBACK_RVA = 0x1000
 _FALLBACK = 0x600000
 _EXPECTED_X86_PEB_LOADS = 2
 _API_NAME = "CreateFileA"
+_IMAGE_FILE_EXECUTABLE = 0x0002
+_IMAGE_FILE_DLL = 0x2000
 _SAVED_REGISTERS = (0xB0B0, 0x5151, 0xD1D1, 0xE0E0)
 _SECOND_RETURN = 222
 _ARGUMENT_SUM = {"x64": 100, "x86": 30}
@@ -268,7 +270,15 @@ def test_pe_pass_installs_hash_resolver_and_retargets_calls(
     )
     binary.path = "resolver-fixture.exe"
     binary.get_arch_info = lambda: {"arch": arch, "bits": 64 if arch == "x64" else 32}
-    monkeypatch.setattr(api_hashing_module, "read_pe_header", lambda _path: {"machine": machine, "image_base": base})
+    monkeypatch.setattr(
+        api_hashing_module,
+        "read_pe_header",
+        lambda _path: {
+            "machine": machine,
+            "image_base": base,
+            "characteristics": _IMAGE_FILE_EXECUTABLE,
+        },
+    )
     original_cmdj = binary.r2.cmdj
 
     def pe_cmdj(command: str) -> Any:
@@ -310,12 +320,56 @@ def test_pe_pass_skips_mutation_without_verified_fallback_thunk(monkeypatch: pyt
         xrefs=[],
     )
     binary.path = "resolver-fixture.exe"
-    monkeypatch.setattr(api_hashing_module, "read_pe_header", lambda _path: {"machine": 0x8664, "image_base": 0x1000})
+    monkeypatch.setattr(
+        api_hashing_module,
+        "read_pe_header",
+        lambda _path: {
+            "machine": 0x8664,
+            "image_base": 0x1000,
+            "characteristics": _IMAGE_FILE_EXECUTABLE,
+        },
+    )
     mutation = APIHashingPass({"api_list": [_API_NAME]})
 
     applied, cave_index = mutation._apply_hashed_import(
         binary,
         {"name": _API_NAME, "dll": "kernel32.dll", "address": 0x2000, "pe_fallback_verified": False},
+        HASH_ALGORITHMS["ror13"](_API_NAME),
+        [CodeCave(base, len(contents), ".text", True)],
+        0,
+    )
+
+    expect(not applied)
+    expect(cave_index == 0)
+    expect(binary.read_bytes(base, len(contents)) == contents)
+
+
+def test_pe_dll_pass_skips_mutation_without_writes(monkeypatch: pytest.MonkeyPatch) -> None:
+    base = 0x1000
+    contents = b"\x90" * 0x100
+    binary = InMemoryAPIHashingBinary(
+        base_addr=base,
+        contents=contents,
+        section={"name": ".text", "vaddr": base, "vsize": len(contents), "perm": "r-x"},
+        imports=[],
+        xrefs=[],
+    )
+    binary.path = "resolver-fixture.dll"
+    binary.get_arch_info = lambda: {"arch": "x86_64", "bits": 64}
+    monkeypatch.setattr(
+        api_hashing_module,
+        "read_pe_header",
+        lambda _path: {
+            "machine": 0x8664,
+            "image_base": base,
+            "characteristics": _IMAGE_FILE_EXECUTABLE | _IMAGE_FILE_DLL,
+        },
+    )
+    mutation = APIHashingPass({"api_list": [_API_NAME]})
+
+    applied, cave_index = mutation._apply_hashed_import(
+        binary,
+        {"name": _API_NAME, "dll": "kernel32.dll", "address": 0x2000, "pe_fallback_verified": True},
         HASH_ALGORITHMS["ror13"](_API_NAME),
         [CodeCave(base, len(contents), ".text", True)],
         0,
