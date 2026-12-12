@@ -13,7 +13,7 @@ main:
 .thumb_func
 api_hashing_cave:
   b api_hashing_cave_end
-.rept 16
+.rept 256
   nop
 .endr
 api_hashing_cave_end:

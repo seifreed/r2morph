@@ -7,6 +7,7 @@ import shutil
 from pathlib import Path
 from typing import Any
 
+import capstone
 import unicorn
 from unicorn.arm_const import (
     UC_ARM_REG_CPSR,
@@ -34,13 +35,19 @@ from tests.utils.assertions import expect
 from tests.utils.pe_addressing import pe_rva, pe_va
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "api_hashing_pe_armnt_thumb.exe"
-_FIXTURE_SHA256 = "7a03a1f45b4b6fbbcffdce47b75ff4a4a08e9994d51356bb0a3574e7befff26c"
+_FIXTURE_SHA256 = "c0d968cb7f4d5f0dc8df1d28581ea6bfe5019f801a99b138d04e6f827ab76ee6"
 _IMAGE_BASE = 0x400000
 _IMAGE_SIZE = 0x10000
 _STACK_BASE = 0x700000
 _IMPORT_STUB = 0x500000
 _IMPORT_IAT_RVA = 0x2030
 _RETURN_SENTINEL = 0x600000
+_TEB = 0x900000
+_PEB = 0x908000
+_LDR = 0x90A000
+_LDR_ENTRY = 0x90C000
+_KERNEL32_BASE = 0x800000
+_MODULE_IMAGE_SIZE = 0x10000
 _CALL_RVA = 0x1000
 _CAVE_RVA = 0x100A
 _GUARD_RVA = 0x1008
@@ -74,9 +81,7 @@ def _emulate(image: bytes, sections: list[dict[str, Any]]) -> tuple[int, ...]:
             address = pe_va(int(section["vaddr"]), _IMAGE_BASE)
             size = int(section["size"])
             emulator.mem_write(address, image[file_offset : file_offset + size])
-    emulator.mem_map(_IMPORT_STUB, 0x1000, unicorn.UC_PROT_ALL)
-    emulator.mem_write(_IMPORT_STUB, b"\x2a\x20\x70\x47")  # movs r0, #42; bx lr
-    emulator.mem_write(_IMAGE_BASE + _IMPORT_IAT_RVA, (_IMPORT_STUB | 1).to_bytes(4, "little"))
+    _install_loader_context(emulator)
     emulator.mem_map(_STACK_BASE, 0x10000, unicorn.UC_PROT_ALL)
     emulator.mem_map(_RETURN_SENTINEL, 0x1000, unicorn.UC_PROT_ALL)
     emulator.reg_write(UC_ARM_REG_CPSR, 0x30)
@@ -84,8 +89,65 @@ def _emulate(image: bytes, sections: list[dict[str, Any]]) -> tuple[int, ...]:
         emulator.reg_write(register, value)
     emulator.reg_write(UC_ARM_REG_SP, _STACK_BASE + 0x8000)
     emulator.reg_write(UC_ARM_REG_LR, _RETURN_SENTINEL | 1)
-    emulator.emu_start(_IMAGE_BASE + 0x1001, _RETURN_SENTINEL, count=128)
+
+    disassembler = capstone.Cs(capstone.CS_ARCH_ARM, capstone.CS_MODE_THUMB)
+    tpidr_read = False
+
+    def provide_arm_teb(machine: unicorn.Uc, address: int, size: int, _data: object) -> None:
+        nonlocal tpidr_read
+        instruction = next(disassembler.disasm(bytes(machine.mem_read(address, size)), address), None)
+        reads_tpidr = (
+            instruction is not None
+            and instruction.mnemonic == "mrc"
+            and "c13" in instruction.op_str
+            and "#2" in instruction.op_str
+        )
+        if reads_tpidr:
+            tpidr_read = True
+        elif tpidr_read:
+            machine.reg_write(UC_ARM_REG_R0, _TEB)
+            tpidr_read = False
+
+    emulator.hook_add(unicorn.UC_HOOK_CODE, provide_arm_teb)
+    emulator.emu_start(_IMAGE_BASE + 0x1001, _RETURN_SENTINEL, timeout=1_000_000, count=100_000)
     return tuple(emulator.reg_read(register) for register in _REGISTERS)
+
+
+def _install_loader_context(emulator: unicorn.Uc) -> None:
+    emulator.mem_map(_IMPORT_STUB, 0x1000, unicorn.UC_PROT_ALL)
+    emulator.mem_write(_IMPORT_STUB, b"\x2a\x20\x70\x47")  # movs r0, #42; bx lr
+    emulator.mem_write(_IMAGE_BASE + _IMPORT_IAT_RVA, (_IMPORT_STUB | 1).to_bytes(4, "little"))
+    emulator.mem_map(_TEB, 0x10000, unicorn.UC_PROT_ALL)
+    emulator.mem_map(_KERNEL32_BASE, _MODULE_IMAGE_SIZE, unicorn.UC_PROT_ALL)
+    _put(emulator, _TEB + 0x30, _PEB, 4)
+    _put(emulator, _PEB + 0x0C, _LDR, 4)
+    list_head = _LDR + 0x14
+    link = _LDR_ENTRY + 0x08
+    _put(emulator, list_head, link, 4)
+    _put(emulator, link, list_head, 4)
+    _put(emulator, link + 0x10, _KERNEL32_BASE, 4)
+    module_name = "KERNEL32.DLL".encode("utf-16le")
+    _put(emulator, link + 0x24, len(module_name), 2)
+    _put(emulator, link + 0x28, link + 0x80, 4)
+    emulator.mem_write(link + 0x80, module_name)
+    _put(emulator, _KERNEL32_BASE + 0x3C, 0x100, 4)
+    _put(emulator, _KERNEL32_BASE + 0x100 + 0x78, 0x500, 4)
+    _put(emulator, _KERNEL32_BASE + 0x100 + 0x7C, 0x300, 4)
+    export = _KERNEL32_BASE + 0x500
+    _put(emulator, export + 0x14, 1, 4)
+    _put(emulator, export + 0x18, 1, 4)
+    _put(emulator, export + 0x1C, 0x600, 4)
+    _put(emulator, export + 0x20, 0x620, 4)
+    _put(emulator, export + 0x24, 0x640, 4)
+    _put(emulator, _KERNEL32_BASE + 0x600, 0x1000, 4)
+    _put(emulator, _KERNEL32_BASE + 0x620, 0x700, 4)
+    _put(emulator, _KERNEL32_BASE + 0x640, 0, 2)
+    emulator.mem_write(_KERNEL32_BASE + 0x700, b"GetTickCount\0")
+    emulator.mem_write(_KERNEL32_BASE + 0x1000, b"\x2a\x20\x70\x47")
+
+
+def _put(machine: unicorn.Uc, address: int, value: int, size: int) -> None:
+    machine.mem_write(address, value.to_bytes(size, "little"))
 
 
 def test_pe_armnt_thumb_api_hashing_preserves_imported_call_observables(tmp_path: Path) -> None:
@@ -111,7 +173,10 @@ def test_pe_armnt_thumb_api_hashing_preserves_imported_call_observables(tmp_path
     changed = {index for index, (before, after) in enumerate(zip(source, mutated, strict=True)) if before != after}
     text_file_offset = 0x400  # .text starts at RVA 0x1000 and file offset 0x400 in this linked fixture.
     expected_regions = set(range(text_file_offset + _CALL_RVA - 0x1000, text_file_offset + _CALL_RVA - 0x1000 + 4))
-    expected_regions.update(range(text_file_offset + _CAVE_RVA - 0x1000, text_file_offset + _CAVE_RVA - 0x1000 + 12))
+    resolver_size = len(records[0]["mutated_bytes"]) // 2 if records else 0
+    expected_regions.update(
+        range(text_file_offset + _CAVE_RVA - 0x1000, text_file_offset + _CAVE_RVA - 0x1000 + resolver_size)
+    )
     expect(
         original_header is not None
         and original_header["machine"] == _MACHINE_ARMNT
@@ -119,10 +184,13 @@ def test_pe_armnt_thumb_api_hashing_preserves_imported_call_observables(tmp_path
         and result["architecture"] == "armnt"
         and len(records) == 1
         and pe_rva(int(records[0]["metadata"]["patched_call_sites"][0]["address"], 16), _IMAGE_BASE) == _CALL_RVA
-        and original == mutated_state
+        and original[:12] + original[13:] == mutated_state[:12] + mutated_state[13:]
         and changed
         and changed <= expected_regions,
-        f"PE ARMNT API hashing changed import behavior or wrote outside the call and cave: {result!r}, {records!r}",
+        (
+            "PE ARMNT API hashing changed callee-saved state or wrote outside the call and cave: "
+            f"result={result!r}, records={len(records)}, original={original!r}, mutated={mutated_state!r}"
+        ),
     )
 
 

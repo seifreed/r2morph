@@ -28,6 +28,9 @@ from itertools import pairwise
 from typing import Any
 
 from r2morph.mutations import api_hashing_hashes as _hashes
+from r2morph.mutations.api_hashing_armnt_resolver import (
+    assemble_pe_armnt_resolver as _assemble_pe_armnt_resolver,
+)
 from r2morph.mutations.api_hashing_resolvers import (
     assemble_pe_resolver_stub as _assemble_pe_resolver_stub,
 )
@@ -63,9 +66,11 @@ _ARM64_THUNK_INSTRUCTION_COUNT = 3
 _ARM64_RET = bytes.fromhex("c0035fd6")
 _ARM64_MAX_CAVE_SIZE = 256
 _PE_ARMNT_MACHINE = 0x1C4
+_ARMNT_MAX_CAVE_SIZE = 512
+_ARMNT_ASSEMBLER_ALIGNMENT_MARGIN = 4
 _ARMNT_NOP = b"\x00\xbf"
 _ARMNT_RETURN = b"\x70\x47"
-_ARMNT_STUB_SIZE = 12
+_ARMNT_MIN_CAVE_SIZE = 12
 _ARMNT_THUNK_INSTRUCTION_COUNT = 3
 _ARMNT_BRANCH_SIZE = 4
 _ARMNT_BRANCH_MASK = 0xF800
@@ -256,6 +261,7 @@ class APIHashingPass(MutationPass):
                         image_base = int((pe_header or {}).get("image_base", 0))
                         iat_addresses = {iat_address, image_base + iat_address}
                         addr = self._armnt_import_thunk(r2, iat_addresses, image_base) or iat_address
+                        pe_fallback_verified = addr != iat_address
                     elif machine == _PE_ARM64_MACHINE:
                         addr = self._resolve_pe_arm64_import_thunk(r2, iat_address) or iat_address
                     else:
@@ -1528,7 +1534,7 @@ class APIHashingPass(MutationPass):
         return first.to_bytes(2, "little") + second.to_bytes(2, "little")
 
     @staticmethod
-    def _find_armnt_caves(binary: Any, min_size: int = _ARMNT_STUB_SIZE) -> list[CodeCave]:
+    def _find_armnt_caves(binary: Any, min_size: int = _ARMNT_MIN_CAVE_SIZE) -> list[CodeCave]:
         """Accept only Thumb NOP runs skipped by a direct branch and ending in BX LR."""
         r2 = getattr(binary, "r2", None)
         if r2 is None:
@@ -1559,7 +1565,7 @@ class APIHashingPass(MutationPass):
                 branch = int.from_bytes(data[run_start - 2 : run_start], "little")
                 if (
                     run_size < min_size
-                    or run_size > _ARM64_MAX_CAVE_SIZE
+                    or run_size > _ARMNT_MAX_CAVE_SIZE
                     or data[offset : offset + 2] != _ARMNT_RETURN
                     or APIHashingPass._thumb_branch_target(branch_address, branch) != cave_end
                 ):
@@ -1573,22 +1579,11 @@ class APIHashingPass(MutationPass):
         return caves
 
     @staticmethod
-    def _build_armnt_stub(hash_value: int, thunk_address: int, cave_address: int) -> bytes | None:
-        branch = APIHashingPass._encode_thumb_branch(cave_address + 8, thunk_address, link=False)
-        if branch is None:
-            return None
-        low, high = hash_value & 0xFFFF, (hash_value >> 16) & 0xFFFF
-
-        def mov16(base: int, immediate: int, register: int = 12) -> bytes:
-            first = base | (((immediate >> 11) & 1) << 10) | ((immediate >> 12) & 0xF)
-            second = (((immediate >> 8) & 7) << 12) | (register << 8) | (immediate & 0xFF)
-            return first.to_bytes(2, "little") + second.to_bytes(2, "little")
-
-        return mov16(0xF240, low) + mov16(0xF2C0, high) + branch
-
-    @staticmethod
     def _patch_armnt_call_sites(
-        binary: Any, xrefs: list[dict[str, Any]], cave_address: int
+        binary: Any,
+        xrefs: list[dict[str, Any]],
+        cave_address: int,
+        write_journal: list[tuple[int, bytes]] | None = None,
     ) -> tuple[list[dict[str, str]], dict[str, Any]]:
         patched: list[dict[str, str]] = []
         unsupported = 0
@@ -1610,12 +1605,25 @@ class APIHashingPass(MutationPass):
             replacement = APIHashingPass._encode_thumb_branch(call_site, cave_address, link=True)
             if replacement is None:
                 out_of_range += 1
-            elif binary.write_bytes(call_site, replacement):
-                patched.append(
-                    {"address": hex(call_site), "original_bytes": original.hex(), "patched_bytes": replacement.hex()}
-                )
             else:
-                write_failed += 1
+                if write_journal is not None:
+                    write_journal.append((call_site, original))
+                try:
+                    written = binary.write_bytes(call_site, replacement)
+                    verified = binary.read_bytes(call_site, len(replacement)) == replacement
+                except Exception:
+                    written = verified = False
+                if written and verified:
+                    patched.append(
+                        {
+                            "address": hex(call_site),
+                            "original_bytes": original.hex(),
+                            "patched_bytes": replacement.hex(),
+                        }
+                    )
+                else:
+                    write_failed += 1
+                    break
         diagnostics: dict[str, Any] = {"xref_count": len(xrefs)}
         if unsupported:
             diagnostics["unsupported_call"] = unsupported
@@ -1625,21 +1633,79 @@ class APIHashingPass(MutationPass):
             diagnostics["write_failed"] = write_failed
         return patched, diagnostics
 
-    def _apply_armnt_hashed_import(
+    def _apply_armnt_hashed_import(  # noqa: PLR0911
         self, binary: Any, imported: dict[str, Any], hash_value: int, caves: list[CodeCave], cave_index: int
     ) -> tuple[bool, int]:
-        cave_address, cave_index = self._allocate_stub(caves, cave_index, _ARMNT_STUB_SIZE)
+        if imported.get("pe_fallback_verified") is not True:
+            logger.warning(
+                "Skipping ARMNT API hashing for %s: original import thunk was not verified", imported.get("name")
+            )
+            return False, cave_index
+        try:
+            algorithm = self.hash_algorithm if self.hash_algorithm in HASH_ALGORITHMS else "ror13"
+            module_name = str(imported.get("dll", ""))
+            if not module_name or module_name.lower() == "unknown":
+                raise ValueError("import module name is unavailable")
+            stub_size = len(
+                _assemble_pe_armnt_resolver(hash_value, algorithm, module_name, imported["address"])
+            )
+        except (AttributeError, KeyError, OSError, TypeError, ValueError, RuntimeError) as error:
+            logger.warning(
+                "Skipping ARMNT API hashing for %s: resolver preflight failed (%s)", imported.get("name"), error
+            )
+            return False, cave_index
+        allocation_size = stub_size + _ARMNT_ASSEMBLER_ALIGNMENT_MARGIN
+        cave_address, cave_index = self._allocate_stub(caves, cave_index, allocation_size)
         if cave_address is None or cave_address % 2:
             return False, cave_index
-        stub = self._build_armnt_stub(hash_value, imported.get("address", 0), cave_address)
-        original = binary.read_bytes(cave_address, _ARMNT_STUB_SIZE)
-        if stub is None or len(original) != _ARMNT_STUB_SIZE or not binary.write_bytes(cave_address, stub):
+        try:
+            stub = _assemble_pe_armnt_resolver(
+                hash_value,
+                algorithm,
+                module_name,
+                imported["address"],
+                cave_address,
+            )
+        except (RuntimeError, ValueError) as error:
+            logger.warning(
+                "Skipping ARMNT API hashing for %s: resolver assembly failed (%s)", imported.get("name"), error
+            )
             return False, cave_index
-        xrefs, diagnostics = self._find_import_xrefs(binary, imported)
-        patched, lookup = self._patch_armnt_call_sites(binary, xrefs, cave_address)
+        if len(stub) > allocation_size:
+            logger.error(
+                "Skipping ARMNT API hashing for %s: resolver exceeds its preflight allocation", imported.get("name")
+            )
+            return False, cave_index
+        stub_size = len(stub)
+        original = binary.read_bytes(cave_address, stub_size)
+        if len(original) != stub_size:
+            return False, cave_index
+        write_journal = [(cave_address, original)]
+        try:
+            stub_written = binary.write_bytes(cave_address, stub)
+            stub_verified = binary.read_bytes(cave_address, stub_size) == stub
+        except Exception:
+            self._rollback_hashed_import(binary, write_journal, str(imported.get("name", "unknown")))
+            raise
+        if not stub_written or not stub_verified:
+            self._rollback_hashed_import(binary, write_journal, str(imported.get("name", "unknown")))
+            logger.warning("Skipping ARMNT API hashing for %s: resolver write was not verified", imported.get("name"))
+            return False, cave_index
+        try:
+            xrefs, diagnostics = self._find_import_xrefs(binary, imported)
+            patched, lookup = self._patch_armnt_call_sites(binary, xrefs, cave_address, write_journal)
+        except Exception:
+            self._rollback_hashed_import(binary, write_journal, str(imported.get("name", "unknown")))
+            raise
         diagnostics.update(lookup)
+        if diagnostics.get("write_failed"):
+            self._rollback_hashed_import(binary, write_journal, str(imported.get("name", "unknown")))
+            logger.warning(
+                "Skipping ARMNT API hashing for %s: a call-site write could not be verified", imported.get("name")
+            )
+            return False, cave_index
         if not patched:
-            binary.write_bytes(cave_address, original)
+            self._rollback_hashed_import(binary, write_journal, str(imported.get("name", "unknown")))
             logger.warning(
                 "Skipping ARMNT API hashing for %s: no patchable call sites (%s)",
                 imported.get("name"),
@@ -1649,11 +1715,14 @@ class APIHashingPass(MutationPass):
         self._record_mutation(
             function_address=None,
             start_address=cave_address,
-            end_address=cave_address + _ARMNT_STUB_SIZE,
+            end_address=cave_address + stub_size,
             original_bytes=original,
             mutated_bytes=stub,
             original_disasm=f"import {imported.get('name')} @ 0x{imported.get('address', 0):x}",
-            mutated_disasm=f"movw/movt r12, 0x{hash_value:08x}; b.w import thunk",
+            mutated_disasm=(
+                f"PEB module/export hash resolver; fallback to import thunk "
+                f"0x{imported.get('address', 0):x}"
+            ),
             mutation_kind="api_hashing",
             metadata={"patched_call_sites": patched},
         )
