@@ -43,13 +43,14 @@ def test_control_flow_flattening_arm64_internal_helpers(tmp_path: Path):
         addr = instructions[0].get("addr", 0)
         if addr == 0:
             pytest.skip("Invalid instruction address")
+        original = bin_obj.read_bytes(addr, 16)
 
         ok_pred = add_opaque_predicate(bin_obj, addr, 16, arch_family, bits)
         ok_dead = insert_dead_code_with_predicate(bin_obj, addr, 16, arch_family, bits)
+        after = bin_obj.read_bytes(addr, 16)
 
         blocks = [BasicBlock(address=0x1000, size=4), BasicBlock(address=0x2000, size=4)]
         dispatcher = DispatcherGenerator().generate(bin_obj, blocks)
 
-    expect(isinstance(ok_pred, bool))
-    expect(isinstance(ok_dead, bool))
+    expect(ok_pred is False and ok_dead is False and after == original)
     expect(isinstance(dispatcher, list))

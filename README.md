@@ -73,13 +73,9 @@ These passes are implemented, but are not yet Tier 1. The pass maturity contract
 records narrow ELF x86-64 cases such as branch-flag parity, unreferenced
 `.rodata.*` strings, API hashing that preserves variadic calls, stack-safe padding, safe branch targets, live-register checks, and rollback after failed writes. The CLI currently exposes the
 five options in the table above. Multi-entry exception rewrites roll back as a
-batch if any landing-pad installation fails. Guarded x86 write paths in
-DataFlowMutation, OpaquePredicates, APIHashing, FunctionOutlining, StackStrings,
-SelfModifyingCode, DeadCodeInjection, and CodeMobility verify writes and fail if
-rollback cannot be confirmed. The Linux x86-64 evidence gate requires native
-checks for APIHashing, FunctionOutlining, StackStrings, SelfModifyingCode,
-AntiDisassembly, DeadCodeInjection, and CodeMobility. See the [pass maturity
-contract](docs/pass-maturity.md) for exact evidence and limits.
+batch if any landing-pad installation fails. The [pass maturity contract](docs/pass-maturity.md)
+records write verification, rollback behavior, required native checks, and
+the limits for each target.
 
 ### Other formats and architectures
 

@@ -13,6 +13,7 @@ import logging
 import re
 from typing import Any
 
+from r2morph.mutations.base import MutationRollbackError
 from r2morph.utils.dead_code import generate_nop_sequence
 
 logger = logging.getLogger(__name__)
@@ -23,6 +24,42 @@ _SIGNED_8_MIN = -(1 << 7)
 _SIGNED_8_MAX = (1 << 7) - 1
 _SIGNED_32_MIN = -(1 << 31)
 _SIGNED_32_MAX = (1 << 31) - 1
+
+
+def write_bytes_transactionally(binary: Any, address: int, payload: bytes) -> bool:
+    """Write and verify one replacement, restoring the original bytes on failure."""
+    try:
+        original = binary.read_bytes(address, len(payload))
+    except Exception:
+        return False
+    if len(original) != len(payload) or original == payload:
+        return False
+
+    try:
+        written = binary.write_bytes(address, payload)
+        if written and binary.read_bytes(address, len(payload)) == payload:
+            return True
+    except Exception as write_error:
+        logger.debug("Transactional CFF write failed (%s); attempting rollback", type(write_error).__name__)
+
+    failures: list[Exception] = []
+    try:
+        binary.write_bytes(address, original)
+    except Exception as error:
+        failures.append(error)
+    try:
+        restored = binary.read_bytes(address, len(original)) == original
+    except Exception as error:
+        failures.append(error)
+        restored = False
+    if not restored:
+        failures.append(OSError(f"control-flow flattening rollback failed at 0x{address:x}"))
+    if failures:
+        rollback_error = MutationRollbackError(
+            "Control-flow flattening rollback could not verify the original bytes; binary must not be saved"
+        )
+        raise rollback_error from failures[0]
+    return False
 
 
 class JumpObfuscator:
@@ -87,7 +124,7 @@ class JumpObfuscator:
             assembled = binary.assemble(f"jmp 0x{target_addr:x}", jump_addr)
             if assembled and len(assembled) <= current_jump_size:
                 padded = assembled + generate_nop_sequence(arch, bits, current_jump_size - len(assembled))
-                return bool(binary.write_bytes(jump_addr, padded))
+                return write_bytes_transactionally(binary, jump_addr, padded)
 
         logger.debug(f"Could not obfuscate jump at 0x{jump_addr:x} - assembly failed or size mismatch")
         return False

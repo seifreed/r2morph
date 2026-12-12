@@ -75,8 +75,8 @@ from typing import Any
 
 import r2morph.core.randomness as random
 from r2morph.core.constants import ARCH_BITS_64, X86_RELATIVE_BRANCH_SIZE_BYTES
-from r2morph.mutations.base import MutationPass
-from r2morph.mutations.cff_jump_obfuscator import JumpObfuscator
+from r2morph.mutations.base import MutationPass, MutationRollbackError
+from r2morph.mutations.cff_jump_obfuscator import JumpObfuscator, write_bytes_transactionally
 from r2morph.mutations.cff_opaque_predicates import OpaquePredicateGenerator
 from r2morph.mutations.control_flow_flattening_helpers import (
     assemble_bounded,
@@ -212,10 +212,7 @@ def _insert_a32_branch_over_dead_code(binary: Any, addr: int, size: int) -> bool
         return False
 
     mutated = branch + body
-    if not binary.write_bytes(addr, mutated) or binary.read_bytes(addr, size) != mutated:
-        binary.write_bytes(addr, original)
-        return False
-    return True
+    return write_bytes_transactionally(binary, addr, mutated)
 
 
 class ControlFlowFlatteningPass(MutationPass):
@@ -281,6 +278,7 @@ class ControlFlowFlatteningPass(MutationPass):
         self.min_blocks = self.config.get("min_blocks_required", 3)
         self.probability = self.config.get("probability", 0.5)
         self.opaque_density = self.config.get("opaque_predicate_density", 3)
+        self._validation_status = "not_run"
         self.set_support(
             formats=("ELF", "PE", "Mach-O"),
             architectures=("x86_64", "x86", "arm64", "arm"),
@@ -328,6 +326,7 @@ class ControlFlowFlatteningPass(MutationPass):
             Statistics dict with mutation counts and details
         """
         self._reset_random()
+        self._validation_status = "not_run"
         self._ensure_analyzed(binary)
 
         logger.info("Applying control flow flattening")
@@ -382,12 +381,13 @@ class ControlFlowFlatteningPass(MutationPass):
             "total_functions": len(functions),
             "candidates_found": len(candidates),
             "functions_processed": functions_processed,
+            "validation_status": self._validation_status,
         }
 
     def _select_candidates(self, binary: Any, functions: list[dict[str, Any]]) -> list[dict[str, Any]]:
         return select_candidates(binary, functions, self.min_blocks)
 
-    def _flatten_function(  # noqa: PLR0911, PLR0912
+    def _flatten_function(  # noqa: PLR0911, PLR0912, PLR0915
         self,
         binary: Any,
         func: dict[str, Any],
@@ -418,6 +418,13 @@ class ControlFlowFlatteningPass(MutationPass):
         """
         func_addr = func.get("offset", func.get("addr", 0))
         func_name = func.get("name", f"0x{func_addr:x}")
+        try:
+            func_size = int(func.get("size", 0))
+            original_function_bytes = binary.read_bytes(func_addr, func_size) if func_size > 0 else b""
+        except (OSError, RuntimeError, TypeError, ValueError):
+            return None
+        if func_size <= 0 or len(original_function_bytes) != func_size:
+            return None
 
         logger.info(f"Flattening function {func_name}")
 
@@ -506,8 +513,25 @@ class ControlFlowFlatteningPass(MutationPass):
                 mutations["total"] += 1
 
         if mutations["total"] > 0:
-            self._record_cff_mutation(func_addr, blocks, mutations, baseline)
-            if not self._mutation_is_valid(binary, func_name, mutation_checkpoint):
+            mutated_function_bytes = binary.read_bytes(func_addr, func_size)
+            if len(mutated_function_bytes) != func_size:
+                self._restore_function_bytes(binary, func_addr, original_function_bytes)
+                return None
+            self._record_cff_mutation(
+                func_addr,
+                blocks,
+                mutations,
+                baseline,
+                original_function_bytes,
+                mutated_function_bytes,
+            )
+            if not self._mutation_is_valid(
+                binary,
+                func_name,
+                mutation_checkpoint,
+                func_addr,
+                original_function_bytes,
+            ):
                 return None
 
             logger.info(
@@ -519,20 +543,22 @@ class ControlFlowFlatteningPass(MutationPass):
         logger.debug(f"No mutations applied to {func_name}")
         return None
 
-    def _record_cff_mutation(
+    def _record_cff_mutation(  # noqa: PLR0913
         self,
         func_addr: int,
         blocks: list[Any],
         mutations: dict[str, int],
         baseline: dict[str, Any],
+        original_bytes: bytes,
+        mutated_bytes: bytes,
     ) -> None:
         """Record the applied CFF mutation."""
         self._record_mutation(
             function_address=func_addr,
-            start_address=blocks[0].get("addr", 0) if blocks else func_addr,
-            end_address=blocks[-1].get("addr", 0) + blocks[-1].get("size", 0) if blocks else func_addr,
-            original_bytes=b"",
-            mutated_bytes=b"",
+            start_address=func_addr,
+            end_address=func_addr + len(original_bytes) - 1,
+            original_bytes=original_bytes,
+            mutated_bytes=mutated_bytes,
             original_disasm="function before CFF",
             mutated_disasm=f"CFF: {mutations['opaque_predicates']} predicates, {mutations['jump_obfuscations']} jumps",
             mutation_kind="control_flow_flattening",
@@ -543,16 +569,52 @@ class ControlFlowFlatteningPass(MutationPass):
             },
         )
 
-    def _mutation_is_valid(self, binary: Any, func_name: str, mutation_checkpoint: str | None) -> bool:
-        """Validate the latest mutation and roll it back on failure."""
-        if self._validation_manager is None or mutation_checkpoint is None or not self._records:
+    @staticmethod
+    def _restore_function_bytes(binary: Any, func_addr: int, original_bytes: bytes) -> None:
+        """Restore and verify the function snapshot after validation rejection."""
+        try:
+            binary.write_bytes(func_addr, original_bytes)
+            restored = binary.read_bytes(func_addr, len(original_bytes)) == original_bytes
+        except Exception as error:
+            raise MutationRollbackError(
+                f"CFF rollback could not verify function bytes at 0x{func_addr:x}; binary must not be saved"
+            ) from error
+        if not restored:
+            raise MutationRollbackError(
+                f"CFF rollback could not verify function bytes at 0x{func_addr:x}; binary must not be saved"
+            )
+
+    def _mutation_is_valid(
+        self,
+        binary: Any,
+        func_name: str,
+        mutation_checkpoint: str | None,
+        func_addr: int,
+        original_function_bytes: bytes,
+    ) -> bool:
+        """Validate the latest mutation and roll it back on rejection."""
+        if not self._records:
+            return True
+        if self._validation_manager is None:
+            self._validation_status = "not_run"
+            logger.debug(f"CFF validation unavailable for {func_name}; mutation status is unverified")
             return True
 
-        outcome = self._validation_manager.validate_mutation(binary, self._records[-1].to_dict())
+        try:
+            outcome = self._validation_manager.validate_mutation(binary, self._records[-1].to_dict())
+        except Exception:
+            self._restore_function_bytes(binary, func_addr, original_function_bytes)
+            self._records.pop()
+            self._validation_status = "failed"
+            raise
         if outcome.passed:
+            if self._validation_status not in {"rejected", "failed"}:
+                self._validation_status = "passed"
             return True
 
-        self._rollback_mutation(binary, mutation_checkpoint)
+        self._restore_function_bytes(binary, func_addr, original_function_bytes)
+        self._records.pop()
+        self._validation_status = "rejected"
         logger.debug(f"CFF validation failed for {func_name}, rolled back")
         return False
 

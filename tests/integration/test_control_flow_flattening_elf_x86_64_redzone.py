@@ -71,4 +71,7 @@ def test_elf_x86_64_control_flow_flattening_preserves_live_red_zone_data(
 
     after = _run(executable)
     expect(result["mutations_applied"] > 0, result)
-    expect(after.returncode == before.returncode, "CFF changed the live red-zone value used by target")
+    expect(
+        (after.returncode, after.stdout, after.stderr) == (before.returncode, before.stdout, before.stderr),
+        "CFF changed native output or the live red-zone value used by target",
+    )

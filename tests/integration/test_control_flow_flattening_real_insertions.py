@@ -38,12 +38,14 @@ def test_control_flow_flattening_add_opaque_predicate_x86(tmp_path: Path) -> Non
 
         arch, bits = binary.get_arch_family()
         expect(arch == "x86")
+        original = binary.read_bytes(vaddr, size)
 
         ok = add_opaque_predicate(binary, vaddr, size, arch, bits)
-        expect(not (ok is not True))
+        expect(not ok)
+        expect(binary.read_bytes(vaddr, size) == original)
 
     data = work_path.read_bytes()
-    expect(data[paddr : paddr + size] != b"\x90" * size)
+    expect(data[paddr : paddr + size] == b"\x90" * size)
 
 
 def test_control_flow_flattening_insert_dead_code_x86(tmp_path: Path) -> None:

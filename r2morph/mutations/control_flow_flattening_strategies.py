@@ -5,23 +5,21 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from r2morph.mutations.cff_jump_obfuscator import JumpObfuscator
+from r2morph.mutations.cff_jump_obfuscator import JumpObfuscator, write_bytes_transactionally
 from r2morph.mutations.cff_opaque_predicates import OpaquePredicateGenerator
 from r2morph.mutations.control_flow_flattening_helpers import assemble_bounded
 from r2morph.mutations.control_flow_flattening_helpers import (
     is_conditional_jump as _is_conditional_jump,
 )
-from r2morph.utils.dead_code import (
-    generate_arm_dead_code_for_size,
-    generate_nop_sequence,
-    generate_x86_dead_code_for_size,
-)
+from r2morph.utils.dead_code import generate_nop_sequence
 
 _MIN_PRECEDING_INSTRUCTION_COUNT = 2
 _MIN_PREDICATE_SPACE_BYTES = 2
+_X86_32_BITS = 32
 _X86_64_BITS = 64
 _AARCH64_INSTRUCTION_SIZE_BYTES = 4
 _AARCH64_MIN_BRANCH_OVER_DEAD_CODE_SIZE_BYTES = 8
+_AARCH64_NOP = bytes.fromhex("1f2003d5")
 _THUMB_INSTRUCTION_SIZE_BYTES = 2
 _THUMB_BRANCH_IMMEDIATE_SCALE = _THUMB_INSTRUCTION_SIZE_BYTES
 _THUMB_BRANCH_SIZE_BYTES = 2
@@ -29,6 +27,7 @@ _THUMB_BRANCH_MAX_FORWARD_BYTES = 2046
 _THUMB_NOP = bytes.fromhex("00bf")
 _THUMB_DEAD_MOV = bytes.fromhex("e446")
 _X86_64_STACKLESS_DEAD_CODE = ["nop", "xchg rax, rax", "nop", "lea rax, [rax]", "nop"]
+_X86_32_STACKLESS_DEAD_CODE = ["nop", "xchg eax, eax", "nop", "lea eax, [eax]", "nop"]
 
 
 @dataclass(frozen=True)
@@ -142,31 +141,25 @@ def _write_opaque_predicate(
     platform: tuple[str, int],
     predicates: list[list[str]],
 ) -> bool:
-    arch, bits = platform
-    for predicate_insns in predicates:
-        assembled = assemble_bounded(binary, predicate_insns, available_size)
-        if assembled is None:
-            continue
-
-        if len(assembled) < available_size:
-            assembled += generate_nop_sequence(arch, bits, available_size - len(assembled))
-
-        return bool(binary.write_bytes(addr, assembled))
-
+    # No current template proves preservation of all live flags, registers,
+    # stack memory, and ABI state at an arbitrary insertion point.
+    del binary, addr, available_size, platform, predicates
     return False
 
 
 def insert_dead_code_with_predicate(binary: Any, addr: int, size: int, arch: str, bits: int) -> bool:
     """Insert dead code containing an opaque predicate into a NOP sled."""
-    if arch == "x86":
-        # push/pop templates overwrite memory below RSP. On x86-64 that is the
-        # System V red zone, which a leaf function may use for live locals.
-        dead_code = _X86_64_STACKLESS_DEAD_CODE if bits == _X86_64_BITS else generate_x86_dead_code_for_size(size, bits)
-    elif arch == "arm":
-        dead_code = generate_arm_dead_code_for_size(size, bits)
-    else:
+    # These x86 sequences use only NOPs and identity operations: LEA does not
+    # change flags, and XCHG of a register with itself preserves its value.
+    if arch != "x86":
         return False
 
+    if bits == _X86_64_BITS:
+        dead_code = _X86_64_STACKLESS_DEAD_CODE
+    elif bits == _X86_32_BITS:
+        dead_code = _X86_32_STACKLESS_DEAD_CODE
+    else:
+        return False
     assembled = assemble_bounded(binary, dead_code, size)
     if not assembled:
         return False
@@ -174,13 +167,24 @@ def insert_dead_code_with_predicate(binary: Any, addr: int, size: int, arch: str
     if len(assembled) < size:
         assembled += generate_nop_sequence(arch, bits, size - len(assembled))
 
-    return bool(binary.write_bytes(addr, assembled))
+    return write_bytes_transactionally(binary, addr, assembled)
 
 
-def insert_arm64_branch_over_dead_code(binary: Any, addr: int, size: int) -> bool:
+def insert_arm64_branch_over_dead_code(binary: Any, addr: int, size: int) -> bool:  # noqa: PLR0911
     """Replace an aligned AArch64 NOP run with a state-preserving dead branch."""
     # shortcut: AArch64 only obfuscates aligned NOP runs; upgrade with a flag-preserving predicate strategy.
     if size < _AARCH64_MIN_BRANCH_OVER_DEAD_CODE_SIZE_BYTES or size % _AARCH64_INSTRUCTION_SIZE_BYTES:
+        return False
+
+    try:
+        original = binary.read_bytes(addr, size)
+        interior_xrefs = [
+            binary.r2.cmdj(f"axtj @ {addr + offset}") or []
+            for offset in range(_AARCH64_INSTRUCTION_SIZE_BYTES, size, _AARCH64_INSTRUCTION_SIZE_BYTES)
+        ]
+    except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+        return False
+    if original != _AARCH64_NOP * (size // _AARCH64_INSTRUCTION_SIZE_BYTES) or any(interior_xrefs):
         return False
 
     branch = binary.assemble(f"b 0x{addr + size:x}", addr)
@@ -195,7 +199,7 @@ def insert_arm64_branch_over_dead_code(binary: Any, addr: int, size: int) -> boo
         return False
 
     # The branch skips every register- and flag-clobbering instruction in the replaced NOP run.
-    return bool(binary.write_bytes(addr, branch + body))
+    return write_bytes_transactionally(binary, addr, branch + body)
 
 
 def insert_thumb_branch_over_dead_code(binary: Any, addr: int, size: int) -> bool:
@@ -245,10 +249,7 @@ def insert_thumb_branch_over_dead_code(binary: Any, addr: int, size: int) -> boo
     immediate = branch_delta // _THUMB_BRANCH_IMMEDIATE_SCALE
     branch = (0xE000 | immediate).to_bytes(_THUMB_BRANCH_SIZE_BYTES, "little")
     mutated = branch + _THUMB_DEAD_MOV * ((size - len(branch)) // _THUMB_INSTRUCTION_SIZE_BYTES)
-    if not binary.write_bytes(addr, mutated) or binary.read_bytes(addr, size) != mutated:
-        binary.write_bytes(addr, original)
-        return False
-    return True
+    return write_bytes_transactionally(binary, addr, mutated)
 
 
 def is_conditional_jump(mnemonic: str, arch: str) -> bool:

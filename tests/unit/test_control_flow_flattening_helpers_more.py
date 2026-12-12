@@ -4,8 +4,6 @@ from r2morph.mutations.cff_opaque_predicates import OpaquePredicateGenerator
 from r2morph.mutations.control_flow_flattening import ControlFlowFlatteningPass
 from tests.utils.assertions import expect
 
-_EXPECTED_LEN_X86_PREDS_3 = 3
-
 
 def test_control_flow_flattening_conditional_jump_detection() -> None:
     pass_obj = ControlFlowFlatteningPass()
@@ -37,11 +35,7 @@ def test_control_flow_flattening_nop_sequence_detection() -> None:
 
 def test_control_flow_flattening_opaque_predicate_lists() -> None:
     x86_preds = OpaquePredicateGenerator().get_x86(64)
-    expect(not (len(x86_preds) < _EXPECTED_LEN_X86_PREDS_3))
-    expect(all(isinstance(seq, list) for seq in x86_preds))
-    expect(all(isinstance(insn, str) for seq in x86_preds for insn in seq))
+    expect(x86_preds == [])
 
     arm_preds = OpaquePredicateGenerator().get_arm(64)
-    expect(not (len(arm_preds) < 1))
-    expect(all(isinstance(seq, list) for seq in arm_preds))
-    expect(all(isinstance(insn, str) for seq in arm_preds for insn in seq))
+    expect(arm_preds == [])

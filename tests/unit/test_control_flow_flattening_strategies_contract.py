@@ -87,5 +87,5 @@ def test_apply_block_strategies_mutates_counts_and_writes() -> None:
 
     expect(
         (added, mutations, bool(binary.writes), jump_obfuscator.calls)
-        == (1, {"opaque_predicates": 1, "jump_obfuscations": 1, "total": 2}, True, [("x86", 64)])
+        == (0, {"opaque_predicates": 0, "jump_obfuscations": 1, "total": 1}, False, [("x86", 64)])
     )

@@ -9,8 +9,6 @@ an internal-only seam.
 
 from __future__ import annotations
 
-import r2morph.core.randomness as random
-
 _BITS_32 = 32
 _BITS_64 = 64
 
@@ -34,50 +32,11 @@ class OpaquePredicateGenerator:
         Returns:
             List of instruction sequences
         """
-        regs = ["rax", "rbx", "rcx", "rdx"] if bits == _BITS_64 else ["eax", "ebx", "ecx", "edx"]
-
-        reg = random.choice(regs)
-
-        predicates = [
-            # x^2 | 1 is always non-zero → ZF=0 after test → opaque true.
-            # push saves original reg; pop restores it. On x86 pop does NOT
-            # modify flags, so ZF=0 from test persists through pop.
-            [
-                f"push {reg}",
-                f"imul {reg}, {reg}",
-                f"or {reg}, 1",
-                f"test {reg}, {reg}",
-                f"pop {reg}",
-            ],
-            # (x | 1) != 0 is always true: opaque true
-            [
-                f"push {reg}",
-                f"or {reg}, 1",
-                f"test {reg}, {reg}",
-                f"pop {reg}",
-            ],
-            # x & (x-1) == x when x is 0 (ZF set): always-zero predicate
-            [
-                f"xor {reg}, {reg}",
-                f"test {reg}, {reg}",
-            ],
-            # Save and restore flags for transparent predicate insertion
-            [
-                "pushf" if bits == _BITS_32 else "pushfq",
-                "nop",
-                "popf" if bits == _BITS_32 else "popfq",
-            ],
-            # 2*(x/2) always has bit 0 clear: opaque false on odd test
-            [
-                f"push {reg}",
-                f"mov {reg}, 42",
-                f"and {reg}, 0xFFFFFFFE" if bits == _BITS_32 else f"and {reg}, 0xFFFFFFFFFFFFFFFE",
-                f"test {reg}, 1",
-                f"pop {reg}",
-            ],
-        ]
-
-        return predicates
+        del bits
+        # Existing templates clobber status flags, registers, or stack/red-zone
+        # memory. Do not generate any until an instruction-level equivalence
+        # proof can certify every live state component at the insertion site.
+        return []
 
     @staticmethod
     def get_arm(bits: int) -> list[list[str]]:
@@ -90,22 +49,7 @@ class OpaquePredicateGenerator:
         Returns:
             List of instruction sequences
         """
-        regs = ["x9", "x10", "x11"] if bits == _BITS_64 else ["r4", "r5", "r6"]
-
-        reg = random.choice(regs)
-
-        predicates = [
-            # Simple flag manipulation
-            [
-                f"mov {reg}, #1",
-                f"tst {reg}, #1",  # Sets flags
-                f"mov {reg}, #0",
-            ],
-            # XOR-based predicate
-            [
-                f"eor {reg}, {reg}, {reg}",  # Always 0
-                f"cmp {reg}, #0",  # Always equal
-            ],
-        ]
-
-        return predicates
+        del bits
+        # These templates alter both a general register and condition flags.
+        # Fail closed until liveness and state equivalence are proven.
+        return []

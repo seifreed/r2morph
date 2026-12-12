@@ -28,7 +28,5 @@ def test_control_flow_flattening_helpers():
 
     x86_preds = OpaquePredicateGenerator().get_x86(64)
     arm_preds = OpaquePredicateGenerator().get_arm(64)
-    expect(x86_preds)
-    expect(arm_preds)
-    expect(all(isinstance(seq, list) for seq in x86_preds))
-    expect(all(isinstance(seq, list) for seq in arm_preds))
+    expect(x86_preds == [])
+    expect(arm_preds == [])

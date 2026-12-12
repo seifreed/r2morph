@@ -11,7 +11,7 @@ import logging
 from typing import Any, ClassVar
 
 import r2morph.core.randomness as random
-from r2morph.mutations.base import MutationPass
+from r2morph.mutations.base import MutationPass, MutationRollbackError
 from r2morph.platform.pe_handler_parsing import read_pe_header
 
 logger = logging.getLogger(__name__)
@@ -242,11 +242,15 @@ class StringObfuscationPass(MutationPass):
         instruction_scan_required: bool = False,
     ) -> bool:
         try:
-            references = binary.get_xrefs_to(address)
-            if references:
-                logger.info("Skipping referenced string at 0x%x", address)
-                return False
-        except (AttributeError, OSError, RuntimeError, ValueError) as error:
+            for byte_address in range(address, address + size):
+                references = binary.get_xrefs_to(byte_address)
+                if references is None:
+                    logger.warning("Cannot prove string at 0x%x is unreferenced: xref lookup unavailable", address)
+                    return False
+                if references:
+                    logger.info("Skipping referenced string at 0x%x", address)
+                    return False
+        except Exception as error:
             logger.warning("Cannot prove string at 0x%x is unreferenced: %s", address, error)
             return False
 
@@ -288,7 +292,6 @@ class StringObfuscationPass(MutationPass):
         if random.random() <= self.probability:
             address = string_info.get("addr")
             size = string_info.get("size")
-            content = string_info.get("content", "")
             if isinstance(address, int) and isinstance(size, int) and size > 0:
                 mutation_checkpoint = self._create_mutation_checkpoint("string_obfuscate")
                 try:
@@ -297,43 +300,114 @@ class StringObfuscationPass(MutationPass):
                         encoding = random.choice(self.ENCODINGS)
 
                     original_bytes = binary.read_bytes(address, size)
-                    if original_bytes:
+                    if len(original_bytes) == size:
                         baseline = {}
                         if self._validation_manager is not None:
                             baseline = self._validation_manager.capture_structural_baseline(binary, None)
 
-                        encoded_bytes_value, key = self._encode_string(original_bytes, encoding)
-                        if binary.write_bytes(address, encoded_bytes_value):
+                        encoded_bytes_value, _key = self._encode_string(original_bytes, encoding)
+                        if self._write_bytes_transactionally(binary, address, original_bytes, encoded_bytes_value):
                             record = self._record_mutation(
                                 function_address=None,
                                 start_address=address,
                                 end_address=address + size - 1,
-                                original_bytes=original_bytes,
-                                mutated_bytes=encoded_bytes_value,
-                                original_disasm=f'string "{content[:30]}..."',
-                                mutated_disasm=f"{encoding}_encoded({key})",
+                                # String bytes and XOR keys can reveal the source text in reports.
+                                original_bytes=b"",
+                                mutated_bytes=b"",
+                                original_disasm=f"string_data({size} bytes)",
+                                mutated_disasm=f"{encoding}_encoded",
                                 mutation_kind="string_obfuscation",
                                 metadata={
                                     "encoding": encoding,
-                                    "key": key,
                                     "string_length": size,
-                                    "original_content_preview": content[:50],
+                                    "content_redacted": True,
                                     "section": section.get("name", "unknown"),
                                     "structural_baseline": baseline,
                                 },
                             )
-                            if not self._validate_mutation_or_rollback(binary, record, mutation_checkpoint):
+                            if self._validate_string_record(
+                                binary, record, mutation_checkpoint, address, original_bytes
+                            ):
                                 logger.info(
-                                    "Obfuscated string at 0x%x (%s, key=%d, len=%d)",
+                                    "Obfuscated string at 0x%x (%s, len=%d)",
                                     address,
                                     encoding,
-                                    key,
                                     size,
                                 )
                                 bytes_encoded = size
+                except MutationRollbackError:
+                    raise
                 except Exception as error:
                     logger.debug("Failed to obfuscate string at 0x%x: %s", address, error)
         return bytes_encoded
+
+    def _validate_string_record(
+        self,
+        binary: Any,
+        record: Any,
+        mutation_checkpoint: Any,
+        address: int,
+        original_bytes: bytes,
+    ) -> bool:
+        """Validate the mutation, rolling it back even when no session exists."""
+        if self._validation_manager is None:
+            return True
+        try:
+            outcome = self._validation_manager.validate_mutation(binary, record.to_dict())
+        except Exception as error:
+            logger.warning("String validation failed at 0x%x: %s", address, error)
+            if mutation_checkpoint is not None:
+                self._rollback_mutation(binary, mutation_checkpoint)
+            else:
+                self._restore_string_bytes(binary, address, original_bytes)
+                self._records.pop()
+            return False
+        if outcome.passed:
+            return True
+        if mutation_checkpoint is not None:
+            self._rollback_mutation(binary, mutation_checkpoint)
+        else:
+            self._restore_string_bytes(binary, address, original_bytes)
+            self._records.pop()
+        return False
+
+    @staticmethod
+    def _restore_string_bytes(binary: Any, address: int, original_bytes: bytes) -> None:
+        """Restore original bytes and verify them, failing fatally if uncertain."""
+        try:
+            binary.write_bytes(address, original_bytes)
+            restored = binary.read_bytes(address, len(original_bytes))
+        except Exception as error:
+            raise MutationRollbackError(
+                f"String obfuscation rollback could not verify bytes at 0x{address:x}"
+            ) from error
+        if restored != original_bytes:
+            raise MutationRollbackError(f"String obfuscation rollback could not verify bytes at 0x{address:x}")
+
+    @classmethod
+    def _write_bytes_transactionally(cls, binary: Any, address: int, original_bytes: bytes, replacement: bytes) -> bool:
+        """Write replacement bytes, verify them, and restore on any uncertainty."""
+        try:
+            current = binary.read_bytes(address, len(original_bytes))
+        except Exception:
+            return False
+        if current != original_bytes or len(replacement) != len(original_bytes):
+            return False
+
+        write_succeeded = False
+        try:
+            write_succeeded = bool(binary.write_bytes(address, replacement))
+        except Exception as error:
+            logger.debug("String write failed at 0x%x: %s", address, error)
+        if write_succeeded:
+            try:
+                if binary.read_bytes(address, len(replacement)) == replacement:
+                    return True
+            except Exception as error:
+                logger.debug("String write verification failed at 0x%x: %s", address, error)
+
+        cls._restore_string_bytes(binary, address, original_bytes)
+        return False
 
     def _process_section(
         self,

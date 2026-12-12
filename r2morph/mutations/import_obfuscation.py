@@ -1,11 +1,7 @@
-"""
-Import table obfuscation mutation pass.
+"""Redirect supported direct import calls through existing executable caves.
 
-Obfuscates the import table by redirecting imports through a jump table,
-making static analysis of imported functions more difficult.
-
-Implementation allocates code caves for jump stubs, writes indirect
-jump instructions, and patches call-site cross-references.
+The import table and its symbol names remain unchanged. This pass does not
+allocate new sections or conceal imported API identities.
 """
 
 from __future__ import annotations
@@ -92,20 +88,16 @@ _MACHO_ARMV7_CPU_SUBTYPE = 9
 
 class ImportTableObfuscationPass(MutationPass):
     """
-    Mutation pass that obfuscates the import table.
+    Redirect supported direct calls through target-specific cave stubs.
 
-    This pass creates an indirection layer for imported functions by:
-    1. Allocating a new section for the jump table
-    2. Creating jump stubs for each imported function
-    3. Updating references to use the jump table
-
-    This makes it harder to statically analyze which functions are imported.
+    Import table entries and names are retained; indirect-call resolution and
+    import identity concealment are not implemented.
 
     Config options:
         - probability: Probability of obfuscating an import (default: 0.5)
         - max_imports: Maximum imports to obfuscate (default: 50)
-        - create_new_section: Whether to create a new section (default: True)
-        - section_name: Name for new section (default: ".jmtab")
+        - create_new_section: Legacy option; new sections are not created
+        - section_name: Legacy option; existing executable caves are used
     """
 
     def __init__(self, config: dict[str, Any] | None = None):
@@ -134,9 +126,9 @@ class ImportTableObfuscationPass(MutationPass):
                 ("Mach-O", "arm64"),
             ),
             notes=(
-                "obfuscates import table",
-                "creates jump table indirection",
-                "may require relocations update",
+                "redirects supported direct calls through existing executable caves",
+                "does not remove import table entries or symbol names",
+                "does not allocate new sections or provide hash-based resolution",
                 "PE ARMNT Thumb support is limited to direct BL calls and guarded .text NOP caves",
                 "ELF ARM32 support is limited to direct A32 BL calls, R_ARM_JUMP_SLOT imports, "
                 "and guarded .text NOP caves",
@@ -1530,7 +1522,7 @@ class ImportTableObfuscationPass(MutationPass):
         return matches[0] if len(matches) == 1 else None
 
     @staticmethod
-    def _verify_arm32_macho_section(  # noqa: PLR0911, PLR0913, PLR0917
+    def _verify_arm32_macho_section(  # noqa: PLR0911, PLR0913
         binary: Any,
         path: Path,
         segment: dict[str, Any],
@@ -1687,7 +1679,7 @@ class ImportTableObfuscationPass(MutationPass):
             call_xrefs = self._find_arm32_macho_call_xrefs(binary, plt_addr)
         return call_xrefs
 
-    def _patch_call_sites(
+    def _patch_call_sites(  # noqa: PLR0911
         self,
         binary: Any,
         call_xrefs: list[dict[str, Any]],
@@ -1704,7 +1696,6 @@ class ImportTableObfuscationPass(MutationPass):
         Returns:
             Number of call sites successfully patched
         """
-        patched = 0
         if self._is_arm64_target(binary):
             return self._patch_arm64_call_sites(binary, call_xrefs, stub_addr)
         if self._is_arm32_macho_executable(binary):
@@ -1713,22 +1704,61 @@ class ImportTableObfuscationPass(MutationPass):
             return self._patch_arm32_call_sites(binary, call_xrefs, stub_addr)
         if self._is_armnt_target(binary):
             return self._patch_armnt_call_sites(binary, call_xrefs, stub_addr)
+        replacements: list[tuple[int, bytes, bytes]] = []
         for xref in call_xrefs:
             call_site = xref.get("from", 0)
             if not call_site:
-                continue
-            original_bytes = binary.read_bytes(call_site, _RELATIVE_CALL_SIZE_BYTES)
-            if not original_bytes or len(original_bytes) < _RELATIVE_CALL_SIZE_BYTES:
-                continue
+                return 0
+            try:
+                original_bytes = binary.read_bytes(call_site, _RELATIVE_CALL_SIZE_BYTES)
+            except Exception:
+                return 0
+            if len(original_bytes) != _RELATIVE_CALL_SIZE_BYTES or original_bytes[0] != _X86_CALL_OPCODE:
+                return 0
             new_rel32 = stub_addr - (call_site + _RELATIVE_CALL_SIZE_BYTES)
             if new_rel32 < _SIGNED_32_MIN or new_rel32 > _SIGNED_32_MAX:
                 logger.debug(f"Offset out of range for call at 0x{call_site:x} -> stub 0x{stub_addr:x}")
-                continue
+                return 0
             patched_call = b"\xe8" + new_rel32.to_bytes(4, "little", signed=True)
-            if binary.write_bytes(call_site, patched_call):
-                patched += 1
-                logger.debug(f"Patched call at 0x{call_site:x} -> stub 0x{stub_addr:x}")
-        return patched
+            replacements.append((call_site, original_bytes, patched_call))
+
+        attempted: list[tuple[int, bytes]] = []
+        for call_site, original_bytes, patched_call in replacements:
+            attempted.append((call_site, original_bytes))
+            try:
+                written = binary.write_bytes(call_site, patched_call)
+                verified = binary.read_bytes(call_site, len(patched_call)) == patched_call
+            except Exception:
+                written = False
+                verified = False
+            if not written or not verified:
+                self._restore_import_bytes(binary, attempted, "call-site")
+                return 0
+            logger.debug(f"Patched call at 0x{call_site:x} -> stub 0x{stub_addr:x}")
+        return len(attempted)
+
+    @staticmethod
+    def _restore_import_bytes(binary: Any, writes: list[tuple[int, bytes]], label: str) -> None:
+        """Restore attempted writes and verify every byte, even after one restore fails."""
+        failures: list[tuple[int, Exception | None]] = []
+        for address, original_bytes in reversed(writes):
+            try:
+                binary.write_bytes(address, original_bytes)
+                verified = binary.read_bytes(address, len(original_bytes)) == original_bytes
+            except Exception as rollback_cause:
+                failures.append((address, rollback_cause))
+                continue
+            if not verified:
+                failures.append((address, None))
+        if failures:
+            failed_addresses = ", ".join(f"0x{address:x}" for address, _ in failures)
+            cause = next((error for _, error in failures if error is not None), None)
+            rollback_error = MutationRollbackError(
+                f"Import obfuscation could not verify {label} rollback at {failed_addresses}"
+            )
+            if cause is not None:
+                raise rollback_error from cause
+            raise rollback_error
 
     def _patch_arm32_call_sites(self, binary: Any, call_xrefs: list[dict[str, Any]], stub_addr: int) -> int:
         """Patch only validated A32 BL instructions, rolling back partial writes."""
@@ -1821,26 +1851,34 @@ class ImportTableObfuscationPass(MutationPass):
     @staticmethod
     def _allocate_stub(
         binary: Any, caves: list[CodeCave], cave_index: int, stub_bytes: bytes
-    ) -> tuple[int | None, int]:
-        while cave_index < len(caves):
-            cave = caves[cave_index]
-            if cave.size < len(stub_bytes):
-                cave_index += 1
-                continue
-            stub_address = cave.address
-            if not binary.write_bytes(stub_address, stub_bytes):
-                logger.debug(f"Failed to write stub at 0x{stub_address:x}")
-                cave_index += 1
-                continue
-            cave.address += len(stub_bytes)
-            cave.size -= len(stub_bytes)
-            return stub_address, cave_index
-        return None, cave_index
+    ) -> tuple[int | None, int, bytes]:
+        if cave_index >= len(caves):
+            return None, cave_index, b""
+        cave = caves[cave_index]
+        if cave.size < len(stub_bytes):
+            return None, cave_index + 1, b""
+        stub_address = cave.address
+        original_bytes = binary.read_bytes(stub_address, len(stub_bytes))
+        if len(original_bytes) != len(stub_bytes):
+            return None, cave_index + 1, b""
+        try:
+            written = binary.write_bytes(stub_address, stub_bytes)
+            verified = binary.read_bytes(stub_address, len(stub_bytes)) == stub_bytes
+        except Exception:
+            written = False
+            verified = False
+        if not written or not verified:
+            ImportTableObfuscationPass._restore_import_bytes(binary, [(stub_address, original_bytes)], "stub")
+            logger.debug(f"Failed to write stub at 0x{stub_address:x}")
+            return None, cave_index + 1, b""
+        cave.address += len(stub_bytes)
+        cave.size -= len(stub_bytes)
+        return stub_address, cave_index, original_bytes
 
     @staticmethod
     def _allocate_elf_arm32_stub(
         binary: Any, caves: list[CodeCave], cave_index: int, stub_bytes: bytes
-    ) -> tuple[int | None, int]:
+    ) -> tuple[int | None, int, bytes]:
         while cave_index < len(caves):
             cave = caves[cave_index]
             if cave.size < len(stub_bytes):
@@ -1848,7 +1886,7 @@ class ImportTableObfuscationPass(MutationPass):
                 continue
             original = binary.read_bytes(cave.address, len(stub_bytes))
             if len(original) != len(stub_bytes):
-                return None, cave_index + 1
+                return None, cave_index + 1, b""
             if (
                 not binary.write_bytes(cave.address, stub_bytes)
                 or binary.read_bytes(cave.address, len(stub_bytes)) != stub_bytes
@@ -1858,12 +1896,12 @@ class ImportTableObfuscationPass(MutationPass):
                     or binary.read_bytes(cave.address, len(original)) != original
                 ):
                     raise MutationRollbackError(f"ELF ARM32 import stub rollback failed at 0x{cave.address:x}")
-                return None, cave_index + 1
+                return None, cave_index + 1, b""
             stub_address = cave.address
             cave.address += len(stub_bytes)
             cave.size -= len(stub_bytes)
-            return stub_address, cave_index
-        return None, cave_index
+            return stub_address, cave_index, original
+        return None, cave_index, b""
 
     def _prepare_import_stub(
         self,
@@ -1871,9 +1909,9 @@ class ImportTableObfuscationPass(MutationPass):
         target_address: int,
         caves: list[CodeCave],
         cave_index: int,
-    ) -> tuple[bytes | None, int | None, int, bool]:
+    ) -> tuple[bytes | None, int | None, int, bool, bytes]:
         if cave_index >= len(caves):
-            return None, None, cave_index, True
+            return None, None, cave_index, True, b""
         stub_address = caves[cave_index].address
         if self._is_arm32_macho_executable(binary) or self._is_elf_arm32_exec(binary):
             stub_bytes = self._encode_arm32_branch(stub_address, target_address, link=False)
@@ -1884,14 +1922,18 @@ class ImportTableObfuscationPass(MutationPass):
         else:
             stub_bytes = self._generate_jump_stub_x86_64(binary, target_address, stub_address)
         if stub_bytes is None:
-            return None, None, cave_index, False
+            return None, None, cave_index, False, b""
         if self._is_elf_arm32_exec(binary):
-            allocated_address, next_cave_index = self._allocate_elf_arm32_stub(binary, caves, cave_index, stub_bytes)
+            allocated_address, next_cave_index, original_stub = self._allocate_elf_arm32_stub(
+                binary, caves, cave_index, stub_bytes
+            )
         else:
-            allocated_address, next_cave_index = self._allocate_stub(binary, caves, cave_index, stub_bytes)
+            allocated_address, next_cave_index, original_stub = self._allocate_stub(
+                binary, caves, cave_index, stub_bytes
+            )
         if allocated_address is None:
-            return None, None, next_cave_index, True
-        return stub_bytes, allocated_address, next_cave_index, False
+            return None, None, next_cave_index, True, b""
+        return stub_bytes, allocated_address, next_cave_index, False, original_stub
 
     def _obfuscate_import(  # noqa: PLR0911, PLR0912
         self,
@@ -1920,44 +1962,41 @@ class ImportTableObfuscationPass(MutationPass):
         arm32_target = self._is_arm32_macho_executable(binary)
         elf_arm32_target = self._is_elf_arm32_exec(binary)
         preserve_stub = arm64_target or armnt_target or arm32_target or elf_arm32_target
-        if armnt_target:
-            original_stub_size = _ARMNT_INSTRUCTION_SIZE_BYTES * 2
-        elif arm32_target or elf_arm32_target:
-            original_stub_size = _ARM32_INSTRUCTION_SIZE_BYTES
-        elif arm64_target:
-            original_stub_size = _ARM64_INSTRUCTION_SIZE_BYTES
-        else:
-            original_stub_size = _RELATIVE_JUMP_SIZE_BYTES
-        # Preserve the overwritten cave bytes for every architecture. x86
-        # previously kept this backup only for architectures whose original
-        # import thunk had to remain in place, leaving a failed x86 call-site
-        # patch with an orphaned jump stub in the executable image.
-        candidate_cave = caves[cave_index] if cave_index < len(caves) else None
-        candidate_stub = candidate_cave.address if candidate_cave is not None else 0
-        original_stub = binary.read_bytes(candidate_stub, original_stub_size) if candidate_stub else b""
-        if candidate_stub and len(original_stub) != original_stub_size:
-            logger.debug("Skipping import %s: unable to read the full stub cave backup", name)
-            return None, cave_index, False
-        original_cave_state = (candidate_cave.address, candidate_cave.size) if candidate_cave is not None else None
-        stub_bytes, stub_address, cave_index, caves_exhausted = self._prepare_import_stub(
+        # A failed call-site transaction must restore the exact cave selected
+        # by allocation, which may differ from the first candidate cave.
+        initial_cave_index = cave_index
+        cave_states = [(cave.address, cave.size) for cave in caves]
+        stub_bytes, stub_address, allocated_cave_index, caves_exhausted, original_stub = self._prepare_import_stub(
             binary, plt_address, caves, cave_index
         )
         if caves_exhausted:
-            return None, cave_index, True
+            return None, allocated_cave_index, True
         if stub_bytes is None or stub_address is None:
             logger.debug(f"Failed to generate jump stub for {name}")
-            return None, cave_index, False
-        patched = self._patch_call_sites(binary, call_xrefs, stub_address)
+            return None, allocated_cave_index, False
+        try:
+            patched = self._patch_call_sites(binary, call_xrefs, stub_address)
+        except MutationRollbackError:
+            try:
+                self._restore_import_bytes(binary, [(stub_address, original_stub)], "stub")
+            finally:
+                for cave, (address, size) in zip(caves, cave_states, strict=True):
+                    cave.address, cave.size = address, size
+            raise
+        except Exception as operation_error:
+            try:
+                self._restore_import_bytes(binary, [(stub_address, original_stub)], "stub")
+            finally:
+                for cave, (address, size) in zip(caves, cave_states, strict=True):
+                    cave.address, cave.size = address, size
+            logger.debug("Skipping import %s after call-site patch error: %s", name, operation_error)
+            return None, initial_cave_index, False
         if patched == 0:
-            if candidate_stub and original_stub:
-                if (
-                    not binary.write_bytes(stub_address, original_stub)
-                    or binary.read_bytes(stub_address, len(original_stub)) != original_stub
-                ):
-                    raise MutationRollbackError("Import obfuscation could not restore its failed stub write")
-                if original_cave_state is not None and candidate_cave is not None:
-                    candidate_cave.address, candidate_cave.size = original_cave_state
-            return None, cave_index, False
+            self._restore_import_bytes(binary, [(stub_address, original_stub)], "stub")
+            for cave, (address, size) in zip(caves, cave_states, strict=True):
+                cave.address, cave.size = address, size
+            return None, initial_cave_index, False
+        cave_index = allocated_cave_index
         entry = {
             "name": name,
             "original_address": plt_address,

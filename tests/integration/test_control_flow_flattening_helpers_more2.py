@@ -64,6 +64,4 @@ def test_control_flow_flattening_add_opaque_predicate(tmp_path: Path):
 
         ok = add_opaque_predicate(bin_obj, addr, available_size, arch_family, bits)
         expect(isinstance(ok, bool))
-        if ok:
-            data_hex = bin_obj.r2.cmd(f"p8 {available_size} @ 0x{addr:x}")
-            expect(len(bytes.fromhex(data_hex.strip())) == available_size)
+        expect(not ok)

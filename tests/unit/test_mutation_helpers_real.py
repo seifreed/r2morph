@@ -44,8 +44,8 @@ def test_control_flow_flattening_helpers():
 
     x86_predicates = OpaquePredicateGenerator().get_x86(64)
     arm_predicates = OpaquePredicateGenerator().get_arm(64)
-    expect(x86_predicates)
-    expect(arm_predicates)
+    expect(x86_predicates == [])
+    expect(arm_predicates == [])
 
     binary_path = Path("fixtures/dataset/elf_x86_64")
     with Binary(binary_path) as bin_obj:
