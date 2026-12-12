@@ -254,7 +254,7 @@ def main(arguments: list[str] | None = None) -> int:
         _check_matrix(matrix, package_version)
         _check_readme_support_summary(matrix)
         _check_readme_pass_surface(matrix)
-        _check_readme_cross_platform_parity()
+        _check_readme_cross_platform_parity(matrix)
         _check_readme_differential_summary()
         _check_pass_maturity_gap_summary(matrix)
         _check_corpus_pass_selection_docs()

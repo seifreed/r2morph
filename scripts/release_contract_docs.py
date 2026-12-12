@@ -57,14 +57,18 @@ def _check_readme_pass_surface(matrix: dict[str, object]) -> None:
     if "docs/support-matrix.json" not in readme or "docs/pass-maturity.md" not in readme:
         raise ValueError("README pass overview must link to the detailed support contract")
     outlining = next((entry for entry in matrix["passes"] if entry["name"] == "function-outlining"), None)
-    arm32_cell = next(
-        (
-            cell
-            for cell in outlining.get("evidence_cells", [])
-            if cell.get("format") == "ELF" and cell.get("architecture") == "ARM"
-        ),
-        None,
-    ) if outlining else None
+    arm32_cell = (
+        next(
+            (
+                cell
+                for cell in outlining.get("evidence_cells", [])
+                if cell.get("format") == "ELF" and cell.get("architecture") == "ARM"
+            ),
+            None,
+        )
+        if outlining
+        else None
+    )
     required_evidence = (
         "tests/integration/test_function_outlining_elf_arm32.py::"
         "test_elf_arm32_function_outlining_preserves_full_modeled_state",
@@ -75,16 +79,31 @@ def _check_readme_pass_surface(matrix: dict[str, object]) -> None:
         raise ValueError("Function Outlining ELF ARM32 preview is missing bounded behavior and rejection evidence")
 
 
-def _check_readme_cross_platform_parity() -> None:
+def _check_readme_cross_platform_parity(matrix: dict[str, object]) -> None:
     readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
+    target = matrix["official_target"]
+    target_description = f"{target['os'].title()} {target['format']} {target['architecture']}"
+    summary = matrix["matrix"]["summary"]
+    stability_counts = summary["stability_counts"]
+    stable_passes = [entry["name"] for entry in matrix["passes"] if entry["stability"] == "tier-1"]
+    experimental_passes = [entry["name"] for entry in matrix["passes"] if entry["stability"] == "experimental"]
+
     for fragment in (
-        "The official target is Linux ELF x86-64.",
-        "PE is preview/alpha, Mach-O is",
-        "experimental, and support varies by pass.",
+        f"The supported baseline is {target_description}.",
+        f"{len(stable_passes)} passes are Tier 1",
+        f"{stability_counts['experimental']} remain experimental",
+        "pass-specific preview or experimental support",
         "docs/support-matrix.json",
     ):
         if fragment not in readme:
-            raise ValueError(f"README cross-platform parity warning is missing: {fragment}")
+            raise ValueError(f"README support scope is missing or stale: {fragment}")
+
+    stable_section = readme.split("### Tier 1:", 1)[-1].split("### Experimental passes", 1)[0]
+    experimental_section = readme.split("### Experimental passes", 1)[-1].split("### Other formats", 1)[0]
+    if any(f"`{name}`" not in stable_section for name in stable_passes):
+        raise ValueError("README Tier 1 pass list does not match the support matrix")
+    if any(f"`{name}`" not in experimental_section for name in experimental_passes):
+        raise ValueError("README experimental pass list does not match the support matrix")
 
 
 def _check_readme_differential_summary() -> None:

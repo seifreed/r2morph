@@ -1121,12 +1121,33 @@ def test_readme_support_claims_match_release_artifacts() -> None:
     expect(
         _check_readme_support_summary(matrix) is None
         and _check_readme_pass_surface(matrix) is None
-        and _check_readme_cross_platform_parity() is None
+        and _check_readme_cross_platform_parity(matrix) is None
         and _check_readme_differential_summary() is None
         and _check_readme_adversarial_summary() is None
         and _check_readme_vm_review_scope() is None
         and _check_readme_vm_resistance_summary() is None
     )
+
+
+def test_readme_rejects_stale_pass_maturity_counts(monkeypatch) -> None:
+    original_read_text = Path.read_text
+
+    def stale_counts(path: Path, *args, **kwargs) -> str:
+        content = original_read_text(path, *args, **kwargs)
+        if path == _ROOT / "README.md":
+            content = content.replace("5 passes are Tier 1", "3 passes are Tier 1")
+        return content
+
+    monkeypatch.setattr(Path, "read_text", stale_counts)
+    matrix = json.loads((_ROOT / "docs" / "support-matrix.json").read_text(encoding="utf-8"))
+
+    rejected = False
+    try:
+        _check_readme_cross_platform_parity(matrix)
+    except ValueError as exc:
+        rejected = "missing or stale" in str(exc)
+
+    expect(rejected)
 
 
 def test_readme_pass_overview_requires_current_support_links(monkeypatch) -> None:
