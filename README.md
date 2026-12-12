@@ -81,6 +81,8 @@ injection also skips padding when a branch targets its interior. StackStrings
 keeps SysV stack alignment in its supported ELF x86-64 tail-jump bridge.
 Anti-disassembly skips its semantic-padding fallback if function disassembly is
 unavailable, since the pass cannot rule out branches into overwritten bytes.
+Opaque predicates also skip ELF x86-64 rewrites when any overwritten interior
+byte has an incoming reference or reference data is unavailable.
 Code mobility on ELF x86-64 skips a block if another instruction targets an
 overwritten interior instruction; incomplete disassembly or unavailable
 reference data also makes the pass leave that block unchanged.

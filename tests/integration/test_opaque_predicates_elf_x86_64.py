@@ -94,3 +94,34 @@ def test_elf_x86_64_opaque_predicate_leaves_binary_unchanged_without_cave(
     expect(result["mutations_applied"] == 0 and not mutation_pass.get_records())
     expect(attempted_sizes, "the fixture must reach executable cave allocation")
     expect(executable.read_bytes() == before, "failed cave allocation must not write either the entry or cave")
+
+
+@pytest.mark.integration
+def test_elf_x86_64_opaque_predicate_rejects_interior_xrefs_without_writes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    compiler = _require_linux_x86_64()
+    executable = _build_fixture(tmp_path, compiler)
+    original = executable.read_bytes()
+
+    with Binary(executable, writable=True) as binary:
+        binary.analyze("aaa")
+        function = next(function for function in binary.get_functions() if function.get("name") == "sym.target")
+        blocks = binary.r2.cmdj(f"afbj @ 0x{function['addr']:x}") or []
+        expect(len(blocks) > 1, "the fixture must contain a candidate basic block")
+        binary.get_functions = lambda: [function]
+        interior_targets = {block["addr"] + offset for block in blocks for offset in range(1, block["size"])}
+        cmdj = binary.r2.cmdj
+
+        def add_interior_xref(command: str):
+            if command.startswith("axtj @ ") and int(command.removeprefix("axtj @ "), 16) in interior_targets:
+                return [{"from": function["addr"]}]
+            return cmdj(command)
+
+        monkeypatch.setattr(binary.r2, "cmdj", add_interior_xref)
+        mutation_pass = OpaquePredicatePass({"max_predicates_per_function": 1, "probability": 1.0, "seed": 20261206})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records())
+    expect(executable.read_bytes() == original, "an interior branch target must prevent mutation")

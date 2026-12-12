@@ -46,6 +46,24 @@ class _SingleBlockBinary:
         raise AssertionError("single-block functions do not need architecture analysis")
 
 
+class _XrefBinary:
+    class _R2:
+        def __init__(self, *, xref_target: int | None, unreadable: bool = False) -> None:
+            self.xref_target = xref_target
+            self.unreadable = unreadable
+
+        def cmdj(self, command: str) -> list[dict[str, int]] | None:
+            if not command.startswith("axtj @ "):
+                raise AssertionError(f"unexpected radare2 command: {command}")
+            target = int(command.rsplit("0x", 1)[1], 16)
+            if self.unreadable:
+                return None
+            return [{"from": 0x2000, "to": target}] if target == self.xref_target else []
+
+    def __init__(self, *, xref_target: int | None = None, unreadable: bool = False) -> None:
+        self.r2 = self._R2(xref_target=xref_target, unreadable=unreadable)
+
+
 class _RecordingOpaquePredicatePass(OpaquePredicatePass):
     def __init__(self) -> None:
         super().__init__()
@@ -148,6 +166,36 @@ def test_opaque_predicate_rejects_non_relative_memory_operand():
     has_memory = OpaquePredicatePass._has_memory_operand(instruction)
 
     expect(has_memory is True)
+
+
+@pytest.mark.parametrize("xref_target", (0x1001, 0x1004))
+def test_opaque_predicate_rejects_xrefs_into_overwritten_prefix(xref_target: int) -> None:
+    result = OpaquePredicatePass._has_interior_xrefs(_XrefBinary(xref_target=xref_target), 0x1000, 5)
+
+    expect(result is True)
+
+
+def test_opaque_predicate_fails_closed_when_interior_xref_data_is_unavailable() -> None:
+    result = OpaquePredicatePass._has_interior_xrefs(_XrefBinary(unreadable=True), 0x1000, 5)
+
+    expect(result is None)
+
+
+def test_opaque_predicate_allows_entry_xref_because_trampoline_preserves_target() -> None:
+    result = OpaquePredicatePass._has_interior_xrefs(_XrefBinary(xref_target=0x1000), 0x1000, 5)
+
+    expect(result is False)
+
+
+def test_opaque_predicate_relocation_stops_before_assembling_or_allocating_with_interior_xref() -> None:
+    pass_obj = OpaquePredicatePass()
+    pass_obj._relocatable_prefix = lambda *_args: (b"12345", 5)  # type: ignore[method-assign]
+    pass_obj._has_interior_xrefs = lambda *_args: True  # type: ignore[method-assign]
+    pass_obj._assemble_predicate = lambda *_args: pytest.fail("must reject before assembling")  # type: ignore[method-assign]
+
+    result = pass_obj._prepare_predicate_relocation(object(), object(), 0x1000, 8, [])
+
+    expect(result is None)
 
 
 def test_opaque_predicate_apply_real_binary(tmp_path: Path):

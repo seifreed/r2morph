@@ -1282,6 +1282,23 @@ class OpaquePredicatePass(MutationPass):
         return has_memory_operand(instruction)
 
     @staticmethod
+    def _has_interior_xrefs(binary: Any, address: int, size: int) -> bool | None:
+        """Check every overwritten byte except the entry, which remains a trampoline."""
+        command_json = getattr(getattr(binary, "r2", None), "cmdj", None)
+        if not callable(command_json) or size < X86_RELATIVE_BRANCH_SIZE_BYTES:
+            return None
+        try:
+            for target in range(address + 1, address + size):
+                xrefs = command_json(f"axtj @ 0x{target:x}")
+                if not isinstance(xrefs, list):
+                    return None
+                if xrefs:
+                    return True
+        except (AttributeError, BrokenPipeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+        return False
+
+    @staticmethod
     def _relocatable_prefix(binary: Any, address: int, block_size: int) -> tuple[bytes, int] | None:
         """Return a contiguous, branch-free prefix large enough for a trampoline."""
         try:
@@ -1337,6 +1354,12 @@ class OpaquePredicatePass(MutationPass):
         prefix_data = self._relocatable_prefix(binary, block_address, block_size)
         if prefix_data is not None:
             original_bytes, prefix_size = prefix_data
+            interior_xrefs = self._has_interior_xrefs(binary, block_address, prefix_size)
+            if interior_xrefs is not False:
+                logger.debug(
+                    "Skipping opaque predicate: overwritten prefix has interior xrefs or unavailable xref data"
+                )
+                return None
             probe = self._assemble_predicate(binary, predicate, block_address)
             if probe is not None:
                 needed = len(probe) + prefix_size + X86_RELATIVE_BRANCH_SIZE_BYTES
@@ -1360,7 +1383,7 @@ class OpaquePredicatePass(MutationPass):
                         result = allocation.address, needed, payload, rewritten, original_bytes
         return result
 
-    def _relocate_predicate(  # noqa: PLR0913, PLR0917
+    def _relocate_predicate(  # noqa: PLR0913
         self,
         binary: Any,
         injector: CodeCaveInjector,
