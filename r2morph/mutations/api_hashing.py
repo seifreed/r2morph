@@ -158,6 +158,19 @@ def generate_resolve_function(arch: str = "x64") -> str:
     return _generate_resolve_function(arch)
 
 
+def _parse_xref_target(value: object) -> int | None:
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if not isinstance(value, str):
+        return None
+    try:
+        return int(value, 0)
+    except ValueError:
+        return None
+
+
 class APIHashingPass(MutationPass):
     """
     Mutation pass that hashes API names and applies target-specific import stubs.
@@ -1672,10 +1685,8 @@ class APIHashingPass(MutationPass):
                 for xref in xrefs:
                     if not isinstance(xref, dict):
                         continue
-                    target = xref.get("to", xref.get("addr"))
-                    try:
-                        target = int(target, 0) if isinstance(target, str) else int(target)
-                    except (TypeError, ValueError):
+                    target = _parse_xref_target(xref.get("to", xref.get("addr")))
+                    if target is None:
                         continue
                     if cave_start <= target < cave_end:
                         has_incoming_references = True

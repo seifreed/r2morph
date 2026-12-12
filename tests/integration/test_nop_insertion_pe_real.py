@@ -129,7 +129,9 @@ def test_api_hashing_pe_x86_64_preserves_native_execution(tmp_path: Path) -> Non
     _assert_api_hashing_callsite_records(api_hashing)
     expect(
         (mutated.returncode, mutated.stdout) == (original.returncode, original.stdout) == (42, b""),
-        "PE x86-64 API hashing changed native execution",
+        "PE x86-64 API hashing changed native execution: "
+        f"original=(rc={original.returncode}, stdout={original.stdout!r}, stderr={original.stderr!r}); "
+        f"mutated=(rc={mutated.returncode}, stdout={mutated.stdout!r}, stderr={mutated.stderr!r})",
     )
 
 

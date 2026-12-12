@@ -8,7 +8,7 @@ from tests.utils.assertions import expect
 
 @dataclass
 class _FakeR2:
-    xrefs: list[dict[str, int]] | None = None
+    xrefs: list[dict[str, object]] | None = None
 
     def cmdj(self, command: str) -> list[object]:
         if command != "axlj":
@@ -17,7 +17,7 @@ class _FakeR2:
 
 
 class _FakeBinary:
-    def __init__(self, data: bytes, xrefs: list[dict[str, int]] | None = None) -> None:
+    def __init__(self, data: bytes, xrefs: list[dict[str, object]] | None = None) -> None:
         self.data = data
         self.r2 = _FakeR2(xrefs)
 
@@ -51,3 +51,16 @@ def test_pe_x64_cave_finder_rejects_referenced_nop_runs() -> None:
     referenced = _FakeBinary(branch + b"\x90" * cave_size + b"\xc3", xrefs=[{"addr": 0x1020}])
 
     expect(APIHashingPass._find_pe_x64_caves(referenced, min_size=32) == [])
+
+
+def test_pe_x64_cave_finder_ignores_malformed_xrefs() -> None:
+    cave_size = 64
+    branch = b"\xe9" + (cave_size).to_bytes(4, "little", signed=True)
+    malformed = _FakeBinary(
+        branch + b"\x90" * cave_size + b"\xc3",
+        xrefs=[{"addr": None}, {"addr": True}, {"addr": "not-an-address"}],
+    )
+
+    caves = APIHashingPass._find_pe_x64_caves(malformed, min_size=32)
+
+    expect([(cave.address, cave.size) for cave in caves] == [(0x1005, cave_size)])
