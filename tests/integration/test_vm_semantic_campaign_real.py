@@ -20,6 +20,7 @@ from scripts.protection_maturity_baseline import (
 )
 from scripts.vm_semantic_campaign import (
     _DEFAULT_SEEDS,
+    _DEFAULT_TIMEOUT_SECONDS,
     _DEFAULT_TRANSFORMATION_TIMEOUT_SECONDS,
     _PASSABLE_FIXTURE_STATUSES,
     _corpus_fixture_counts,
@@ -31,6 +32,7 @@ from scripts.vm_semantic_campaign import (
     _not_virtualized_result,
     _qemu_observables_equal,
     _qemu_summary,
+    _run_fixture,
     _run_selected_fixture_bounded,
     _select_fixture_shard,
     _semantic_failure_result,
@@ -69,6 +71,27 @@ def test_vm_semantic_campaign_defaults_to_three_deterministic_seeds() -> None:
 
 def test_vm_semantic_campaign_declares_a_positive_fixture_timeout() -> None:
     expect(_DEFAULT_TRANSFORMATION_TIMEOUT_SECONDS > 0)
+
+
+@pytest.mark.skipif(platform.system() == "Windows", reason="timeout process-group contract is POSIX-specific")
+def test_vm_semantic_fixture_timeout_remains_execution_unavailable(tmp_path: Path) -> None:
+    fixture = tmp_path / "slow-original"
+    fixture.write_text("#!/usr/bin/env python3\nimport time\ntime.sleep(2)\n", encoding="ascii")
+    fixture.chmod(0o700)
+
+    result = _run_fixture(
+        fixture,
+        tmp_path / "mutated",
+        seed=20260916,
+        timeout=0.05,
+        execution_root=tmp_path / "observations",
+    )
+
+    expect(
+        result["status"] == "execution_unavailable"
+        and result["functions_virtualized"] == 0
+        and result["original"]["status"] == "timeout"
+    )
 
 
 def test_vm_semantic_campaign_bounds_a_real_fixture_worker(tmp_path: Path) -> None:
@@ -319,6 +342,7 @@ def test_vm_semantic_campaign_fixture_virtualizes_with_native_parity() -> None:
     }
     expect(
         report["status"] == "passed"
+        and report["execution_timeout_seconds"] == _DEFAULT_TIMEOUT_SECONDS
         and report["passed_count"] == 1
         and report["failures"] == []
         and report["fixture_results"][0]["functions_virtualized"] >= 1
@@ -443,6 +467,7 @@ def test_vm_semantic_campaign_merges_multiple_seed_runs_without_failures() -> No
         merged["status"] == "passed"
         and merged["seed_count"] == _MERGED_SEED_COUNT
         and merged["fixture_count"] == _MERGED_FIXTURE_COUNT
+        and merged["execution_timeout_seconds"] == _DEFAULT_TIMEOUT_SECONDS
         and merged["passed_count"] == _MERGED_FIXTURE_COUNT
         and merged["failed_count"] == 0
         and len(merged["fixture_results"]) == _MERGED_FIXTURE_COUNT
@@ -481,6 +506,7 @@ def test_vm_semantic_workflow_requires_per_fixture_function_evidence() -> None:
 
     expect(
         'report.get("fixture_results", [])' in content
+        and "--timeout 30" in content
         and 'row.get("functions_virtualized")' in content
         and 'row.get("status") != "passed"' in content
         and 'row.get("unsupported_function_details", [])' in content

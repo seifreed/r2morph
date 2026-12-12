@@ -194,6 +194,9 @@ and the measured cases in the [compatibility corpus](docs/compatibility-corpus.m
 - **Structural validation** checks binary structure.
 - **Runtime validation** compares observable behavior when the binary can run
   in the selected environment.
+- **VM semantic campaign** runs original and mutated ELF fixtures with bounded
+  execution timeouts; the CLI defaults to 5 seconds, CI uses 30 seconds, and
+  campaign reports record the timeout used.
 - **Symbolic validation** uses optional angr for a bounded, advisory check; it
   is not a proof of equivalence.
 - **CFG checks** run as internal mutation checks. They are not a separate,

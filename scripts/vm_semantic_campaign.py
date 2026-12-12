@@ -565,6 +565,7 @@ def run_campaign(
         "measurement": "vm-semantic-native-parity-campaign",
         "target": _TARGET,
         "seed": seed,
+        "execution_timeout_seconds": timeout,
         "fixture_count": len(fixtures),
         "fixture_names": sorted(path.name for path in fixtures),
         "corpus_fixture_counts": _corpus_fixture_counts(fixtures),
@@ -620,6 +621,7 @@ def merge_campaign_reports(
     if not reports:
         raise ValueError("at least one VM semantic campaign report is required")
     target = reports[0].get("target")
+    execution_timeout = reports[0].get("execution_timeout_seconds")
     seeds: list[int] = []
     fixture_keys: set[tuple[int, str]] = set()
     category_summary: dict[str, dict[str, int]] = {}
@@ -629,8 +631,8 @@ def merge_campaign_reports(
     fixture_count = passed_count = failed_count = 0
     corpus_fixture_counts = {"generated-corpus": 0, "repository-fixtures": 0}
     for report in reports:
-        if report.get("target") != target:
-            raise ValueError("VM semantic campaign reports have different targets")
+        if report.get("target") != target or report.get("execution_timeout_seconds") != execution_timeout:
+            raise ValueError("VM semantic campaign reports have different targets or execution timeouts")
         seed = report.get("seed")
         if not isinstance(seed, int) or (seed in seeds and not allow_duplicate_seeds):
             raise ValueError("VM semantic campaign reports must have unique integer seeds")
@@ -664,6 +666,7 @@ def merge_campaign_reports(
         "schema_version": 1,
         "measurement": "vm-semantic-native-parity-campaign",
         "target": target,
+        "execution_timeout_seconds": execution_timeout,
         "seeds": list(dict.fromkeys(seeds)),
         "seed_count": len(dict.fromkeys(seeds)),
         "fixture_count": fixture_count,

@@ -707,6 +707,7 @@ jobs:
             --coverage docs/virtualization-coverage.json \
             --generated-corpus \
             --seed "${{ matrix.seed }}" \
+            --timeout 30 \
             --fixture-shard-index "${{ matrix.fixture_shard }}" \
             --fixture-shard-count 8 \
             --output vm-semantic-campaign-${{ matrix.seed }}-${{ matrix.fixture_shard }}.json
