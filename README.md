@@ -162,7 +162,9 @@ the contract for scope and limits. API hashing
 resolves PE x86 and x86-64 executable exports by hash through the PEB, with
 Unicorn fixtures. When no import jump thunk is found, x86/x64 can use an
 original direct IAT call only after its encoded operand is checked against the
-import slot; the runtime resolver then dereferences that verified slot.
+import slot; the runtime resolver then dereferences that verified slot. PE x86
+call rewriting also clears any matching HIGHLOW relocation so ASLR does not
+alter the new relative-call displacement.
 PE ARMNT Thumb resolves direct exports from the requested loader DLL, with
 Unicorn fixtures across all five hash algorithms. ARMNT requires a verified
 original import thunk and a branch-over `.text` NOP cave; forwarded or

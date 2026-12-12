@@ -48,6 +48,7 @@ from r2morph.mutations.api_hashing_resolvers import (
 )
 from r2morph.mutations.base import MutationPass, MutationRollbackError
 from r2morph.platform.pe_handler_parsing import read_pe_header
+from r2morph.platform.pe_relocations import disable_pe32_relocation_entry, find_pe32_relocation_entry
 from r2morph.relocations.cave_finder import CaveFinder, CodeCave
 
 logger = logging.getLogger(__name__)
@@ -2120,11 +2121,55 @@ class APIHashingPass(MutationPass):
         return None, "unsupported_opcode"
 
     @staticmethod
-    def _patch_call_sites(
+    def _disable_pe_callsite_base_relocation(
+        binary: Any,
+        call_site: int,
+        pe_relocations: tuple[int, int, int],
+        write_journal: list[tuple[int, bytes]],
+    ) -> tuple[dict[str, str] | None, bool]:
+        image_base, relocation_rva, relocation_size = pe_relocations
+        if not relocation_rva or not relocation_size:
+            return None, True
+        call_site_rva = call_site - image_base if call_site >= image_base else call_site
+        try:
+            relocation_data = binary.read_bytes(image_base + relocation_rva, relocation_size)
+            if len(relocation_data) != relocation_size:
+                raise ValueError("could not read the complete PE base-relocation directory")
+            relocation = find_pe32_relocation_entry(relocation_data, relocation_rva, call_site_rva + 2)
+            if relocation is None:
+                return None, True
+            entry_rva, original_entry = relocation
+            entry_address = image_base + entry_rva
+            if binary.read_bytes(entry_address, 2) != original_entry:
+                raise ValueError("PE base-relocation entry changed during patching")
+            patched_entry = disable_pe32_relocation_entry(original_entry)
+            write_journal.append((entry_address, original_entry))
+            if (
+                not binary.write_bytes(entry_address, patched_entry)
+                or binary.read_bytes(entry_address, 2) != patched_entry
+            ):
+                raise RuntimeError("could not verify the disabled PE base-relocation entry")
+            return {
+                "address": hex(entry_address),
+                "original_bytes": original_entry.hex(),
+                "patched_bytes": patched_entry.hex(),
+            }, True
+        except (OSError, RuntimeError, ValueError) as error:
+            logger.warning(
+                "Skipping PE x86 API hashing at 0x%x: base-relocation update failed (%s)",
+                call_site,
+                type(error).__name__,
+            )
+            return None, False
+
+    @staticmethod
+    def _patch_call_sites(  # noqa: PLR0912, PLR0915
         binary: Any,
         xrefs: list[dict[str, Any]],
         cave_address: int,
         write_journal: list[tuple[int, bytes]],
+        *,
+        pe_relocations: tuple[int, int, int] | None = None,
     ) -> tuple[list[dict[str, str]], dict[str, Any]]:
         patched_sites = []
         skipped: dict[str, int] = {}
@@ -2152,6 +2197,14 @@ class APIHashingPass(MutationPass):
                 skipped["out_of_range"] = skipped.get("out_of_range", 0) + 1
                 logger.debug(f"Call-site offset out of range for call at 0x{call_site:x}")
                 continue
+            relocation_metadata = None
+            if pe_relocations is not None and original_call.startswith(b"\xff\x15"):
+                relocation_metadata, relocation_ok = APIHashingPass._disable_pe_callsite_base_relocation(
+                    binary, call_site, pe_relocations, write_journal
+                )
+                if not relocation_ok:
+                    skipped["write_failed"] = skipped.get("write_failed", 0) + 1
+                    break
             patched_call = call_opcode + new_offset.to_bytes(4, "little", signed=True)
             write_journal.append((call_site, original_call[:call_size]))
             try:
@@ -2160,13 +2213,16 @@ class APIHashingPass(MutationPass):
             except Exception:
                 write_succeeded = write_verified = False
             if write_succeeded and write_verified:
-                patched_sites.append(
-                    {
-                        "address": hex(call_site),
-                        "original_bytes": original_call[:call_size].hex(),
-                        "patched_bytes": patched_call.hex(),
-                    }
-                )
+                call_metadata = {
+                    "address": hex(call_site),
+                    "original_bytes": original_call[:call_size].hex(),
+                    "patched_bytes": patched_call.hex(),
+                }
+                if relocation_metadata is not None:
+                    call_metadata["relocation_address"] = relocation_metadata["address"]
+                    call_metadata["relocation_original_bytes"] = relocation_metadata["original_bytes"]
+                    call_metadata["relocation_patched_bytes"] = relocation_metadata["patched_bytes"]
+                patched_sites.append(call_metadata)
             else:
                 skipped["write_failed"] = skipped.get("write_failed", 0) + 1
                 break
@@ -2372,6 +2428,7 @@ class APIHashingPass(MutationPass):
         if isinstance(pe_machine, int):
             resolver_arch = {_PE_AMD64_MACHINE: "x64", _PE_I386_MACHINE: "x86"}.get(pe_machine)
         fallback_rva = 0
+        image_base = None
         if resolver_arch is not None:
             image_base = (pe_header or {}).get("image_base")
             characteristics = (pe_header or {}).get("characteristics")
@@ -2402,6 +2459,13 @@ class APIHashingPass(MutationPass):
                 fallback_rva,
                 fallback_is_iat=bool(imported.get("pe_fallback_is_iat", False)),
             )
+        pe_relocations = None
+        if resolver_arch == "x86" and isinstance(image_base, int):
+            pe_relocations = (
+                image_base,
+                int((pe_header or {}).get("base_relocation_rva", 0)),
+                int((pe_header or {}).get("base_relocation_size", 0)),
+            )
         stub_size = len(resolver_bytes) if resolver_bytes is not None else (11 if preserve_rax else 10)
         cave_address, cave_index = self._allocate_stub(caves, cave_index, stub_size)
         if cave_address is None:
@@ -2431,7 +2495,9 @@ class APIHashingPass(MutationPass):
             return False, cave_index
         try:
             xrefs, lookup_diagnostics = self._find_import_xrefs(binary, imported)
-            patched_sites, diagnostics = self._patch_call_sites(binary, xrefs, cave_address, write_journal)
+            patched_sites, diagnostics = self._patch_call_sites(
+                binary, xrefs, cave_address, write_journal, pe_relocations=pe_relocations
+            )
         except Exception:
             self._rollback_hashed_import(binary, write_journal, api_name)
             raise

@@ -13,6 +13,10 @@ from r2morph.platform.pe_handler import PEHandler
 from tests.utils.assertions import expect
 from tests.utils.process import run_command
 
+_IMAGE_REL_BASED_ABSOLUTE = 0
+_IMAGE_REL_BASED_HIGHLOW = 3
+_RELOCATION_TYPE_SHIFT = 12
+
 
 def _pe_x86_toolchain() -> tuple[str, str | None]:
     is_windows = platform.system() == "Windows"
@@ -148,6 +152,17 @@ def test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution(tmp_p
     expect(
         all(bytes.fromhex(site["original_bytes"]).startswith(b"\xff\x15") for site in call_sites),
         f"fixture did not exercise a direct IAT call site: {call_sites!r}",
+    )
+    expect(
+        all(
+            "relocation_address" in site
+            and int.from_bytes(bytes.fromhex(site["relocation_original_bytes"]), "little") >> _RELOCATION_TYPE_SHIFT
+            == _IMAGE_REL_BASED_HIGHLOW
+            and int.from_bytes(bytes.fromhex(site["relocation_patched_bytes"]), "little") >> _RELOCATION_TYPE_SHIFT
+            == _IMAGE_REL_BASED_ABSOLUTE
+            for site in call_sites
+        ),
+        f"PE x86 relative call retained a HIGHLOW relocation that would corrupt its displacement: {call_sites!r}",
     )
     expect(
         (mutated.returncode, mutated.stdout) == (original.returncode, original.stdout),

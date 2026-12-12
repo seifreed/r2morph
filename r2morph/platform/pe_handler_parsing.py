@@ -15,6 +15,11 @@ _PE32_PLUS_MAGIC = 0x20B
 _CHECKSUM_WORD_SIZE_BYTES = 4
 _CHECKSUM_HIGH_BIT = 0x80000000
 _SECTION_HEADER_SIZE_BYTES = 40
+_PE32_OPTIONAL_HEADER_SIZE = 96
+_PE32_PLUS_OPTIONAL_HEADER_SIZE = 112
+_MAX_OPTIONAL_HEADER_SIZE = 4096
+_DATA_DIRECTORY_ENTRY_SIZE = 8
+_BASE_RELOCATION_DIRECTORY_INDEX = 5
 
 
 def seek_to_pe_header(f: BinaryIO) -> int | None:
@@ -53,7 +58,10 @@ def read_pe_header(binary_path: Path) -> dict[str, Any] | None:
             f.seek(optional_header_offset)
             magic = struct.unpack("<H", f.read(2))[0]
             is_pe32_plus = magic == _PE32_PLUS_MAGIC
-            header_size = 240 if is_pe32_plus else 96
+            header_size = coff["size_optional"]
+            minimum_header_size = _PE32_PLUS_OPTIONAL_HEADER_SIZE if is_pe32_plus else _PE32_OPTIONAL_HEADER_SIZE
+            if header_size < minimum_header_size or header_size > _MAX_OPTIONAL_HEADER_SIZE:
+                return None
 
             f.seek(optional_header_offset)
             optional_header = f.read(header_size)
@@ -75,6 +83,9 @@ def read_pe_header(binary_path: Path) -> dict[str, Any] | None:
                 "file_alignment": optional["file_alignment"],
                 "checksum_offset": checksum_offset,
                 "num_data_directories": optional["num_data_directories"],
+                "size_headers": optional["size_headers"],
+                "base_relocation_rva": optional["base_relocation_rva"],
+                "base_relocation_size": optional["base_relocation_size"],
                 "optional_header_offset": optional_header_offset,
             }
     except Exception as e:
@@ -217,7 +228,7 @@ def parse_optional_header(optional_header: bytes, is_pe32_plus: bool) -> dict[st
         _minor_subsys,
         _win32_version,
         _size_image,
-        _size_headers,
+        size_headers,
         _checksum_offset_raw,
         _subsystem,
         _dll_characteristics,
@@ -229,12 +240,24 @@ def parse_optional_header(optional_header: bytes, is_pe32_plus: bool) -> dict[st
         num_rva_sizes,
     ) = struct.unpack(optional_format, optional_header[:optional_size])
 
+    directory_offset = _PE32_PLUS_OPTIONAL_HEADER_SIZE if is_pe32_plus else _PE32_OPTIONAL_HEADER_SIZE
+    relocation_directory_offset = directory_offset + _BASE_RELOCATION_DIRECTORY_INDEX * _DATA_DIRECTORY_ENTRY_SIZE
+    relocation_rva = 0
+    relocation_size = 0
+    if num_rva_sizes > _BASE_RELOCATION_DIRECTORY_INDEX:
+        if len(optional_header) < relocation_directory_offset + _DATA_DIRECTORY_ENTRY_SIZE:
+            raise ValueError("truncated PE data-directory table")
+        relocation_rva, relocation_size = struct.unpack_from("<II", optional_header, relocation_directory_offset)
+
     return {
         "entry_point": entry_point,
         "image_base": image_base,
         "section_alignment": section_alignment,
         "file_alignment": file_alignment,
         "num_data_directories": num_rva_sizes,
+        "size_headers": size_headers,
+        "base_relocation_rva": relocation_rva,
+        "base_relocation_size": relocation_size,
     }
 
 

@@ -15,6 +15,8 @@ from tests.utils.assertions import expect
 _EXPECTED_COFF_NUM_SECTIONS_3 = 3
 _EXPECTED_OPT_ENTRY_POINT_4096 = 0x1000
 _EXPECTED_SEC_SIZE_4096 = 0x1000
+_EXPECTED_RELOCATION_RVA = 0x3000
+_EXPECTED_RELOCATION_SIZE = 0x100
 
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent.parent
@@ -63,6 +65,8 @@ def test_pe_handler_parsing_round_trip() -> None:
         0,
         16,
     )
+    optional_header_with_directories = bytearray(optional_header + b"\0" * (16 * 8))
+    struct.pack_into("<II", optional_header_with_directories, 112 + (5 * 8), 0x3000, 0x100)
     section = (
         b".text\x00\x00\x00"
         + b"\x00\x10\x00\x00"
@@ -77,12 +81,14 @@ def test_pe_handler_parsing_round_trip() -> None:
     )
 
     coff = parse_coff_header(coff_header)
-    opt = parse_optional_header(optional_header, True)
+    opt = parse_optional_header(bytes(optional_header_with_directories), True)
     sec = parse_pe_section_entry(section)
     header = read_pe_header(_PE_BINARY)
 
     expect(coff["num_sections"] == _EXPECTED_COFF_NUM_SECTIONS_3)
     expect(opt["entry_point"] == _EXPECTED_OPT_ENTRY_POINT_4096)
+    expect(opt["base_relocation_rva"] == _EXPECTED_RELOCATION_RVA)
+    expect(opt["base_relocation_size"] == _EXPECTED_RELOCATION_SIZE)
     expect(sec["name"] == ".text")
     expect(sec["size"] == _EXPECTED_SEC_SIZE_4096)
     expect(header is not None)
