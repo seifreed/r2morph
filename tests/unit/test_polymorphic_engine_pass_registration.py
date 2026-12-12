@@ -110,6 +110,19 @@ def test_apply_propagates_failed_dispatched_mutation() -> None:
             return {"arch": "x86_64", "bits": 64}
 
     pass_obj = PolymorphicEnginePass({"max_iterations": 20})
+
+    class _FailingPass(MutationPass):
+        def __init__(self) -> None:
+            super().__init__(name="InstructionSubstitution")
+
+        def apply(self, binary: object) -> dict[str, object]:
+            raise RuntimeError("forced dispatched mutation failure")
+
+    pass_obj.engine.transitions.clear()
+    pass_obj.engine.mutations.clear()
+    pass_obj.register_mutation("InstructionSubstitution", _FailingPass())
+    pass_obj.engine.add_transition(EngineState.INIT, EngineState.SUBSTITUTED, "InstructionSubstitution")
+
     with pytest.raises(RuntimeError, match="Polymorphic transition 'InstructionSubstitution' failed"):
         pass_obj.apply(_BinaryStandIn())
 
