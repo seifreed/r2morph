@@ -6,6 +6,7 @@ import platform
 import shutil
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 
@@ -35,40 +36,53 @@ def _execute(path: Path, runtime: str | None):
     return run_command(command, timeout=30)
 
 
+def _carry_result_function(binary: Binary) -> dict[str, Any]:
+    return next(function for function in binary.get_functions() if function.get("name", "").endswith("carry_result"))
+
+
 def _build_fixture(tmp_path: Path) -> tuple[Path, str | None]:
     compiler, runtime = _toolchain()
-    source = tmp_path / "register_flags.c"
-    source.write_text(
+    harness = tmp_path / "register_flags.c"
+    harness.write_text(
+        "#include <inttypes.h>\n"
         "#include <stdint.h>\n"
         "#include <stdio.h>\n"
-        "__attribute__((noinline)) uint32_t carry_result(uint32_t value, uint32_t *carry) {\n"
-        "  uint32_t result; unsigned char flag;\n"
-        '  __asm__ volatile("addl $1, %%eax\\n\\tsetb %%dl\\n\\tmovl %%eax, %%eax"\n'
-        '                   : "=a"(result), "=d"(flag) : "0"(value) : "cc");\n'
-        "  *carry = flag; return result;\n"
-        "}\n"
-        "__attribute__((noinline)) uint32_t transform(uint32_t value) {\n"
-        "  volatile uint32_t a = value + 19U;\n"
-        "  volatile uint32_t b = a ^ 0x13579bdfU;\n"
-        "  return (b << 3) | (b >> 29);\n"
-        "}\n"
+        "uint64_t carry_result(uint64_t value, uint32_t *carry);\n"
         "int main(void) {\n"
-        "  static const uint32_t values[] = {0, 1, 41, 0x7fffffffU, 0xfffffffeU, 0xffffffffU};\n"
+        "  static const uint64_t values[] = {0, 1, 41, 0x7fffffffffffffffULL, "
+        "0xfffffffffffffffeULL, 0xffffffffffffffffULL};\n"
         "  for (unsigned i = 0; i < sizeof(values)/sizeof(values[0]); ++i) {\n"
-        "    uint32_t carry = 0; uint32_t result = carry_result(values[i], &carry);\n"
-        '    printf("%08x:%08x:%u:%08x\\n", values[i], result, carry, transform(values[i]));\n'
+        "    uint32_t carry = 0; uint64_t result = carry_result(values[i], &carry);\n"
+        '    printf("%016" PRIx64 ":%016" PRIx64 ":%u\\n", values[i], result, carry);\n'
         "  }\n"
         "  return 0;\n"
         "}\n",
         encoding="ascii",
     )
+    assembly = tmp_path / "register_flags.S"
+    assembly.write_text(
+        ".text\n"
+        ".globl carry_result\n"
+        ".def carry_result; .scl 2; .type 32; .endef\n"
+        "carry_result:\n"
+        "  movq %rcx, %r8\n"
+        "  addq $1, %r8\n"
+        "  setc %r9b\n"
+        "  movq %r8, %rax\n"
+        "  movzbl %r9b, %r9d\n"
+        "  movl %r9d, (%rdx)\n"
+        "  ret\n",
+        encoding="ascii",
+    )
     binary_path = tmp_path / "register_flags.exe"
-    run_command([compiler, "-O2", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
+    run_command([compiler, "-O2", "-fno-inline", "-o", str(binary_path), str(harness), str(assembly)], check=True)
     return binary_path, runtime
 
 
 @pytest.mark.integration
-def test_pe_x86_64_register_substitution_preserves_live_flags_and_optimized_output(tmp_path: Path) -> None:
+def test_pe_x86_64_register_substitution_preserves_live_flags_and_optimized_output(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     binary_path, runtime = _build_fixture(tmp_path)
     original_image = binary_path.read_bytes()
     original = _execute(binary_path, runtime)
@@ -77,14 +91,22 @@ def test_pe_x86_64_register_substitution_preserves_live_flags_and_optimized_outp
     mutation_pass = RegisterSubstitutionPass({"probability": 1.0, "max_substitutions_per_function": 1, "seed": 1337})
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aa")
+        target = _carry_result_function(binary)
+        monkeypatch.setattr(binary, "get_functions", lambda: [target])
         result = mutation_pass.apply(binary)
         records = mutation_pass.get_records()
 
     expect(result["mutations_applied"] > 0, f"PE x86-64 register substitution made no change: {result!r}")
     expect(records, "register substitution did not retain mutation evidence")
     expect(
-        all(record.metadata.get("original_register") for record in records),
-        "mutation records omitted the original register",
+        all(
+            record.metadata.get("original_register") == "r8"
+            and record.metadata.get("substitute_register") in {"r10", "r11"}
+            and len(bytes.fromhex(record.original_bytes)) == len(bytes.fromhex(record.mutated_bytes))
+            for record in records
+        ),
+        f"the controlled r8 fixture did not use an equal-length r10/r11 substitution: "
+        f"{[record.to_dict() for record in records]!r}",
     )
     handler = PEHandler(binary_path)
     expect(handler.fix_checksum() and handler.validate_integrity()[0], "mutated PE integrity check failed")
@@ -114,26 +136,41 @@ def test_pe_x86_64_register_substitution_probability_zero_is_byte_noop(tmp_path:
 
 
 @pytest.mark.integration
-def test_pe_x86_64_register_substitution_validation_rejection_rolls_back_full_image(tmp_path: Path) -> None:
+def test_pe_x86_64_register_substitution_validation_rejection_rolls_back_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     original_path, runtime = _build_fixture(tmp_path)
     original_image = original_path.read_bytes()
     original_execution = _execute(original_path, runtime)
     expect(original_execution.returncode == 0, "original optimized PE fixture failed")
     session = MorphSession(tmp_path / "register-substitution-validation-rollback")
     working_path = session.start(original_path)
+    validation_calls: list[Any] = []
     mutation_pass = RegisterSubstitutionPass({"probability": 1.0, "max_substitutions_per_function": 1, "seed": 1337})
     mutation_pass.bind_runtime(
         validation_manager=SimpleNamespace(
             capture_structural_baseline=lambda *_args: {},
-            validate_mutation=lambda *_args: SimpleNamespace(passed=False),
+            validate_mutation=lambda _binary, record: validation_calls.append(record) or SimpleNamespace(passed=False),
         ),
         session=session,
         checkpoint_per_mutation=True,
     )
     with Binary(working_path, writable=True) as binary:
         binary.analyze("aa")
+        target = _carry_result_function(binary)
+        monkeypatch.setattr(binary, "get_functions", lambda: [target])
         result = mutation_pass.apply(binary)
     expect(result["mutations_applied"] == 0, f"rejected mutations were counted: {result!r}")
+    expect(
+        validation_calls
+        and all(
+            record.get("function_address") == target["addr"]
+            and record.get("metadata", {}).get("original_register") == "r8"
+            and record.get("metadata", {}).get("substitute_register") in {"r10", "r11"}
+            for record in validation_calls
+        ),
+        "validation rejection test did not validate the controlled r8 -> r10/r11 candidate",
+    )
     expect(not mutation_pass.get_records(), "validation rejection retained mutation records")
     expect(working_path.read_bytes() == original_image, "validation rejection failed to restore the full PE image")
     rejected = _execute(working_path, runtime)
@@ -152,30 +189,13 @@ def test_pe_x86_64_register_substitution_write_failure_restores_full_image(
     original_image = binary_path.read_bytes()
     original_execution = _execute(binary_path, runtime)
     expect(original_execution.returncode == 0, "original optimized PE fixture failed")
-    mutation_pass = RegisterSubstitutionPass({"probability": 1.0, "max_substitutions_per_function": 1, "seed": 1337})
-
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aa")
         mutation_pass = RegisterSubstitutionPass(
             {"probability": 1.0, "max_substitutions_per_function": 1, "seed": 1337}
         )
-        selected_candidate = None
-        for function in binary.get_functions():
-            candidates = mutation_pass._select_candidates(binary, [function], "x64")
-            for candidate in candidates:
-                candidate_function, candidate_instructions, candidate_registers = candidate
-                if any(
-                    mutation_pass._prepare_substitution(
-                        binary, candidate_function, candidate_instructions, *register_pair
-                    )
-                    for register_pair in candidate_registers
-                ):
-                    selected_candidate = candidate
-                    break
-            if selected_candidate is not None:
-                break
-        expect(selected_candidate, "fixture did not expose a preparable register-substitution candidate")
-        monkeypatch.setattr(mutation_pass, "_select_candidates", lambda *_args: [selected_candidate])
+        target = _carry_result_function(binary)
+        monkeypatch.setattr(binary, "get_functions", lambda: [target])
         original_write = binary.write_bytes
         writes: list[tuple[int, bytes]] = []
 
