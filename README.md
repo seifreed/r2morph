@@ -79,6 +79,9 @@ the limits for each target. Recent changes validate padding and scan
 instructions and bounded static pointers before string rewrites. Dead-code
 injection also skips padding when a branch targets its interior. StackStrings
 keeps SysV stack alignment in its supported ELF x86-64 tail-jump bridge.
+Code mobility on ELF x86-64 skips a block if another instruction targets an
+overwritten interior instruction; incomplete disassembly or unavailable
+reference data also makes the pass leave that block unchanged.
 Pattern substitution has a Linux x86-64 native smoke for one MOV-to-LEA case;
 broader pattern coverage remains experimental. The contract lists coverage and
 remaining limits. API hashing resolves PE x86 and x86-64 executable exports by

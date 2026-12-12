@@ -76,6 +76,7 @@ from r2morph.relocations.cave_finder import CaveFinder, CodeCave
 logger = logging.getLogger(__name__)
 
 _RELATIVE_JUMP_SIZE_BYTES = 5
+_MAX_X86_64_XREF_SCAN_SIZE = 4096
 _SIGNED_32_MIN = -(1 << 31)
 _SIGNED_32_MAX = (1 << 31) - 1
 _PE_ARM64_MACHINE = 0xAA64
@@ -594,6 +595,55 @@ class CodeMobilityPass(MutationPass):
             return None
         return "; ".join(str(instruction.get("disasm", "")) for instruction in instructions[:3])
 
+    @staticmethod
+    def _x86_64_has_incoming_xrefs(binary: Any, block: MobileBlock) -> bool | None:  # noqa: PLR0911
+        """Check every overwritten instruction boundary for incoming references.
+
+        The entry address remains a valid target because it becomes a trampoline.
+        Every other instruction is replaced with NOPs after the trampoline, so references
+        into the block interior would otherwise land in changed or invalid code.
+        A missing/unreadable xref result is treated as unknown and must fail closed.
+        """
+        if (
+            not isinstance(block.size, int)
+            or block.size <= _RELATIVE_JUMP_SIZE_BYTES
+            or block.size > _MAX_X86_64_XREF_SCAN_SIZE
+        ):
+            return None
+        try:
+            command_json = getattr(getattr(binary, "r2", None), "cmdj", None)
+            if not callable(command_json):
+                return None
+            disasm = binary.get_function_disasm(block.original_address) or []
+            block_end = block.original_address + block.size
+            instructions = []
+            for instruction in disasm:
+                if not isinstance(instruction, dict):
+                    continue
+                address = instruction.get("offset", instruction.get("addr"))
+                if isinstance(address, int) and block.original_address <= address < block_end:
+                    instructions.append(instruction)
+            cursor = block.original_address
+            targets: list[int] = []
+            for instruction in instructions:
+                target = instruction.get("offset", instruction.get("addr"))
+                size = instruction.get("size")
+                if target != cursor or not isinstance(size, int) or size <= 0:
+                    return None
+                targets.append(target)
+                cursor += size
+            if cursor != block_end:
+                return None
+            for target in targets[1:]:
+                xrefs = command_json(f"axtj @ 0x{target:x}")
+                if not isinstance(xrefs, list):
+                    return None
+                if xrefs:
+                    return True
+        except (AttributeError, BrokenPipeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+        return False
+
     def apply(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0911, PLR0912, PLR0915
         """
         Apply code mobility transformation.
@@ -653,6 +703,15 @@ class CodeMobilityPass(MutationPass):
             disasm_text = self._relocatable_block_disasm(binary, block)
             if disasm_text is None:
                 continue
+
+            if self._is_elf_x86_64_architecture(binary):
+                incoming_xrefs = self._x86_64_has_incoming_xrefs(binary, block)
+                if incoming_xrefs is not False:
+                    logger.debug(
+                        "Skipping code mobility block at 0x%x with interior xrefs or unavailable xref data",
+                        block.original_address,
+                    )
+                    continue
 
             needed = block.size + _RELATIVE_JUMP_SIZE_BYTES
             cave_addr = None

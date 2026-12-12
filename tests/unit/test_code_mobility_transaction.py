@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any, cast
+
 import pytest
 
 from r2morph.mutations.base import MutationRollbackError
@@ -63,6 +65,54 @@ def _original_bytes(binary: InMemoryMobilityBinary) -> tuple[bytes, bytes]:
     return binary.read_bytes(_ENTRY, _ENTRY_SIZE), binary.read_bytes(_CAVE, _CAVE_SIZE)
 
 
+class _ElfX8664MobilityBinary(InMemoryMobilityBinary):
+    def get_arch_info(self) -> dict[str, Any]:
+        return {"format": "ELF", "arch": "x86", "bits": 64, "endian": "little"}
+
+
+class _ElfX8664MobilityR2:
+    def __init__(
+        self,
+        binary: InMemoryMobilityBinary,
+        *,
+        xrefs: dict[int, list[dict[str, int]]] | None,
+        unreadable: bool,
+    ) -> None:
+        self._binary = binary
+        self._original_r2 = binary.r2
+        self._xrefs = xrefs or {}
+        self._unreadable = unreadable
+
+    def cmd(self, command: str) -> str:
+        return self._original_r2.cmd(command)
+
+    def cmdj(self, command: str) -> Any:
+        if command == "ij":
+            return {"core": {"type": "EXEC (Executable file)"}}
+        if command == "aflj":
+            return []
+        if command.startswith("axtj @ "):
+            if self._unreadable:
+                return None
+            address = int(command.rsplit("0x", 1)[1], 16)
+            return self._xrefs.get(address, [])
+        return []
+
+
+def _elf_x86_64_binary(
+    *, xrefs: dict[int, list[dict[str, int]]] | None = None, unreadable: bool = False
+) -> InMemoryMobilityBinary:
+    binary = _ElfX8664MobilityBinary(
+        regions={_ENTRY: b"\xcc" * _ENTRY_SIZE, _CAVE: b"\x90" * _CAVE_SIZE},
+        functions=_FUNCTIONS,
+        blocks=_BLOCKS,
+        disasm=[{"offset": _ENTRY + offset, "size": 1, "disasm": "nop"} for offset in range(32)],
+        sections=_SECTIONS,
+    )
+    cast(Any, binary).r2 = _ElfX8664MobilityR2(binary, xrefs=xrefs, unreadable=unreadable)
+    return binary
+
+
 def test_partial_cave_write_is_rolled_back_before_skipping_block() -> None:
     binary = _PartialWriteBinary(failed_address=_CAVE)
     original = _original_bytes(binary)
@@ -72,6 +122,37 @@ def test_partial_cave_write_is_rolled_back_before_skipping_block() -> None:
     expect(result["blocks_moved"] == 0)
     expect(_original_bytes(binary) == original)
     expect(mutation_pass.get_records() == [])
+
+
+def test_elf_x86_64_skips_block_with_interior_incoming_reference() -> None:
+    target = _ENTRY + 8
+    binary = _elf_x86_64_binary(xrefs={target: [{"from": _ENTRY + 48, "to": target}]})
+    original = _original_bytes(binary)
+
+    result, mutation_pass = _apply(binary)
+
+    expect(result["blocks_moved"] == 0)
+    expect(_original_bytes(binary) == original)
+    expect(mutation_pass.get_records() == [])
+
+
+def test_elf_x86_64_fails_closed_when_interior_xref_data_is_unavailable() -> None:
+    binary = _elf_x86_64_binary(unreadable=True)
+    original = _original_bytes(binary)
+
+    result, mutation_pass = _apply(binary)
+
+    expect(result["blocks_moved"] == 0)
+    expect(_original_bytes(binary) == original)
+    expect(mutation_pass.get_records() == [])
+
+
+def test_elf_x86_64_allows_entry_reference_when_interior_is_unreferenced() -> None:
+    binary = _elf_x86_64_binary(xrefs={_ENTRY: [{"from": _ENTRY + 48, "to": _ENTRY}]})
+
+    result, _ = _apply(binary)
+
+    expect(result["blocks_moved"] == 1)
 
 
 def test_architecture_transaction_preflights_all_regions_without_checkpoint() -> None:
