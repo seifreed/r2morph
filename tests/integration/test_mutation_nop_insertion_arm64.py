@@ -1,6 +1,7 @@
 import platform
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -10,8 +11,41 @@ from r2morph.mutations.instruction_expansion import InstructionExpansionPass
 from r2morph.mutations.instruction_substitution import InstructionSubstitutionPass
 from r2morph.mutations.nop_insertion import NopInsertionPass
 from r2morph.platform.codesign import CodeSigner
+from r2morph.session import MorphSession
 from tests.utils.assertions import expect
 from tests.utils.process import run_command
+
+_ARM64_BITS = 64
+_ARM64_INSTRUCTION_SIZE = 4
+
+
+def _require_native_macos_arm64() -> None:
+    if platform.system() != "Darwin":
+        pytest.skip("Mach-O arm64 execution requires macOS")
+    if platform.machine().lower() not in {"arm64", "aarch64"}:
+        pytest.skip(f"requires a native macOS ARM64 host, got {platform.machine()}")
+
+
+def _assert_only_recorded_text_bytes_changed(
+    original_image: bytes,
+    mutated_image: bytes,
+    text_section: dict[str, int],
+    records: list[dict[str, object]],
+) -> None:
+    changed_offsets = {
+        offset
+        for offset, (before, after) in enumerate(zip(original_image, mutated_image, strict=True))
+        if before != after
+    }
+    expected_offsets = {
+        text_section["paddr"] + record["start_address"] - text_section["vaddr"] + offset
+        for record in records
+        for offset in record["changed_byte_offsets"]
+    }
+    expect(
+        records and changed_offsets == expected_offsets,
+        f"Mach-O ARM64 NOP writes were not exact: {changed_offsets=}, {expected_offsets=}, {records=}",
+    )
 
 
 def _build_arm64_return_binary(tmp_path: Path, return_code: int) -> Path:
@@ -96,8 +130,7 @@ def test_nop_insertion_arm64_path(tmp_path: Path):
 
 
 def test_nop_insertion_arm64_preserves_native_output(tmp_path: Path):
-    if platform.system() != "Darwin":
-        pytest.skip("Mach-O arm64 execution requires macOS")
+    _require_native_macos_arm64()
 
     binary_path = Path("fixtures/dataset/macho_arm64")
     if not binary_path.exists():
@@ -105,12 +138,23 @@ def test_nop_insertion_arm64_preserves_native_output(tmp_path: Path):
 
     temp_binary = tmp_path / "macho_arm64_runtime"
     shutil.copy(binary_path, temp_binary)
+    original_image = temp_binary.read_bytes()
     original = run_command([temp_binary], text=True, timeout=30)
 
     with Binary(temp_binary, writable=True) as bin_obj:
         bin_obj.analyze()
-        result = NopInsertionPass(config={"max_nops_per_function": 2, "probability": 1.0, "seed": 1337}).apply(bin_obj)
+        text_section = next(section for section in bin_obj.get_sections() if section["name"].endswith("__text"))
+        arch_info = bin_obj.get_arch_info()
+        pass_obj = NopInsertionPass(config={"max_nops_per_function": 2, "probability": 1.0, "seed": 1337})
+        result = pass_obj.apply(bin_obj)
+        records = [record.to_dict() for record in pass_obj.get_records()]
 
+    mutated_image = temp_binary.read_bytes()
+    expect(
+        arch_info["arch"] == "arm" and arch_info["bits"] == _ARM64_BITS and result["mutations_applied"] == len(records),
+        f"expected a mutated Mach-O ARM64 image, got {arch_info=}, {result=}, {records=}",
+    )
+    _assert_only_recorded_text_bytes_changed(original_image, mutated_image, text_section, records)
     expect(CodeSigner().sign(temp_binary, adhoc=True), "failed to re-sign mutated Mach-O")
     mutated = run_command([temp_binary], text=True, timeout=30)
     expect(
@@ -320,16 +364,44 @@ def test_instruction_substitution_arm64_preserves_compiled_control_flow_and_memo
 def test_nop_insertion_arm64_preserves_compiled_control_flow_and_memory(
     tmp_path: Path,
 ):
-    if platform.system() != "Darwin":
-        pytest.skip("Mach-O arm64 execution requires macOS")
+    _require_native_macos_arm64()
 
     binary_path = _build_arm64_control_flow_binary(tmp_path)
+    original_image = binary_path.read_bytes()
     original = run_command([binary_path], text=True, timeout=30)
 
     with Binary(binary_path, writable=True) as bin_obj:
         bin_obj.analyze()
-        result = NopInsertionPass({"max_nops_per_function": 2, "probability": 1.0, "seed": 1337}).apply(bin_obj)
+        text_section = next(section for section in bin_obj.get_sections() if section["name"].endswith("__text"))
+        instructions = [
+            instruction
+            for function in bin_obj.get_functions()
+            for instruction in bin_obj.get_function_disasm(function["addr"])
+        ]
+        control_flow_before = {
+            instruction["addr"]: bin_obj.read_bytes(instruction["addr"], instruction["size"])
+            for instruction in instructions
+            if instruction.get("type") in {"jmp", "cjmp", "call", "ret", "ujmp", "rcall"}
+        }
+        pass_obj = NopInsertionPass({"max_nops_per_function": 2, "probability": 1.0, "seed": 1337})
+        result = pass_obj.apply(bin_obj)
+        records = [record.to_dict() for record in pass_obj.get_records()]
+        control_flow_after = {
+            address: bin_obj.read_bytes(address, len(instruction_bytes))
+            for address, instruction_bytes in control_flow_before.items()
+        }
 
+    mutated_image = binary_path.read_bytes()
+    expect(
+        control_flow_after == control_flow_before
+        and all(
+            record["original_disasm"].split(maxsplit=1)[0].lower()
+            not in {"b", "bl", "br", "ret", "cbz", "cbnz", "tbz", "tbnz"}
+            for record in records
+        ),
+        f"NOP insertion rewrote an ARM64 control-flow instruction: {records=}",
+    )
+    _assert_only_recorded_text_bytes_changed(original_image, mutated_image, text_section, records)
     expect(CodeSigner().sign(binary_path, adhoc=True), "failed to re-sign mutated Mach-O")
     mutated = run_command([binary_path], text=True, timeout=30)
     expect(
@@ -339,6 +411,103 @@ def test_nop_insertion_arm64_preserves_compiled_control_flow_and_memory(
         == (0, "", ""),
         "ARM64 NOP insertion changed compiled control-flow or memory semantics",
     )
+
+
+def test_nop_insertion_arm64_probability_zero_is_a_byte_noop(tmp_path: Path):
+    binary_path = Path("fixtures/dataset/macho_arm64")
+    if not binary_path.exists():
+        pytest.skip("Mach-O binary not available")
+
+    temp_binary = tmp_path / "macho_arm64_nop_probability_zero"
+    shutil.copy(binary_path, temp_binary)
+    original_image = temp_binary.read_bytes()
+
+    with Binary(temp_binary, writable=True) as bin_obj:
+        bin_obj.analyze()
+        pass_obj = NopInsertionPass({"max_nops_per_function": 2, "probability": 0.0, "seed": 1337})
+        result = pass_obj.apply(bin_obj)
+        bin_obj.save()
+
+    expect(
+        result["mutations_applied"] == 0
+        and pass_obj.get_records() == []
+        and temp_binary.read_bytes() == original_image,
+        f"probability=0 changed Mach-O ARM64 image: {result!r}",
+    )
+
+
+def test_nop_insertion_arm64_restores_partial_instruction_write(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    binary_path = Path("fixtures/dataset/macho_arm64")
+    if not binary_path.exists():
+        pytest.skip("Mach-O binary not available")
+
+    temp_binary = tmp_path / "macho_arm64_nop_partial_write"
+    shutil.copy(binary_path, temp_binary)
+    original_image = temp_binary.read_bytes()
+
+    with Binary(temp_binary, writable=True) as bin_obj:
+        bin_obj.analyze()
+        real_write_bytes = bin_obj.write_bytes
+        injected_partial_write = False
+        failed_address: int | None = None
+
+        def partial_write_once(address: int, data: bytes) -> bool:
+            nonlocal injected_partial_write, failed_address
+            if failed_address is not None and address == failed_address:
+                return real_write_bytes(address, data)
+            if failed_address is None and len(data) == _ARM64_INSTRUCTION_SIZE:
+                failed_address = address
+                injected_partial_write = True
+                expect(real_write_bytes(address, data[:2]), "could not inject partial Mach-O ARM64 write")
+                return False
+            return False
+
+        monkeypatch.setattr(bin_obj, "write_bytes", partial_write_once)
+        pass_obj = NopInsertionPass({"max_nops_per_function": 2, "probability": 1.0, "seed": 1337})
+        result = pass_obj.apply(bin_obj)
+        bin_obj.save()
+
+    expect(
+        injected_partial_write
+        and result["mutations_applied"] == 0
+        and pass_obj.get_records() == []
+        and temp_binary.read_bytes() == original_image,
+        f"partial Mach-O ARM64 instruction write was not restored: {result!r}",
+    )
+
+
+def test_nop_insertion_arm64_validation_rejection_restores_full_image(tmp_path: Path):
+    original_path = Path("fixtures/dataset/macho_arm64")
+    if not original_path.exists():
+        pytest.skip("Mach-O binary not available")
+    original_image = original_path.read_bytes()
+    session = MorphSession(tmp_path / "macho-arm64-nop-validation-rejection")
+    working_path = session.start(original_path)
+    validation_calls: list[dict[str, object]] = []
+
+    with Binary(working_path, writable=True) as bin_obj:
+        bin_obj.analyze()
+        pass_obj = NopInsertionPass({"max_nops_per_function": 2, "probability": 1.0, "seed": 1337})
+        pass_obj.bind_runtime(
+            validation_manager=SimpleNamespace(
+                capture_structural_baseline=lambda *_args: {},
+                validate_mutation=lambda _binary, record: validation_calls.append(record)
+                or SimpleNamespace(passed=False),
+            ),
+            session=session,
+            checkpoint_per_mutation=True,
+        )
+        result = pass_obj.apply(bin_obj)
+        bin_obj.save()
+
+    expect(
+        validation_calls
+        and result["mutations_applied"] == 0
+        and pass_obj.get_records() == []
+        and working_path.read_bytes() == original_image,
+        f"validator rejection did not restore Mach-O ARM64 image: {result!r}, {validation_calls!r}",
+    )
+    expect(session.cleanup(), "Mach-O ARM64 NOP validator-rejection session cleanup failed")
 
 
 def test_nop_then_instruction_substitution_arm64_preserves_native_output(tmp_path: Path):

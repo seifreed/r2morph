@@ -187,6 +187,105 @@ jobs:
           if-no-files-found: ignore
           retention-days: 5
 
+  elf-arm64-nop-native:
+    name: Native Linux ARM64 ELF NOP
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.12 ARM64
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          architecture: arm64
+          cache: pip
+
+      - name: Install system build dependencies
+        run: |
+          timeout 10m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 update
+          timeout 15m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 install -y \
+            git build-essential pkg-config wget cmake
+
+      - name: Require a native Linux ARM64 runner and compiler
+        run: |
+          set -euo pipefail
+          test "$(uname -s)" = Linux
+          case "$(uname -m)" in
+            aarch64|arm64) ;;
+            *) echo "Expected native Linux ARM64, got $(uname -s) $(uname -m)" >&2; exit 1 ;;
+          esac
+          command -v cc
+          case "$(cc -dumpmachine)" in
+            aarch64*|arm64*) ;;
+            *) echo "Expected an AArch64 native compiler, got $(cc -dumpmachine)" >&2; exit 1 ;;
+          esac
+          cc --version
+
+      - name: Install radare2
+        run: bash .github/scripts/install_radare2.sh
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --editable . pytest
+
+      - name: Run native ELF ARM64 NOP cases
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/elf-arm64-nop-native.xml" \
+            tests/integration/test_elf_arm64_native.py::test_elf_arm64_nop_insertion_preserves_native_exit_code \
+            tests/integration/test_elf_arm64_native.py::test_elf_arm64_nop_insertion_probability_zero_is_a_noop \
+            tests/integration/test_elf_arm64_native.py::test_elf_arm64_nop_insertion_rejects_unsafe_branch_without_writes \
+            tests/integration/test_elf_arm64_native.py::test_elf_arm64_nop_insertion_restores_partial_instruction_write \
+            tests/integration/test_elf_arm64_native.py::test_elf_arm64_nop_insertion_validation_rejection_restores_full_image
+
+      - name: Require complete native ELF ARM64 NOP JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "elf-arm64-nop-native.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Native ELF ARM64 NOP JUnit report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_elf_arm64_nop_insertion_preserves_native_exit_code",
+              "test_elf_arm64_nop_insertion_probability_zero_is_a_noop",
+              "test_elf_arm64_nop_insertion_rejects_unsafe_branch_without_writes",
+              "test_elf_arm64_nop_insertion_restores_partial_instruction_write",
+              "test_elf_arm64_nop_insertion_validation_rejection_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Native ELF ARM64 NOP evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required native ELF ARM64 NOP cases")
+          PY
+
+      - name: Upload native ELF ARM64 NOP evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: elf-arm64-nop-native-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/elf-arm64-nop-native.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
   product-smoke-tests:
     name: Product Smoke Tests (Stable Mutations)
     runs-on: ubuntu-latest
@@ -1072,6 +1171,71 @@ jobs:
           path: ${{ runner.temp }}/macho-arm64-native-previews.xml
           if-no-files-found: ignore
 
+      - name: Verify native macOS ARM64 host for NOP evidence
+        if: runner.os == 'macOS' && runner.arch == 'ARM64' && matrix.python-version == '3.12'
+        run: |
+          python - <<'PY'
+          import platform
+
+          if platform.system() != "Darwin" or platform.machine().lower() not in {"arm64", "aarch64"}:
+              raise SystemExit(f"Expected a native macOS ARM64 runner, got {platform.system()} {platform.machine()}")
+          print(f"Native host: {platform.system()} {platform.machine()}")
+          PY
+
+      - name: Run native ARM64 Mach-O NOP cases
+        if: runner.os == 'macOS' && runner.arch == 'ARM64' && matrix.python-version == '3.12'
+        timeout-minutes: 10
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="${RUNNER_TEMP}/macho-arm64-nop-native.xml"
+          tests/integration/test_mutation_nop_insertion_arm64.py::test_nop_insertion_arm64_preserves_native_output
+          tests/integration/test_mutation_nop_insertion_arm64.py::test_nop_insertion_arm64_probability_zero_is_a_byte_noop
+          tests/integration/test_mutation_nop_insertion_arm64.py::test_nop_insertion_arm64_restores_partial_instruction_write
+          tests/integration/test_mutation_nop_insertion_arm64.py::test_nop_insertion_arm64_validation_rejection_restores_full_image
+
+      - name: Require complete native ARM64 Mach-O NOP JUnit evidence
+        if: always() && runner.os == 'macOS' && runner.arch == 'ARM64' && matrix.python-version == '3.12'
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "macho-arm64-nop-native.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Native Mach-O ARM64 NOP JUnit report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_nop_insertion_arm64_preserves_native_output",
+              "test_nop_insertion_arm64_probability_zero_is_a_byte_noop",
+              "test_nop_insertion_arm64_restores_partial_instruction_write",
+              "test_nop_insertion_arm64_validation_rejection_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Native Mach-O ARM64 NOP evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required native Mach-O ARM64 NOP cases")
+          PY
+
+      - name: Upload native ARM64 Mach-O NOP evidence
+        if: always() && runner.os == 'macOS' && runner.arch == 'ARM64' && matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-macho-arm64-nop-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-arm64-nop-native.xml
+          if-no-files-found: ignore
+
       - name: Install build backend for cross-platform wheel smoke
         if: runner.os == 'macOS' || runner.os == 'Windows' || matrix.python-version != '3.12'
         run: python -m pip install "build>=1.2.0"
@@ -1252,7 +1416,8 @@ jobs:
           tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_restores_after_failed_instruction_readback
           tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_validation_rejection_rolls_back_full_image
           tests/integration/test_pe_arm64_string_obfuscation.py::test_pe_arm64_string_obfuscation_preserves_native_exit_code
-          tests/integration/test_pe_arm64_register_substitution.py::test_pe_arm64_register_substitution_preserves_native_exit_code
+          tests/integration/test_pe_arm64_register_substitution.py::test_pe_arm64_register_substitution_preserves_native_exit_code[pe_arm64_string_obfuscation]
+          tests/integration/test_pe_arm64_register_substitution.py::test_pe_arm64_register_substitution_preserves_native_exit_code[pe_arm64_dead_code]
           tests/integration/test_pe_arm64_register_substitution.py::test_pe_arm64_register_substitution_mutates_code_and_preserves_image_structure
           tests/integration/test_pe_arm64_register_substitution.py::test_pe_arm64_register_substitution_probability_zero_is_byte_noop
           tests/integration/test_pe_arm64_register_substitution.py::test_pe_arm64_register_substitution_skips_functions_with_calls
@@ -1280,7 +1445,8 @@ jobs:
             "test_pe_arm64_nop_insertion_restores_after_failed_instruction_readback",
             "test_pe_arm64_nop_insertion_validation_rejection_rolls_back_full_image",
             "test_pe_arm64_string_obfuscation_preserves_native_exit_code",
-            "test_pe_arm64_register_substitution_preserves_native_exit_code",
+            "test_pe_arm64_register_substitution_preserves_native_exit_code[pe_arm64_string_obfuscation]",
+            "test_pe_arm64_register_substitution_preserves_native_exit_code[pe_arm64_dead_code]",
             "test_pe_arm64_register_substitution_mutates_code_and_preserves_image_structure",
             "test_pe_arm64_register_substitution_probability_zero_is_byte_noop",
             "test_pe_arm64_register_substitution_skips_functions_with_calls",

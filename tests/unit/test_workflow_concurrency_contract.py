@@ -12,8 +12,10 @@ _DEPENDENCY_WORKFLOWS = (
 )
 _EXPECTED_CROSS_PLATFORM_TIMEOUT_MINUTES = 30
 _EXPECTED_NATIVE_MACHO_SMOKE_TIMEOUT_MINUTES = 5
+_EXPECTED_NATIVE_MACHO_NOP_TIMEOUT_MINUTES = 10
 _EXPECTED_WINDOWS_ARM64_SMOKE_TIMEOUT_MINUTES = 30
 _EXPECTED_WINDOWS_PE_X86_NOP_TIMEOUT_MINUTES = 10
+_EXPECTED_NATIVE_ELF_ARM64_NOP_TIMEOUT_MINUTES = 45
 _EXPECTED_ADVERSARIAL_MAX_PARALLEL = 8
 
 
@@ -130,6 +132,44 @@ def test_arm64_macho_smoke_is_bounded_and_uploads_junit_evidence() -> None:
     )
 
 
+def test_arm64_macho_nop_smoke_requires_native_junit_evidence() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["cross-platform-tests"]["steps"]
+    native_guard = next(step for step in steps if step.get("name") == "Verify native macOS ARM64 host for NOP evidence")
+    smoke = next(step for step in steps if step.get("name") == "Run native ARM64 Mach-O NOP cases")
+    gate = next(step for step in steps if step.get("name") == "Require complete native ARM64 Mach-O NOP JUnit evidence")
+    upload = next(step for step in steps if step.get("name") == "Upload native ARM64 Mach-O NOP evidence")
+    expected_cases = (
+        "test_nop_insertion_arm64_preserves_native_output",
+        "test_nop_insertion_arm64_probability_zero_is_a_byte_noop",
+        "test_nop_insertion_arm64_restores_partial_instruction_write",
+        "test_nop_insertion_arm64_validation_rejection_restores_full_image",
+    )
+    native_condition = "runner.os == 'macOS' && runner.arch == 'ARM64' && matrix.python-version == '3.12'"
+    smoke_run = smoke["run"]
+    gate_run = gate["run"]
+
+    expect(
+        native_guard["if"] == native_condition
+        and 'platform.system() != "Darwin"' in native_guard["run"]
+        and "platform.machine().lower()" in native_guard["run"]
+        and '"arm64", "aarch64"' in native_guard["run"]
+        and smoke["if"] == native_condition
+        and smoke["timeout-minutes"] == _EXPECTED_NATIVE_MACHO_NOP_TIMEOUT_MINUTES
+        and '--junitxml="${RUNNER_TEMP}/macho-arm64-nop-native.xml"' in smoke_run
+        and all(f"test_mutation_nop_insertion_arm64.py::{case}" in smoke_run for case in expected_cases)
+        and gate["if"] == f"always() && {native_condition}"
+        and "macho-arm64-nop-native.xml" in gate_run
+        and "//failure" in gate_run
+        and "//error" in gate_run
+        and "//skipped" in gate_run
+        and "len(cases) != len(required)" in gate_run
+        and all(f'"{case}"' in gate_run for case in expected_cases)
+        and upload["if"] == f"always() && {native_condition}"
+        and upload["with"]["path"] == "${{ runner.temp }}/macho-arm64-nop-native.xml"
+    )
+
+
 def test_native_windows_arm64_pe_smoke_uses_arm_runner_and_python_315() -> None:
     workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
     job = workflow["jobs"]["windows-arm64-pe-nop-smoke"]
@@ -154,6 +194,16 @@ def test_native_windows_arm64_pe_smoke_uses_arm_runner_and_python_315() -> None:
         and '"test_pe_arm64_nop_insertion_preserves_native_exit_code[nop-and-multiple-self-moves]"' in gate["run"]
         and '"test_pe_arm64_nop_insertion_zero_probability_is_a_noop[rdata-self-move]"' in gate["run"]
         and '"test_pe_arm64_nop_insertion_zero_probability_is_a_noop[nop-and-multiple-self-moves]"' in gate["run"]
+        and "test_pe_arm64_register_substitution_preserves_native_exit_code[pe_arm64_string_obfuscation]"
+        in smoke["run"]
+        and "test_pe_arm64_register_substitution_preserves_native_exit_code[pe_arm64_dead_code]" in smoke["run"]
+        and '"test_pe_arm64_register_substitution_preserves_native_exit_code[pe_arm64_string_obfuscation]"'
+        in gate["run"]
+        and '"test_pe_arm64_register_substitution_preserves_native_exit_code[pe_arm64_dead_code]"' in gate["run"]
+        and "test_pe_arm64_register_substitution_probability_zero_is_byte_noop" in smoke["run"]
+        and '"test_pe_arm64_register_substitution_probability_zero_is_byte_noop"' in gate["run"]
+        and "test_pe_arm64_register_substitution_validation_rejection_rolls_back_full_image" in smoke["run"]
+        and '"test_pe_arm64_register_substitution_validation_rejection_rolls_back_full_image"' in gate["run"]
         and "test_pe_arm64_string_obfuscation_preserves_native_exit_code" in smoke["run"]
         and "test_pe_arm64_register_substitution_preserves_native_exit_code" in smoke["run"]
         and "test_pe_arm64_instruction_substitution_preserves_native_exit_code" in smoke["run"]
@@ -194,6 +244,59 @@ def test_native_windows_pe_x86_nop_has_required_junit_cases() -> None:
         and all(f'"{case}"' in gate["run"] for case in expected_cases)
         and upload["if"] == "always() && runner.os == 'Windows' && matrix.python-version == '3.12'"
         and upload["with"]["path"] == "${{ runner.temp }}/windows-pe-x86-nop.xml"
+    )
+
+
+def test_native_linux_elf_arm64_nop_smoke_requires_native_junit_evidence() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    job = workflow["jobs"]["elf-arm64-nop-native"]
+    steps = job["steps"]
+    native_guard = next(
+        step for step in steps if step.get("name") == "Require a native Linux ARM64 runner and compiler"
+    )
+    setup_python = next(step for step in steps if step.get("name") == "Set up Python 3.12 ARM64")
+    system_dependencies = next(step for step in steps if step.get("name") == "Install system build dependencies")
+    radare2 = next(step for step in steps if step.get("name") == "Install radare2")
+    install = next(step for step in steps if step.get("name") == "Install project and test dependencies")
+    smoke = next(step for step in steps if step.get("name") == "Run native ELF ARM64 NOP cases")
+    gate = next(step for step in steps if step.get("name") == "Require complete native ELF ARM64 NOP JUnit evidence")
+    upload = next(step for step in steps if step.get("name") == "Upload native ELF ARM64 NOP evidence")
+    expected_cases = (
+        "test_elf_arm64_nop_insertion_preserves_native_exit_code",
+        "test_elf_arm64_nop_insertion_probability_zero_is_a_noop",
+        "test_elf_arm64_nop_insertion_rejects_unsafe_branch_without_writes",
+        "test_elf_arm64_nop_insertion_restores_partial_instruction_write",
+        "test_elf_arm64_nop_insertion_validation_rejection_restores_full_image",
+    )
+    smoke_run = smoke["run"]
+    gate_run = gate["run"]
+
+    expect(
+        job["runs-on"] == "ubuntu-24.04-arm"
+        and job["timeout-minutes"] == _EXPECTED_NATIVE_ELF_ARM64_NOP_TIMEOUT_MINUTES
+        and "if" not in job
+        and job.get("continue-on-error") is not True
+        and native_guard["run"].count("aarch64") >= 1
+        and '"$(uname -m)"' in native_guard["run"]
+        and "cc -dumpmachine" in native_guard["run"]
+        and setup_python["uses"] == "actions/setup-python@v6"
+        and setup_python["with"]["python-version"] == "3.12"
+        and setup_python["with"]["architecture"] == "arm64"
+        and all(package in system_dependencies["run"] for package in ("build-essential", "cmake", "pkg-config"))
+        and steps.index(system_dependencies) < steps.index(native_guard) < steps.index(radare2) < steps.index(install)
+        and "--editable . pytest" in install["run"]
+        and "elf-arm64-nop-native.xml" in smoke_run
+        and "qemu" not in smoke_run.lower()
+        and all(case in smoke_run for case in expected_cases)
+        and gate["if"] == "always()"
+        and "//failure" in gate_run
+        and "//error" in gate_run
+        and "//skipped" in gate_run
+        and "len(cases) != len(required)" in gate_run
+        and all(case in gate_run for case in expected_cases)
+        and upload["if"] == "always()"
+        and upload["with"]["name"] == "elf-arm64-nop-native-${{ github.run_id }}-${{ github.run_attempt }}"
+        and upload["with"]["path"] == "${{ runner.temp }}/elf-arm64-nop-native.xml"
     )
 
 
