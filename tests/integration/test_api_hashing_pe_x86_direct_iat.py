@@ -55,8 +55,11 @@ def test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution(tmp_p
         '    HMODULE kernel32 = GetModuleHandleA("kernel32.dll");\n'
         '    FARPROC expected = GetProcAddress(kernel32, "GetCurrentProcessId");\n'
         "    FARPROC imported = (FARPROC)GetCurrentProcessId;\n"
-        '    fprintf(stderr, "API target: expected=%p imported=%p image=%p module=%p\\n", '
-        "expected, imported, GetModuleHandleA(NULL), kernel32);\n"
+        "    DWORD peb_image = 0;\n"
+        '    __asm__ volatile("movl %%fs:0x30, %%eax\\n\\tmovl 0x8(%%eax), %0" '
+        ': "=r"(peb_image) : : "eax");\n'
+        '    fprintf(stderr, "API target: expected=%p imported=%p image=%p peb=%p module=%p\\n", '
+        "expected, imported, GetModuleHandleA(NULL), (void *)(ULONG_PTR)peb_image, kernel32);\n"
         "    BYTE *image = (BYTE *)GetModuleHandleA(NULL);\n"
         "    IMAGE_DOS_HEADER *dos = (IMAGE_DOS_HEADER *)image;\n"
         "    IMAGE_NT_HEADERS32 *nt = (IMAGE_NT_HEADERS32 *)(image + dos->e_lfanew);\n"
@@ -94,9 +97,15 @@ def test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution(tmp_p
         "PE x86 direct-IAT fixture failed before mutation: "
         f"rc={original.returncode}, stdout={original.stdout!r}, stderr={original.stderr!r}",
     )
-    import_target = re.search(rb"API target: expected=([0-9a-fA-F]+)", original.stderr)
+    import_target = re.search(
+        rb"API target: expected=([0-9a-fA-F]+).*image=([0-9a-fA-F]+) peb=([0-9a-fA-F]+)", original.stderr
+    )
     iat_target = re.search(rb"IAT slot: address=([0-9a-fA-F]+) value=([0-9a-fA-F]+)", original.stderr)
     expect(import_target is not None, f"fixture did not report the expected API target: {original.stderr!r}")
+    expect(
+        int(import_target.group(2), 16) == int(import_target.group(3), 16),
+        f"PEB.ImageBaseAddress differs from GetModuleHandle(NULL): {original.stderr!r}",
+    )
     expect(iat_target is not None, f"fixture did not report the direct IAT slot: {original.stderr!r}")
     expect(
         int(iat_target.group(2), 16) == int(import_target.group(1), 16),
