@@ -284,6 +284,7 @@ def test_windows_pe_smoke_requires_each_api_hashing_architecture_once() -> None:
     required_block = windows_pe.split("$required = @(", maxsplit=1)[1].split("\n          )", maxsplit=1)[0]
     api_cases = (
         "test_api_hashing_pe_x86_64_preserves_native_execution",
+        "test_api_hashing_pe_x86_64_resolves_kernel32_exports",
         "test_api_hashing_pe_x86_preserves_native_execution",
     )
     for case_name in api_cases:
@@ -292,6 +293,21 @@ def test_windows_pe_smoke_requires_each_api_hashing_architecture_once() -> None:
 
 def test_windows_pe_smoke_executes_required_x64_instruction_substitution_case() -> None:
     case_name = "test_instruction_substitution_pe_x86_64_preserves_native_execution"
+    workflow = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "differential-corpus.yml"
+    text = workflow.read_text(encoding="utf-8")
+    windows_pe = text.split("  cross-platform-format-windows:", maxsplit=1)[1].split("  elf-arm64-native:", maxsplit=1)[
+        0
+    ]
+    smoke = windows_pe.split("Run Windows PE format differential smoke", maxsplit=1)[1].split(
+        "Validate Windows PE format differential evidence", maxsplit=1
+    )[0]
+    expect(f"::{case_name} `" in smoke)
+    keyword_filter = smoke.split('-k "', maxsplit=1)[1].split('"', maxsplit=1)[0]
+    expect(case_name.removeprefix("test_") in keyword_filter)
+
+
+def test_windows_pe_smoke_selects_kernel32_hash_algorithm_fixture() -> None:
+    case_name = "test_api_hashing_pe_x86_64_resolves_kernel32_exports"
     workflow = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "differential-corpus.yml"
     text = workflow.read_text(encoding="utf-8")
     windows_pe = text.split("  cross-platform-format-windows:", maxsplit=1)[1].split("  elf-arm64-native:", maxsplit=1)[
