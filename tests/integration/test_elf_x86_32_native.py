@@ -541,9 +541,9 @@ def test_elf_x86_32_polymorphic_engine_preserves_execution(tmp_path: Path) -> No
         binary.analyze()
         polymorphic = PolymorphicEnginePass(
             config={
-                # This seed selects the first 0.8-probability engine stage,
-                # so the execution check exercises a real mutation path.
-                "seed": 20261204,
+                # This seed selects the first engine stage and a legal
+                # instruction substitution within that stage.
+                "seed": 4,
                 "force_different": True,
                 "max_iterations": 10,
                 "enable_pattern_substitution": False,

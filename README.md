@@ -172,7 +172,8 @@ ELF x86-32 currently has a narrower CFF smoke: it replaces an unreferenced
 NOP run of at most 64 bytes with flag-preserving identity instructions, only
 when interior xrefs are available and absent, and checks a dependent
 conditional branch at native runtime. This does not claim dispatcher-based
-flattening support for x86-32.
+flattening support for x86-32. The x86-32 polymorphic-engine smoke also selects
+a deterministic instruction-substitution stage and checks native exit parity.
 Code virtualization now has a Linux ELF x86-64 PIE integration case that
 checks a real application function is virtualized, PLT thunks are skipped, and
 native output and exit status stay unchanged. It also needs a Linux CI run.
