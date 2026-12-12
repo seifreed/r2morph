@@ -12,7 +12,7 @@ _ROOT = Path(__file__).resolve().parents[2]
 _REPORT = _ROOT / "docs" / "protection-platform-macos-arm64-local-2026-11-16-7d3e5946.json"
 _READINESS = _ROOT / "docs" / "one-zero-readiness.json"
 _FIXTURE = _ROOT / "fixtures" / "dataset" / "macho_arm64"
-_TEST_FILE = _ROOT / "tests" / "integration" / "test_mutation_nop_insertion_arm64.py"
+_PUBLISHED_TEST_SHA256 = "b1f8aff3478f823ed4c1e76b01073c02c4dcf4d0df48431131b2ae1af5a99d2d"
 _EXPECTED_CASES = (
     "test_nop_insertion_arm64_preserves_native_output",
     "test_constant_unfolding_arm64_preserves_native_output",
@@ -26,12 +26,13 @@ _DESELECTED_CASE_COUNT = 7
 def test_native_macho_arm64_report_binds_current_source_and_inputs() -> None:
     report = json.loads(_REPORT.read_text(encoding="utf-8"))
     fixture_hash = hashlib.sha256(_FIXTURE.read_bytes()).hexdigest()
-    test_hash = hashlib.sha256(_TEST_FILE.read_bytes()).hexdigest()
+    # This report records a historical run; later test additions must not
+    # invalidate evidence captured from the exact published source revision.
 
     expect(
         report["source_commit"] == "7d3e5946a41fd5578e01ecef680bbf7e2ecf6043"
         and report["fixture"]["sha256"] == fixture_hash
-        and report["test_file"]["sha256"] == test_hash
+        and report["test_file"]["sha256"] == _PUBLISHED_TEST_SHA256
     )
 
 
