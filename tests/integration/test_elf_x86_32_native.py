@@ -505,12 +505,13 @@ def _elf32_file_offset(path: Path, address: int, size: int) -> int:
     ]
     load_base = min(header[2] for header in load_segments if header[0] == _ELF_PT_LOAD)
     for segment_type, file_offset, virtual_address, _, file_size, _, _, _ in load_segments:
-        if (
-            segment_type == _ELF_PT_LOAD
-            and virtual_address - load_base <= address
-            and address + size <= virtual_address - load_base + file_size
-        ):
-            return file_offset + address - (virtual_address - load_base)
+        if segment_type != _ELF_PT_LOAD:
+            continue
+        if virtual_address <= address and address + size <= virtual_address + file_size:
+            return file_offset + address - virtual_address
+        rebased_address = virtual_address - load_base
+        if rebased_address <= address and address + size <= rebased_address + file_size:
+            return file_offset + address - rebased_address
     raise ValueError(f"ELF32 address 0x{address:x} with size {size} is not file-backed")
 
 
