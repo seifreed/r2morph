@@ -214,10 +214,11 @@ native output and exit status stay unchanged. It also needs a Linux CI run.
 
 ### Other formats and architectures
 
-PE, Mach-O, ELF x86, ELF ARM, and ELF AArch64 still contain pass-specific
-preview or experimental cells. Some evidence is structural or emulated; it
-does not establish support for every binary or native runtime parity. Check
-the exact pass/format/architecture cell in the
+Other targets remain preview or experimental at a pass-specific level; PE,
+Mach-O, ELF x86, ELF ARM, and ELF AArch64 still have pass-specific preview or
+experimental support beyond the stable cells listed above. Some evidence is
+structural or emulated; it does not establish support for every binary or
+native runtime parity. Check the exact pass/format/architecture cell in the
 [support matrix](docs/support-matrix.json) and the measured cases in the
 [compatibility corpus](docs/compatibility-corpus.md).
 PE AArch64 NOP insertion is stable for its bounded, verified instruction

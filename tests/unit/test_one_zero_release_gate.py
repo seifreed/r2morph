@@ -367,6 +367,11 @@ def test_readiness_completes_compatibility_contract_without_claiming_parity() ->
         for cell in matrix["cells"]
         if (cell["format"], cell["architecture"]) != (official["format"], official["architecture"])
     ]
+    supported_non_official = {
+        (cell["pass"], cell["format"], cell["architecture"])
+        for cell in non_official_cells
+        if cell["support_status"] == "supported"
+    }
     criteria = readiness["criteria"]
 
     expect(
@@ -376,7 +381,7 @@ def test_readiness_completes_compatibility_contract_without_claiming_parity() ->
         and "cross_platform_parity" not in readiness["blocking_criteria"]
         and matrix["cell_count"] == _EXPECTED_SUPPORT_MATRIX_CELLS
         and len(matrix["cells"]) == _EXPECTED_SUPPORT_MATRIX_CELLS
-        and all(cell["support_status"] != "supported" for cell in non_official_cells)
+        and supported_non_official == {("nop", "PE", "AArch64")}
     )
 
 
