@@ -18,11 +18,14 @@ from r2morph.mutations.stack_strings import (
     _find_string_reference,
     _parse_string_argument,
     _relative_call,
+    _StackBuild,
     _StringReference,
 )
 from tests.utils.assertions import expect
 
 _BITS_64 = 64
+_STACK_ALIGNMENT = 16
+_STACK_ENTRY_ALIGNMENT = 8
 _PE_X86_CALL_SIZE = 5
 _PE_X86_CLEANUP_SIZE = 4
 _SECTION_ADDRESS = 0x402000
@@ -193,6 +196,30 @@ def test_stack_strings_accepts_direct_tail_jump_target() -> None:
 
 def test_stack_strings_identifies_tail_jump_transfer_kind() -> None:
     expect(_direct_transfer_kind({"type": "jmp", "jump": _TAIL_TARGET}) == "jmp")
+
+
+def test_stack_strings_tail_jump_bridge_aligns_nested_call_and_restores_stack() -> None:
+    stack_pass = StackStringsPass({"encoding": "xor_single"})
+    build = _StackBuild(b"hello", b"\x01" * 6, 0x42, 3, ())
+    reference = _StringReference(
+        function_address=0x401000,
+        reference_address=0x401010,
+        reference_text="lea rdi, [rip + string]; jmp target",
+        register="rdi",
+        call_target=0x401100,
+        continuation=0x401015,
+        span=5,
+        transfer_kind="jmp",
+    )
+
+    instructions = stack_pass._stack_stub_instructions(build, reference)
+    allocation = int(instructions[0].removeprefix("sub rsp, "))
+
+    expect(
+        allocation % _STACK_ALIGNMENT == _STACK_ENTRY_ALIGNMENT
+        and instructions[-2] == f"add rsp, {allocation}"
+        and instructions[-1] == "ret"
+    )
 
 
 def test_stack_strings_pe_x86_reference_accepts_rva_and_virtual_addresses() -> None:
