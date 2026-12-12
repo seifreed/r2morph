@@ -363,7 +363,7 @@ class OpaquePredicatePass(MutationPass):
             )
 
             predicate = self._generate_predicate(binary, predicate_type, safe_registers[bb_addr][0])
-            relocation = self._relocate_predicate(binary, injector, bb_addr, bb_size, predicate, journal)
+            relocation = self._relocate_predicate(binary, injector, bb_addr, bb_size, predicate, journal=journal)
             if relocation is None:
                 continue
             cave_address, original_bytes, mutated_bytes = relocation
@@ -1390,6 +1390,7 @@ class OpaquePredicatePass(MutationPass):
         block_address: int,
         block_size: int,
         predicate: list[str],
+        *,
         journal: list[tuple[int, bytes, str]] | None = None,
     ) -> tuple[int, bytes, bytes] | None:
         """Relocate a safe block prefix so predicate injection preserves execution."""
