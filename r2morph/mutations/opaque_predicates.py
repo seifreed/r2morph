@@ -223,20 +223,21 @@ class OpaquePredicatePass(MutationPass):
         """Validate inserted predicates and roll them back without a session checkpoint."""
         if self._validation_manager is None or record_start >= len(self._records):
             return True
-        try:
-            outcome = self._validation_manager.validate_mutation(binary, self._records[-1].to_dict())
-        except Exception as error:
+        for record in self._records[record_start:]:
             try:
+                outcome = self._validation_manager.validate_mutation(binary, record.to_dict())
+            except Exception as error:
+                try:
+                    self._rollback_predicate_writes(binary, journal)
+                except MutationRollbackError as rollback_error:
+                    raise rollback_error from error
+                del self._records[record_start:]
+                raise
+            if not outcome.passed:
                 self._rollback_predicate_writes(binary, journal)
-            except MutationRollbackError as rollback_error:
-                raise rollback_error from error
-            del self._records[record_start:]
-            raise
-        if outcome.passed:
-            return True
-        self._rollback_predicate_writes(binary, journal)
-        del self._records[record_start:]
-        return False
+                del self._records[record_start:]
+                return False
+        return True
 
     def _insert_opaque_predicates(  # noqa: PLR0911, PLR0912, PLR0915
         self, binary: Any, func: dict[str, Any], injector: CodeCaveInjector
@@ -466,11 +467,22 @@ class OpaquePredicatePass(MutationPass):
                 continue
             try:
                 instructions = binary.r2.cmdj(f"pdj 3 @ {address}") or []
+                # A32 branch destinations are instruction-aligned; check every
+                # rewritten instruction entry after the valid block entry.
+                interior_xrefs = [
+                    binary.r2.cmdj(f"axtj @ {address + offset}") or []
+                    for offset in range(
+                        _ARM32_INSTRUCTION_SIZE_BYTES,
+                        _ARM32_OPAQUE_PREDICATE_SIZE_BYTES,
+                        _ARM32_INSTRUCTION_SIZE_BYTES,
+                    )
+                ]
                 original = binary.read_bytes(address, _ARM32_OPAQUE_PREDICATE_SIZE_BYTES)
             except (AttributeError, OSError, RuntimeError, ValueError):
                 continue
             if (
-                original == _ARM32_NOP_BYTES * _ARM32_PREDICATE_INSTRUCTION_COUNT
+                not any(interior_xrefs)
+                and original == _ARM32_NOP_BYTES * _ARM32_PREDICATE_INSTRUCTION_COUNT
                 and len(instructions) == _ARM32_PREDICATE_INSTRUCTION_COUNT
                 and all(
                     instructions[index].get("offset", instructions[index].get("addr"))

@@ -10,6 +10,8 @@ from r2morph.mutations.base import MutationRecord, MutationRollbackError
 from r2morph.mutations.opaque_predicates import OpaquePredicatePass
 from tests.utils.assertions import expect
 
+_SECOND_BATCH_ADDRESS = 0x8400
+
 
 class _MemoryBinary:
     def __init__(self, regions: dict[int, bytes], fail_write: int | None = None) -> None:
@@ -157,6 +159,77 @@ def test_validation_exception_rolls_back_without_session_checkpoint() -> None:
     expect(mutation_pass._records == [])
 
 
+def test_validation_checks_every_record_in_a_predicate_batch() -> None:
+    originals = {0x8100: b"AAAA", 0x8200: b"BBBB"}
+    binary = _MemoryBinary(originals)
+    validated_addresses: list[int] = []
+    mutation_pass = OpaquePredicatePass()
+    mutation_pass._validation_manager = SimpleNamespace(
+        validate_mutation=lambda _binary, record: (
+            validated_addresses.append(record["start_address"]) or SimpleNamespace(passed=True)
+        )
+    )
+    journal: list[tuple[int, bytes, str]] = []
+    for address, original in originals.items():
+        replacement = b"CCCC"
+        expect(mutation_pass._write_predicate_ranges(binary, [(address, original, replacement, "entry")], journal))
+        mutation_pass._records.append(
+            MutationRecord(
+                pass_name="opaque_predicates",  # noqa: S106
+                function_address=0x8000,
+                start_address=address,
+                end_address=address + len(original) - 1,
+                original_bytes=original.hex(),
+                mutated_bytes=replacement.hex(),
+                original_disasm="nop",
+                mutated_disasm="opaque predicate",
+                mutation_kind="opaque_predicate",
+            )
+        )
+
+    result = mutation_pass._validate_predicate_batch(binary, journal, 0)
+
+    expect(result)
+    expect(validated_addresses == list(originals))
+
+
+def test_rejection_of_any_record_rolls_back_the_whole_predicate_batch() -> None:
+    originals = {0x8300: b"AAAA", 0x8400: b"BBBB"}
+    binary = _MemoryBinary(originals)
+    validated_addresses: list[int] = []
+
+    def reject_second_record(_binary, record):
+        validated_addresses.append(record["start_address"])
+        return SimpleNamespace(passed=record["start_address"] != _SECOND_BATCH_ADDRESS)
+
+    mutation_pass = OpaquePredicatePass()
+    mutation_pass._validation_manager = SimpleNamespace(validate_mutation=reject_second_record)
+    journal: list[tuple[int, bytes, str]] = []
+    for address, original in originals.items():
+        replacement = b"CCCC"
+        expect(mutation_pass._write_predicate_ranges(binary, [(address, original, replacement, "entry")], journal))
+        mutation_pass._records.append(
+            MutationRecord(
+                pass_name="opaque_predicates",  # noqa: S106
+                function_address=0x8000,
+                start_address=address,
+                end_address=address + len(original) - 1,
+                original_bytes=original.hex(),
+                mutated_bytes=replacement.hex(),
+                original_disasm="nop",
+                mutated_disasm="opaque predicate",
+                mutation_kind="opaque_predicate",
+            )
+        )
+
+    result = mutation_pass._validate_predicate_batch(binary, journal, 0)
+
+    expect(result is False)
+    expect(validated_addresses == list(originals))
+    expect({address: binary.read_bytes(address, len(data)) for address, data in originals.items()} == originals)
+    expect(mutation_pass._records == [])
+
+
 @pytest.mark.parametrize(
     ("insert_name", "safe_name", "assemble_name", "original", "replacement", "guard"),
     [
@@ -209,6 +282,58 @@ def test_arm32_and_thumb_insertion_branches_recover_partial_writes(  # noqa: PLR
     expect(result == 0)
     expect(binary.read_bytes(address, len(original)) == original)
     expect(mutation_pass._records == [])
+
+
+def test_macho_arm32_a32_rejects_reference_into_rewritten_predicate_bytes() -> None:
+    address = 0x9000
+    original = b"\x00\xf0\x20\xe3" * 3
+
+    class _InteriorReferenceBinary:
+        class _R2:
+            @staticmethod
+            def cmdj(command: str):
+                if command.startswith("pdj 3"):
+                    return [
+                        {"offset": address + index * 4, "size": 4, "disasm": "nop", "reloc": False}
+                        for index in range(3)
+                    ]
+                if command == f"axtj @ {address + 4}":
+                    return [{"from": address + 0x20, "type": "CODE"}]
+                return []
+
+        r2 = _R2()
+
+        def __init__(self) -> None:
+            self.memory = bytearray(original)
+            self.write_count = 0
+
+        @staticmethod
+        def get_sections() -> list[dict[str, object]]:
+            return [{"name": "__TEXT.__text", "vaddr": address, "size": len(original), "perm": "r-x"}]
+
+        def read_bytes(self, read_address: int, size: int) -> bytes:
+            offset = read_address - address
+            return bytes(self.memory[offset : offset + size])
+
+        def write_bytes(self, write_address: int, data: bytes) -> bool:
+            self.write_count += 1
+            offset = write_address - address
+            self.memory[offset : offset + len(data)] = data
+            return True
+
+    binary = _InteriorReferenceBinary()
+    mutation_pass = OpaquePredicatePass(config={"probability": 1.0})
+
+    result = mutation_pass._insert_macho_arm32_a32_predicate(
+        binary,
+        address,
+        [{"addr": address, "size": len(original)}],
+        1,
+    )
+
+    expect(result == 0)
+    expect(binary.write_count == 0)
+    expect(binary.read_bytes(address, len(original)) == original)
 
 
 @pytest.mark.parametrize("relocate_name", ("_relocate_macho_arm64_predicate", "_relocate_pe_arm64_predicate"))
