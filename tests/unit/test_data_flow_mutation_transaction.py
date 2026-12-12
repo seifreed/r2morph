@@ -19,10 +19,17 @@ _FUNCTION = {"addr": _ADDRESS, "bits": 64}
 
 
 class _MemoryBinary:
-    def __init__(self, *, write_failure: str | None = None, fail_nop_fill: bool = False) -> None:
+    def __init__(
+        self,
+        *,
+        write_failure: str | None = None,
+        fail_nop_fill: bool = False,
+        corrupt_nop_fill: bool = False,
+    ) -> None:
         self.memory = bytearray(_ORIGINAL)
         self.write_failure = write_failure
         self.fail_nop_fill = fail_nop_fill
+        self.corrupt_nop_fill = corrupt_nop_fill
         self.write_count = 0
 
     def read_bytes(self, address: int, size: int) -> bytes:
@@ -54,7 +61,7 @@ class _MemoryBinary:
         if self.fail_nop_fill:
             self.memory[2:3] = b"\x90"
             return False
-        self.memory[2:3] = b"\x90"
+        self.memory[2:3] = b"\xcc" if self.corrupt_nop_fill else b"\x90"
         return True
 
     def reload(self) -> None:
@@ -81,6 +88,12 @@ class _RejectingValidator:
     @staticmethod
     def validate_mutation(_binary: Any, _record: dict[str, Any]) -> SimpleNamespace:
         return SimpleNamespace(passed=False)
+
+
+class _RaisingValidator(_RejectingValidator):
+    @staticmethod
+    def validate_mutation(_binary: Any, _record: dict[str, Any]) -> SimpleNamespace:
+        raise ValueError("injected validator failure")
 
 
 def _apply(binary: _MemoryBinary, mutation_pass: DataFlowMutationPass | None = None) -> bool:
@@ -120,6 +133,14 @@ def test_nop_fill_failure_restores_and_verifies_original_bytes() -> None:
     expect(not applied and bytes(binary.memory) == _ORIGINAL)
 
 
+def test_corrupt_successful_nop_fill_restores_and_verifies_original_bytes() -> None:
+    binary = _MemoryBinary(corrupt_nop_fill=True)
+
+    applied = _apply(binary)
+
+    expect(not applied and bytes(binary.memory) == _ORIGINAL)
+
+
 def test_validation_rejection_restores_bytes_without_session_checkpoint() -> None:
     binary = _MemoryBinary()
     mutation_pass = DataFlowMutationPass()
@@ -129,6 +150,18 @@ def test_validation_rejection_restores_bytes_without_session_checkpoint() -> Non
 
     expect(not applied and bytes(binary.memory) == _ORIGINAL)
     expect(not mutation_pass._records, "rejected mutation record must be discarded")
+
+
+def test_validator_exception_restores_bytes_and_discards_record_without_checkpoint() -> None:
+    binary = _MemoryBinary()
+    mutation_pass = DataFlowMutationPass()
+    mutation_pass._validation_manager = _RaisingValidator()
+
+    with pytest.raises(ValueError, match="injected validator failure"):
+        _apply(binary, mutation_pass)
+
+    expect(bytes(binary.memory) == _ORIGINAL, "validator exception left the binary mutated")
+    expect(not mutation_pass._records, "validator exception left a mutation record")
 
 
 def test_failed_restoration_raises_mutation_rollback_error() -> None:

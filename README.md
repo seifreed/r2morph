@@ -78,7 +78,8 @@ records write verification, rollback behavior, required native checks, and
 the limits for each target. Recent fixes also verify short-jump rollback,
 handle the counter width of x86 `LOOP` instructions, restore pattern
 substitutions after failed writes or validation, and verify constant
-unfolding writes. APIHashing now verifies its ARM32 A32 dispatch writes, but
+unfolding writes; DataFlowMutation restores its original instruction after
+failed validation. APIHashing now verifies its ARM32 A32 dispatch writes, but
 does not dynamically resolve import names by hash. These passes remain
 experimental until their target evidence is complete.
 

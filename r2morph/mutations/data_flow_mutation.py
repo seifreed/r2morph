@@ -310,7 +310,7 @@ class DataFlowMutationPass(MutationPass):
             return True
         return mnemonic not in {"mov", "add", "sub", "and", "orr", "eor", "nop", "ret"}
 
-    def _apply_substitution(  # noqa: PLR0911, PLR0912
+    def _apply_substitution(  # noqa: PLR0911, PLR0912, PLR0915
         self,
         binary: Any,
         function: dict[str, Any],
@@ -362,12 +362,22 @@ class DataFlowMutationPass(MutationPass):
             )
             self._restore_substitution(binary, address, original_bytes, checkpoint)
             return False
+        try:
+            expected_bytes = new_bytes + b"\x90" * (size - len(new_bytes))
+            mutated_bytes = binary.read_bytes(address, size)
+        except Exception:
+            self._restore_substitution(binary, address, original_bytes, checkpoint)
+            raise
+        if mutated_bytes != expected_bytes:
+            logger.warning("Data-flow substitution readback mismatch at 0x%x; rolling back", address)
+            self._restore_substitution(binary, address, original_bytes, checkpoint)
+            return False
         record = self._record_mutation(
             function_address=function["addr"],
             start_address=address,
             end_address=address + size - 1,
             original_bytes=original_bytes,
-            mutated_bytes=binary.read_bytes(address, size),
+            mutated_bytes=mutated_bytes,
             original_disasm=disasm,
             mutated_disasm=replacement,
             mutation_kind="data_flow_substitution",
@@ -379,11 +389,17 @@ class DataFlowMutationPass(MutationPass):
             },
         )
         if self._validation_manager is not None:
-            outcome = self._validation_manager.validate_mutation(binary, record.to_dict())
-            if not outcome.passed:
-                self._restore_substitution(binary, address, original_bytes, checkpoint)
+            try:
+                outcome = self._validation_manager.validate_mutation(binary, record.to_dict())
+            except Exception:
                 if self._records and self._records[-1] is record:
                     self._records.pop()
+                self._restore_substitution(binary, address, original_bytes, checkpoint)
+                raise
+            if not outcome.passed:
+                if self._records and self._records[-1] is record:
+                    self._records.pop()
+                self._restore_substitution(binary, address, original_bytes, checkpoint)
                 if self._rollback_policy == "fail-fast":
                     raise RuntimeError("Mutation-level validation failed")
                 return False
