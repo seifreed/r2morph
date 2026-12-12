@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import logging
 import struct
+from itertools import pairwise
 from typing import Any
 
 from r2morph.mutations import api_hashing_hashes as _hashes
@@ -1076,43 +1077,31 @@ class APIHashingPass(MutationPass):
         original_cave = binary.read_bytes(cave_address, len(blob))
         if len(original_cave) != len(blob):
             return self._macho_arm32_result(len(imports))
-        if not binary.write_bytes(cave_address, blob):
-            return self._macho_arm32_result(len(imports))
-        written: list[tuple[int, bytes]] = []
-        for call_site, original, replacement in patched:
-            if not binary.write_bytes(call_site, replacement):
-                for rollback_address, rollback_bytes in reversed(written):
-                    binary.write_bytes(rollback_address, rollback_bytes)
-                if not binary.write_bytes(cave_address, original_cave):
-                    logger.error("Failed to restore Mach-O ARM32 API hashing cave at 0x%x", cave_address)
-                return self._macho_arm32_result(len(imports))
-            written.append((call_site, original))
-
         selected_names = [str(item["name"]) for item in selected]
-        self._record_mutation(
-            function_address=None,
-            start_address=cave_address,
-            end_address=cave_address + len(blob),
-            original_bytes=original_cave,
-            mutated_bytes=blob,
-            original_disasm=f"verified Mach-O ARM32 imports: {', '.join(selected_names)}",
-            mutated_disasm="A32 r12 hash dispatcher selects verified import stubs",
-            mutation_kind="api_hashing",
-            metadata={
-                "dispatch": "known-import-hash-table",
-                "imports": selected_names,
-                "hashes": {str(item["name"]): f"0x{item['hash']:08x}" for item in selected},
-                "patched_call_sites": [
-                    {
-                        "address": hex(address),
-                        "original_bytes": original.hex(),
-                        "patched_bytes": replacement.hex(),
-                        "import": selected[call_sites[address][0]]["name"],
-                    }
-                    for address, original, replacement in patched
-                ],
+        if not self._commit_arm32_hash_dispatch(
+            binary,
+            [(cave_address, original_cave, blob), *patched],
+            record_fields={
+                "start_address": cave_address,
+                "original_disasm": f"verified Mach-O ARM32 imports: {', '.join(selected_names)}",
+                "mutated_disasm": "A32 r12 hash dispatcher selects verified import stubs",
+                "metadata": {
+                    "dispatch": "known-import-hash-table",
+                    "imports": selected_names,
+                    "hashes": {str(item["name"]): f"0x{item['hash']:08x}" for item in selected},
+                    "patched_call_sites": [
+                        {
+                            "address": hex(address),
+                            "original_bytes": original.hex(),
+                            "patched_bytes": replacement.hex(),
+                            "import": selected[call_sites[address][0]]["name"],
+                        }
+                        for address, original, replacement in patched
+                    ],
+                },
             },
-        )
+        ):
+            return self._macho_arm32_result(len(imports))
         return self._macho_arm32_result(len(imports), len(selected))
 
     @staticmethod
@@ -1230,34 +1219,17 @@ class APIHashingPass(MutationPass):
         original_cave = binary.read_bytes(cave.address, len(blob))
         if len(original_cave) != len(blob):
             return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}
-        if not binary.write_bytes(cave.address, blob):
-            if not self._restore_elf_arm32_writes(binary, [(cave.address, original_cave)]):
-                logger.critical("ELF ARM32 API hashing could not restore a partially written cave")
-                raise MutationRollbackError("ELF ARM32 API hashing cave rollback failed; binary must not be saved")
+        if not self._commit_arm32_hash_dispatch(
+            binary,
+            [(cave.address, original_cave, blob), *patches],
+            record_fields={
+                "start_address": cave.address,
+                "original_disasm": "verified ELF ARM32 JUMP_SLOT imports",
+                "mutated_disasm": "A32 hash dispatcher selects verified PLT entries",
+                "metadata": {"dispatch": "known-import-hash-table", "imports": [item["name"] for item in selected]},
+            },
+        ):
             return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}
-        written: list[tuple[int, bytes]] = []
-        for site, original, replacement in patches:
-            if not binary.write_bytes(site, replacement):
-                transaction_originals = [(cave.address, original_cave), *written, (site, original)]
-                if not self._restore_elf_arm32_writes(binary, transaction_originals):
-                    logger.critical(
-                        "ELF ARM32 API hashing rollback failed; refusing to continue with a partially written binary"
-                    )
-                    raise MutationRollbackError("ELF ARM32 API hashing rollback failed; binary must not be saved")
-                logger.warning("Rolled back ELF ARM32 API hashing after a call-site write failure")
-                return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}
-            written.append((site, original))
-        self._record_mutation(
-            function_address=None,
-            start_address=cave.address,
-            end_address=cave.address + len(blob),
-            original_bytes=original_cave,
-            mutated_bytes=blob,
-            original_disasm="verified ELF ARM32 JUMP_SLOT imports",
-            mutated_disasm="A32 hash dispatcher selects verified PLT entries",
-            mutation_kind="api_hashing",
-            metadata={"dispatch": "known-import-hash-table", "imports": [item["name"] for item in selected]},
-        )
         return {
             "imports_found": len(imports),
             "imports_hashed": len(selected),
@@ -1275,9 +1247,90 @@ class APIHashingPass(MutationPass):
             try:
                 binary.write_bytes(address, original)
                 restored = binary.read_bytes(address, len(original)) == original and restored
-            except (AttributeError, OSError, TypeError, ValueError, RuntimeError):
+            except Exception:
                 restored = False
         return restored
+
+    def _commit_arm32_hash_dispatch(
+        self,
+        binary: Any,
+        writes: list[tuple[int, bytes, bytes]],
+        *,
+        record_fields: dict[str, Any],
+    ) -> bool:
+        """Install an ARM32 hash dispatcher and its call sites as one verified transaction."""
+        if not writes or any(not original or len(original) != len(replacement) for _, original, replacement in writes):
+            return False
+        spans = sorted((address, address + len(original)) for address, original, replacement in writes)
+        if any(start < previous_end for (_, previous_end), (start, _) in pairwise(spans)):
+            logger.warning("Skipping ARM32 API hash dispatch with overlapping cave or call-site writes")
+            return False
+
+        attempted: list[tuple[int, bytes]] = []
+        record_count = len(self._records)
+
+        def rollback(cause: Exception | None = None) -> None:
+            if self._restore_elf_arm32_writes(binary, attempted):
+                return
+            error = MutationRollbackError(
+                "ARM32 API hash dispatch rollback failed: could not verify every cave and call-site byte; "
+                "binary must not be saved"
+            )
+            if cause is not None:
+                raise error from cause
+            raise error
+
+        for address, original, replacement in writes:
+            try:
+                current = binary.read_bytes(address, len(original))
+            except Exception as read_error:
+                rollback(read_error)
+                raise
+            if current != original:
+                rollback()
+                return False
+            attempted.append((address, original))
+            try:
+                written = binary.write_bytes(address, replacement)
+                actual = binary.read_bytes(address, len(replacement))
+            except Exception as write_error:
+                rollback(write_error)
+                raise
+            if not written or actual != replacement:
+                rollback()
+                return False
+
+        original_cave, mutated_cave = writes[0][1], writes[0][2]
+        record_count = len(self._records)
+        validation_passed = True
+        try:
+            mutation_record = self._record_mutation(
+                function_address=None,
+                start_address=record_fields["start_address"],
+                end_address=record_fields["start_address"] + len(mutated_cave),
+                original_bytes=original_cave,
+                mutated_bytes=mutated_cave,
+                original_disasm=record_fields["original_disasm"],
+                mutated_disasm=record_fields["mutated_disasm"],
+                mutation_kind="api_hashing",
+                metadata=record_fields["metadata"],
+            )
+            if self._validation_manager is not None:
+                outcome = self._validation_manager.validate_mutation(binary, mutation_record.to_dict())
+                validation_passed = outcome.passed
+        except Exception as error:
+            try:
+                rollback(error)
+            finally:
+                del self._records[record_count:]
+            raise
+        if not validation_passed:
+            try:
+                rollback()
+            finally:
+                del self._records[record_count:]
+            return False
+        return True
 
     def _hash_known_api(self, api_name: str) -> int | None:
         """Check if API is in our list and return its hash."""
