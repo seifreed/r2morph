@@ -443,10 +443,10 @@ class AntiDisassemblyPass(MutationPass):
                 write_error = error
 
         if restored_bytes != original_bytes:
-            error = MutationRollbackError(f"Failed to restore anti-disassembly cave bytes at 0x{address:x}")
+            rollback_error = MutationRollbackError(f"Failed to restore anti-disassembly cave bytes at 0x{address:x}")
             if write_error is not None:
-                raise error from write_error
-            raise error
+                raise rollback_error from write_error
+            raise rollback_error
 
     def _rollback_rejected_injection(
         self,

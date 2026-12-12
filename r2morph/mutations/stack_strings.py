@@ -1664,10 +1664,10 @@ class StackStringsPass(MutationPass):
                 failures.append(OSError(f"stack-string rollback failed at 0x{address:x}"))
 
         if failures:
-            error = MutationRollbackError(
+            rollback_error = MutationRollbackError(
                 "Stack-string rewrite rollback could not verify all modified bytes; binary must not be saved"
             )
-            raise error from failures[0]
+            raise rollback_error from failures[0]
 
     @classmethod
     def _write_transactionally(

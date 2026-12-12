@@ -494,10 +494,10 @@ class FunctionOutliningPass(MutationPass):
                 failures.append(OSError(f"function outlining {label} rollback failed at 0x{address:x}"))
 
         if failures:
-            error = MutationRollbackError(
+            rollback_error = MutationRollbackError(
                 "Function outlining rollback could not verify all modified bytes; binary must not be saved"
             )
-            raise error from failures[0]
+            raise rollback_error from failures[0]
 
     @classmethod
     def _write_relocation_transaction(

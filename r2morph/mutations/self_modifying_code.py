@@ -3546,10 +3546,10 @@ class SelfModifyingCodePass(MutationPass):
                 if not restored:
                     failures.append(OSError(f"self-modifying-code {label} rollback failed at 0x{address:x}"))
             if failures:
-                error = MutationRollbackError(
+                rollback_error = MutationRollbackError(
                     "Self-modifying-code rollback could not verify all modified bytes; binary must not be saved"
                 )
-                raise error from failures[0]
+                raise rollback_error from failures[0]
 
         for address, replacement, original, label in writes:
             attempted.append((address, original, label))
