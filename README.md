@@ -69,11 +69,10 @@ format or architecture.
 `self-modifying-code`, `stack-strings`, `string-obfuscation`,
 `pattern-substitution`, and `polymorphic-engine`.
 
-These passes are implemented, but are not yet Tier 1. Some have narrowly scoped
-native ELF x86-64 cases; for example, short-jump patching checks `loopne` flag
-parity and rejects unsupported branch forms; string obfuscation handles
-unreferenced ELF `.rodata.*` strings. The CLI currently exposes the five
-options in the table above. See the [pass maturity contract](docs/pass-maturity.md)
+These passes are implemented, but are not yet Tier 1. The pass maturity contract
+records narrow ELF x86-64 cases such as branch-flag parity, unreferenced
+`.rodata.*` strings, and safe no-write rejections. The CLI currently exposes the
+five options in the table above. See the [pass maturity contract](docs/pass-maturity.md)
 for exact evidence and limits.
 
 ### Other formats and architectures

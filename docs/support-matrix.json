@@ -915,7 +915,9 @@
           "format": "ELF",
           "architecture": "x86-64",
           "evidence": [
-            "tests/integration/test_protection_maturity_baseline.py::test_dead_code_injection_fixture_records_a_semantic_mutation"
+            "tests/integration/test_protection_maturity_baseline.py::test_dead_code_injection_fixture_records_a_semantic_mutation",
+            "tests/integration/test_dead_code_injection_elf_x86_64.py::test_elf_x86_64_dead_code_injection_mutates_flag_dead_padding_and_preserves_observables",
+            "tests/integration/test_dead_code_injection_elf_x86_64.py::test_elf_x86_64_dead_code_injection_leaves_flag_live_padding_unchanged"
           ]
         },
         {
@@ -1259,7 +1261,11 @@
       "evidence_cells": [
         {
           "format": "ELF",
-          "architecture": "x86-64"
+          "architecture": "x86-64",
+          "evidence": [
+            "tests/integration/test_opaque_predicates_elf_x86_64.py::test_elf_x86_64_opaque_predicate_mutation_preserves_native_observables",
+            "tests/integration/test_opaque_predicates_elf_x86_64.py::test_elf_x86_64_opaque_predicate_leaves_binary_unchanged_without_cave"
+          ]
         },
         {
           "format": "ELF",
@@ -5781,7 +5787,9 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_protection_maturity_baseline.py::test_dead_code_injection_fixture_records_a_semantic_mutation"
+          "tests/integration/test_protection_maturity_baseline.py::test_dead_code_injection_fixture_records_a_semantic_mutation",
+          "tests/integration/test_dead_code_injection_elf_x86_64.py::test_elf_x86_64_dead_code_injection_mutates_flag_dead_padding_and_preserves_observables",
+          "tests/integration/test_dead_code_injection_elf_x86_64.py::test_elf_x86_64_dead_code_injection_leaves_flag_live_padding_unchanged"
         ]
       },
       {
@@ -6046,17 +6054,8 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "README.md",
-          "tests/integration",
-          "tests/integration/test_nop_insertion_pe_real.py::test_opaque_predicates_pe_x86_preserves_native_observables",
-          "tests/integration/test_nop_insertion_pe_real.py::test_opaque_predicates_pe_x86_64_preserves_native_observables",
-          "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_opaque_predicates_preserves_native_observables",
-          "tests/integration/test_macho_x86_opaque_predicates.py::test_macho_x86_opaque_predicates_preserve_emulated_observables",
-          "tests/integration/test_macho_arm64_opaque_predicates.py::test_macho_arm64_opaque_predicates_preserve_emulated_observables",
-          "tests/integration/test_pe_arm64_opaque_predicates.py::test_pe_arm64_opaque_predicates_preserve_emulated_observables",
-          "tests/integration/test_macho_arm32_opaque_predicates.py::test_macho_arm32_a32_opaque_predicate_preserves_emulated_observables",
-          "tests/integration/test_pe_armnt_thumb_opaque_predicates.py::test_pe_armnt_thumb_opaque_predicate_preserves_emulated_observables",
-          "tests/integration/test_opaque_predicates_elf_arm64.py::test_elf_arm64_opaque_predicate_preserves_emulated_state_and_bounds_writes"
+          "tests/integration/test_opaque_predicates_elf_x86_64.py::test_elf_x86_64_opaque_predicate_mutation_preserves_native_observables",
+          "tests/integration/test_opaque_predicates_elf_x86_64.py::test_elf_x86_64_opaque_predicate_leaves_binary_unchanged_without_cave"
         ]
       },
       {
