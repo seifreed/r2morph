@@ -11,7 +11,7 @@ from typing import Any
 
 import r2morph.core.randomness as random
 from r2morph.core.constants import MINIMUM_FUNCTION_SIZE
-from r2morph.mutations.base import MutationPass
+from r2morph.mutations.base import MutationPass, MutationRollbackError
 from r2morph.mutations.dead_code_injection_helpers import (
     PADDING_INSTRUCTIONS as _PADDING_INSTRUCTIONS,
 )
@@ -154,78 +154,161 @@ class DeadCodeInjectionPass(MutationPass):
         selected_points = random.sample(injection_points, num_to_inject)
 
         arch_family, _ = binary.get_arch_family()
-
-        for point in selected_points:
-            if random.random() > self.probability:
-                continue
-
-            inject_addr = point["addr"]
-            available_size = point["size"]
-
-            # ARM replacements are flag-neutral self-MOVs; retain the x86 guard.
-            if "x86" in arch_family.lower() and flags_live_at(instructions, inject_addr, arch_family):
-                continue
-
-            dead_code = self._generate_dead_code_for_size(binary, available_size, func_addr)
-
-            if not dead_code:
-                logger.debug(
-                    "Could not assemble a state-preserving replacement for %d bytes at 0x%x",
-                    available_size,
-                    inject_addr,
-                )
-                continue
-
-            original_bytes = binary.read_bytes(inject_addr, available_size)
-            if not original_bytes:
-                # Cannot read the bytes we would overwrite: we can
-                # neither confirm this is safe padding nor record an
-                # accurate original. The old code fabricated
-                # b"\x90" * available_size, producing a false mutation
-                # record and writing dead code over an unverified
-                # region. Fail safe: skip this injection point.
-                logger.debug(
-                    "Skipping NOP replacement at 0x%x: original bytes unreadable",
-                    inject_addr,
-                )
-                continue
-
-            mutation_checkpoint = self._create_mutation_checkpoint("dead_code")
-            baseline = {}
-            if self._validation_manager is not None:
-                baseline = self._validation_manager.capture_structural_baseline(binary, func_addr)
-
-            success = binary.write_bytes(inject_addr, dead_code)
-
-            if success:
-                record = self._record_mutation(
-                    function_address=func_addr,
-                    start_address=inject_addr,
-                    end_address=inject_addr + len(dead_code) - 1,
-                    original_bytes=original_bytes[: len(dead_code)],
-                    mutated_bytes=dead_code,
-                    original_disasm=f"padding ({len(dead_code)} bytes)",
-                    mutated_disasm=f"state-preserving padding replacement ({len(dead_code)} bytes)",
-                    mutation_kind="dead_code_injection",
-                    metadata={
-                        "injection_point_type": point["type"],
-                        "available_size": available_size,
-                        "structural_baseline": baseline,
-                    },
-                )
-
-                if self._validate_mutation_or_rollback(binary, record, mutation_checkpoint):
-                    continue
-
-                logger.info(
-                    f"Replaced {len(dead_code)} bytes of NOP padding at 0x{inject_addr:x} "
-                    f"(available: {available_size} bytes, type: {point['type']})"
-                )
-                mutations += 1
-            else:
-                logger.debug(f"Failed to write dead code at 0x{inject_addr:x}")
+        mutations = sum(
+            self._inject_at_point(binary, func_addr, instructions, arch_family, point) for point in selected_points
+        )
 
         return mutations, len(injection_points)
+
+    def _inject_at_point(
+        self,
+        binary: Any,
+        func_addr: int,
+        instructions: list[dict[str, Any]],
+        arch_family: str,
+        point: dict[str, Any],
+    ) -> int:
+        if random.random() > self.probability:
+            return 0
+
+        inject_addr = point["addr"]
+        # ARM replacements are flag-neutral self-MOVs; retain the x86 guard.
+        if "x86" in arch_family.lower() and flags_live_at(instructions, inject_addr, arch_family):
+            return 0
+
+        prepared = self._prepare_injection(binary, func_addr, point)
+        if prepared is None:
+            return 0
+        return int(self._apply_prepared_injection(binary, func_addr, point, prepared))
+
+    def _prepare_injection(
+        self,
+        binary: Any,
+        func_addr: int,
+        point: dict[str, Any],
+    ) -> tuple[int, int, bytes, bytes] | None:
+        inject_addr = point["addr"]
+        available_size = point["size"]
+        dead_code = self._generate_dead_code_for_size(binary, available_size, func_addr)
+        if not dead_code:
+            logger.debug(
+                "Could not assemble a state-preserving replacement for %d bytes at 0x%x",
+                available_size,
+                inject_addr,
+            )
+            return None
+
+        original_window = binary.read_bytes(inject_addr, available_size)
+        if len(original_window) != available_size or len(dead_code) > available_size:
+            logger.debug("Skipping NOP replacement at 0x%x: original bytes unreadable", inject_addr)
+            return None
+        original_bytes = original_window[: len(dead_code)]
+        if not original_bytes or len(original_bytes) != len(dead_code):
+            logger.debug("Skipping NOP replacement at 0x%x: incomplete original bytes", inject_addr)
+            return None
+
+        # Do not overwrite another mutation that changed this region after analysis.
+        if binary.read_bytes(inject_addr, len(original_bytes)) != original_bytes:
+            logger.debug("Skipping NOP replacement at 0x%x: padding changed after analysis", inject_addr)
+            return None
+
+        return inject_addr, available_size, dead_code, original_bytes
+
+    def _apply_prepared_injection(
+        self,
+        binary: Any,
+        func_addr: int,
+        point: dict[str, Any],
+        prepared: tuple[int, int, bytes, bytes],
+    ) -> bool:
+        inject_addr, available_size, dead_code, original_bytes = prepared
+        mutation_checkpoint = self._create_mutation_checkpoint("dead_code")
+        baseline = {}
+        if self._validation_manager is not None:
+            baseline = self._validation_manager.capture_structural_baseline(binary, func_addr)
+
+        try:
+            success = binary.write_bytes(inject_addr, dead_code)
+            written_bytes = binary.read_bytes(inject_addr, len(dead_code)) if success else b""
+        except Exception:
+            self._restore_dead_code_bytes(binary, inject_addr, original_bytes, mutation_checkpoint)
+            raise
+
+        if not success or written_bytes != dead_code:
+            self._restore_dead_code_bytes(binary, inject_addr, original_bytes, mutation_checkpoint)
+            logger.debug("Failed to verify dead-code write at 0x%x", inject_addr)
+            return False
+
+        record = self._record_mutation(
+            function_address=func_addr,
+            start_address=inject_addr,
+            end_address=inject_addr + len(dead_code) - 1,
+            original_bytes=original_bytes,
+            mutated_bytes=dead_code,
+            original_disasm=f"padding ({len(dead_code)} bytes)",
+            mutated_disasm=f"state-preserving padding replacement ({len(dead_code)} bytes)",
+            mutation_kind="dead_code_injection",
+            metadata={
+                "injection_point_type": point["type"],
+                "available_size": available_size,
+                "structural_baseline": baseline,
+            },
+        )
+
+        if self._validation_manager is not None:
+            try:
+                outcome = self._validation_manager.validate_mutation(binary, record.to_dict())
+            except Exception:
+                try:
+                    self._restore_dead_code_bytes(binary, inject_addr, original_bytes, mutation_checkpoint)
+                finally:
+                    self._discard_dead_code_record(record)
+                raise
+            if not outcome.passed:
+                try:
+                    self._restore_dead_code_bytes(binary, inject_addr, original_bytes, mutation_checkpoint)
+                finally:
+                    self._discard_dead_code_record(record)
+                if self._rollback_policy == "fail-fast":
+                    raise RuntimeError("Mutation-level validation failed")
+                return False
+
+        logger.info(
+            f"Replaced {len(dead_code)} bytes of NOP padding at 0x{inject_addr:x} "
+            f"(available: {available_size} bytes, type: {point['type']})"
+        )
+        return True
+
+    def _restore_dead_code_bytes(
+        self,
+        binary: Any,
+        address: int,
+        original_bytes: bytes,
+        mutation_checkpoint: Any,
+    ) -> None:
+        """Restore and verify an attempted replacement, with or without a checkpoint."""
+        restored = False
+        if self._session is not None and mutation_checkpoint is not None:
+            try:
+                self._session.rollback_to(mutation_checkpoint)
+                binary.reload()
+                restored = binary.read_bytes(address, len(original_bytes)) == original_bytes
+            except Exception as error:
+                logger.warning("Dead-code session rollback failed at 0x%x: %s", address, error)
+
+        if not restored:
+            try:
+                binary.write_bytes(address, original_bytes)
+                restored = binary.read_bytes(address, len(original_bytes)) == original_bytes
+            except Exception as error:
+                logger.warning("Dead-code byte restoration failed at 0x%x: %s", address, error)
+
+        if not restored:
+            raise MutationRollbackError(f"Failed to restore dead-code mutation bytes at 0x{address:x}")
+
+    def _discard_dead_code_record(self, record: Any) -> None:
+        if self._records and self._records[-1] is record:
+            self._records.pop()
 
     def _find_injection_points(self, instructions: list[dict[str, Any]]) -> list[dict[str, Any]]:
         return find_injection_points(instructions, self.min_padding_size, self.PADDING_INSTRUCTIONS)

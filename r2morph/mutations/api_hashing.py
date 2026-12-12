@@ -137,17 +137,12 @@ def generate_resolve_function(arch: str = "x64") -> str:
 
 class APIHashingPass(MutationPass):
     """
-    Mutation pass that replaces direct imports with hash-based resolution.
+    Mutation pass that hashes API names and applies target-specific import stubs.
 
-    Transforms:
-        call [imp_CreateFileA]
-
-    Into:
-        mov rcx, 0xHASH
-        call resolve_api_hash
-        call rax
-
-    This evades import table analysis by hiding API names.
+    Stub behavior depends on the binary format and architecture. The ELF
+    x86-64 path records a hash marker before transferring through the original
+    PLT entry; it does not hide the imported name or resolve the API by hash.
+    See the pass maturity contract for the verified behavior of each target.
     """
 
     APIS_TO_HASH = COMMON_WINDOWS_APIS + COMMON_LINUX_APIS
@@ -179,8 +174,8 @@ class APIHashingPass(MutationPass):
                 ("PE", "arm64"),
             ),
             notes=(
-                "replaces import table entries with hash resolution",
-                "generates hash lookup stubs",
+                "builds API hashes and applies target-specific import stubs",
+                "ELF x86-64 preserves the original PLT target and imported name",
                 "supports ROR13, ROR7, DJB2, FNV1a, CRC32",
                 (
                     "Mach-O i386 support requires a recognized import stub, direct rel32 CALL references, "

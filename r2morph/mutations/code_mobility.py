@@ -510,6 +510,50 @@ class CodeMobilityPass(MutationPass):
             return MobilityPlan()
         return self._create_mobility_plan(binary, functions, exception_frames)
 
+    @staticmethod
+    def _restore_mobility_writes(binary: Any, touched: list[tuple[int, bytes, str]]) -> None:
+        """Restore and verify every region touched by an incomplete relocation."""
+        failures: list[Exception] = []
+        for address, original, label in reversed(touched):
+            try:
+                binary.write_bytes(address, original)
+            except Exception as error:
+                failures.append(error)
+            try:
+                restored = binary.read_bytes(address, len(original)) == original
+            except Exception as error:
+                failures.append(error)
+                restored = False
+            if not restored:
+                failures.append(OSError(f"code mobility {label} rollback failed at 0x{address:x}"))
+
+        if failures:
+            rollback_error = MutationRollbackError(
+                "Code mobility rollback could not verify all modified bytes; binary must not be saved"
+            )
+            raise rollback_error from failures[0]
+
+    @classmethod
+    def _write_mobility_transaction(
+        cls,
+        binary: Any,
+        writes: list[tuple[int, bytes, bytes, str]],
+    ) -> bool:
+        """Apply cave and entry writes atomically, restoring all attempted writes on failure."""
+        touched: list[tuple[int, bytes, str]] = []
+        for address, payload, original, label in writes:
+            touched.append((address, original, label))
+            try:
+                write_succeeded = binary.write_bytes(address, payload)
+                write_verified = binary.read_bytes(address, len(payload)) == payload
+            except Exception:
+                cls._restore_mobility_writes(binary, touched)
+                raise
+            if not write_succeeded or not write_verified:
+                cls._restore_mobility_writes(binary, touched)
+                return False
+        return True
+
     def _interleave_blocks(self, blocks: list[MobileBlock], seed: int | None = None) -> list[MobileBlock]:
         return interleave_blocks(blocks, preserve_order=self.preserve_order, seed=seed)
 
@@ -615,17 +659,18 @@ class CodeMobilityPass(MutationPass):
             if relocation is None:
                 continue
             return_jmp, trampoline, nops = relocation
-
-            if not binary.write_bytes(cave_addr, original_bytes + return_jmp):
+            cave_original = binary.read_bytes(cave_addr, needed)
+            if len(cave_original) != needed or binary.read_bytes(block.original_address, block.size) != original_bytes:
+                logger.debug("Skipping stale or unreadable code mobility snapshot at 0x%x", block.original_address)
                 continue
 
-            if not binary.write_bytes(block.original_address, trampoline + nops):
-                # Block copied to the cave but the redirect trampoline
-                # did not get written, so the block was NOT moved. The
-                # original bytes are intact; do not record a mutation
-                # that did not happen.
+            writes = [
+                (cave_addr, original_bytes + return_jmp, cave_original, "cave"),
+                (block.original_address, trampoline + nops, original_bytes, "entry"),
+            ]
+            if not self._write_mobility_transaction(binary, writes):
                 logger.warning(
-                    "Trampoline write failed at 0x%x; block not moved, skipping record",
+                    "Code mobility write failed at 0x%x; relocation rolled back",
                     block.original_address,
                 )
                 continue
