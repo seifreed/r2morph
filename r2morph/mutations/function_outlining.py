@@ -366,7 +366,8 @@ class FunctionOutliningPass(MutationPass):
 
             for block in chunk_blocks:
                 try:
-                    insns = binary.r2.cmdj(f"pdj {block.get('size', 0)} @ {block.get('addr', 0)}") or []
+                    instruction_count = block.get("ninstr", block.get("size", 0))
+                    insns = binary.r2.cmdj(f"pdj {instruction_count} @ {block.get('addr', 0)}") or []
                 except (ValueError, OSError, RuntimeError) as exc:
                     logger.warning(
                         "Disassembly failed for block at 0x%x while outlining; "

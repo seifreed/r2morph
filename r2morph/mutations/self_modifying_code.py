@@ -3498,27 +3498,52 @@ class SelfModifyingCodePass(MutationPass):
         return bytes(stub)
 
     @staticmethod
-    def _write_transformation(
+    def _write_transformation(  # noqa: PLR0911, PLR0913
         binary: Any,
         func_addr: int,
         cave_addr: int,
         stub_bytes: bytes,
         encrypted_body: bytes,
+        original_function: bytes,
     ) -> bytes | None:
-        if not binary.write_bytes(cave_addr, stub_bytes):
-            logger.debug(f"Failed to write stub at cave 0x{cave_addr:x}")
-            return None
-        if not binary.write_bytes(func_addr + 5, encrypted_body):
-            logger.debug(f"Failed to write encrypted body at 0x{func_addr + 5:x}")
-            return None
-
+        """Install the decryptor, encrypted body, and entry jump transactionally."""
         jump_offset = cave_addr - (func_addr + _RELATIVE_JUMP_SIZE_BYTES)
         if not _SIGNED_32_MIN <= jump_offset <= _SIGNED_32_MAX:
             logger.debug(f"func->cave jmp rel32 out of range ({jump_offset}) for func 0x{func_addr:x}; skipping")
             return None
+
+        if len(original_function) != _RELATIVE_JUMP_SIZE_BYTES + len(encrypted_body):
+            logger.error("Refusing self-modifying write with mismatched original and encrypted function sizes")
+            return None
+
+        original_cave = binary.read_bytes(cave_addr, len(stub_bytes))
+        if len(original_cave) != len(stub_bytes):
+            logger.debug(f"Could not snapshot complete code cave at 0x{cave_addr:x}")
+            return None
+
+        def restore_original() -> None:
+            for address, original in ((func_addr, original_function), (cave_addr, original_cave)):
+                try:
+                    restored = binary.write_bytes(address, original)
+                    verified = binary.read_bytes(address, len(original)) == original
+                except (AttributeError, OSError, RuntimeError, ValueError):
+                    restored = verified = False
+                if not restored or not verified:
+                    logger.error("Failed to restore self-modifying bytes at 0x%x", address)
+
+        if not binary.write_bytes(cave_addr, stub_bytes):
+            logger.debug(f"Failed to write stub at cave 0x{cave_addr:x}")
+            restore_original()
+            return None
+        if not binary.write_bytes(func_addr + 5, encrypted_body):
+            logger.debug(f"Failed to write encrypted body at 0x{func_addr + 5:x}")
+            restore_original()
+            return None
+
         jump_bytes = b"\xe9" + struct.pack("<i", jump_offset)
         if not binary.write_bytes(func_addr, jump_bytes):
             logger.debug(f"Failed to write jmp at 0x{func_addr:x}")
+            restore_original()
             return None
         return jump_bytes
 
@@ -3822,7 +3847,7 @@ class SelfModifyingCodePass(MutationPass):
                                     )
                                     if pe_arm64
                                     else self._write_transformation(
-                                        binary, func_addr, cave_addr, stub_bytes, encrypted_body
+                                        binary, func_addr, cave_addr, stub_bytes, encrypted_body, original_bytes
                                     )
                                 )
                             )

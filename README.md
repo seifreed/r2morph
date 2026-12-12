@@ -71,7 +71,7 @@ format or architecture.
 
 These passes are implemented, but are not yet Tier 1. The pass maturity contract
 records narrow ELF x86-64 cases such as branch-flag parity, unreferenced
-`.rodata.*` strings, and safe no-write rejections. The CLI currently exposes the
+`.rodata.*` strings, and rollback after a failed write. The CLI currently exposes the
 five options in the table above. See the [pass maturity contract](docs/pass-maturity.md)
 for exact evidence and limits.
 
