@@ -141,7 +141,12 @@ def test_support_matrix_records_pe_x86_nop_evidence_as_preview() -> None:
         cell["status"] == "evidenced"
         and cell["support_status"] == "preview"
         and cell["evidence"]
-        == ["tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_x86_preserves_native_execution"]
+        == [
+            "tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_x86_preserves_native_execution",
+            "tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_x86_probability_zero_is_a_noop",
+            "tests/integration/test_nop_insertion_pe_real.py::"
+            "test_nop_insertion_pe_x86_validation_rejection_restores_full_image",
+        ]
     )
 
 
@@ -159,7 +164,15 @@ def test_support_matrix_records_macho_arm32_nop_object_evidence_as_experimental(
         and cell["evidence"]
         == [
             "tests/integration/test_macho_arm32_nop_insertion.py::"
-            "test_macho_arm32_nop_insertion_mutates_object_code_without_changing_layout"
+            "test_macho_arm32_nop_insertion_mutates_object_code_without_changing_layout",
+            "tests/integration/test_macho_arm32_nop_insertion.py::"
+            "test_macho_arm32_nop_insertion_probability_zero_is_a_byte_noop",
+            "tests/integration/test_macho_arm32_nop_insertion.py::"
+            "test_macho_arm32_nop_insertion_leaves_indirect_branch_unchanged",
+            "tests/integration/test_macho_arm32_nop_insertion.py::"
+            "test_macho_arm32_nop_insertion_validation_rejection_restores_full_image",
+            "tests/integration/test_macho_arm32_nop_insertion.py::"
+            "test_macho_arm32_nop_insertion_restores_partial_instruction_write",
         ]
     )
 
@@ -178,7 +191,19 @@ def test_support_matrix_records_macho_x86_nop_object_evidence_as_experimental() 
         and cell["evidence"]
         == [
             "tests/integration/test_macho_x86_nop_insertion.py::"
-            "test_macho_x86_nop_insertion_mutates_object_code_without_changing_layout"
+            "test_macho_x86_nop_insertion_mutates_object_code_without_changing_layout",
+            "tests/integration/test_macho_x86_nop_insertion.py::"
+            "test_macho_x86_nop_insertion_preserves_safe_forms_and_rejects_unsafe_registers",
+            "tests/integration/test_macho_x86_nop_insertion.py::"
+            "test_macho_x86_nop_insertion_probability_zero_is_a_full_image_noop",
+            "tests/integration/test_macho_x86_nop_insertion.py::"
+            "test_macho_x86_nop_insertion_validation_rejection_restores_full_image",
+            "tests/integration/test_macho_x86_nop_insertion.py::"
+            "test_macho_x86_nop_insertion_validator_exception_restores_full_image",
+            "tests/integration/test_macho_x86_nop_insertion.py::"
+            "test_macho_x86_nop_insertion_restores_partial_write",
+            "tests/integration/test_macho_x86_nop_insertion.py::"
+            "test_macho_x86_nop_insertion_restores_incomplete_successful_write",
         ]
     )
 
@@ -211,6 +236,8 @@ def test_support_matrix_records_pe_arm64_nop_evidence_as_preview() -> None:
             "test_pe_arm64_nop_insertion_preserves_native_exit_code",
             "tests/unit/test_published_windows_arm64_pe_nop_47538242193.py::"
             "test_windows_arm64_nop_junit_records_one_passing_native_case",
+            "tests/integration/test_pe_arm64_nop_insertion.py::"
+            "test_pe_arm64_nop_insertion_validation_rejection_rolls_back_full_image",
         ]
     )
 
@@ -236,6 +263,35 @@ def test_support_matrix_records_expanded_elf_x86_nop_safety_evidence() -> None:
             "test_elf_x86_32_nop_disassembly_failure_leaves_image_unchanged",
             "tests/integration/test_elf_x86_32_native.py::"
             "test_elf_x86_32_nop_validation_rejection_rolls_back_full_image",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_nop_probability_zero_is_a_full_image_noop",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_nop_partial_write_restores_full_image",
+        ]
+    )
+
+
+def test_support_matrix_records_expanded_elf_arm64_nop_safety_evidence() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("nop", "ELF", "AArch64")
+    )
+
+    expect(
+        cell["status"] == "evidenced"
+        and cell["support_status"] == "experimental"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_elf_arm64_native.py::test_elf_arm64_nop_insertion_preserves_native_exit_code",
+            "tests/integration/test_elf_arm64_native.py::test_elf_arm64_nop_insertion_probability_zero_is_a_noop",
+            "tests/integration/test_elf_arm64_native.py::"
+            "test_elf_arm64_nop_insertion_rejects_unsafe_branch_without_writes",
+            "tests/integration/test_elf_arm64_native.py::"
+            "test_elf_arm64_nop_insertion_restores_partial_instruction_write",
+            "tests/integration/test_elf_arm64_native.py::"
+            "test_elf_arm64_nop_insertion_validation_rejection_restores_full_image",
         ]
     )
 
