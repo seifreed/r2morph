@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -28,6 +29,10 @@ class _PartialWriteBinary:
         self.failure = failure
         self.entry_write_count = 0
         self.cave_write_count = 0
+        self.r2 = SimpleNamespace(cmdj=self.cmdj)
+
+    def cmdj(self, _command: str) -> list[dict[str, int]]:
+        return []
 
     def read_bytes(self, address: int, size: int) -> bytes:
         return bytes(self.regions[address][:size])

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from types import SimpleNamespace
 from typing import Any
 
 from r2morph.analysis.exception_models import ExceptionFrame
@@ -14,6 +15,7 @@ from tests.utils.assertions import expect
 _CHUNK_ADDRESS = 0x1000
 _LINEAR_PREFIX_SIZE = 5
 _LINEAR_ADDR_STREAM_SIZE = 9
+_RELOCATION_WRITE_COUNT = 2
 
 
 class _ChunkBinary:
@@ -28,6 +30,43 @@ class _AddressChunkBinary:
         if address == _CHUNK_ADDRESS and size == _LINEAR_ADDR_STREAM_SIZE:
             return b"\x89\xd8\x83\xc0\x01\x83\xc0\x02"
         return b""
+
+
+class _RelocationBinary:
+    def __init__(self, *, interior_xref: bool | None) -> None:
+        self.regions = {
+            _CHUNK_ADDRESS: bytearray(b"\x89\xd8\x83\xc0\x01"),
+            0x2000: bytearray(10),
+        }
+        self.interior_xref = interior_xref
+        self.writes: list[tuple[int, bytes]] = []
+        self.r2 = SimpleNamespace(cmdj=self.cmdj)
+
+    def cmdj(self, command: str) -> list[dict[str, int]] | None:
+        if not command.startswith("axtj @ "):
+            return []
+        target = int(command.rsplit("0x", 1)[1], 16)
+        if self.interior_xref is None:
+            return None
+        if self.interior_xref and target == _CHUNK_ADDRESS + 1:
+            return [{"from": _CHUNK_ADDRESS + 0x100}]
+        return []
+
+    def read_bytes(self, address: int, size: int) -> bytes:
+        for region_address, region in self.regions.items():
+            if region_address <= address and address + size <= region_address + len(region):
+                offset = address - region_address
+                return bytes(region[offset : offset + size])
+        return b""
+
+    def write_bytes(self, address: int, data: bytes) -> bool:
+        for region_address, region in self.regions.items():
+            if region_address <= address and address + len(data) <= region_address + len(region):
+                offset = address - region_address
+                region[offset : offset + len(data)] = data
+                self.writes.append((address, data))
+                return True
+        return False
 
 
 def _chunk_with_branch_terminator() -> OutlinedChunk:
@@ -125,6 +164,61 @@ def test_relocate_chunk_rejects_internal_branch_target() -> None:
     relocated, _ = FunctionOutliningPass()._relocate_chunk(_ChunkBinary(), 0, chunk, caves, 0)
 
     expect(not relocated)
+
+
+def test_relocate_chunk_rejects_incoming_reference_to_interior_byte() -> None:
+    binary = _RelocationBinary(interior_xref=True)
+    original = {address: bytes(data) for address, data in binary.regions.items()}
+    chunk = OutlinedChunk(
+        1,
+        _CHUNK_ADDRESS,
+        [
+            {"offset": _CHUNK_ADDRESS, "size": 2, "disasm": "mov eax, ebx"},
+            {"offset": _CHUNK_ADDRESS + 2, "size": 3, "disasm": "add eax, 1"},
+        ],
+    )
+
+    relocated, _ = FunctionOutliningPass()._relocate_chunk(binary, 0, chunk, [CodeCave(0x2000, 10, ".text", True)], 0)
+
+    expect(not relocated and binary.writes == [])
+    expect({address: bytes(data) for address, data in binary.regions.items()} == original)
+
+
+def test_relocate_chunk_fails_closed_when_xref_metadata_is_unavailable() -> None:
+    binary = _RelocationBinary(interior_xref=None)
+    original = {address: bytes(data) for address, data in binary.regions.items()}
+    chunk = OutlinedChunk(
+        1,
+        _CHUNK_ADDRESS,
+        [
+            {"offset": _CHUNK_ADDRESS, "size": 2, "disasm": "mov eax, ebx"},
+            {"offset": _CHUNK_ADDRESS + 2, "size": 3, "disasm": "add eax, 1"},
+        ],
+    )
+
+    relocated, _ = FunctionOutliningPass()._relocate_chunk(binary, 0, chunk, [CodeCave(0x2000, 10, ".text", True)], 0)
+
+    expect(not relocated and binary.writes == [])
+    expect({address: bytes(data) for address, data in binary.regions.items()} == original)
+
+
+def test_relocate_chunk_accepts_complete_unreferenced_xref_scan() -> None:
+    binary = _RelocationBinary(interior_xref=False)
+    chunk = OutlinedChunk(
+        1,
+        _CHUNK_ADDRESS,
+        [
+            {"offset": _CHUNK_ADDRESS, "size": 2, "disasm": "mov eax, ebx"},
+            {"offset": _CHUNK_ADDRESS + 2, "size": 3, "disasm": "add eax, 1"},
+        ],
+    )
+
+    relocated, _ = FunctionOutliningPass()._relocate_chunk(binary, 0, chunk, [CodeCave(0x2000, 10, ".text", True)], 0)
+
+    expect(
+        relocated and len(binary.writes) == _RELOCATION_WRITE_COUNT,
+        f"unreferenced chunk should relocate; writes={binary.writes!r} regions={binary.regions!r}",
+    )
 
 
 def test_function_outlining_rejects_function_covered_by_unwind_frame() -> None:

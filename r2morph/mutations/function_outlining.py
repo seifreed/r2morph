@@ -82,6 +82,7 @@ logger = logging.getLogger(__name__)
 
 _MIN_OUTLINE_BLOCKS = 2
 _RELATIVE_JUMP_SIZE_BYTES = 5
+_MAX_OUTLINE_XREF_SCAN_BYTES = 64
 _SIGNED_32_MIN = -(1 << 31)
 _SIGNED_32_MAX = (1 << 31) - 1
 _PE_ARM64_MACHINE = 0xAA64
@@ -537,6 +538,23 @@ class FunctionOutliningPass(MutationPass):
         """Share verified write/rollback semantics with the bounded architecture paths."""
         return cls._write_relocation_transaction(binary, writes)
 
+    @staticmethod
+    def _interior_references_absent(binary: Any, address: int, size: int) -> bool:
+        """Require complete xref metadata for every byte that the trampoline overwrites."""
+        if size <= 1 or size > _MAX_OUTLINE_XREF_SCAN_BYTES:
+            return False
+        command_json = getattr(getattr(binary, "r2", None), "cmdj", None)
+        if not callable(command_json):
+            return False
+        try:
+            for target in range(address + 1, address + size):
+                xrefs = command_json(f"axtj @ 0x{target:x}")
+                if not isinstance(xrefs, list) or xrefs:
+                    return False
+        except (AttributeError, BrokenPipeError, OSError, RuntimeError, TypeError, ValueError):
+            return False
+        return True
+
     def _relocate_chunk(  # noqa: PLR0911
         self,
         binary: Any,
@@ -557,6 +575,9 @@ class FunctionOutliningPass(MutationPass):
         )
         if has_internal_branch_target or overlaps_relocated_range:
             logger.debug("Skipping unsafe outlined chunk at 0x%x", first_address)
+            return False, cave_index
+        if not self._interior_references_absent(binary, first_address, chunk_size):
+            logger.debug("Skipping outlined chunk at 0x%x with interior references or unavailable xrefs", first_address)
             return False, cave_index
         needed = chunk_size + _RELATIVE_JUMP_SIZE_BYTES
         cave_address, cave_index = self._allocate_cave(caves, cave_index, needed)
