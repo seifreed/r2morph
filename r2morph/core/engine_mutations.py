@@ -73,7 +73,7 @@ def resolve_mutation_pass(name: str) -> MutationPassProtocol:
         raise ValueError(f"Unknown mutation pass: {name!r}. Valid names: {valid_names}")
     module_name, class_name = implementation
     pass_class = getattr(import_module(module_name), class_name)
-    return pass_class()
+    return cast("MutationPassProtocol", pass_class())
 
 
 def remove_mutation(engine: Any, mutation_name: str) -> MorphEngine:
