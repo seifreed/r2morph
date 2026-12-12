@@ -87,6 +87,7 @@ continues to describe the five stable CLI options.
 |---|---|---|
 | Windows ARM64 · PE AArch64 | `nop` | Native Windows run [49025121094](https://github.com/seifreed/r2morph/actions/runs/49025121094) passed both hash-pinned fixtures and the write-safety cases. |
 | Windows x64 (WoW64) · PE x86 | `nop` | Native Windows run [49027169506](https://github.com/seifreed/r2morph/actions/runs/49027169506) passed both optimization fixtures, probability-zero, and rollback cases. |
+| Linux x86 compatibility · ELF x86 | `nop` | Native Linux x86-64 run [49029135578](https://github.com/seifreed/r2morph/actions/runs/49029135578) passed 10 i386 execution, instruction-safety, no-op, and rollback cases without QEMU. |
 
 The CLI currently exposes the five options listed above. The Python engine
 accepts all 22 pass IDs through `MorphEngine.add_mutation()`. For example:

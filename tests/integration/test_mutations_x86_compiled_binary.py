@@ -19,6 +19,7 @@ from tests.utils.assertions import expect
 from tests.utils.process import run_command
 
 _X86_64_BITS = 64
+_MIN_MULTIBYTE_X86_INSTRUCTION_SIZE = 2
 
 
 def _clang_available() -> bool:
@@ -190,6 +191,137 @@ def test_x86_nop_insertion_and_substitution_real(x86_binary_path: Path, tmp_path
 
 def test_x86_nop_insertion_preserves_native_exit_code(x86_binary_path: Path, tmp_path: Path):
     _assert_x86_nop_native_execution(x86_binary_path, tmp_path)
+
+
+def test_x86_nop_insertion_probability_zero_is_a_byte_noop(x86_binary_path: Path, tmp_path: Path):
+    original_execution = run_command(["arch", "-x86_64", x86_binary_path], text=True, timeout=30)
+    writable_path = _copy_writable(tmp_path, x86_binary_path)
+    original_image = writable_path.read_bytes()
+
+    with Binary(writable_path, writable=True) as bin_obj:
+        bin_obj.analyze("aa")
+        mutation_pass = NopInsertionPass(
+            config={
+                "probability": 0.0,
+                "max_nops_per_function": 5,
+                "use_creative_nops": False,
+                "seed": 20261212,
+            }
+        )
+        result = mutation_pass.apply(bin_obj)
+        bin_obj.save()
+
+    mutated_execution = run_command(["arch", "-x86_64", writable_path], text=True, timeout=30)
+    expect(
+        result["mutations_applied"] == 0
+        and mutation_pass.get_records() == []
+        and writable_path.read_bytes() == original_image
+        and (mutated_execution.returncode, mutated_execution.stdout, mutated_execution.stderr)
+        == (original_execution.returncode, original_execution.stdout, original_execution.stderr),
+        f"Mach-O x86-64 probability=0 was not a byte-noop: {result!r}, {original_execution!r}, {mutated_execution!r}",
+    )
+
+
+def test_x86_nop_insertion_restores_partial_write(
+    x86_binary_path: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    writable_path = _copy_writable(tmp_path, x86_binary_path)
+    original_image = writable_path.read_bytes()
+    mutation_pass = NopInsertionPass(
+        config={
+            "probability": 1.0,
+            "max_nops_per_function": 5,
+            "use_creative_nops": False,
+            "seed": 20261212,
+        }
+    )
+
+    with Binary(writable_path, writable=True) as bin_obj:
+        bin_obj.analyze("aa")
+        real_write_bytes = bin_obj.write_bytes
+        target_address: int | None = None
+        partial_failure = False
+
+        def partial_write_once(address: int, data: bytes) -> bool:
+            nonlocal target_address, partial_failure
+            if target_address is not None and address == target_address:
+                return real_write_bytes(address, data)
+            if target_address is not None:
+                return False
+            if len(data) < _MIN_MULTIBYTE_X86_INSTRUCTION_SIZE:
+                return False
+            target_address = address
+            partial_failure = True
+            expect(real_write_bytes(address, data[:1]), "failed to simulate a partial x86-64 NOP write")
+            return False
+
+        monkeypatch.setattr(bin_obj, "write_bytes", partial_write_once)
+        result = mutation_pass.apply(bin_obj)
+        bin_obj.save()
+
+    expect(
+        partial_failure
+        and result["mutations_applied"] == 0
+        and mutation_pass.get_records() == []
+        and writable_path.read_bytes() == original_image,
+        f"partial Mach-O x86-64 NOP write was not restored: {result!r}",
+    )
+
+
+def test_x86_nop_insertion_restores_failed_instruction_readback(
+    x86_binary_path: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    writable_path = _copy_writable(tmp_path, x86_binary_path)
+    original_image = writable_path.read_bytes()
+    mutation_pass = NopInsertionPass(
+        config={
+            "probability": 1.0,
+            "max_nops_per_function": 5,
+            "use_creative_nops": False,
+            "seed": 20261212,
+        }
+    )
+
+    with Binary(writable_path, writable=True) as bin_obj:
+        bin_obj.analyze("aa")
+        real_read_bytes = bin_obj.read_bytes
+        real_write_bytes = bin_obj.write_bytes
+        target_address: int | None = None
+        original_instruction = b""
+        stale_read_injected = False
+
+        def write_and_capture_target(address: int, data: bytes) -> bool:
+            nonlocal target_address, original_instruction
+            if target_address is None:
+                if len(data) < _MIN_MULTIBYTE_X86_INSTRUCTION_SIZE:
+                    return False
+                target_address = address
+                original_instruction = real_read_bytes(address, len(data))
+                return real_write_bytes(address, data)
+            if address == target_address:
+                return real_write_bytes(address, data)
+            return False
+
+        def stale_first_readback(address: int, size: int) -> bytes:
+            nonlocal stale_read_injected
+            current_bytes = real_read_bytes(address, size)
+            if target_address == address and size == len(original_instruction) and not stale_read_injected:
+                stale_read_injected = True
+                return original_instruction
+            return current_bytes
+
+        monkeypatch.setattr(bin_obj, "write_bytes", write_and_capture_target)
+        monkeypatch.setattr(bin_obj, "read_bytes", stale_first_readback)
+        result = mutation_pass.apply(bin_obj)
+        bin_obj.save()
+
+    expect(
+        stale_read_injected
+        and result["mutations_applied"] == 0
+        and mutation_pass.get_records() == []
+        and writable_path.read_bytes() == original_image,
+        f"failed Mach-O x86-64 NOP readback was not restored: {result!r}",
+    )
 
 
 def test_x86_mutation_sequence_preserves_native_exit_code(x86_binary_path: Path, tmp_path: Path):

@@ -34,7 +34,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 177, "preview": 63, "supported": 24}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 176, "preview": 63, "supported": 25}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -82,6 +82,7 @@ def test_non_official_target_can_be_supported_independently() -> None:
     expect(
         cells[("nop", "PE", "AArch64")]["support_status"] == "supported"
         and cells[("nop", "PE", "x86")]["support_status"] == "supported"
+        and cells[("nop", "ELF", "x86")]["support_status"] == "supported"
         and cells[("nop", "ELF", "x86-64")]["support_status"] == "supported"
     )
 
@@ -259,7 +260,7 @@ def test_support_matrix_records_expanded_elf_x86_nop_safety_evidence() -> None:
     )
     expect(
         cell["status"] == "evidenced"
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["evidence"]
         == [
             "tests/integration/test_elf_x86_32_native.py::" "test_elf_x86_32_nop_insertion_preserves_native_exit_code",
@@ -1166,10 +1167,11 @@ def test_support_matrix_records_pe_x86_tier1_mutation_evidence() -> None:
     expected_passes = {"nop", "substitute", "register", "instruction-expansion"}
 
     expect(
-        all(
-            cells[pass_name]["status"] == "evidenced"
-            and cells[pass_name]["support_status"] == ("supported" if pass_name == "nop" else "preview")
-            for pass_name in expected_passes
+        cells["nop"]["status"] == "evidenced"
+        and cells["nop"]["support_status"] == "supported"
+        and all(
+            cells[pass_name]["status"] == "evidenced" and cells[pass_name]["support_status"] == "preview"
+            for pass_name in expected_passes - {"nop"}
         )
     )
 
@@ -2764,7 +2766,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
         if cell["support_status"] == "supported"
     }
 
-    expect(supported_non_official == {("nop", "PE", "AArch64"), ("nop", "PE", "x86")})
+    expect(supported_non_official == {("nop", "PE", "AArch64"), ("nop", "PE", "x86"), ("nop", "ELF", "x86")})
 
 
 def test_support_matrix_records_preview_cells_backed_by_native_smoke() -> None:

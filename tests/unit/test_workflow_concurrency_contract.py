@@ -15,6 +15,7 @@ _EXPECTED_NATIVE_MACHO_SMOKE_TIMEOUT_MINUTES = 5
 _EXPECTED_NATIVE_MACHO_NOP_TIMEOUT_MINUTES = 10
 _EXPECTED_WINDOWS_ARM64_SMOKE_TIMEOUT_MINUTES = 30
 _EXPECTED_WINDOWS_PE_X86_NOP_TIMEOUT_MINUTES = 10
+_EXPECTED_WINDOWS_PE_X86_64_NOP_TIMEOUT_MINUTES = 10
 _EXPECTED_NATIVE_ELF_ARM64_NOP_TIMEOUT_MINUTES = 45
 _EXPECTED_NATIVE_ELF_X86_32_NOP_TIMEOUT_MINUTES = 30
 _EXPECTED_ADVERSARIAL_MAX_PARALLEL = 8
@@ -171,6 +172,52 @@ def test_arm64_macho_nop_smoke_requires_native_junit_evidence() -> None:
     )
 
 
+def test_x86_64_macho_nop_smoke_requires_native_junit_evidence() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    job = workflow["jobs"]["cross-platform-tests"]
+    matrix = job["strategy"]["matrix"]
+    steps = job["steps"]
+    native_guard = next(
+        step for step in steps if step.get("name") == "Verify native macOS x86-64 host for NOP evidence"
+    )
+    smoke = next(step for step in steps if step.get("name") == "Run native x86-64 Mach-O NOP cases")
+    gate = next(
+        step for step in steps if step.get("name") == "Require complete native x86-64 Mach-O NOP JUnit evidence"
+    )
+    upload = next(step for step in steps if step.get("name") == "Upload native x86-64 Mach-O NOP evidence")
+    expected_cases = (
+        "test_x86_nop_insertion_preserves_native_exit_code",
+        "test_x86_nop_insertion_probability_zero_is_a_byte_noop",
+        "test_x86_nop_insertion_restores_partial_write",
+        "test_x86_nop_insertion_restores_failed_instruction_readback",
+    )
+    native_condition = "matrix.os == 'macos-15-intel' && matrix.python-version == '3.12'"
+    smoke_run = smoke["run"]
+    gate_run = gate["run"]
+
+    expect(
+        "macos-15-intel" in matrix["os"]
+        and "3.12" in matrix["python-version"]
+        and native_guard["if"] == native_condition
+        and 'platform.system() != "Darwin"' in native_guard["run"]
+        and "platform.machine().lower()" in native_guard["run"]
+        and '"x86_64", "amd64"' in native_guard["run"]
+        and smoke["if"] == native_condition
+        and smoke["timeout-minutes"] == _EXPECTED_NATIVE_MACHO_NOP_TIMEOUT_MINUTES
+        and '--junitxml="${RUNNER_TEMP}/macho-x86-64-nop-native.xml"' in smoke_run
+        and all(f"test_mutations_x86_compiled_binary.py::{case}" in smoke_run for case in expected_cases)
+        and gate["if"] == f"always() && {native_condition}"
+        and "macho-x86-64-nop-native.xml" in gate_run
+        and "//failure" in gate_run
+        and "//error" in gate_run
+        and "//skipped" in gate_run
+        and "len(cases) != len(required)" in gate_run
+        and all(f'"{case}"' in gate_run for case in expected_cases)
+        and upload["if"] == f"always() && {native_condition}"
+        and upload["with"]["path"] == "${{ runner.temp }}/macho-x86-64-nop-native.xml"
+    )
+
+
 def test_native_windows_arm64_pe_smoke_uses_arm_runner_and_python_315() -> None:
     workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
     job = workflow["jobs"]["windows-arm64-pe-nop-smoke"]
@@ -245,6 +292,51 @@ def test_native_windows_pe_x86_nop_has_required_junit_cases() -> None:
         and all(f'"{case}"' in gate["run"] for case in expected_cases)
         and upload["if"] == "always() && runner.os == 'Windows' && matrix.python-version == '3.12'"
         and upload["with"]["path"] == "${{ runner.temp }}/windows-pe-x86-nop.xml"
+    )
+
+
+def test_native_windows_x64_pe_nop_has_exact_required_junit_cases() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    job = workflow["jobs"]["cross-platform-tests"]
+    matrix = job["strategy"]["matrix"]
+    steps = job["steps"]
+    host = next(step for step in steps if step.get("name") == "Verify native Windows x64 host for PE NOP evidence")
+    smoke = next(step for step in steps if step.get("name") == "Run native PE x86-64 NOP cases")
+    gate = next(step for step in steps if step.get("name") == "Require complete native PE x86-64 NOP JUnit evidence")
+    upload = next(step for step in steps if step.get("name") == "Upload native PE x86-64 NOP evidence")
+    expected_cases = (
+        "test_native_pe_x86_64_nop_preserves_execution_and_exact_recorded_write[0]",
+        "test_native_pe_x86_64_nop_preserves_execution_and_exact_recorded_write[2]",
+        "test_native_pe_x86_64_nop_probability_zero_is_a_byte_noop",
+        "test_native_pe_x86_64_nop_validation_rejection_restores_and_executes_original_image",
+        "test_native_pe_x86_64_nop_partial_write_failure_restores_and_executes_original_image[write-false]",
+        "test_native_pe_x86_64_nop_partial_write_failure_restores_and_executes_original_image[write-true]",
+    )
+    native_condition = "runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'"
+    smoke_run = smoke["run"]
+    gate_run = gate["run"]
+
+    expect(
+        "windows-latest" in matrix["os"]
+        and "3.12" in matrix["python-version"]
+        and host["if"] == native_condition
+        and host["shell"] == "pwsh"
+        and "platform.system()" in host["run"]
+        and "platform.machine()" in host["run"]
+        and "amd64" in host["run"]
+        and smoke["if"] == native_condition
+        and smoke["timeout-minutes"] == _EXPECTED_WINDOWS_PE_X86_64_NOP_TIMEOUT_MINUTES
+        and smoke["shell"] == "bash"
+        and "windows-pe-x86-64-nop.xml" in smoke_run
+        and all(case in smoke_run for case in expected_cases)
+        and gate["if"] == f"always() && {native_condition}"
+        and gate["shell"] == "pwsh"
+        and "windows-pe-x86-64-nop.xml" in gate_run
+        and '"//failure|//error|//skipped"' in gate_run
+        and "$cases.Count -ne $expected.Count" in gate_run
+        and all(f'"{case}"' in gate_run for case in expected_cases)
+        and upload["if"] == f"always() && {native_condition}"
+        and upload["with"]["path"] == "${{ runner.temp }}/windows-pe-x86-64-nop.xml"
     )
 
 

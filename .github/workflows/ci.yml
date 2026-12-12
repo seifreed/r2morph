@@ -611,6 +611,60 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: Verify native Windows x64 host for PE NOP evidence
+        if: runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'
+        shell: pwsh
+        run: |
+          python -c "import platform, sys; system, machine = platform.system(), platform.machine(); print(f'Native host: {system} {machine}'); sys.exit(0 if system == 'Windows' and machine.lower() in {'amd64', 'x86_64'} else 1)"
+
+      - name: Run native PE x86-64 NOP cases
+        if: runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short -o faulthandler_timeout=60 \
+            --junitxml="$RUNNER_TEMP/windows-pe-x86-64-nop.xml" \
+            'tests/integration/test_pe_x86_64_nop_native.py::test_native_pe_x86_64_nop_preserves_execution_and_exact_recorded_write[0]' \
+            'tests/integration/test_pe_x86_64_nop_native.py::test_native_pe_x86_64_nop_preserves_execution_and_exact_recorded_write[2]' \
+            tests/integration/test_pe_x86_64_nop_native.py::test_native_pe_x86_64_nop_probability_zero_is_a_byte_noop \
+            tests/integration/test_pe_x86_64_nop_native.py::test_native_pe_x86_64_nop_validation_rejection_restores_and_executes_original_image \
+            'tests/integration/test_pe_x86_64_nop_native.py::test_native_pe_x86_64_nop_partial_write_failure_restores_and_executes_original_image[write-false]' \
+            'tests/integration/test_pe_x86_64_nop_native.py::test_native_pe_x86_64_nop_partial_write_failure_restores_and_executes_original_image[write-true]'
+
+      - name: Require complete native PE x86-64 NOP JUnit evidence
+        if: always() && runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'
+        shell: pwsh
+        run: |
+          $reportPath = Join-Path $env:RUNNER_TEMP 'windows-pe-x86-64-nop.xml'
+          if (-not (Test-Path $reportPath -PathType Leaf)) { throw "Native PE x86-64 NOP JUnit report is missing: $reportPath" }
+          [xml]$report = Get-Content -Raw $reportPath
+          $cases = @($report.SelectNodes("//testcase"))
+          if ($report.SelectNodes("//failure|//error|//skipped").Count -ne 0) {
+            throw "Native PE x86-64 NOP evidence contains failures, errors, or skips"
+          }
+          $expected = @(
+            "test_native_pe_x86_64_nop_preserves_execution_and_exact_recorded_write[0]",
+            "test_native_pe_x86_64_nop_preserves_execution_and_exact_recorded_write[2]",
+            "test_native_pe_x86_64_nop_probability_zero_is_a_byte_noop",
+            "test_native_pe_x86_64_nop_validation_rejection_restores_and_executes_original_image",
+            "test_native_pe_x86_64_nop_partial_write_failure_restores_and_executes_original_image[write-false]",
+            "test_native_pe_x86_64_nop_partial_write_failure_restores_and_executes_original_image[write-true]"
+          )
+          if ($cases.Count -ne $expected.Count) { throw "Expected exactly $($expected.Count) native PE x86-64 NOP cases; found $($cases.Count)" }
+          foreach ($required in $expected) {
+            $found = @($cases | Where-Object { $_.GetAttribute("name") -eq $required })
+            if ($found.Count -ne 1) { throw "Expected exactly one native case: $required" }
+          }
+
+      - name: Upload native PE x86-64 NOP evidence
+        if: always() && runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-pe-x86-64-nop-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/windows-pe-x86-64-nop.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Run native PE x86 StackStrings smoke
         id: pe-stackstrings-x86
         if: runner.os == 'Windows' && matrix.python-version == '3.12'
@@ -1359,6 +1413,71 @@ jobs:
         with:
           name: native-macho-arm64-nop-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/macho-arm64-nop-native.xml
+          if-no-files-found: ignore
+
+      - name: Verify native macOS x86-64 host for NOP evidence
+        if: matrix.os == 'macos-15-intel' && matrix.python-version == '3.12'
+        run: |
+          python - <<'PY'
+          import platform
+
+          if platform.system() != "Darwin" or platform.machine().lower() not in {"x86_64", "amd64"}:
+              raise SystemExit(f"Expected a native macOS x86-64 runner, got {platform.system()} {platform.machine()}")
+          print(f"Native host: {platform.system()} {platform.machine()}")
+          PY
+
+      - name: Run native x86-64 Mach-O NOP cases
+        if: matrix.os == 'macos-15-intel' && matrix.python-version == '3.12'
+        timeout-minutes: 10
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="${RUNNER_TEMP}/macho-x86-64-nop-native.xml"
+          tests/integration/test_mutations_x86_compiled_binary.py::test_x86_nop_insertion_preserves_native_exit_code
+          tests/integration/test_mutations_x86_compiled_binary.py::test_x86_nop_insertion_probability_zero_is_a_byte_noop
+          tests/integration/test_mutations_x86_compiled_binary.py::test_x86_nop_insertion_restores_partial_write
+          tests/integration/test_mutations_x86_compiled_binary.py::test_x86_nop_insertion_restores_failed_instruction_readback
+
+      - name: Require complete native x86-64 Mach-O NOP JUnit evidence
+        if: always() && matrix.os == 'macos-15-intel' && matrix.python-version == '3.12'
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "macho-x86-64-nop-native.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Native Mach-O x86-64 NOP JUnit report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_x86_nop_insertion_preserves_native_exit_code",
+              "test_x86_nop_insertion_probability_zero_is_a_byte_noop",
+              "test_x86_nop_insertion_restores_partial_write",
+              "test_x86_nop_insertion_restores_failed_instruction_readback",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Native Mach-O x86-64 NOP evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required native Mach-O x86-64 NOP cases")
+          PY
+
+      - name: Upload native x86-64 Mach-O NOP evidence
+        if: always() && matrix.os == 'macos-15-intel' && matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-macho-x86-64-nop-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-x86-64-nop-native.xml
           if-no-files-found: ignore
 
       - name: Install build backend for cross-platform wheel smoke
