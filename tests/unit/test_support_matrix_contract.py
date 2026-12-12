@@ -2179,7 +2179,11 @@ def test_support_matrix_records_pe_x86_and_x86_64_api_hashing_as_experimental() 
         and pe_x86["support_status"] == "experimental"
         and pe_x86["status"] == "evidenced"
         and pe_x86["evidence"]
-        == ["tests/integration/test_nop_insertion_pe_real.py::" "test_api_hashing_pe_x86_preserves_native_execution"]
+        == [
+            "tests/integration/test_nop_insertion_pe_real.py::test_api_hashing_pe_x86_preserves_native_execution",
+            "tests/unit/test_api_hashing_pe_relocations.py::test_rebased_relative_call_still_targets_rebased_cave",
+            "tests/unit/test_api_hashing_pe_relocations.py::test_partial_call_write_rolls_back_relocation_entry_and_call_bytes",
+        ]
     )
 
 
