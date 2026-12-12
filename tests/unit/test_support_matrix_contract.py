@@ -2304,7 +2304,7 @@ def test_support_matrix_records_macho_arm64_api_hashing_as_experimental() -> Non
     )
 
 
-def test_support_matrix_records_pe_x86_and_x86_64_api_hashing_as_experimental() -> None:
+def test_support_matrix_records_bounded_pe_x86_64_api_hashing_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cells = {
         (cell["format"], cell["architecture"]): cell
@@ -2316,12 +2316,16 @@ def test_support_matrix_records_pe_x86_and_x86_64_api_hashing_as_experimental() 
 
     expect(
         pe_x64["declared_support"]
-        and pe_x64["support_status"] == "experimental"
+        and pe_x64["support_status"] == "supported"
         and pe_x64["status"] == "evidenced"
         and pe_x64["evidence"]
         == [
             "tests/integration/test_nop_insertion_pe_real.py::test_api_hashing_pe_x86_64_preserves_native_execution",
             "tests/integration/test_nop_insertion_pe_real.py::test_api_hashing_pe_x86_64_resolves_kernel32_exports",
+            "tests/integration/test_api_hashing_pe_x64_resolver_paths.py::"
+            "test_api_hashing_pe_x64_resolves_direct_export_and_preserves_all_arguments",
+            "tests/integration/test_api_hashing_pe_x64_resolver_paths.py::"
+            "test_api_hashing_pe_x64_forwarded_export_uses_verified_loader_fallback",
         ]
         and pe_x86["declared_support"]
         and pe_x86["support_status"] == "experimental"

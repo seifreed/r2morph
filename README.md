@@ -88,21 +88,18 @@ continues to describe the five stable CLI options.
 | Windows ARM64 · PE AArch64 | `nop` | Native Windows run [49025121094](https://github.com/seifreed/r2morph/actions/runs/49025121094) passed both hash-pinned fixtures and the write-safety cases. |
 | Windows x64 (WoW64) · PE x86 | `nop` | Native Windows run [49027169506](https://github.com/seifreed/r2morph/actions/runs/49027169506) passed both optimization fixtures, probability-zero, and rollback cases. |
 | Windows x64 · PE x86-64 | `nop` | Native Windows run [49029982170](https://github.com/seifreed/r2morph/actions/runs/49029982170) passed six execution, integrity, no-op, and rollback cases for bounded self-moves. |
+| Windows x64 · PE x86-64 | `api-hashing` | Native Windows run [49036816272](https://github.com/seifreed/r2morph/actions/runs/49036816272) passed eight resolver and execution cases, including all five hash algorithms, a five-argument direct export, forwarder fallback, and import-thunk parity. The boundary is PE executables with verified call sites and import thunks; DLLs fail closed. |
 | Linux x86 compatibility · ELF x86 | `nop` | Native Linux x86-64 run [49029982170](https://github.com/seifreed/r2morph/actions/runs/49029982170) passed 10 i386 execution, instruction-safety, no-op, and rollback cases without QEMU. |
 | Linux ARM64 · ELF AArch64 | `nop` | Native ARM64 Linux run [49029982170](https://github.com/seifreed/r2morph/actions/runs/49029982170) passed five execution, unsafe-branch, no-op, and rollback cases. |
 
 The CLI currently exposes the five options listed above. The Python engine
 accepts all 22 pass IDs through `MorphEngine.add_mutation()`. For example:
 
-PE x86-64 API hashing remains experimental. Native Windows CI run
-[48997991099](https://github.com/seifreed/r2morph/actions/runs/48997991099)
-passed the `malloc`/`free` parity fixture. A second native fixture now checks a
-Kernel32 import with all five hash algorithms; it passed in CI run
-[49014649149](https://github.com/seifreed/r2morph/actions/runs/49014649149).
-The Windows gate now also checks a direct export with five arguments and a
-forwarder fallback; exact-head evidence for these cases is pending.
-The broader per-target matrix still needs validation before stable status.
-The support matrix records target and pass maturity separately.
+PE x86-64 API hashing is stable for the bounded executable resolver path: the
+native Windows gate passed eight cases, including all five hash algorithms,
+direct export resolution with five arguments, and forwarder fallback through a
+verified import thunk. The pass remains experimental on other targets; see the
+support matrix for each exact pass/format/architecture status.
 
 ```python
 from r2morph import MorphEngine

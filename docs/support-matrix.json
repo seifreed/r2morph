@@ -2765,7 +2765,9 @@
           "architecture": "x86-64",
           "evidence": [
             "tests/integration/test_nop_insertion_pe_real.py::test_api_hashing_pe_x86_64_preserves_native_execution",
-            "tests/integration/test_nop_insertion_pe_real.py::test_api_hashing_pe_x86_64_resolves_kernel32_exports"
+            "tests/integration/test_nop_insertion_pe_real.py::test_api_hashing_pe_x86_64_resolves_kernel32_exports",
+            "tests/integration/test_api_hashing_pe_x64_resolver_paths.py::test_api_hashing_pe_x64_resolves_direct_export_and_preserves_all_arguments",
+            "tests/integration/test_api_hashing_pe_x64_resolver_paths.py::test_api_hashing_pe_x64_forwarded_export_uses_verified_loader_fallback"
           ]
         },
         {
@@ -2856,7 +2858,7 @@
         {
           "format": "PE",
           "architecture": "x86-64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "PE",
@@ -4455,9 +4457,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 175,
+        "experimental": 174,
         "preview": 62,
-        "supported": 27
+        "supported": 28
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -7314,11 +7316,13 @@
         "format": "PE",
         "architecture": "x86-64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_nop_insertion_pe_real.py::test_api_hashing_pe_x86_64_preserves_native_execution",
-          "tests/integration/test_nop_insertion_pe_real.py::test_api_hashing_pe_x86_64_resolves_kernel32_exports"
+          "tests/integration/test_nop_insertion_pe_real.py::test_api_hashing_pe_x86_64_resolves_kernel32_exports",
+          "tests/integration/test_api_hashing_pe_x64_resolver_paths.py::test_api_hashing_pe_x64_resolves_direct_export_and_preserves_all_arguments",
+          "tests/integration/test_api_hashing_pe_x64_resolver_paths.py::test_api_hashing_pe_x64_forwarded_export_uses_verified_loader_fallback"
         ]
       },
       {
