@@ -1228,7 +1228,8 @@ jobs:
           }
           foreach ($required in @(
             "test_pe_arm64_nop_insertion_preserves_native_exit_code",
-            "test_pe_arm64_nop_insertion_zero_probability_is_a_noop",
+            "test_pe_arm64_nop_insertion_zero_probability_is_a_noop[rdata-self-move]",
+            "test_pe_arm64_nop_insertion_zero_probability_is_a_noop[nop-and-multiple-self-moves]",
             "test_pe_arm64_nop_insertion_leaves_unsupported_branch_unchanged",
             "test_pe_arm64_nop_insertion_restores_partial_instruction_write",
             "test_pe_arm64_nop_insertion_restores_after_failed_instruction_readback",

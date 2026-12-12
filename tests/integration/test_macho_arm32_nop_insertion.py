@@ -112,6 +112,7 @@ def test_macho_arm32_nop_insertion_mutates_object_code_without_changing_layout(t
         text_before = original[text_start : text_start + text["size"]]
         semantic_before = {nzcv: _emulate_function(text_before, nzcv) for nzcv in range(16)}
         architecture = _architecture(binary)
+        file_type = binary.r2.cmdj("ij")["core"]["type"]
         mutation_pass = NopInsertionPass({"probability": 1.0, "max_nops_per_function": 1, "seed": 20261205})
         result = mutation_pass.apply(binary)
         mutations = [record.to_dict() for record in mutation_pass.get_records()]
@@ -135,6 +136,7 @@ def test_macho_arm32_nop_insertion_mutates_object_code_without_changing_layout(t
     expect(
         hashlib.sha256(original).hexdigest() == _FIXTURE_SHA256
         and architecture == _ARCHITECTURE
+        and file_type == "Relocatable object"
         and result["mutations_applied"] == 1
         and len(mutations) == 1
         and mutations[0]["mutation_kind"] == "nop_insertion"
@@ -241,6 +243,40 @@ def test_macho_arm32_nop_insertion_validation_rejection_restores_full_image(tmp_
     expect(not mutation_pass.get_records(), "rejected ARM32 NOP retained a mutation record")
     expect(target.read_bytes() == original, "validator rejection did not restore the full Mach-O image")
     expect(session.cleanup(), "Mach-O ARM32 NOP validation-rejection session cleanup failed")
+
+
+@pytest.mark.integration
+def test_macho_arm32_nop_insertion_validator_exception_restores_full_image(tmp_path: Path) -> None:
+    source = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, source)
+    original = source.read_bytes()
+    session = MorphSession(tmp_path / "macho-arm32-nop-validator-exception")
+    target = session.start(source)
+    validation_calls: list[dict[str, Any]] = []
+
+    def fail_validation(_binary: Any, record: dict[str, Any]) -> None:
+        validation_calls.append(record)
+        raise RuntimeError("injected ARM32 validator failure")
+
+    with Binary(target, writable=True) as binary:
+        _prepare_object_function(binary)
+        mutation_pass = NopInsertionPass({"probability": 1.0, "max_nops_per_function": 1, "seed": 20261205})
+        mutation_pass.bind_runtime(
+            validation_manager=SimpleNamespace(
+                capture_structural_baseline=lambda *_args: {},
+                validate_mutation=fail_validation,
+            ),
+            session=session,
+            checkpoint_per_mutation=True,
+        )
+        with pytest.raises(RuntimeError, match="injected ARM32 validator failure"):
+            mutation_pass.apply(binary)
+        binary.save()
+
+    expect(len(validation_calls) == 1, f"validator was not called for one ARM32 candidate: {validation_calls!r}")
+    expect(not mutation_pass.get_records(), "validator exception retained an ARM32 NOP record")
+    expect(target.read_bytes() == original, "validator exception did not restore the full Mach-O image")
+    expect(session.cleanup(), "Mach-O ARM32 NOP validator-exception session cleanup failed")
 
 
 @pytest.mark.integration

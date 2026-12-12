@@ -149,6 +149,8 @@ def test_native_windows_arm64_pe_smoke_uses_arm_runner_and_python_315() -> None:
         and smoke["env"]["R2MORPH_RUNNER_ARCH"] == "${{ runner.arch }}"
         and "--junitxml=windows-arm64-pe-nop.xml" in smoke["run"]
         and "test_pe_arm64_nop_insertion_preserves_native_exit_code" in smoke["run"]
+        and '"test_pe_arm64_nop_insertion_zero_probability_is_a_noop[rdata-self-move]"' in gate["run"]
+        and '"test_pe_arm64_nop_insertion_zero_probability_is_a_noop[nop-and-multiple-self-moves]"' in gate["run"]
         and "test_pe_arm64_string_obfuscation_preserves_native_exit_code" in smoke["run"]
         and "test_pe_arm64_register_substitution_preserves_native_exit_code" in smoke["run"]
         and "test_pe_arm64_instruction_substitution_preserves_native_exit_code" in smoke["run"]

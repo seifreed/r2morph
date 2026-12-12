@@ -172,6 +172,8 @@ def test_support_matrix_records_macho_arm32_nop_object_evidence_as_experimental(
             "tests/integration/test_macho_arm32_nop_insertion.py::"
             "test_macho_arm32_nop_insertion_validation_rejection_restores_full_image",
             "tests/integration/test_macho_arm32_nop_insertion.py::"
+            "test_macho_arm32_nop_insertion_validator_exception_restores_full_image",
+            "tests/integration/test_macho_arm32_nop_insertion.py::"
             "test_macho_arm32_nop_insertion_restores_partial_instruction_write",
         ]
     )
@@ -224,7 +226,9 @@ def test_support_matrix_records_pe_arm64_nop_evidence_as_preview() -> None:
             "tests/integration/test_pe_arm64_nop_insertion.py::"
             "test_pe_arm64_nop_insertion_mutates_code_and_preserves_image_structure",
             "tests/integration/test_pe_arm64_nop_insertion.py::"
-            "test_pe_arm64_nop_insertion_zero_probability_is_a_noop",
+            "test_pe_arm64_nop_insertion_zero_probability_is_a_noop[rdata-self-move]",
+            "tests/integration/test_pe_arm64_nop_insertion.py::"
+            "test_pe_arm64_nop_insertion_zero_probability_is_a_noop[nop-and-multiple-self-moves]",
             "tests/integration/test_pe_arm64_nop_insertion.py::"
             "test_pe_arm64_nop_insertion_leaves_unsupported_branch_unchanged",
             "tests/integration/test_pe_arm64_nop_insertion.py::"

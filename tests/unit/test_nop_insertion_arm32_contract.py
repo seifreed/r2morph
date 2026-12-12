@@ -8,17 +8,19 @@ from tests.utils.assertions import expect
 class _Arm32Binary:
     def __init__(self) -> None:
         self.writes: list[tuple[int, bytes]] = []
+        self.memory = {0x1000: b"\x01\x00\xa0\xe1"}
 
     def assemble(self, instruction: str, _function_address: int) -> bytes | None:
         if instruction in {"nop", "mov r0, r0", "add r4, r4, #0"}:
             return b"\x00\x00\xa0\xe1"
         return None
 
-    def read_bytes(self, _address: int, size: int) -> bytes:
-        return b"\x01\x00\xa0\xe1"[:size]
+    def read_bytes(self, address: int, size: int) -> bytes:
+        return self.memory.get(address, b"")[:size]
 
     def write_bytes(self, address: int, data: bytes) -> bool:
         self.writes.append((address, data))
+        self.memory[address] = data
         return True
 
 

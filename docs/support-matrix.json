@@ -87,6 +87,7 @@
             "tests/integration/test_macho_arm32_nop_insertion.py::test_macho_arm32_nop_insertion_probability_zero_is_a_byte_noop",
             "tests/integration/test_macho_arm32_nop_insertion.py::test_macho_arm32_nop_insertion_leaves_indirect_branch_unchanged",
             "tests/integration/test_macho_arm32_nop_insertion.py::test_macho_arm32_nop_insertion_validation_rejection_restores_full_image",
+            "tests/integration/test_macho_arm32_nop_insertion.py::test_macho_arm32_nop_insertion_validator_exception_restores_full_image",
             "tests/integration/test_macho_arm32_nop_insertion.py::test_macho_arm32_nop_insertion_restores_partial_instruction_write"
           ]
         },
@@ -118,7 +119,8 @@
           "architecture": "AArch64",
           "evidence": [
             "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_mutates_code_and_preserves_image_structure",
-            "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_zero_probability_is_a_noop",
+            "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_zero_probability_is_a_noop[rdata-self-move]",
+            "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_zero_probability_is_a_noop[nop-and-multiple-self-moves]",
             "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_leaves_unsupported_branch_unchanged",
             "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_restores_partial_instruction_write",
             "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_restores_after_failed_instruction_readback",
@@ -5242,7 +5244,8 @@
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_mutates_code_and_preserves_image_structure",
-          "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_zero_probability_is_a_noop",
+          "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_zero_probability_is_a_noop[rdata-self-move]",
+          "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_zero_probability_is_a_noop[nop-and-multiple-self-moves]",
           "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_leaves_unsupported_branch_unchanged",
           "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_restores_partial_instruction_write",
           "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_restores_after_failed_instruction_readback",
@@ -5313,6 +5316,7 @@
           "tests/integration/test_macho_arm32_nop_insertion.py::test_macho_arm32_nop_insertion_probability_zero_is_a_byte_noop",
           "tests/integration/test_macho_arm32_nop_insertion.py::test_macho_arm32_nop_insertion_leaves_indirect_branch_unchanged",
           "tests/integration/test_macho_arm32_nop_insertion.py::test_macho_arm32_nop_insertion_validation_rejection_restores_full_image",
+          "tests/integration/test_macho_arm32_nop_insertion.py::test_macho_arm32_nop_insertion_validator_exception_restores_full_image",
           "tests/integration/test_macho_arm32_nop_insertion.py::test_macho_arm32_nop_insertion_restores_partial_instruction_write"
         ]
       },

@@ -222,8 +222,9 @@ ELF AArch64 NOP checks now cover multiple instruction layouts, unsafe branches,
 zero probability, partial writes, and validation rollback. Linux ARM64 CI must
 run these cases before their support status changes.
 Mach-O ARM32 and i386 NOP object tests now cover unsafe candidates, zero
-probability, validator failures, and partial writes. They verify object layout
-and emulated state; they do not prove executable-image runtime parity.
+probability, validator rejection and exceptions, and partial writes. They
+verify object layout and emulated state; they do not prove executable-image
+runtime parity.
 The macOS Intel evidence gate now requires all seven i386 NOP cases; the
 support status remains experimental because native executable parity is not
 available for this 32-bit target.

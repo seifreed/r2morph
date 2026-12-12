@@ -22,6 +22,7 @@ _REQUIRED_CASES = {
         "test_macho_arm32_nop_insertion_probability_zero_is_a_byte_noop",
         "test_macho_arm32_nop_insertion_leaves_indirect_branch_unchanged",
         "test_macho_arm32_nop_insertion_validation_rejection_restores_full_image",
+        "test_macho_arm32_nop_insertion_validator_exception_restores_full_image",
         "test_macho_arm32_nop_insertion_restores_partial_instruction_write",
         "test_macho_x86_nop_insertion_mutates_object_code_without_changing_layout",
         "test_macho_x86_nop_insertion_preserves_safe_forms_and_rejects_unsafe_registers",
@@ -355,7 +356,8 @@ _REQUIRED_CASES = {
     ),
     "windows-arm64-pe": (
         "test_pe_arm64_nop_insertion_preserves_native_exit_code",
-        "test_pe_arm64_nop_insertion_zero_probability_is_a_noop",
+        "test_pe_arm64_nop_insertion_zero_probability_is_a_noop[rdata-self-move]",
+        "test_pe_arm64_nop_insertion_zero_probability_is_a_noop[nop-and-multiple-self-moves]",
         "test_pe_arm64_nop_insertion_leaves_unsupported_branch_unchanged",
         "test_pe_arm64_nop_insertion_restores_partial_instruction_write",
         "test_pe_arm64_nop_insertion_restores_after_failed_instruction_readback",

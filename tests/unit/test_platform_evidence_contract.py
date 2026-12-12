@@ -415,7 +415,7 @@ def test_new_platform_cells_have_exact_workflow_selectors_and_aggregate_artifact
         and all(case in macos_x86 for case in _REQUIRED_CASES["macos-x86-64"][-14:])
         and all(case in windows_pe for case in _REQUIRED_CASES["windows-pe"][-26:])
         and all(case in elf_x86_64 for case in _REQUIRED_CASES["elf-x86-64"])
-        and all(case in windows_arm64 for case in _REQUIRED_CASES["windows-arm64-pe"])
+        and all(case.split("[", maxsplit=1)[0] in windows_arm64 for case in _REQUIRED_CASES["windows-arm64-pe"])
         and all(case not in windows_pe for case in windows_arm64_native_only)
         and all(case in windows_arm64 for case in windows_arm64_native_only)
         and "elf-x86-64-native" in workflow
