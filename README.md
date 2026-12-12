@@ -213,8 +213,20 @@ establish support for every binary or native runtime parity. Check the exact
 pass/format/architecture cell in the [support matrix](docs/support-matrix.json)
 and the measured cases in the [compatibility corpus](docs/compatibility-corpus.md).
 PE AArch64 NOP replacements now honor zero probability, verify instruction
-readback, and restore the original bytes after a partial or stale write. Native
-Windows ARM64 verification of the expanded cases is still required.
+readback, and restore the original bytes after a partial or stale write.
+Validation rejection now restores the complete image as well. The Windows
+ARM64 gate checks zero probability, unsupported branches, failed writes, and
+validation rollback; the exact-head run is still required.
+ELF AArch64 NOP checks now cover multiple instruction layouts, unsafe branches,
+zero probability, partial writes, and validation rollback. Linux ARM64 CI must
+run these cases before their support status changes.
+PE x86 NOP checks now compare optimized and unoptimized fixtures, exact write
+locations, and execution results; unsafe subregisters and callee-saved
+registers stay unchanged. Zero-probability and validation-rollback cases are
+included in the native Windows gate.
+PE AArch64 register substitution now checks 48 caller-state/flag combinations,
+zero-probability behavior, call-containing functions, and validator rollback;
+its native Windows ARM64 run is pending.
 PE x86-64 instruction substitution now checks live carry, optimized output,
 zero-probability no-op, and validation rollback; the native Windows CI run is
 pending.

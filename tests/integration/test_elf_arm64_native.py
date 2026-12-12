@@ -1,6 +1,7 @@
 import platform
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -12,6 +13,7 @@ from r2morph.mutations.instruction_substitution import InstructionSubstitutionPa
 from r2morph.mutations.nop_insertion import NopInsertionPass
 from r2morph.mutations.register_substitution import RegisterSubstitutionPass
 from r2morph.mutations.string_obfuscation import StringObfuscationPass
+from r2morph.session import MorphSession
 from tests.utils.assertions import expect
 from tests.utils.process import run_command
 
@@ -48,7 +50,12 @@ _start:
 """
 
 
-def _build_arm64_elf(tmp_path: Path, complex_fixture: bool = False) -> Path:
+def _build_arm64_elf(
+    tmp_path: Path,
+    complex_fixture: bool = False,
+    operation_fixture: bool = False,
+    unsafe_fixture: bool = False,
+) -> Path:
     if platform.system() == "Linux" and platform.machine().lower() in {"x86_64", "amd64"}:
         compiler = shutil.which("aarch64-linux-gnu-gcc")
     else:
@@ -97,7 +104,52 @@ def _build_arm64_elf(tmp_path: Path, complex_fixture: bool = False) -> Path:
         "    ret\n"
         ".size _start, .-_start\n"
     )
-    source.write_text(complex_source if complex_fixture else basic_source, encoding="ascii")
+    operation_source = (
+        ".text\n"
+        ".global _start\n"
+        ".type _start,%function\n"
+        "_start:\n"
+        "    bl compute\n"
+        "    mov w8, #93\n"
+        "    svc #0\n"
+        ".size _start, .-_start\n"
+        ".type compute,%function\n"
+        "compute:\n"
+        "    mov w1, #42\n"
+        "    cbz w1, alternate\n"
+        "    mov w1, w1\n"
+        "    mov x2, x2\n"
+        "    nop\n"
+        "    b done\n"
+        "alternate:\n"
+        "    mov w1, w1\n"
+        "done:\n"
+        "    mov w0, w1\n"
+        "    ret\n"
+        ".size compute, .-compute\n"
+    )
+    unsafe_source = (
+        ".text\n"
+        ".global _start\n"
+        ".type _start,%function\n"
+        "_start:\n"
+        "    bl compute\n"
+        "    mov w8, #93\n"
+        "    svc #0\n"
+        ".size _start, .-_start\n"
+        ".type compute,%function\n"
+        "compute:\n"
+        "    mov w0, #42\n"
+        "    ret\n"
+        "    br x3\n"
+        ".size compute, .-compute\n"
+    )
+    fixture_source = (
+        unsafe_source
+        if unsafe_fixture
+        else operation_source if operation_fixture else complex_source if complex_fixture else basic_source
+    )
+    source.write_text(fixture_source, encoding="ascii")
     binary_path = tmp_path / "arm64_elf"
     command = [
         compiler,
@@ -286,21 +338,149 @@ def _require_arm64_execution() -> None:
 def test_elf_arm64_nop_insertion_preserves_native_exit_code(tmp_path: Path) -> None:
     _require_arm64_execution()
 
-    binary_path = _build_arm64_elf(tmp_path)
-    original = _run_arm64(binary_path)
+    outcomes = {}
+    for fixture_name, fixture_options, expected_forms in (
+        ("basic", {}, {"mov w1, w1"}),
+        ("branch-layout", {"complex_fixture": True}, {"mov w3, w3"}),
+        (
+            "self-operation-forms",
+            {"operation_fixture": True},
+            {"mov w1, w1", "mov x2, x2", "nop"},
+        ),
+    ):
+        fixture_dir = tmp_path / fixture_name
+        fixture_dir.mkdir()
+        binary_path = _build_arm64_elf(fixture_dir, **fixture_options)
+        original = _run_arm64(binary_path)
 
+        with Binary(binary_path, writable=True) as binary:
+            binary.analyze()
+            mutation_pass = NopInsertionPass(config={"max_nops_per_function": 8, "probability": 1.0, "seed": 1337})
+            result = mutation_pass.apply(binary)
+            records = mutation_pass.get_records()
+
+        mutated = _run_arm64(binary_path)
+        outcomes[fixture_name] = {
+            "mutations_applied": result["mutations_applied"],
+            "original_forms": sorted({record.original_disasm.lower() for record in records}),
+            "expected_forms": sorted(expected_forms),
+            "expected_forms_mutated": expected_forms.issubset({record.original_disasm.lower() for record in records}),
+            "original_observables": (original.returncode, original.stdout, original.stderr),
+            "mutated_observables": (mutated.returncode, mutated.stdout, mutated.stderr),
+        }
+
+    expect(
+        all(
+            outcome["mutations_applied"] > 0
+            and outcome["expected_forms_mutated"]
+            and outcome["original_observables"] == outcome["mutated_observables"] == (42, "", "")
+            for outcome in outcomes.values()
+        ),
+        f"native ELF ARM64 NOP insertion changed execution: {outcomes!r}",
+    )
+
+
+def test_elf_arm64_nop_insertion_probability_zero_is_a_noop(tmp_path: Path) -> None:
+    _require_arm64_execution()
+
+    binary_path = _build_arm64_elf(tmp_path, operation_fixture=True)
+    original = binary_path.read_bytes()
     with Binary(binary_path, writable=True) as binary:
         binary.analyze()
-        result = NopInsertionPass(config={"max_nops_per_function": 2, "probability": 1.0, "seed": 1337}).apply(binary)
+        mutation_pass = NopInsertionPass(config={"max_nops_per_function": 8, "probability": 0.0, "seed": 1337})
+        result = mutation_pass.apply(binary)
 
-    mutated = _run_arm64(binary_path)
     expect(
-        result["mutations_applied"] > 0
-        and (original.returncode, original.stdout, original.stderr)
-        == (mutated.returncode, mutated.stdout, mutated.stderr)
-        == (42, "", ""),
-        "native ELF ARM64 NOP insertion changed execution",
+        result["mutations_applied"] == 0 and mutation_pass.get_records() == [] and binary_path.read_bytes() == original,
+        f"zero-probability ELF ARM64 NOP pass modified the image: {result!r}",
     )
+
+
+def test_elf_arm64_nop_insertion_rejects_unsafe_branch_without_writes(tmp_path: Path) -> None:
+    _require_arm64_execution()
+
+    binary_path = _build_arm64_elf(tmp_path, unsafe_fixture=True)
+    original = binary_path.read_bytes()
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        mutation_pass = NopInsertionPass(config={"max_nops_per_function": 8, "probability": 1.0, "seed": 1337})
+        result = mutation_pass.apply(binary)
+
+    expect(
+        result["mutations_applied"] == 0 and mutation_pass.get_records() == [] and binary_path.read_bytes() == original,
+        f"unsafe ELF ARM64 branch candidate changed the image: {result!r}",
+    )
+
+
+def test_elf_arm64_nop_insertion_restores_partial_instruction_write(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _require_arm64_execution()
+
+    binary_path = _build_arm64_elf(tmp_path)
+    original = binary_path.read_bytes()
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        instructions = [
+            instruction
+            for function in binary.get_functions()
+            for instruction in binary.get_function_disasm(function["addr"])
+        ]
+        target = next(
+            instruction for instruction in instructions if instruction.get("disasm", "").lower() == "mov w1, w1"
+        )
+        address = target["addr"]
+        real_write_bytes = binary.write_bytes
+        partial_failure = False
+
+        def partial_write_once(write_address: int, data: bytes) -> bool:
+            nonlocal partial_failure
+            if write_address == address and not partial_failure:
+                partial_failure = True
+                expect(real_write_bytes(write_address, data[:2]))
+                return False
+            return real_write_bytes(write_address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write_once)
+        mutation_pass = NopInsertionPass(config={"max_nops_per_function": 8, "probability": 1.0, "seed": 1337})
+        result = mutation_pass.apply(binary)
+
+    expect(
+        partial_failure
+        and result["mutations_applied"] == 0
+        and mutation_pass.get_records() == []
+        and binary_path.read_bytes() == original,
+        f"partial ELF ARM64 instruction write was not restored: {result!r}",
+    )
+
+
+def test_elf_arm64_nop_insertion_validation_rejection_restores_full_image(tmp_path: Path) -> None:
+    _require_arm64_execution()
+
+    original_path = _build_arm64_elf(tmp_path)
+    original_image = original_path.read_bytes()
+    session = MorphSession(tmp_path / "arm64-nop-validation-rejection")
+    working_path = session.start(original_path)
+
+    with Binary(working_path, writable=True) as binary:
+        binary.analyze()
+        mutation_pass = NopInsertionPass(config={"max_nops_per_function": 8, "probability": 1.0, "seed": 1337})
+        mutation_pass.bind_runtime(
+            validation_manager=SimpleNamespace(
+                capture_structural_baseline=lambda *_args: {},
+                validate_mutation=lambda *_args: SimpleNamespace(passed=False),
+            ),
+            session=session,
+            checkpoint_per_mutation=True,
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    rejected_image = working_path.read_bytes()
+    expect(result["mutations_applied"] == 0, f"rejected ELF ARM64 NOP mutation was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "rejected ELF ARM64 NOP mutation retained a record")
+    expect(rejected_image == original_image, "validator rejection did not restore the full ELF image")
+    expect(session.cleanup(), "ELF ARM64 NOP validator-rejection session cleanup failed")
 
 
 def test_elf_arm64_string_obfuscation_preserves_emulated_exit_code(tmp_path: Path) -> None:

@@ -8,12 +8,14 @@ import platform
 import shutil
 import subprocess
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
 from r2morph.core.binary import Binary
 from r2morph.mutations.nop_insertion import NopInsertionPass
+from r2morph.session import MorphSession
 from tests.utils.assertions import expect
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_arm64_string_obfuscation.exe"
@@ -240,6 +242,35 @@ def test_pe_arm64_nop_insertion_restores_after_failed_instruction_readback(
         and target.read_bytes() == original_image,
         f"ARM64 instruction readback failure did not restore the original image: {result!r}",
     )
+
+
+@pytest.mark.integration
+def test_pe_arm64_nop_insertion_validation_rejection_rolls_back_full_image(tmp_path: Path) -> None:
+    original_path = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, original_path)
+    original_image = original_path.read_bytes()
+    session = MorphSession(tmp_path / "arm64-nop-validation-rejection")
+    working_path = session.start(original_path)
+
+    with Binary(working_path, writable=True) as binary:
+        binary.analyze("aa")
+        mutation_pass = NopInsertionPass({"max_nops_per_function": 1, "probability": 1.0, "seed": 1337})
+        mutation_pass.bind_runtime(
+            validation_manager=SimpleNamespace(
+                capture_structural_baseline=lambda *_args: {},
+                validate_mutation=lambda *_args: SimpleNamespace(passed=False),
+            ),
+            session=session,
+            checkpoint_per_mutation=True,
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    rejected_image = working_path.read_bytes()
+    expect(result["mutations_applied"] == 0, f"rejected ARM64 NOP mutation was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "rejected ARM64 NOP mutation retained a record")
+    expect(rejected_image == original_image, "validator rejection did not restore the full PE image")
+    expect(session.cleanup(), "ARM64 NOP validator-rejection session cleanup failed")
 
 
 @pytest.mark.integration

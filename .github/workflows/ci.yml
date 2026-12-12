@@ -1202,8 +1202,17 @@ jobs:
           python -W error -m pytest -q --no-cov --tb=short
           --junitxml=windows-arm64-pe-nop.xml
           tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_preserves_native_exit_code
+          tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_zero_probability_is_a_noop
+          tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_leaves_unsupported_branch_unchanged
+          tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_restores_partial_instruction_write
+          tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_restores_after_failed_instruction_readback
+          tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_validation_rejection_rolls_back_full_image
           tests/integration/test_pe_arm64_string_obfuscation.py::test_pe_arm64_string_obfuscation_preserves_native_exit_code
           tests/integration/test_pe_arm64_register_substitution.py::test_pe_arm64_register_substitution_preserves_native_exit_code
+          tests/integration/test_pe_arm64_register_substitution.py::test_pe_arm64_register_substitution_mutates_code_and_preserves_image_structure
+          tests/integration/test_pe_arm64_register_substitution.py::test_pe_arm64_register_substitution_probability_zero_is_byte_noop
+          tests/integration/test_pe_arm64_register_substitution.py::test_pe_arm64_register_substitution_skips_functions_with_calls
+          tests/integration/test_pe_arm64_register_substitution.py::test_pe_arm64_register_substitution_validation_rejection_rolls_back_full_image
           tests/integration/test_pe_arm64_instruction_substitution.py::test_pe_arm64_instruction_substitution_preserves_native_exit_code
           tests/integration/test_pe_arm64_constant_unfolding.py::test_pe_arm64_constant_unfolding_preserves_native_exit_code
           tests/integration/test_pe_arm64_instruction_expansion.py::test_pe_arm64_instruction_expansion_preserves_native_exit_code
@@ -1219,8 +1228,17 @@ jobs:
           }
           foreach ($required in @(
             "test_pe_arm64_nop_insertion_preserves_native_exit_code",
+            "test_pe_arm64_nop_insertion_zero_probability_is_a_noop",
+            "test_pe_arm64_nop_insertion_leaves_unsupported_branch_unchanged",
+            "test_pe_arm64_nop_insertion_restores_partial_instruction_write",
+            "test_pe_arm64_nop_insertion_restores_after_failed_instruction_readback",
+            "test_pe_arm64_nop_insertion_validation_rejection_rolls_back_full_image",
             "test_pe_arm64_string_obfuscation_preserves_native_exit_code",
             "test_pe_arm64_register_substitution_preserves_native_exit_code",
+            "test_pe_arm64_register_substitution_mutates_code_and_preserves_image_structure",
+            "test_pe_arm64_register_substitution_probability_zero_is_byte_noop",
+            "test_pe_arm64_register_substitution_skips_functions_with_calls",
+            "test_pe_arm64_register_substitution_validation_rejection_rolls_back_full_image",
             "test_pe_arm64_instruction_substitution_preserves_native_exit_code",
             "test_pe_arm64_constant_unfolding_preserves_native_exit_code",
             "test_pe_arm64_instruction_expansion_preserves_native_exit_code",

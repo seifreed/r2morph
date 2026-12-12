@@ -6,6 +6,7 @@ import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -33,8 +34,12 @@ from r2morph.mutations.stack_strings import StackStringsPass, _find_string_refer
 from r2morph.mutations.string_obfuscation import StringObfuscationPass
 from r2morph.platform.pe_handler import PEHandler
 from r2morph.relocations.cave_injector import CodeCaveInjector
+from r2morph.session import MorphSession
 from tests.utils.assertions import expect
 from tests.utils.process import run_command
+
+_PE_X86_SAFE_NOP_COUNT = 3
+_PE_X86_SAFE_NOP_BYTES = {"89c0", "87c9", "8d12"}
 
 
 def _pe_toolchain() -> tuple[str, str | None]:
@@ -62,6 +67,15 @@ def _pe_x86_toolchain() -> tuple[str, str | None]:
 def _run_pe(binary_path: Path, runtime: str | None) -> subprocess.CompletedProcess[Any]:
     command = [str(binary_path)] if runtime is None else [runtime, str(binary_path)]
     return run_command(command, timeout=30)
+
+
+def _pe_execution_observables(
+    execution: subprocess.CompletedProcess[Any], runtime: str | None
+) -> tuple[int, bytes] | tuple[int, bytes, bytes]:
+    observables = (execution.returncode, execution.stdout)
+    # Wine emits host-side startup diagnostics on stderr; native Windows CI
+    # checks stderr as part of the execution contract.
+    return observables if runtime is not None else (*observables, execution.stderr)
 
 
 def _assert_api_hashing_callsite_records(
@@ -419,36 +433,170 @@ def test_short_jump_patching_pe_x86_preserves_flags(tmp_path: Path) -> None:
     expect(mutated_execution.returncode == original_execution.returncode == 0)
 
 
-def test_nop_insertion_pe_x86_preserves_native_execution(tmp_path: Path) -> None:
-    compiler, runtime = _pe_x86_toolchain()
-    source = tmp_path / "pe_x86_sample.c"
+def _build_pe_x86_nop_fixture(tmp_path: Path, compiler: str, optimization: str) -> Path:
+    source = tmp_path / "pe_x86_nop.c"
     source.write_text(
-        "#include <stdint.h>\n"
-        "__attribute__((noinline)) int transform(int value) {\n"
-        "  volatile uint32_t cell = (uint32_t)value;\n"
-        "  cell = (cell * 3U + 2U) ^ 0x55U;\n"
-        '  __asm__ volatile("mov %%eax, %%eax\\n" : "+a"(value));\n'
-        "  return (int)(cell ^ (uint32_t)value);\n"
-        "}\n"
-        "int main(void) { return transform(41) == 0; }\n",
+        "#include <stdio.h>\n"
+        "void nop_candidates(void);\n"
+        'int main(void) { nop_candidates(); puts("pe-x86-nop"); return 42; }\n',
         encoding="ascii",
     )
-    binary_path = tmp_path / "pe_x86_sample.exe"
-    run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
+    assembly = tmp_path / "pe_x86_nop.S"
+    assembly.write_text(
+        ".text\n"
+        ".globl _nop_candidates\n"
+        "_nop_candidates:\n"
+        "    movl %eax, %eax\n"
+        "    xchgl %ecx, %ecx\n"
+        "    leal (%edx), %edx\n"
+        "    movl %ebx, %ebx\n"
+        "    movw %ax, %ax\n"
+        "    movb %al, %al\n"
+        "    ret\n",
+        encoding="ascii",
+    )
+    binary_path = tmp_path / f"pe_x86_nop_O{optimization}.exe"
+    run_command(
+        [compiler, f"-O{optimization}", "-fno-inline", "-o", str(binary_path), str(source), str(assembly)],
+        check=True,
+        text=True,
+    )
+    return binary_path
+
+
+def _pe_code_file_offsets(records: list[Any], sections: list[dict[str, Any]]) -> set[int]:
+    expected: set[int] = set()
+    for record in records:
+        original = bytes.fromhex(record.original_bytes)
+        mutated = bytes.fromhex(record.mutated_bytes)
+        section = next(
+            section
+            for section in sections
+            if int(section["vaddr"]) <= record.start_address
+            and record.end_address < int(section["vaddr"]) + int(section["vsize"])
+        )
+        file_start = int(section["paddr"]) + record.start_address - int(section["vaddr"])
+        expected.update(
+            file_start + index
+            for index, (before, after) in enumerate(zip(original, mutated, strict=True))
+            if before != after
+        )
+    return expected
+
+
+@pytest.mark.parametrize("optimization", ["0", "2"])
+def test_nop_insertion_pe_x86_preserves_native_execution(tmp_path: Path, optimization: str) -> None:
+    compiler, runtime = _pe_x86_toolchain()
+    binary_path = _build_pe_x86_nop_fixture(tmp_path, compiler, optimization)
+    handler = PEHandler(binary_path)
+    expect(handler.fix_checksum() and handler.validate_integrity()[0])
     original_execution = _run_pe(binary_path, runtime)
-    expect(original_execution.returncode == 0, "generated PE x86 fixture did not execute successfully")
+    expect(
+        _pe_execution_observables(original_execution, runtime)
+        == ((42, b"pe-x86-nop\r\n") if runtime is not None else (42, b"pe-x86-nop\r\n", b"")),
+        f"generated PE x86 fixture did not execute successfully: {original_execution!r}",
+    )
+    original_image = binary_path.read_bytes()
 
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aa")
-        result = NopInsertionPass(
-            {"probability": 1.0, "max_nops_per_function": 2, "use_creative_nops": False, "seed": 1337}
-        ).apply(binary)
+        sections = binary.get_sections()
+        target = next(function for function in binary.get_functions() if "nop_candidates" in function.get("name", ""))
+        mutation_pass = NopInsertionPass(
+            {"probability": 1.0, "max_nops_per_function": 3, "use_creative_nops": False, "seed": 1337}
+        )
+        result = mutation_pass.apply(binary)
+        records = [record for record in mutation_pass.get_records() if record.function_address == target["addr"]]
+        binary.save()
 
-    handler = PEHandler(binary_path)
-    expect(result["mutations_applied"] > 0)
+    mutated_image = binary_path.read_bytes()
+    changed_offsets = {
+        index
+        for index, (before, after) in enumerate(zip(original_image, mutated_image, strict=True))
+        if before != after
+    }
+    supported_forms = {bytes.fromhex(record.original_bytes).hex() for record in records}
+    expect(
+        result["mutations_applied"] >= _PE_X86_SAFE_NOP_COUNT,
+        f"PE x86 NOP insertion applied too few mutations: {result!r}",
+    )
+    expect(
+        len(records) == _PE_X86_SAFE_NOP_COUNT and supported_forms == _PE_X86_SAFE_NOP_BYTES,
+        f"safe forms were not all rewritten or unsafe forms were accepted: {records!r}",
+    )
+    expect(
+        changed_offsets == _pe_code_file_offsets(records, sections),
+        f"PE x86 NOP changed bytes outside mutation records: {changed_offsets=}, records={records!r}",
+    )
+
     expect(handler.fix_checksum() and handler.validate_integrity()[0])
     mutated_execution = _run_pe(binary_path, runtime)
-    expect(mutated_execution.returncode == original_execution.returncode == 0)
+    expect(
+        _pe_execution_observables(mutated_execution, runtime) == _pe_execution_observables(original_execution, runtime),
+        f"PE x86 NOP insertion changed native observables: {original_execution!r}, {mutated_execution!r}",
+    )
+
+
+def test_nop_insertion_pe_x86_probability_zero_is_a_noop(tmp_path: Path) -> None:
+    compiler, runtime = _pe_x86_toolchain()
+    binary_path = _build_pe_x86_nop_fixture(tmp_path, compiler, "2")
+    original_image = binary_path.read_bytes()
+    original_execution = _run_pe(binary_path, runtime)
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        mutation_pass = NopInsertionPass(
+            {"probability": 0.0, "max_nops_per_function": 3, "use_creative_nops": False, "seed": 1337}
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    mutated_execution = _run_pe(binary_path, runtime)
+    expect(
+        result["mutations_applied"] == 0 and not mutation_pass.get_records(),
+        f"probability=0 applied PE x86 NOPs: {result!r}",
+    )
+    expect(binary_path.read_bytes() == original_image, "probability=0 changed the complete PE image")
+    expect(
+        _pe_execution_observables(mutated_execution, runtime) == _pe_execution_observables(original_execution, runtime),
+        "probability=0 changed PE x86 execution observables",
+    )
+
+
+def test_nop_insertion_pe_x86_validation_rejection_restores_full_image(tmp_path: Path) -> None:
+    compiler, runtime = _pe_x86_toolchain()
+    original_path = _build_pe_x86_nop_fixture(tmp_path, compiler, "2")
+    original_image = original_path.read_bytes()
+    original_execution = _run_pe(original_path, runtime)
+    session = MorphSession(tmp_path / "pe-x86-nop-rollback")
+    working_path = session.start(original_path)
+    mutation_pass = NopInsertionPass(
+        {"probability": 1.0, "max_nops_per_function": 3, "use_creative_nops": False, "seed": 1337}
+    )
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda *_args: SimpleNamespace(passed=False),
+        ),
+        session=session,
+        checkpoint_per_mutation=True,
+    )
+
+    with Binary(working_path, writable=True) as binary:
+        binary.analyze("aa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    rejected_execution = _run_pe(working_path, runtime)
+    expect(result["mutations_applied"] == 0, f"rejected PE x86 NOP mutation was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "rejected PE x86 NOP mutation retained records")
+    expect(working_path.read_bytes() == original_image, "validation rejection did not restore the full PE image")
+    expect(
+        _pe_execution_observables(rejected_execution, runtime)
+        == _pe_execution_observables(original_execution, runtime),
+        "validation rejection changed PE x86 execution",
+    )
+    expect(session.cleanup(), "PE x86 NOP rollback session cleanup failed")
 
 
 def test_stack_strings_pe_x86_64_preserves_native_result(tmp_path: Path) -> None:

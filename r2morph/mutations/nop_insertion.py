@@ -348,6 +348,7 @@ class NopInsertionPass(MutationPass):
         original_bytes = binary.read_bytes(address, size)
         if new_bytes == original_bytes:
             return False
+        checkpoint = self._create_mutation_checkpoint("arm64_nop")
         baseline = {}
         if self._validation_manager is not None:
             baseline = self._validation_manager.capture_structural_baseline(binary, function["addr"])
@@ -360,7 +361,7 @@ class NopInsertionPass(MutationPass):
         if not write_succeeded or mutated_bytes != new_bytes:
             self._restore_arm64_instruction(binary, address, original_bytes)
             return False
-        self._record_mutation(
+        record = self._record_mutation(
             function_address=function["addr"],
             start_address=address,
             end_address=address + size - 1,
@@ -371,7 +372,7 @@ class NopInsertionPass(MutationPass):
             mutation_kind="nop_insertion",
             metadata={"structural_baseline": baseline, "size": size},
         )
-        return True
+        return self._accept_candidate(binary, record, checkpoint)
 
     @staticmethod
     def _restore_arm64_instruction(binary: Any, address: int, original_bytes: bytes) -> None:

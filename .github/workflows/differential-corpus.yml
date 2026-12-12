@@ -1948,6 +1948,8 @@ jobs:
             tests/integration/test_platform_handlers_real.py `
             tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_x86_64_preserves_repaired_integrity `
             tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_x86_preserves_native_execution `
+            tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_x86_probability_zero_is_a_noop `
+            tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_x86_validation_rejection_restores_full_image `
             tests/integration/test_nop_insertion_pe_real.py::test_tier1_pe_x86_pass_preserves_native_observables `
             tests/integration/test_nop_insertion_pe_real.py::test_instruction_substitution_pe_fixture_preserves_windows_exit_code `
             tests/integration/test_nop_insertion_pe_real.py::test_instruction_substitution_pe_x86_64_preserves_native_execution `
@@ -2073,6 +2075,8 @@ jobs:
             "test_public_pass_rolls_back_both_sites_after_post_install_read_failure[raise-code_virtualization_elf_x86_32]",
             "test_nop_insertion_pe_x86_64_preserves_repaired_integrity",
             "test_nop_insertion_pe_x86_preserves_native_execution",
+            "test_nop_insertion_pe_x86_probability_zero_is_a_noop",
+            "test_nop_insertion_pe_x86_validation_rejection_restores_full_image",
             "test_tier1_pe_x86_pass_preserves_native_observables[instruction-substitution]",
             "test_tier1_pe_x86_pass_preserves_native_observables[register-substitution]",
             "test_tier1_pe_x86_pass_preserves_native_observables[instruction-expansion]",
@@ -3071,8 +3075,17 @@ jobs:
           python -W error -m pytest -q --no-cov --tb=short
           --junitxml=windows-arm64-pe-differential.xml
           tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_preserves_native_exit_code
+          tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_zero_probability_is_a_noop
+          tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_leaves_unsupported_branch_unchanged
+          tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_restores_partial_instruction_write
+          tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_restores_after_failed_instruction_readback
+          tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_validation_rejection_rolls_back_full_image
           tests/integration/test_pe_arm64_instruction_substitution.py::test_pe_arm64_instruction_substitution_preserves_native_exit_code
           tests/integration/test_pe_arm64_register_substitution.py::test_pe_arm64_register_substitution_preserves_native_exit_code
+          tests/integration/test_pe_arm64_register_substitution.py::test_pe_arm64_register_substitution_mutates_code_and_preserves_image_structure
+          tests/integration/test_pe_arm64_register_substitution.py::test_pe_arm64_register_substitution_probability_zero_is_byte_noop
+          tests/integration/test_pe_arm64_register_substitution.py::test_pe_arm64_register_substitution_skips_functions_with_calls
+          tests/integration/test_pe_arm64_register_substitution.py::test_pe_arm64_register_substitution_validation_rejection_rolls_back_full_image
           tests/integration/test_pe_arm64_instruction_expansion.py::test_pe_arm64_instruction_expansion_preserves_native_exit_code
           tests/integration/test_pe_arm64_dead_code_injection.py::test_pe_arm64_dead_code_injection_preserves_native_exit_code
           tests/integration/test_pe_arm64_constant_unfolding.py::test_pe_arm64_constant_unfolding_preserves_native_exit_code
