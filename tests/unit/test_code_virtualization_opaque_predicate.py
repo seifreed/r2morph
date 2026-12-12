@@ -84,13 +84,13 @@ def test_opaque_predicate_branch_is_always_taken(variant: int, seed_value: int, 
     asm = f"{compute.format(s=seed_reg)}  {branch} opaque_0\n  mov r14, 1\nopaque_0:\n"
 
     ks = keystone.Ks(keystone.KS_ARCH_X86, keystone.KS_MODE_64)
-    code, _ = ks.asm(asm, 0x1000)
+    code, _ = ks.asm(asm, 0x100000)
     mu = unicorn.Uc(unicorn.UC_ARCH_X86, unicorn.UC_MODE_64)
-    mu.mem_map(0x1000, 0x1000)
-    mu.mem_write(0x1000, bytes(code))
+    mu.mem_map(0x100000, 0x1000)
+    mu.mem_write(0x100000, bytes(code))
     for reg in (u_c__x86__r_e_g__r_b_x, u_c__x86__r_e_g__r12, u_c__x86__r_e_g__r_s_i, u_c__x86__r_e_g__r13):
         mu.reg_write(reg, seed_value)
     mu.reg_write(u_c__x86__r_e_g__r14, 0)
-    mu.emu_start(0x1000, 0x1000 + len(code))
+    mu.emu_start(0x100000, 0x100000 + len(code))
     # r14 stays 0 only if the dead `mov r14, 1` was skipped.
     expect(mu.reg_read(u_c__x86__r_e_g__r14) == 0)

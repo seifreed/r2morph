@@ -33,15 +33,15 @@ def test_mba_byte_handler_preserves_register_upper_bits() -> None:
     handler = _op_mba_handler_asm(IntegerHandlerConfig("vsuper_xor_i_8", "0x00", "0x0", "0x0"))
     code_asm = handler.split("  add rsi,", 1)[0]
     assembler = keystone.Ks(keystone.KS_ARCH_X86, keystone.KS_MODE_64)
-    code, _ = assembler.asm(code_asm, 0x1000)
+    code, _ = assembler.asm(code_asm, 0x100000)
     offsets = field_offsets("vsuper_xor_i_8", 0)
     bytecode = bytearray(8)
     bytecode[offsets["dst"]] = 0
     bytecode[offsets["imm"]] = 0xAA
 
     machine = unicorn.Uc(unicorn.UC_ARCH_X86, unicorn.UC_MODE_64)
-    machine.mem_map(0x1000, 0x1000)
-    machine.mem_write(0x1000, bytes(code))
+    machine.mem_map(0x100000, 0x1000)
+    machine.mem_write(0x100000, bytes(code))
     machine.mem_map(0x200000, 0x2000)
     machine.mem_map(0x300000, 0x1000)
     machine.mem_write(0x300000, bytes(bytecode))
@@ -50,7 +50,7 @@ def test_mba_byte_handler_preserves_register_upper_bits() -> None:
     machine.reg_write(x86.UC_X86_REG_RSI, 0x300000)
     machine.reg_write(x86.UC_X86_REG_R13, 0)
 
-    machine.emu_start(0x1000, 0x1000 + len(code))
+    machine.emu_start(0x100000, 0x100000 + len(code))
 
     result = int.from_bytes(machine.mem_read(0x200000, 8), "little")
     expect(result == _EXPECTED_BYTE_RESULT)

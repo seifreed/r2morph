@@ -70,15 +70,15 @@ def _run(asm: str, reg_in: dict[int, int], reg_out: list[int]) -> dict[int, int]
     u_c__x86__r_e_g__r_s_p = importlib.import_module("unicorn.x86_const").UC_X86_REG_RSP
 
     ks = keystone.Ks(keystone.KS_ARCH_X86, keystone.KS_MODE_64)
-    code, _ = ks.asm(asm, 0x1000)
+    code, _ = ks.asm(asm, 0x100000)
     mu = unicorn.Uc(unicorn.UC_ARCH_X86, unicorn.UC_MODE_64)
-    mu.mem_map(0x1000, 0x1000)
-    mu.mem_write(0x1000, bytes(code))
+    mu.mem_map(0x100000, 0x1000)
+    mu.mem_write(0x100000, bytes(code))
     mu.mem_map(0x200000, 0x2000)
     mu.reg_write(u_c__x86__r_e_g__r_s_p, 0x201000)
     for reg, value in reg_in.items():
         mu.reg_write(reg, value)
-    mu.emu_start(0x1000, 0x1000 + len(code))
+    mu.emu_start(0x100000, 0x100000 + len(code))
     return {reg: mu.reg_read(reg) for reg in reg_out}
 
 

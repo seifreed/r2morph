@@ -55,15 +55,15 @@ def _run_fold(mnemonic: str, key: int, variant: int, a: int, b: int) -> tuple[in
     # sub negates the source before the shared add fold, exactly like the handlers.
     asm = ("  neg rax\n" if mnemonic == "sub" else "") + arith_fold(mnemonic, key, variant)
     ks = keystone.Ks(keystone.KS_ARCH_X86, keystone.KS_MODE_64)
-    code, _ = ks.asm(asm, 0x1000)
+    code, _ = ks.asm(asm, 0x100000)
     mu = unicorn.Uc(unicorn.UC_ARCH_X86, unicorn.UC_MODE_64)
-    mu.mem_map(0x1000, 0x1000)
-    mu.mem_write(0x1000, bytes(code))
+    mu.mem_map(0x100000, 0x1000)
+    mu.mem_write(0x100000, bytes(code))
     mu.mem_map(0x200000, 0x2000)
     mu.reg_write(u_c__x86__r_e_g__r_s_p, 0x201000)
     mu.reg_write(u_c__x86__r_e_g__r10, a)
     mu.reg_write(u_c__x86__r_e_g__r_a_x, b)
-    mu.emu_start(0x1000, 0x1000 + len(code))
+    mu.emu_start(0x100000, 0x100000 + len(code))
     return mu.reg_read(u_c__x86__r_e_g__r10), mu.reg_read(u_c__x86__r_e_g__r_a_x)
 
 

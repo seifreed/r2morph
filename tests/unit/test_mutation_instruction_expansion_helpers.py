@@ -43,10 +43,10 @@ def test_x86_shift_by_one_rewrite_fits_short_instruction_and_preserves_defined_f
         states = []
         for code in (bytes.fromhex("d1e0"), bytes.fromhex("01c0")):
             emulator = Uc(UC_ARCH_X86, UC_MODE_32)
-            emulator.mem_map(0x1000, 0x1000, UC_PROT_ALL)
-            emulator.mem_write(0x1000, code)
+            emulator.mem_map(0x100000, 0x1000, UC_PROT_ALL)
+            emulator.mem_write(0x100000, code)
             emulator.reg_write(x86_const.UC_X86_REG_EAX, value)
-            emulator.emu_start(0x1000, 0x1000 + len(code), count=1)
+            emulator.emu_start(0x100000, 0x100000 + len(code), count=1)
             states.append(
                 (
                     emulator.reg_read(x86_const.UC_X86_REG_EAX),

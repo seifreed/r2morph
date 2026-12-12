@@ -84,14 +84,14 @@ def test_renamed_body_computes_the_same_result() -> None:
     ks = keystone.Ks(keystone.KS_ARCH_X86, keystone.KS_MODE_64)
     results = []
     for variant in (body, renamed):
-        code, _ = ks.asm(variant, 0x1000)
+        code, _ = ks.asm(variant, 0x100000)
         mu = unicorn.Uc(unicorn.UC_ARCH_X86, unicorn.UC_MODE_64)
-        mu.mem_map(0x1000, 0x1000)
-        mu.mem_map(0x8000, 0x1000)
-        mu.mem_write(0x1000, bytes(code))
-        mu.reg_write(u_c__x86__r_e_g__r_s_p, 0x8800)
-        mu.emu_start(0x1000, 0x1000 + len(code))
-        results.append(int.from_bytes(mu.mem_read(0x8800, 8), "little"))
+        mu.mem_map(0x100000, 0x1000)
+        mu.mem_map(0x20000, 0x1000)
+        mu.mem_write(0x100000, bytes(code))
+        mu.reg_write(u_c__x86__r_e_g__r_s_p, 0x20800)
+        mu.emu_start(0x100000, 0x100000 + len(code))
+        results.append(int.from_bytes(mu.mem_read(0x20800, 8), "little"))
     expect(results[0] == results[1] == (0x1111 + 0x2222) ^ 0x2222)
 
 
