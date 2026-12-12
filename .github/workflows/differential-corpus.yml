@@ -1537,6 +1537,13 @@ jobs:
 
       - name: Verify generated ARM64 fixture toolchain
         run: |
+          python - <<'PY'
+          import platform
+
+          if platform.system() != "Darwin" or platform.machine().lower() not in {"arm64", "aarch64"}:
+              raise SystemExit(f"Expected a native macOS ARM64 runner, got {platform.system()} {platform.machine()}")
+          print(f"Native host: {platform.system()} {platform.machine()}")
+          PY
           for tool in clang ld64.lld lld-link r2; do
             tool_path="$(command -v "$tool" || true)"
             if [ -z "$tool_path" ]; then
@@ -1858,6 +1865,12 @@ jobs:
               "test_macho_x86_dead_code_injection_replaces_only_object_padding",
               "test_macho_x86_instruction_substitution_mutates_one_object_instruction",
               "test_macho_x86_nop_insertion_mutates_object_code_without_changing_layout",
+              "test_macho_x86_nop_insertion_preserves_safe_forms_and_rejects_unsafe_registers",
+              "test_macho_x86_nop_insertion_probability_zero_is_a_full_image_noop",
+              "test_macho_x86_nop_insertion_validation_rejection_restores_full_image",
+              "test_macho_x86_nop_insertion_validator_exception_restores_full_image",
+              "test_macho_x86_nop_insertion_restores_partial_write",
+              "test_macho_x86_nop_insertion_restores_incomplete_successful_write",
               "test_macho_x86_pattern_substitution_mutates_one_object_instruction",
               "test_macho_x86_register_substitution_mutates_one_object_instruction",
           }

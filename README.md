@@ -224,6 +224,9 @@ run these cases before their support status changes.
 Mach-O ARM32 and i386 NOP object tests now cover unsafe candidates, zero
 probability, validator failures, and partial writes. They verify object layout
 and emulated state; they do not prove executable-image runtime parity.
+The macOS Intel evidence gate now requires all seven i386 NOP cases; the
+support status remains experimental because native executable parity is not
+available for this 32-bit target.
 PE x86 NOP checks now compare optimized and unoptimized fixtures, exact write
 locations, and execution results; unsafe subregisters and callee-saved
 registers stay unchanged. Zero-probability and validation-rollback cases are
