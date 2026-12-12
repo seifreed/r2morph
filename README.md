@@ -71,7 +71,8 @@ format or architecture.
 
 These passes are implemented, but are not yet Tier 1. Some have narrowly scoped
 native ELF x86-64 cases; for example, short-jump patching checks `loopne` flag
-parity and rejects unsupported branch forms. The CLI currently exposes the five
+parity and rejects unsupported branch forms; string obfuscation handles
+unreferenced ELF `.rodata.*` strings. The CLI currently exposes the five
 options in the table above. See the [pass maturity contract](docs/pass-maturity.md)
 for exact evidence and limits.
 

@@ -272,7 +272,7 @@ class StringObfuscationPass(MutationPass):
                 "__data",
                 "__const",
                 "__cstring",
-            )
+            ) or section_name.startswith(".rodata.")
             is_segmented_macho_data = section_name.endswith((".__data", ".__const", ".__cstring"))
             if is_named_data or is_segmented_macho_data:
                 data_sections.append(section)

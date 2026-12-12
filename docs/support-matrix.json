@@ -3409,7 +3409,8 @@
           "format": "ELF",
           "architecture": "x86-64",
           "evidence": [
-            "tests/integration/test_elf_x86_64_string_obfuscation.py::test_elf_x86_64_string_obfuscation_preserves_native_exit_code_and_hides_unreferenced_string"
+            "tests/integration/test_elf_x86_64_string_obfuscation.py::test_elf_x86_64_string_obfuscation_preserves_native_exit_code_and_hides_unreferenced_string",
+            "tests/integration/test_string_obfuscation_elf_x86_64.py::test_elf_x86_64_string_obfuscation_includes_rodata_string_sections"
           ]
         },
         {
@@ -7737,7 +7738,8 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_elf_x86_64_string_obfuscation.py::test_elf_x86_64_string_obfuscation_preserves_native_exit_code_and_hides_unreferenced_string"
+          "tests/integration/test_elf_x86_64_string_obfuscation.py::test_elf_x86_64_string_obfuscation_preserves_native_exit_code_and_hides_unreferenced_string",
+          "tests/integration/test_string_obfuscation_elf_x86_64.py::test_elf_x86_64_string_obfuscation_includes_rodata_string_sections"
         ]
       },
       {
