@@ -75,6 +75,10 @@ either pass: native Linux ELF x86-64 runtime and corpus gates still apply.
 CodeMobility and FunctionOutlining now require raw instruction bytes to prove
 relocatability; a decoded record without bytes is rejected. This also does not
 promote either pass without the required native runtime and corpus evidence.
+PatternSubstitution now defines native Linux ELF x86-64 integration cases for
+AND-to-SUB flag preservation and ADD-to-LEA output parity in addition to the
+existing MOV-to-LEA smoke. The two added native cases were skipped on the
+current macOS ARM64 host and remain pending Linux CI validation.
 
 The generated matrix summary records evidenced versus not-supported cells,
 including official and non-official targets, so the Linux ELF x86-64 baseline

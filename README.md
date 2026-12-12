@@ -104,9 +104,10 @@ transition as a failure and rolls back earlier stages.
 ELF x86-64 self-modifying code restores the decrypted text page to RX and
 traps if either protection change fails; its native Linux check verifies the
 resulting page permissions after decryption.
-Pattern substitution has a Linux x86-64 native smoke for one MOV-to-LEA case;
-broader pattern coverage remains experimental. The contract lists coverage and
-remaining limits. API hashing resolves PE x86 and x86-64 executable exports by
+Pattern substitution has a Linux x86-64 native smoke for MOV-to-LEA and added
+native cases for AND-to-SUB flag preservation and ADD-to-LEA output parity.
+Those two cases still need a Linux CI run; broader pattern coverage remains
+experimental. The contract lists coverage and remaining limits. API hashing resolves PE x86 and x86-64 executable exports by
 hash through the PEB, with Unicorn fixtures; PE ARMNT Thumb resolves direct
 exports from the requested loader DLL, with Unicorn fixtures across all five
 hash algorithms. ARMNT requires a verified

@@ -10,6 +10,7 @@ import importlib.util
 import json
 import platform
 import shutil
+import struct
 import sys
 from io import StringIO
 from pathlib import Path
@@ -36,6 +37,9 @@ from tests.utils.process import run_command
 
 _LINUX_X86_64 = "x86_64"
 _EXPECTED_NATIVE_EXIT = 42
+_FLAGS_OUTPUT_SIZE = 16
+_VALUE_OUTPUT_SIZE = 8
+_STATUS_FLAG_MASK = (1 << 0) | (1 << 2) | (1 << 6) | (1 << 7) | (1 << 11)
 _NATIVE_ASSEMBLY = r"""
 .section .text
 .global _start
@@ -58,6 +62,87 @@ target:
 .size target, .-target
 .section .note.GNU-stack,"",@progbits
 """
+
+_NATIVE_AND_FLAGS_ASSEMBLY = r"""
+.section .text
+.global _start
+.type _start,@function
+_start:
+    mov $0x1234, %eax
+    and $0, %eax
+    pushfq
+    pop %r10
+    mov %rax, observed(%rip)
+    mov %r10, observed+8(%rip)
+    mov $1, %eax
+    mov $1, %edi
+    lea observed(%rip), %rsi
+    mov $16, %edx
+    syscall
+    mov $60, %eax
+    xor %edi, %edi
+    syscall
+.size _start, .-_start
+.section .data
+.balign 8
+observed: .quad 0, 0
+.section .note.GNU-stack,"",@progbits
+"""
+
+_NATIVE_ADD_LEA_ASSEMBLY = r"""
+.section .text
+.global _start
+.type _start,@function
+_start:
+    movabs $0x123456789abcdef0, %rax
+    add $7, %rax
+    mov %rax, observed(%rip)
+    mov $1, %eax
+    mov $1, %edi
+    lea observed(%rip), %rsi
+    mov $8, %edx
+    syscall
+    mov $60, %eax
+    xor %edi, %edi
+    syscall
+.size _start, .-_start
+.section .data
+.balign 8
+observed: .quad 0
+.section .note.GNU-stack,"",@progbits
+"""
+
+
+def _build_native_pattern_fixture(tmp_path: Path, name: str, assembly: str) -> Path:
+    compiler = shutil.which("gcc") or shutil.which("clang")
+    if compiler is None:
+        pytest.skip("requires a native x86-64 compiler")
+    source = tmp_path / f"{name}.S"
+    binary = tmp_path / name
+    source.write_text(assembly)
+    run_command(
+        [compiler, "-nostdlib", "-no-pie", "-Wl,--build-id=none", str(source), "-o", str(binary)],
+        check=True,
+        capture_output=True,
+    )
+    return binary
+
+
+def _mutate_until_pool_selected(source: Path, tmp_path: Path, pool_name: str) -> tuple[Path, list[object]]:
+    for seed in range(64):
+        mutated = tmp_path / f"{source.name}-{pool_name}-{seed}"
+        shutil.copyfile(source, mutated)
+        mutation_pass = PatternSubstitutionPass(
+            {"probability": 1.0, "max_substitutions_per_function": 20, "seed": seed}
+        )
+        with Binary(mutated, writable=True) as binary:
+            binary.analyze("aaa")
+            mutation_pass.apply(binary)
+            binary.save()
+        records = mutation_pass.get_records()
+        if any(record.metadata.get("pattern_pool") == pool_name for record in records):
+            return mutated, records
+    pytest.fail(f"no native mutation selected pattern pool {pool_name!r} in 64 deterministic seeds")
 
 
 def test_enumerate_substitutions_reports_per_match_edits_without_mutating():
@@ -254,4 +339,66 @@ def test_pattern_substitution_preserves_native_elf_x86_64_result(tmp_path: Path)
         and original_result.stderr == mutated_result.stderr,
         "native ELF x86-64 substitution changed process observables: "
         f"original={original_result!r}, mutated={mutated_result!r}",
+    )
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(
+    sys.platform != "linux" or platform.machine().lower() not in {_LINUX_X86_64, "amd64"},
+    reason="requires native Linux x86-64",
+)
+def test_pattern_substitution_and_to_sub_preserves_native_result_and_status_flags(tmp_path: Path) -> None:
+    original = _build_native_pattern_fixture(tmp_path, "pattern-and-flags-original", _NATIVE_AND_FLAGS_ASSEMBLY)
+    original_result = run_command([str(original)], capture_output=True)
+    expect(original_result.returncode == 0 and len(original_result.stdout) == _FLAGS_OUTPUT_SIZE, original_result)
+    original_value, original_flags = struct.unpack("<QQ", original_result.stdout)
+
+    mutated, records = _mutate_until_pool_selected(original, tmp_path, "and_reg_0")
+    mutated_result = run_command([str(mutated)], capture_output=True)
+    expect(mutated_result.returncode == 0 and len(mutated_result.stdout) == _FLAGS_OUTPUT_SIZE, mutated_result)
+    mutated_value, mutated_flags = struct.unpack("<QQ", mutated_result.stdout)
+
+    expect(
+        original_value == mutated_value == 0
+        and original_flags & _STATUS_FLAG_MASK == mutated_flags & _STATUS_FLAG_MASK,
+        f"AND→SUB changed result or defined status flags: {original_result!r} -> {mutated_result!r}",
+    )
+    expect(
+        any(
+            record.original_disasm.startswith("and ")
+            and record.mutated_disasm == "sub eax, eax"
+            and record.metadata.get("pattern_pool") == "and_reg_0"
+            for record in records
+        ),
+        f"expected a real AND→SUB patch from the and_reg_0 pool: {records!r}",
+    )
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(
+    sys.platform != "linux" or platform.machine().lower() not in {_LINUX_X86_64, "amd64"},
+    reason="requires native Linux x86-64",
+)
+def test_pattern_substitution_add_to_lea_preserves_native_output(tmp_path: Path) -> None:
+    original = _build_native_pattern_fixture(tmp_path, "pattern-add-lea-original", _NATIVE_ADD_LEA_ASSEMBLY)
+    original_result = run_command([str(original)], capture_output=True)
+    expect(original_result.returncode == 0 and len(original_result.stdout) == _VALUE_OUTPUT_SIZE, original_result)
+
+    mutated, records = _mutate_until_pool_selected(original, tmp_path, "add_small")
+    mutated_result = run_command([str(mutated)], capture_output=True)
+
+    expect(
+        original_result.returncode == mutated_result.returncode == 0
+        and original_result.stdout == mutated_result.stdout
+        and original_result.stderr == mutated_result.stderr,
+        f"ADD→LEA changed native output: {original_result!r} -> {mutated_result!r}",
+    )
+    expect(
+        any(
+            record.original_disasm.startswith("add ")
+            and record.mutated_disasm.startswith("lea ")
+            and record.metadata.get("pattern_pool") == "add_small"
+            for record in records
+        ),
+        f"expected a real ADD→LEA patch from the add_small pool: {records!r}",
     )
