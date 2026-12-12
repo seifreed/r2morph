@@ -32,6 +32,11 @@ from tests.utils.assertions import expect
 _EXPECTED_CODE_CAVE_ADDRESS = 0x1000
 
 
+class _InspectableCaveBinary(InMemoryCaveBinary):
+    def get_function_disasm(self, _address: int) -> list[dict[str, object]]:
+        return []
+
+
 def _all_declared_snippets() -> list:
     """All snippet tables that the pass selects from at runtime."""
     return list(ALL_ANTI_DISASM_X64) + list(SAFE_PADDING_X64) + list(SEH_BASED_X86)
@@ -80,12 +85,20 @@ def test_safe_padding_decoy_has_fall_through_encoding() -> None:
 
 
 def test_anti_disassembly_falls_back_to_semantic_nop_padding() -> None:
-    binary = InMemoryCaveBinary(cave_byte=0x90)
+    binary = _InspectableCaveBinary(cave_byte=0x90)
     pass_obj = AntiDisassemblyPass()
 
     result = pass_obj._inject_snippet(binary, TRAMPOLINE_X64[0])
 
     expect(result is not None and result[3] == SAFE_PADDING_X64[0])
+
+
+def test_anti_disassembly_rejects_nop_padding_without_function_disassembly() -> None:
+    binary = InMemoryCaveBinary(cave_byte=0x90)
+    pass_obj = AntiDisassemblyPass()
+
+    expect(pass_obj._inject_snippet(binary, TRAMPOLINE_X64[0]) is None)
+    expect(binary.writes == [])
 
 
 def test_anti_disassembly_rejects_zero_cave_inside_known_function() -> None:

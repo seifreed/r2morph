@@ -126,7 +126,7 @@ def _has_interior_control_flow_target(binary: Any, address: int, size: int) -> b
     get_functions = getattr(binary, "get_functions", None)
     get_function_disasm = getattr(binary, "get_function_disasm", None)
     if not callable(get_functions) or not callable(get_function_disasm):
-        return False
+        return True
 
     try:
         functions = get_functions()
