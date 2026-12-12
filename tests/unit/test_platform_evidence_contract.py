@@ -241,15 +241,17 @@ def test_windows_pe_evidence_requires_native_api_hashing() -> None:
     case_name = "test_api_hashing_pe_x86_64_preserves_native_execution"
     kernel32_case_name = "test_api_hashing_pe_x86_64_resolves_kernel32_exports"
     x86_case_name = "test_api_hashing_pe_x86_preserves_native_execution"
+    x86_iat_case_name = "test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution"
     expect(
         case_name in _REQUIRED_CASES["windows-pe"]
         and kernel32_case_name in _REQUIRED_CASES["windows-pe"]
         and x86_case_name in _REQUIRED_CASES["windows-pe"]
+        and x86_iat_case_name in _REQUIRED_CASES["windows-pe"]
     )
     expect(
         _PASS_CASES["windows-pe"]["APIHashing"] == case_name
         and _PASS_CASES["windows-pe"]["APIHashing (Kernel32; all hash algorithms)"] == kernel32_case_name
-        and _PASS_CASES["windows-pe"]["APIHashing (x86)"] == x86_case_name
+        and _PASS_CASES["windows-pe"]["APIHashing (x86)"] == x86_iat_case_name
     )
 
 
@@ -286,6 +288,7 @@ def test_windows_pe_smoke_requires_each_api_hashing_architecture_once() -> None:
         "test_api_hashing_pe_x86_64_preserves_native_execution",
         "test_api_hashing_pe_x86_64_resolves_kernel32_exports",
         "test_api_hashing_pe_x86_preserves_native_execution",
+        "test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution",
     )
     for case_name in api_cases:
         expect(required_block.count(f'"{case_name}"') == 1)

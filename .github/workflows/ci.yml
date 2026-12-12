@@ -565,7 +565,8 @@ jobs:
         run: |
           python -W error -m pytest -s -vv --no-cov --tb=short -o faulthandler_timeout=60 \
             --junitxml="$RUNNER_TEMP/windows-pe-api-hashing-x86.xml" \
-            tests/integration/test_nop_insertion_pe_real.py::test_api_hashing_pe_x86_preserves_native_execution
+            tests/integration/test_nop_insertion_pe_real.py::test_api_hashing_pe_x86_preserves_native_execution \
+            tests/integration/test_api_hashing_pe_x86_direct_iat.py::test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution
 
       - name: Run native PE x86-64 ImportObfuscation smoke
         id: pe-import-obfuscation-x86-64

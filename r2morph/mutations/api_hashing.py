@@ -84,6 +84,10 @@ _PE_ARM64_MACHINE = 0xAA64
 _PE_I386_MACHINE = 0x14C
 _PE_AMD64_MACHINE = 0x8664
 _PE_IMAGE_RVA_MAX = 0xFFFFFFFF
+_PE_IAT_SCAN_MAX_FUNCTIONS = 512
+_PE_IAT_SCAN_MAX_FUNCTION_BYTES = 0x10000
+_PE_IAT_SCAN_MAX_TOTAL_BYTES = 0x200000
+_PE_IAT_SCAN_MAX_INSTRUCTIONS = 50000
 _PE_X64_CAVE_MAX_SIZE = 0x10000
 _PE_X64_REL32_BRANCH_SIZE = 5
 _PE_X64_BRANCH_OPCODE = 0xE9
@@ -1497,6 +1501,81 @@ class APIHashingPass(MutationPass):
                     continue
                 operand = int.from_bytes(call_bytes[2:6], "little", signed=is_x64)
                 target = call_site + _INDIRECT_IAT_CALL_SIZE + operand if is_x64 else operand
+                if target in iat_addresses:
+                    return True
+        return APIHashingPass._scan_decoded_pe_iat_calls(binary, iat_addresses, is_x64=is_x64)
+
+    @staticmethod
+    def _scan_decoded_pe_iat_calls(binary: Any, iat_addresses: set[int], *, is_x64: bool) -> bool:  # noqa: PLR0912
+        """Find a direct IAT call only in bounded, decoded executable functions."""
+        r2 = getattr(binary, "r2", None)
+        if r2 is None:
+            return False
+
+        def as_int(value: Any) -> int | None:
+            try:
+                return int(value, 0) if isinstance(value, str) else int(value)
+            except (TypeError, ValueError):
+                return None
+
+        try:
+            executable_ranges = []
+            for section in r2.cmdj("iSj") or []:
+                permissions = str(section.get("perm", ""))
+                address = as_int(section.get("vaddr"))
+                size = as_int(section.get("size"))
+                if "x" in permissions and address is not None and size is not None and size > 0:
+                    executable_ranges.append((address, address + size))
+            functions = r2.cmdj("aflj") or []
+        except (AttributeError, OSError, TypeError, ValueError, BrokenPipeError, RuntimeError):
+            return False
+        if not executable_ranges or not functions:
+            return False
+
+        candidates: list[tuple[int, int]] = []
+        for function in functions:
+            address = as_int(function.get("addr"))
+            size = as_int(function.get("size"))
+            if address is None or size is None or size <= 0 or size > _PE_IAT_SCAN_MAX_FUNCTION_BYTES:
+                continue
+            if any(start <= address and address + size <= end for start, end in executable_ranges):
+                candidates.append((address, size))
+
+        scanned_bytes = 0
+        scanned_instructions = 0
+        for address, size in sorted(set(candidates))[:_PE_IAT_SCAN_MAX_FUNCTIONS]:
+            if scanned_bytes + size > _PE_IAT_SCAN_MAX_TOTAL_BYTES:
+                break
+            remaining_instructions = _PE_IAT_SCAN_MAX_INSTRUCTIONS - scanned_instructions
+            if remaining_instructions <= 0:
+                break
+            instruction_limit = min(size, remaining_instructions)
+            try:
+                instructions = r2.cmdj(f"pdj {instruction_limit} @ 0x{address:x}") or []
+            except (AttributeError, OSError, TypeError, ValueError, BrokenPipeError, RuntimeError):
+                continue
+            scanned_bytes += size
+            scanned_instructions += len(instructions)
+            for instruction in instructions:
+                instruction_address = as_int(instruction.get("addr"))
+                instruction_size = as_int(instruction.get("size"))
+                encoded = instruction.get("bytes")
+                try:
+                    encoded_bytes = bytes.fromhex(encoded) if isinstance(encoded, str) else b""
+                except ValueError:
+                    continue
+                if (
+                    instruction_address is None
+                    or instruction_size != _INDIRECT_IAT_CALL_SIZE
+                    or instruction_address < address
+                    or instruction_address + instruction_size > address + size
+                    or len(encoded_bytes) != _INDIRECT_IAT_CALL_SIZE
+                    or encoded_bytes[:2] != b"\xff\x15"
+                    or not str(instruction.get("opcode", "")).lower().startswith("call")
+                ):
+                    continue
+                operand = int.from_bytes(encoded_bytes[2:], "little", signed=is_x64)
+                target = instruction_address + _INDIRECT_IAT_CALL_SIZE + operand if is_x64 else operand
                 if target in iat_addresses:
                     return True
         return False

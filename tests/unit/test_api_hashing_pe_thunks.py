@@ -87,6 +87,8 @@ def test_find_imports_requires_pe_x86_direct_iat_operand_match(
                 return [{"name": "malloc", "plt": 0x1000, "libname": "kernel32.dll"}]
             if command == "aflj":
                 return []
+            if command == "iSj":
+                return []
             if command in {"axtj @ 4096", "axtj @ 4198400"}:
                 return [{"from": call_site, "type": "CALL"}]
             if command == "pdj 1 @ 0x1000":
@@ -113,6 +115,77 @@ def test_find_imports_requires_pe_x86_direct_iat_operand_match(
     expect(len(imports) == 1)
     expect(imports[0]["pe_fallback_verified"] is (iat_operand == _X86_IAT_VA))
     expect(imports[0]["pe_fallback_is_iat"] is (iat_operand == _X86_IAT_VA))
+
+
+def test_direct_iat_call_scan_finds_decoded_x86_call_when_xrefs_are_missing() -> None:
+    class _ScanR2:
+        def cmdj(self, command: str):
+            if command.startswith("axtj @"):
+                return []
+            if command == "iSj":
+                return [{"vaddr": 0x1000, "size": 0x1000, "perm": "-r-x"}]
+            if command == "aflj":
+                return [{"addr": 0x1100, "size": 7}]
+            if command == "pdj 7 @ 0x1100":
+                return [
+                    {
+                        "addr": 0x1100,
+                        "size": 6,
+                        "bytes": "ff1500104000",
+                        "opcode": "call dword [0x401000]",
+                        "type": "ucall",
+                    },
+                    {"addr": 0x1106, "size": 1, "bytes": "c3", "opcode": "ret", "type": "ret"},
+                ]
+            raise AssertionError(f"unexpected radare2 command: {command}")
+
+    binary = type("BinaryDouble", (), {"r2": _ScanR2()})()
+
+    expect(APIHashingPass._has_verified_pe_iat_callsite(binary, {0x1000, _X86_IAT_VA}, is_x64=False))
+
+
+@pytest.mark.parametrize("operand", [0x1000, 0xDEADBEEF])
+def test_direct_iat_call_scan_rejects_nonmatching_x86_operand(operand: int) -> None:
+    class _ScanR2:
+        def cmdj(self, command: str):
+            if command.startswith("axtj @"):
+                return []
+            if command == "iSj":
+                return [{"vaddr": 0x1000, "size": 0x1000, "perm": "-r-x"}]
+            if command == "aflj":
+                return [{"addr": 0x1100, "size": 7}]
+            if command == "pdj 7 @ 0x1100":
+                return [
+                    {
+                        "addr": 0x1100,
+                        "size": 6,
+                        "bytes": "ff15" + operand.to_bytes(4, "little").hex(),
+                        "opcode": "call dword [0x401000]",
+                        "type": "ucall",
+                    }
+                ]
+            raise AssertionError(f"unexpected radare2 command: {command}")
+
+    binary = type("BinaryDouble", (), {"r2": _ScanR2()})()
+
+    expect(not APIHashingPass._has_verified_pe_iat_callsite(binary, {_X86_IAT_VA}, is_x64=False))
+
+
+def test_direct_iat_call_scan_fails_closed_for_oversized_function(monkeypatch: pytest.MonkeyPatch) -> None:
+    class _ScanR2:
+        def cmdj(self, command: str):
+            if command.startswith("axtj @"):
+                return []
+            if command == "iSj":
+                return [{"vaddr": 0x1000, "size": 0x2000, "perm": "-r-x"}]
+            if command == "aflj":
+                return [{"addr": 0x1100, "size": 7}]
+            raise AssertionError(f"oversized function must not be disassembled: {command}")
+
+    monkeypatch.setattr("r2morph.mutations.api_hashing._PE_IAT_SCAN_MAX_FUNCTION_BYTES", 6)
+    binary = type("BinaryDouble", (), {"r2": _ScanR2()})()
+
+    expect(not APIHashingPass._has_verified_pe_iat_callsite(binary, {_X86_IAT_VA}, is_x64=False))
 
 
 def test_indirect_jump_without_pointer_is_not_a_verified_thunk() -> None:

@@ -1,0 +1,81 @@
+import platform
+import shutil
+import subprocess
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from r2morph.core.binary import Binary
+from r2morph.mutations.api_hashing import APIHashingPass
+from r2morph.platform.pe_handler import PEHandler
+from tests.utils.assertions import expect
+from tests.utils.process import run_command
+
+
+def _pe_x86_toolchain() -> tuple[str, str | None]:
+    is_windows = platform.system() == "Windows"
+    compiler = shutil.which("i686-w64-mingw32-gcc")
+    runtime = None if is_windows else shutil.which("wine")
+    if compiler is None or (not is_windows and runtime is None):
+        pytest.skip("a 32-bit PE compiler and a native Windows or Wine runtime are required")
+    return compiler, runtime
+
+
+def _run_pe(binary_path: Path, runtime: str | None) -> subprocess.CompletedProcess[Any]:
+    command = [str(binary_path)] if runtime is None else [runtime, str(binary_path)]
+    return run_command(command, timeout=30)
+
+
+def test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution(tmp_path: Path) -> None:
+    compiler, runtime = _pe_x86_toolchain()
+    source = tmp_path / "api_hashing_x86_direct_iat.c"
+    source.write_text(
+        "#include <windows.h>\n"
+        '__asm__(".section .text$zz\\n.Lapi_hashing_cave:\\n'
+        ' jmp 1f\\n.rept 4096\\n nop\\n.endr\\n1: ret\\n");\n'
+        "__attribute__((naked, noinline)) static DWORD direct_getpid(void) {\n"
+        '    __asm__ volatile("call *__imp__GetCurrentProcessId@0\\n\\tret");\n'
+        "}\n"
+        "int main(void) { return direct_getpid() != 0 ? 42 : 1; }\n",
+        encoding="ascii",
+    )
+    binary_path = tmp_path / "api_hashing_x86_direct_iat.exe"
+    run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
+    original = _run_pe(binary_path, runtime)
+    expect(
+        (original.returncode, original.stdout) == (42, b""),
+        "PE x86 direct-IAT fixture failed before mutation: "
+        f"rc={original.returncode}, stdout={original.stdout!r}, stderr={original.stderr!r}",
+    )
+
+    api_hashing = APIHashingPass(config={"api_list": ["GetCurrentProcessId"], "arch": "x86"})
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        imported = next(item for item in api_hashing._find_imports(binary) if item["name"] == "GetCurrentProcessId")
+        expect(
+            imported.get("pe_fallback_verified") is True and imported.get("pe_fallback_is_iat") is True,
+            f"fixture did not select the verified direct-IAT fallback: {imported!r}",
+        )
+        result = api_hashing.apply(binary)
+        binary.save()
+
+    handler = PEHandler(binary_path)
+    expect(handler.fix_checksum(), "failed to repair the PE checksum after API hashing")
+    expect(handler.validate_integrity()[0], "PE integrity validation failed after API hashing")
+    mutated = _run_pe(binary_path, runtime)
+    expect(result["imports_hashed"] == 1, f"PE x86 API hashing did not patch GetCurrentProcessId: {result!r}")
+
+    records = api_hashing.get_records()
+    call_sites = [site for record in records for site in record.metadata["patched_call_sites"]]
+    expect(call_sites, "PE x86 API hashing emitted no patched call-site evidence")
+    expect(
+        all(bytes.fromhex(site["original_bytes"]).startswith(b"\xff\x15") for site in call_sites),
+        f"fixture did not exercise a direct IAT call site: {call_sites!r}",
+    )
+    expect(
+        (mutated.returncode, mutated.stdout) == (original.returncode, original.stdout),
+        "PE x86 direct-IAT API hashing changed native execution: "
+        f"original=(rc={original.returncode}, stdout={original.stdout!r}, stderr={original.stderr!r}); "
+        f"mutated=(rc={mutated.returncode}, stdout={mutated.stdout!r}, stderr={mutated.stderr!r})",
+    )
