@@ -261,10 +261,16 @@ def test_pe_pass_installs_hash_resolver_and_retargets_calls(
     image = bytearray(b"\xcc" * 0x1000)
     image[:5] = b"\xe8\x00\x00\x00\x00"
     image[0x100:] = b"\x90" * 0xF00
+    if arch == "x64":
+        branch_address = base + 0x100
+        cave_end = base + len(image) - 1
+        displacement = cave_end - (branch_address + 5)
+        image[0x100:0x105] = b"\xe9" + displacement.to_bytes(4, "little", signed=True)
+        image[-1] = 0xC3
     binary = InMemoryAPIHashingBinary(
         base_addr=base,
         contents=bytes(image),
-        section={"name": ".text", "vaddr": base, "vsize": len(image), "perm": "r-x"},
+        section={"name": ".text", "vaddr": base, "size": len(image), "vsize": len(image), "perm": "r-x"},
         imports=[{"name": _API_NAME, "plt": plt, "type": "FUNC", "libname": "kernel32.dll"}],
         xrefs=[{"from": call_site}],
     )
@@ -284,6 +290,8 @@ def test_pe_pass_installs_hash_resolver_and_retargets_calls(
     def pe_cmdj(command: str) -> Any:
         if command == "ij":
             return {"bin": {"bintype": "pe"}}
+        if command == "axlj":
+            return []
         if command == f"pdj 1 @ 0x{plt:x}":
             return [{"type": "irjmp", "ptr": hex(plt)}]
         return original_cmdj(command)

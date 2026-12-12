@@ -84,6 +84,11 @@ _PE_ARM64_MACHINE = 0xAA64
 _PE_I386_MACHINE = 0x14C
 _PE_AMD64_MACHINE = 0x8664
 _PE_IMAGE_RVA_MAX = 0xFFFFFFFF
+_PE_X64_CAVE_MAX_SIZE = 0x10000
+_PE_X64_REL32_BRANCH_SIZE = 5
+_PE_X64_BRANCH_OPCODE = 0xE9
+_PE_X64_NOP = 0x90
+_PE_X64_RET = 0xC3
 _IMAGE_FILE_DLL = 0x2000
 _ELF_AARCH64_MACHINE = 183
 _ELF_AARCH64_JUMP_SLOT = 1026
@@ -690,6 +695,13 @@ class APIHashingPass(MutationPass):
     def _is_pe_arm64(binary: Any) -> bool:
         try:
             return (read_pe_header(binary.path) or {}).get("machine") == _PE_ARM64_MACHINE
+        except (AttributeError, OSError, TypeError, ValueError):
+            return False
+
+    @staticmethod
+    def _is_pe_x64(binary: Any) -> bool:
+        try:
+            return (read_pe_header(binary.path) or {}).get("machine") == _PE_AMD64_MACHINE
         except (AttributeError, OSError, TypeError, ValueError):
             return False
 
@@ -1605,6 +1617,74 @@ class APIHashingPass(MutationPass):
         return caves
 
     @staticmethod
+    def _find_pe_x64_caves(binary: Any, min_size: int = 1) -> list[CodeCave]:  # noqa: PLR0912
+        """Accept only unreferenced .text NOP runs skipped by a rel32 jump to RET."""
+        r2 = getattr(binary, "r2", None)
+        if r2 is None:
+            return []
+
+        caves: list[CodeCave] = []
+        for section in binary.get_sections():
+            name = str(section.get("name", ""))
+            start = int(section.get("vaddr", 0))
+            size = min(int(section.get("size", 0)), int(section.get("vsize", section.get("size", 0))))
+            if name != ".text" or "x" not in str(section.get("perm", "")).lower():
+                continue
+
+            data = binary.read_bytes(start, size)
+            if len(data) != size:
+                continue
+
+            offset = _PE_X64_REL32_BRANCH_SIZE
+            while offset < size:
+                branch_offset = offset - _PE_X64_REL32_BRANCH_SIZE
+                if data[branch_offset] != _PE_X64_BRANCH_OPCODE:
+                    offset += 1
+                    continue
+
+                branch_displacement = int.from_bytes(data[branch_offset + 1 : offset], "little", signed=True)
+                run_start = offset
+                while offset < size and data[offset] == _PE_X64_NOP:
+                    offset += 1
+                run_size = offset - run_start
+                if run_size == 0:
+                    offset += 1
+                    continue
+                branch_address = start + branch_offset
+                cave_start = start + run_start
+                cave_end = cave_start + run_size
+                if (
+                    run_size < min_size
+                    or run_size > _PE_X64_CAVE_MAX_SIZE
+                    or offset >= size
+                    or data[offset] != _PE_X64_RET
+                    or branch_address + _PE_X64_REL32_BRANCH_SIZE + branch_displacement != cave_end
+                ):
+                    continue
+
+                try:
+                    xrefs = r2.cmdj("axlj")
+                except (AttributeError, ValueError, OSError, BrokenPipeError, RuntimeError):
+                    continue
+                has_incoming_references = False
+                if not isinstance(xrefs, list):
+                    continue
+                for xref in xrefs:
+                    if not isinstance(xref, dict):
+                        continue
+                    target = xref.get("to", xref.get("addr"))
+                    try:
+                        target = int(target, 0) if isinstance(target, str) else int(target)
+                    except (TypeError, ValueError):
+                        continue
+                    if cave_start <= target < cave_end:
+                        has_incoming_references = True
+                        break
+                if not has_incoming_references:
+                    caves.append(CodeCave(cave_start, run_size, name, True))
+        return caves
+
+    @staticmethod
     def _patch_armnt_call_sites(
         binary: Any,
         xrefs: list[dict[str, Any]],
@@ -2300,6 +2380,8 @@ class APIHashingPass(MutationPass):
             caves = self._find_arm64_caves(binary, pe=arm64_pe, elf=arm64_elf)
         elif armnt_pe:
             caves = self._find_armnt_caves(binary)
+        elif self._is_pe_x64(binary):
+            caves = self._find_pe_x64_caves(binary)
         else:
             caves = CaveFinder(binary).find_caves()
         cave_idx = 0

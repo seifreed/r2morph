@@ -162,6 +162,9 @@ native Windows execution, and the other target-specific resolver
 implementations remain open.
 Its forwarded-import fallback uses the loaded image base and verified thunk RVA,
 so it does not depend on the preferred PE image base.
+PE x86-64 cave selection is restricted to up to 64 KiB of NOPs in executable
+`.text`, guarded by a verified rel32 branch to `ret`, with no interior xrefs.
+CI now includes a native Windows execution check for this resolver.
 ELF x86-64 API hashing now dispatches call sites by hash to existing PLT entries
 and preserves SysV call arguments, including `AL` for variadic calls. The loader
 still resolves those imports by name; this pass does not hide imported names or

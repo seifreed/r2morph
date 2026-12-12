@@ -1275,3 +1275,61 @@ jobs:
             tests/unit/test_cli_basic_commands.py::test_cli_version_function \
             tests/unit/test_public_surface_contract.py \
             --no-cov --tb=short
+
+  pe-api-hashing-x64-native:
+    name: Native Windows PE x86-64 APIHashing
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install radare2
+        shell: pwsh
+        run: |
+          $version = "6.2.6"
+          $archiveName = "radare2-$version-w64.zip"
+          $archive = Join-Path $env:RUNNER_TEMP $archiveName
+          $url = "https://github.com/radareorg/radare2/releases/download/$version/$archiveName"
+          $expectedSha256 = "c648e354dd584b14ba31d0244feb338c7506eb5b55b8cb4f09b06ee0507de54f"
+          & ".github/scripts/download_verified_artifact.ps1" -Url $url -Output $archive -Sha256 $expectedSha256
+          $destination = Join-Path $env:RUNNER_TEMP "radare2-$version"
+          Expand-Archive -Path $archive -DestinationPath $destination -Force
+          $bin = Join-Path $destination "radare2-$version-w64\bin"
+          $bin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          & (Join-Path $bin "r2.bat") -v
+
+      - name: Install x86-64 MinGW compiler
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: mingw-w64-x86_64-gcc
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          python -m pip install --editable .
+
+      - name: Run native PE x86-64 APIHashing test
+        shell: bash
+        run: |
+          python -W error -m pytest -s -vv --no-cov --tb=short \
+            -o faulthandler_timeout=60 \
+            --junitxml="$RUNNER_TEMP/windows-pe-api-hashing-x86-64-native.xml" \
+            tests/integration/test_nop_insertion_pe_real.py::test_api_hashing_pe_x86_64_preserves_native_execution
+
+      - name: Upload native APIHashing evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-pe-api-hashing-x86-64-native-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/windows-pe-api-hashing-x86-64-native.xml
+          if-no-files-found: ignore
+          retention-days: 7
