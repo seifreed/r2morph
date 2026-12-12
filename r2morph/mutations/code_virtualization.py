@@ -1308,14 +1308,13 @@ class CodeVirtualizationPass(MutationPass):
     ) -> dict[str, Any] | None:
         """Virtualize each exception entry while retaining its native LSDA address."""
         pad_addresses = frozenset(landing_pad_addresses)
-        total_instructions = 0
-        total_bytecode = 0
-        body_ranges: list[tuple[int, int]] = []
+        if len(pad_addresses) > 1 and self._session is None:
+            return None
+
+        regions: list[Any] = []
         for address in landing_pad_addresses:
             pad_ops = _landing_pad_ops(instructions, address, pad_addresses)
-            if not pad_ops:
-                return None
-            if any(_is_stack_guard_tls_access(str(item.get("opcode", ""))) for item in pad_ops):
+            if not pad_ops or any(_is_stack_guard_tls_access(str(item.get("opcode", ""))) for item in pad_ops):
                 return None
             region = extract_region(
                 pad_ops,
@@ -1328,8 +1327,27 @@ class CodeVirtualizationPass(MutationPass):
             )
             if region is None or address not in region.entry_map:
                 return None
+            regions.append(region)
+
+        checkpoint = self._create_mutation_checkpoint("virtualize_landing_pads", force=len(pad_addresses) > 1)
+        records_start = len(self._records)
+
+        def rollback_batch() -> None:
+            del self._records[records_start:]
+            if checkpoint is not None:
+                self._rollback_uncommitted(
+                    binary,
+                    checkpoint,
+                    reason="failed to virtualize every landing pad; aborting the batch",
+                )
+
+        total_instructions = 0
+        total_bytecode = 0
+        body_ranges: list[tuple[int, int]] = []
+        for region in regions:
             result = self._emit_region(binary, func, region, options)
             if result is None:
+                rollback_batch()
                 return None
             total_instructions += result["instructions"]
             total_bytecode += result["bytecode"]

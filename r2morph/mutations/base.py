@@ -389,9 +389,9 @@ class MutationPass(ABC):
                 raise ValueError("analysis_level must be a non-empty string")
             binary.analyze(level)
 
-    def _create_mutation_checkpoint(self, label: str) -> str | None:
-        """Create a checkpoint for a single mutation when enabled."""
-        if not (self._checkpoint_per_mutation and self._session is not None):
+    def _create_mutation_checkpoint(self, label: str, *, force: bool = False) -> str | None:
+        """Create a session checkpoint when enabled or required for atomicity."""
+        if not (self._session is not None and (self._checkpoint_per_mutation or force)):
             return None
 
         self._mutation_counter += 1
