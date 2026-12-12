@@ -84,8 +84,10 @@ continues to describe the five stable CLI options.
 The CLI currently exposes the five options listed above. The Python engine
 accepts all 22 pass IDs through `MorphEngine.add_mutation()`. For example:
 
-PE x86-64 API hashing remains preview: native Windows parity is still being
-validated. The support matrix records target and pass maturity separately.
+PE x86-64 API hashing remains preview. Native Windows CI run
+[48997991099](https://github.com/seifreed/r2morph/actions/runs/48997991099)
+passed one parity fixture; broader per-target evidence is still required for
+stable status. The support matrix records target and pass maturity separately.
 
 ```python
 from r2morph import MorphEngine
