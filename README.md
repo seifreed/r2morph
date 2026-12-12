@@ -215,6 +215,8 @@ and the measured cases in the [compatibility corpus](docs/compatibility-corpus.m
 PE AArch64 NOP replacements now honor zero probability, verify instruction
 readback, and restore the original bytes after a partial or stale write. Native
 Windows ARM64 verification of the expanded cases is still required.
+ELF AArch64 register substitution now has multi-input carry checks and
+full-image rollback cases; its expanded native ARM64 run is pending.
 
 ## Validation and optional tools
 

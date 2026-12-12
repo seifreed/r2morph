@@ -222,7 +222,6 @@ def test_support_matrix_records_expanded_elf_x86_nop_safety_evidence() -> None:
         for cell in build_matrix(document)["cells"]
         if (cell["pass"], cell["format"], cell["architecture"]) == ("nop", "ELF", "x86")
     )
-
     expect(
         cell["status"] == "evidenced"
         and cell["support_status"] == "experimental"
@@ -237,6 +236,33 @@ def test_support_matrix_records_expanded_elf_x86_nop_safety_evidence() -> None:
             "test_elf_x86_32_nop_disassembly_failure_leaves_image_unchanged",
             "tests/integration/test_elf_x86_32_native.py::"
             "test_elf_x86_32_nop_validation_rejection_rolls_back_full_image",
+        ]
+    )
+
+
+def test_support_matrix_records_elf_aarch64_register_substitution_evidence() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("register", "ELF", "AArch64")
+    )
+
+    expect(
+        cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_elf_arm64_native.py::"
+            "test_elf_arm64_register_substitution_preserves_native_exit_code",
+            "tests/integration/test_register_substitution_elf_arm64.py::"
+            "test_elf_arm64_register_substitution_preserves_carry_and_multiple_inputs",
+            "tests/integration/test_register_substitution_elf_arm64.py::"
+            "test_elf_arm64_register_substitution_probability_zero_is_a_noop",
+            "tests/integration/test_register_substitution_elf_arm64.py::"
+            "test_elf_arm64_register_substitution_validation_rejection_restores_full_image",
+            "tests/integration/test_register_substitution_elf_arm64.py::"
+            "test_elf_arm64_register_substitution_partial_write_restores_full_image",
         ]
     )
 

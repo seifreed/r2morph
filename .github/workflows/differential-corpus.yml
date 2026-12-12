@@ -2547,6 +2547,7 @@ jobs:
           pytest -W error -q --no-cov --tb=short \
             --junitxml=elf-arm64-native.xml \
             tests/integration/test_elf_arm64_native.py \
+            tests/integration/test_register_substitution_elf_arm64.py \
             tests/integration/test_stack_strings_elf_arm64.py \
             tests/integration/test_anti_disassembly_elf_arm64.py \
             tests/integration/test_block_reordering_elf_aarch64.py \

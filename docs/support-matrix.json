@@ -420,7 +420,11 @@
           "format": "ELF",
           "architecture": "AArch64",
           "evidence": [
-            "tests/integration/test_elf_arm64_native.py::test_elf_arm64_register_substitution_preserves_native_exit_code"
+            "tests/integration/test_elf_arm64_native.py::test_elf_arm64_register_substitution_preserves_native_exit_code",
+            "tests/integration/test_register_substitution_elf_arm64.py::test_elf_arm64_register_substitution_preserves_carry_and_multiple_inputs",
+            "tests/integration/test_register_substitution_elf_arm64.py::test_elf_arm64_register_substitution_probability_zero_is_a_noop",
+            "tests/integration/test_register_substitution_elf_arm64.py::test_elf_arm64_register_substitution_validation_rejection_restores_full_image",
+            "tests/integration/test_register_substitution_elf_arm64.py::test_elf_arm64_register_substitution_partial_write_restores_full_image"
           ]
         },
         {
@@ -5434,7 +5438,11 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_elf_arm64_native.py::test_elf_arm64_register_substitution_preserves_native_exit_code"
+          "tests/integration/test_elf_arm64_native.py::test_elf_arm64_register_substitution_preserves_native_exit_code",
+          "tests/integration/test_register_substitution_elf_arm64.py::test_elf_arm64_register_substitution_preserves_carry_and_multiple_inputs",
+          "tests/integration/test_register_substitution_elf_arm64.py::test_elf_arm64_register_substitution_probability_zero_is_a_noop",
+          "tests/integration/test_register_substitution_elf_arm64.py::test_elf_arm64_register_substitution_validation_rejection_restores_full_image",
+          "tests/integration/test_register_substitution_elf_arm64.py::test_elf_arm64_register_substitution_partial_write_restores_full_image"
         ]
       },
       {
