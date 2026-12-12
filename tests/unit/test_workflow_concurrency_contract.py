@@ -16,7 +16,7 @@ _EXPECTED_NATIVE_MACHO_NOP_TIMEOUT_MINUTES = 10
 _EXPECTED_WINDOWS_ARM64_SMOKE_TIMEOUT_MINUTES = 30
 _EXPECTED_WINDOWS_PE_X86_NOP_TIMEOUT_MINUTES = 10
 _EXPECTED_WINDOWS_PE_X86_64_NOP_TIMEOUT_MINUTES = 10
-_EXPECTED_NATIVE_ELF_ARM64_NOP_TIMEOUT_MINUTES = 45
+_EXPECTED_NATIVE_ELF_ARM64_TIMEOUT_MINUTES = 45
 _EXPECTED_NATIVE_ELF_X86_32_NOP_TIMEOUT_MINUTES = 30
 _EXPECTED_ADVERSARIAL_MAX_PARALLEL = 8
 
@@ -351,22 +351,40 @@ def test_native_linux_elf_arm64_nop_smoke_requires_native_junit_evidence() -> No
     system_dependencies = next(step for step in steps if step.get("name") == "Install system build dependencies")
     radare2 = next(step for step in steps if step.get("name") == "Install radare2")
     install = next(step for step in steps if step.get("name") == "Install project and test dependencies")
-    smoke = next(step for step in steps if step.get("name") == "Run native ELF ARM64 NOP cases")
-    gate = next(step for step in steps if step.get("name") == "Require complete native ELF ARM64 NOP JUnit evidence")
-    upload = next(step for step in steps if step.get("name") == "Upload native ELF ARM64 NOP evidence")
+    smoke = next(
+        step for step in steps if step.get("name") == "Run native ELF ARM64 NOP and register-substitution cases"
+    )
+    gate = next(step for step in steps if step.get("name") == "Require complete native ELF ARM64 JUnit evidence")
+    upload = next(step for step in steps if step.get("name") == "Upload native ELF ARM64 evidence")
     expected_cases = (
         "test_elf_arm64_nop_insertion_preserves_native_exit_code",
         "test_elf_arm64_nop_insertion_probability_zero_is_a_noop",
         "test_elf_arm64_nop_insertion_rejects_unsafe_branch_without_writes",
         "test_elf_arm64_nop_insertion_restores_partial_instruction_write",
         "test_elf_arm64_nop_insertion_validation_rejection_restores_full_image",
+        "test_elf_arm64_register_substitution_preserves_carry_and_multiple_inputs[40-40]",
+        "test_elf_arm64_register_substitution_preserves_carry_and_multiple_inputs[4294967294-0]",
+        "test_elf_arm64_register_substitution_probability_zero_is_a_noop",
+        "test_elf_arm64_register_substitution_validation_rejection_restores_full_image",
+        "test_elf_arm64_register_substitution_partial_write_restores_full_image",
+    )
+    smoke_selectors = (
+        "test_elf_arm64_nop_insertion_preserves_native_exit_code",
+        "test_elf_arm64_nop_insertion_probability_zero_is_a_noop",
+        "test_elf_arm64_nop_insertion_rejects_unsafe_branch_without_writes",
+        "test_elf_arm64_nop_insertion_restores_partial_instruction_write",
+        "test_elf_arm64_nop_insertion_validation_rejection_restores_full_image",
+        "test_elf_arm64_register_substitution_preserves_carry_and_multiple_inputs",
+        "test_elf_arm64_register_substitution_probability_zero_is_a_noop",
+        "test_elf_arm64_register_substitution_validation_rejection_restores_full_image",
+        "test_elf_arm64_register_substitution_partial_write_restores_full_image",
     )
     smoke_run = smoke["run"]
     gate_run = gate["run"]
 
     expect(
         job["runs-on"] == "ubuntu-24.04-arm"
-        and job["timeout-minutes"] == _EXPECTED_NATIVE_ELF_ARM64_NOP_TIMEOUT_MINUTES
+        and job["timeout-minutes"] == _EXPECTED_NATIVE_ELF_ARM64_TIMEOUT_MINUTES
         and "if" not in job
         and job.get("continue-on-error") is not True
         and native_guard["run"].count("aarch64") >= 1
@@ -377,10 +395,10 @@ def test_native_linux_elf_arm64_nop_smoke_requires_native_junit_evidence() -> No
         and setup_python["with"]["architecture"] == "arm64"
         and all(package in system_dependencies["run"] for package in ("build-essential", "cmake", "pkg-config"))
         and steps.index(system_dependencies) < steps.index(native_guard) < steps.index(radare2) < steps.index(install)
-        and "--editable . pytest pytest-cov" in install["run"]
-        and "elf-arm64-nop-native.xml" in smoke_run
+        and "--editable . pytest pytest-cov unicorn" in install["run"]
+        and "elf-arm64-native.xml" in smoke_run
         and "qemu" not in smoke_run.lower()
-        and all(case in smoke_run for case in expected_cases)
+        and all(case in smoke_run for case in smoke_selectors)
         and gate["if"] == "always()"
         and "//failure" in gate_run
         and "//error" in gate_run
@@ -388,8 +406,8 @@ def test_native_linux_elf_arm64_nop_smoke_requires_native_junit_evidence() -> No
         and "len(cases) != len(required)" in gate_run
         and all(case in gate_run for case in expected_cases)
         and upload["if"] == "always()"
-        and upload["with"]["name"] == "elf-arm64-nop-native-${{ github.run_id }}-${{ github.run_attempt }}"
-        and upload["with"]["path"] == "${{ runner.temp }}/elf-arm64-nop-native.xml"
+        and upload["with"]["name"] == "elf-arm64-native-${{ github.run_id }}-${{ github.run_attempt }}"
+        and upload["with"]["path"] == "${{ runner.temp }}/elf-arm64-native.xml"
     )
 
 

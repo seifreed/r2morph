@@ -188,7 +188,7 @@ jobs:
           retention-days: 5
 
   elf-arm64-nop-native:
-    name: Native Linux ARM64 ELF NOP
+    name: Native Linux ARM64 ELF NOP and register substitution
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 45
     steps:
@@ -229,19 +229,23 @@ jobs:
       - name: Install project and test dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install --editable . pytest pytest-cov
+          python -m pip install --editable . pytest pytest-cov unicorn
 
-      - name: Run native ELF ARM64 NOP cases
+      - name: Run native ELF ARM64 NOP and register-substitution cases
         run: |
           python -W error -m pytest -q --no-cov --tb=short \
-            --junitxml="${RUNNER_TEMP}/elf-arm64-nop-native.xml" \
+            --junitxml="${RUNNER_TEMP}/elf-arm64-native.xml" \
             tests/integration/test_elf_arm64_native.py::test_elf_arm64_nop_insertion_preserves_native_exit_code \
             tests/integration/test_elf_arm64_native.py::test_elf_arm64_nop_insertion_probability_zero_is_a_noop \
             tests/integration/test_elf_arm64_native.py::test_elf_arm64_nop_insertion_rejects_unsafe_branch_without_writes \
             tests/integration/test_elf_arm64_native.py::test_elf_arm64_nop_insertion_restores_partial_instruction_write \
-            tests/integration/test_elf_arm64_native.py::test_elf_arm64_nop_insertion_validation_rejection_restores_full_image
+            tests/integration/test_elf_arm64_native.py::test_elf_arm64_nop_insertion_validation_rejection_restores_full_image \
+            tests/integration/test_register_substitution_elf_arm64.py::test_elf_arm64_register_substitution_preserves_carry_and_multiple_inputs \
+            tests/integration/test_register_substitution_elf_arm64.py::test_elf_arm64_register_substitution_probability_zero_is_a_noop \
+            tests/integration/test_register_substitution_elf_arm64.py::test_elf_arm64_register_substitution_validation_rejection_restores_full_image \
+            tests/integration/test_register_substitution_elf_arm64.py::test_elf_arm64_register_substitution_partial_write_restores_full_image
 
-      - name: Require complete native ELF ARM64 NOP JUnit evidence
+      - name: Require complete native ELF ARM64 JUnit evidence
         if: always()
         run: |
           python - <<'PY'
@@ -250,9 +254,9 @@ jobs:
           import xml.etree.ElementTree as ET
           from pathlib import Path
 
-          report_path = Path(os.environ["RUNNER_TEMP"]) / "elf-arm64-nop-native.xml"
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "elf-arm64-native.xml"
           if not report_path.is_file():
-              raise SystemExit(f"Native ELF ARM64 NOP JUnit report is missing: {report_path}")
+              raise SystemExit(f"Native ELF ARM64 JUnit report is missing: {report_path}")
           report = ET.parse(report_path).getroot()
           cases = report.findall(".//testcase")
           bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
@@ -262,27 +266,32 @@ jobs:
               "test_elf_arm64_nop_insertion_rejects_unsafe_branch_without_writes",
               "test_elf_arm64_nop_insertion_restores_partial_instruction_write",
               "test_elf_arm64_nop_insertion_validation_rejection_restores_full_image",
+              "test_elf_arm64_register_substitution_preserves_carry_and_multiple_inputs[40-40]",
+              "test_elf_arm64_register_substitution_preserves_carry_and_multiple_inputs[4294967294-0]",
+              "test_elf_arm64_register_substitution_probability_zero_is_a_noop",
+              "test_elf_arm64_register_substitution_validation_rejection_restores_full_image",
+              "test_elf_arm64_register_substitution_partial_write_restores_full_image",
           }
           names = [case.attrib.get("name", "") for case in cases]
           missing = sorted(required - set(names))
           duplicates = sorted(name for name in required if names.count(name) != 1)
           if bad_results or len(cases) != len(required) or missing or duplicates:
               print(
-                  "Native ELF ARM64 NOP evidence is incomplete: "
+                  "Native ELF ARM64 evidence is incomplete: "
                   f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
                   f"bad_results={len(bad_results)}",
                   file=sys.stderr,
               )
               raise SystemExit(1)
-          print(f"Validated {len(cases)} required native ELF ARM64 NOP cases")
+          print(f"Validated {len(cases)} required native ELF ARM64 cases")
           PY
 
-      - name: Upload native ELF ARM64 NOP evidence
+      - name: Upload native ELF ARM64 evidence
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: elf-arm64-nop-native-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/elf-arm64-nop-native.xml
+          name: elf-arm64-native-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/elf-arm64-native.xml
           if-no-files-found: ignore
           retention-days: 7
 
