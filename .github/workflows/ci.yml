@@ -229,7 +229,7 @@ jobs:
       - name: Install project and test dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install --editable . pytest
+          python -m pip install --editable . pytest pytest-cov
 
       - name: Run native ELF ARM64 NOP cases
         run: |
@@ -283,6 +283,131 @@ jobs:
         with:
           name: elf-arm64-nop-native-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/elf-arm64-nop-native.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
+  elf-x86-32-nop-native:
+    name: Native Linux x86-64 ELF x86-32 NOP
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install system build dependencies
+        run: |
+          timeout 10m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 update
+          timeout 15m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 install -y \
+            git build-essential clang lld pkg-config wget cmake binutils
+
+      - name: Require Linux x86-64 with native i386 execution
+        run: |
+          set -euo pipefail
+          test "$(uname -s)" = Linux
+          case "$(uname -m)" in
+            x86_64|amd64) ;;
+            *) echo "Expected Linux x86-64, got $(uname -s) $(uname -m)" >&2; exit 1 ;;
+          esac
+          case "$(clang -dumpmachine)" in
+            x86_64*|amd64*) ;;
+            *) echo "Expected an x86-64 native compiler, got $(clang -dumpmachine)" >&2; exit 1 ;;
+          esac
+          cat > "${RUNNER_TEMP}/i386-compat-smoke.s" <<'ASM'
+          .text
+          .globl _start
+          _start:
+              movl $42, %ebx
+              movl $1, %eax
+              int $0x80
+          ASM
+          clang -target i386-linux-gnu -nostdlib -static -Wl,-e,_start \
+            -o "${RUNNER_TEMP}/i386-compat-smoke" "${RUNNER_TEMP}/i386-compat-smoke.s"
+          readelf -h "${RUNNER_TEMP}/i386-compat-smoke" | grep -Eq 'Machine:[[:space:]]+Intel 80386'
+          set +e
+          "${RUNNER_TEMP}/i386-compat-smoke"
+          status=$?
+          set -e
+          if [ "$status" -ne 42 ]; then
+            echo "Native i386 compatibility smoke returned $status, expected 42" >&2
+            exit 1
+          fi
+          clang --version
+
+      - name: Install radare2
+        run: bash .github/scripts/install_radare2.sh
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --editable . pytest pytest-cov unicorn
+
+      - name: Run native ELF x86-32 NOP cases
+        env:
+          R2MORPH_REQUIRE_NATIVE_ELF_X86_32: "1"
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/elf-x86-32-nop-native.xml" \
+            tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_nop_insertion_preserves_native_exit_code \
+            tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_nop_rewrites_supported_forms_and_rejects_subregisters \
+            tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_nop_insertion_preserves_optimized_compiler_output \
+            tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_nop_disassembly_failure_leaves_image_unchanged \
+            tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_nop_probability_zero_is_a_full_image_noop \
+            tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_nop_partial_write_restores_full_image \
+            tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_nop_validation_rejection_rolls_back_full_image
+
+      - name: Require complete native ELF x86-32 NOP JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "elf-x86-32-nop-native.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Native ELF x86-32 NOP JUnit report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_elf_x86_32_nop_insertion_preserves_native_exit_code",
+              "test_elf_x86_32_nop_rewrites_supported_forms_and_rejects_subregisters[nop_mov_eax-89c0]",
+              "test_elf_x86_32_nop_rewrites_supported_forms_and_rejects_subregisters[nop_lea_eax-8d00]",
+              "test_elf_x86_32_nop_rewrites_supported_forms_and_rejects_subregisters[nop_xchg_ecx-87c9]",
+              "test_elf_x86_32_nop_rewrites_supported_forms_and_rejects_subregisters[nop_unsafe_subregister-None]",
+              "test_elf_x86_32_nop_insertion_preserves_optimized_compiler_output",
+              "test_elf_x86_32_nop_disassembly_failure_leaves_image_unchanged",
+              "test_elf_x86_32_nop_probability_zero_is_a_full_image_noop",
+              "test_elf_x86_32_nop_partial_write_restores_full_image",
+              "test_elf_x86_32_nop_validation_rejection_rolls_back_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Native ELF x86-32 NOP evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required native ELF x86-32 NOP cases")
+          PY
+
+      - name: Upload native ELF x86-32 NOP evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: elf-x86-32-nop-native-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/elf-x86-32-nop-native.xml
           if-no-files-found: ignore
           retention-days: 7
 

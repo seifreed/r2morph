@@ -16,6 +16,7 @@ _EXPECTED_NATIVE_MACHO_NOP_TIMEOUT_MINUTES = 10
 _EXPECTED_WINDOWS_ARM64_SMOKE_TIMEOUT_MINUTES = 30
 _EXPECTED_WINDOWS_PE_X86_NOP_TIMEOUT_MINUTES = 10
 _EXPECTED_NATIVE_ELF_ARM64_NOP_TIMEOUT_MINUTES = 45
+_EXPECTED_NATIVE_ELF_X86_32_NOP_TIMEOUT_MINUTES = 30
 _EXPECTED_ADVERSARIAL_MAX_PARALLEL = 8
 
 
@@ -284,7 +285,7 @@ def test_native_linux_elf_arm64_nop_smoke_requires_native_junit_evidence() -> No
         and setup_python["with"]["architecture"] == "arm64"
         and all(package in system_dependencies["run"] for package in ("build-essential", "cmake", "pkg-config"))
         and steps.index(system_dependencies) < steps.index(native_guard) < steps.index(radare2) < steps.index(install)
-        and "--editable . pytest" in install["run"]
+        and "--editable . pytest pytest-cov" in install["run"]
         and "elf-arm64-nop-native.xml" in smoke_run
         and "qemu" not in smoke_run.lower()
         and all(case in smoke_run for case in expected_cases)
@@ -297,6 +298,74 @@ def test_native_linux_elf_arm64_nop_smoke_requires_native_junit_evidence() -> No
         and upload["if"] == "always()"
         and upload["with"]["name"] == "elf-arm64-nop-native-${{ github.run_id }}-${{ github.run_attempt }}"
         and upload["with"]["path"] == "${{ runner.temp }}/elf-arm64-nop-native.xml"
+    )
+
+
+def test_native_linux_elf_x86_32_nop_smoke_requires_i386_junit_evidence() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    job = workflow["jobs"]["elf-x86-32-nop-native"]
+    steps = job["steps"]
+    setup_python = next(step for step in steps if step.get("name") == "Set up Python 3.12")
+    system_dependencies = next(step for step in steps if step.get("name") == "Install system build dependencies")
+    host_guard = next(step for step in steps if step.get("name") == "Require Linux x86-64 with native i386 execution")
+    radare2 = next(step for step in steps if step.get("name") == "Install radare2")
+    install = next(step for step in steps if step.get("name") == "Install project and test dependencies")
+    smoke = next(step for step in steps if step.get("name") == "Run native ELF x86-32 NOP cases")
+    gate = next(step for step in steps if step.get("name") == "Require complete native ELF x86-32 NOP JUnit evidence")
+    upload = next(step for step in steps if step.get("name") == "Upload native ELF x86-32 NOP evidence")
+    selectors = (
+        "test_elf_x86_32_nop_insertion_preserves_native_exit_code",
+        "test_elf_x86_32_nop_rewrites_supported_forms_and_rejects_subregisters",
+        "test_elf_x86_32_nop_insertion_preserves_optimized_compiler_output",
+        "test_elf_x86_32_nop_disassembly_failure_leaves_image_unchanged",
+        "test_elf_x86_32_nop_probability_zero_is_a_full_image_noop",
+        "test_elf_x86_32_nop_partial_write_restores_full_image",
+        "test_elf_x86_32_nop_validation_rejection_rolls_back_full_image",
+    )
+    expected_cases = (
+        "test_elf_x86_32_nop_insertion_preserves_native_exit_code",
+        "test_elf_x86_32_nop_rewrites_supported_forms_and_rejects_subregisters[nop_mov_eax-89c0]",
+        "test_elf_x86_32_nop_rewrites_supported_forms_and_rejects_subregisters[nop_lea_eax-8d00]",
+        "test_elf_x86_32_nop_rewrites_supported_forms_and_rejects_subregisters[nop_xchg_ecx-87c9]",
+        "test_elf_x86_32_nop_rewrites_supported_forms_and_rejects_subregisters[nop_unsafe_subregister-None]",
+        "test_elf_x86_32_nop_insertion_preserves_optimized_compiler_output",
+        "test_elf_x86_32_nop_disassembly_failure_leaves_image_unchanged",
+        "test_elf_x86_32_nop_probability_zero_is_a_full_image_noop",
+        "test_elf_x86_32_nop_partial_write_restores_full_image",
+        "test_elf_x86_32_nop_validation_rejection_rolls_back_full_image",
+    )
+    smoke_run = smoke["run"]
+    gate_run = gate["run"]
+
+    expect(
+        job["runs-on"] == "ubuntu-24.04"
+        and job["timeout-minutes"] == _EXPECTED_NATIVE_ELF_X86_32_NOP_TIMEOUT_MINUTES
+        and "if" not in job
+        and job.get("continue-on-error") is not True
+        and setup_python["uses"] == "actions/setup-python@v6"
+        and setup_python["with"]["python-version"] == "3.12"
+        and all(package in system_dependencies["run"] for package in ("clang", "lld", "binutils"))
+        and steps.index(system_dependencies) < steps.index(host_guard) < steps.index(radare2) < steps.index(install)
+        and '"$(uname -m)"' in host_guard["run"]
+        and "x86_64|amd64" in host_guard["run"]
+        and "clang -dumpmachine" in host_guard["run"]
+        and "-target i386-linux-gnu" in host_guard["run"]
+        and "readelf -h" in host_guard["run"]
+        and '"${RUNNER_TEMP}/i386-compat-smoke"' in host_guard["run"]
+        and "--editable . pytest pytest-cov unicorn" in install["run"]
+        and smoke["env"]["R2MORPH_REQUIRE_NATIVE_ELF_X86_32"] == "1"
+        and "elf-x86-32-nop-native.xml" in smoke_run
+        and "qemu" not in smoke_run.lower()
+        and all(f"test_elf_x86_32_native.py::{selector}" in smoke_run for selector in selectors)
+        and gate["if"] == "always()"
+        and "//failure" in gate_run
+        and "//error" in gate_run
+        and "//skipped" in gate_run
+        and "len(cases) != len(required)" in gate_run
+        and all(case in gate_run for case in expected_cases)
+        and upload["if"] == "always()"
+        and upload["with"]["name"] == "elf-x86-32-nop-native-${{ github.run_id }}-${{ github.run_attempt }}"
+        and upload["with"]["path"] == "${{ runner.temp }}/elf-x86-32-nop-native.xml"
     )
 
 
