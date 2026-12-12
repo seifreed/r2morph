@@ -98,10 +98,10 @@ def test_api_hashing_pe_x86_64_preserves_native_execution(tmp_path: Path) -> Non
         '__asm__(".section .text$zz\\n.Lapi_hashing_cave:\\n'
         ' jmp 1f\\n.rept 4096\\n nop\\n.endr\\n1: ret\\n");\n'
         "static void *direct_malloc(size_t n) { void *p; "
-        '__asm__ volatile("call *__imp_malloc(%%rip)" '
+        '__asm__ volatile("subq $32, %%rsp\\n\\tcall *__imp_malloc(%%rip)\\n\\taddq $32, %%rsp" '
         ': "=a"(p) : "c"(n) : "memory"); return p; }\n'
         "static void direct_free(void *p) { "
-        '__asm__ volatile("call *__imp_free(%%rip)" '
+        '__asm__ volatile("subq $32, %%rsp\\n\\tcall *__imp_free(%%rip)\\n\\taddq $32, %%rsp" '
         ': : "c"(p) : "rax", "memory"); }\n'
         "int main(void) { void *p = direct_malloc(16); int failed = p == 0; "
         "direct_free(p); return failed ? 1 : 42; }\n",
@@ -110,6 +110,11 @@ def test_api_hashing_pe_x86_64_preserves_native_execution(tmp_path: Path) -> Non
     binary_path = tmp_path / "api_hashing.exe"
     run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
     original = _run_pe(binary_path, runtime)
+    expect(
+        (original.returncode, original.stdout) == (42, b""),
+        "PE x86-64 API hashing fixture failed before mutation: "
+        f"rc={original.returncode}, stdout={original.stdout!r}, stderr={original.stderr!r}",
+    )
 
     api_hashing = APIHashingPass(config={"api_list": list(api_names)})
     with Binary(binary_path, writable=True) as binary:
@@ -128,7 +133,7 @@ def test_api_hashing_pe_x86_64_preserves_native_execution(tmp_path: Path) -> Non
     )
     _assert_api_hashing_callsite_records(api_hashing)
     expect(
-        (mutated.returncode, mutated.stdout) == (original.returncode, original.stdout) == (42, b""),
+        (mutated.returncode, mutated.stdout) == (original.returncode, original.stdout),
         "PE x86-64 API hashing changed native execution: "
         f"original=(rc={original.returncode}, stdout={original.stdout!r}, stderr={original.stderr!r}); "
         f"mutated=(rc={mutated.returncode}, stdout={mutated.stdout!r}, stderr={mutated.stderr!r})",
