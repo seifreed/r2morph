@@ -280,8 +280,7 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
             and case in smoke_steps[step_id]["run"]
             for step_id, case in cases.items()
         )
-        and "test_api_hashing_pe_x86_64_resolves_kernel32_exports"
-        in smoke_steps["pe-api-hashing-x86-64"]["run"]
+        and "test_api_hashing_pe_x86_64_resolves_kernel32_exports" in smoke_steps["pe-api-hashing-x86-64"]["run"]
         and all(
             case in smoke_steps["pe-arm64-parity-previews"]["run"]
             for case in (
