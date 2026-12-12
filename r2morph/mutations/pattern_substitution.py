@@ -21,11 +21,12 @@ from __future__ import annotations
 
 import logging
 import re
+from dataclasses import dataclass
 from typing import Any
 
 import r2morph.core.randomness as random
 from r2morph.core.constants import ARCH_BITS_32, ARCH_BITS_64, MAX_FUNCTION_ANALYSIS_COUNT
-from r2morph.mutations.base import MutationPass
+from r2morph.mutations.base import MutationPass, MutationRollbackError
 from r2morph.mutations.instruction_substitution_helpers import (
     equivalent_flags_written,
     flags_live_after,
@@ -47,6 +48,17 @@ _THUMB_ARCH_BITS = 16
 _THUMB2_INSTRUCTION_SIZE_BYTES = 4
 _THUMB2_ZERO_MOVE_OPERANDS = re.compile(r"^mov\.w\s+(r(?:[0-9]|1[0-2])),\s*#?0(?:x0)?$")
 _MOV_OPERAND_COUNT = 2
+
+
+@dataclass(frozen=True)
+class _PatternEdit:
+    function_address: int
+    address: int
+    original: dict[str, Any]
+    edit: dict[str, Any]
+    original_bytes: bytes
+    mutated_bytes: bytes
+    checkpoint: str | None
 
 
 class PatternSubstitutionPass(MutationPass):
@@ -403,7 +415,7 @@ class PatternSubstitutionPass(MutationPass):
         """Assemble and write one size-preserving substitution. Returns True on success."""
         addr = original.get("addr")
         orig_size = original.get("size")
-        if addr is None or orig_size is None or orig_size == 0:
+        if not isinstance(addr, int) or not isinstance(orig_size, int) or orig_size <= 0:
             return False
 
         assembled = self._assemble_replacement(binary, func_addr, edit["replacement"])
@@ -414,39 +426,138 @@ class PatternSubstitutionPass(MutationPass):
         # Preserve layout by padding the freed tail with single-byte x86 NOPs.
         new_bytes = assembled + b"\x90" * (orig_size - len(assembled))
 
-        original_bytes = binary.read_bytes(addr, orig_size)
+        original_bytes = self._read_original_bytes(binary, addr, orig_size)
+        if original_bytes is None:
+            logger.debug("Could not read the full pattern span at 0x%x", addr)
+            return False
         if new_bytes == original_bytes:
             return False
 
         mutation_checkpoint = self._create_mutation_checkpoint("pattern_subst")
-
-        if not binary.write_bytes(addr, new_bytes):
+        if not self._write_pattern_bytes(binary, addr, original_bytes, new_bytes, mutation_checkpoint):
             return False
 
-        mutated_bytes = binary.read_bytes(addr, orig_size)
-        replacement_disasm = "; ".join(ins.opcode for ins in edit["replacement"])
-        record = self._record_mutation(
-            function_address=func_addr,
-            start_address=addr,
-            end_address=addr + orig_size - 1,
-            original_bytes=original_bytes,
-            mutated_bytes=mutated_bytes,
-            original_disasm=original.get("disasm", ""),
-            mutated_disasm=replacement_disasm,
-            mutation_kind="pattern_substitution",
-            metadata={"pattern_pool": edit["pool"]},
+        return self._record_and_validate_edit(
+            binary,
+            _PatternEdit(
+                function_address=func_addr,
+                address=addr,
+                original=original,
+                edit=edit,
+                original_bytes=original_bytes,
+                mutated_bytes=new_bytes,
+                checkpoint=mutation_checkpoint,
+            ),
         )
 
-        if self._validate_mutation_or_rollback(binary, record, mutation_checkpoint):
+    @staticmethod
+    def _read_original_bytes(binary: Any, address: int, size: int) -> bytes | None:
+        try:
+            original_bytes = binary.read_bytes(address, size)
+        except Exception as error:
+            logger.debug("Could not read original pattern bytes at 0x%x: %s", address, error)
+            return None
+        return original_bytes if len(original_bytes) == size else None
+
+    def _write_pattern_bytes(
+        self,
+        binary: Any,
+        address: int,
+        original_bytes: bytes,
+        replacement_bytes: bytes,
+        mutation_checkpoint: str | None,
+    ) -> bool:
+        try:
+            write_succeeded = binary.write_bytes(address, replacement_bytes)
+            mutated_bytes = binary.read_bytes(address, len(original_bytes))
+        except Exception as error:
+            self._restore_pattern_bytes(binary, address, original_bytes, mutation_checkpoint)
+            logger.debug("Pattern substitution write failed at 0x%x: %s", address, error)
             return False
+        if write_succeeded and mutated_bytes == replacement_bytes:
+            return True
+        self._restore_pattern_bytes(binary, address, original_bytes, mutation_checkpoint)
+        logger.debug("Pattern substitution write did not verify at 0x%x", address)
+        return False
+
+    def _record_and_validate_edit(
+        self,
+        binary: Any,
+        patch: _PatternEdit,
+    ) -> bool:
+        addr = patch.address
+        original_bytes = patch.original_bytes
+        mutation_checkpoint = patch.checkpoint
+        replacement_disasm = "; ".join(ins.opcode for ins in patch.edit["replacement"])
+        record = self._record_mutation(
+            function_address=patch.function_address,
+            start_address=addr,
+            end_address=addr + len(original_bytes) - 1,
+            original_bytes=original_bytes,
+            mutated_bytes=patch.mutated_bytes,
+            original_disasm=patch.original.get("disasm", ""),
+            mutated_disasm=replacement_disasm,
+            mutation_kind="pattern_substitution",
+            metadata={"pattern_pool": patch.edit["pool"]},
+        )
+
+        if self._validation_manager is not None:
+            try:
+                outcome = self._validation_manager.validate_mutation(binary, record.to_dict())
+            except Exception:
+                try:
+                    self._restore_pattern_bytes(binary, addr, original_bytes, mutation_checkpoint)
+                finally:
+                    self._records.pop()
+                raise
+            if not outcome.passed:
+                try:
+                    self._restore_pattern_bytes(binary, addr, original_bytes, mutation_checkpoint)
+                finally:
+                    self._records.pop()
+                if self._rollback_policy == "fail-fast":
+                    raise RuntimeError("Mutation-level validation failed")
+                return False
 
         logger.debug(
             "Pattern-substituted '%s' with '%s' at 0x%x",
-            original.get("disasm"),
+            patch.original.get("disasm"),
             replacement_disasm,
             addr,
         )
         return True
+
+    def _restore_pattern_bytes(
+        self,
+        binary: Any,
+        address: int,
+        original_bytes: bytes,
+        mutation_checkpoint: str | None,
+    ) -> None:
+        """Restore and verify an edited span, with or without a session checkpoint."""
+        if self._session is not None and mutation_checkpoint is not None:
+            try:
+                self._session.rollback_to(mutation_checkpoint)
+                binary.reload()
+            except Exception as error:
+                logger.warning("Pattern substitution checkpoint rollback failed at 0x%x: %s", address, error)
+
+        try:
+            current_bytes = binary.read_bytes(address, len(original_bytes))
+        except Exception:
+            current_bytes = b""
+        if current_bytes == original_bytes:
+            return
+
+        try:
+            binary.write_bytes(address, original_bytes)
+            restored_bytes = binary.read_bytes(address, len(original_bytes))
+        except Exception as error:
+            raise MutationRollbackError(
+                f"Pattern substitution rollback could not verify bytes at 0x{address:x}"
+            ) from error
+        if restored_bytes != original_bytes:
+            raise MutationRollbackError(f"Pattern substitution rollback could not verify bytes at 0x{address:x}")
 
     def _assemble_replacement(self, binary: Any, func_addr: int, replacement: list[Any]) -> bytes | None:
         """Assemble a generated instruction sequence to bytes, or None on failure."""
