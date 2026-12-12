@@ -31,6 +31,9 @@ from r2morph.mutations import api_hashing_hashes as _hashes
 from r2morph.mutations.api_hashing_armnt_resolver import (
     assemble_pe_armnt_resolver as _assemble_pe_armnt_resolver,
 )
+from r2morph.mutations.api_hashing_elf_x64_dispatch import (
+    build_elf_x64_hash_dispatcher as _build_elf_x64_hash_dispatcher,
+)
 from r2morph.mutations.api_hashing_resolvers import (
     assemble_pe_resolver_stub as _assemble_pe_resolver_stub,
 )
@@ -91,6 +94,8 @@ _ELF32_PROGRAM_HEADER_SIZE = 32
 _ELF_ARM_MACHINE = 40
 _ELF_ARM_JUMP_SLOT = 22
 _ELF_ET_EXEC = 2
+_ELF_ET_DYN = 3
+_ELF_X86_64_MACHINE = 62
 _ELF_ARM32_INSTRUCTION_SIZE = 4
 _ELF_ARM32_MIN_IMPORTS = 2
 _MACHO_ARM32_EXECUTE = 2
@@ -312,6 +317,27 @@ class APIHashingPass(MutationPass):
             and header[4:6] == b"\x02\x01"
             and int.from_bytes(header[16:18], "little") in {2, 3}
             and int.from_bytes(header[18:20], "little") == _ELF_AARCH64_MACHINE
+        )
+
+    @staticmethod
+    def _is_elf_x86_64(binary: Any) -> bool:
+        """Require a little-endian ELF64 x86-64 image for runtime hash dispatch."""
+        r2 = getattr(binary, "r2", None)
+        if r2 is None:
+            return False
+        try:
+            info = (r2.cmdj("ij") or {}).get("bin") or {}
+            with binary.path.open("rb") as stream:
+                header = stream.read(64)
+        except (AttributeError, OSError, TypeError, ValueError, BrokenPipeError, RuntimeError):
+            return False
+        return (
+            info.get("bintype") == "elf"
+            and info.get("bits") == _X86_64_BITS
+            and len(header) == _ELF64_HEADER_SIZE
+            and header[:6] == b"\x7fELF\x02\x01"
+            and int.from_bytes(header[16:18], "little") in {_ELF_ET_EXEC, _ELF_ET_DYN}
+            and int.from_bytes(header[18:20], "little") == _ELF_X86_64_MACHINE
         )
 
     @staticmethod
@@ -1934,6 +1960,156 @@ class APIHashingPass(MutationPass):
             diagnostics["unsupported_opcode_prefixes"] = opcode_prefix_counts
         return patched_sites, diagnostics
 
+    def _apply_elf_x86_64_hash_dispatch(  # noqa: PLR0911, PLR0912, PLR0915
+        self, binary: Any, imports: list[dict[str, Any]], caves: list[CodeCave]
+    ) -> dict[str, Any]:
+        """Resolve imported call targets through a runtime hash-to-PLT table."""
+        grouped: dict[int, dict[str, Any]] = {}
+        collision_hashes: set[int] = set()
+        for imported in imports:
+            api_name = str(imported.get("name", ""))
+            target = imported.get("address")
+            hash_value = self._hash_known_api(api_name)
+            if hash_value is None or not isinstance(target, int) or target <= 0:
+                continue
+            current = grouped.get(hash_value)
+            if current is None:
+                current = {"name": api_name, "target": target, "xrefs": []}
+                grouped[hash_value] = current
+            elif current["name"].lower() != api_name.lower() or current["target"] != target:
+                collision_hashes.add(hash_value)
+                continue
+            xrefs, _diagnostics = self._find_xrefs(binary, target)
+            current["xrefs"].extend(xrefs)
+
+        for hash_value in collision_hashes:
+            grouped.pop(hash_value, None)
+
+        bindings = sorted(grouped.items())
+        if not bindings:
+            return {
+                "imports_found": len(imports),
+                "imports_hashed": 0,
+                "imports_skipped": len(imports),
+                "hash_algorithm": self.hash_algorithm,
+                "architecture": "x64",
+                "resolver": "runtime_hash_dispatch",
+            }
+
+        dispatch_size = 19 * len(bindings) + 44
+        cave_address, _cave_index = self._allocate_stub(caves, 0, dispatch_size)
+        if cave_address is None:
+            logger.warning("Skipping ELF x86-64 API hashing: no executable cave can hold its hash dispatcher")
+            return {
+                "imports_found": len(imports),
+                "imports_hashed": 0,
+                "imports_skipped": len(imports),
+                "hash_algorithm": self.hash_algorithm,
+                "architecture": "x64",
+                "resolver": "runtime_hash_dispatch",
+            }
+
+        try:
+            stub, entry_addresses = _build_elf_x64_hash_dispatcher(
+                cave_address,
+                [(hash_value, int(imported["target"])) for hash_value, imported in bindings],
+            )
+        except ValueError as error:
+            logger.warning("Skipping ELF x86-64 API hashing: dispatcher preflight failed (%s)", error)
+            return {
+                "imports_found": len(imports),
+                "imports_hashed": 0,
+                "imports_skipped": len(imports),
+                "hash_algorithm": self.hash_algorithm,
+                "architecture": "x64",
+                "resolver": "runtime_hash_dispatch",
+            }
+
+        original_cave = binary.read_bytes(cave_address, len(stub))
+        if len(original_cave) != len(stub):
+            logger.warning("Skipping ELF x86-64 API hashing: dispatcher cave is unreadable")
+            return {
+                "imports_found": len(imports),
+                "imports_hashed": 0,
+                "imports_skipped": len(imports),
+                "hash_algorithm": self.hash_algorithm,
+                "architecture": "x64",
+                "resolver": "runtime_hash_dispatch",
+            }
+
+        write_journal: list[tuple[int, bytes]] = [(cave_address, original_cave)]
+        try:
+            if not binary.write_bytes(cave_address, stub) or binary.read_bytes(cave_address, len(stub)) != stub:
+                self._rollback_hashed_import(binary, write_journal, "ELF x86-64 dispatcher")
+                return {
+                    "imports_found": len(imports),
+                    "imports_hashed": 0,
+                    "imports_skipped": len(imports),
+                    "hash_algorithm": self.hash_algorithm,
+                    "architecture": "x64",
+                    "resolver": "runtime_hash_dispatch",
+                }
+
+            patched_imports: list[dict[str, Any]] = []
+            all_patched_sites: list[dict[str, str]] = []
+            for entry_address, (hash_value, imported) in zip(entry_addresses, bindings, strict=True):
+                patched_sites, diagnostics = self._patch_call_sites(
+                    binary, imported["xrefs"], entry_address, write_journal
+                )
+                if diagnostics.get("write_failed"):
+                    self._rollback_hashed_import(binary, write_journal, str(imported["name"]))
+                    logger.warning(
+                        "Skipping ELF x86-64 API hashing: call-site write could not be verified for %s",
+                        imported["name"],
+                    )
+                    return {
+                        "imports_found": len(imports),
+                        "imports_hashed": 0,
+                        "imports_skipped": len(imports),
+                        "hash_algorithm": self.hash_algorithm,
+                        "architecture": "x64",
+                        "resolver": "runtime_hash_dispatch",
+                    }
+                if patched_sites:
+                    all_patched_sites.extend(patched_sites)
+                    patched_imports.append({"name": imported["name"], "hash": hash_value})
+
+            if not all_patched_sites:
+                self._rollback_hashed_import(binary, write_journal, "ELF x86-64 dispatcher")
+                logger.warning("Skipping ELF x86-64 API hashing: no patchable call sites were found")
+                return {
+                    "imports_found": len(imports),
+                    "imports_hashed": 0,
+                    "imports_skipped": len(imports),
+                    "hash_algorithm": self.hash_algorithm,
+                    "architecture": "x64",
+                    "resolver": "runtime_hash_dispatch",
+                }
+        except Exception:
+            self._rollback_hashed_import(binary, write_journal, "ELF x86-64 dispatcher")
+            raise
+
+        self._record_mutation(
+            function_address=None,
+            start_address=cave_address,
+            end_address=cave_address + len(stub),
+            original_bytes=original_cave,
+            mutated_bytes=stub,
+            original_disasm="ELF imported calls through original PLT entries",
+            mutated_disasm="runtime hash dispatch to original PLT entries",
+            mutation_kind="api_hashing",
+            metadata={"dispatch_hashes": patched_imports, "patched_call_sites": all_patched_sites},
+        )
+        hashed_count = len(patched_imports)
+        return {
+            "imports_found": len(imports),
+            "imports_hashed": hashed_count,
+            "imports_skipped": len(imports) - hashed_count,
+            "hash_algorithm": self.hash_algorithm,
+            "architecture": "x64",
+            "resolver": "runtime_hash_dispatch",
+        }
+
     @staticmethod
     def _restore_hashed_import_writes(binary: Any, originals: list[tuple[int, bytes]]) -> bool:
         """Restore and verify every modified region in reverse write order."""
@@ -2092,6 +2268,7 @@ class APIHashingPass(MutationPass):
         arm64_pe = self._is_pe_arm64(binary)
         armnt_pe = self._is_pe_armnt(binary)
         arm64_elf = self._is_elf_aarch64(binary)
+        elf_x86_64 = self._is_elf_x86_64(binary)
         arm32_elf_slice = self._is_elf_arm32_slice(binary)
         arm32_elf = self._is_elf_arm32(binary)
         imports = self._find_imports(binary)
@@ -2132,6 +2309,9 @@ class APIHashingPass(MutationPass):
 
         if arm32_elf:
             return self._apply_elf_arm32_hashed_imports(binary, imports)
+
+        if elf_x86_64:
+            return self._apply_elf_x86_64_hash_dispatch(binary, imports, caves)
 
         for imp in imports:
             api_name = imp.get("name", "")

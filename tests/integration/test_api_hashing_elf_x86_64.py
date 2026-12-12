@@ -83,11 +83,22 @@ def test_elf_x86_64_api_hashing_preserves_variadic_rax_argument(tmp_path: Path) 
 
     with Binary(executable, writable=True) as binary:
         binary.analyze("aaa")
-        result = APIHashingPass({"api_list": ["printf"]}).apply(binary)
+        mutation_pass = APIHashingPass({"api_list": ["printf"]})
+        result = mutation_pass.apply(binary)
+        records = [record.to_dict() for record in mutation_pass.get_records()]
         binary.save()
 
     mutated = run_command([executable], env=environment, text=True, timeout=30)
     expect(result["imports_hashed"] == 1, f"ELF x86-64 printf import was not hashed: {result!r}")
+    expect(result["resolver"] == "runtime_hash_dispatch", f"ELF x86-64 did not use runtime dispatch: {result!r}")
+    expect(
+        len(records) == 1 and "runtime hash dispatch" in records[0]["mutated_disasm"],
+        f"ELF x86-64 did not record its runtime hash resolver: {records!r}",
+    )
+    expect(
+        b"\x45\x3b\x1a" in bytes.fromhex(records[0]["mutated_bytes"]),
+        "ELF x86-64 dispatcher did not compare the runtime hash table",
+    )
     expect(
         executable.read_bytes() != original_bytes,
         "ELF x86-64 APIHashing reported success without changing the executable",

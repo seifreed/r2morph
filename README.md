@@ -107,8 +107,9 @@ resulting page permissions after decryption.
 Pattern substitution has a Linux x86-64 native smoke for MOV-to-LEA and added
 native cases for AND-to-SUB flag preservation and ADD-to-LEA output parity.
 Those two cases still need a Linux CI run; broader pattern coverage remains
-experimental. The contract lists coverage and remaining limits. API hashing resolves PE x86 and x86-64 executable exports by
-hash through the PEB, with Unicorn fixtures; PE ARMNT Thumb resolves direct
+experimental. The contract lists coverage and remaining limits. API hashing
+resolves PE x86 and x86-64 executable exports by hash through the PEB, with
+Unicorn fixtures; PE ARMNT Thumb resolves direct
 exports from the requested loader DLL, with Unicorn fixtures across all five
 hash algorithms. ARMNT requires a verified
 original import thunk and a branch-over `.text` NOP cave; forwarded or
@@ -117,6 +118,10 @@ native Windows execution, and the other target-specific resolver
 implementations remain open.
 Its forwarded-import fallback uses the loaded image base and verified thunk RVA,
 so it does not depend on the preferred PE image base.
+ELF x86-64 API hashing now dispatches call sites by hash to existing PLT entries
+and preserves SysV call arguments, including `AL` for variadic calls. The loader
+still resolves those imports by name; this pass does not hide imported names or
+resolve exports independently.
 Full control-flow flattening now rewrites only a closed, memory-free ELF
 x86-64 leaf-function profile; native Linux parity is still required, so the
 pass remains experimental.
