@@ -21,6 +21,8 @@ arguments, so no binary is needed to reproduce the bug deterministically.
 
 import struct
 
+import pytest
+
 from r2morph.core.constants import ARCH_BITS_32
 from r2morph.mutations.self_modifying_code import SelfModifyingCodePass
 from tests.utils.assertions import expect
@@ -28,9 +30,24 @@ from tests.utils.assertions import expect
 _EXPECTED_STUB_5_233 = 0xE9
 _EXPECTED_PE_FAILURE_BRANCHES = 2
 _EXPECTED_PE_X64_PROTECTION_CALLS = 2
+_EXPECTED_X64_MPROTECT_FAILURE_CHECKS = 2
 
 
 _PROLOGUE = b"\x90\x90\x90\x90\x90"
+
+
+class _X64PageBinary:
+    def __init__(self, permissions: str) -> None:
+        self.permissions = permissions
+
+    def get_arch_info(self) -> dict[str, object]:
+        return {"format": "ELF", "arch": "x86", "bits": 64}
+
+    def get_sections(self) -> list[dict[str, object]]:
+        return [{"vaddr": 0x1000, "size": 0x2000, "perm": self.permissions}]
+
+    def get_function_disasm(self, address: int) -> list[dict[str, int]]:
+        return [{"offset": address, "size": 5}]
 
 
 class _DisassemblyBinary:
@@ -110,6 +127,43 @@ def test_build_xor_decrypt_stub_preserves_sysv_entry_registers() -> None:
     expect(stub is not None)
     expect(stub[:9] == b"\x50\x51\x52\x57\x56\x41\x50\x41\x51")
     expect(b"\x41\x5b\x41\x5a\x41\x59\x41\x58\x5e\x5f\x5a\x59\x58" in stub)
+
+
+def test_fixed_x64_elf_functions_require_original_rx_pages() -> None:
+    mutation = SelfModifyingCodePass()
+    expect(mutation._can_encrypt_function(_X64PageBinary("r-x"), 0x1010, 0x20))
+    expect(not mutation._can_encrypt_function(_X64PageBinary("rwx"), 0x1010, 0x20))
+
+
+@pytest.mark.parametrize("mprotect_stub_addr", [None, 0x3000])
+def test_x64_decrypt_stub_restores_rx_and_traps_on_mprotect_failure(
+    mprotect_stub_addr: int | None,
+) -> None:
+    stub = SelfModifyingCodePass()._build_xor_decrypt_stub(
+        cave_addr=0x1200,
+        func_addr=0x1000,
+        func_size=64,
+        key_byte=0xAB,
+        saved_prologue=_PROLOGUE,
+        mprotect_stub_addr=mprotect_stub_addr,
+    )
+
+    expect(stub is not None, "the bounded x64 decryptor should be generated")
+    if stub is None:
+        return
+
+    make_writable = stub.find(b"\xba\x07\x00\x00\x00")
+    restore_rx = stub.find(b"\xba\x05\x00\x00\x00")
+    expect(
+        make_writable >= 0 and restore_rx > make_writable,
+        "the target page must transition RWX for decryption and return to RX",
+    )
+    expect(
+        stub.count(b"\x85\xc0\x0f\x88") == _EXPECTED_X64_MPROTECT_FAILURE_CHECKS,
+        "both mprotect failures must trap",
+    )
+    expect(stub[-5] == _EXPECTED_STUB_5_233, "the function trampoline must remain the final instruction")
+    expect(b"\xeb\x02\x0f\x0b" in stub, "mprotect failures must reach a trap")
 
 
 def test_build_xor_decrypt_stub_x86_uses_linux_i386_syscalls_and_preserves_state() -> None:

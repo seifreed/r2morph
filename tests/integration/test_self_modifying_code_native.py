@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import platform
+import select
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -36,6 +38,38 @@ compute:
 .size compute, .-compute
 .section .cave,"ax",@progbits
 .space 512, 0x90
+"""
+_ELF_X86_64_PERMISSION_SOURCE = """
+.text
+.globl _start
+.type _start,@function
+_start:
+    call compute
+    movl $1, %eax
+    movl $1, %edi
+    leaq ready_message(%rip), %rsi
+    movl $6, %edx
+    syscall
+    movl $34, %eax
+    syscall
+    movl $60, %eax
+    xorl %edi, %edi
+    syscall
+.size _start, .-_start
+.type compute,@function
+compute:
+    movl $40, %eax
+    addl $2, %eax
+    movl %eax, %ecx
+    addl $0, %ecx
+    movl %ecx, %eax
+    ret
+.size compute, .-compute
+.section .cave,"ax",@progbits
+.space 512, 0x90
+.section .rodata
+ready_message:
+    .ascii "READY\\n"
 """
 
 _PE_X86_SOURCE = """
@@ -203,6 +237,46 @@ def test_elf_x86_64_self_modifying_code_preserves_native_exit_code(tmp_path: Pat
         == (42, "", ""),
         "ELF x86-64 self-modifying-code stub changed native execution",
     )
+
+
+@pytest.mark.integration
+def test_elf_x86_64_self_modifying_code_restores_text_page_to_rx(tmp_path: Path) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native Linux x86-64 is required to inspect the decrypted page permissions")
+
+    binary_path = _compile_elf_x86_64_binary(tmp_path, "elf_x86_64_self_modifying_rx", _ELF_X86_64_PERMISSION_SOURCE)
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        target = next(function for function in binary.get_functions() if function.get("name") == "sym.compute")
+        target_address = int(target["addr"])
+        mutation_pass = SelfModifyingCodePass(config={"max_functions": 1, "probability": 1.0, "seed": 1337})
+        result = mutation_pass.apply(binary)
+    expect(result["functions_encrypted"] == 1, f"ELF x86-64 target was not encrypted: {result!r}")
+
+    process = subprocess.Popen(  # noqa: S603 - executes only the local compiler-built fixture
+        [binary_path], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+    )
+    try:
+        expect(process.stdout is not None, "the process did not expose a synchronization pipe")
+        if process.stdout is None:
+            return
+        ready, _, _ = select.select([process.stdout], [], [], 5)
+        expect(bool(ready), "the process did not finish decrypting the target in time")
+        if not ready:
+            return
+        expect(process.stdout.readline() == "READY\n", "the decrypted target did not return to the entry point")
+
+        permissions = None
+        for line in Path(f"/proc/{process.pid}/maps").read_text(encoding="utf-8").splitlines():
+            address_range, page_permissions, *_rest = line.split(maxsplit=2)
+            start_text, end_text = address_range.split("-", maxsplit=1)
+            if int(start_text, 16) <= target_address < int(end_text, 16):
+                permissions = page_permissions
+                break
+        expect(permissions == "r-xp", f"decrypted code page must return to read/execute only, got {permissions!r}")
+    finally:
+        process.kill()
+        process.wait(timeout=5)
 
 
 def test_pe_x86_self_modifying_code_preserves_native_result(tmp_path: Path) -> None:

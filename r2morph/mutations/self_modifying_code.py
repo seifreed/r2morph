@@ -681,7 +681,7 @@ class SelfModifyingCodePass(MutationPass):
         return bytes(stub)
 
     @classmethod
-    def _write_transformation_macho_arm32(  # noqa: PLR0913, PLR0917
+    def _write_transformation_macho_arm32(  # noqa: PLR0913
         cls,
         binary: Any,
         func_addr: int,
@@ -1193,7 +1193,7 @@ class SelfModifyingCodePass(MutationPass):
         return None
 
     @classmethod
-    def _write_transformation_elf_arm32(  # noqa: PLR0913, PLR0917
+    def _write_transformation_elf_arm32(  # noqa: PLR0913
         cls,
         binary: Any,
         func_addr: int,
@@ -1559,7 +1559,7 @@ class SelfModifyingCodePass(MutationPass):
         return None
 
     @classmethod
-    def _write_transformation_elf_arm64(  # noqa: PLR0913, PLR0917
+    def _write_transformation_elf_arm64(  # noqa: PLR0913
         cls,
         binary: Any,
         func_addr: int,
@@ -1839,7 +1839,7 @@ class SelfModifyingCodePass(MutationPass):
         return bytes(stub)
 
     @classmethod
-    def _write_transformation_pe_arm64(  # noqa: PLR0913, PLR0917
+    def _write_transformation_pe_arm64(  # noqa: PLR0913
         cls,
         binary: Any,
         func_addr: int,
@@ -1872,7 +1872,7 @@ class SelfModifyingCodePass(MutationPass):
         return branch if cls._install_transactional_writes(binary, writes) else None
 
     @classmethod
-    def _write_transformation_macho_arm64(  # noqa: PLR0913, PLR0917
+    def _write_transformation_macho_arm64(  # noqa: PLR0913
         cls,
         binary: Any,
         func_addr: int,
@@ -2903,7 +2903,7 @@ class SelfModifyingCodePass(MutationPass):
         return struct.pack("<HH", first, second)
 
     @classmethod
-    def _write_transformation_pe_armnt(  # noqa: PLR0913, PLR0917
+    def _write_transformation_pe_armnt(  # noqa: PLR0913
         cls,
         binary: Any,
         func_addr: int,
@@ -2997,13 +2997,66 @@ class SelfModifyingCodePass(MutationPass):
                 return False
         return False
 
+    @staticmethod
+    def _fixed_x64_pages_are_read_execute(binary: Any, function_address: int, function_size: int) -> bool:
+        """Only restore RX on fixed ELF/Mach-O pages proven to be RX initially."""
+        try:
+            architecture = binary.get_arch_info()
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return False
+        binary_format = str(architecture.get("format", "")).lower()
+        if not (
+            binary_format.startswith(("elf", "mach"))
+            and architecture.get("bits") == _ARM64_BITS
+            and str(architecture.get("arch", "")).lower() in {"x86", "x86_64"}
+        ):
+            return True
+
+        get_sections = getattr(binary, "get_sections", None)
+        if not callable(get_sections) or function_size <= 0:
+            return False
+        try:
+            sections = get_sections()
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return False
+        if not isinstance(sections, list):
+            sections = []
+
+        page_size = _WINDOWS_PAGE_SIZE
+        first_page = function_address & ~(page_size - 1)
+        page_end = (function_address + function_size + page_size - 1) & ~(page_size - 1)
+        for section in sections:
+            if not isinstance(section, dict):
+                continue
+            section_address = section.get("vaddr", section.get("addr", section.get("virtual_address")))
+            section_size = section.get("vsize", section.get("size", section.get("virtual_size")))
+            permissions = str(section.get("perm", "")).lower()
+            if (
+                isinstance(section_address, bool)
+                or not isinstance(section_address, int)
+                or isinstance(section_size, bool)
+                or not isinstance(section_size, int)
+                or section_size <= 0
+                or "r" not in permissions
+                or "x" not in permissions
+                or "w" in permissions
+            ):
+                continue
+            section_first_page = section_address & ~(page_size - 1)
+            section_page_end = (section_address + section_size + page_size - 1) & ~(page_size - 1)
+            if section_first_page <= first_page and page_end <= section_page_end:
+                return True
+        return False
+
     @classmethod
     def _can_encrypt_function(cls, binary: Any, function_address: int, function_size: int) -> bool:
-        return function_size >= _MIN_ENCRYPTABLE_FUNCTION_SIZE_BYTES and cls._entry_patch_is_instruction_aligned(
-            binary, function_address
+        return (
+            function_size >= _MIN_ENCRYPTABLE_FUNCTION_SIZE_BYTES
+            and cls._entry_patch_is_instruction_aligned(binary, function_address)
+            and cls._fixed_x64_pages_are_read_execute(binary, function_address, function_size)
         )
 
-    def _build_xor_decrypt_stub(  # noqa: PLR0913, PLR0915, PLR0917
+    def _build_xor_decrypt_stub(  # noqa: PLR0913, PLR0915
         self,
         cave_addr: int,
         func_addr: int,
@@ -3020,8 +3073,9 @@ class SelfModifyingCodePass(MutationPass):
         2. mprotect the target page to RWX
         3. Restore the original 5-byte prologue at func_addr
         4. XOR-decrypt func_addr+5 through func_addr+func_size
-        5. Restore the caller-saved register set
-        6. Jump to func_addr (now fully decrypted)
+        5. Restore the target page to RX and trap if protection changes fail
+        6. Restore the caller-saved register set
+        7. Jump to func_addr (now fully decrypted)
 
         Args:
             cave_addr: Address where this stub will be placed
@@ -3056,32 +3110,38 @@ class SelfModifyingCodePass(MutationPass):
         stub += b"\x41\x52"  # push r10
         stub += b"\x41\x53"  # push r11
 
-        # --- mprotect syscall: make target page RWX ---
-        # mov rdi, page_addr (movabs rdi, imm64)
-        stub += b"\x48\xbf" + struct.pack("<Q", page_addr)
-        # mov rsi, mprotect_size (movabs rsi, imm64)
-        stub += b"\x48\xbe" + struct.pack("<Q", mprotect_size)
-        # mov edx, 7 (PROT_READ | PROT_WRITE | PROT_EXEC)
-        stub += b"\xba" + struct.pack("<I", 7)
-        if mprotect_stub_addr is None:
-            # mov eax, 10 (Linux SYS_mprotect), then syscall.
-            stub += b"\xb8" + struct.pack("<I", 10)
-            stub += b"\x0f\x05"
-        else:
-            # Darwin uses an imported libSystem mprotect thunk. Calling the
-            # verified image-local stub also avoids hard-coding an OS syscall ABI.
+        if mprotect_stub_addr is not None:
+            # Keep one aligned save area around both Darwin mprotect calls.
+            # The imported function may clobber caller-saved vector registers.
             stub += b"\x48\x81\xec" + struct.pack("<I", _XMM_SAVE_SIZE_BYTES)
             for index in range(_XMM_REGISTER_COUNT):
                 rex = b"\x44" if index >= _XMM_LOW_REGISTER_COUNT else b""
                 stub += b"\xf3" + rex + b"\x0f\x7f" + bytes((0x84 | ((index & 7) << 3), 0x24))
                 stub += struct.pack("<I", index * _XMM_REGISTER_SIZE_BYTES)
-            stub += b"\x48\xb8" + struct.pack("<Q", mprotect_stub_addr)
-            stub += b"\xff\xd0"  # call rax
-            for index in range(_XMM_REGISTER_COUNT):
-                rex = b"\x44" if index >= _XMM_LOW_REGISTER_COUNT else b""
-                stub += b"\xf3" + rex + b"\x0f\x6f" + bytes((0x84 | ((index & 7) << 3), 0x24))
-                stub += struct.pack("<I", index * _XMM_REGISTER_SIZE_BYTES)
-            stub += b"\x48\x81\xc4" + struct.pack("<I", _XMM_SAVE_SIZE_BYTES)
+
+        failure_displacements: list[int] = []
+
+        def append_mprotect(protection: int) -> None:
+            stub.extend(b"\x48\xbf" + struct.pack("<Q", page_addr))
+            stub.extend(b"\x48\xbe" + struct.pack("<Q", mprotect_size))
+            stub.extend(b"\xba" + struct.pack("<I", protection))
+            if mprotect_stub_addr is None:
+                # Linux SYS_mprotect; negative errno is reported in EAX.
+                stub.extend(b"\xb8" + struct.pack("<I", 10))
+                stub.extend(b"\x0f\x05")
+            else:
+                # Darwin uses an imported libSystem mprotect thunk.
+                stub.extend(b"\x48\xb8" + struct.pack("<Q", mprotect_stub_addr))
+                stub.extend(b"\xff\xd0")  # call rax
+
+            # Linux returns a negative errno and Darwin's mprotect returns -1.
+            # Either failure must stop execution before encrypted or RWX code
+            # can be reached as a normal function.
+            stub.extend(b"\x85\xc0\x0f\x88")  # test eax, eax; js rel32
+            failure_displacements.append(len(stub))
+            stub.extend(b"\x00\x00\x00\x00")
+
+        append_mprotect(7)  # PROT_READ | PROT_WRITE | PROT_EXEC
 
         # --- Restore original 5-byte prologue at func_addr ---
         # mov rsi, func_addr
@@ -3112,6 +3172,15 @@ class SelfModifyingCodePass(MutationPass):
             loop_body += b"\x75" + struct.pack("b", jnz_offset)
             stub += loop_body
 
+        append_mprotect(5)  # Restore the ELF/Mach-O text page to PROT_READ | PROT_EXEC.
+
+        if mprotect_stub_addr is not None:
+            for index in range(_XMM_REGISTER_COUNT):
+                rex = b"\x44" if index >= _XMM_LOW_REGISTER_COUNT else b""
+                stub += b"\xf3" + rex + b"\x0f\x6f" + bytes((0x84 | ((index & 7) << 3), 0x24))
+                stub += struct.pack("<I", index * _XMM_REGISTER_SIZE_BYTES)
+            stub += b"\x48\x81\xc4" + struct.pack("<I", _XMM_SAVE_SIZE_BYTES)
+
         # Restore the entry register state before transferring control. The
         # original function must observe the same ABI inputs as before.
         stub += b"\x41\x5b"  # pop r11
@@ -3124,6 +3193,10 @@ class SelfModifyingCodePass(MutationPass):
         stub += b"\x59"  # pop rcx
         stub += b"\x58"  # pop rax
 
+        # Skip the failure trap on success; failed mprotect branches enter UD2.
+        stub += b"\xeb\x02\x0f\x0b"
+        failure_trap_offset = len(stub) - 2
+
         # --- Jump to original function (now decrypted) ---
         jmp_target = func_addr
         # Offset is relative to the address after the jmp instruction
@@ -3133,6 +3206,12 @@ class SelfModifyingCodePass(MutationPass):
             logger.debug(f"Stub jmp rel32 out of range ({rel_offset}) for func 0x{func_addr:x}; skipping")
             return None
         stub += b"\xe9" + struct.pack("<i", rel_offset)
+
+        for displacement_offset in failure_displacements:
+            displacement = failure_trap_offset - (displacement_offset + 4)
+            if not _SIGNED_32_MIN <= displacement <= _SIGNED_32_MAX:
+                return None
+            struct.pack_into("<i", stub, displacement_offset, displacement)
 
         return bytes(stub)
 
@@ -3504,7 +3583,7 @@ class SelfModifyingCodePass(MutationPass):
         return bytes(stub)
 
     @staticmethod
-    def _write_transformation(  # noqa: PLR0913, PLR0917
+    def _write_transformation(  # noqa: PLR0913
         binary: Any,
         func_addr: int,
         cave_addr: int,

@@ -201,7 +201,10 @@ def test_macho_x86_64_fixed_image_self_modification_preserves_execution_and_reje
     expect(original["target_bytes"] == mutated["target_bytes"] == original_target, "Target bytes were not decrypted")
     expect(original["mprotect_calls"] == [], "Unmodified target unexpectedly called mprotect")
     page_address = (_RUNTIME_BASE + target_offset) & ~(_PAGE_SIZE - 1)
-    expect(mutated["mprotect_calls"] == [(page_address, _PAGE_SIZE, 7)], "mprotect ABI arguments were incorrect")
+    expect(
+        mutated["mprotect_calls"] == [(page_address, _PAGE_SIZE, 7), (page_address, _PAGE_SIZE, 5)],
+        "mprotect must make the page writable for decryption and restore RX afterward",
+    )
 
 
 @pytest.mark.parametrize("rejection", ("pie", "missing_mprotect"))
