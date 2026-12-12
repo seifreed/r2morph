@@ -3528,6 +3528,7 @@ class CodeVirtualizationPass(MutationPass):
         function: dict[str, Any],
         blocks: list[dict[str, Any]],
         xrefs: list[dict[str, Any]],
+        *,
         image_base: int,
         r2_address_bias: int,
     ) -> tuple[int, bytes] | None:
@@ -3721,7 +3722,12 @@ class CodeVirtualizationPass(MutationPass):
                 skipped += 1
                 continue
             proved = self._prove_armnt_thumb_complete_function(
-                binary, raw_function, blocks, xrefs, image_base, r2_address_bias
+                binary,
+                raw_function,
+                blocks,
+                xrefs,
+                image_base=image_base,
+                r2_address_bias=r2_address_bias,
             )
             if proved is None:
                 skipped += 1

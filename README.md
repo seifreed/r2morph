@@ -123,8 +123,12 @@ and preserves SysV call arguments, including `AL` for variadic calls. The loader
 still resolves those imports by name; this pass does not hide imported names or
 resolve exports independently.
 Full control-flow flattening now rewrites only a closed, memory-free ELF
-x86-64 leaf-function profile; native Linux parity is still required, so the
-pass remains experimental.
+x86-64 leaf-function profile. Native integration cases now compare output and
+defined branch flags and verify rollback after validation rejection; both need
+a Linux CI run before promotion.
+Code virtualization now has a Linux ELF x86-64 PIE integration case that
+checks a real application function is virtualized, PLT thunks are skipped, and
+native output and exit status stay unchanged. It also needs a Linux CI run.
 
 ### Other formats and architectures
 

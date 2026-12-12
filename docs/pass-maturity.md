@@ -79,6 +79,12 @@ PatternSubstitution now defines native Linux ELF x86-64 integration cases for
 AND-to-SUB flag preservation and ADD-to-LEA output parity in addition to the
 existing MOV-to-LEA smoke. The two added native cases were skipped on the
 current macOS ARM64 host and remain pending Linux CI validation.
+ControlFlowFlattening now defines native ELF x86-64 checks for output and
+defined branch flags, plus byte-for-byte rollback after validator rejection.
+Both native cases are skipped on macOS and still require Linux CI execution.
+CodeVirtualization now defines a Linux ELF x86-64 PIE regression that requires
+an applied application-function mutation, excludes PLT thunks, and compares
+native execution before/after. It remains pending a Linux CI run.
 
 The generated matrix summary records evidenced versus not-supported cells,
 including official and non-official targets, so the Linux ELF x86-64 baseline
