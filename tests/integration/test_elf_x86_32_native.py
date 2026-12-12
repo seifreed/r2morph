@@ -49,6 +49,7 @@ _ELF32_STACK_SIZE = 0x10000
 _ELF32_SYSCALL_INTERRUPT = 0x80
 _ELF32_EXIT_SYSCALL = 1
 _ELF32_INSTRUCTION_LIMIT = 10_000
+_ELF32_EXPECTED_SUCCESS_EXIT = 42
 _REQUIRE_NATIVE_X86_32_ENV = "R2MORPH_REQUIRE_NATIVE_ELF_X86_32"
 
 
@@ -88,6 +89,69 @@ def _build_x86_32_elf(
         "    addl $2, %ecx\n"
         "    movl %ecx, %eax\n"
         "    ret\n"
+        ".size _start, .-_start\n"
+    )
+    nop_observables_source = (
+        ".text\n"
+        ".globl _start\n"
+        ".type _start,@function\n"
+        "_start:\n"
+        "    movl $0x12345678, %esi\n"
+        "    movl $0x23456789, %edi\n"
+        "    movl $0x3456789a, %ebp\n"
+        "    movl $-2, %ecx\n"
+        "    call compute\n"
+        "    jnz fail\n"
+        "    jnc fail\n"
+        "    cmpl $0, %eax\n"
+        "    jne fail\n"
+        "    movl $0x7ffffffe, %ecx\n"
+        "    call compute\n"
+        "    jz fail\n"
+        "    jc fail\n"
+        "    jno fail\n"
+        "    cmpl $0x80000000, %eax\n"
+        "    jne fail\n"
+        "    movl $-1, %ecx\n"
+        "    call compute\n"
+        "    jz fail\n"
+        "    jnc fail\n"
+        "    cmpl $1, %eax\n"
+        "    jne fail\n"
+        "    cmpl $0x12345678, %esi\n"
+        "    jne fail\n"
+        "    cmpl $0x23456789, %edi\n"
+        "    jne fail\n"
+        "    cmpl $0x3456789a, %ebp\n"
+        "    jne fail\n"
+        "    movl $42, %ebx\n"
+        "    jmp exit\n"
+        "fail:\n"
+        "    movl $99, %ebx\n"
+        "exit:\n"
+        "    movl $1, %eax\n"
+        "    int $0x80\n"
+        ".size _start, .-_start\n"
+        ".type compute,@function\n"
+        "compute:\n"
+        "    addl $2, %ecx\n"
+        "    movl %ecx, %eax\n"
+        "    movl %eax, %eax\n"
+        "    movl %eax, %eax\n"
+        "    movl %eax, %eax\n"
+        "    movl %eax, %eax\n"
+        "    movl %eax, %eax\n"
+        "    ret\n"
+        ".size compute, .-compute\n"
+    )
+    nop_no_candidate_source = (
+        ".text\n"
+        ".globl _start\n"
+        ".type _start,@function\n"
+        "_start:\n"
+        "    movl $42, %ebx\n"
+        "    movl $1, %eax\n"
+        "    int $0x80\n"
         ".size _start, .-_start\n"
     )
     self_modifying_code_source = (
@@ -404,6 +468,8 @@ def _build_x86_32_elf(
         "short_jump": short_jump_source,
         "stack_strings": stack_strings_source,
         "self_modifying_code": self_modifying_code_source,
+        "nop_observables": nop_observables_source,
+        "nop_no_candidate": nop_no_candidate_source,
     }.get(fixture, complex_source if complex_fixture else basic_source)
     source.write_text(fixture_source, encoding="ascii")
     binary_path = tmp_path / "x86_32_exit"
@@ -426,6 +492,26 @@ def _build_x86_32_elf(
         text=True,
     )
     return binary_path
+
+
+def _elf32_file_offset(path: Path, address: int, size: int) -> int:
+    raw = path.read_bytes()
+    program_header_offset = struct.unpack_from("<I", raw, _ELF32_PROGRAM_HEADER_OFFSET_OFFSET)[0]
+    program_header_size = struct.unpack_from("<H", raw, _ELF32_PROGRAM_HEADER_SIZE_OFFSET)[0]
+    program_header_count = struct.unpack_from("<H", raw, _ELF32_PROGRAM_HEADER_COUNT_OFFSET)[0]
+    load_segments = [
+        struct.unpack_from("<IIIIIIII", raw, program_header_offset + index * program_header_size)
+        for index in range(program_header_count)
+    ]
+    load_base = min(header[2] for header in load_segments if header[0] == _ELF_PT_LOAD)
+    for segment_type, file_offset, virtual_address, _, file_size, _, _, _ in load_segments:
+        if (
+            segment_type == _ELF_PT_LOAD
+            and virtual_address - load_base <= address
+            and address + size <= virtual_address - load_base + file_size
+        ):
+            return file_offset + address - (virtual_address - load_base)
+    raise ValueError(f"ELF32 address 0x{address:x} with size {size} is not file-backed")
 
 
 def test_elf_x86_32_api_hashing_trampoline_preserves_native_exit_code(tmp_path: Path) -> None:
@@ -901,23 +987,77 @@ def test_elf_x86_32_instruction_substitution_preserves_native_exit_code(tmp_path
 
 
 def test_elf_x86_32_nop_insertion_preserves_native_exit_code(tmp_path: Path) -> None:
-    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
-        pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
+    native_compat_host = platform.system() == "Linux" and platform.machine().lower() in {"x86_64", "amd64"}
+
+    def execute(path: Path) -> int:
+        if native_compat_host:
+            return run_command([path], timeout=30).returncode
+        return _emulate_elf32_exit_code(path)
 
     binary_path = _build_x86_32_elf(tmp_path)
-    original = run_command([binary_path], text=True, timeout=30)
+    original_exit_code = execute(binary_path)
 
     with Binary(binary_path, writable=True) as binary:
         binary.analyze()
         result = NopInsertionPass(config={"max_nops_per_function": 2, "probability": 1.0, "seed": 1337}).apply(binary)
 
-    mutated = run_command([binary_path], text=True, timeout=30)
+    mutated_exit_code = execute(binary_path)
     expect(result["mutations_applied"] > 0)
     expect(
-        (original.returncode, original.stdout, original.stderr)
-        == (mutated.returncode, mutated.stdout, mutated.stderr)
-        == (42, "", ""),
+        (original_exit_code, mutated_exit_code) == (_ELF32_EXPECTED_SUCCESS_EXIT, _ELF32_EXPECTED_SUCCESS_EXIT),
         "ELF x86 32-bit NOP insertion changed native execution",
+    )
+
+    observable_path = _build_x86_32_elf(tmp_path, fixture="nop_observables")
+    observable_original = execute(observable_path)
+    original_image = observable_path.read_bytes()
+    mutation_pass = NopInsertionPass(config={"max_nops_per_function": 1, "probability": 1.0, "seed": 1337})
+    with Binary(observable_path, writable=True) as binary:
+        binary.analyze()
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+        expect(result["mutations_applied"] == 1, f"expected one bounded NOP rewrite: {result!r}")
+        expect(len(records) == 1, f"unexpected NOP mutation records: {records!r}")
+        record = records[0]
+        expect(record.original_bytes == "89c0", f"expected the documented self-move candidate: {record!r}")
+        expect(
+            len(record.mutated_bytes) == len(record.original_bytes) and record.mutated_bytes != record.original_bytes,
+            f"NOP replacement did not preserve the candidate width: {record!r}",
+        )
+    observable_mutated = execute(observable_path)
+    mutated_image = observable_path.read_bytes()
+    changed_start = _elf32_file_offset(observable_path, record.start_address, len(record.original_bytes) // 2)
+    changed_offsets = [
+        index for index, pair in enumerate(zip(original_image, mutated_image, strict=True)) if pair[0] != pair[1]
+    ]
+    expect(
+        observable_original == observable_mutated == _ELF32_EXPECTED_SUCCESS_EXIT,
+        "ELF x86-32 NOP rewrite changed flags, return values, or callee-saved registers across carry/overflow cases: "
+        f"{observable_original=}, {observable_mutated=}",
+    )
+    expect(
+        changed_offsets == list(range(changed_start, changed_start + len(record.original_bytes) // 2)),
+        "ELF x86-32 NOP rewrite changed bytes outside its recorded instruction: " f"{changed_offsets=}, {record=}",
+    )
+
+    no_candidate_path = _build_x86_32_elf(tmp_path, fixture="nop_no_candidate")
+    no_candidate_original = no_candidate_path.read_bytes()
+    no_candidate_pass = NopInsertionPass(config={"max_nops_per_function": 1, "probability": 1.0, "seed": 1337})
+    with Binary(no_candidate_path, writable=True) as binary:
+        binary.analyze()
+        no_candidate_result = no_candidate_pass.apply(binary)
+    expect(
+        no_candidate_result["mutations_applied"] == 0 and not no_candidate_pass.get_records(),
+        f"NOP insertion reported a mutation when no redundant instruction exists: {no_candidate_result!r}",
+    )
+    expect(
+        no_candidate_path.read_bytes() == no_candidate_original,
+        "ELF x86-32 NOP insertion modified the image without an eligible instruction",
+    )
+    no_candidate_execution = execute(no_candidate_path)
+    expect(
+        no_candidate_execution == _ELF32_EXPECTED_SUCCESS_EXIT,
+        f"ELF x86-32 NOP no-op changed native execution: {no_candidate_execution!r}",
     )
 
 
