@@ -1664,7 +1664,7 @@ class ImportTableObfuscationPass(MutationPass):
                 elif self._is_armnt_target(binary):
                     instruction_bytes = binary.read_bytes(xref_addr, 4)
                     if self._thumb_wide_branch_target(xref_addr, instruction_bytes, link=True) == plt_addr:
-                        call_xrefs.append(xref)
+                        call_xrefs.append({**xref, "_import_target": plt_addr})
                 else:
                     instruction_bytes = binary.read_bytes(xref_addr, _RELATIVE_CALL_SIZE_BYTES)
                     if (
@@ -1722,20 +1722,11 @@ class ImportTableObfuscationPass(MutationPass):
             patched_call = b"\xe8" + new_rel32.to_bytes(4, "little", signed=True)
             replacements.append((call_site, original_bytes, patched_call))
 
-        attempted: list[tuple[int, bytes]] = []
-        for call_site, original_bytes, patched_call in replacements:
-            attempted.append((call_site, original_bytes))
-            try:
-                written = binary.write_bytes(call_site, patched_call)
-                verified = binary.read_bytes(call_site, len(patched_call)) == patched_call
-            except Exception:
-                written = False
-                verified = False
-            if not written or not verified:
-                self._restore_import_bytes(binary, attempted, "call-site")
-                return 0
-            logger.debug(f"Patched call at 0x{call_site:x} -> stub 0x{stub_addr:x}")
-        return len(attempted)
+        patched = self._write_import_replacements(binary, replacements, "call-site")
+        if patched:
+            for call_site, _original_bytes, _patched_call in replacements:
+                logger.debug(f"Patched call at 0x{call_site:x} -> stub 0x{stub_addr:x}")
+        return patched
 
     @staticmethod
     def _restore_import_bytes(binary: Any, writes: list[tuple[int, bytes]], label: str) -> None:
@@ -1760,12 +1751,32 @@ class ImportTableObfuscationPass(MutationPass):
                 raise rollback_error from cause
             raise rollback_error
 
+    @classmethod
+    def _write_import_replacements(cls, binary: Any, replacements: list[tuple[int, bytes, bytes]], label: str) -> int:
+        """Apply preflighted writes as one verified transaction."""
+        attempted: list[tuple[int, bytes]] = []
+        for address, original, replacement in replacements:
+            attempted.append((address, original))
+            try:
+                written = binary.write_bytes(address, replacement)
+                verified = binary.read_bytes(address, len(replacement)) == replacement
+            except Exception:
+                written = False
+                verified = False
+            if not written or not verified:
+                cls._restore_import_bytes(binary, attempted, f"{label} rollback")
+                return 0
+        return len(attempted)
+
     def _patch_arm32_call_sites(self, binary: Any, call_xrefs: list[dict[str, Any]], stub_addr: int) -> int:
         """Patch only validated A32 BL instructions, rolling back partial writes."""
         replacements: list[tuple[int, bytes, bytes]] = []
         for xref in call_xrefs:
             call_site = xref.get("from", 0)
-            original = binary.read_bytes(call_site, _ARM32_INSTRUCTION_SIZE_BYTES) if call_site else b""
+            try:
+                original = binary.read_bytes(call_site, _ARM32_INSTRUCTION_SIZE_BYTES) if call_site else b""
+            except Exception:
+                return 0
             if len(original) != _ARM32_INSTRUCTION_SIZE_BYTES:
                 return 0
             instruction = int.from_bytes(original, "little")
@@ -1781,52 +1792,36 @@ class ImportTableObfuscationPass(MutationPass):
             if replacement is None:
                 return 0
             replacements.append((call_site, original, replacement))
-        written: list[tuple[int, bytes]] = []
-        for call_site, original, replacement in replacements:
-            if (
-                not binary.write_bytes(call_site, replacement)
-                or binary.read_bytes(call_site, len(replacement)) != replacement
-            ):
-                rollback = [*written, (call_site, original)]
-                for rollback_site, rollback_bytes in reversed(rollback):
-                    if (
-                        not binary.write_bytes(rollback_site, rollback_bytes)
-                        or binary.read_bytes(rollback_site, len(rollback_bytes)) != rollback_bytes
-                    ):
-                        raise MutationRollbackError(
-                            f"Import obfuscation could not restore A32 call site 0x{rollback_site:x}"
-                        )
-                return 0
-            written.append((call_site, original))
-        return len(written)
+        return self._write_import_replacements(binary, replacements, "A32 call-site")
 
     def _patch_armnt_call_sites(self, binary: Any, call_xrefs: list[dict[str, Any]], stub_addr: int) -> int:
         """Patch only verified Thumb BL instructions, rolling back partial writes."""
         replacements: list[tuple[int, bytes, bytes]] = []
         for xref in call_xrefs:
             call_site = xref.get("from", 0)
-            original = binary.read_bytes(call_site, 4) if call_site else b""
-            if self._thumb_wide_branch_target(call_site, original, link=True) is None:
+            try:
+                original = binary.read_bytes(call_site, 4) if call_site else b""
+            except Exception:
+                return 0
+            original_target = self._thumb_wide_branch_target(call_site, original, link=True)
+            expected_target = xref.get("_import_target")
+            if original_target is None or (expected_target is not None and original_target != expected_target):
                 return 0
             replacement = self._encode_thumb_wide_branch(call_site, stub_addr, link=True)
             if replacement is None:
                 return 0
             replacements.append((call_site, original, replacement))
-        written: list[tuple[int, bytes]] = []
-        for call_site, original, replacement in replacements:
-            if not binary.write_bytes(call_site, replacement):
-                for rollback_site, rollback_bytes in reversed(written):
-                    binary.write_bytes(rollback_site, rollback_bytes)
-                return 0
-            written.append((call_site, original))
-        return len(written)
+        return self._write_import_replacements(binary, replacements, "Thumb call-site")
 
     def _patch_arm64_call_sites(self, binary: Any, call_xrefs: list[dict[str, Any]], stub_addr: int) -> int:
         """Patch AArch64 call references atomically after validating every BL."""
         replacements: list[tuple[int, bytes, bytes]] = []
         for xref in call_xrefs:
             call_site = xref.get("from", 0)
-            original_bytes = binary.read_bytes(call_site, _ARM64_INSTRUCTION_SIZE_BYTES) if call_site else b""
+            try:
+                original_bytes = binary.read_bytes(call_site, _ARM64_INSTRUCTION_SIZE_BYTES) if call_site else b""
+            except Exception:
+                return 0
             if len(original_bytes) != _ARM64_INSTRUCTION_SIZE_BYTES:
                 return 0
             original = int.from_bytes(original_bytes, "little")
@@ -1839,14 +1834,7 @@ class ImportTableObfuscationPass(MutationPass):
             if self._arm64_branch_target(call_site, original) is None or patched_call is None:
                 return 0
             replacements.append((call_site, original_bytes, patched_call))
-        patched = 0
-        for call_site, _original_bytes, patched_call in replacements:
-            if not binary.write_bytes(call_site, patched_call):
-                for rollback_site, rollback_bytes, _ in reversed(replacements[:patched]):
-                    binary.write_bytes(rollback_site, rollback_bytes)
-                return 0
-            patched += 1
-        return patched
+        return self._write_import_replacements(binary, replacements, "AArch64 call-site")
 
     @staticmethod
     def _allocate_stub(
@@ -1858,7 +1846,10 @@ class ImportTableObfuscationPass(MutationPass):
         if cave.size < len(stub_bytes):
             return None, cave_index + 1, b""
         stub_address = cave.address
-        original_bytes = binary.read_bytes(stub_address, len(stub_bytes))
+        try:
+            original_bytes = binary.read_bytes(stub_address, len(stub_bytes))
+        except Exception:
+            return None, cave_index + 1, b""
         if len(original_bytes) != len(stub_bytes):
             return None, cave_index + 1, b""
         try:
@@ -1884,18 +1875,22 @@ class ImportTableObfuscationPass(MutationPass):
             if cave.size < len(stub_bytes):
                 cave_index += 1
                 continue
-            original = binary.read_bytes(cave.address, len(stub_bytes))
+            try:
+                original = binary.read_bytes(cave.address, len(stub_bytes))
+            except Exception:
+                return None, cave_index + 1, b""
             if len(original) != len(stub_bytes):
                 return None, cave_index + 1, b""
-            if (
-                not binary.write_bytes(cave.address, stub_bytes)
-                or binary.read_bytes(cave.address, len(stub_bytes)) != stub_bytes
-            ):
-                if (
-                    not binary.write_bytes(cave.address, original)
-                    or binary.read_bytes(cave.address, len(original)) != original
-                ):
-                    raise MutationRollbackError(f"ELF ARM32 import stub rollback failed at 0x{cave.address:x}")
+            try:
+                written = binary.write_bytes(cave.address, stub_bytes)
+                verified = binary.read_bytes(cave.address, len(stub_bytes)) == stub_bytes
+            except Exception:
+                written = False
+                verified = False
+            if not written or not verified:
+                ImportTableObfuscationPass._restore_import_bytes(
+                    binary, [(cave.address, original)], "ELF ARM32 stub rollback"
+                )
                 return None, cave_index + 1, b""
             stub_address = cave.address
             cave.address += len(stub_bytes)
@@ -2120,15 +2115,14 @@ class ImportTableObfuscationPass(MutationPass):
             caves = self._find_elf_arm32_caves(binary)
         else:
             caves = cave_finder.find_caves()
-        min_cave_size = (
-            _ARMNT_MIN_CAVE_SIZE_BYTES
-            if armnt_pe
-            else (
-                _ARM64_INSTRUCTION_SIZE_BYTES
-                if arm64_target
-                else _ARM32_INSTRUCTION_SIZE_BYTES if elf_arm32 else _MIN_EXECUTABLE_CAVE_SIZE_BYTES
-            )
-        )
+        if armnt_pe:
+            min_cave_size = _ARMNT_MIN_CAVE_SIZE_BYTES
+        elif arm64_target:
+            min_cave_size = _ARM64_INSTRUCTION_SIZE_BYTES
+        elif elf_arm32:
+            min_cave_size = _ARM32_INSTRUCTION_SIZE_BYTES
+        else:
+            min_cave_size = _MIN_EXECUTABLE_CAVE_SIZE_BYTES
         exec_caves = [c for c in caves if c.is_executable and c.size >= min_cave_size]
 
         if not exec_caves:
