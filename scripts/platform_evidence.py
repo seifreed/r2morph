@@ -137,6 +137,9 @@ _REQUIRED_CASES = {
         "test_api_hashing_pe_x86_preserves_native_execution",
         "test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution",
         "test_nop_insertion_pe_x86_preserves_native_execution",
+        "test_pe_x86_64_substitution_preserves_live_carry_and_optimized_outputs",
+        "test_pe_x86_64_substitution_probability_zero_is_byte_noop",
+        "test_pe_x86_64_substitution_validation_rejection_rolls_back_full_image",
         "test_tier1_pe_x86_pass_preserves_native_observables[instruction-substitution]",
         "test_tier1_pe_x86_pass_preserves_native_observables[register-substitution]",
         "test_tier1_pe_x86_pass_preserves_native_observables[instruction-expansion]",
@@ -483,6 +486,9 @@ _PASS_CASES = {
         "APIHashing": "test_api_hashing_pe_x86_64_preserves_native_execution",
         "APIHashing (Kernel32; all hash algorithms)": "test_api_hashing_pe_x86_64_resolves_kernel32_exports",
         "APIHashing (x86)": "test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution",
+        "InstructionSubstitution (x86-64 safety)": (
+            "test_pe_x86_64_substitution_preserves_live_carry_and_optimized_outputs"
+        ),
         "NopInsertion (x86)": "test_nop_insertion_pe_x86_preserves_native_execution",
         "InstructionSubstitution (x86)": (
             "test_tier1_pe_x86_pass_preserves_native_observables[instruction-substitution]"

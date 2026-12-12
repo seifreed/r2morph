@@ -319,7 +319,6 @@ def test_support_matrix_records_pe_arm64_instruction_substitution_as_preview() -
         for cell in matrix["cells"]
         if (cell["pass"], cell["format"], cell["architecture"]) == ("substitute", "PE", "AArch64")
     )
-
     expect(
         cell["declared_support"]
         and cell["status"] == "evidenced"
@@ -330,6 +329,31 @@ def test_support_matrix_records_pe_arm64_instruction_substitution_as_preview() -
             "test_pe_arm64_instruction_substitution_mutates_code_and_preserves_image_structure",
             "tests/integration/test_pe_arm64_instruction_substitution.py::"
             "test_pe_arm64_instruction_substitution_preserves_native_exit_code",
+        ]
+    )
+
+
+def test_support_matrix_records_expanded_pe_x86_64_substitution_evidence() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("substitute", "PE", "x86-64")
+    )
+
+    expect(
+        cell["support_status"] == "preview"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_nop_insertion_pe_real.py::"
+            "test_instruction_substitution_pe_x86_64_preserves_native_execution",
+            "tests/integration/test_pe_x86_64_instruction_substitution.py::"
+            "test_pe_x86_64_substitution_preserves_live_carry_and_optimized_outputs",
+            "tests/integration/test_pe_x86_64_instruction_substitution.py::"
+            "test_pe_x86_64_substitution_probability_zero_is_byte_noop",
+            "tests/integration/test_pe_x86_64_instruction_substitution.py::"
+            "test_pe_x86_64_substitution_validation_rejection_rolls_back_full_image",
         ]
     )
 

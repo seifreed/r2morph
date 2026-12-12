@@ -568,6 +568,19 @@ jobs:
             tests/integration/test_nop_insertion_pe_real.py::test_api_hashing_pe_x86_preserves_native_execution \
             tests/integration/test_api_hashing_pe_x86_direct_iat.py::test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution
 
+      - name: Run native PE x86-64 InstructionSubstitution safety cases
+        id: pe-instruction-substitution-x86-64
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
+        timeout-minutes: 5
+        continue-on-error: true
+        shell: bash
+        run: |
+          python -W error -m pytest -s -vv --no-cov --tb=short -o faulthandler_timeout=60 \
+            --junitxml="$RUNNER_TEMP/windows-pe-instruction-substitution-x86-64.xml" \
+            tests/integration/test_pe_x86_64_instruction_substitution.py::test_pe_x86_64_substitution_preserves_live_carry_and_optimized_outputs \
+            tests/integration/test_pe_x86_64_instruction_substitution.py::test_pe_x86_64_substitution_probability_zero_is_byte_noop \
+            tests/integration/test_pe_x86_64_instruction_substitution.py::test_pe_x86_64_substitution_validation_rejection_rolls_back_full_image
+
       - name: Run native PE x86-64 ImportObfuscation smoke
         id: pe-import-obfuscation-x86-64
         if: runner.os == 'Windows' && matrix.python-version == '3.12'
@@ -962,6 +975,7 @@ jobs:
           POLYMORPHIC_ENGINE_X86_OUTCOME: ${{ steps.pe-polymorphic-engine-x86.outcome }}
           API_HASHING_X86_64_OUTCOME: ${{ steps.pe-api-hashing-x86-64.outcome }}
           API_HASHING_X86_OUTCOME: ${{ steps.pe-api-hashing-x86.outcome }}
+          INSTRUCTION_SUBSTITUTION_X86_64_OUTCOME: ${{ steps.pe-instruction-substitution-x86-64.outcome }}
           IMPORT_OBFUSCATION_X86_64_OUTCOME: ${{ steps.pe-import-obfuscation-x86-64.outcome }}
           IMPORT_OBFUSCATION_X86_OUTCOME: ${{ steps.pe-import-obfuscation-x86.outcome }}
           SELF_MODIFYING_CODE_X86_OUTCOME: ${{ steps.pe-self-modifying-code-x86.outcome }}
@@ -987,6 +1001,7 @@ jobs:
             $env:POLYMORPHIC_ENGINE_X86_OUTCOME,
             $env:API_HASHING_X86_64_OUTCOME,
             $env:API_HASHING_X86_OUTCOME,
+            $env:INSTRUCTION_SUBSTITUTION_X86_64_OUTCOME,
             $env:IMPORT_OBFUSCATION_X86_64_OUTCOME,
             $env:IMPORT_OBFUSCATION_X86_OUTCOME,
             $env:SELF_MODIFYING_CODE_X86_OUTCOME,

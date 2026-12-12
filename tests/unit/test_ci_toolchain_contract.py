@@ -125,6 +125,7 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
             "pe-polymorphic-engine-x86",
             "pe-api-hashing-x86-64",
             "pe-api-hashing-x86",
+            "pe-instruction-substitution-x86-64",
             "pe-import-obfuscation-x86-64",
             "pe-import-obfuscation-x86",
             "pe-self-modifying-code-x86",
@@ -155,6 +156,7 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         "pe-polymorphic-engine-x86": "test_polymorphic_engine_pe_x86_preserves_native_execution",
         "pe-api-hashing-x86-64": "test_api_hashing_pe_x86_64_preserves_native_execution",
         "pe-api-hashing-x86": "test_api_hashing_pe_x86_preserves_native_execution",
+        "pe-instruction-substitution-x86-64": "test_pe_x86_64_substitution_preserves_live_carry_and_optimized_outputs",
         "pe-import-obfuscation-x86-64": "test_import_obfuscation_pe_x86_64_preserves_native_output",
         "pe-import-obfuscation-x86": "test_import_obfuscation_pe_x86_preserves_native_output",
         "pe-self-modifying-code-x86": "test_pe_x86_self_modifying_code_preserves_native_result",
@@ -180,6 +182,7 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         "POLYMORPHIC_ENGINE_X86_OUTCOME": "${{ steps.pe-polymorphic-engine-x86.outcome }}",
         "API_HASHING_X86_64_OUTCOME": "${{ steps.pe-api-hashing-x86-64.outcome }}",
         "API_HASHING_X86_OUTCOME": "${{ steps.pe-api-hashing-x86.outcome }}",
+        "INSTRUCTION_SUBSTITUTION_X86_64_OUTCOME": "${{ steps.pe-instruction-substitution-x86-64.outcome }}",
         "IMPORT_OBFUSCATION_X86_64_OUTCOME": "${{ steps.pe-import-obfuscation-x86-64.outcome }}",
         "IMPORT_OBFUSCATION_X86_OUTCOME": "${{ steps.pe-import-obfuscation-x86.outcome }}",
         "SELF_MODIFYING_CODE_X86_OUTCOME": "${{ steps.pe-self-modifying-code-x86.outcome }}",
@@ -244,6 +247,7 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         ),
         "pe-api-hashing-x86-64": "runner.os == 'Windows' && matrix.python-version == '3.12'",
         "pe-api-hashing-x86": "always() && runner.os == 'Windows' && matrix.python-version == '3.12'",
+        "pe-instruction-substitution-x86-64": "always() && runner.os == 'Windows' && matrix.python-version == '3.12'",
         "pe-import-obfuscation-x86-64": "runner.os == 'Windows' && matrix.python-version == '3.12'",
         "pe-import-obfuscation-x86": (
             "always() && runner.os == 'Windows' && matrix.python-version == '3.12' "
