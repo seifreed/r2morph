@@ -200,13 +200,18 @@ class JunkGenerator:
                 ins, ins_size = self.get_junk_instruction(reg)
 
                 attempts = 0
-                while available - ins_size < 0 and attempts < _MAX_INSTRUCTION_ATTEMPTS:
+                while (ins_size <= 0 or available - ins_size < 0) and attempts < _MAX_INSTRUCTION_ATTEMPTS:
                     ins, ins_size = self.get_junk_instruction(reg)
                     attempts += 1
 
-                if ins_size > 0:
+                if 0 < ins_size <= available:
                     available -= ins_size
                     code += ins
+                else:
+                    # Do not spin forever if no valid gadget can be assembled
+                    # for the current register/size budget. Returning a shorter
+                    # junk block is safer than blocking the mutation pipeline.
+                    break
 
         restore_bytes = self.restore_register()
         while restore_bytes:

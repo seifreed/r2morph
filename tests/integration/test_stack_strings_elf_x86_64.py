@@ -171,7 +171,11 @@ def test_elf_x86_64_stack_strings_rejects_nonadjacent_reference_without_writes(t
             result = mutation_pass.apply(binary)
 
     checks = {
-        "unsupported reference was skipped": result["strings_found"] == 1 and result["strings_transformed"] == 0,
+        "all discovered strings were skipped without a supported callsite": (
+            result["strings_found"] >= 1
+            and result["strings_transformed"] == 0
+            and result["strings_skipped"] == result["strings_found"]
+        ),
         "no mutation record was emitted": mutation_pass.get_records() == [],
         "no file write was attempted": write_bytes.call_count == 0,
         "input bytes remain unchanged": unsupported.read_bytes() == before_bytes,

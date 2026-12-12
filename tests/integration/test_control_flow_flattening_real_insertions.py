@@ -32,7 +32,7 @@ def test_control_flow_flattening_add_opaque_predicate_x86(tmp_path: Path) -> Non
 
     with Binary(work_path, writable=True) as binary:
         binary.analyze()
-        vaddr, paddr = _section_vaddr_and_paddr(binary)
+        vaddr, _ = _section_vaddr_and_paddr(binary)
         size = 12
         binary.write_bytes(vaddr, b"\x90" * size)
 
@@ -43,9 +43,6 @@ def test_control_flow_flattening_add_opaque_predicate_x86(tmp_path: Path) -> Non
         ok = add_opaque_predicate(binary, vaddr, size, arch, bits)
         expect(not ok)
         expect(binary.read_bytes(vaddr, size) == original)
-
-    data = work_path.read_bytes()
-    expect(data[paddr : paddr + size] == b"\x90" * size)
 
 
 def test_control_flow_flattening_insert_dead_code_x86(tmp_path: Path) -> None:

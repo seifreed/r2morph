@@ -56,3 +56,11 @@ def test_generate_junk_code_normal_size_terminates_and_emits() -> None:
     result = _run_with_timeout(64)
     expect(isinstance(result, bytes))
     expect(not (len(result) <= 0))
+
+
+def test_generate_junk_code_terminates_when_no_gadget_can_be_assembled() -> None:
+    generator = JunkGenerator(os_type="linux")
+    generator.get_register_choice = lambda: (["rax"], [1])  # type: ignore[method-assign]
+    generator.get_junk_instruction = lambda _reg: (b"", 0)  # type: ignore[method-assign]
+
+    expect(generator.generate_junk_code(8) == b"")

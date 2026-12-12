@@ -121,6 +121,7 @@ _PE_ARM64_REGISTER_MNEMONICS = frozenset(
 _PE_ARM64_NOP = bytes.fromhex("1f2003d5")
 _PE_ARM64_UNWIND_SECTIONS = frozenset({".pdata", ".xdata"})
 _ELF_ET_EXEC = 2
+_ELF_X86_64_BITS = 64
 _ELF_EM_AARCH64 = 183
 _ELF_EM_ARM = 40
 _ELF_ARM32_BITS = 32
@@ -616,7 +617,7 @@ class FunctionOutliningPass(MutationPass):
         self._relocated_ranges.append((first_address, chunk_end))
         return True, cave_index
 
-    def apply(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0912
+    def apply(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0912, PLR0915
         """
         Apply function outlining.
 
@@ -637,6 +638,10 @@ class FunctionOutliningPass(MutationPass):
         )
         if preview_result is not None:
             return preview_result
+
+        unsupported_elf_result = self._unsupported_elf_x86_64_result(binary)
+        if unsupported_elf_result is not None:
+            return unsupported_elf_result
 
         outlined_functions: list[OutlinedFunction] = []
         total_chunks = 0
@@ -723,6 +728,37 @@ class FunctionOutliningPass(MutationPass):
             "total_chunks": total_chunks,
             "total_blocks": total_blocks,
             "average_chunks_per_function": total_chunks / max(len(outlined_functions), 1),
+        }
+
+    @staticmethod
+    def _unsupported_elf_x86_64_result(binary: Any) -> dict[str, int | float] | None:
+        """Reject non-ET_EXEC ELF x86-64 before generic cave relocation."""
+        try:
+            arch_info = binary.get_arch_info()
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+        is_elf_x86_64 = bool(
+            arch_info.get("format") in {"ELF", "ELF64"}
+            and arch_info.get("arch") == "x86"
+            and arch_info.get("bits") == _ELF_X86_64_BITS
+            and str(arch_info.get("endian", "little")).lower() == "little"
+        )
+        if not is_elf_x86_64:
+            return None
+
+        try:
+            file_type = (binary.r2.cmdj("ij") or {}).get("core", {}).get("type")
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            file_type = None
+        if file_type in {"EXEC (Executable file)", "Executable file"}:
+            return None
+        logger.warning("Skipping unsupported ELF x86-64 outlining input; only ET_EXEC is supported")
+        return {
+            "functions_outlined": 0,
+            "chunks_relocated": 0,
+            "total_chunks": 0,
+            "total_blocks": 0,
+            "average_chunks_per_function": 0,
         }
 
     def _try_apply_pe_arm64(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, Any] | None:

@@ -16,7 +16,9 @@ from tests.utils.assertions import expect
 from tests.utils.process import run_command
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "anti_disassembly_elf_x86_64_branch_into_padding.s"
+_SAFE_PADDING_FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "anti_disassembly_elf_x86_64_safe_padding.s"
 _PADDING_SIZE = 4
+_SAFE_EXPECTED = (42, "anti-disassembly-elf64-ok\n", "")
 
 
 class _SafePaddingOnlyPass(AntiDisassemblyPass):
@@ -24,7 +26,7 @@ class _SafePaddingOnlyPass(AntiDisassemblyPass):
         return SAFE_PADDING_X64.copy()
 
 
-def _build_fixture(tmp_path: Path) -> Path:
+def _build_fixture(tmp_path: Path, source: Path = _FIXTURE) -> Path:
     if platform.system() == "Linux" and platform.machine().lower() in {"x86_64", "amd64"}:
         compiler = shutil.which("cc")
         target_flags: list[str] = []
@@ -38,7 +40,7 @@ def _build_fixture(tmp_path: Path) -> Path:
 
     output = tmp_path / "anti_disassembly_branch_into_padding"
     built = run_command(
-        [compiler, *target_flags, "-nostdlib", "-static", "-Wl,-e,_start", "-o", output, _FIXTURE],
+        [compiler, *target_flags, "-nostdlib", "-static", "-Wl,-e,_start", "-o", output, source],
         check=False,
         capture_output=True,
         text=True,
@@ -81,3 +83,37 @@ def test_elf_x86_64_anti_disassembly_rejects_nop_cave_with_interior_branch_targe
     expect(binary_path.read_bytes() == original_bytes, "interior branch target bytes were overwritten")
     if baseline is not None:
         expect(baseline == _run(binary_path) == (42, "", ""), f"fixture behavior changed: {baseline!r}")
+
+
+@pytest.mark.integration
+def test_elf_x86_64_anti_disassembly_applies_decoy_in_unreferenced_nop_cave(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native ELF x86-64 anti-disassembly execution requires Linux x86-64")
+    binary_path = _build_fixture(tmp_path, _SAFE_PADDING_FIXTURE)
+    original_bytes = binary_path.read_bytes()
+    baseline = _run(binary_path)
+    expect(baseline == _SAFE_EXPECTED, f"unexpected baseline behavior: {baseline!r}")
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        functions = binary.get_functions()
+        expect(functions, "fixture function was not discovered")
+        monkeypatch.setattr(anti_disassembly.random, "random", lambda: 0.0)
+        mutation_pass = _SafePaddingOnlyPass({"probability": 1.0, "max_injections": 1, "seed": 2143})
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+        binary.save()
+
+    mutated = _run(binary_path)
+    expect(result["total_injections"] == 1, f"safe decoy was not injected: {result!r}")
+    expect(len(records) == 1, f"expected one recorded decoy write: {records!r}")
+    expect(records[0].original_bytes == "90909090", "mutation record lost the original NOP cave bytes")
+    expect(records[0].mutated_bytes == "eb02e800", "unexpected safe-padding decoy encoding")
+    expect(binary_path.read_bytes() != original_bytes, "successful decoy injection did not change the ELF image")
+    expect(
+        mutated == baseline == _SAFE_EXPECTED,
+        f"anti-disassembly changed native behavior: {baseline!r}->{mutated!r}",
+    )

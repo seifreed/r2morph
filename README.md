@@ -90,6 +90,8 @@ Opaque predicates also skip ELF x86-64 rewrites when any overwritten interior
 byte has an incoming reference or reference data is unavailable.
 Function outlining on ELF x86-64 checks every overwritten interior byte for
 incoming references and skips chunks over 64 bytes or with unavailable xrefs.
+It also rejects ELF x86-64 inputs other than `ET_EXEC`; relocatable objects and
+PIE images are left unchanged until relocation handling is supported.
 Code mobility and function outlining also require raw instruction bytes before
 accepting a relocation; a decoded instruction without bytes is not considered
 safe to move.
@@ -99,8 +101,9 @@ reference data also makes the pass leave that block unchanged.
 Linux-native regression cases now exercise partial-write rollback for both
 relocation passes, live-flag and call-boundary behavior for data-flow mutation,
 and validation-rejection rollback for opaque predicates, string obfuscation,
-and stack strings. These focused tests still need execution on Linux; they do
-not establish the full compatibility-corpus gate required for promotion.
+and stack strings. Data-flow, opaque-predicate, string-obfuscation, and the
+relocation rollback cases passed in Linux CI; the complete compatibility-corpus
+gate remains required for promotion.
 Import obfuscation rejects code caves when reference metadata is missing; its
 PE ARMNT preview uses a guarded cave up to 512 bytes but writes only the stub
 and call-site bytes. ELF x86-64 mutation records preserve the actual original
@@ -114,8 +117,12 @@ traps if either protection change fails; its native Linux check verifies the
 resulting page permissions after decryption.
 Pattern substitution has a Linux x86-64 native smoke for MOV-to-LEA and added
 native cases for AND-to-SUB flag preservation and ADD-to-LEA output parity.
-Those two cases still need a Linux CI run; broader pattern coverage remains
-experimental. The contract lists coverage and remaining limits. API hashing
+Flag-changing replacements such as ADD-to-LEA require flags to be proven dead;
+when flags may be read, only modeled flag-compatible replacements are allowed.
+Junk generation stops after bounded retries when no encodable gadget fits, so
+it can return a shorter block instead of hanging. The two added native cases
+still need a Linux CI run; broader pattern coverage remains experimental. See
+the contract for scope and limits. API hashing
 resolves PE x86 and x86-64 executable exports by hash through the PEB, with
 Unicorn fixtures; PE ARMNT Thumb resolves direct
 exports from the requested loader DLL, with Unicorn fixtures across all five

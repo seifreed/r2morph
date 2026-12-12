@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import platform
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -11,11 +12,11 @@ import pytest
 from r2morph.core.binary import Binary
 from r2morph.mutations.self_modifying_code import SelfModifyingCodePass
 from tests.utils.assertions import expect
-from tests.utils.process import run_command
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "self_modifying_code_elf_x86_64_rollback.S"
 _ENTRY_PATCH_SIZE_BYTES = 5
 _MIN_WRITE_ATTEMPTS_FOR_ROLLBACK = 5
+_EXPECTED_EXIT_CODE = 42
 
 
 def _build_fixture(tmp_path: Path) -> Path:
@@ -25,12 +26,14 @@ def _build_fixture(tmp_path: Path) -> Path:
     if compiler is None:
         pytest.skip("an x86-64 Linux toolchain is required to build the fixture")
     executable = tmp_path / "self_modifying_code_elf_x86_64_rollback"
-    run_command(
+    compile_result = subprocess.run(  # noqa: S603
         [compiler, "-nostdlib", "-no-pie", "-Wl,-e,_start", str(_FIXTURE), "-o", str(executable)],
-        check=True,
         capture_output=True,
         text=True,
+        timeout=30,
+        check=False,
     )
+    expect(compile_result.returncode == 0, f"failed to compile ELF fixture: {compile_result.stderr}")
     executable.chmod(0o700)
     return executable
 
@@ -70,3 +73,32 @@ def test_elf_x86_64_self_modifying_code_rolls_back_when_entry_write_fails(
         expect(len(write_attempts) >= _MIN_WRITE_ATTEMPTS_FOR_ROLLBACK, write_attempts)
 
     expect(executable.read_bytes() == original_file, "failed ELF x86-64 transformation left modified file bytes")
+
+
+@pytest.mark.integration
+def test_elf_x86_64_self_modifying_code_decrypts_and_executes_function(tmp_path: Path) -> None:
+    executable = _build_fixture(tmp_path)
+    original_file = executable.read_bytes()
+    original = subprocess.run([executable], capture_output=True, text=True, timeout=30, check=False)  # noqa: S603
+    expect(
+        original.returncode == _EXPECTED_EXIT_CODE,
+        f"native self-modifying fixture failed before mutation: {original!r}",
+    )
+
+    with Binary(executable, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = SelfModifyingCodePass(config={"max_functions": 1, "probability": 1.0, "seed": 1337})
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+        binary.save()
+
+    mutated = subprocess.run([executable], capture_output=True, text=True, timeout=30, check=False)  # noqa: S603
+    expect(result["functions_encrypted"] == 1, f"ELF x86-64 function was not encrypted: {result!r}")
+    expect(len(records) == 1, f"ELF x86-64 encrypted function was not recorded: {records!r}")
+    expect(executable.read_bytes() != original_file, "SelfModifyingCode reported success without changing ELF bytes")
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (mutated.returncode, mutated.stdout, mutated.stderr)
+        == (_EXPECTED_EXIT_CODE, "", ""),
+        f"ELF x86-64 runtime decrypt changed native behavior: {original=}, {mutated=}, {result=}",
+    )

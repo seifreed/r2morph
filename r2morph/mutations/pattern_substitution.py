@@ -389,9 +389,8 @@ class PatternSubstitutionPass(MutationPass):
                 continue
             if idx in edited_indices:
                 continue
-            if not self._preserves_flags(instructions[idx], edit["replacement"]):
-                continue
-            if flags_live_after(disasms, idx):
+            flags_are_live = flags_live_after(disasms, idx)
+            if flags_are_live and not self._preserves_flags(instructions[idx], edit["replacement"]):
                 continue
             if self._apply_edit(binary, func_addr, instructions[idx], edit):
                 applied += 1

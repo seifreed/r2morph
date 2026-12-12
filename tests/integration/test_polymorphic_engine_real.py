@@ -35,10 +35,14 @@ from tests._doubles.in_memory_import_composition_binary import InMemoryImportCom
 from tests.conftest import _compile_elf_x86_64_binary
 from tests.integration.elf_emulator import emulate_exit_code
 from tests.utils.assertions import expect
+from tests.utils.platform_binaries import supports_native_elf_x86_64
 from tests.utils.process import run_command
 
 _FIXTURE = Path(__file__).resolve().parents[2] / "fixtures" / "dataset" / "elf_nop_x86_64"
 _COMPOSITION_SOURCE = Path(__file__).resolve().parents[2] / "fixtures" / "dataset" / "elf_composition_x86_64.S"
+_CFF_COMPOSITION_SOURCE = (
+    Path(__file__).resolve().parents[1] / "fixtures" / "control_flow_flattening_elf_x86_64_dispatcher.S"
+)
 _SEED = 20260913
 _EXPECTED_COMPOSED_PASSES = 2
 _EXPECTED_IMPORT_EXIT_CODE = 42
@@ -63,7 +67,7 @@ _CORE_COMPOSITION_CASES = (
     ("CodeVirtualization", "elf_vm_arith_x86_64", CodeVirtualizationPass, {"max_functions": 2}, "after_nop", _SEED + 1),
     (
         "ControlFlowFlattening",
-        "elf_cff_flagdead_x86_64",
+        "control_flow_flattening_dispatcher",
         ControlFlowFlatteningPass,
         {"max_functions_to_flatten": 2},
         "before_nop",
@@ -71,7 +75,7 @@ _CORE_COMPOSITION_CASES = (
     ),
     (
         "ControlFlowFlattening",
-        "elf_cff_flagdead_x86_64",
+        "control_flow_flattening_dispatcher",
         ControlFlowFlatteningPass,
         {"max_functions_to_flatten": 2},
         "after_nop",
@@ -146,6 +150,7 @@ _COMPOSITION_PASSES_WITH_REAL_APPLICATION = frozenset(
     {
         "AntiDisassembly",
         "CodeMobility",
+        "ControlFlowFlattening",
         "DataFlowMutation",
         "FunctionOutlining",
         "OpaquePredicates",
@@ -220,6 +225,35 @@ def test_polymorphic_engine_reports_composed_mutations_and_preserves_exit_code(t
         and emulate_exit_code(mutated) == baseline_exit_code,
         f"result={result!r}, baseline_exit_code={baseline_exit_code}, "
         f"mutated_exit_code={emulate_exit_code(mutated)}",
+    )
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(
+    platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"},
+    reason="native PolymorphicEngine execution requires Linux x86-64",
+)
+def test_polymorphic_engine_composition_preserves_native_elf_behavior(tmp_path: Path) -> None:
+    """Validate the composed ELF through the Linux kernel, not only Unicorn."""
+    mutated = tmp_path / "elf_vm_arith_polymorphic_native"
+    shutil.copy2(_FIXTURE, mutated)
+    baseline = run_command([_FIXTURE], capture_output=True, timeout=10)
+    polymorphic_pass = PolymorphicEnginePass(config={"seed": _SEED, "force_different": True, "max_iterations": 10})
+
+    with Binary(mutated, writable=True) as binary:
+        binary.analyze("aa")
+        result = polymorphic_pass.apply(binary)
+        binary.save()
+
+    transformed = run_command([mutated], capture_output=True, timeout=10)
+    expect(
+        result["mutations_applied"] > 0
+        and result["mutations_applied"] == result["successful_mutations"]
+        and result["failed_mutations"] == 0
+        and (transformed.returncode, transformed.stdout, transformed.stderr)
+        == (baseline.returncode, baseline.stdout, baseline.stderr),
+        f"result={result!r}, baseline={(baseline.returncode, baseline.stdout, baseline.stderr)!r}, "
+        f"transformed={(transformed.returncode, transformed.stdout, transformed.stderr)!r}",
     )
 
 
@@ -463,7 +497,13 @@ def test_core_passes_compose_with_nop_and_preserve_exit_code(
     tmp_path: Path,
 ) -> None:
     pass_name, fixture_name, pass_type, pass_options, order, seed = case
-    fixture = Path(__file__).resolve().parents[2] / "fixtures" / "dataset" / fixture_name
+    if pass_type is DeadCodeInjectionPass and not supports_native_elf_x86_64():
+        pytest.skip("positive dead-code injection composition requires Linux ELF x86-64")
+    fixture = (
+        _compile_elf_x86_64_binary(tmp_path, "cff_dispatcher_composition", _CFF_COMPOSITION_SOURCE.read_text())
+        if fixture_name == "control_flow_flattening_dispatcher"
+        else Path(__file__).resolve().parents[2] / "fixtures" / "dataset" / fixture_name
+    )
     mutated = tmp_path / f"{fixture_name}_{pass_name}.composed"
     baseline_exit_code = emulate_exit_code(fixture)
     pass_config = {"probability": 1.0, "seed": seed, **pass_options}

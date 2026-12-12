@@ -176,8 +176,8 @@ int main() {
     )
 
 
-def test_code_virtualization_preserves_nested_cpp_exception_from_landing_pad(tmp_path: Path) -> None:
-    """A second exception thrown by a virtualized landing pad reaches its outer handler."""
+def test_code_virtualization_fails_closed_for_nested_cpp_exception_ranges(tmp_path: Path) -> None:
+    """Do not report a nested-LSDA function as mutated when its ranges overlap."""
     if platform.machine().lower() not in {"x86_64", "amd64"}:
         pytest.skip("the unwind-safe virtualization contract is x86-64 specific")
     source = tmp_path / "nested_throw.cpp"
@@ -218,6 +218,7 @@ int main() { return nested_throw(1) == 12 && nested_throw(0) == 11 ? 42 : 1; }
             landing_pad.address: binary.read_bytes(landing_pad.address, 5)
             for landing_pad in exception_frame.landing_pads
         }
+        original_function_bytes = binary.read_bytes(function_address, int(function["size"]))
         candidate_function_summary = tuple(
             (
                 int(candidate["addr"]),
@@ -251,37 +252,39 @@ int main() { return nested_throw(1) == 12 && nested_throw(0) == 11 ? 42 : 1; }
         virtualization_pass = CodeVirtualizationPass(
             config={
                 "probability": 1.0,
-                "max_functions": 1,
+                "max_functions": 1000,
                 "reject_partial_virtualization": False,
                 "seed": FIXTURE_SEED,
             }
         )
         stats = virtualization_pass.apply(binary)
-        landing_pads_were_transformed = all(
-            binary.read_bytes(address, 5) != original for address, original in landing_pad_bytes.items()
-        )
-        remapped_landing_pad_entries = {
-            address
+        transformed_function_bytes = binary.read_bytes(function_address, int(function["size"]))
+        records_for_function = [
+            record.to_dict()
             for record in virtualization_pass.get_records()
-            for address in record.metadata.get("landing_pad_entries", ())
-            if isinstance(address, int)
-        }
+            if record.function_address == function_address
+        ]
+        landing_pads_unchanged = all(
+            binary.read_bytes(address, len(original)) == original for address, original in landing_pad_bytes.items()
+        )
 
     runtime_result = run_command([executable], timeout=30)
-    unwind_failures = {
-        record["function_address"]
+    target_unwind_diagnostics = [
+        record
         for record in stats["unsupported_functions"] + stats["partial_virtualization"]
-        if record["capability"] == "exceptions_and_unwinding"
-    }
+        if record["function_address"] == function_address and record["capability"] == "exceptions_and_unwinding"
+    ]
     expect(
         len(landing_pad_bytes) >= EXPECTED_MINIMUM_LANDING_PADS
-        and stats["functions_virtualized"] > 0
-        and (landing_pads_were_transformed or remapped_landing_pad_entries >= set(landing_pad_bytes))
-        and function_address not in unwind_failures
+        and not records_for_function
+        and transformed_function_bytes == original_function_bytes
+        and landing_pads_unchanged
+        and target_unwind_diagnostics
+        and "overlap" in target_unwind_diagnostics[0]["reason"].lower()
         and runtime_result.returncode == EXPECTED_EXIT_CODE,
-        "a nested exception escaped the virtualized landing-pad contract: "
+        "nested-LSDA overlap was not rejected without modifying the target function: "
         f"{function_address=:#x}, {len(landing_pad_bytes)=}, "
-        f"{landing_pads_were_transformed=}, {remapped_landing_pad_entries=}, "
+        f"{landing_pads_unchanged=}, {records_for_function=}, {target_unwind_diagnostics=}, "
         f"{runtime_result.returncode=}, {candidate_function_summary=}, "
         f"{candidate_op_addresses=}, {exception_frame_summary=}, {stats=}",
     )

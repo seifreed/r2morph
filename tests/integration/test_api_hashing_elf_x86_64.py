@@ -14,6 +14,8 @@ from r2morph.mutations.api_hashing import APIHashingPass
 from tests.utils.assertions import expect
 from tests.utils.process import run_command
 
+_CALLSITE_WRITE_ATTEMPT = 2
+
 
 def _build_fixture(tmp_path: Path, compiler: str) -> Path:
     library_source = tmp_path / "printf_probe.S"
@@ -108,4 +110,63 @@ def test_elf_x86_64_api_hashing_preserves_variadic_rax_argument(tmp_path: Path) 
         == (mutated.returncode, mutated.stdout, mutated.stderr)
         == (0, "", ""),
         f"ELF x86-64 APIHashing changed native result or SysV variadic AL: {original=}, {mutated=}, {result=}",
+    )
+
+
+@pytest.mark.integration
+def test_elf_x86_64_api_hashing_restores_dispatcher_after_callsite_write_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("APIHashing ELF x86-64 rollback proof requires native Linux x86-64")
+    compiler = shutil.which("cc")
+    if compiler is None:
+        pytest.skip("APIHashing ELF x86-64 proof requires a C toolchain")
+
+    executable = _build_fixture(tmp_path, compiler)
+    original_bytes = executable.read_bytes()
+    environment = os.environ.copy()
+    environment["LD_LIBRARY_PATH"] = os.pathsep.join(
+        value for value in (str(tmp_path), environment.get("LD_LIBRARY_PATH", "")) if value
+    )
+    original = run_command([executable], env=environment, text=True, timeout=30)
+    expect(original.returncode == 0, f"ELF API-hashing fixture failed before mutation: {original!r}")
+
+    with Binary(executable, writable=True) as binary:
+        binary.analyze("aaa")
+        real_write_bytes = binary.write_bytes
+        write_attempts: list[tuple[int, int]] = []
+        rejected_callsite_write = False
+
+        def partially_reject_callsite_write(address: int, payload: bytes) -> bool:
+            nonlocal rejected_callsite_write
+            write_attempts.append((address, len(payload)))
+            if len(write_attempts) == _CALLSITE_WRITE_ATTEMPT and not rejected_callsite_write:
+                rejected_callsite_write = True
+                if payload:
+                    real_write_bytes(address, payload[:1])
+                return False
+            return real_write_bytes(address, payload)
+
+        monkeypatch.setattr(binary, "write_bytes", partially_reject_callsite_write)
+        mutation_pass = APIHashingPass({"api_list": ["printf"]})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    after = run_command([executable], env=environment, text=True, timeout=30)
+    expect(rejected_callsite_write, f"ELF APIHashing did not reach the call-site write: {write_attempts!r}")
+    expect(result["imports_hashed"] == 0, f"APIHashing accepted a partially rejected call-site write: {result!r}")
+    expect(
+        not mutation_pass.get_records(),
+        f"APIHashing kept a record for a rolled-back dispatch: {mutation_pass.get_records()!r}",
+    )
+    expect(
+        executable.read_bytes() == original_bytes,
+        "APIHashing rollback left the dispatcher or call site modified",
+    )
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (after.returncode, after.stdout, after.stderr)
+        == (0, "", ""),
+        f"APIHashing rollback changed the executable result: {original=}, {after=}, {result=}",
     )

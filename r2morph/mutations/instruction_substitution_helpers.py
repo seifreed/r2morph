@@ -44,13 +44,14 @@ def normalize_instruction(disasm: str) -> str:
     return normalized
 
 
-# x86 status flags an instruction writes (AF omitted: set only by BCD ops and
-# effectively never read). Two members of an equivalence group are flag-compatible
-# when they write the same set; e.g. `xor`/`sub` both write {CF,ZF,SF,OF,PF} with
-# the same values for a zeroed result, but `mov` writes nothing and `dec` leaves CF.
-_ARITH_FLAGS = frozenset({"CF", "ZF", "SF", "OF", "PF"})
-_NO_CARRY_FLAGS = frozenset({"ZF", "SF", "OF", "PF"})
+# x86 status flags tracked by substitution liveness. AF matters to LAHF/PUSHF,
+# even though most equivalence rules do not distinguish its exact value.
+_ALL_STATUS_FLAGS = frozenset({"CF", "PF", "AF", "ZF", "SF", "OF"})
+_ARITH_FLAGS = _ALL_STATUS_FLAGS
+_NO_CARRY_FLAGS = _ALL_STATUS_FLAGS - {"CF"}
 _MULDIV_FLAGS = frozenset({"CF", "OF"})
+_LOGICAL_DEFINED_FLAGS = _ALL_STATUS_FLAGS - {"AF"}
+_SHIFT_DEFINED_FLAGS = frozenset({"CF", "PF", "ZF", "SF"})
 
 
 def _build_flag_writes() -> dict[str, frozenset[str]]:
@@ -69,8 +70,6 @@ def _build_flag_writes() -> dict[str, frozenset[str]]:
         "shr",
         "sal",
         "sar",
-        "rol",
-        "ror",
         "rcl",
         "rcr",
         "bt",
@@ -81,17 +80,83 @@ def _build_flag_writes() -> dict[str, frozenset[str]]:
     writes = {mnemonic: _ARITH_FLAGS for mnemonic in arith}
     writes.update({mnemonic: _NO_CARRY_FLAGS for mnemonic in ("inc", "dec")})
     writes.update({mnemonic: _MULDIV_FLAGS for mnemonic in ("mul", "imul", "div", "idiv")})
+    writes.update({mnemonic: frozenset({"CF"}) for mnemonic in ("clc", "stc", "cmc")})
+    writes.update({"sahf": frozenset({"CF", "PF", "AF", "ZF", "SF"})})
+    writes.update({"popf": _ALL_STATUS_FLAGS, "popfd": _ALL_STATUS_FLAGS, "popfq": _ALL_STATUS_FLAGS})
+    writes.update({"adcx": frozenset({"CF"}), "adox": frozenset({"OF"})})
     return writes
 
 
 _FLAG_WRITES = _build_flag_writes()
-_FLAG_READING_MNEMONICS = frozenset({"adc", "sbb", "rcl", "rcr", "sahf", "lahf", "into", "pushf", "pushfd", "pushfq"})
-_FLAG_NEUTRAL_TERMINATORS = frozenset({"ret", "retn", "call", "syscall", "sysenter", "int", "hlt"})
+_FLAG_NEUTRAL_TERMINATORS = frozenset({"hlt", "ret", "retn"})
+_UNKNOWN_FLAG_FLOW = frozenset({"call", "callf", "lcall", "int", "int1", "int3", "syscall", "sysenter"})
+_INSTRUCTION_PREFIXES = frozenset({"bnd", "lock", "notrack", "rep", "repe", "repne", "repnz", "repz"})
+_CARRY_FLAG = frozenset({"CF"})
+_OVERFLOW_FLAG = frozenset({"OF"})
+_ZERO_FLAG = frozenset({"ZF"})
+_PARITY_FLAG = frozenset({"PF"})
+_SIGN_FLAG = frozenset({"SF"})
+_LAHF_FLAGS = frozenset({"CF", "PF", "AF", "ZF", "SF"})
+_FLAG_READS = {
+    "adc": _CARRY_FLAG,
+    "adcx": _CARRY_FLAG,
+    "adox": _OVERFLOW_FLAG,
+    "cmc": _CARRY_FLAG,
+    "into": _OVERFLOW_FLAG,
+    "lahf": _LAHF_FLAGS,
+    "pushf": _ALL_STATUS_FLAGS,
+    "pushfd": _ALL_STATUS_FLAGS,
+    "pushfq": _ALL_STATUS_FLAGS,
+    "rcl": _CARRY_FLAG,
+    "rcr": _CARRY_FLAG,
+    "salc": _CARRY_FLAG,
+    "sbb": _CARRY_FLAG,
+}
+_CONDITION_FLAGS = {
+    "a": frozenset({"CF", "ZF"}),
+    "ae": _CARRY_FLAG,
+    "b": _CARRY_FLAG,
+    "be": frozenset({"CF", "ZF"}),
+    "c": _CARRY_FLAG,
+    "e": _ZERO_FLAG,
+    "g": frozenset({"ZF", "SF", "OF"}),
+    "ge": frozenset({"SF", "OF"}),
+    "l": frozenset({"SF", "OF"}),
+    "le": frozenset({"ZF", "SF", "OF"}),
+    "na": frozenset({"CF", "ZF"}),
+    "nae": _CARRY_FLAG,
+    "nb": _CARRY_FLAG,
+    "nbe": frozenset({"CF", "ZF"}),
+    "nc": _CARRY_FLAG,
+    "ne": _ZERO_FLAG,
+    "ng": frozenset({"ZF", "SF", "OF"}),
+    "nge": frozenset({"SF", "OF"}),
+    "nl": frozenset({"SF", "OF"}),
+    "nle": frozenset({"ZF", "SF", "OF"}),
+    "no": _OVERFLOW_FLAG,
+    "np": _PARITY_FLAG,
+    "ns": _SIGN_FLAG,
+    "nz": _ZERO_FLAG,
+    "o": _OVERFLOW_FLAG,
+    "p": _PARITY_FLAG,
+    "pe": _PARITY_FLAG,
+    "po": _PARITY_FLAG,
+    "s": _SIGN_FLAG,
+    "z": _ZERO_FLAG,
+    "u": _CARRY_FLAG,
+    "nu": _CARRY_FLAG,
+}
+_CONDITIONAL_MNEMONIC_PREFIXES = ("fcmov", "cmov", "set", "j")
+_ROTATE_MNEMONICS = frozenset({"rol", "ror"})
+_SHIFT_COUNT_MASK = 0x1F
+_MIN_SHIFT_OPERAND_COUNT = 2
 
 
 def instruction_flags_written(disasm: str) -> frozenset[str]:
     """x86 status flags an instruction writes (empty for flag-neutral ops)."""
     tokens = disasm.lower().split()
+    while tokens and tokens[0] in _INSTRUCTION_PREFIXES:
+        tokens.pop(0)
     return _FLAG_WRITES.get(tokens[0], frozenset()) if tokens else frozenset()
 
 
@@ -105,32 +170,102 @@ def equivalent_flags_written(equivalent: str) -> frozenset[str]:
     return net
 
 
-def _reads_flags(disasm: str) -> bool:
+def _flags_read(disasm: str) -> frozenset[str]:
     tokens = disasm.lower().split()
+    has_repeat_prefix = False
+    while tokens and tokens[0] in _INSTRUCTION_PREFIXES:
+        has_repeat_prefix = has_repeat_prefix or tokens[0].startswith("rep")
+        tokens.pop(0)
+    read_flags: frozenset[str] = frozenset()
+    if tokens:
+        mnemonic = tokens[0]
+        if mnemonic in _FLAG_READS:
+            read_flags = _FLAG_READS[mnemonic]
+        elif mnemonic.startswith(_CONDITIONAL_MNEMONIC_PREFIXES) and mnemonic != "jmp":
+            suffix = mnemonic
+            for prefix in _CONDITIONAL_MNEMONIC_PREFIXES:
+                if mnemonic.startswith(prefix):
+                    suffix = mnemonic[len(prefix) :]
+                    break
+            read_flags = _CONDITION_FLAGS.get(suffix, _ALL_STATUS_FLAGS)
+        elif (has_repeat_prefix and mnemonic.startswith(("cmps", "scas"))) or mnemonic in (
+            "loope",
+            "loopne",
+            "loopz",
+            "loopnz",
+        ):
+            read_flags = _ZERO_FLAG
+    return read_flags
+
+
+def _shift_flags_written(mnemonic: str, tokens: list[str]) -> frozenset[str]:
+    if mnemonic in _ROTATE_MNEMONICS or mnemonic in {"rcl", "rcr"}:
+        # Rotates have operand-width-dependent count reduction. Treat their
+        # flags as live unless a dedicated decoder can prove an effective zero.
+        return frozenset()
+    operands = " ".join(tokens[1:]).split(",")
+    if len(operands) < _MIN_SHIFT_OPERAND_COUNT:
+        return frozenset()
+    try:
+        count = int(operands[-1].strip().lstrip("#$"), 0)
+    except ValueError:
+        return frozenset()
+    if count & _SHIFT_COUNT_MASK == 0:
+        # A zero/masked count preserves flags.
+        return frozenset()
+    written = _SHIFT_DEFINED_FLAGS
+    if count & _SHIFT_COUNT_MASK == 1:
+        written |= _OVERFLOW_FLAG
+    return written
+
+
+def _flags_written_after(disasm: str) -> frozenset[str]:
+    """Return status flags with defined replacement values for liveness.
+
+    Undefined flags are deliberately retained as live: an instruction that leaves
+    a flag undefined does not prove that the previous value was overwritten.
+    """
+    tokens = disasm.lower().split()
+    while tokens and tokens[0] in _INSTRUCTION_PREFIXES:
+        tokens.pop(0)
     if not tokens:
-        return False
+        return frozenset()
     mnemonic = tokens[0]
-    if mnemonic in _FLAG_READING_MNEMONICS:
-        return True
-    if mnemonic.startswith(("set", "cmov")):
-        return True
-    if mnemonic.startswith("j") and mnemonic != "jmp":  # conditional jumps
-        return True
-    return mnemonic in ("loope", "loopne", "loopz", "loopnz")
+    written = instruction_flags_written(disasm)
+    if mnemonic in {"and", "or", "test", "xor"}:
+        # AF is architecturally undefined for logical instructions.
+        written = _LOGICAL_DEFINED_FLAGS
+    elif mnemonic in {"div", "idiv"}:
+        # DIV/IDIV leave all arithmetic flags undefined.
+        written = frozenset()
+    elif mnemonic in {"bt", "bts", "btr", "btc"}:
+        # The bit-test family defines CF; the other status flags are undefined.
+        written = _CARRY_FLAG
+    if mnemonic in _ROTATE_MNEMONICS or mnemonic in {"rcl", "rcr", "shl", "sal", "shr", "sar"}:
+        return _shift_flags_written(mnemonic, tokens)
+    return written
 
 
 def flags_live_after(disasms: list[str], index: int) -> bool:
     """True if a status flag may be read before being overwritten after ``index``.
 
     Conservative at control flow: an unconditional jump leaves the target unknown
-    (assumed live); a return or call ends/clobbers the flags (assumed dead)."""
+    (assumed live). Opaque calls and system transitions may preserve or alter flags,
+    so their outgoing flag state is unknown and treated as live. Returns and HLT end
+    the current execution path."""
+    live_flags = set(_ALL_STATUS_FLAGS)
     for following in disasms[index + 1 :]:
-        if _reads_flags(following):
+        if _flags_read(following) & live_flags:
             return True
-        if instruction_flags_written(following):
+        live_flags.difference_update(_flags_written_after(following))
+        if not live_flags:
             return False
         tokens = following.split()
+        while tokens and tokens[0] in _INSTRUCTION_PREFIXES:
+            tokens.pop(0)
         mnemonic = tokens[0] if tokens else ""
+        if mnemonic in _UNKNOWN_FLAG_FLOW:
+            return True
         if mnemonic in _FLAG_NEUTRAL_TERMINATORS:
             return False
         if mnemonic == "jmp" or mnemonic.startswith(("j", "loop")):

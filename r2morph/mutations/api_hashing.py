@@ -2169,7 +2169,10 @@ class APIHashingPass(MutationPass):
             if not isinstance(image_base, int) or image_base <= 0 or not isinstance(plt_address, int):
                 logger.warning("Skipping API hashing for %s: PE image base is unavailable", api_name)
                 return False, cave_index
-            fallback_rva = plt_address - image_base
+            # r2 maps PE images with a zero base on some platforms, so a
+            # verified thunk can already be reported as an RVA. Preserve
+            # normal PE VAs by subtracting ImageBase only when it is present.
+            fallback_rva = plt_address if plt_address < image_base else plt_address - image_base
             if not 0 <= fallback_rva <= _PE_IMAGE_RVA_MAX:
                 logger.warning("Skipping API hashing for %s: PE fallback thunk is outside the image", api_name)
                 return False, cave_index

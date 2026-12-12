@@ -95,7 +95,8 @@ def test_api_hashing_pe_x86_64_preserves_native_execution(tmp_path: Path) -> Non
         "#include <stddef.h>\n"
         "__declspec(dllimport) void *malloc(size_t);\n"
         "__declspec(dllimport) void free(void *);\n"
-        '__asm__(".section .text\\n.Lapi_hashing_cave:\\n.rept 32\\n nop\\n.endr\\n");\n'
+        '__asm__(".section .text$zz\\n.Lapi_hashing_cave:\\n'
+        ' jmp 1f\\n.rept 1024\\n nop\\n.endr\\n1: ret\\n");\n'
         "static void *direct_malloc(size_t n) { void *p; "
         '__asm__ volatile("call *__imp_malloc(%%rip)" '
         ': "=a"(p) : "c"(n) : "memory"); return p; }\n'
@@ -138,7 +139,8 @@ def test_api_hashing_pe_x86_preserves_native_execution(tmp_path: Path) -> None:
     source = tmp_path / "api_hashing_x86.c"
     source.write_text(
         "#include <stdlib.h>\n"
-        '__asm__(".section .text\\n.Lapi_hashing_cave:\\n.rept 32\\n nop\\n.endr\\n");\n'
+        '__asm__(".section .text$zz\\n.Lapi_hashing_cave:\\n'
+        ' jmp 1f\\n.rept 1024\\n nop\\n.endr\\n1: ret\\n");\n'
         "int main(void) { void *p = malloc(16); int failed = p == 0; free(p); return failed ? 1 : 42; }\n",
         encoding="ascii",
     )

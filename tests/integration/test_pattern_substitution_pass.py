@@ -132,6 +132,7 @@ def _mutate_until_pool_selected(source: Path, tmp_path: Path, pool_name: str) ->
     for seed in range(64):
         mutated = tmp_path / f"{source.name}-{pool_name}-{seed}"
         shutil.copyfile(source, mutated)
+        shutil.copymode(source, mutated)
         mutation_pass = PatternSubstitutionPass(
             {"probability": 1.0, "max_substitutions_per_function": 20, "seed": seed}
         )
@@ -210,6 +211,38 @@ def test_pattern_substitution_rejects_flag_incompatible_replacement() -> None:
     ]
 
     expect(not mutation_pass._preserves_flags(original, replacement))
+
+
+def test_pattern_substitution_allows_add_to_lea_when_flags_are_dead(monkeypatch: pytest.MonkeyPatch) -> None:
+    mutation_pass = PatternSubstitutionPass({"probability": 1.0, "seed": 31})
+    instructions = [
+        {"addr": 0x1000, "disasm": "add rax, 7", "size": 4},
+        {"addr": 0x1004, "disasm": "ret", "size": 1},
+    ]
+    replacement = [
+        Instruction(mnemonic="lea", operand_1="rax", operand_2="[rax + 7]", type="lea", opcode="lea rax, [rax + 7]")
+    ]
+    edit = {"pool": "add_small", "index": 0, "length": 1, "replacement": replacement}
+    original_bytes = bytes.fromhex("4883c007")
+
+    class MemoryBinary:
+        data = original_bytes
+
+        def read_bytes(self, _address: int, size: int) -> bytes:
+            return self.data[:size]
+
+        def write_bytes(self, _address: int, data: bytes) -> bool:
+            self.data = data
+            return True
+
+    binary = MemoryBinary()
+    monkeypatch.setattr(mutation_pass._integration, "enumerate_substitutions", lambda _instructions: [edit])
+    monkeypatch.setattr(mutation_pass, "_assemble_replacement", lambda _binary, _address, _replacement: b"H\x8d@\x07")
+
+    expect(not mutation_pass._preserves_flags(instructions[0], replacement))
+    expect(mutation_pass._mutate_function(binary, 0x1000, instructions) == 1)
+    expect(binary.data == bytes.fromhex("488d4007"))
+    expect(mutation_pass.get_records()[0].metadata["pattern_pool"] == "add_small")
 
 
 def test_pattern_substitution_uses_preassembled_raw_bytes(deterministic_pattern_subst_elf):
@@ -318,6 +351,7 @@ def test_pattern_substitution_preserves_native_elf_x86_64_result(tmp_path: Path)
     )
     original_result = run_command([str(original)], capture_output=True)
     shutil.copyfile(original, mutated)
+    shutil.copymode(original, mutated)
     mutation_pass = PatternSubstitutionPass({"probability": 1.0, "max_substitutions_per_function": 20, "seed": 1337})
 
     with Binary(mutated, writable=True) as binary:

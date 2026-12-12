@@ -90,9 +90,39 @@ def test_flags_live_after_detects_conditional_jump() -> None:
     expect(not (flags_live_after(["xor eax, eax", "je 0x10", "mov ebx, 1"], 0) is not True))
 
 
-def test_flags_live_after_dead_before_syscall_and_after_overwrite() -> None:
-    expect(not (flags_live_after(["mov rax, 0x3c", "xor edi, edi", "syscall"], 1) is not False))
+def test_flags_live_after_tracks_syscall_and_flag_overwrite() -> None:
+    expect(not (flags_live_after(["mov rax, 0x3c", "xor edi, edi", "syscall"], 1) is not True))
     expect(not (flags_live_after(["xor eax, eax", "add ecx, edx", "je 0x10"], 0) is not False))
+
+
+def test_flags_live_after_detects_flag_consumers_and_opaque_transitions() -> None:
+    expect(flags_live_after(["add eax, 1", "cmc", "je 0x10"], 0))
+    expect(flags_live_after(["xor eax, eax", "adcx eax, ebx", "ret"], 0))
+    expect(flags_live_after(["xor eax, eax", "adox eax, ebx", "ret"], 0))
+    expect(flags_live_after(["xor eax, eax", "call 0x20", "je 0x10"], 0))
+    expect(flags_live_after(["xor eax, eax", "bnd call 0x20", "ret"], 0))
+    expect(flags_live_after(["xor eax, eax", "notrack jmp 0x20"], 0))
+    expect(flags_live_after(["xor eax, eax", "int 0x80", "je 0x10"], 0))
+    expect(flags_live_after(["xor eax, eax", "repe cmpsb", "ret"], 0))
+    expect(flags_live_after(["xor eax, eax", "fcmovb st0, st1", "ret"], 0))
+
+
+def test_flags_live_after_tracks_partial_flag_writes_and_shift_counts() -> None:
+    expect(flags_live_after(["add eax, 1", "inc ecx", "jc 0x10"], 0))
+    expect(flags_live_after(["add eax, 1", "dec ecx", "jc 0x10"], 0))
+    expect(flags_live_after(["add eax, 1", "shl ebx, cl", "jz 0x10"], 0))
+    expect(flags_live_after(["add eax, 1", "shl ebx, 0", "jz 0x10"], 0))
+    expect(flags_live_after(["add eax, 1", "shl ebx, 32", "jz 0x10"], 0))
+    expect(flags_live_after(["add eax, 1", "shl rbx, 64", "jz 0x10"], 0))
+    expect(not flags_live_after(["add eax, 1", "shl ebx, 1", "setz al"], 0))
+    expect(flags_live_after(["add eax, 1", "sahf", "jo 0x10"], 0))
+    expect(not flags_live_after(["add eax, 1", "clc", "cmc"], 0))
+
+
+def test_flags_live_after_keeps_undefined_flags_conservative() -> None:
+    expect(flags_live_after(["add eax, 1", "and ebx, ecx", "lahf"], 0))
+    expect(flags_live_after(["add eax, 1", "div ecx", "jo 0x10"], 0))
+    expect(flags_live_after(["add eax, 1", "bt ebx, 1", "jo 0x10"], 0))
 
 
 def test_flag_writes_classify_setting_vs_neutral_equivalents() -> None:

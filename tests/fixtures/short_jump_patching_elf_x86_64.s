@@ -28,6 +28,9 @@ _start:
     syscall
 .size _start, .-_start
 #else
+#ifndef BRANCH_INSTRUCTION
+#define BRANCH_INSTRUCTION loopne
+#endif
 .text
 .globl _start
 .type _start,@function
@@ -35,7 +38,7 @@ _start:
     xor %eax, %eax
     cmp $1, %rax
     mov $2, %rcx
-    loopne .Ltaken
+    BRANCH_INSTRUCTION .Ltaken
     .rept 16
     nop
     .endr
@@ -52,7 +55,7 @@ _start:
     xor %eax, %eax
     cmp $0, %rax
     mov $2, %rcx
-    loopne .Lnot_taken
+    BRANCH_INSTRUCTION .Lnot_taken
     .rept 16
     nop
     .endr

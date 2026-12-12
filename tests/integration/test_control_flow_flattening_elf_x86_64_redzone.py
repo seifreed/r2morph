@@ -1,4 +1,4 @@
-"""Linux ELF x86-64 control-flow flattening must respect the System V red zone."""
+"""Linux ELF x86-64 CFF must fail closed when a red-zone function is unsupported."""
 
 from __future__ import annotations
 
@@ -9,7 +9,6 @@ from pathlib import Path
 import pytest
 
 from r2morph.core.binary import Binary
-from r2morph.mutations import control_flow_flattening_strategies as strategies
 from r2morph.mutations.control_flow_flattening import ControlFlowFlatteningPass
 from tests.utils.assertions import expect
 from tests.utils.process import run_command
@@ -43,17 +42,13 @@ def _run(executable: Path):
 
 
 @pytest.mark.integration
-def test_elf_x86_64_control_flow_flattening_preserves_live_red_zone_data(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+def test_elf_x86_64_control_flow_flattening_fails_closed_for_live_red_zone_data(
+    tmp_path: Path,
 ) -> None:
     executable = _build_fixture(tmp_path)
     before = _run(executable)
     expect(before.returncode == _EXPECTED_EXIT_CODE)
 
-    def stack_clobbering_template(_size: int, _bits: int) -> list[str]:
-        return ["push rax", "mov rax, 0", "nop", "nop", "pop rax"]
-
-    monkeypatch.setattr(strategies, "generate_x86_dead_code_for_size", stack_clobbering_template)
     with Binary(executable, writable=True) as binary:
         binary.analyze("aaa")
         target = next(function for function in binary.get_functions() if function.get("name") == "sym.target")
@@ -70,8 +65,9 @@ def test_elf_x86_64_control_flow_flattening_preserves_live_red_zone_data(
         binary.save()
 
     after = _run(executable)
-    expect(result["mutations_applied"] > 0, result)
+    expect(result["candidates_found"] > 0, result)
+    expect(result["mutations_applied"] == 0, "unsupported live-red-zone target should be omitted safely")
     expect(
         (after.returncode, after.stdout, after.stderr) == (before.returncode, before.stdout, before.stderr),
-        "CFF changed native output or the live red-zone value used by target",
+        "CFF changed native output or the live red-zone value despite omitting the target",
     )

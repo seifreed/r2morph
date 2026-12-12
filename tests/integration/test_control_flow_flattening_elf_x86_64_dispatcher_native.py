@@ -23,61 +23,7 @@ _MIN_DISPATCHED_BLOCKS = 3
 _EXPECTED_RECORD_COUNT = 2
 _OBSERVED_OUTPUT_SIZE = 24
 _EXPECTED_FLAG_DERIVED_RESULTS = (1, 2, 2)
-_ASSEMBLY = r"""
-.section .text
-.global _start
-.type _start,@function
-_start:
-    xor %ebp, %ebp
-    mov $0, %edi
-    call target
-    mov %rax, observed(%rip)
-    mov $2, %edi
-    call target
-    mov %rax, observed+8(%rip)
-    mov $1, %edi
-    call target
-    mov %rax, observed+16(%rip)
-    mov $1, %eax
-    mov $1, %edi
-    lea observed(%rip), %rsi
-    mov $24, %edx
-    syscall
-    mov $60, %eax
-    mov $1, %edi
-    syscall
-.size _start, .-_start
-
-.global target
-.type target,@function
-target:
-    cmp $1, %edi
-    je .Lequal
-    setb %al
-    setpo %cl
-    movzbl %al, %eax
-    movzbl %cl, %ecx
-    shl $1, %ecx
-    or %ecx, %eax
-    ret
-.Lequal:
-    setne %al
-    setpe %cl
-    movzbl %al, %eax
-    movzbl %cl, %ecx
-    shl $1, %ecx
-    or %ecx, %eax
-    ret
-.size target, .-target
-
-.rept 1024
-    nop
-.endr
-.section .data
-.balign 8
-observed: .quad 0, 0, 0
-.section .note.GNU-stack,"",@progbits
-"""
+_FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "control_flow_flattening_elf_x86_64_dispatcher.S"
 
 
 @pytest.mark.skipif(sys.platform != "linux" or platform.machine() != _X86_64, reason="requires native Linux x86-64")
@@ -89,7 +35,7 @@ def test_control_flow_flattening_dispatcher_preserves_native_output(tmp_path: Pa
     source = tmp_path / "dispatcher.S"
     original = tmp_path / "original"
     mutated = tmp_path / "mutated"
-    source.write_text(_ASSEMBLY)
+    source.write_text(_FIXTURE.read_text(encoding="utf-8"))
     run_command(
         [compiler, "-nostdlib", "-no-pie", "-Wl,--build-id=none", str(source), "-o", str(original)],
         check=True,
@@ -141,7 +87,7 @@ def test_control_flow_flattening_dispatcher_rejection_restores_native_elf_bytes(
     source = tmp_path / "dispatcher-rollback.S"
     original = tmp_path / "original-rollback"
     mutated = tmp_path / "mutated-rollback"
-    source.write_text(_ASSEMBLY)
+    source.write_text(_FIXTURE.read_text(encoding="utf-8"))
     run_command(
         [compiler, "-nostdlib", "-no-pie", "-Wl,--build-id=none", str(source), "-o", str(original)],
         check=True,

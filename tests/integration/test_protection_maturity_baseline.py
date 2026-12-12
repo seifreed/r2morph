@@ -63,11 +63,15 @@ from tests.conftest import _compile_elf_x86_64_binary
 from tests.integration.elf_emulator import emulate_exit_code
 from tests.utils.assertions import expect
 from tests.utils.platform_binaries import supports_native_elf_x86_64
+from tests.utils.process import run_command
 
 _DATASET = Path(__file__).resolve().parents[2] / "fixtures" / "dataset"
 _FIXTURE = _DATASET / "elf_vm_arith_x86_64"
 _CONSTANT_UNFOLD_FIXTURE = _DATASET / "elf_constant_unfold_x86_64"
 _CONTROL_FLOW_FIXTURE = _DATASET / "elf_cff_flagdead_x86_64"
+_CONTROL_FLOW_SOURCE = (
+    Path(__file__).resolve().parents[1] / "fixtures" / "control_flow_flattening_elf_x86_64_dispatcher.S"
+)
 _DEAD_CODE_FIXTURE = _DATASET / "elf_cff_flagdead_x86_64"
 _NOP_FIXTURE = _DATASET / "elf_nop_x86_64"
 _PIE_FIXTURE = _DATASET / "elf_vm_pie_x86_64"
@@ -255,7 +259,7 @@ _EXPECTED_CONTINUOUS_EVIDENCE_BLOCKER_TOTALS = {
     "passes_with_missing_affected_instruction_evidence": 1,
     "passes_without_applied_runs": 1,
     "platform_gap_scope": 1,
-    "total_continuous_evidence_blockers": 28,
+    "total_continuous_evidence_blockers": 29,
 }
 _EXPECTED_EXTENDED_MATURITY_BLOCKERS = {"missing_extended_passes": _EXPECTED_MISSING_EXTENDED_PASSES}
 _EXPECTED_EXTENDED_MATURITY_BLOCKER_TOTALS = {
@@ -583,6 +587,8 @@ def test_constant_unfolding_fixture_records_a_semantic_mutation(tmp_path: Path) 
 
 
 def test_dead_code_injection_fixture_records_a_semantic_mutation(tmp_path: Path) -> None:
+    if not supports_native_elf_x86_64():
+        pytest.skip("positive dead-code injection maturity evidence requires Linux ELF x86-64")
     result = measure_fixture(
         _DEAD_CODE_FIXTURE,
         range(20260912, 20260913),
@@ -595,9 +601,22 @@ def test_dead_code_injection_fixture_records_a_semantic_mutation(tmp_path: Path)
 
 
 def test_control_flow_flattening_fixture_records_a_semantic_mutation(tmp_path: Path) -> None:
+    if not supports_native_elf_x86_64():
+        pytest.skip("requires a native Linux x86_64 runtime oracle")
+    compiler = shutil.which("gcc") or shutil.which("clang")
+    if compiler is None:
+        pytest.skip("requires a native C/assembly compiler")
+    fixture = tmp_path / "control_flow_flattening_maturity"
+    run_command(
+        [compiler, "-nostdlib", "-no-pie", "-Wl,-e,_start", str(_CONTROL_FLOW_SOURCE), "-o", str(fixture)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    fixture.chmod(0o700)
     result = measure_fixture(
-        _CONTROL_FLOW_FIXTURE,
-        range(20260912, 20260913),
+        fixture,
+        range(1, 2),
         tmp_path,
         "ControlFlowFlattening",
     )
