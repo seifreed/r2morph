@@ -77,7 +77,7 @@ batch if any landing-pad installation fails. The [pass maturity contract](docs/p
 records write verification, rollback behavior, required native checks, and
 the limits for each target. Recent work improves rollback after partial
 writes and failed validation across several passes, including architecture-
-specific code mobility and ARM import call sites and stubs; the contract documents
+specific code mobility and function outlining, and ARM import call sites and stubs; the contract documents
 the exact coverage and remaining limits.
 
 ### Other formats and architectures

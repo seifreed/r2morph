@@ -495,7 +495,8 @@ class FunctionOutliningPass(MutationPass):
 
         if failures:
             rollback_error = MutationRollbackError(
-                "Function outlining rollback could not verify all modified bytes; binary must not be saved"
+                "Function outlining rollback could not verify all modified bytes "
+                "(rollback failed); binary must not be saved"
             )
             raise rollback_error from failures[0]
 
@@ -505,9 +506,16 @@ class FunctionOutliningPass(MutationPass):
         binary: Any,
         writes: list[tuple[int, bytes, bytes, str]],
     ) -> bool:
-        """Apply each relocation write and restore all touched regions on failure."""
+        """Apply writes atomically from the caller's perspective, verifying preimages and results."""
         touched: list[tuple[int, bytes, str]] = []
         try:
+            # Validate every snapshot before the first write. This also catches a changed image
+            # between the caller's planning read and the actual relocation transaction.
+            for address, payload, original, _label in writes:
+                if not payload or len(payload) != len(original):
+                    return False
+                if binary.read_bytes(address, len(original)) != original:
+                    return False
             for address, payload, original, label in writes:
                 touched.append((address, original, label))
                 if not binary.write_bytes(address, payload) or binary.read_bytes(address, len(payload)) != payload:
@@ -519,6 +527,15 @@ class FunctionOutliningPass(MutationPass):
             cls._restore_relocation_writes(binary, touched)
             raise
         return True
+
+    @classmethod
+    def _write_architecture_transaction(
+        cls,
+        binary: Any,
+        writes: list[tuple[int, bytes, bytes, str]],
+    ) -> bool:
+        """Share verified write/rollback semantics with the bounded architecture paths."""
+        return cls._write_relocation_transaction(binary, writes)
 
     def _relocate_chunk(  # noqa: PLR0911
         self,
@@ -947,17 +964,7 @@ class FunctionOutliningPass(MutationPass):
                 return False
         return str(instructions[-1].get("disasm", "")).lower().replace(" ", "") == "bxlr"
 
-    @staticmethod
-    def _restore_elf_arm32_bytes(binary: Any, address: int, original: bytes) -> bool:
-        try:
-            binary.write_bytes(address, original)
-            return bool(binary.read_bytes(address, len(original)) == original)
-        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
-            return False
-
-    def _apply_elf_arm32(  # noqa: PLR0912, PLR0915
-        self, binary: Any, functions: list[dict[str, Any]]
-    ) -> dict[str, int | float]:
+    def _apply_elf_arm32(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, int | float]:
         """Outline a complete A32 leaf function only when relocation and layout safety are proven."""
         result: dict[str, int | float] = {
             "functions_outlined": 0,
@@ -1031,33 +1038,21 @@ class FunctionOutliningPass(MutationPass):
             if branch is None:
                 continue
             replacement = branch + _MACHO_ARM32_NOP * (size // 4 - 1)
-            cave_bytes = b""
             try:
-                cave_bytes = binary.read_bytes(cave_address, size)
+                cave_bytes = bytes(binary.read_bytes(cave_address, size))
                 if len(cave_bytes) != size or cave_bytes != bytes(size):
                     continue
-                cave_written = binary.write_bytes(cave_address, original)
-                cave_verified = cave_written and binary.read_bytes(cave_address, size) == original
+                if not self._write_architecture_transaction(
+                    binary,
+                    [
+                        (cave_address, original, cave_bytes, "ELF ARM32 cave"),
+                        (address, replacement, original, "ELF ARM32 entry"),
+                    ],
+                ):
+                    continue
+            except MutationRollbackError:
+                raise
             except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
-                cave_verified = False
-            if not cave_verified:
-                if len(cave_bytes) == size and not self._restore_elf_arm32_bytes(binary, cave_address, cave_bytes):
-                    message = f"ELF ARM32 outlining cave rollback failed at 0x{cave_address:x}"
-                    logger.critical(message)
-                    raise MutationRollbackError(message)
-                continue
-            try:
-                entry_written = binary.write_bytes(address, replacement)
-                entry_verified = entry_written and binary.read_bytes(address, size) == replacement
-            except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
-                entry_verified = False
-            if not entry_verified:
-                source_restored = self._restore_elf_arm32_bytes(binary, address, original)
-                cave_restored = self._restore_elf_arm32_bytes(binary, cave_address, cave_bytes)
-                if not source_restored or not cave_restored:
-                    message = f"ELF ARM32 outlining rollback failed at 0x{address:x}"
-                    logger.critical(message)
-                    raise MutationRollbackError(message)
                 continue
             self._record_mutation(
                 function_address=address,
@@ -1420,11 +1415,21 @@ class FunctionOutliningPass(MutationPass):
             if branch is None:
                 continue
             replacement = branch + _MACHO_ARM32_NOP * (size // 4 - 1)
-            cave_bytes = binary.read_bytes(cave_address, size)
-            if len(cave_bytes) != size or not binary.write_bytes(cave_address, original):
-                continue
-            if not binary.write_bytes(address, replacement):
-                binary.write_bytes(cave_address, cave_bytes)
+            try:
+                cave_bytes = bytes(binary.read_bytes(cave_address, size))
+                if len(cave_bytes) != size:
+                    continue
+                if not self._write_architecture_transaction(
+                    binary,
+                    [
+                        (cave_address, original, cave_bytes, "Mach-O ARM32 cave"),
+                        (address, replacement, original, "Mach-O ARM32 entry"),
+                    ],
+                ):
+                    continue
+            except MutationRollbackError:
+                raise
+            except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
                 continue
             self._record_mutation(
                 function_address=address,
@@ -1684,24 +1689,19 @@ class FunctionOutliningPass(MutationPass):
         cave_bytes = binary.read_bytes(cave_address, needed)
         if len(cave_bytes) != needed:
             return None
-        if not binary.write_bytes(cave_address, original + return_branch):
-            if (
-                not binary.write_bytes(cave_address, cave_bytes)
-                or binary.read_bytes(cave_address, needed) != cave_bytes
-            ):
-                logger.critical("Failed to restore outlining cave after a rejected write")
-            return None
         replacement = entry_branch + _PE_ARM64_NOP * (size // _PE_ARM64_INSTRUCTION_SIZE - 1)
-        if not binary.write_bytes(first, replacement):
-            entry_restored = binary.write_bytes(first, original)
-            cave_restored = binary.write_bytes(cave_address, cave_bytes)
-            if (
-                not entry_restored
-                or binary.read_bytes(first, len(original)) != original
-                or not cave_restored
-                or binary.read_bytes(cave_address, needed) != cave_bytes
+        try:
+            if not self._write_architecture_transaction(
+                binary,
+                [
+                    (cave_address, original + return_branch, bytes(cave_bytes), "PE ARM64 cave"),
+                    (first, replacement, original, "PE ARM64 entry"),
+                ],
             ):
-                logger.critical("Failed to restore function and cave after a rejected outlining write")
+                return None
+        except MutationRollbackError:
+            raise
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
             return None
         self._record_mutation(
             function_address=function_address,
@@ -1856,13 +1856,22 @@ class FunctionOutliningPass(MutationPass):
         )
         if entry_branch is None or return_branch is None:
             return None
-        cave_bytes = binary.read_bytes(cave_address, 2 * _PE_ARMNT_INSTRUCTION_SIZE)
-        if len(cave_bytes) != 2 * _PE_ARMNT_INSTRUCTION_SIZE or not binary.write_bytes(
-            cave_address, original + return_branch
-        ):
-            return None
-        if not binary.write_bytes(first, entry_branch):
-            binary.write_bytes(cave_address, cave_bytes)
+        try:
+            cave_size = 2 * _PE_ARMNT_INSTRUCTION_SIZE
+            cave_bytes = bytes(binary.read_bytes(cave_address, cave_size))
+            if len(cave_bytes) != cave_size:
+                return None
+            if not self._write_architecture_transaction(
+                binary,
+                [
+                    (cave_address, original + return_branch, cave_bytes, "PE ARMNT cave"),
+                    (first, entry_branch, original, "PE ARMNT entry"),
+                ],
+            ):
+                return None
+        except MutationRollbackError:
+            raise
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
             return None
         self._record_mutation(
             function_address=function_address,
