@@ -194,7 +194,10 @@ def _check_corpus_pass_selection_docs() -> None:
     compatibility_passes = ", ".join(CORPUS_PASS_NAMES[:-1])
     if f"{maturity_passes}, and `{CORPUS_PASS_NAMES[-1]}`." not in maturity:
         raise ValueError("pass maturity contract must name the public corpus selection")
-    if f"for ten selected passes: {compatibility_passes}, and {CORPUS_PASS_NAMES[-1]}." not in compatibility:
+    selection_phrase = (
+        f"for {len(CORPUS_PASS_NAMES)} selected passes: {compatibility_passes}, and {CORPUS_PASS_NAMES[-1]}."
+    )
+    if selection_phrase not in compatibility:
         raise ValueError("compatibility corpus must name the full pass selection")
 
 

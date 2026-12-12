@@ -763,6 +763,8 @@ def test_support_matrix_records_native_elf_x86_64_self_modifying_code_evidence()
         == [
             "tests/integration/test_self_modifying_code_native.py::"
             "test_elf_x86_64_self_modifying_code_preserves_native_exit_code",
+            "tests/integration/test_self_modifying_code_elf_x86_64_rollback.py::"
+            "test_elf_x86_64_self_modifying_code_rolls_back_when_entry_write_fails",
         ]
     )
 

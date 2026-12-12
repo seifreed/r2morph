@@ -14,7 +14,7 @@ from typing import Any
 
 import r2morph.core.randomness as random
 from r2morph.core.constants import ARCH_BITS_64, MINIMUM_FUNCTION_SIZE
-from r2morph.mutations.base import MutationPass
+from r2morph.mutations.base import MutationPass, MutationRollbackError
 from r2morph.mutations.data_flow_mutation_helpers import SAFE_INSTRUCTIONS as DATA_FLOW_SAFE_INSTRUCTIONS
 from r2morph.mutations.data_flow_mutation_helpers import (
     analyze_function_liveness,
@@ -310,7 +310,7 @@ class DataFlowMutationPass(MutationPass):
             return True
         return mnemonic not in {"mov", "add", "sub", "and", "orr", "eor", "nop", "ret"}
 
-    def _apply_substitution(
+    def _apply_substitution(  # noqa: PLR0911, PLR0912
         self,
         binary: Any,
         function: dict[str, Any],
@@ -326,6 +326,8 @@ class DataFlowMutationPass(MutationPass):
         if self._validation_manager is not None:
             baseline = self._validation_manager.capture_structural_baseline(binary, function["addr"])
         original_bytes = binary.read_bytes(address, size)
+        if not original_bytes or len(original_bytes) != size:
+            return False
         replacement = substitute_destination_register(disasm, original_register, substitute_register)
         if replacement is None:
             return False
@@ -338,17 +340,27 @@ class DataFlowMutationPass(MutationPass):
             and new_bytes[:1] == b"\x40"
         ):
             new_bytes = new_bytes[1:]
-        if not new_bytes or len(new_bytes) > size or not binary.write_bytes(address, new_bytes):
+        if not new_bytes or len(new_bytes) > size:
             return False
-        if len(new_bytes) < size and not binary.nop_fill(address + len(new_bytes), size - len(new_bytes)):
+        try:
+            write_succeeded = binary.write_bytes(address, new_bytes)
+            written_bytes = binary.read_bytes(address, len(new_bytes)) if write_succeeded else b""
+        except Exception:
+            self._restore_substitution(binary, address, original_bytes, checkpoint)
+            raise
+        if not write_succeeded or written_bytes != new_bytes:
+            self._restore_substitution(binary, address, original_bytes, checkpoint)
+            return False
+        try:
+            fill_succeeded = len(new_bytes) == size or binary.nop_fill(address + len(new_bytes), size - len(new_bytes))
+        except Exception:
+            self._restore_substitution(binary, address, original_bytes, checkpoint)
+            raise
+        if not fill_succeeded:
             logger.warning(
                 "NOP fill failed at 0x%x after data-flow substitution; rolling back", address + len(new_bytes)
             )
-            self._rollback_uncommitted(
-                binary,
-                checkpoint,
-                reason="data_flow_mutation NOP fill failed; aborting (fail-fast)",
-            )
+            self._restore_substitution(binary, address, original_bytes, checkpoint)
             return False
         record = self._record_mutation(
             function_address=function["addr"],
@@ -366,12 +378,40 @@ class DataFlowMutationPass(MutationPass):
                 "structural_baseline": baseline,
             },
         )
-        if self._validate_mutation_or_rollback(binary, record, checkpoint):
-            return False
+        if self._validation_manager is not None:
+            outcome = self._validation_manager.validate_mutation(binary, record.to_dict())
+            if not outcome.passed:
+                self._restore_substitution(binary, address, original_bytes, checkpoint)
+                if self._records and self._records[-1] is record:
+                    self._records.pop()
+                if self._rollback_policy == "fail-fast":
+                    raise RuntimeError("Mutation-level validation failed")
+                return False
         logger.info(f"Data flow: substituted {original_register} -> {substitute_register} at 0x{address:x}")
         return True
 
-    def apply(self, binary: Any) -> dict[str, Any]:
+    def _restore_substitution(self, binary: Any, address: int, original_bytes: bytes, checkpoint: Any) -> None:
+        """Restore and verify a single substitution, with or without a session checkpoint."""
+        restored = False
+        if checkpoint is not None and self._session is not None:
+            try:
+                self._session.rollback_to(checkpoint)
+                binary.reload()
+                restored = binary.read_bytes(address, len(original_bytes)) == original_bytes
+            except Exception as error:
+                logger.warning("Session rollback failed for data-flow mutation at 0x%x: %s", address, error)
+
+        if not restored:
+            try:
+                binary.write_bytes(address, original_bytes)
+                restored = binary.read_bytes(address, len(original_bytes)) == original_bytes
+            except Exception as error:
+                logger.warning("Byte restoration failed for data-flow mutation at 0x%x: %s", address, error)
+
+        if not restored:
+            raise MutationRollbackError(f"Failed to restore data-flow mutation bytes at 0x{address:x}")
+
+    def apply(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0912
         """
         Apply data flow-aware mutations to the binary.
 
@@ -442,6 +482,8 @@ class DataFlowMutationPass(MutationPass):
                         continue
                     func_mutations += 1
                     mutations_applied += 1
+                except MutationRollbackError:
+                    raise
                 except (ValueError, OSError, BrokenPipeError, RuntimeError) as error:
                     logger.debug(f"Failed data flow mutation at 0x{address:x}: {error}")
 

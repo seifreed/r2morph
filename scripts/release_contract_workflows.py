@@ -324,7 +324,7 @@ def _check_corpus_workflows() -> None:
         "Run extended maturity pass smoke",
         "Validate extended maturity pass smoke",
         "EXTENDED_MATURITY_PASSES",
-        "AntiDisassembly,APIHashing,CodeMobility,DataFlowMutation",
+        "AntiDisassembly,APIHashing,CodeMobility",
         "SelfModifyingCode,ShortJumpPatching",
         "missing_extended_passes",
         "passes_without_extended_applied_runs",

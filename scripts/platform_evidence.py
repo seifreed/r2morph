@@ -300,6 +300,12 @@ _REQUIRED_CASES = {
         "test_elf_x86_64_self_modifying_code_preserves_native_exit_code",
         "test_elf_x86_64_string_obfuscation_preserves_native_exit_code_and_hides_unreferenced_string",
         "test_elf_x86_64_code_mobility_preserves_native_result",
+        "test_elf_x86_64_data_flow_mutates_dead_register_and_preserves_execution",
+        "test_elf_x86_64_data_flow_preserves_live_register_without_writes",
+        "test_elf_x86_64_opaque_predicate_mutation_preserves_native_observables",
+        "test_elf_x86_64_opaque_predicate_leaves_binary_unchanged_without_cave",
+        "test_elf_x86_64_constant_unfolding_add_and_sub_preserve_native_observables",
+        "test_elf_x86_64_constant_unfolding_rejects_flag_live_add_without_writing",
     ),
     "windows-arm64-pe": (
         "test_pe_arm64_nop_insertion_preserves_native_exit_code",
@@ -575,6 +581,8 @@ _PASS_CASES = {
             "test_elf_x86_64_string_obfuscation_preserves_native_exit_code_and_hides_unreferenced_string"
         ),
         "CodeMobility": "test_elf_x86_64_code_mobility_preserves_native_result",
+        "DataFlowMutation": "test_elf_x86_64_data_flow_mutates_dead_register_and_preserves_execution",
+        "OpaquePredicates": "test_elf_x86_64_opaque_predicate_mutation_preserves_native_observables",
     },
     "windows-arm64-pe": {
         "NopInsertion": "test_pe_arm64_nop_insertion_preserves_native_exit_code",

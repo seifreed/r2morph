@@ -343,17 +343,18 @@ preserve the native result and, for the C image, stdout and stderr.
 Each build record includes the source digest, compiler command, toolchain
 version, status, omission reason when applicable, compiler stdout/stderr
 digests, elapsed time, and output size/hash. The public CI then transforms and
-compares every built record independently for ten selected passes:
+compares every built record independently for 11 selected passes:
 BlockReordering, CodeVirtualization, ConstantUnfolding, ControlFlowFlattening,
-DeadCodeInjection, InstructionExpansion,
+DataFlowMutation, DeadCodeInjection, InstructionExpansion,
 InstructionSubstitution, NopInsertion, PatternSubstitution, and
 RegisterSubstitution. It retains one
 bounded matrix record per sample/pass pair and an aggregate result for each
 pass. The scheduled workflow fails when a selected pass does not apply to at
 least one fixture, so an unchanged output cannot count as evidence for that
 pass. Pass summaries retain bounded omission/error reasons for comparable
-campaign triage. The public compatibility matrix remains the ten-pass corpus
-selection. The adversarial benchmark's `--passes all` selection now expands
+campaign triage. The repository differential matrix uses this eleven-pass
+selection. The published aggregate snapshot on 2026-12-04 lists six passes and
+is a separate evidence set. The adversarial benchmark's `--passes all` selection now expands
 to all 22 declared corpus and extended maturity passes; the extended maturity
 smoke still supplies the per-pass runtime, size, duration, and static metric
 gate. Its application classifier uses the same bounded generic mutation-counter
@@ -472,7 +473,7 @@ fails on unexpected official-target evidence blockers while retaining the
 declared platform blockers as release gaps. The same
 workflow also emits an
 `extended-maturity-passes` smoke artifact for the non-default maturity passes:
-AntiDisassembly, APIHashing, CodeMobility, DataFlowMutation,
+AntiDisassembly, APIHashing, CodeMobility,
 FunctionOutlining, ImportObfuscation, OpaquePredicates, PolymorphicEngine,
 SelfModifyingCode, ShortJumpPatching, StackStrings, and StringObfuscation.
 That artifact is evidence triage only and records `missing_extended_passes`,

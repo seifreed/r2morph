@@ -513,7 +513,7 @@ jobs:
         if: always() && !cancelled() && steps.build_wheel.outcome == 'success'
         env:
           EXTENDED_MATURITY_PASSES: >-
-            AntiDisassembly,APIHashing,CodeMobility,DataFlowMutation,
+            AntiDisassembly,APIHashing,CodeMobility,
             FunctionOutlining,ImportObfuscation,OpaquePredicates,
             PolymorphicEngine,SelfModifyingCode,ShortJumpPatching,
             StackStrings,StringObfuscation
@@ -544,7 +544,6 @@ jobs:
               "AntiDisassembly",
               "APIHashing",
               "CodeMobility",
-              "DataFlowMutation",
               "FunctionOutlining",
               "ImportObfuscation",
               "OpaquePredicates",
@@ -1295,7 +1294,6 @@ jobs:
               "AntiDisassembly",
               "APIHashing",
               "CodeMobility",
-              "DataFlowMutation",
               "FunctionOutlining",
               "ImportObfuscation",
               "OpaquePredicates",
@@ -2979,7 +2977,13 @@ jobs:
             tests/integration/test_polymorphic_engine_real.py::test_elf_x86_64_import_obfuscation_preserves_native_output \
             tests/integration/test_self_modifying_code_native.py::test_elf_x86_64_self_modifying_code_preserves_native_exit_code \
             tests/integration/test_elf_x86_64_string_obfuscation.py::test_elf_x86_64_string_obfuscation_preserves_native_exit_code_and_hides_unreferenced_string \
-            tests/integration/test_code_mobility_elf_x86_64.py::test_elf_x86_64_code_mobility_preserves_native_result
+            tests/integration/test_code_mobility_elf_x86_64.py::test_elf_x86_64_code_mobility_preserves_native_result \
+            tests/integration/test_data_flow_mutation_elf_x86_64.py::test_elf_x86_64_data_flow_mutates_dead_register_and_preserves_execution \
+            tests/integration/test_data_flow_mutation_elf_x86_64.py::test_elf_x86_64_data_flow_preserves_live_register_without_writes \
+            tests/integration/test_opaque_predicates_elf_x86_64.py::test_elf_x86_64_opaque_predicate_mutation_preserves_native_observables \
+            tests/integration/test_opaque_predicates_elf_x86_64.py::test_elf_x86_64_opaque_predicate_leaves_binary_unchanged_without_cave \
+            tests/integration/test_constant_unfolding_elf_x86_64_add_sub.py::test_elf_x86_64_constant_unfolding_add_and_sub_preserve_native_observables \
+            tests/integration/test_constant_unfolding_elf_x86_64_add_sub.py::test_elf_x86_64_constant_unfolding_rejects_flag_live_add_without_writing
 
       - name: Validate native ELF x86-64 evidence
         run: |

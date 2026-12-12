@@ -27,7 +27,7 @@ from r2morph.core.constants import (
     SIGNED_32_MIN,
     X86_RELATIVE_BRANCH_SIZE_BYTES,
 )
-from r2morph.mutations.base import MutationPass
+from r2morph.mutations.base import MutationPass, MutationRollbackError
 from r2morph.mutations.relocation_safety import (
     has_memory_operand,
     has_pc_relative_memory_operand,
@@ -1295,11 +1295,51 @@ class OpaquePredicatePass(MutationPass):
             return None
         cave_address, needed, payload, rewritten, original_bytes = plan
         cave_bytes = binary.read_bytes(cave_address, needed)
-        if not binary.write_bytes(cave_address, payload):
+        if (
+            len(cave_bytes) != needed
+            or len(rewritten) != len(original_bytes)
+            or binary.read_bytes(block_address, len(original_bytes)) != original_bytes
+        ):
             return None
-        if binary.write_bytes(block_address, rewritten):
+        touched: list[tuple[int, bytes, str]] = []
+
+        def rollback() -> None:
+            failures: list[Exception] = []
+            for address, original, label in reversed(touched):
+                with suppress(Exception):
+                    binary.write_bytes(address, original)
+                try:
+                    actual = binary.read_bytes(address, len(original))
+                except Exception as exc:
+                    actual = None
+                    failures.append(exc)
+                if actual != original:
+                    failures.append(OSError(f"opaque predicate {label} rollback failed at 0x{address:x}"))
+            if failures:
+                error = MutationRollbackError(
+                    "Opaque predicate rollback could not verify all modified bytes; binary must not be saved"
+                )
+                raise error from failures[0]
+
+        touched.append((cave_address, cave_bytes, "cave"))
+        try:
+            cave_written = binary.write_bytes(cave_address, payload)
+            cave_matches = binary.read_bytes(cave_address, len(payload)) == payload
+        except Exception:
+            cave_written = cave_matches = False
+        if not cave_written or not cave_matches:
+            rollback()
+            return None
+
+        touched.append((block_address, original_bytes, "entry"))
+        try:
+            entry_written = binary.write_bytes(block_address, rewritten)
+            entry_matches = binary.read_bytes(block_address, len(rewritten)) == rewritten
+        except Exception:
+            entry_written = entry_matches = False
+        if entry_written and entry_matches:
             return cave_address, original_bytes, rewritten
-        binary.write_bytes(cave_address, cave_bytes)
+        rollback()
         return None
 
     def _assemble_predicate(self, binary: Any, instructions: list[str], addr: int) -> bytes | None:

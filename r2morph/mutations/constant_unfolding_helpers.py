@@ -315,6 +315,13 @@ def apply_single_unfold(
         mutation_kind="constant_unfolding",
         metadata={
             "unfolded_instructions": len(mutation.instructions),
+            "affected_instruction_mnemonics": sorted(
+                {
+                    instruction.partition(" ")[0].lower()
+                    for instruction in mutation.instructions
+                    if instruction.partition(" ")[0]
+                }
+            ),
             "original_size": orig_size,
             "new_size": len(all_bytes),
             "structural_baseline": mutation.baseline,

@@ -73,7 +73,9 @@ These passes are implemented, but are not yet Tier 1. The pass maturity contract
 records narrow ELF x86-64 cases such as branch-flag parity, unreferenced
 `.rodata.*` strings, API hashing that preserves variadic calls, stack-safe padding, safe branch targets, live-register checks, and rollback after failed writes. The CLI currently exposes the
 five options in the table above. Multi-entry exception rewrites roll back as a
-batch if any landing-pad installation fails. See the [pass maturity contract](docs/pass-maturity.md)
+batch if any landing-pad installation fails. DataFlowMutation and
+OpaquePredicates also restore bytes after partial writes and report when that
+restoration cannot be verified. See the [pass maturity contract](docs/pass-maturity.md)
 for exact evidence and limits.
 
 ### Other formats and architectures
