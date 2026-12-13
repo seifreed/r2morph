@@ -68,8 +68,16 @@ def _prepare_image(path: Path) -> bytes:
     return path.read_bytes()
 
 
+def _transform_function(binary: Binary) -> dict[str, Any]:
+    matches = [function for function in binary.get_functions() if str(function.get("name", "")).endswith("transform")]
+    expect(len(matches) == 1, f"expected one transform function, found {matches!r}")
+    return matches[0]
+
+
 @pytest.mark.integration
-def test_pe_x86_64_dead_code_injection_replaces_padding_and_preserves_output(tmp_path: Path) -> None:
+def test_pe_x86_64_dead_code_injection_replaces_padding_and_preserves_output(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     binary_path, runtime = _build_fixture(tmp_path)
     original_image = _prepare_image(binary_path)
     original = _execute(binary_path, runtime)
@@ -78,6 +86,8 @@ def test_pe_x86_64_dead_code_injection_replaces_padding_and_preserves_output(tmp
     mutation_pass = _new_pass()
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aaa")
+        function = _transform_function(binary)
+        monkeypatch.setattr(binary, "get_functions", lambda: [function])
         result = mutation_pass.apply(binary)
         records = mutation_pass.get_records()
 
@@ -120,6 +130,8 @@ def test_pe_x86_64_dead_code_injection_partial_write_restores_full_image(
 
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aaa")
+        function = _transform_function(binary)
+        monkeypatch.setattr(binary, "get_functions", lambda: [function])
         mutation_pass = _new_pass()
         original_write = binary.write_bytes
 
