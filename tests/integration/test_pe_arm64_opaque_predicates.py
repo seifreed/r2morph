@@ -41,10 +41,11 @@ _ARM64_INSTRUCTION_SIZE_BYTES = 4
 _ARM64_PREDICATE_CAVE_SIZE_BYTES = 24
 _EXPECTED_MUTATION_COUNT = 2
 _TARGET_FUNCTION_RVAS = {0x1000, 0x1018}
+_TEXT_RVA = 0x1000
 _ENTRY_WRAPPER_RVA = 0x1120
 _ENTRY_WRAPPER_INPUT = 42
 _ENTRY_WRAPPER_RESULT = 43
-_ENTRY_WRAPPER_SIZE_BYTES = 3 * _ARM64_INSTRUCTION_SIZE_BYTES
+_ENTRY_WRAPPER_SIZE_BYTES = 5 * _ARM64_INSTRUCTION_SIZE_BYTES
 _MAX_NORMAL_PROCESS_EXIT = 0xC0000000
 
 
@@ -68,24 +69,27 @@ def _expect_normal_process_exit(result: subprocess.CompletedProcess[bytes]) -> N
 def _install_deterministic_entry_wrapper(target: Path) -> tuple[int, bytes]:
     image = bytearray(target.read_bytes())
     pe_offset = struct.unpack_from("<I", image, 0x3C)[0]
-    text_rva = 0x1000
-    wrapper_address = _ENTRY_WRAPPER_RVA
-    target_address = min(_TARGET_FUNCTION_RVAS)
 
     with Binary(target, writable=True) as binary:
         binary.analyze("aa")
         architecture = binary.get_arch_info()
         text = next(section for section in binary.get_sections() if section.get("name") == ".text")
+        text_vaddr = int(text["vaddr"])
+        text_rva = pe_arm64_rva(text_vaddr)
+        wrapper_address = pe_arm64_address(_ENTRY_WRAPPER_RVA, text_vaddr, text_rva)
+        target_address = pe_arm64_address(min(_TARGET_FUNCTION_RVAS), text_vaddr, text_rva)
         expect(architecture.get("format") == "PE32+" and architecture.get("machine") == "ARM64", architecture)
-        expect(int(text["vaddr"]) == text_rva, text)
+        expect(text_rva == _TEXT_RVA, f"unexpected PE ARM64 .text RVA: {text_rva:#x}")
         expect(
             text_rva + int(text["size"]) >= _ENTRY_WRAPPER_RVA + _ENTRY_WRAPPER_SIZE_BYTES,
             "entry wrapper does not fit in .text",
         )
         instructions = (
-            binary.assemble(f"mov w0, #{_ENTRY_WRAPPER_INPUT}", wrapper_address),
-            binary.assemble(f"bl 0x{target_address:x}", wrapper_address + _ARM64_INSTRUCTION_SIZE_BYTES),
-            binary.assemble("ret", wrapper_address + 2 * _ARM64_INSTRUCTION_SIZE_BYTES),
+            binary.assemble("stp x29, x30, [sp, #-16]!", wrapper_address),
+            binary.assemble(f"mov w0, #{_ENTRY_WRAPPER_INPUT}", wrapper_address + _ARM64_INSTRUCTION_SIZE_BYTES),
+            binary.assemble(f"bl 0x{target_address:x}", wrapper_address + 2 * _ARM64_INSTRUCTION_SIZE_BYTES),
+            binary.assemble("ldp x29, x30, [sp], #16", wrapper_address + 3 * _ARM64_INSTRUCTION_SIZE_BYTES),
+            binary.assemble("ret", wrapper_address + 4 * _ARM64_INSTRUCTION_SIZE_BYTES),
         )
         expect(
             all(instruction and len(instruction) == _ARM64_INSTRUCTION_SIZE_BYTES for instruction in instructions),
@@ -129,6 +133,12 @@ def _run_arm64_function(code: bytes, function_offset: int, x0: int, x16: int) ->
     emulator.reg_write(UC_ARM64_REG_X16, x16)
     emulator.reg_write(UC_ARM64_REG_NZCV, 0xA0000000)
     emulator.emu_start(_CODE_BASE + function_offset, stop, count=256)
+    expect(emulator.reg_read(UC_ARM64_REG_PC) == stop, "ARM64 wrapper/function path did not return to sentinel")
+    expect(
+        emulator.reg_read(UC_ARM64_REG_SP) == _STACK_BASE + _PAGE_SIZE - 16,
+        "ARM64 wrapper/function path did not restore aligned SP",
+    )
+    expect(emulator.reg_read(UC_ARM64_REG_X30) == stop, "ARM64 wrapper/function path did not restore LR")
     return tuple(
         emulator.reg_read(register)
         for register in (
@@ -378,6 +388,12 @@ def test_pe_arm64_opaque_predicates_preserve_native_process_result(
     shutil.copyfile(_FIXTURE, target)
     wrapper_address, wrapper = _install_deterministic_entry_wrapper(target)
     original_image = target.read_bytes()
+    with Binary(target) as binary:
+        binary.analyze("aa")
+        text = next(section for section in binary.get_sections() if section.get("name") == ".text")
+        text_start = int(text["vaddr"])
+        original_text = binary.read_bytes(text_start, int(text["size"]))
+    original_state = _run_arm64_function(original_text, wrapper_address - text_start, 0, 0x1234)
     original = _run_native(target)
     _expect_normal_process_exit(original)
     expect(original.returncode == _ENTRY_WRAPPER_RESULT and original.stdout == original.stderr == b"", original)
@@ -395,16 +411,21 @@ def test_pe_arm64_opaque_predicates_preserve_native_process_result(
     expect(handler.fix_checksum() and handler.validate_integrity()[0], "mutated PE ARM64 image failed integrity checks")
     with Binary(target) as binary:
         binary.analyze("aa")
+        text = next(section for section in binary.get_sections() if section.get("name") == ".text")
+        text_start = int(text["vaddr"])
+        mutated_text = binary.read_bytes(text_start, int(text["size"]))
         expect(
             binary.read_bytes(wrapper_address, len(wrapper)) == wrapper,
             "opaque predicate changed the entry wrapper",
         )
+    mutated_state = _run_arm64_function(mutated_text, wrapper_address - text_start, 0, 0x1234)
     mutated = _run_native(target)
     _expect_normal_process_exit(mutated)
     expect(
         result["mutations_applied"] == _EXPECTED_MUTATION_COUNT
         and len(records) == _EXPECTED_MUTATION_COUNT
         and target.read_bytes() != original_image
+        and original_state == mutated_state
         and (original.returncode, original.stdout, original.stderr)
         == (mutated.returncode, mutated.stdout, mutated.stderr)
         == (_ENTRY_WRAPPER_RESULT, b"", b""),
