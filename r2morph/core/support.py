@@ -65,6 +65,7 @@ class SupportMatrix:
                 "constant-unfolding",
                 "self-modifying-code",
                 "pattern-substitution",
+                "string-obfuscation",
             ),
             "linux/ELF/x86_64": (
                 "nop",
