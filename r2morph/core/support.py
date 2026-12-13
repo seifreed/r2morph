@@ -30,6 +30,7 @@ class SupportMatrix:
                 "anti-disassembly",
                 "api-hashing",
                 "block-reordering",
+                "function-outlining",
                 "import-obfuscation",
                 "self-modifying-code",
                 "stack-strings",

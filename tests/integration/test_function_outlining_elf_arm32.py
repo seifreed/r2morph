@@ -153,6 +153,23 @@ def test_elf_arm32_function_outlining_preserves_full_modeled_state(tmp_path: Pat
 
 
 @pytest.mark.integration
+def test_elf_arm32_function_outlining_probability_zero_is_full_image_noop(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = _build_fixture(tmp_path / "function_outlining_elf_arm32")
+    original_file = target.read_bytes()
+    monkeypatch.setattr("r2morph.mutations.function_outlining.random.random", lambda: 0.0)
+    with Binary(target, writable=True) as binary:
+        _analyze(binary)
+        mutation_pass = FunctionOutliningPass({"probability": 0.0, "max_functions": 1, "seed": 20261207})
+        result = mutation_pass.apply(binary)
+        binary.save()
+    expect(result["functions_outlined"] == 0 and result["chunks_relocated"] == 0, result)
+    expect(not mutation_pass.get_records(), "zero probability emitted a function-outlining record")
+    expect(target.read_bytes() == original_file, "zero probability changed the complete ELF ARM32 image")
+
+
+@pytest.mark.integration
 def test_elf_arm32_function_outlining_rejects_non_et_exec_without_writes(tmp_path: Path) -> None:
     target = _build_fixture(tmp_path / "function_outlining_elf_arm32")
     data = bytearray(target.read_bytes())

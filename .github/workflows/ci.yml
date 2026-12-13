@@ -349,6 +349,7 @@ jobs:
             tests/integration/test_block_reordering_elf_arm32_a32.py \
             tests/integration/test_stack_strings_elf_arm32.py \
             tests/integration/test_self_modifying_code_elf_arm32_a32.py \
+            tests/integration/test_function_outlining_elf_arm32.py \
             tests/integration/test_pe_arm32_nop_insertion.py::test_pe_arm32_nop_insertion_mutates_thumb_code_and_preserves_image \
             tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_armnt_thumb_probability_zero_is_a_full_image_noop \
             tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_armnt_thumb_validation_rejection_restores_full_image \
@@ -435,6 +436,18 @@ jobs:
               "test_elf_arm32_a32_self_modifying_code_requires_single_threaded_initialization",
               "test_elf_arm32_a32_self_modifying_code_rejects_non_eabi_v5_images",
               "test_elf_arm32_a32_self_modifying_code_rejects_execute_only_pages",
+              "test_elf_arm32_function_outlining_preserves_full_modeled_state",
+              "test_elf_arm32_function_outlining_probability_zero_is_full_image_noop",
+              "test_elf_arm32_function_outlining_rejects_non_et_exec_without_writes",
+              "test_elf_arm32_function_outlining_rejects_unsupported_layout_without_writes[dynamic-loader]",
+              "test_elf_arm32_function_outlining_rejects_unsupported_layout_without_writes[relocation]",
+              "test_elf_arm32_function_outlining_rejects_unsupported_layout_without_writes[unwind]",
+              "test_elf_arm32_function_outlining_rejects_unsupported_layout_without_writes[page-alias]",
+              "test_elf_arm32_function_outlining_rejects_incoming_xrefs[function-interior]",
+              "test_elf_arm32_function_outlining_rejects_incoming_xrefs[code-cave]",
+              "test_elf_arm32_function_outlining_rejects_unreferenced_declared_symbol_at_cave",
+              "test_elf_arm32_function_outlining_restores_partial_entry_write",
+              "test_elf_arm32_function_outlining_aborts_if_rollback_fails",
               "test_pe_arm32_nop_insertion_mutates_thumb_code_and_preserves_image",
               "test_nop_insertion_pe_armnt_thumb_probability_zero_is_a_full_image_noop",
               "test_nop_insertion_pe_armnt_thumb_validation_rejection_restores_full_image",
@@ -461,7 +474,8 @@ jobs:
               raise SystemExit(1)
           print(
               f"Validated {len(cases)} required bounded ARM32/ARMNT emulator cases including "
-              "17 StackStrings cases and 8 ELF ARM32 SelfModifyingCode cases"
+              "17 StackStrings cases, 8 ELF ARM32 SelfModifyingCode cases, and "
+              "12 ELF ARM32 FunctionOutlining cases"
           )
           PY
 

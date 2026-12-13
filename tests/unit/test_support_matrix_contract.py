@@ -32,11 +32,12 @@ _SHORT_JUMP_PATCHING_ID = "short-jump-patching"
 _EXPECTED_ELF_ARM32_IMPORT_EVIDENCE = 8
 _EXPECTED_ELF_ARM32_STACK_STRINGS_EVIDENCE = 8
 _EXPECTED_ELF_ARM_SELF_MODIFYING_CODE_EVIDENCE = {"AArch64": 12, "ARM": 7}
+_EXPECTED_ELF_ARM32_FUNCTION_OUTLINING_EVIDENCE = 8
 _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 127, "preview": 38, "supported": 99}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 126, "preview": 38, "supported": 100}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -3049,6 +3050,26 @@ def test_support_matrix_records_elf_x86_function_outlining_as_experimental() -> 
     )
 
 
+def test_support_matrix_records_bounded_stable_elf_arm32_function_outlining() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("function-outlining", "ELF", "ARM")
+    )
+
+    expect(
+        FunctionOutliningPass().get_support().supports("ELF", "arm")
+        and cell["support_status"] == "supported"
+        and cell["status"] == "evidenced"
+        and len(cell["evidence"]) == _EXPECTED_ELF_ARM32_FUNCTION_OUTLINING_EVIDENCE
+        and "tests/integration/test_function_outlining_elf_arm32.py::"
+        "test_elf_arm32_function_outlining_probability_zero_is_full_image_noop" in cell["evidence"]
+        and "tests/integration/test_function_outlining_elf_arm32.py::"
+        "test_elf_arm32_function_outlining_restores_partial_entry_write" in cell["evidence"]
+    )
+
+
 def test_support_matrix_summarizes_parity_gaps() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     summary = build_matrix(document)["summary"]
@@ -3519,6 +3540,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("block-reordering", "ELF", "ARM"),
             ("anti-disassembly", "ELF", "ARM"),
             ("import-obfuscation", "ELF", "ARM"),
+            ("function-outlining", "ELF", "ARM"),
             ("self-modifying-code", "ELF", "ARM"),
             ("stack-strings", "ELF", "ARM"),
             ("nop", "Mach-O", "AArch64"),

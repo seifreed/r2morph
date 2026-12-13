@@ -100,6 +100,7 @@ including fixture-bounded profiles on other formats and architectures.
 | ELF ARM32/A32 · Unicorn emulation | `import-obfuscation` | Linux run [49152733580](https://github.com/seifreed/r2morph/actions/runs/49152733580) passed 10 required JUnit cases for a pinned `ET_EXEC` PLT-call fixture, including observed argument parity (`7`, `8`), no-op, unsafe-layout rejection, and stub/call-site rollback. Native loader resolution and native ARM execution are not claimed. |
 | ELF ARM32/A32 · Unicorn emulation | `stack-strings` | Linux run [49152733580](https://github.com/seifreed/r2morph/actions/runs/49152733580) passed 17 required JUnit cases for fixed little-endian A32 literal-pool `r0`/`BL` calls, including state parity, probability-zero identity, unsafe-input rejection, and install/validation rollback. Native ARM execution is not claimed. |
 | ELF ARM32/A32 · Unicorn emulation | `self-modifying-code` | Bounded stable for the pinned static `ET_EXEC` A32 fixture: Unicorn checks decryption, RW→RX page permissions, cache flush, return/register/SP/CPSR parity, plus no-op and rollback/rejection behavior. Native ARM execution and general ELF loader coverage are not claimed. |
+| ELF ARM32/A32 · Unicorn emulation | `function-outlining` | Bounded stable for the pinned static `ET_EXEC` A32 fixture: checks all modeled registers, SP, LR, PC, CPSR, and stack over 80 input/flag combinations, plus probability-zero identity, unsafe-layout/xref/cave rejection, and write rollback. Native ARM execution and general ELF support are not claimed. |
 | Linux x86-64 · ELF AArch64 · Unicorn emulation | `anti-disassembly` | Run [49133405026](https://github.com/seifreed/r2morph/actions/runs/49133405026) passed seven JUnit cases for the pinned branch-over-RET fixture: full-state parity over 64 input/flag states, byte-identical no-op, unsupported-byte and xref rejection, and partial-write, validator-rejection, and validator-exception rollback. Native AArch64 execution is not claimed. |
 | Linux x86-64 · ELF AArch64 · Unicorn emulation | `import-obfuscation` | Run [49136138010](https://github.com/seifreed/r2morph/actions/runs/49136138010) passed all nine JUnit cases for a fixed-address `ET_EXEC` fixture: PLT-call parity, byte-identical no-op, layout/relocation rejection, and stub/call-site rollback. Unicorn intercepts the PLT; native loader resolution is not claimed. |
 | Windows ARM64 · PE AArch64 | `nop` | Native Windows run [49025121094](https://github.com/seifreed/r2morph/actions/runs/49025121094) passed both hash-pinned fixtures and the write-safety cases. |
@@ -381,6 +382,12 @@ RW-then-RX page transitions, cache flush, output and preserved state, plus
 probability-zero identity, transactional rollback, and rejection of dynamic,
 relocatable, non-EABI-v5, execute-only, or unsafe-initialization inputs. It
 does not claim native ARM execution or general ELF loader coverage.
+ELF ARM32/A32 FunctionOutlining is bounded stable only for its pinned static
+`ET_EXEC` fixture. The Unicorn gate compares modeled registers, SP, LR, PC,
+CPSR, and stack across 80 input/flag cases; it also checks a forced-draw
+probability-zero no-op, non-`ET_EXEC`/loader/relocation/unwind/page-alias
+rejection, incoming references, declared cave symbols, and partial-write
+rollback. Native ARM execution and general ELF support are not claimed.
 PE AArch64 NOP insertion is stable for its bounded, verified instruction
 rewrites: the native Windows ARM64 gate passed two hash-pinned fixtures,
 zero-probability cases, unsupported-branch checks, write/readback failures,
