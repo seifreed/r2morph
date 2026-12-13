@@ -3499,7 +3499,7 @@ def test_support_matrix_records_native_string_obfuscation_evidence() -> None:
     )
 
 
-def test_support_matrix_records_macho_block_reordering_as_one_preview_case() -> None:
+def test_support_matrix_records_macho_block_reordering_as_one_supported_cell() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     entry = next(item for item in document["passes"] if item["name"] == "block-reordering")
     cell = next(
@@ -3510,7 +3510,7 @@ def test_support_matrix_records_macho_block_reordering_as_one_preview_case() -> 
     expect(
         entry["stability"] == "tier-1"
         and "Mach-O" in entry["formats"]
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
