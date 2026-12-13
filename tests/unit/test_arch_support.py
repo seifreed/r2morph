@@ -48,6 +48,7 @@ class TestArchitectureSupport:
                 "linux/ELF/arm64",
                 "linux/ELF/x86",
                 "linux/ELF/x86_64",
+                "macos/Mach-O/arm64",
                 "windows/PE/arm64",
                 "windows/PE/x86",
                 "windows/PE/x86_64",
@@ -57,6 +58,10 @@ class TestArchitectureSupport:
         expect(stable_passes["linux/ELF/x86"] == ("nop",))
         expect(len(stable_passes["linux/ELF/x86_64"]) == _EXPECTED_STABLE_PYTHON_PASS_COUNT)
         expect(len(set(stable_passes["linux/ELF/x86_64"])) == _EXPECTED_STABLE_PYTHON_PASS_COUNT)
+        expect(
+            stable_passes["macos/Mach-O/arm64"]
+            == ("nop", "constant-unfolding", "anti-disassembly", "api-hashing", "string-obfuscation")
+        )
         expect(stable_passes["windows/PE/arm64"] == ("nop",))
         expect(stable_passes["windows/PE/x86"] == ("nop",))
         expect(stable_passes["windows/PE/x86_64"] == ("nop",))

@@ -397,6 +397,8 @@ def test_readiness_completes_compatibility_contract_without_claiming_parity() ->
             ("nop", "Mach-O", "AArch64"),
             ("constant-unfolding", "Mach-O", "AArch64"),
             ("anti-disassembly", "Mach-O", "AArch64"),
+            ("api-hashing", "Mach-O", "AArch64"),
+            ("string-obfuscation", "Mach-O", "AArch64"),
             ("register", "PE", "AArch64"),
             ("register", "PE", "x86"),
             ("substitute", "PE", "x86-64"),

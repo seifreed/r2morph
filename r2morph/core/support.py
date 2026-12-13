@@ -52,6 +52,13 @@ class SupportMatrix:
                 "pattern-substitution",
                 "polymorphic-engine",
             ),
+            "macos/Mach-O/arm64": (
+                "nop",
+                "constant-unfolding",
+                "anti-disassembly",
+                "api-hashing",
+                "string-obfuscation",
+            ),
             "windows/PE/arm64": ("nop",),
             "windows/PE/x86": ("nop",),
             "windows/PE/x86_64": ("nop",),

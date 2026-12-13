@@ -35,7 +35,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 164, "preview": 40, "supported": 60}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 162, "preview": 40, "supported": 62}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -2616,7 +2616,7 @@ def test_support_matrix_records_macho_i386_api_hashing_as_experimental() -> None
     )
 
 
-def test_support_matrix_records_macho_arm64_api_hashing_as_experimental() -> None:
+def test_support_matrix_records_bounded_macho_arm64_api_hashing_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -2625,7 +2625,7 @@ def test_support_matrix_records_macho_arm64_api_hashing_as_experimental() -> Non
     )
 
     expect(
-        cell["support_status"] == "experimental"
+        cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
@@ -3165,6 +3165,8 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("nop", "Mach-O", "AArch64"),
             ("constant-unfolding", "Mach-O", "AArch64"),
             ("anti-disassembly", "Mach-O", "AArch64"),
+            ("api-hashing", "Mach-O", "AArch64"),
+            ("string-obfuscation", "Mach-O", "AArch64"),
             ("register", "PE", "AArch64"),
             ("block-reordering", "PE", "x86-64"),
             ("substitute", "PE", "x86"),
@@ -3229,6 +3231,7 @@ def test_support_matrix_records_native_string_obfuscation_evidence() -> None:
             "tests/integration/test_macho_x86_64_native.py::"
             "test_macho_x86_64_string_obfuscation_preserves_native_observables"
         ]
+        and cells[("Mach-O", "AArch64")]["support_status"] == "supported"
         and cells[("Mach-O", "AArch64")]["evidence"]
         == [
             "tests/integration/test_macho_arm64_string_obfuscation.py::"

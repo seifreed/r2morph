@@ -102,6 +102,7 @@ def test_product_mutate_generates_stable_report(stable_elf_binary: Path, tmp_pat
             "linux/ELF/arm64",
             "linux/ELF/x86",
             "linux/ELF/x86_64",
+            "macos/Mach-O/arm64",
             "windows/PE/arm64",
             "windows/PE/x86",
             "windows/PE/x86_64",
@@ -114,6 +115,10 @@ def test_product_mutate_generates_stable_report(stable_elf_binary: Path, tmp_pat
     expect(payload["support_matrix"]["stable_passes_by_target"]["windows/PE/arm64"] == ["nop"])
     expect(payload["support_matrix"]["stable_passes_by_target"]["linux/ELF/x86"] == ["nop"])
     expect(payload["support_matrix"]["stable_passes_by_target"]["linux/ELF/arm64"] == ["nop"])
+    expect(
+        payload["support_matrix"]["stable_passes_by_target"]["macos/Mach-O/arm64"]
+        == ["nop", "constant-unfolding", "anti-disassembly", "api-hashing", "string-obfuscation"]
+    )
     expect(payload["support_matrix"]["stable_passes_by_target"]["windows/PE/x86"] == ["nop"])
     expect(payload["support_matrix"]["stable_passes_by_target"]["windows/PE/x86_64"] == ["nop"])
 

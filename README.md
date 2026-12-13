@@ -177,10 +177,13 @@ are not decoded at runtime.
 ARM64 Mach-O API Hashing verifies the trampoline and every patched call site,
 and restores the complete mutation if any write or structural validation fails.
 Recent native gates now validate bounded ConstantUnfolding profiles on ELF
-x86-32/AArch64, PE ARM64, and Mach-O ARM64, plus NOP and AntiDisassembly on
-Mach-O ARM64. Each promoted profile is limited to the exact fixtures and
-cases listed in the support matrix; Mach-O x86-64 AntiDisassembly remains
-preview until its Intel gate passes.
+x86-32/AArch64, PE ARM64, and Mach-O ARM64, plus NOP, AntiDisassembly,
+APIHashing, and StringObfuscation on Mach-O ARM64. Apple Silicon run
+[49076963994](https://github.com/seifreed/r2morph/actions/runs/49076963994)
+passed all 13 required Mach-O ARM64 cases with no failures or skips. Each
+stable profile is limited to its tested fixture and cases in the support
+matrix; Mach-O x86-64 AntiDisassembly remains preview until its Intel gate
+passes.
 Dead-code injection's native Linux cases confirm that its flag-neutral
 self-move replacements preserve process output even when padding follows a
 flag-setting instruction.
