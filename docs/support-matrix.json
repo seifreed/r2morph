@@ -2865,7 +2865,11 @@
           "architecture": "AArch64",
           "evidence": [
             "tests/integration/test_macho_arm64_api_hashing.py::test_macho_arm64_api_hashing_preserves_native_observables",
-            "tests/integration/test_macho_arm64_api_hashing.py::test_macho_arm64_api_hashing_rejects_non_call_reference_without_changes"
+            "tests/integration/test_macho_arm64_api_hashing.py::test_macho_arm64_api_hashing_rejects_non_call_reference_without_changes",
+            "tests/integration/test_macho_arm64_api_hashing.py::test_macho_arm64_api_hashing_with_empty_api_list_is_full_image_noop",
+            "tests/integration/test_macho_arm64_api_hashing.py::test_macho_arm64_api_hashing_partial_callsite_write_restores_full_image",
+            "tests/integration/test_macho_arm64_api_hashing.py::test_macho_arm64_api_hashing_partial_trampoline_write_restores_full_image",
+            "tests/integration/test_macho_arm64_api_hashing.py::test_macho_arm64_api_hashing_validation_rejection_restores_full_image"
           ]
         },
         {
@@ -7544,7 +7548,11 @@
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_arm64_api_hashing.py::test_macho_arm64_api_hashing_preserves_native_observables",
-          "tests/integration/test_macho_arm64_api_hashing.py::test_macho_arm64_api_hashing_rejects_non_call_reference_without_changes"
+          "tests/integration/test_macho_arm64_api_hashing.py::test_macho_arm64_api_hashing_rejects_non_call_reference_without_changes",
+          "tests/integration/test_macho_arm64_api_hashing.py::test_macho_arm64_api_hashing_with_empty_api_list_is_full_image_noop",
+          "tests/integration/test_macho_arm64_api_hashing.py::test_macho_arm64_api_hashing_partial_callsite_write_restores_full_image",
+          "tests/integration/test_macho_arm64_api_hashing.py::test_macho_arm64_api_hashing_partial_trampoline_write_restores_full_image",
+          "tests/integration/test_macho_arm64_api_hashing.py::test_macho_arm64_api_hashing_validation_rejection_restores_full_image"
         ]
       },
       {

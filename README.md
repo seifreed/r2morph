@@ -174,6 +174,8 @@ Mach-O ARM64 String Obfuscation has native checks for preserved process output,
 probability-zero image identity, partial-write rollback, and validation-rejection
 rollback. It changes only strings whose references are not found; active strings
 are not decoded at runtime.
+ARM64 Mach-O API Hashing verifies the trampoline and every patched call site,
+and restores the complete mutation if any write or structural validation fails.
 Recent native gates now validate bounded ConstantUnfolding profiles on ELF
 x86-32/AArch64, PE ARM64, and Mach-O ARM64, plus NOP and AntiDisassembly on
 Mach-O ARM64. Each promoted profile is limited to the exact fixtures and

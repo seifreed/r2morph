@@ -11,6 +11,7 @@ import pytest
 from r2morph.core.binary import Binary
 from r2morph.mutations.api_hashing import APIHashingPass
 from r2morph.platform.codesign import CodeSigner
+from r2morph.validation.manager_models import ValidationOutcome
 from tests.utils.assertions import expect
 from tests.utils.process import run_command
 
@@ -19,6 +20,8 @@ _ARM64_INSTRUCTION_SIZE = 4
 _ARM64_BRANCH_MASK = 0xFC000000
 _ARM64_B = 0x14000000
 _ARM64_BL = 0x94000000
+_CALLSITE_WRITE_ATTEMPT_AFTER_CAVE = 2
+_PARTIAL_ARM64_CALL_BYTES = 2
 
 
 def _build_macho(tmp_path: Path) -> Path:
@@ -137,3 +140,119 @@ def test_macho_arm64_api_hashing_rejects_non_call_reference_without_changes(tmp_
 
     expect(result["imports_hashed"] == 0, f"non-call reference was unexpectedly patched: {result!r}")
     expect(binary_path.read_bytes() == unmodified_input, "rejected API hashing changed the binary")
+
+
+@pytest.mark.integration
+def test_macho_arm64_api_hashing_with_empty_api_list_is_full_image_noop(tmp_path: Path) -> None:
+    if platform.system() != "Darwin" or platform.machine().lower() not in {"arm64", "aarch64"}:
+        pytest.skip("native ARM64 Mach-O inspection requires an Apple Silicon macOS host")
+
+    binary_path = _build_macho(tmp_path)
+    before = binary_path.read_bytes()
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = APIHashingPass({"api_list": []}).apply(binary)
+        binary.save()
+
+    expect(result["imports_hashed"] == 0, result)
+    expect(binary_path.read_bytes() == before, "empty API list changed the Mach-O image")
+
+
+@pytest.mark.integration
+def test_macho_arm64_api_hashing_partial_callsite_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if platform.system() != "Darwin" or platform.machine().lower() not in {"arm64", "aarch64"}:
+        pytest.skip("native ARM64 Mach-O rollback proof requires an Apple Silicon macOS host")
+
+    binary_path = _build_macho(tmp_path)
+    before = binary_path.read_bytes()
+    attempts: list[int] = []
+    original_result = _execute(binary_path)
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        write_bytes = binary.write_bytes
+
+        def partial_callsite_write(address: int, data: bytes) -> bool:
+            if data != binary.read_bytes(address, len(data)):
+                attempts.append(address)
+                if len(attempts) == _CALLSITE_WRITE_ATTEMPT_AFTER_CAVE:
+                    write_bytes(address, data[:_PARTIAL_ARM64_CALL_BYTES])
+                    return False
+            return write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_callsite_write)
+        mutation_pass = APIHashingPass({"api_list": ["malloc"]})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(
+        len(attempts) >= _CALLSITE_WRITE_ATTEMPT_AFTER_CAVE,
+        f"API hashing did not reach a call-site write: {attempts!r}",
+    )
+    expect(result["imports_hashed"] == 0, result)
+    expect(not mutation_pass.get_records(), mutation_pass.get_records())
+    expect(binary_path.read_bytes() == before, "partial API call-site write left modified image bytes")
+    expect(_execute(binary_path) == original_result == (0, "", ""))
+
+
+@pytest.mark.integration
+def test_macho_arm64_api_hashing_partial_trampoline_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if platform.system() != "Darwin" or platform.machine().lower() not in {"arm64", "aarch64"}:
+        pytest.skip("native ARM64 Mach-O rollback proof requires an Apple Silicon macOS host")
+
+    binary_path = _build_macho(tmp_path)
+    before = binary_path.read_bytes()
+    attempts: list[int] = []
+    original_result = _execute(binary_path)
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        write_bytes = binary.write_bytes
+
+        def partial_trampoline_write(address: int, data: bytes) -> bool:
+            if data != binary.read_bytes(address, len(data)):
+                attempts.append(address)
+                if len(attempts) == 1:
+                    write_bytes(address, data[:_PARTIAL_ARM64_CALL_BYTES])
+                    return False
+            return write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_trampoline_write)
+        mutation_pass = APIHashingPass({"api_list": ["malloc"]})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(attempts, "API hashing did not attempt a trampoline write")
+    expect(result["imports_hashed"] == 0, result)
+    expect(not mutation_pass.get_records(), mutation_pass.get_records())
+    expect(binary_path.read_bytes() == before, "partial API trampoline write left modified image bytes")
+    expect(_execute(binary_path) == original_result == (0, "", ""))
+
+
+@pytest.mark.integration
+def test_macho_arm64_api_hashing_validation_rejection_restores_full_image(tmp_path: Path) -> None:
+    if platform.system() != "Darwin" or platform.machine().lower() not in {"arm64", "aarch64"}:
+        pytest.skip("native ARM64 Mach-O rollback proof requires an Apple Silicon macOS host")
+
+    binary_path = _build_macho(tmp_path)
+    before = binary_path.read_bytes()
+    original_result = _execute(binary_path)
+
+    class RejectValidation:
+        @staticmethod
+        def validate_mutation(_binary: Binary, _mutation: dict[str, object]) -> ValidationOutcome:
+            return ValidationOutcome(validator_type="test-rejection", passed=False, scope="mutation")
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = APIHashingPass({"api_list": ["malloc"]})
+        mutation_pass.bind_runtime(validation_manager=RejectValidation())
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["imports_hashed"] == 0, result)
+    expect(not mutation_pass.get_records(), mutation_pass.get_records())
+    expect(binary_path.read_bytes() == before, "validation rejection left API hashing writes in the image")
+    expect(_execute(binary_path) == original_result == (0, "", ""))

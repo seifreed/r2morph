@@ -1979,8 +1979,24 @@ class APIHashingPass(MutationPass):
         return movz_w16.to_bytes(4, "little") + movk_w16.to_bytes(4, "little") + branch
 
     @staticmethod
+    def _write_verified_bytes(binary: Any, address: int, replacement: bytes) -> bool:
+        """Write bytes and require exact readback before accepting the mutation."""
+        try:
+            return bool(binary.write_bytes(address, replacement)) and (
+                binary.read_bytes(address, len(replacement)) == replacement
+            )
+        except Exception as error:
+            logger.debug("API hashing write verification failed at 0x%x: %s", address, error)
+            return False
+
+    @staticmethod
     def _patch_arm64_call_sites(
-        binary: Any, xrefs: list[dict[str, Any]], cave_address: int, *, require_no_reloc: bool = False
+        binary: Any,
+        xrefs: list[dict[str, Any]],
+        cave_address: int,
+        *,
+        require_no_reloc: bool = False,
+        write_journal: list[tuple[int, bytes]] | None = None,
     ) -> tuple[list[dict[str, str]], dict[str, Any]]:
         patched_sites: list[dict[str, str]] = []
         unsupported = 0
@@ -2005,7 +2021,9 @@ class APIHashingPass(MutationPass):
             if patched_call is None:
                 out_of_range += 1
                 continue
-            if binary.write_bytes(call_site, patched_call):
+            if write_journal is not None:
+                write_journal.append((call_site, original_call))
+            if APIHashingPass._write_verified_bytes(binary, call_site, patched_call):
                 patched_sites.append(
                     {
                         "address": hex(call_site),
@@ -2015,6 +2033,7 @@ class APIHashingPass(MutationPass):
                 )
             else:
                 write_failed += 1
+                break
         diagnostics: dict[str, Any] = {"xref_count": len(xrefs)}
         if unsupported:
             diagnostics["unsupported_call"] = unsupported
@@ -2043,31 +2062,58 @@ class APIHashingPass(MutationPass):
         if stub_bytes is None or len(original_cave) != _ARM64_STUB_SIZE:
             logger.warning("Skipping ARM64 API hashing for %s: trampoline is out of range or unreadable", api_name)
             return False, cave_index
-        if not binary.write_bytes(cave_address, stub_bytes):
+        write_journal = [(cave_address, original_cave)]
+        record_count = len(self._records)
+
+        def rollback() -> None:
+            try:
+                self._rollback_hashed_import(binary, write_journal, str(api_name))
+            finally:
+                del self._records[record_count:]
+
+        if not self._write_verified_bytes(binary, cave_address, stub_bytes):
+            rollback()
+            logger.warning("Skipping ARM64 API hashing for %s: trampoline write was not verified", api_name)
             return False, cave_index
-        xrefs, lookup_diagnostics = self._find_import_xrefs(binary, imported)
-        patched_sites, diagnostics = self._patch_arm64_call_sites(
-            binary, xrefs, cave_address, require_no_reloc=self._is_pe_arm64(binary)
-        )
-        diagnostics.update(lookup_diagnostics)
-        if not patched_sites:
-            if not binary.write_bytes(cave_address, original_cave):
-                logger.error("Failed to restore unused ARM64 API hashing stub for %s at 0x%x", api_name, cave_address)
-            logger.warning(
-                "Skipping ARM64 API hashing for %s: no patchable call sites found (%s)", api_name, diagnostics
+
+        try:
+            xrefs, lookup_diagnostics = self._find_import_xrefs(binary, imported)
+            patched_sites, diagnostics = self._patch_arm64_call_sites(
+                binary,
+                xrefs,
+                cave_address,
+                require_no_reloc=self._is_pe_arm64(binary),
+                write_journal=write_journal,
             )
-            return False, cave_index
-        self._record_mutation(
-            function_address=None,
-            start_address=cave_address,
-            end_address=cave_address + _ARM64_STUB_SIZE,
-            original_bytes=original_cave,
-            mutated_bytes=stub_bytes,
-            original_disasm=f"import {api_name} @ 0x{plt_address:x}",
-            mutated_disasm=f"movz/movk w16, 0x{hash_value:08x}; b 0x{plt_address:x}",
-            mutation_kind="api_hashing",
-            metadata={"patched_call_sites": patched_sites},
-        )
+            diagnostics.update(lookup_diagnostics)
+            if diagnostics.get("write_failed") or not patched_sites:
+                rollback()
+                logger.warning(
+                    "Skipping ARM64 API hashing for %s: call-site writes were not committed (%s)",
+                    api_name,
+                    diagnostics,
+                )
+                return False, cave_index
+
+            record = self._record_mutation(
+                function_address=None,
+                start_address=cave_address,
+                end_address=cave_address + _ARM64_STUB_SIZE,
+                original_bytes=original_cave,
+                mutated_bytes=stub_bytes,
+                original_disasm=f"import {api_name} @ 0x{plt_address:x}",
+                mutated_disasm=f"movz/movk w16, 0x{hash_value:08x}; b 0x{plt_address:x}",
+                mutation_kind="api_hashing",
+                metadata={"patched_call_sites": patched_sites},
+            )
+            if self._validation_manager is not None:
+                outcome = self._validation_manager.validate_mutation(binary, record.to_dict())
+                if not outcome.passed:
+                    rollback()
+                    return False, cave_index
+        except Exception:
+            rollback()
+            raise
         return True, cave_index
 
     @staticmethod
