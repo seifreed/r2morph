@@ -123,7 +123,10 @@ def test_product_mutate_generates_stable_report(stable_elf_binary: Path, tmp_pat
         payload["support_matrix"]["stable_passes_by_target"]["windows/PE/x86"]
         == ["nop", "import-obfuscation", "self-modifying-code"]
     )
-    expect(payload["support_matrix"]["stable_passes_by_target"]["windows/PE/x86_64"] == ["nop", "import-obfuscation"])
+    expect(
+        payload["support_matrix"]["stable_passes_by_target"]["windows/PE/x86_64"]
+        == ["nop", "import-obfuscation", "self-modifying-code"]
+    )
 
 
 @pytest.mark.slow

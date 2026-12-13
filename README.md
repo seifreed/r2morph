@@ -102,6 +102,7 @@ continues to describe the five stable CLI options.
 | Windows x64 (WoW64) · PE x86 | `import-obfuscation` | Native Windows gates in run [49081934069](https://github.com/seifreed/r2morph/actions/runs/49081934069) passed output parity, full-image probability-zero no-op, and partial call-site rollback for the pinned fixture. |
 | Windows x64 · PE x86-64 | `import-obfuscation` | Native Windows gates in run [49081934069](https://github.com/seifreed/r2morph/actions/runs/49081934069) passed output parity, full-image probability-zero no-op, and partial call-site rollback for the pinned fixture. |
 | Windows x64 (WoW64) · PE x86 | `self-modifying-code` | Native Windows gates in run [49081934069](https://github.com/seifreed/r2morph/actions/runs/49081934069) passed result parity, zero-probability byte identity, and full-image rollback after a partial write for the fixed fixture. |
+| Windows x64 · PE x86-64 | `self-modifying-code` | Native Windows gates in run [49085261933](https://github.com/seifreed/r2morph/actions/runs/49085261933) passed result parity, zero-probability byte identity, and full-image rollback after a partial write for the fixed fixture. |
 | Windows x64 · PE x86-64 | `dead-code-injection` | Native Windows run [49061089537](https://github.com/seifreed/r2morph/actions/runs/49061089537) passed padding replacement/output parity, probability-zero no-op, and partial-write rollback with the fixture scoped to `transform`. |
 | Windows x64 · PE x86-64 | `short-jump-patching` | Native Windows run [49061941681](https://github.com/seifreed/r2morph/actions/runs/49061941681) passed live-flag parity, full-image probability-zero no-op, and partial-write rollback. |
 | Windows x64 (WoW64) · PE x86 | `short-jump-patching` | Native Windows run [49061941681](https://github.com/seifreed/r2morph/actions/runs/49061941681) passed live-flag parity, full-image probability-zero no-op, and partial-write rollback. |
@@ -147,7 +148,7 @@ format and architecture combinations remain preview or experimental in the
 support matrix.
 PE x86 API hashing is stable only for the verified direct-IAT fallback path
 covered by its native Windows case; other resolver paths remain experimental.
-PE x86 self-modifying code is bounded stable for the tested fixed-image fixture: native Windows run `49081934069` passed result parity, probability-zero byte identity, and full-image rollback after a partial write. PE x86-64 remains experimental.
+PE x86 and x86-64 self-modifying code are bounded stable for their tested fixed-image fixtures: native Windows runs `49081934069` and `49085261933` passed result parity, probability-zero byte identity, and full-image rollback after a partial write.
 
 ```python
 from r2morph import MorphEngine

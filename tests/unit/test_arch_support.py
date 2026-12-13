@@ -64,7 +64,7 @@ class TestArchitectureSupport:
         )
         expect(stable_passes["windows/PE/arm64"] == ("nop", "string-obfuscation"))
         expect(stable_passes["windows/PE/x86"] == ("nop", "import-obfuscation", "self-modifying-code"))
-        expect(stable_passes["windows/PE/x86_64"] == ("nop", "import-obfuscation"))
+        expect(stable_passes["windows/PE/x86_64"] == ("nop", "import-obfuscation", "self-modifying-code"))
         expect(set(PRODUCT_SUPPORT.stable_mutations) == {"nop", "substitute", "register", "expand", "block"})
 
         matrix_path = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
