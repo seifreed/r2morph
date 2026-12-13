@@ -112,6 +112,27 @@ def _require_native_linux_aarch64() -> None:
 def _target_function_diagnostics(binary: Binary) -> dict[str, Any]:
     functions = binary.get_functions()
     symbols = binary.r2.cmdj("isj") or []
+    target_functions = [
+        function
+        for function in functions
+        if function.get("name") == "sym.target" or function.get("addr", function.get("offset")) == _TARGET_PAGE
+    ]
+    target = target_functions[0] if target_functions else None
+    address = target.get("addr", target.get("offset")) if target else None
+    size = target.get("size") if target else None
+    caves = CodeCaveInjector(binary).find_executable_caves(min_size=612)
+    checks: dict[str, bool] = {}
+    if isinstance(address, int) and isinstance(size, int):
+        checks = {
+            "runtime": SelfModifyingCodePass._elf_arm64_runtime_supported(binary),
+            "straight_line": SelfModifyingCodePass._has_straight_line_arm64_body(binary, address, size),
+            "file_backed": SelfModifyingCodePass._elf_arm64_text_range_is_file_backed(binary, address, size),
+            "page_layout": SelfModifyingCodePass._elf_arm64_page_layout_supported(binary, address, size),
+            "can_encrypt": SelfModifyingCodePass._can_encrypt_elf_arm64_function(binary, address, size),
+        }
+        candidate = SelfModifyingCodePass._find_elf_arm64_cave(CodeCaveInjector(binary), binary, address, 612)
+    else:
+        candidate = None
     return {
         "analysis_level": binary._analysis_level,
         "architecture": binary.get_arch_info(),
@@ -121,9 +142,16 @@ def _target_function_diagnostics(binary: Binary) -> dict[str, Any]:
                 "address": function.get("addr", function.get("offset")),
                 "size": function.get("size"),
             }
-            for function in functions
-            if function.get("name") == "sym.target" or function.get("addr", function.get("offset")) == _TARGET_PAGE
+            for function in target_functions
         ],
+        "checks": checks,
+        "disassembly": (
+            [(item.get("offset", item.get("addr")), item.get("disasm")) for item in binary.get_function_disasm(address)]
+            if isinstance(address, int)
+            else []
+        ),
+        "caves": [(hex(cave.address), cave.size) for cave in caves],
+        "candidate_cave": hex(candidate.address) if candidate is not None else None,
         "target_symbols": [
             {key: symbol.get(key) for key in ("name", "type", "vaddr", "size")}
             for symbol in symbols
