@@ -280,6 +280,9 @@ PE x86 register substitution now has equivalent carry-branch parity,
 zero-probability, validation-rejection, and partial-write rollback cases. The
 four cases pass locally under Wine. Its exact Windows x64/WoW64 gate must pass
 before the preview cell is promoted.
+PE x86-64 instruction expansion now has native-output parity, probability-zero,
+validation-rejection, and partial-write rollback cases. All four pass locally
+under Wine; promotion still depends on the exact native Windows CI gate.
 PE ARM64 instruction substitution honors zero probability and restores the
 original instruction after a failed or partial write. Its native Windows ARM64
 gate also checks validator rejection and whole-image rollback before its
