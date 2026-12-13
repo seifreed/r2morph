@@ -635,7 +635,52 @@ def _reorder_pe_arm64_function(binary: Any, func: dict[str, Any], blocks: list[d
         logger.debug("Skipping ARM64 PE block reordering for %s: %s", func.get("name"), exc)
         return 0
 
-    return len(new_order) if binary.write_bytes(start, encoded) else 0
+    original_bytes = binary.read_bytes(start, budget)
+    if not isinstance(original_bytes, bytes) or len(original_bytes) != budget:
+        logger.warning("Skipping ARM64 PE block reordering for %s: original bytes are unavailable", func.get("name"))
+        return 0
+
+    return _write_reordered_pe_arm64_function(binary, func, encoded, original_bytes, len(new_order))
+
+
+def _write_reordered_pe_arm64_function(
+    binary: Any,
+    func: dict[str, Any],
+    encoded: bytes,
+    original_bytes: bytes,
+    reordered_count: int,
+) -> int:
+    start = int(func["addr"])
+    try:
+        write_succeeded = bool(binary.write_bytes(start, encoded))
+        mutated_bytes = binary.read_bytes(start, len(original_bytes))
+    except Exception as exc:
+        if not _restore_failed_pe_arm64_write(binary, start, original_bytes):
+            raise MutationRollbackError(f"PE ARM64 block reordering could not restore 0x{start:x}") from exc
+        raise
+
+    if write_succeeded and mutated_bytes == encoded:
+        return reordered_count
+    if not _restore_failed_pe_arm64_write(binary, start, original_bytes):
+        raise MutationRollbackError(f"PE ARM64 block reordering could not restore 0x{start:x}")
+    logger.warning(
+        "PE ARM64 block reordering write was incomplete for %s and has been rolled back at 0x%x",
+        func.get("name"),
+        start,
+    )
+    return 0
+
+
+def _restore_failed_pe_arm64_write(binary: Any, start: int, original_bytes: bytes) -> bool:
+    try:
+        binary.write_bytes(start, original_bytes)
+    except Exception:
+        logger.exception("PE ARM64 block-reordering rollback write failed at 0x%x", start)
+    try:
+        return binary.read_bytes(start, len(original_bytes)) == original_bytes
+    except Exception:
+        logger.exception("PE ARM64 block-reordering rollback readback failed at 0x%x", start)
+        return False
 
 
 def _is_macho_arm64_target(arch_info: dict[str, Any]) -> bool:

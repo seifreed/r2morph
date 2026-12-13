@@ -57,6 +57,8 @@ every `supported` pass/target cell in the [support matrix](docs/support-matrix.j
 including fixture-bounded profiles on other formats and architectures.
 Mutation probability uses the interval `[0, probability)`: probability zero is
 always a full no-op, including when the random draw is exactly zero.
+PE ARM64 BlockReordering remains preview; it accepts closed leaf functions with
+direct in-range branches and no unwind metadata, and restores incomplete writes.
 
 ### Tier 1: Linux ELF x86-64
 

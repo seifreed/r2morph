@@ -176,7 +176,7 @@ def test_pe_arm64_constant_unfolding_cases_are_required_by_native_windows_gate()
     expect("runs-on: windows-11-arm" in _WORKFLOW)
     expect(all(case in run and case in require for case in cases))
     expect("//failure|//error|//skipped" in require)
-    expect("$cases.Count -ne 53" in require)
+    expect("$cases.Count -ne 61" in require)
     expect(
         all(
             case in run and f'"{case}"' in require
@@ -187,6 +187,14 @@ def test_pe_arm64_constant_unfolding_cases_are_required_by_native_windows_gate()
                 "test_pe_arm64_dead_code_injection_probability_zero_is_full_image_noop",
                 "test_pe_arm64_dead_code_injection_validation_rejection_restores_full_image",
                 "test_pe_arm64_dead_code_injection_partial_write_restores_full_image",
+                "test_pe_arm64_block_reordering_preserves_full_observables",
+                "test_pe_arm64_block_reordering_rejects_pc_relative_data_without_mutation",
+                "test_pe_arm64_block_reordering_preserves_native_process_result",
+                "test_pe_arm64_block_reordering_probability_zero_is_full_image_noop",
+                "test_pe_arm64_block_reordering_validation_rejection_restores_full_image",
+                "test_pe_arm64_block_reordering_partial_write_restores_full_image",
+                "test_pe_arm64_block_reordering_incomplete_successful_write_restores_full_image",
+                "test_pe_arm64_block_reordering_unrecoverable_partial_write_raises",
             )
         )
     )

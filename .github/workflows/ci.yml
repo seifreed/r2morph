@@ -5253,6 +5253,14 @@ jobs:
           tests/integration/test_pe_arm64_dead_code_injection.py::test_pe_arm64_dead_code_injection_probability_zero_is_full_image_noop
           tests/integration/test_pe_arm64_dead_code_injection.py::test_pe_arm64_dead_code_injection_validation_rejection_restores_full_image
           tests/integration/test_pe_arm64_dead_code_injection.py::test_pe_arm64_dead_code_injection_partial_write_restores_full_image
+          tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_preserves_full_observables
+          tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_rejects_pc_relative_data_without_mutation
+          tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_preserves_native_process_result
+          tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_probability_zero_is_full_image_noop
+          tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_validation_rejection_restores_full_image
+          tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_partial_write_restores_full_image
+          tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_incomplete_successful_write_restores_full_image
+          tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_unrecoverable_partial_write_raises
           tests/integration/test_pe_arm64_opaque_predicates.py::test_pe_arm64_opaque_predicates_preserve_emulated_observables
           tests/integration/test_pe_arm64_opaque_predicates.py::test_pe_arm64_opaque_predicates_probability_zero_preserves_full_image
           tests/integration/test_pe_arm64_opaque_predicates.py::test_pe_arm64_opaque_predicates_partial_write_restores_full_image
@@ -5276,8 +5284,8 @@ jobs:
           if ($report.SelectNodes("//failure|//error|//skipped").Count -ne 0) {
             throw "Native ARM64 PE evidence contains failures, errors, or skips"
           }
-          if ($cases.Count -ne 53) {
-            throw "Expected exactly 53 native ARM64 PE cases, found $($cases.Count)"
+          if ($cases.Count -ne 61) {
+            throw "Expected exactly 61 native ARM64 PE cases, found $($cases.Count)"
           }
           foreach ($required in @(
             "test_pe_arm64_nop_insertion_preserves_native_exit_code[rdata-self-move]",
@@ -5316,6 +5324,14 @@ jobs:
             "test_pe_arm64_dead_code_injection_probability_zero_is_full_image_noop",
             "test_pe_arm64_dead_code_injection_validation_rejection_restores_full_image",
             "test_pe_arm64_dead_code_injection_partial_write_restores_full_image",
+            "test_pe_arm64_block_reordering_preserves_full_observables",
+            "test_pe_arm64_block_reordering_rejects_pc_relative_data_without_mutation",
+            "test_pe_arm64_block_reordering_preserves_native_process_result",
+            "test_pe_arm64_block_reordering_probability_zero_is_full_image_noop",
+            "test_pe_arm64_block_reordering_validation_rejection_restores_full_image",
+            "test_pe_arm64_block_reordering_partial_write_restores_full_image",
+            "test_pe_arm64_block_reordering_incomplete_successful_write_restores_full_image",
+            "test_pe_arm64_block_reordering_unrecoverable_partial_write_raises",
             "test_pe_arm64_opaque_predicates_preserve_emulated_observables",
             "test_pe_arm64_opaque_predicates_probability_zero_preserves_full_image",
             "test_pe_arm64_opaque_predicates_partial_write_restores_full_image",

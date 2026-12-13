@@ -18,7 +18,7 @@ _WINDOWS_RADARE2_INSTALLER_COUNT = 3
 _ELF_AARCH64_IMPORT_OBFUSCATION_TIMEOUT_MINUTES = 30
 _ELF_AARCH64_IMPORT_OBFUSCATION_ARTIFACT_RETENTION_DAYS = 7
 _MACHO_X86_64_NOP_STEP_TIMEOUT_MINUTES = 10
-_WINDOWS_ARM64_PE_CASE_COUNT = 53
+_WINDOWS_ARM64_PE_CASE_COUNT = 61
 
 
 def test_ubuntu_ci_installs_clang_for_compiler_generated_corpus() -> None:
@@ -168,6 +168,29 @@ def test_pe_arm64_instruction_expansion_and_dead_code_have_native_transactional_
         "test_pe_arm64_dead_code_injection_probability_zero_is_full_image_noop",
         "test_pe_arm64_dead_code_injection_validation_rejection_restores_full_image",
         "test_pe_arm64_dead_code_injection_partial_write_restores_full_image",
+    )
+    expect(
+        job["runs-on"] == "windows-11-arm"
+        and all(case in smoke["run"] for case in cases)
+        and all(f'"{case}"' in gate["run"] for case in cases)
+        and f"if ($cases.Count -ne {_WINDOWS_ARM64_PE_CASE_COUNT})" in gate["run"]
+    )
+
+
+def test_pe_arm64_block_reordering_has_native_transactional_gate() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    job = workflow["jobs"]["windows-arm64-pe-nop-smoke"]
+    smoke = next(step for step in job["steps"] if step["name"] == "Run native ARM64 PE NOP smoke")
+    gate = next(step for step in job["steps"] if step["name"] == "Require native ARM64 PE mutation cases")
+    cases = (
+        "test_pe_arm64_block_reordering_preserves_full_observables",
+        "test_pe_arm64_block_reordering_rejects_pc_relative_data_without_mutation",
+        "test_pe_arm64_block_reordering_preserves_native_process_result",
+        "test_pe_arm64_block_reordering_probability_zero_is_full_image_noop",
+        "test_pe_arm64_block_reordering_validation_rejection_restores_full_image",
+        "test_pe_arm64_block_reordering_partial_write_restores_full_image",
+        "test_pe_arm64_block_reordering_incomplete_successful_write_restores_full_image",
+        "test_pe_arm64_block_reordering_unrecoverable_partial_write_raises",
     )
     expect(
         job["runs-on"] == "windows-11-arm"
