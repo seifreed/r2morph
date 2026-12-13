@@ -390,7 +390,7 @@ def test_elf_aarch64_anti_disassembly_emulator_gate_requires_complete_junit_evid
         and dependencies["run"].count("sudo apt-get") == _EXPECTED_ELF_AARCH64_ANTI_DISASSEMBLY_APT_COMMANDS
         and all(tool in dependencies["run"] for tool in ("clang", "lld"))
         and radare2["run"] == "bash .github/scripts/install_radare2.sh"
-        and "pytest unicorn" in install["run"]
+        and all(package in install["run"] for package in ("pytest", "pytest-cov", "unicorn"))
         and all(selector in smoke_run for selector in selectors)
         and "elf-aarch64-anti-disassembly-emulator.xml" in smoke_run
         and gate["if"] == "always()"

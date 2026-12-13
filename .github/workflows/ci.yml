@@ -637,7 +637,7 @@ jobs:
       - name: Install project and test dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install --editable . pytest unicorn
+          python -m pip install --editable . pytest pytest-cov unicorn
 
       - name: Run ELF AArch64 AntiDisassembly emulator cases
         run: |
