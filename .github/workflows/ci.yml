@@ -2007,7 +2007,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      - name: Run native PE x86-64 ImportObfuscation smoke
+      - name: Run native PE x86-64 ImportObfuscation transactional cases
         id: pe-import-obfuscation-x86-64
         if: runner.os == 'Windows' && matrix.python-version == '3.12'
         timeout-minutes: 5
@@ -2016,9 +2016,11 @@ jobs:
         run: |
           python -W error -m pytest -s -vv --no-cov --tb=short -o faulthandler_timeout=60 \
             --junitxml="$RUNNER_TEMP/windows-pe-import-obfuscation-x86-64.xml" \
-            tests/integration/test_nop_insertion_pe_real.py::test_import_obfuscation_pe_x86_64_preserves_native_output
+            tests/integration/test_nop_insertion_pe_real.py::test_import_obfuscation_pe_x86_64_preserves_native_output \
+            'tests/integration/test_nop_insertion_pe_real.py::test_import_obfuscation_pe_probability_zero_is_full_image_noop[x86-64]' \
+            'tests/integration/test_nop_insertion_pe_real.py::test_import_obfuscation_pe_partial_call_write_restores_full_image[x86-64]'
 
-      - name: Run native PE x86 ImportObfuscation smoke
+      - name: Run native PE x86 ImportObfuscation transactional cases
         id: pe-import-obfuscation-x86
         if: always() && runner.os == 'Windows' && matrix.python-version == '3.12' && steps.pe-import-obfuscation-x86-64.outcome == 'success'
         timeout-minutes: 5
@@ -2027,7 +2029,70 @@ jobs:
         run: |
           python -W error -m pytest -s -vv --no-cov --tb=short -o faulthandler_timeout=60 \
             --junitxml="$RUNNER_TEMP/windows-pe-import-obfuscation-x86.xml" \
-            tests/integration/test_nop_insertion_pe_real.py::test_import_obfuscation_pe_x86_preserves_native_output
+            tests/integration/test_nop_insertion_pe_real.py::test_import_obfuscation_pe_x86_preserves_native_output \
+            'tests/integration/test_nop_insertion_pe_real.py::test_import_obfuscation_pe_probability_zero_is_full_image_noop[x86]' \
+            'tests/integration/test_nop_insertion_pe_real.py::test_import_obfuscation_pe_partial_call_write_restores_full_image[x86]'
+
+      - name: Require native PE ImportObfuscation transactional evidence
+        if: always() && runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          reports = {
+              "x86-64": {
+                  "file": "windows-pe-import-obfuscation-x86-64.xml",
+                  "required": {
+                      "test_import_obfuscation_pe_x86_64_preserves_native_output",
+                      "test_import_obfuscation_pe_probability_zero_is_full_image_noop[x86-64]",
+                      "test_import_obfuscation_pe_partial_call_write_restores_full_image[x86-64]",
+                  },
+              },
+              "x86": {
+                  "file": "windows-pe-import-obfuscation-x86.xml",
+                  "required": {
+                      "test_import_obfuscation_pe_x86_preserves_native_output",
+                      "test_import_obfuscation_pe_probability_zero_is_full_image_noop[x86]",
+                      "test_import_obfuscation_pe_partial_call_write_restores_full_image[x86]",
+                  },
+              },
+          }
+          for architecture, contract in reports.items():
+              path = Path(os.environ["RUNNER_TEMP"]) / contract["file"]
+              if not path.is_file():
+                  raise SystemExit(f"Native PE {architecture} ImportObfuscation JUnit report is missing")
+              cases = ET.parse(path).getroot().findall(".//testcase")
+              names = [case.attrib.get("name", "") for case in cases]
+              failures = ET.parse(path).getroot().findall(".//failure")
+              errors = ET.parse(path).getroot().findall(".//error")
+              skipped = ET.parse(path).getroot().findall(".//skipped")
+              missing = sorted(contract["required"] - set(names))
+              duplicates = sorted(name for name in contract["required"] if names.count(name) != 1)
+              if failures or errors or skipped or len(cases) != len(contract["required"]) or missing or duplicates:
+                  print(
+                      f"Native PE {architecture} ImportObfuscation evidence is incomplete: "
+                      f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                      f"failures={len(failures)}, errors={len(errors)}, skipped={len(skipped)}",
+                      file=sys.stderr,
+                  )
+                  raise SystemExit(1)
+              print(f"Validated {len(cases)} native PE {architecture} ImportObfuscation cases")
+          PY
+
+      - name: Upload native PE ImportObfuscation transactional evidence
+        if: always() && runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-pe-import-obfuscation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/windows-pe-import-obfuscation-x86-64.xml
+            ${{ runner.temp }}/windows-pe-import-obfuscation-x86.xml
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Run native PE x86 SelfModifyingCode smoke
         id: pe-self-modifying-code-x86

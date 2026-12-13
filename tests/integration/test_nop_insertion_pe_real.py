@@ -40,6 +40,8 @@ from tests.utils.process import run_command
 
 _PE_X86_SAFE_NOP_COUNT = 3
 _PE_X86_SAFE_NOP_BYTES = {"89c0", "87c9", "8d12"}
+_X86_CALL_INSTRUCTION_SIZE = 5
+_X86_CALL_OPCODE = bytes((0xE8,))
 
 
 def _pe_toolchain() -> tuple[str, str | None]:
@@ -1844,6 +1846,112 @@ def _assert_import_obfuscation_pe_preserves_native_output(
         == (original.returncode, original.stdout, original.stderr)
         == (42, b"import-obfuscation\r\n", b""),
         f"result={result!r}, records={records!r}, original={original!r}, mutated={mutated!r}",
+    )
+
+
+def _import_obfuscation_pe_fixture(
+    tmp_path: Path,
+    toolchain: Callable[[], tuple[str, str | None]],
+) -> tuple[Path, str | None, subprocess.CompletedProcess[bytes]]:
+    compiler, runtime = toolchain()
+    source = tmp_path / "import_obfuscation_transaction.c"
+    binary_path = tmp_path / "import_obfuscation_transaction.exe"
+    source.write_text(
+        "#include <stdio.h>\n"
+        "__attribute__((naked,noinline,used)) void import_code_cave(void) { "
+        '__asm__ volatile(".rept 4096\\nnop\\n.endr\\n"); }\n'
+        'int main(void) { puts("import-obfuscation"); return 42; }\n',
+        encoding="ascii",
+    )
+    run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
+    _run_pe(binary_path, runtime)  # Warm Wine so host diagnostics do not pollute compared stderr.
+    original_execution = _run_pe(binary_path, runtime)
+    expect(
+        (original_execution.returncode, original_execution.stdout, original_execution.stderr)
+        == (42, b"import-obfuscation\r\n", b""),
+        f"PE import-obfuscation fixture failed before mutation: {original_execution!r}",
+    )
+    return binary_path, runtime, original_execution
+
+
+def _import_obfuscation_pe_transaction_case(
+    tmp_path: Path,
+    toolchain: Callable[[], tuple[str, str | None]],
+    *,
+    probability: float,
+    inject_partial_write: bool,
+    monkeypatch: pytest.MonkeyPatch | None = None,
+) -> None:
+    binary_path, runtime, original_execution = _import_obfuscation_pe_fixture(tmp_path, toolchain)
+    original_image = binary_path.read_bytes()
+    injected_call_sites: set[int] = set()
+    mutation_pass = ImportTableObfuscationPass({"probability": probability, "max_imports": 100, "seed": 20261205})
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        if inject_partial_write:
+            if monkeypatch is None:
+                raise AssertionError("failure-injection case needs pytest monkeypatch")
+            get_imports = mutation_pass._get_imports
+            monkeypatch.setattr(
+                mutation_pass,
+                "_get_imports",
+                lambda analyzed_binary, binary_format: [
+                    imported
+                    for imported in get_imports(analyzed_binary, binary_format)
+                    if imported.get("name") == "puts"
+                ],
+            )
+            write_bytes = binary.write_bytes
+
+            def partial_call_site_write(address: int, data: bytes) -> bool:
+                before = binary.read_bytes(address, len(data))
+                if (
+                    address not in injected_call_sites
+                    and len(data) >= _X86_CALL_INSTRUCTION_SIZE
+                    and before[:1] == _X86_CALL_OPCODE
+                    and data[:1] == _X86_CALL_OPCODE
+                    and before != data
+                ):
+                    injected_call_sites.add(address)
+                    expect(write_bytes(address, data[:2]), "could not inject the partial call-site write")
+                    return False
+                return write_bytes(address, data)
+
+            monkeypatch.setattr(binary, "write_bytes", partial_call_site_write)
+
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+        binary.save()
+
+    expect(not inject_partial_write or injected_call_sites, "the fixture did not exercise a partial call-site write")
+    expect(
+        result["imports_obfuscated"] == 0 and result["call_sites_patched"] == 0,
+        f"partial import transaction was accepted: {result!r}, {injected_call_sites=}",
+    )
+    expect(not records, "a no-op or rolled-back transaction must not create mutation records")
+    expect(binary_path.read_bytes() == original_image, "no-op/failed PE import transaction changed image bytes")
+    mutated_execution = _run_pe(binary_path, runtime)
+    expect(
+        (mutated_execution.returncode, mutated_execution.stdout, mutated_execution.stderr)
+        == (original_execution.returncode, original_execution.stdout, original_execution.stderr),
+        "no-op/failed PE import transaction changed native execution",
+    )
+
+
+@pytest.mark.parametrize("architecture", ["x86", "x86-64"])
+def test_import_obfuscation_pe_probability_zero_is_full_image_noop(architecture: str, tmp_path: Path) -> None:
+    toolchain = _pe_x86_toolchain if architecture == "x86" else _pe_toolchain
+    _import_obfuscation_pe_transaction_case(tmp_path, toolchain, probability=0.0, inject_partial_write=False)
+
+
+@pytest.mark.parametrize("architecture", ["x86", "x86-64"])
+def test_import_obfuscation_pe_partial_call_write_restores_full_image(
+    architecture: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    toolchain = _pe_x86_toolchain if architecture == "x86" else _pe_toolchain
+    _import_obfuscation_pe_transaction_case(
+        tmp_path, toolchain, probability=1.0, inject_partial_write=True, monkeypatch=monkeypatch
     )
 
 
