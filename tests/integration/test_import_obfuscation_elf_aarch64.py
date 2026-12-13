@@ -34,6 +34,23 @@ _CALLS_TO_PUTS = 2
 _FAIL_WRITE_NUMBER = 3
 
 
+class _FailFirstWrite:
+    """Inject a stub-install failure while retaining the real parser."""
+
+    def __init__(self, binary: Binary) -> None:
+        self._binary = binary
+        self._write_count = 0
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._binary, name)
+
+    def write_bytes(self, address: int, data: bytes) -> bool:
+        self._write_count += 1
+        if self._write_count == 1:
+            return False
+        return self._binary.write_bytes(address, data)
+
+
 class _FailThirdWrite:
     """Inject one backing-store failure while retaining the real parser."""
 
@@ -251,6 +268,21 @@ def test_elf_aarch64_import_obfuscation_preserves_plt_behavior(tmp_path: Path) -
 
 
 @pytest.mark.integration
+def test_elf_aarch64_import_obfuscation_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    path = _build_fixture(tmp_path)
+    original = path.read_bytes()
+    mutation_pass = ImportTableObfuscationPass({"probability": 0.0, "max_imports": 1})
+    with Binary(path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["imports_obfuscated"] == 0, f"probability=0 applied an import rewrite: {result!r}")
+    expect(not mutation_pass.get_records(), "probability=0 retained import-obfuscation records")
+    expect(path.read_bytes() == original, "probability=0 changed the ELF AArch64 image")
+
+
+@pytest.mark.integration
 def test_elf_aarch64_import_obfuscation_rejects_pie_without_changes(tmp_path: Path) -> None:
     path = _build_fixture(tmp_path, executable=False)
     original = path.read_bytes()
@@ -345,3 +377,18 @@ def test_elf_aarch64_import_obfuscation_rolls_back_partial_write_failure(tmp_pat
         binary.save()
     expect(result["imports_obfuscated"] == 0, f"partial call-site write unexpectedly succeeded: {result!r}")
     expect(path.read_bytes() == original, "failed call-site patch did not restore the stub and previous call site")
+
+
+@pytest.mark.integration
+def test_elf_aarch64_import_obfuscation_restores_failed_stub_write(tmp_path: Path) -> None:
+    path = _build_fixture(tmp_path)
+    original = path.read_bytes()
+    mutation_pass = ImportTableObfuscationPass({"probability": 1.0, "max_imports": 1})
+    with Binary(path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(_FailFirstWrite(binary))
+        binary.save()
+
+    expect(result["imports_obfuscated"] == 0, f"failed stub write unexpectedly succeeded: {result!r}")
+    expect(not mutation_pass.get_records(), "failed stub write retained import-obfuscation records")
+    expect(path.read_bytes() == original, "failed stub write changed the ELF AArch64 image")

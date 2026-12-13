@@ -15,6 +15,8 @@ _WINDOWS_TEST_REPORT_RETENTION_DAYS = 5
 _NATIVE_PE_SMOKE_STEP_TIMEOUT_MINUTES = 5
 _NATIVE_PE_API_HASHING_JOB_TIMEOUT_MINUTES = 30
 _WINDOWS_RADARE2_INSTALLER_COUNT = 3
+_ELF_AARCH64_IMPORT_OBFUSCATION_TIMEOUT_MINUTES = 30
+_ELF_AARCH64_IMPORT_OBFUSCATION_ARTIFACT_RETENTION_DAYS = 7
 
 
 def test_ubuntu_ci_installs_clang_for_compiler_generated_corpus() -> None:
@@ -59,6 +61,43 @@ def test_unicorn_is_unconditionally_installed_by_test_extras() -> None:
     ]
 
     expect(unicorn_requirements == expected and unicorn_extras == expected * 3)
+
+
+def test_elf_aarch64_import_obfuscation_requires_complete_emulator_junit_evidence() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    job = workflow["jobs"]["elf-aarch64-import-obfuscation-emulator"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run ELF AArch64 ImportObfuscation emulator cases")
+    gate = next(
+        step
+        for step in steps
+        if step["name"] == ("Require complete ELF AArch64 ImportObfuscation emulator " "JUnit evidence")
+    )
+    upload = next(step for step in steps if step["name"] == "Upload ELF AArch64 ImportObfuscation emulator evidence")
+    required_cases = (
+        "test_elf_aarch64_import_obfuscation_preserves_plt_behavior",
+        "test_elf_aarch64_import_obfuscation_probability_zero_is_full_image_noop",
+        "test_elf_aarch64_import_obfuscation_rejects_pie_without_changes",
+        "test_elf_aarch64_import_obfuscation_rejects_symbol_owned_cave",
+        "test_elf_aarch64_import_obfuscation_rejects_entrypoint_cave",
+        "test_elf_aarch64_import_obfuscation_rejects_unsupported_relocation_without_changes",
+        "test_elf_aarch64_import_obfuscation_rejection_leaves_calls_and_caves_unchanged",
+        "test_elf_aarch64_import_obfuscation_restores_failed_stub_write",
+        "test_elf_aarch64_import_obfuscation_rolls_back_partial_write_failure",
+    )
+
+    expect(
+        job["runs-on"] == "ubuntu-24.04"
+        and job["timeout-minutes"] == _ELF_AARCH64_IMPORT_OBFUSCATION_TIMEOUT_MINUTES
+        and all(case in smoke["run"] for case in required_cases)
+        and '--junitxml="${RUNNER_TEMP}/elf-aarch64-import-obfuscation-emulator.xml"' in smoke["run"]
+        and gate["if"] == "always()"
+        and all(case in gate["run"] for case in required_cases)
+        and all(token in gate["run"] for token in (".//failure", ".//error", ".//skipped", "duplicates"))
+        and upload["if"] == "always()"
+        and upload["with"]["path"] == "${{ runner.temp }}/elf-aarch64-import-obfuscation-emulator.xml"
+        and upload["with"]["retention-days"] == _ELF_AARCH64_IMPORT_OBFUSCATION_ARTIFACT_RETENTION_DAYS
+    )
 
 
 def test_ubuntu_ci_dependency_audit_allows_network_latency_without_skipping_audit() -> None:
