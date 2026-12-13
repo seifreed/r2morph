@@ -35,7 +35,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 139, "preview": 38, "supported": 87}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 138, "preview": 38, "supported": 88}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -2704,7 +2704,7 @@ def test_support_matrix_records_bounded_stable_pe_x86_block_reordering() -> None
     )
 
 
-def test_support_matrix_records_elf_x86_pattern_substitution_as_experimental() -> None:
+def test_support_matrix_records_elf_x86_pattern_substitution_as_bounded_stable() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -2714,10 +2714,15 @@ def test_support_matrix_records_elf_x86_pattern_substitution_as_experimental() -
 
     expect(
         cell["declared_support"]
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
-        == ["tests/integration/test_elf_x86_32_native.py::" "test_elf_x86_32_pattern_substitution_preserves_execution"]
+        == [
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_pattern_substitution_preserves_execution",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_pattern_substitution_probability_zero_is_full_image_noop",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_pattern_substitution_partial_write_restores_full_image",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_pattern_substitution_validation_rejection_rolls_back_full_image",
+        ]
     )
 
 
@@ -3379,6 +3384,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("self-modifying-code", "PE", "x86-64"),
             ("self-modifying-code", "ELF", "x86"),
             ("self-modifying-code", "ELF", "AArch64"),
+            ("pattern-substitution", "ELF", "x86"),
         }
     )
 

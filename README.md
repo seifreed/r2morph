@@ -88,6 +88,7 @@ continues to describe the five stable CLI options.
 | Linux ARM64 · ELF AArch64 | `block-reordering` | Native Linux ARM64 run [49113565773](https://github.com/seifreed/r2morph/actions/runs/49113565773) passed execution parity, probability-zero image identity, partial-write rollback, and validator-rejection rollback for the tested four-block fixture. |
 | Linux ARM64 · ELF AArch64 | `substitute` | Native Linux ARM64 run [49116723548](https://github.com/seifreed/r2morph/actions/runs/49116723548) passed execution parity, probability-zero image identity, partial-write rollback, and validator-rejection rollback for the tested static fixture. |
 | Linux x86-64 · ELF x86-32 | `block-reordering` | Native Linux gate [49108353571](https://github.com/seifreed/r2morph/actions/runs/49108353571) passed execution parity, probability-zero image identity, partial-write rollback, and validator-rejection rollback for the tested i386 fixture. |
+| Linux x86-64 · ELF x86-32 | `pattern-substitution` | Native Linux run [49123435129](https://github.com/seifreed/r2morph/actions/runs/49123435129) passed execution parity, full-image probability-zero no-op, partial-write rollback, and validation-rejection rollback for the tested fixture. |
 | Windows ARM64 · PE AArch64 | `nop` | Native Windows run [49025121094](https://github.com/seifreed/r2morph/actions/runs/49025121094) passed both hash-pinned fixtures and the write-safety cases. |
 | Windows ARM64 · PE AArch64 | `register` | Native Windows ARM64 run [49045701395](https://github.com/seifreed/r2morph/actions/runs/49045701395) passed two executable fixtures, 48 caller-state/flag combinations, zero probability, call-containing function rejection, validator rollback, and partial-write rollback. The bounded profile skips functions with calls. |
 | Windows x64 (WoW64) · PE x86 | `api-hashing` | Native Windows run [49045701395](https://github.com/seifreed/r2morph/actions/runs/49045701395) passed verified direct-IAT fallback execution for `GetCurrentProcessId`, full-image no-op, and partial-write rollback. Other PE x86 resolver paths remain unverified. |
@@ -148,9 +149,11 @@ does not establish general cross-format parity.
 
 ELF x86-32 and AArch64 InstructionExpansion are stable for the tested shift rewrite in each fixed fixture. Native Linux run [49104576908](https://github.com/seifreed/r2morph/actions/runs/49104576908) passed execution parity, probability-zero full-image identity, partial-write rollback, and validator-rejection rollback on both architectures. Other instructions and profiles remain experimental. ELF AArch64 DeadCodeInjection is stable only for the tested fixed NOP-padding fixture. Native Linux ARM64 run [49105479884](https://github.com/seifreed/r2morph/actions/runs/49105479884) passed output parity, probability-zero image identity, partial-write rollback, and validator-rejection rollback.
 
-ELF x86-32 PatternSubstitution remains experimental. Its native Linux gate now
-requires execution parity, a full-image probability-zero no-op, partial-write
-rollback, and validation-rejection rollback before the support status can change.
+ELF x86-32 PatternSubstitution is stable for the tested native fixture only.
+Native Linux run [49123435129](https://github.com/seifreed/r2morph/actions/runs/49123435129)
+passed execution parity, a full-image probability-zero no-op, partial-write
+rollback, and validation-rejection rollback. This does not establish parity for
+other pattern substitutions or target formats.
 
 The CLI currently exposes the five options listed above. The Python engine
 accepts all 22 pass IDs through `MorphEngine.add_mutation()`. For example:
