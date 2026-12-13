@@ -28,6 +28,7 @@ _STRING_OBFUSCATION_ID = "string-obfuscation"
 _API_HASHING_ID = "api-hashing"
 _CODE_MOBILITY_ID = "code-mobility"
 _SELF_MODIFYING_CODE_ID = "self-modifying-code"
+_SHORT_JUMP_PATCHING_ID = "short-jump-patching"
 _EXPECTED_ELF_ARM32_IMPORT_EVIDENCE = 6
 _EXPECTED_ELF_ARM_SELF_MODIFYING_CODE_EVIDENCE = {"AArch64": 10, "ARM": 6}
 _EXPECTED_EVIDENCED_CELLS = 264
@@ -1922,6 +1923,40 @@ def test_support_matrix_records_pe_arm64_short_jump_patching() -> None:
         == [
             "tests/integration/test_short_jump_patching_pe_arm64.py::"
             "test_pe_arm64_short_jump_patching_preserves_conditional_branch_semantics"
+        ]
+    )
+
+
+def test_support_matrix_records_pe_x86_short_jump_patching_preview_evidence() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cells = {
+        cell["architecture"]: cell
+        for cell in build_matrix(document)["cells"]
+        if cell["pass"] == _SHORT_JUMP_PATCHING_ID and cell["format"] == "PE"
+    }
+
+    expect(
+        all(
+            cells[architecture]["declared_support"]
+            and cells[architecture]["support_status"] == "preview"
+            and cells[architecture]["status"] == "evidenced"
+            for architecture in ("x86", "x86-64")
+        )
+        and cells["x86"]["evidence"]
+        == [
+            "tests/integration/test_nop_insertion_pe_real.py::test_short_jump_patching_pe_x86_preserves_flags",
+            "tests/integration/test_short_jump_patching_pe_native.py::"
+            "test_pe_short_jump_patching_probability_zero_is_full_image_noop[x86]",
+            "tests/integration/test_short_jump_patching_pe_native.py::"
+            "test_pe_short_jump_patching_partial_write_restores_full_image[x86]",
+        ]
+        and cells["x86-64"]["evidence"]
+        == [
+            "tests/integration/test_nop_insertion_pe_real.py::test_short_jump_patching_pe_x86-64_preserves_flags",
+            "tests/integration/test_short_jump_patching_pe_native.py::"
+            "test_pe_short_jump_patching_probability_zero_is_full_image_noop[x86-64]",
+            "tests/integration/test_short_jump_patching_pe_native.py::"
+            "test_pe_short_jump_patching_partial_write_restores_full_image[x86-64]",
         ]
     )
 

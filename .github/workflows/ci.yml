@@ -974,6 +974,69 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: Run native PE x86 and x86-64 ShortJumpPatching cases
+        id: pe-short-jump-x86-cells
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
+        timeout-minutes: 5
+        continue-on-error: true
+        shell: bash
+        run: |
+          python -W error -m pytest -s -vv --no-cov --tb=short -o faulthandler_timeout=60 \
+            --junitxml="$RUNNER_TEMP/windows-pe-short-jump-x86-cells.xml" \
+            tests/integration/test_nop_insertion_pe_real.py::test_short_jump_patching_pe_x86_preserves_flags \
+            tests/integration/test_nop_insertion_pe_real.py::test_short_jump_patching_pe_x86_64_preserves_flags \
+            'tests/integration/test_short_jump_patching_pe_native.py::test_pe_short_jump_patching_probability_zero_is_full_image_noop[x86]' \
+            'tests/integration/test_short_jump_patching_pe_native.py::test_pe_short_jump_patching_probability_zero_is_full_image_noop[x86-64]' \
+            'tests/integration/test_short_jump_patching_pe_native.py::test_pe_short_jump_patching_partial_write_restores_full_image[x86]' \
+            'tests/integration/test_short_jump_patching_pe_native.py::test_pe_short_jump_patching_partial_write_restores_full_image[x86-64]'
+
+      - name: Require native PE x86 and x86-64 ShortJumpPatching JUnit evidence
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "windows-pe-short-jump-x86-cells.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Native PE ShortJumpPatching JUnit report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_short_jump_patching_pe_x86_preserves_flags",
+              "test_short_jump_patching_pe_x86_64_preserves_flags",
+              "test_pe_short_jump_patching_probability_zero_is_full_image_noop[x86]",
+              "test_pe_short_jump_patching_probability_zero_is_full_image_noop[x86-64]",
+              "test_pe_short_jump_patching_partial_write_restores_full_image[x86]",
+              "test_pe_short_jump_patching_partial_write_restores_full_image[x86-64]",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Native PE ShortJumpPatching evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required native PE ShortJumpPatching cases")
+          PY
+
+      - name: Upload native PE ShortJumpPatching evidence
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-pe-short-jump-x86-cells-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/windows-pe-short-jump-x86-cells.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Run required native PE x86 NOP cases
         if: runner.os == 'Windows' && matrix.python-version == '3.12'
         timeout-minutes: 10
@@ -2346,6 +2409,7 @@ jobs:
           DEAD_CODE_INJECTION_X86_OUTCOME: ${{ steps.pe-dead-code-injection-x86.outcome }}
           CONSTANT_UNFOLDING_X86_64_OUTCOME: ${{ steps.pe-constant-unfolding-x86-64.outcome }}
           CONSTANT_UNFOLDING_X86_OUTCOME: ${{ steps.pe-constant-unfolding-x86.outcome }}
+          SHORT_JUMP_PE_X86_CELLS_OUTCOME: ${{ steps.pe-short-jump-x86-cells.outcome }}
           INSTRUCTION_EXPANSION_X86_64_OUTCOME: ${{ steps.pe-instruction-expansion-x86-64.outcome }}
           INSTRUCTION_EXPANSION_X86_OUTCOME: ${{ steps.pe-instruction-expansion-x86.outcome }}
           REGISTER_SUBSTITUTION_X86_OUTCOME: ${{ steps.pe-register-substitution-x86.outcome }}
@@ -2382,6 +2446,7 @@ jobs:
             $env:DEAD_CODE_INJECTION_X86_OUTCOME,
             $env:CONSTANT_UNFOLDING_X86_64_OUTCOME,
             $env:CONSTANT_UNFOLDING_X86_OUTCOME,
+            $env:SHORT_JUMP_PE_X86_CELLS_OUTCOME,
             $env:INSTRUCTION_EXPANSION_X86_64_OUTCOME,
             $env:INSTRUCTION_EXPANSION_X86_OUTCOME,
             $env:REGISTER_SUBSTITUTION_X86_OUTCOME,

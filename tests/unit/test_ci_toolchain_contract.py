@@ -111,6 +111,7 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
             "pe-dead-code-injection-x86",
             "pe-constant-unfolding-x86-64",
             "pe-constant-unfolding-x86",
+            "pe-short-jump-x86-cells",
             "pe-block-reordering-x86",
             "pe-block-reordering-x86-64",
             "pe-stackstrings-x86",
@@ -152,6 +153,7 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         "pe-dead-code-injection-x86": "test_pe_x86_dead_code_injection_replaces_padding_and_preserves_output",
         "pe-constant-unfolding-x86-64": "test_pe_x86_64_constant_unfolding_matches_native_outputs_across_values",
         "pe-constant-unfolding-x86": "test_pe_x86_constant_unfolding_matches_native_outputs_across_values",
+        "pe-short-jump-x86-cells": "test_short_jump_patching_pe_x86_preserves_flags",
         "pe-block-reordering-x86": "test_pe_x86_block_reordering_preserves_native_observables",
         "pe-block-reordering-x86-64": "test_pe_x86_64_block_reordering_preserves_native_observables",
         "pe-stackstrings-x86": "test_stack_strings_pe_x86_preserves_native_result",
@@ -190,6 +192,7 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         "DEAD_CODE_INJECTION_X86_OUTCOME": "${{ steps.pe-dead-code-injection-x86.outcome }}",
         "CONSTANT_UNFOLDING_X86_64_OUTCOME": "${{ steps.pe-constant-unfolding-x86-64.outcome }}",
         "CONSTANT_UNFOLDING_X86_OUTCOME": "${{ steps.pe-constant-unfolding-x86.outcome }}",
+        "SHORT_JUMP_PE_X86_CELLS_OUTCOME": "${{ steps.pe-short-jump-x86-cells.outcome }}",
         "BLOCK_REORDERING_X86_OUTCOME": "${{ steps.pe-block-reordering-x86.outcome }}",
         "BLOCK_REORDERING_X86_64_OUTCOME": "${{ steps.pe-block-reordering-x86-64.outcome }}",
         "STACKSTRINGS_OUTCOME": "${{ steps.pe-stackstrings-x86.outcome }}",
@@ -226,6 +229,7 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         "pe-dead-code-injection-x86": ("always() && runner.os == 'Windows' && matrix.python-version == '3.12'"),
         "pe-constant-unfolding-x86-64": ("always() && runner.os == 'Windows' && matrix.python-version == '3.12'"),
         "pe-constant-unfolding-x86": ("always() && runner.os == 'Windows' && matrix.python-version == '3.12'"),
+        "pe-short-jump-x86-cells": ("always() && runner.os == 'Windows' && matrix.python-version == '3.12'"),
         "pe-block-reordering-x86": (
             "always() && runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'"
         ),
@@ -613,6 +617,42 @@ def test_native_windows_pe_x86_constant_unfolding_requires_complete_junit_eviden
         and "duplicates" in gate["run"]
         and upload["if"] == windows_scope
         and upload["with"]["path"] == "${{ runner.temp }}/windows-pe-constant-unfolding-x86.xml"
+    )
+
+
+def test_native_windows_pe_short_jump_cells_require_complete_junit_evidence() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["cross-platform-tests"]["steps"]
+    smoke = next(step for step in steps if step.get("id") == "pe-short-jump-x86-cells")
+    gate = next(
+        step for step in steps if step["name"] == "Require native PE x86 and x86-64 ShortJumpPatching JUnit evidence"
+    )
+    upload = next(step for step in steps if step["name"] == "Upload native PE ShortJumpPatching evidence")
+    required_cases = (
+        "test_short_jump_patching_pe_x86_preserves_flags",
+        "test_short_jump_patching_pe_x86_64_preserves_flags",
+        "test_pe_short_jump_patching_probability_zero_is_full_image_noop[x86]",
+        "test_pe_short_jump_patching_probability_zero_is_full_image_noop[x86-64]",
+        "test_pe_short_jump_patching_partial_write_restores_full_image[x86]",
+        "test_pe_short_jump_patching_partial_write_restores_full_image[x86-64]",
+    )
+    windows_scope = "always() && runner.os == 'Windows' && matrix.python-version == '3.12'"
+
+    expect(
+        smoke["if"] == windows_scope
+        and smoke["continue-on-error"] is True
+        and '--junitxml="$RUNNER_TEMP/windows-pe-short-jump-x86-cells.xml"' in smoke["run"]
+        and all(case in smoke["run"] for case in required_cases)
+        and gate["if"] == windows_scope
+        and all(case in gate["run"] for case in required_cases)
+        and gate["shell"] == "bash"
+        and '".//failure"' in gate["run"]
+        and '".//error"' in gate["run"]
+        and '".//skipped"' in gate["run"]
+        and "len(cases) != len(required)" in gate["run"]
+        and "duplicates" in gate["run"]
+        and upload["if"] == windows_scope
+        and upload["with"]["path"] == "${{ runner.temp }}/windows-pe-short-jump-x86-cells.xml"
     )
 
 

@@ -112,7 +112,7 @@ continues to describe the five stable CLI options.
 | Linux ARM64 · ELF AArch64 | `nop` | Native ARM64 Linux run [49029982170](https://github.com/seifreed/r2morph/actions/runs/49029982170) passed five execution, unsafe-branch, no-op, and rollback cases. |
 | Linux ARM64 · ELF AArch64 | `register` | Native Linux ARM64 run [49035814109](https://github.com/seifreed/r2morph/actions/runs/49035814109) passed five register-substitution cases. Stable support is limited to leaf functions with liveness-proven substitutions; functions containing calls are skipped. |
 
-Windows PE x86 and x86-64 DeadCodeInjection are stable for the tested compiler-generated NOP-padding profile; the x86-64 test isolates `transform`. PE x86 and x86-64 ConstantUnfolding are stable for a zero-immediate rewrite in one function on seven tested values.
+Windows PE x86 and x86-64 DeadCodeInjection are stable for the tested compiler-generated NOP-padding profile; the x86-64 test isolates `transform`. PE x86 and x86-64 ConstantUnfolding are stable for a zero-immediate rewrite in one function on seven tested values. PE x86 and x86-64 ShortJumpPatching remain preview; their live-flag parity, no-op, and partial-write checks await a native Windows gate.
 
 The CLI currently exposes the five options listed above. The Python engine
 accepts all 22 pass IDs through `MorphEngine.add_mutation()`. For example:

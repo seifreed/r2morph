@@ -2100,14 +2100,18 @@
           "format": "PE",
           "architecture": "x86-64",
           "evidence": [
-            "tests/integration/test_nop_insertion_pe_real.py::test_short_jump_patching_pe_x86_64_preserves_flags"
+            "tests/integration/test_nop_insertion_pe_real.py::test_short_jump_patching_pe_x86-64_preserves_flags",
+            "tests/integration/test_short_jump_patching_pe_native.py::test_pe_short_jump_patching_probability_zero_is_full_image_noop[x86-64]",
+            "tests/integration/test_short_jump_patching_pe_native.py::test_pe_short_jump_patching_partial_write_restores_full_image[x86-64]"
           ]
         },
         {
           "format": "PE",
           "architecture": "x86",
           "evidence": [
-            "tests/integration/test_nop_insertion_pe_real.py::test_short_jump_patching_pe_x86_preserves_flags"
+            "tests/integration/test_nop_insertion_pe_real.py::test_short_jump_patching_pe_x86_preserves_flags",
+            "tests/integration/test_short_jump_patching_pe_native.py::test_pe_short_jump_patching_probability_zero_is_full_image_noop[x86]",
+            "tests/integration/test_short_jump_patching_pe_native.py::test_pe_short_jump_patching_partial_write_restores_full_image[x86]"
           ]
         },
         {
@@ -6857,7 +6861,9 @@
         "support_status": "preview",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_nop_insertion_pe_real.py::test_short_jump_patching_pe_x86_64_preserves_flags"
+          "tests/integration/test_nop_insertion_pe_real.py::test_short_jump_patching_pe_x86-64_preserves_flags",
+          "tests/integration/test_short_jump_patching_pe_native.py::test_pe_short_jump_patching_probability_zero_is_full_image_noop[x86-64]",
+          "tests/integration/test_short_jump_patching_pe_native.py::test_pe_short_jump_patching_partial_write_restores_full_image[x86-64]"
         ]
       },
       {
@@ -6868,7 +6874,9 @@
         "support_status": "preview",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_nop_insertion_pe_real.py::test_short_jump_patching_pe_x86_preserves_flags"
+          "tests/integration/test_nop_insertion_pe_real.py::test_short_jump_patching_pe_x86_preserves_flags",
+          "tests/integration/test_short_jump_patching_pe_native.py::test_pe_short_jump_patching_probability_zero_is_full_image_noop[x86]",
+          "tests/integration/test_short_jump_patching_pe_native.py::test_pe_short_jump_patching_partial_write_restores_full_image[x86]"
         ]
       },
       {
