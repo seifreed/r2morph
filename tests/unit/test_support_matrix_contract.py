@@ -34,7 +34,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 172, "preview": 54, "supported": 38}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 172, "preview": 50, "supported": 42}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -708,7 +708,7 @@ def test_support_matrix_records_pe_arm64_instruction_expansion_as_preview() -> N
     )
 
 
-def test_support_matrix_records_bounded_pe_x86_64_instruction_expansion_preview() -> None:
+def test_support_matrix_records_bounded_stable_pe_x86_64_instruction_expansion() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     matrix = build_matrix(document)
     cell = next(
@@ -720,7 +720,7 @@ def test_support_matrix_records_bounded_pe_x86_64_instruction_expansion_preview(
     expect(
         cell["declared_support"]
         and cell["status"] == "evidenced"
-        and cell["support_status"] == "preview"
+        and cell["support_status"] == "supported"
         and cell["evidence"]
         == [
             "tests/integration/test_pe_x86_64_instruction_expansion.py::"
@@ -735,7 +735,7 @@ def test_support_matrix_records_bounded_pe_x86_64_instruction_expansion_preview(
     )
 
 
-def test_support_matrix_records_bounded_pe_x86_instruction_expansion_preview() -> None:
+def test_support_matrix_records_bounded_stable_pe_x86_instruction_expansion() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     matrix = build_matrix(document)
     cell = next(
@@ -747,7 +747,7 @@ def test_support_matrix_records_bounded_pe_x86_instruction_expansion_preview() -
     expect(
         cell["declared_support"]
         and cell["status"] == "evidenced"
-        and cell["support_status"] == "preview"
+        and cell["support_status"] == "supported"
         and cell["evidence"]
         == [
             "tests/integration/test_pe_x86_instruction_expansion.py::"
@@ -1307,14 +1307,14 @@ def test_support_matrix_records_pe_x86_tier1_mutation_evidence() -> None:
         for cell in build_matrix(document)["cells"]
         if cell["format"] == "PE" and cell["architecture"] == "x86"
     }
-    expected_passes = {"nop", "substitute", "register", "instruction-expansion"}
+    expected_supported_passes = {"nop", "substitute", "register", "instruction-expansion"}
 
     expect(
         cells["nop"]["status"] == "evidenced"
         and cells["nop"]["support_status"] == "supported"
         and all(
-            cells[pass_name]["status"] == "evidenced" and cells[pass_name]["support_status"] == "preview"
-            for pass_name in expected_passes - {"nop"}
+            cells[pass_name]["status"] == "evidenced" and cells[pass_name]["support_status"] == "supported"
+            for pass_name in expected_supported_passes
         )
         and all(
             evidence in cells["substitute"]["evidence"]
@@ -1340,6 +1340,19 @@ def test_support_matrix_records_pe_x86_tier1_mutation_evidence() -> None:
                 "test_pe_x86_register_substitution_validation_rejection_rolls_back_full_image",
                 "tests/integration/test_pe_x86_register_substitution.py::"
                 "test_pe_x86_register_substitution_partial_write_restores_full_image",
+            )
+        )
+        and all(
+            evidence in cells["instruction-expansion"]["evidence"]
+            for evidence in (
+                "tests/integration/test_pe_x86_instruction_expansion.py::"
+                "test_pe_x86_instruction_expansion_preserves_native_output",
+                "tests/integration/test_pe_x86_instruction_expansion.py::"
+                "test_pe_x86_instruction_expansion_probability_zero_is_byte_noop",
+                "tests/integration/test_pe_x86_instruction_expansion.py::"
+                "test_pe_x86_instruction_expansion_validation_rejection_rolls_back_full_image",
+                "tests/integration/test_pe_x86_instruction_expansion.py::"
+                "test_pe_x86_instruction_expansion_partial_write_restores_full_image",
             )
         )
     )
@@ -2975,8 +2988,12 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("nop", "PE", "x86-64"),
             ("register", "ELF", "AArch64"),
             ("register", "PE", "AArch64"),
+            ("substitute", "PE", "x86"),
             ("substitute", "PE", "x86-64"),
+            ("register", "PE", "x86"),
             ("register", "PE", "x86-64"),
+            ("instruction-expansion", "PE", "x86"),
+            ("instruction-expansion", "PE", "x86-64"),
             ("data-flow-mutation", "PE", "x86-64"),
             ("code-mobility", "PE", "x86-64"),
             ("function-outlining", "PE", "x86-64"),

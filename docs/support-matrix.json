@@ -393,7 +393,7 @@
         {
           "format": "PE",
           "architecture": "x86",
-          "support_status": "preview"
+          "support_status": "supported"
         },
         {
           "format": "PE",
@@ -585,7 +585,7 @@
         {
           "format": "PE",
           "architecture": "x86",
-          "support_status": "preview"
+          "support_status": "supported"
         },
         {
           "format": "PE",
@@ -745,7 +745,7 @@
         {
           "format": "PE",
           "architecture": "x86-64",
-          "support_status": "preview"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -765,7 +765,7 @@
         {
           "format": "PE",
           "architecture": "x86",
-          "support_status": "preview"
+          "support_status": "supported"
         },
         {
           "format": "PE",
@@ -4495,8 +4495,8 @@
       "unclaimed_cells": 0,
       "target_support_status_counts": {
         "experimental": 172,
-        "preview": 54,
-        "supported": 38
+        "preview": 50,
+        "supported": 42
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -5437,7 +5437,7 @@
         "format": "PE",
         "architecture": "x86",
         "declared_support": true,
-        "support_status": "preview",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_nop_insertion_pe_real.py::test_tier1_pe_x86_pass_preserves_native_observables[instruction-substitution]",
@@ -5581,7 +5581,7 @@
         "format": "PE",
         "architecture": "x86",
         "declared_support": true,
-        "support_status": "preview",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_nop_insertion_pe_real.py::test_tier1_pe_x86_pass_preserves_native_observables[register-substitution]",
@@ -5714,7 +5714,7 @@
         "format": "PE",
         "architecture": "x86-64",
         "declared_support": true,
-        "support_status": "preview",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pe_x86_64_instruction_expansion.py::test_pe_x86_64_instruction_expansion_preserves_native_output",
@@ -5728,7 +5728,7 @@
         "format": "PE",
         "architecture": "x86",
         "declared_support": true,
-        "support_status": "preview",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pe_x86_instruction_expansion.py::test_pe_x86_instruction_expansion_preserves_native_output",

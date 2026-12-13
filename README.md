@@ -262,29 +262,28 @@ PE AArch64 register substitution now checks 48 caller-state/flag combinations,
 zero-probability behavior, call-containing functions, and validator rollback;
 the native Windows ARM64 run [49045701395](https://github.com/seifreed/r2morph/actions/runs/49045701395) passed these checks and two executable fixtures. Stable support skips functions containing calls.
 PE x86-64 instruction substitution now checks live carry, optimized output,
-zero-probability no-op, and validation rollback; the native Windows CI run is
-pending. Failed or partial writes restore and verify the original instruction
-bytes; focused transaction tests cover write rejection, write exceptions, and
-an unverifiable rollback. Native Windows execution of the partial-write case
-still needs exact-head CI evidence.
-PE x86 instruction substitution now has matching native parity, zero-probability,
-validation-rollback, and partial-write tests. All four passed locally under Wine;
-its required native Windows gate must pass before this preview cell is promoted.
+zero-probability no-op, validation rollback, and partial-write rollback; all four
+native Windows cases passed in run [49055810266](https://github.com/seifreed/r2morph/actions/runs/49055810266).
+Failed or partial writes restore and verify the original instruction bytes;
+focused transaction tests also cover write rejection, write exceptions, and an
+unverifiable rollback.
+PE x86 instruction substitution is now supported for the covered carry-safe
+replacement profile. Native Windows run [49055810266](https://github.com/seifreed/r2morph/actions/runs/49055810266)
+passed output parity, zero-probability, validation-rejection, and partial-write
+rollback cases.
 When a rollback reloads a binary, it now repeats the caller's selected analysis
 level instead of silently upgrading it to the full `aaa` analysis.
 PE x86-64 register substitution now has bounded native cases for optimized
 output with live carry, zero-probability no-op, validation rollback, and
-partial-write rollback. The dedicated Windows x64 JUnit gate is in place;
-native evidence remains pending an exact-head CI run.
-PE x86 register substitution now has equivalent carry-branch parity,
-zero-probability, validation-rejection, and partial-write rollback cases. The
-four cases pass locally under Wine. Its exact Windows x64/WoW64 gate must pass
-before the preview cell is promoted.
-PE x86-64 instruction expansion now has native-output parity, probability-zero,
-validation-rejection, and partial-write rollback cases. All four pass locally
-under Wine; promotion still depends on the exact native Windows CI gate.
-The 32-bit PE x86 cell now has the same four checks under WoW64. Those cases
-also pass locally under Wine and have a separate exact Windows gate.
+partial-write rollback. Its dedicated native Windows JUnit gate passed in run
+[49055810266](https://github.com/seifreed/r2morph/actions/runs/49055810266).
+PE x86 register substitution is now supported for the covered liveness-safe
+ECX-to-EDX profile. The same Windows run passed carry-branch parity,
+zero-probability, validation-rejection, and partial-write rollback cases.
+PE x86 and x86-64 instruction expansion are supported for the tested
+`shl eax, 1` to `add eax, eax` rewrite. Native Windows run [49055810266](https://github.com/seifreed/r2morph/actions/runs/49055810266)
+passed output parity, zero-probability, validation-rejection, and partial-write
+rollback cases on both architectures.
 PE ARM64 instruction substitution honors zero probability and restores the
 original instruction after a failed or partial write. Its native Windows ARM64
 gate also checks validator rejection and whole-image rollback before its
