@@ -15,6 +15,7 @@ from unicorn import UC_ARCH_ARM64, UC_MODE_ARM, Uc, arm64_const
 
 from r2morph.core.binary import Binary
 from r2morph.mutations.api_hashing import APIHashingPass
+from r2morph.mutations.base import MutationRollbackError
 from tests.utils.assertions import expect
 from tests.utils.process import run_command
 
@@ -36,10 +37,20 @@ _API_HASH = APIHashingPass({"api_list": ["puts"]})._hash_api("puts")
 class _PartialWriteThenFail:
     """Leave a torn write at one API-hash transaction site."""
 
-    def __init__(self, binary: Binary, fail_write_number: int) -> None:
+    def __init__(
+        self,
+        binary: Binary,
+        fail_write_number: int,
+        *,
+        partial_reports_success: bool = False,
+        fail_restore: bool = False,
+    ) -> None:
         self._binary = binary
         self._fail_write_number = fail_write_number
+        self._partial_reports_success = partial_reports_success
+        self._fail_restore = fail_restore
         self._write_count = 0
+        self._failed_address: int | None = None
 
     def __getattr__(self, name: str) -> Any:
         return getattr(self._binary, name)
@@ -47,8 +58,11 @@ class _PartialWriteThenFail:
     def write_bytes(self, address: int, data: bytes) -> bool:
         self._write_count += 1
         if self._write_count == self._fail_write_number:
+            self._failed_address = address
             if data:
-                self._binary.write_bytes(address, data[:1])
+                self._binary.write_bytes(address, bytes((data[0] ^ 0xFF,)))
+            return self._partial_reports_success
+        if self._fail_restore and address == self._failed_address:
             return False
         return self._binary.write_bytes(address, data)
 
@@ -234,6 +248,61 @@ def test_elf_aarch64_api_hashing_partial_write_restores_full_image(tmp_path: Pat
     expect(result["imports_hashed"] == 0, f"partial API-hashing write was counted: {result!r}")
     expect(not mutation_pass.get_records(), "partial API-hashing write retained mutation records")
     expect(path.read_bytes() == original, "partial API-hashing write did not restore the full image")
+
+
+@pytest.mark.parametrize("fail_write_number", (1, 2), ids=("stub", "call-site"))
+@pytest.mark.integration
+def test_elf_aarch64_api_hashing_partial_write_claimed_success_is_detected_and_restored(
+    tmp_path: Path, fail_write_number: int
+) -> None:
+    path = _build_fixture(tmp_path)
+    original = path.read_bytes()
+    mutation_pass = APIHashingPass({"api_list": ["puts"]})
+
+    with Binary(path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(_PartialWriteThenFail(binary, fail_write_number, partial_reports_success=True))
+        binary.save()
+
+    expect(result["imports_hashed"] == 0, f"torn write reported as successful was committed: {result!r}")
+    expect(not mutation_pass.get_records(), "unverified partial write retained mutation records")
+    expect(path.read_bytes() == original, "readback-detected partial write did not restore the full image")
+
+
+@pytest.mark.parametrize("fail_write_number", (1, 2), ids=("stub", "call-site"))
+@pytest.mark.integration
+def test_elf_aarch64_api_hashing_unverifiable_partial_rollback_raises_fatal_error(
+    tmp_path: Path, fail_write_number: int
+) -> None:
+    path = _build_fixture(tmp_path)
+    mutation_pass = APIHashingPass({"api_list": ["puts"]})
+
+    with Binary(path, writable=True) as binary:
+        binary.analyze("aaa")
+        with pytest.raises(MutationRollbackError, match="binary must not be saved"):
+            mutation_pass.apply(_PartialWriteThenFail(binary, fail_write_number, fail_restore=True))
+
+    expect(not mutation_pass.get_records(), "fatal rollback failure retained mutation records")
+
+
+@pytest.mark.integration
+def test_elf_aarch64_api_hashing_validator_exception_restores_full_image(tmp_path: Path) -> None:
+    path = _build_fixture(tmp_path)
+    original = path.read_bytes()
+    mutation_pass = APIHashingPass({"api_list": ["puts"]})
+
+    def fail_validation(_binary: Any, _record: dict[str, Any]) -> Any:
+        raise OSError("injected validation failure")
+
+    mutation_pass._validation_manager = SimpleNamespace(validate_mutation=fail_validation)
+    with Binary(path, writable=True) as binary:
+        binary.analyze("aaa")
+        with pytest.raises(OSError, match="injected validation failure"):
+            mutation_pass.apply(binary)
+        binary.save()
+
+    expect(not mutation_pass.get_records(), "validator exception retained API-hashing records")
+    expect(path.read_bytes() == original, "validator exception did not restore the full image")
 
 
 @pytest.mark.integration

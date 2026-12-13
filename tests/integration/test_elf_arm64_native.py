@@ -167,14 +167,28 @@ def _build_arm64_elf(
     return binary_path
 
 
-def _build_arm64_string_elf(tmp_path: Path) -> Path:
+def _build_arm64_string_elf(tmp_path: Path, *, include_static_reference: bool = False) -> Path:
     compiler = shutil.which("aarch64-linux-gnu-gcc")
+    compiler_args: list[str] = []
     if compiler is None:
-        raise RuntimeError("aarch64-linux-gnu-gcc is required for the ELF AArch64 string fixture")
+        compiler = shutil.which("clang")
+        if compiler is None:
+            raise RuntimeError("aarch64-linux-gnu-gcc or clang is required for the ELF AArch64 string fixture")
+        compiler_args = ["--target=aarch64-linux-gnu", "-fuse-ld=lld"]
     source = tmp_path / "arm64_string.S"
+    reference_data = (
+        ".globl arm64_referenced_string\n"
+        "arm64_referenced_string:\n"
+        '.asciz "arm64-referenced-string-evidence"\n'
+        ".data\n"
+        ".xword arm64_referenced_string\n"
+        if include_static_reference
+        else ""
+    )
     source.write_text(
         ".section .rodata\n"
         '.asciz "arm64-unreferenced-string-evidence"\n'
+        f"{reference_data}"
         ".text\n"
         ".global _start\n"
         ".type _start,%function\n"
@@ -186,8 +200,21 @@ def _build_arm64_string_elf(tmp_path: Path) -> Path:
         encoding="ascii",
     )
     binary_path = tmp_path / "arm64_string"
+    link_base_args = ["-Wl,--image-base=0"] if include_static_reference else []
     run_command(
-        [compiler, "-nostdlib", "-static", "-Wl,-e,_start", "-x", "assembler", "-o", binary_path, source],
+        [
+            compiler,
+            *compiler_args,
+            "-nostdlib",
+            "-static",
+            *link_base_args,
+            "-Wl,-e,_start",
+            "-x",
+            "assembler",
+            "-o",
+            binary_path,
+            source,
+        ],
         check=True,
         text=True,
     )
@@ -508,6 +535,97 @@ def test_elf_arm64_string_obfuscation_preserves_emulated_exit_code(tmp_path: Pat
         == (42, "", ""),
         "ELF AArch64 string obfuscation changed emulated execution",
     )
+
+
+def test_elf_arm64_string_obfuscation_changes_only_unreferenced_string_data(tmp_path: Path) -> None:
+    binary_path = _build_arm64_string_elf(tmp_path, include_static_reference=True)
+    original_image = binary_path.read_bytes()
+    unreferenced_marker = b"arm64-unreferenced-string-evidence"
+    referenced_marker = b"arm64-referenced-string-evidence"
+    expect(unreferenced_marker in original_image and referenced_marker in original_image)
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = StringObfuscationPass(
+            config={"probability": 1.0, "encoding": "rot13", "max_strings_per_section": 100, "seed": 1337}
+        ).apply(binary)
+        binary.save()
+
+    mutated_image = binary_path.read_bytes()
+    expect(result["mutations_applied"] > 0, f"ELF AArch64 string candidate was not obfuscated: {result!r}")
+    expect(unreferenced_marker not in mutated_image, "unreferenced ELF AArch64 marker remained in the image")
+    expect(referenced_marker in mutated_image, "statically referenced ELF AArch64 marker was obfuscated")
+
+
+def test_elf_arm64_string_obfuscation_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    binary_path = _build_arm64_string_elf(tmp_path)
+    original_image = binary_path.read_bytes()
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = StringObfuscationPass(config={"probability": 0.0, "encoding": "rot13", "seed": 1337}).apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, f"probability=0 changed ELF AArch64 strings: {result!r}")
+    expect(binary_path.read_bytes() == original_image, "probability=0 changed the complete ELF AArch64 image")
+
+
+def test_elf_arm64_string_obfuscation_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    binary_path = _build_arm64_string_elf(tmp_path)
+    original_image = binary_path.read_bytes()
+    partial_writes: list[int] = []
+    original_by_address: dict[int, bytes] = {}
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        write_bytes = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            current = binary.read_bytes(address, len(data))
+            if address not in original_by_address and data != current:
+                original_by_address[address] = current
+                partial_writes.append(address)
+                expect(write_bytes(address, data[: max(1, len(data) // 2)]), "could not inject partial string write")
+                return False
+            return write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        result = StringObfuscationPass(
+            config={"probability": 1.0, "encoding": "xor", "max_strings_per_section": 100, "seed": 1337}
+        ).apply(binary)
+        binary.save()
+
+    expect(partial_writes, "the ELF AArch64 fixture produced no string write to interrupt")
+    expect(result["mutations_applied"] == 0, f"partial ELF AArch64 string write was counted: {result!r}")
+    expect(binary_path.read_bytes() == original_image, "partial ELF AArch64 string write was not rolled back")
+
+
+def test_elf_arm64_string_obfuscation_validation_rejection_restores_full_image(tmp_path: Path) -> None:
+    binary_path = _build_arm64_string_elf(tmp_path)
+    original_image = binary_path.read_bytes()
+    validation_calls: list[dict] = []
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        mutation_pass = StringObfuscationPass(
+            config={"probability": 1.0, "encoding": "rot13", "max_strings_per_section": 100, "seed": 1337}
+        )
+        mutation_pass.bind_runtime(
+            validation_manager=SimpleNamespace(
+                capture_structural_baseline=lambda *_args: {},
+                validate_mutation=lambda _binary, record: validation_calls.append(record)
+                or SimpleNamespace(passed=False),
+            )
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validation_calls, "validation did not inspect any ELF AArch64 string mutation")
+    expect(result["mutations_applied"] == 0, f"rejected ELF AArch64 string mutation was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "rejected ELF AArch64 string mutation retained records")
+    expect(binary_path.read_bytes() == original_image, "validation rejection changed the complete ELF AArch64 image")
 
 
 def test_elf_arm64_instruction_substitution_preserves_native_exit_code(tmp_path: Path) -> None:

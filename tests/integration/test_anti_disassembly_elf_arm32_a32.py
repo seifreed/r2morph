@@ -32,6 +32,7 @@ from unicorn.arm_const import (
 
 from r2morph.core.binary import Binary
 from r2morph.mutations.anti_disassembly import AntiDisassemblyPass
+from r2morph.mutations.base import MutationRollbackError
 from tests.utils.assertions import expect
 from tests.utils.process import run_command
 
@@ -42,6 +43,7 @@ _CODE_BASE = 0x100000
 _STACK_BASE = 0x200000
 _STACK_SIZE = 0x1000
 _PATCH_OFFSET = 0
+_MIN_ROLLBACK_ATTEMPTS = 2
 _ORIGINAL_BYTES = bytes.fromhex("00f020e300f020e3")
 _PATCH_BYTES = bytes.fromhex("000000ea1eff2fe1")
 _STOP_ADDRESS = _CODE_BASE + 0xFFC
@@ -205,6 +207,30 @@ def test_elf_arm32_a32_anti_disassembly_rejects_non_nops_without_writes(tmp_path
 
 
 @pytest.mark.integration
+def test_elf_arm32_a32_anti_disassembly_rejects_interior_xref_without_writes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = _target(tmp_path, "interior-xref.elf")
+    before = target.read_bytes()
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        function = _function(binary)
+        real_cmdj = binary.r2.cmdj
+        second_nop = int(function["addr"]) + 4
+
+        def cmdj(command: str, *args: Any, **kwargs: Any) -> Any:
+            if command.startswith("axtj @") and int(command.rsplit(" ", 1)[-1], 0) == second_nop:
+                return [{"from": int(function["addr"]) + 8, "type": "CODE"}]
+            return real_cmdj(command, *args, **kwargs)
+
+        monkeypatch.setattr(binary.r2, "cmdj", cmdj)
+        result = AntiDisassemblyPass({"probability": 1.0, "max_injections": 1, "seed": 4}).apply(binary)
+        binary.save()
+    expect(result["total_injections"] == 0, result)
+    expect(target.read_bytes() == before, "anti-disassembly overwrote an instruction with an incoming xref")
+
+
+@pytest.mark.integration
 @pytest.mark.parametrize("malformed_load", ("vaddr_overflow", "page_incongruence"))
 def test_elf_arm32_a32_anti_disassembly_rejects_malformed_load_mapping_without_writes(
     malformed_load: str, tmp_path: Path
@@ -310,6 +336,38 @@ def test_elf_arm32_a32_anti_disassembly_restores_partial_write(tmp_path: Path, m
 
 
 @pytest.mark.integration
+def test_elf_arm32_a32_anti_disassembly_aborts_when_partial_write_cannot_be_restored(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = _target(tmp_path, "unrecoverable-partial-write.elf")
+    original = target.read_bytes()
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        patch_address = int(_function(binary)["addr"]) + _PATCH_OFFSET
+        write_bytes = binary.write_bytes
+        attempts = 0
+
+        def partial_then_unrestorable(address: int, data: bytes) -> bool:
+            nonlocal attempts
+            if address == patch_address:
+                attempts += 1
+                if attempts == 1:
+                    expect(write_bytes(address, data[:4]))
+                return False
+            return write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_then_unrestorable)
+        with pytest.raises(MutationRollbackError) as raised:
+            AntiDisassemblyPass({"probability": 1.0, "max_injections": 1, "seed": 4}).apply(binary)
+        expect(raised.value.must_abort_pipeline is True, raised.value)
+        expect(attempts >= _MIN_ROLLBACK_ATTEMPTS, attempts)
+    # Binary.write_bytes edits the open image directly; restore this temporary
+    # fixture explicitly after asserting the fatal signal to avoid leaking it.
+    target.write_bytes(original)
+    expect(target.read_bytes() == original)
+
+
+@pytest.mark.integration
 def test_elf_arm32_a32_anti_disassembly_restores_validator_rejection(tmp_path: Path) -> None:
     target = _target(tmp_path, "validator.elf")
     original = target.read_bytes()
@@ -324,3 +382,26 @@ def test_elf_arm32_a32_anti_disassembly_restores_validator_rejection(tmp_path: P
         binary.save()
     expect(result["total_injections"] == 0 and not mutation_pass.get_records())
     expect(target.read_bytes() == original)
+
+
+@pytest.mark.integration
+def test_elf_arm32_a32_anti_disassembly_restores_validator_exception(tmp_path: Path) -> None:
+    target = _target(tmp_path, "validator-exception.elf")
+    original = target.read_bytes()
+    mutation_pass = AntiDisassemblyPass({"probability": 1.0, "max_injections": 1, "seed": 4})
+
+    def fail_validation(*_args: Any) -> Any:
+        raise RuntimeError("synthetic validation failure")
+
+    mutation_pass._validation_manager = SimpleNamespace(
+        capture_structural_baseline=lambda *_args: {},
+        validate_mutation=fail_validation,
+    )
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        with pytest.raises(RuntimeError, match="synthetic validation failure"):
+            mutation_pass.apply(binary)
+        expect(not mutation_pass.get_records(), "failed validation left a mutation record")
+        expect(binary.read_bytes(int(_function(binary)["addr"]), len(_ORIGINAL_BYTES)) == _ORIGINAL_BYTES)
+        binary.save()
+    expect(target.read_bytes() == original, "validator failure left modified bytes on disk")

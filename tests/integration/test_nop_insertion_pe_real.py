@@ -42,6 +42,13 @@ _PE_X86_SAFE_NOP_COUNT = 3
 _PE_X86_SAFE_NOP_BYTES = {"89c0", "87c9", "8d12"}
 _X86_CALL_INSTRUCTION_SIZE = 5
 _X86_CALL_OPCODE = bytes((0xE8,))
+_PE_ARMNT_NOP_FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_arm32_nop_insertion.exe"
+
+
+def _copy_pe_armnt_nop_fixture(tmp_path: Path) -> Path:
+    target = tmp_path / _PE_ARMNT_NOP_FIXTURE.name
+    shutil.copyfile(_PE_ARMNT_NOP_FIXTURE, target)
+    return target
 
 
 def _pe_toolchain() -> tuple[str, str | None]:
@@ -869,6 +876,90 @@ def test_nop_insertion_pe_x86_validation_rejection_restores_full_image(tmp_path:
         _pe_execution_observables(error_execution, runtime) == _pe_execution_observables(original_execution, runtime),
         "validator exception changed PE x86 execution observables",
     )
+
+
+@pytest.mark.integration
+def test_nop_insertion_pe_armnt_thumb_probability_zero_is_a_full_image_noop(tmp_path: Path) -> None:
+    binary_path = _copy_pe_armnt_nop_fixture(tmp_path)
+    original_image = binary_path.read_bytes()
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        architecture = binary.get_arch_info()
+        result = NopInsertionPass({"probability": 0.0, "max_nops_per_function": 1, "seed": 1337}).apply(binary)
+        binary.save()
+
+    expect(
+        (architecture["format"], architecture["arch"], architecture["bits"]) == ("PE32", "arm", 16),
+        f"fixture is not PE ARMNT Thumb: {architecture!r}",
+    )
+    expect(result["mutations_applied"] == 0, f"probability=0 applied PE ARMNT NOPs: {result!r}")
+    expect(binary_path.read_bytes() == original_image, "probability=0 changed the complete PE ARMNT image")
+
+
+@pytest.mark.integration
+def test_nop_insertion_pe_armnt_thumb_validation_rejection_restores_full_image(tmp_path: Path) -> None:
+    binary_path = _copy_pe_armnt_nop_fixture(tmp_path)
+    original_image = binary_path.read_bytes()
+    validation_calls: list[dict[str, Any]] = []
+    mutation_pass = NopInsertionPass({"probability": 1.0, "max_nops_per_function": 1, "seed": 1337})
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validation_calls.append(record) or SimpleNamespace(passed=False),
+        ),
+        checkpoint_per_mutation=True,
+    )
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(
+        result["mutations_applied"] == 0 and len(validation_calls) == 1,
+        f"validator did not reject exactly one PE ARMNT candidate: {result!r}, {validation_calls!r}",
+    )
+    expect(not mutation_pass.get_records(), "rejected PE ARMNT NOP retained a mutation record")
+    expect(binary_path.read_bytes() == original_image, "validator rejection changed the complete PE ARMNT image")
+
+
+@pytest.mark.integration
+def test_nop_insertion_pe_armnt_thumb_partial_instruction_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    binary_path = _copy_pe_armnt_nop_fixture(tmp_path)
+    original_image = binary_path.read_bytes()
+    partial_writes: list[int] = []
+    mutation_pass = NopInsertionPass({"probability": 1.0, "max_nops_per_function": 1, "seed": 1337})
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        original_instructions: dict[int, bytes] = {}
+        for function in binary.get_functions():
+            for instruction in binary.get_function_disasm(function["addr"]):
+                address = int(instruction.get("addr", 0))
+                size = int(instruction.get("size", 0))
+                if address and size:
+                    original_instructions[address] = binary.read_bytes(address, size)
+        write_bytes = binary.write_bytes
+
+        def partial_instruction_write(address: int, data: bytes) -> bool:
+            original = original_instructions.get(address)
+            if original is not None and len(data) == len(original) and data != original:
+                partial_writes.append(address)
+                expect(write_bytes(address, data[:1]), "could not inject the partial Thumb instruction write")
+                return False
+            return write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_instruction_write)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(len(partial_writes) == 1, f"partial Thumb write was not injected exactly once: {partial_writes!r}")
+    expect(result["mutations_applied"] == 0, f"partial Thumb write was counted as a mutation: {result!r}")
+    expect(not mutation_pass.get_records(), "partial Thumb write retained mutation records")
+    expect(binary_path.read_bytes() == original_image, "partial Thumb write changed the complete PE ARMNT image")
 
 
 def test_stack_strings_pe_x86_64_preserves_native_result(tmp_path: Path) -> None:

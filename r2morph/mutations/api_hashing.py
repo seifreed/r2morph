@@ -595,9 +595,11 @@ class APIHashingPass(MutationPass):
             raw = binary.read_bytes(plt_address, 3 * _ELF_ARM32_INSTRUCTION_SIZE)
         except (AttributeError, OSError, TypeError, ValueError, RuntimeError):
             return False
-        if len(raw) != 3 * _ELF_ARM32_INSTRUCTION_SIZE:
+        if not isinstance(raw, bytes) or len(raw) != 3 * _ELF_ARM32_INSTRUCTION_SIZE:
             return False
-        add_pc, add_ip, load_pc = struct.unpack("<III", raw)
+        add_pc = int.from_bytes(raw[0:4], "little")
+        add_ip = int.from_bytes(raw[4:8], "little")
+        load_pc = int.from_bytes(raw[8:12], "little")
 
         def add_immediate(word: int, base_register: int) -> int | None:
             if (

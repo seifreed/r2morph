@@ -1615,6 +1615,11 @@ def test_elf_api_hashing_and_import_obfuscation_have_complete_transactional_gate
         "test_elf_aarch64_api_hashing_validator_rejection_restores_full_image",
         "test_elf_aarch64_api_hashing_rolls_back_unsupported_import_call",
         "test_elf_aarch64_api_hashing_rejects_non_jump_slot_relocation",
+        "test_elf_aarch64_api_hashing_partial_write_claimed_success_is_detected_and_restored[stub]",
+        "test_elf_aarch64_api_hashing_partial_write_claimed_success_is_detected_and_restored[call-site]",
+        "test_elf_aarch64_api_hashing_unverifiable_partial_rollback_raises_fatal_error[stub]",
+        "test_elf_aarch64_api_hashing_unverifiable_partial_rollback_raises_fatal_error[call-site]",
+        "test_elf_aarch64_api_hashing_validator_exception_restores_full_image",
         "test_elf_x86_32_api_hashing_preserves_real_plt_import_observables",
         "test_elf_x86_32_api_hashing_with_no_selected_apis_is_full_image_noop",
         "test_elf_x86_32_api_hashing_rejects_non_call_reference_without_changes",
@@ -1736,4 +1741,95 @@ def test_macho_i386_and_arm32_nop_object_profiles_have_complete_gate() -> None:
         and all(token in gate["run"] for token in (".//failure", ".//error", ".//skipped", "duplicates"))
         and upload["if"] == "always()"
         and upload["with"]["path"] == "${{ runner.temp }}/macho-nop-object-native.xml"
+    )
+
+
+def test_native_elf_arm64_string_obfuscation_has_exact_case_gate() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    job = workflow["jobs"]["elf-arm64-nop-native"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run native ELF ARM64 NOP and register-substitution cases")
+    gate = next(step for step in steps if step["name"] == "Require complete native ELF ARM64 JUnit evidence")
+    required_cases = (
+        "test_elf_arm64_string_obfuscation_preserves_emulated_exit_code",
+        "test_elf_arm64_string_obfuscation_changes_only_unreferenced_string_data",
+        "test_elf_arm64_string_obfuscation_probability_zero_is_full_image_noop",
+        "test_elf_arm64_string_obfuscation_partial_write_restores_full_image",
+        "test_elf_arm64_string_obfuscation_validation_rejection_restores_full_image",
+    )
+
+    expect(
+        job["runs-on"] == "ubuntu-24.04-arm"
+        and all(case in smoke["run"] for case in required_cases)
+        and gate["if"] == "always()"
+        and all(case in gate["run"] for case in required_cases)
+        and all(token in gate["run"] for token in (".//failure", ".//error", ".//skipped", "duplicates"))
+    )
+
+
+def test_bounded_elf_arm32_and_pe_armnt_profiles_have_exact_emulator_gate() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    job = workflow["jobs"]["integration-tests"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run bounded ELF ARM32 and PE ARMNT emulator profiles")
+    gate = next(
+        step for step in steps if step["name"] == "Require complete bounded ELF ARM32 and PE ARMNT JUnit evidence"
+    )
+    upload = next(step for step in steps if step["name"] == "Upload bounded ELF ARM32 and PE ARMNT evidence")
+    required_cases = (
+        "test_elf_arm32_import_obfuscation_preserves_emulated_call",
+        "test_elf_arm32_import_obfuscation_probability_zero_is_full_image_noop",
+        "test_elf_arm32_import_obfuscation_rejects_shared_page_permission_mismatch",
+        "test_elf_arm32_import_obfuscation_rejects_pie_without_writes",
+        "test_elf_arm32_import_obfuscation_rejects_claimed_cave_without_writes[symbol]",
+        "test_elf_arm32_import_obfuscation_rejects_claimed_cave_without_writes[xref]",
+        "test_elf_arm32_import_obfuscation_rejects_claimed_cave_without_writes[entry]",
+        "test_elf_arm32_import_obfuscation_rejects_conditional_import_references_without_writes",
+        "test_elf_arm32_import_obfuscation_restores_partial_callsite_failure",
+        "test_elf_arm32_import_obfuscation_restores_partial_stub_failure",
+        "test_elf_arm32_a32_anti_disassembly_preserves_full_state",
+        "test_elf_arm32_a32_anti_disassembly_rejects_non_nops_without_writes",
+        "test_elf_arm32_a32_anti_disassembly_rejects_interior_xref_without_writes",
+        "test_elf_arm32_a32_anti_disassembly_rejects_malformed_load_mapping_without_writes[vaddr_overflow]",
+        "test_elf_arm32_a32_anti_disassembly_rejects_malformed_load_mapping_without_writes[page_incongruence]",
+        "test_elf_arm32_thumb_anti_disassembly_is_not_treated_as_x86",
+        "test_elf_arm32_a32_anti_disassembly_rejects_unsupported_loader_metadata_without_writes[et_dyn]",
+        "test_elf_arm32_a32_anti_disassembly_rejects_unsupported_loader_metadata_without_writes[pt_dynamic]",
+        "test_elf_arm32_a32_anti_disassembly_rejects_unsupported_loader_metadata_without_writes[pt_interp]",
+        "test_elf_arm32_a32_anti_disassembly_rejects_unsupported_loader_metadata_without_writes[relocation]",
+        "test_elf_arm32_a32_anti_disassembly_restores_partial_write",
+        "test_elf_arm32_a32_anti_disassembly_aborts_when_partial_write_cannot_be_restored",
+        "test_elf_arm32_a32_anti_disassembly_restores_validator_rejection",
+        "test_elf_arm32_a32_anti_disassembly_restores_validator_exception",
+        "test_elf_arm32_a32_reordering_preserves_full_emulated_state",
+        "test_elf_arm32_a32_probability_zero_is_full_image_noop",
+        "test_elf_arm32_a32_unsafe_image_contract_is_rejected_without_writes[relocatable]",
+        "test_elf_arm32_a32_unsafe_image_contract_is_rejected_without_writes[dynamic_segment]",
+        "test_elf_arm32_a32_unsafe_image_contract_is_rejected_without_writes[unwind_segment]",
+        "test_elf_arm32_a32_unsafe_image_contract_is_rejected_without_writes[bad_alignment]",
+        "test_elf_arm32_a32_partial_write_failure_restores_original_bytes",
+        "test_elf_arm32_a32_validation_rejection_rolls_back_full_image",
+        "test_pe_arm32_nop_insertion_mutates_thumb_code_and_preserves_image",
+        "test_nop_insertion_pe_armnt_thumb_probability_zero_is_a_full_image_noop",
+        "test_nop_insertion_pe_armnt_thumb_validation_rejection_restores_full_image",
+        "test_nop_insertion_pe_armnt_thumb_partial_instruction_write_restores_full_image",
+    )
+
+    expect(
+        job["runs-on"] == "ubuntu-24.04"
+        and all(
+            path in smoke["run"]
+            for path in (
+                "tests/integration/test_import_obfuscation_elf_arm32.py",
+                "tests/integration/test_anti_disassembly_elf_arm32_a32.py",
+                "tests/integration/test_block_reordering_elf_arm32_a32.py",
+            )
+        )
+        and all(case in smoke["run"] for case in required_cases[-4:])
+        and '--junitxml="${RUNNER_TEMP}/arm32-pe-armnt-bounded-emulator.xml"' in smoke["run"]
+        and gate["if"] == "always()"
+        and all(case in gate["run"] for case in required_cases)
+        and all(token in gate["run"] for token in (".//failure", ".//error", ".//skipped", "duplicates"))
+        and upload["if"] == "always()"
+        and upload["with"]["path"] == "${{ runner.temp }}/arm32-pe-armnt-bounded-emulator.xml"
     )

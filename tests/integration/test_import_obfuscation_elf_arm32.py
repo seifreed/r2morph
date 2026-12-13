@@ -61,7 +61,7 @@ class _FailFirstWrite:
         return self._binary.write_bytes(address, data)
 
 
-def _build_fixture(tmp_path: Path, *, pie: bool = False, cave_case: str = "") -> Path:
+def _build_fixture(tmp_path: Path, *, pie: bool = False, cave_case: str = "", call_case: str = "") -> Path:
     clang = shutil.which("clang")
     if clang is None:
         pytest.skip("clang is required for the ELF ARM32 import-obfuscation fixture")
@@ -101,6 +101,8 @@ def _build_fixture(tmp_path: Path, *, pie: bool = False, cave_case: str = "") ->
             "    bl imported_target\n",
             "    bl imported_target\n    bl .Limport_obfuscation_cave+4\n",
         )
+    if call_case == "conditional":
+        source_text = source_text.replace("    bl puts\n", "    blne puts\n")
     source.write_text(source_text, encoding="ascii")
     binary = tmp_path / "import_obfuscation_elf_arm32"
     run_command(
@@ -225,6 +227,29 @@ def test_elf_arm32_import_obfuscation_preserves_emulated_call(tmp_path: Path) ->
 
 
 @pytest.mark.integration
+def test_elf_arm32_import_obfuscation_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    target_path = _build_fixture(tmp_path)
+    original_image = target_path.read_bytes()
+    emulator, _loads = _load_elf32(target_path)
+    with Binary(target_path, writable=True) as binary:
+        _analyze(binary)
+        target = next(item for item in binary.get_functions() if item.get("name") == "sym.imported_target")
+        imports = ImportTableObfuscationPass()._get_imports(binary, "ELF")
+        imported = next(item for item in imports if item.get("name") == "puts")
+        before = _run_target(emulator, int(target["addr"]), int(imported["address"]))
+        mutation = ImportTableObfuscationPass({"probability": 0.0, "max_imports": 1, "seed": 20261207})
+        result = mutation.apply(binary)
+        binary.save()
+
+    expect(result.get("imports_obfuscated") == 0, result)
+    expect(not mutation.get_records(), "probability=0 retained import-obfuscation records")
+    expect(target_path.read_bytes() == original_image, "probability=0 changed the complete ELF ARM32 image")
+    after_emulator, _transformed_loads = _load_elf32(target_path)
+    after = _run_target(after_emulator, int(target["addr"]), int(imported["address"]))
+    expect(before == after, {"before": before, "after": after})
+
+
+@pytest.mark.integration
 def test_elf_arm32_import_obfuscation_rejects_shared_page_permission_mismatch(tmp_path: Path) -> None:
     target_path = _build_fixture(tmp_path)
     image = bytearray(target_path.read_bytes())
@@ -288,6 +313,29 @@ def test_elf_arm32_import_obfuscation_rejects_claimed_cave_without_writes(cave_c
     expect(not caves, {"case": cave_case, "caves": caves})
     expect(result.get("imports_obfuscated", 0) == 0, result)
     expect(target_path.read_bytes() == before, f"{cave_case} cave rejection changed the ELF image")
+
+
+@pytest.mark.integration
+def test_elf_arm32_import_obfuscation_rejects_conditional_import_references_without_writes(
+    tmp_path: Path,
+) -> None:
+    target_path = _build_fixture(tmp_path, call_case="conditional")
+    before = target_path.read_bytes()
+    with Binary(target_path, writable=True) as binary:
+        _analyze(binary)
+        mutation = ImportTableObfuscationPass({"probability": 1.0, "max_imports": 1, "seed": 20261207})
+        imports = mutation._get_imports(binary, "ELF")
+        imported = next(item for item in imports if item.get("name") == "puts")
+        caves = mutation._find_elf_arm32_caves(binary)
+        xrefs = mutation._find_call_xrefs(binary, int(imported["address"]))
+        result = mutation.apply(binary)
+        binary.save()
+
+    expect(bool(caves), "fixture must retain a guarded cave while rejecting call references")
+    expect(not xrefs, f"conditional BL references were accepted as unconditional calls: {xrefs!r}")
+    expect(result.get("imports_obfuscated", 0) == 0, result)
+    expect(not mutation.get_records(), "invalid import references retained mutation records")
+    expect(target_path.read_bytes() == before, "invalid import references changed the ELF image")
 
 
 @pytest.mark.integration

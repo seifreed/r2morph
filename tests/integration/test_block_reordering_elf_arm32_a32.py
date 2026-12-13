@@ -3,6 +3,7 @@ from __future__ import annotations
 import shutil
 import struct
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -10,6 +11,7 @@ from unicorn import UC_ARCH_ARM, UC_MODE_ARM, UC_PROT_ALL, Uc, arm_const
 
 from r2morph.core.binary import Binary
 from r2morph.mutations.block_reordering import BlockReorderingPass, _elf_arm32_text_range_if_safe
+from r2morph.session import MorphSession
 from tests.utils.assertions import expect
 
 _FIXTURE_DIR = Path(__file__).resolve().parents[1] / "fixtures"
@@ -95,6 +97,35 @@ def test_elf_arm32_a32_reordering_preserves_full_emulated_state(tmp_path: Path) 
 
 
 @pytest.mark.integration
+def test_elf_arm32_a32_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original_file = target.read_bytes()
+    original_code = original_file[_CODE : _CODE + _SIZE]
+    reference_states = [
+        _run_function(original_code, value, flags)
+        for value in (0, 1, 2, 0xFFFFFFFF, 0x100)
+        for flags in (0, 0x20000000, 0x40000000, 0x80000000, 0xA0000000)
+    ]
+    with Binary(target, writable=True) as binary:
+        _open_and_analyze(binary)
+        mutation_pass = BlockReorderingPass({"probability": 0.0, "max_functions": 1, "seed": 1})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, f"probability=0 applied a reorder: {result!r}")
+    expect(not mutation_pass.get_records(), "probability=0 retained block-reordering records")
+    expect(target.read_bytes() == original_file, "probability=0 changed the complete ELF ARM32 image")
+    after_code = target.read_bytes()[_CODE : _CODE + _SIZE]
+    after_states = [
+        _run_function(after_code, value, flags)
+        for value in (0, 1, 2, 0xFFFFFFFF, 0x100)
+        for flags in (0, 0x20000000, 0x40000000, 0x80000000, 0xA0000000)
+    ]
+    expect(reference_states == after_states, "probability=0 changed emulated A32 behavior")
+
+
+@pytest.mark.integration
 @pytest.mark.parametrize("unsafe_kind", ("relocatable", "dynamic_segment", "unwind_segment", "bad_alignment"))
 def test_elf_arm32_a32_unsafe_image_contract_is_rejected_without_writes(unsafe_kind: str, tmp_path: Path) -> None:
     image = bytearray(_FIXTURE.read_bytes())
@@ -151,3 +182,37 @@ def test_elf_arm32_a32_partial_write_failure_restores_original_bytes(
         expect(result["mutations_applied"] == 0, result)
         expect(binary.read_bytes(_CODE, _SIZE) == original)
     expect(target.read_bytes() == original_file)
+
+
+@pytest.mark.integration
+def test_elf_arm32_a32_validation_rejection_rolls_back_full_image(tmp_path: Path) -> None:
+    session = MorphSession(tmp_path / "elf-arm32-block-reordering-validation-rollback")
+    target = session.start(_FIXTURE)
+    original_file = target.read_bytes()
+    original_code = original_file[_CODE : _CODE + _SIZE]
+    validation_calls: list[dict[str, Any]] = []
+    mutation_pass = BlockReorderingPass({"probability": 1.0, "max_functions": 1, "seed": 1})
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validation_calls.append(record) or SimpleNamespace(passed=False),
+        ),
+        session=session,
+        checkpoint_per_mutation=True,
+    )
+
+    with Binary(target, writable=True) as binary:
+        _open_and_analyze(binary)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validation_calls, "ELF ARM32/A32 block reordering did not reach mutation validation")
+    expect(result["mutations_applied"] == 0, f"rejected reorder was counted as applied: {result!r}")
+    expect(not mutation_pass.get_records(), "validation rejection retained block-reordering records")
+    expect(target.read_bytes() == original_file, "validation rejection changed the complete ELF ARM32 image")
+    expect(
+        _run_function(target.read_bytes()[_CODE : _CODE + _SIZE], 1, 0xA0000000)
+        == _run_function(original_code, 1, 0xA0000000),
+        "validation rejection changed emulated A32 state",
+    )
+    expect(session.cleanup(), "ELF ARM32 BlockReordering validation session cleanup failed")
