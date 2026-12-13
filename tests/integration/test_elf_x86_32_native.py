@@ -1279,6 +1279,94 @@ def test_elf_x86_32_control_flow_flattening_preserves_exit_code(tmp_path: Path) 
     )
 
 
+def _elf_x86_32_cff_pass(probability: float = 1.0) -> ControlFlowFlatteningPass:
+    return ControlFlowFlatteningPass(
+        {
+            "max_functions_to_flatten": 1,
+            "min_blocks_required": 3,
+            "opaque_predicate_density": 1,
+            "probability": probability,
+            "seed": 7,
+        }
+    )
+
+
+def test_elf_x86_32_control_flow_flattening_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    binary_path = _build_x86_32_elf(tmp_path, fixture="control_flow_flattening")
+    original_image = binary_path.read_bytes()
+    mutation_pass = _elf_x86_32_cff_pass(probability=0.0)
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, f"probability=0 flattened ELF x86-32 code: {result!r}")
+    expect(not mutation_pass.get_records(), "probability=0 retained ELF x86-32 CFF records")
+    expect(binary_path.read_bytes() == original_image, "probability=0 changed the complete ELF x86-32 image")
+
+
+def test_elf_x86_32_control_flow_flattening_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    binary_path = _build_x86_32_elf(tmp_path, fixture="control_flow_flattening")
+    original_image = binary_path.read_bytes()
+    attempted_writes: set[tuple[int, int]] = set()
+    original_ranges: dict[tuple[int, int], bytes] = {}
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        write_bytes = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            key = (address, len(data))
+            if key not in attempted_writes:
+                original_ranges[key] = binary.read_bytes(address, len(data))
+                attempted_writes.add(key)
+                expect(write_bytes(address, data[: max(1, len(data) // 2)]))
+                return False
+            if data == original_ranges.get(key):
+                return bool(write_bytes(address, data))
+            return False
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        mutation_pass = _elf_x86_32_cff_pass()
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(attempted_writes, "ELF x86-32 CFF did not exercise a partial write")
+    expect(result["mutations_applied"] == 0, f"partial ELF x86-32 CFF write was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "partial ELF x86-32 CFF write retained records")
+    expect(binary_path.read_bytes() == original_image, "partial ELF x86-32 CFF write changed the full image")
+
+
+def test_elf_x86_32_control_flow_flattening_validation_rejection_rolls_back_full_image(tmp_path: Path) -> None:
+    original_path = _build_x86_32_elf(tmp_path, fixture="control_flow_flattening")
+    original_image = original_path.read_bytes()
+    session = MorphSession(tmp_path / "elf-x86-32-cff-validation-rollback")
+    working_path = session.start(original_path)
+    validation_calls: list[dict[str, object]] = []
+    mutation_pass = _elf_x86_32_cff_pass()
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validation_calls.append(record) or SimpleNamespace(passed=False),
+        ),
+        session=session,
+        checkpoint_per_mutation=True,
+    )
+
+    with Binary(working_path, writable=True) as binary:
+        binary.analyze()
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, f"rejected ELF x86-32 CFF was counted: {result!r}")
+    expect(validation_calls, "ELF x86-32 CFF did not reach mutation validation")
+    expect(not mutation_pass.get_records(), "validation rejection retained ELF x86-32 CFF records")
+    expect(working_path.read_bytes() == original_image, "validation rejection changed the full ELF x86-32 image")
+
+
 def _emulate_elf32_exit_code(binary_path: Path) -> int:
     raw = binary_path.read_bytes()
     entry = struct.unpack_from("<I", raw, _ELF32_ENTRY_OFFSET)[0]

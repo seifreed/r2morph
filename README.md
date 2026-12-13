@@ -157,6 +157,8 @@ other pattern substitutions or target formats.
 
 ELF x86-32 DataFlowMutation remains experimental pending its native Linux gate,
 which checks execution parity, full-image no-op, and both write and validation rollback.
+ELF x86-32 ControlFlowFlattening also remains experimental pending its equivalent
+native gate over a single NOP-sled fixture.
 
 The CLI currently exposes the five options listed above. The Python engine
 accepts all 22 pass IDs through `MorphEngine.add_mutation()`. For example:
