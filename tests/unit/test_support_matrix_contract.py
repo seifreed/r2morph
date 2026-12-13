@@ -35,7 +35,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 140, "preview": 38, "supported": 86}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 139, "preview": 38, "supported": 87}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -2011,7 +2011,7 @@ def test_support_matrix_records_bounded_pe_arm64_opaque_predicates_support() -> 
     )
 
 
-def test_support_matrix_records_elf_x86_opaque_predicates_as_experimental() -> None:
+def test_support_matrix_records_bounded_elf_x86_opaque_predicates_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -2020,7 +2020,7 @@ def test_support_matrix_records_elf_x86_opaque_predicates_as_experimental() -> N
     )
 
     expect(
-        cell["support_status"] == "experimental"
+        cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
@@ -3366,6 +3366,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("anti-disassembly", "PE", "x86"),
             ("anti-disassembly", "PE", "x86-64"),
             ("anti-disassembly", "ELF", "x86"),
+            ("opaque-predicates", "ELF", "x86"),
             ("api-hashing", "PE", "x86-64"),
             ("api-hashing", "PE", "x86"),
             ("short-jump-patching", "ELF", "x86"),

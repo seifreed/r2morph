@@ -110,6 +110,7 @@ continues to describe the five stable CLI options.
 | Windows x64 · PE x86-64 | `self-modifying-code` | Native Windows gates in run [49085261933](https://github.com/seifreed/r2morph/actions/runs/49085261933) passed result parity, zero-probability byte identity, and full-image rollback after a partial write for the fixed fixture. |
 | Linux x86-64 compatibility · ELF i386 | `self-modifying-code` | Native Linux compatibility-mode gate in run [49087787656](https://github.com/seifreed/r2morph/actions/runs/49087787656) passed execution parity, a probability-zero full-image no-op, and full-image rollback after a partial write for the fixed fixture. |
 | Linux x86-64 compatibility · ELF i386 | `anti-disassembly` | Native Linux run [49120583269](https://github.com/seifreed/r2morph/actions/runs/49120583269) passed the pinned fixture's execution parity, probability-zero image identity, partial-write rollback, and validator-rejection rollback cases. |
+| Linux x86-64 compatibility · ELF i386 | `opaque-predicates` | Native Linux run [49122160407](https://github.com/seifreed/r2morph/actions/runs/49122160407) passed the pinned fixture's execution parity, probability-zero image identity, partial-write rollback, and validator-rejection rollback cases. |
 | Linux ARM64 · ELF AArch64 | `self-modifying-code` | Native Linux ARM64 run [49094627048](https://github.com/seifreed/r2morph/actions/runs/49094627048) passed native execution/syscall parity, probability-zero full-image identity, and full-image rollback after a partial write for the pinned static fixture. |
 | Windows x64 · PE x86-64 | `dead-code-injection` | Native Windows run [49061089537](https://github.com/seifreed/r2morph/actions/runs/49061089537) passed padding replacement/output parity, probability-zero no-op, and partial-write rollback with the fixture scoped to `transform`. |
 | Windows x64 · PE x86-64 | `short-jump-patching` | Native Windows run [49061941681](https://github.com/seifreed/r2morph/actions/runs/49061941681) passed live-flag parity, full-image probability-zero no-op, and partial-write rollback. |
@@ -298,8 +299,8 @@ the DataFlowMutation, BlockReordering, and AntiDisassembly fixtures.
 BlockReordering and AntiDisassembly have exact gates for execution parity,
 probability-zero image identity, partial-write rollback, and validator-rejection
 rollback. AntiDisassembly is stable only for its tested code-cave fixture.
-OpaquePredicates has the same exact native gate and remains experimental until it
-passes; the full x86-32 pass matrix remains experimental.
+OpaquePredicates is stable only for its tested cave fixture; the full x86-32
+pass matrix remains experimental.
 ELF x86-64 block reordering now has an exact Linux native gate: the positive
 case requires a real block move and compares process output across nine inputs,
 while the zero-probability case must leave the image byte-identical. ELF AArch64

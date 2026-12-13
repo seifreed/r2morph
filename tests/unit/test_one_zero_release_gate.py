@@ -447,6 +447,7 @@ def test_readiness_completes_compatibility_contract_without_claiming_parity() ->
             ("self-modifying-code", "ELF", "AArch64"),
             ("self-modifying-code", "ELF", "x86"),
             ("anti-disassembly", "ELF", "x86"),
+            ("opaque-predicates", "ELF", "x86"),
         }
     )
 
