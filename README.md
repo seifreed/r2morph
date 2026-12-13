@@ -230,6 +230,12 @@ resulting page permissions after decryption.
 ELF x86-32 self-modifying code is bounded stable for its tested fixed-image
 fixture: native Linux x86-64 run `49087787656` passed execution parity, a
 probability-zero full-image no-op, and full-image rollback after a partial write.
+ELF x86-32 instruction substitution remains experimental pending native
+compatibility evidence for parity, probability-zero image identity, and
+rollback after a partial write.
+ELF AArch64 self-modifying code remains experimental pending its native Linux
+ARM64 gate for execution parity, probability-zero image identity, and rollback
+after partial writes.
 Pattern substitution has a Linux x86-64 native smoke for MOV-to-LEA and added
 native cases for AND-to-SUB flag preservation and ADD-to-LEA output parity.
 Flag-changing replacements such as ADD-to-LEA require flags to be proven dead;

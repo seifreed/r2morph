@@ -1,4 +1,4 @@
-"""Bounded ELF64 AArch64 self-modifying-code evidence under Unicorn."""
+"""Bounded ELF64 AArch64 self-modifying-code evidence under Unicorn and native Linux."""
 
 from __future__ import annotations
 
@@ -53,6 +53,31 @@ _RUNTIME_CONFIG = {
 
 
 def _build_fixture(tmp_path: Path) -> Path:
+    if platform.system() == "Linux" and platform.machine().lower() in {"aarch64", "arm64"}:
+        compiler = shutil.which("cc")
+        if compiler is None:
+            pytest.skip("a native AArch64 C compiler is required for the ELF AArch64 fixture")
+        output = tmp_path / "self_modifying_code_elf_aarch64"
+        run_command(
+            [
+                compiler,
+                "-nostdlib",
+                "-static",
+                "-no-pie",
+                f"-Wl,-T,{_LINKER_SCRIPT}",
+                "-Wl,-e,_start",
+                "-x",
+                "assembler",
+                "-o",
+                output,
+                _FIXTURE,
+            ],
+            check=True,
+            text=True,
+            timeout=30,
+        )
+        return output
+
     clang = shutil.which("clang")
     if clang is None:
         pytest.skip("clang is required for the ELF AArch64 fixture")
@@ -77,6 +102,11 @@ def _build_fixture(tmp_path: Path) -> Path:
         timeout=30,
     )
     return output
+
+
+def _require_native_linux_aarch64() -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"aarch64", "arm64"}:
+        pytest.skip("native Linux AArch64 is required for this self-modifying-code evidence")
 
 
 def _emulate(  # noqa: PLR0912, PLR0915
@@ -232,8 +262,7 @@ def test_elf_aarch64_self_modifying_code_mutates_and_preserves_exit_code(tmp_pat
 
 @pytest.mark.integration
 def test_elf_aarch64_self_modifying_code_preserves_native_exit_code_and_syscalls(tmp_path: Path) -> None:
-    if platform.system() != "Linux" or platform.machine().lower() not in {"aarch64", "arm64"}:
-        pytest.skip("native Linux AArch64 is required to exercise the kernel mprotect and cache instructions")
+    _require_native_linux_aarch64()
 
     path = _build_fixture(tmp_path)
     original_bytes = path.read_bytes()
@@ -253,6 +282,31 @@ def test_elf_aarch64_self_modifying_code_preserves_native_exit_code_and_syscalls
         == (mutated.returncode, mutated.stdout, mutated.stderr)
         == (_EXPECTED_EXIT, "", ""),
         f"native AArch64 kernel transition changed execution: {original!r} != {mutated!r}",
+    )
+
+
+@pytest.mark.integration
+def test_elf_aarch64_self_modifying_code_native_probability_zero_preserves_full_image(tmp_path: Path) -> None:
+    _require_native_linux_aarch64()
+    path = _build_fixture(tmp_path)
+    original_image = path.read_bytes()
+    original = run_command([path], text=True, timeout=30)
+    mutation = SelfModifyingCodePass(config={**_RUNTIME_CONFIG, "probability": 0.0})
+
+    with Binary(path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation.apply(binary)
+        binary.save()
+
+    expect(result["functions_encrypted"] == 0, f"probability-zero run encrypted a function: {result!r}")
+    expect(not mutation.get_records(), "probability-zero run produced a mutation record")
+    expect(path.read_bytes() == original_image, "probability-zero run changed the full ELF image")
+    unchanged = run_command([path], text=True, timeout=30)
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (unchanged.returncode, unchanged.stdout, unchanged.stderr)
+        == (_EXPECTED_EXIT, "", ""),
+        f"probability-zero image changed native execution: {original!r} != {unchanged!r}",
     )
 
 
@@ -386,6 +440,38 @@ def test_elf_aarch64_self_modifying_code_rolls_back_partial_write(
         expect(result["functions_encrypted"] == 0)
         expect(failed, "test did not reach the simulated partial body-write failure")
     expect(path.read_bytes() == original, "ELF AArch64 failed mutation did not restore original bytes")
+
+
+@pytest.mark.integration
+def test_elf_aarch64_self_modifying_code_native_partial_write_rolls_back_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _require_native_linux_aarch64()
+    path = _build_fixture(tmp_path)
+    original = path.read_bytes()
+    with Binary(path, writable=True) as binary:
+        binary.analyze("aaa")
+        target_address = next(item["addr"] for item in binary.get_functions() if item.get("name") == "sym.target")
+        real_write = binary.write_bytes
+        partial_body_written = False
+        mutation = SelfModifyingCodePass(config=_RUNTIME_CONFIG)
+
+        def partially_write_body(address: int, data: bytes) -> bool:
+            nonlocal partial_body_written
+            if address == target_address + 4 and not partial_body_written:
+                partial_body_written = True
+                partial_size = max(1, len(data) // 2)
+                return_value = real_write(address, data[:partial_size])
+                expect(return_value, "injected partial body write did not reach the binary")
+                return False
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partially_write_body)
+        result = mutation.apply(binary)
+        expect(result["functions_encrypted"] == 0, f"partial write was reported as encrypted: {result!r}")
+        expect(partial_body_written, "test did not inject a partial write into the encrypted function body")
+        expect(not mutation.get_records(), "failed partial write produced mutation records")
+    expect(path.read_bytes() == original, "ELF AArch64 partial write did not restore the full image")
 
 
 @pytest.mark.integration
