@@ -155,6 +155,7 @@ The ELF AArch64 code-cave search ignores zero-sized section and mapping-symbol r
 Mach-O AArch64 instruction substitution remains experimental pending its native gate, which checks compiled control-flow parity, probability-zero image identity, partial-write rollback, and validator-rejection rollback.
 Mach-O AArch64 dead-code injection remains experimental pending its native gate for a fixed compiler-generated NOP-padding profile, probability-zero image identity, partial-write rollback, and validator-rejection rollback.
 Mach-O AArch64 instruction expansion remains experimental pending its native gate for the tested shift rewrite, probability-zero image identity, partial-write rollback, and validator-rejection rollback.
+Mach-O AArch64 register substitution remains experimental pending its native gate for the tested register rewrite, probability-zero image identity, partial-write rollback, and validator-rejection rollback.
 
 ```python
 from r2morph import MorphEngine
