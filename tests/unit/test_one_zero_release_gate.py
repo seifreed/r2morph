@@ -389,7 +389,9 @@ def test_readiness_completes_compatibility_contract_without_claiming_parity() ->
             ("nop", "ELF", "AArch64"),
             ("nop", "PE", "x86-64"),
             ("register", "ELF", "AArch64"),
+            ("register", "PE", "AArch64"),
             ("api-hashing", "PE", "x86-64"),
+            ("api-hashing", "PE", "x86"),
         }
     )
 
