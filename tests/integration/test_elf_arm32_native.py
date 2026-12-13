@@ -335,7 +335,7 @@ def test_elf_arm32_nop_rewrite_preserves_flags_and_callee_saved_state_and_writes
     _require_arm32_qemu_runner()
     binary_path = _build_arm32_nop_observables_elf(tmp_path)
     original_image = binary_path.read_bytes()
-    original = run_command(["qemu-arm", binary_path], timeout=30)
+    original = run_command(["qemu-arm", binary_path], text=True, timeout=30)
     mutation_pass = NopInsertionPass(
         config={"max_nops_per_function": 1, "probability": 1.0, "seed": 1337, "use_creative_nops": False}
     )
@@ -347,7 +347,7 @@ def test_elf_arm32_nop_rewrite_preserves_flags_and_callee_saved_state_and_writes
         binary.save()
 
     mutated_image = binary_path.read_bytes()
-    mutated = run_command(["qemu-arm", binary_path], timeout=30)
+    mutated = run_command(["qemu-arm", binary_path], text=True, timeout=30)
     expect(result["mutations_applied"] == 1 and len(records) == 1, f"expected one bounded A32 NOP rewrite: {result!r}")
     record = records[0]
     expect(
@@ -417,7 +417,7 @@ def test_elf_arm32_nop_partial_write_is_restored_and_not_counted(
     binary_path = _build_arm32_nop_observables_elf(tmp_path)
     original_image = binary_path.read_bytes()
     original_mode = stat.S_IMODE(binary_path.stat().st_mode)
-    original = run_command(["qemu-arm", binary_path], timeout=30)
+    original = run_command(["qemu-arm", binary_path], text=True, timeout=30)
     mutation_pass = NopInsertionPass(
         config={"max_nops_per_function": 1, "probability": 1.0, "seed": 1337, "use_creative_nops": False}
     )
@@ -447,7 +447,7 @@ def test_elf_arm32_nop_partial_write_is_restored_and_not_counted(
         restored_mode == original_mode,
         f"partial A32 NOP rollback changed executable mode: {original_mode:o} -> {restored_mode:o}",
     )
-    restored = run_command(["qemu-arm", binary_path], timeout=30)
+    restored = run_command(["qemu-arm", binary_path], text=True, timeout=30)
     expect(
         (original.returncode, original.stdout, original.stderr)
         == (restored.returncode, restored.stdout, restored.stderr)
