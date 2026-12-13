@@ -808,10 +808,11 @@ def test_elf_arm64_instruction_expansion_validation_rejection_restores_full_imag
     expect(session.cleanup(), "ELF ARM64 expansion validation session cleanup failed")
 
 
-def test_elf_arm64_dead_code_injection_preserves_native_exit_code(tmp_path: Path) -> None:
-    _require_arm64_execution()
-
-    compiler = shutil.which("aarch64-linux-gnu-gcc") if platform.system() == "Linux" else shutil.which("cc")
+def _build_arm64_dead_code_elf(tmp_path: Path) -> Path:
+    if platform.system() == "Linux" and platform.machine().lower() in {"x86_64", "amd64"}:
+        compiler = shutil.which("aarch64-linux-gnu-gcc")
+    else:
+        compiler = shutil.which("cc") or shutil.which("clang")
     if compiler is None:
         raise RuntimeError("an AArch64 compiler is required for the ELF dead-code fixture")
     source = tmp_path / "arm64_dead_code.S"
@@ -836,6 +837,13 @@ def test_elf_arm64_dead_code_injection_preserves_native_exit_code(tmp_path: Path
         check=True,
         text=True,
     )
+    return binary_path
+
+
+def test_elf_arm64_dead_code_injection_preserves_native_exit_code(tmp_path: Path) -> None:
+    _require_arm64_execution()
+
+    binary_path = _build_arm64_dead_code_elf(tmp_path)
     original = _run_arm64(binary_path)
 
     with Binary(binary_path, writable=True) as binary:
@@ -858,3 +866,139 @@ def test_elf_arm64_dead_code_injection_preserves_native_exit_code(tmp_path: Path
         == (42, "", ""),
         f"ELF ARM64 dead-code injection changed execution: {result=}, {original=}, {mutated=}",
     )
+
+
+def test_elf_arm64_dead_code_injection_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    _require_arm64_execution()
+
+    binary_path = _build_arm64_dead_code_elf(tmp_path)
+    original_image = binary_path.read_bytes()
+    original = _run_arm64(binary_path)
+    mutation_pass = DeadCodeInjectionPass(
+        {
+            "max_injections_per_function": 1,
+            "probability": 0.0,
+            "min_padding_size": 16,
+            "code_complexity": "medium",
+            "seed": 1338,
+        }
+    )
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    unchanged = _run_arm64(binary_path)
+    expect(result["mutations_applied"] == 0, f"probability=0 changed ELF ARM64 DeadCodeInjection: {result!r}")
+    expect(not mutation_pass.get_records(), "probability=0 retained ELF ARM64 DeadCodeInjection records")
+    expect(binary_path.read_bytes() == original_image, "probability=0 changed the complete ELF ARM64 image")
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (unchanged.returncode, unchanged.stdout, unchanged.stderr)
+        == (42, "", ""),
+        "probability=0 changed ELF ARM64 DeadCodeInjection execution",
+    )
+
+
+def test_elf_arm64_dead_code_injection_partial_write_restores_full_image(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _require_arm64_execution()
+
+    binary_path = _build_arm64_dead_code_elf(tmp_path)
+    original_image = binary_path.read_bytes()
+    original = _run_arm64(binary_path)
+    mutation_pass = DeadCodeInjectionPass(
+        {
+            "max_injections_per_function": 1,
+            "probability": 1.0,
+            "min_padding_size": 16,
+            "code_complexity": "medium",
+            "seed": 1338,
+        }
+    )
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        compute = next(function for function in binary.get_functions() if function.get("name", "").endswith("compute"))
+        nop_addresses = {
+            instruction["addr"]
+            for instruction in binary.get_function_disasm(compute["addr"])
+            if instruction.get("disasm", "").lower() == "nop"
+        }
+        expect(nop_addresses, "ELF ARM64 dead-code fixture contains no NOP padding")
+        real_write_bytes = binary.write_bytes
+        partial_failure = False
+
+        def partial_write_once(address: int, data: bytes) -> bool:
+            nonlocal partial_failure
+            if address in nop_addresses and not partial_failure:
+                expect(len(data) > 1, "ELF ARM64 dead-code injection did not issue a multi-byte write")
+                partial_failure = True
+                expect(real_write_bytes(address, data[:1]), "could not inject partial ELF ARM64 dead-code write")
+                return False
+            return real_write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write_once)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    restored = _run_arm64(binary_path)
+    expect(partial_failure, "ELF ARM64 dead-code injection did not exercise partial-write handling")
+    expect(result["mutations_applied"] == 0, f"partial ELF ARM64 DeadCodeInjection was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "partial ELF ARM64 DeadCodeInjection retained mutation records")
+    expect(binary_path.read_bytes() == original_image, "partial ELF ARM64 DeadCodeInjection changed the full image")
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (restored.returncode, restored.stdout, restored.stderr)
+        == (42, "", ""),
+        "partial ELF ARM64 DeadCodeInjection changed native execution",
+    )
+
+
+def test_elf_arm64_dead_code_injection_validation_rejection_restores_full_image(tmp_path: Path) -> None:
+    _require_arm64_execution()
+
+    original_path = _build_arm64_dead_code_elf(tmp_path)
+    original_image = original_path.read_bytes()
+    original = _run_arm64(original_path)
+    session = MorphSession(tmp_path / "elf-arm64-dead-code-validation-rejection")
+    working_path = session.start(original_path)
+    validation_calls: list[object] = []
+    mutation_pass = DeadCodeInjectionPass(
+        {
+            "max_injections_per_function": 1,
+            "probability": 1.0,
+            "min_padding_size": 16,
+            "code_complexity": "medium",
+            "seed": 1338,
+        }
+    )
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validation_calls.append(record) or SimpleNamespace(passed=False),
+        ),
+        session=session,
+        checkpoint_per_mutation=True,
+    )
+
+    with Binary(working_path, writable=True) as binary:
+        binary.analyze()
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    rejected = _run_arm64(working_path)
+    expect(result["mutations_applied"] == 0, f"rejected ELF ARM64 DeadCodeInjection was counted: {result!r}")
+    expect(validation_calls, "ELF ARM64 DeadCodeInjection did not reach mutation validation")
+    expect(not mutation_pass.get_records(), "validation rejection retained ELF ARM64 DeadCodeInjection records")
+    expect(working_path.read_bytes() == original_image, "validation rejection changed the full ELF ARM64 image")
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (rejected.returncode, rejected.stdout, rejected.stderr)
+        == (42, "", ""),
+        "validation rejection changed native ELF ARM64 DeadCodeInjection execution",
+    )
+    expect(session.cleanup(), "ELF ARM64 DeadCodeInjection validation session cleanup failed")
