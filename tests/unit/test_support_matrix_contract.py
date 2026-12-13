@@ -1195,6 +1195,27 @@ def test_support_matrix_records_pe_armnt_thumb_block_reordering() -> None:
     )
 
 
+def test_support_matrix_records_target_specific_native_elf_x86_64_block_reordering() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("block-reordering", "ELF", "x86-64")
+    )
+
+    expect(
+        cell["support_status"] == "supported"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_block_reordering_elf_x86_64_native.py::"
+            "test_elf_x86_64_block_reordering_preserves_native_branch_outcomes",
+            "tests/integration/test_block_reordering_elf_x86_64_native.py::"
+            "test_elf_x86_64_block_reordering_probability_zero_is_byte_noop",
+        ]
+    )
+
+
 def test_support_matrix_records_native_intel_macho_experimental_evidence() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     matrix = build_matrix(document)

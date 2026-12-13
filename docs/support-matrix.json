@@ -791,7 +791,11 @@
       "evidence_cells": [
         {
           "format": "ELF",
-          "architecture": "x86-64"
+          "architecture": "x86-64",
+          "evidence": [
+            "tests/integration/test_block_reordering_elf_x86_64_native.py::test_elf_x86_64_block_reordering_preserves_native_branch_outcomes",
+            "tests/integration/test_block_reordering_elf_x86_64_native.py::test_elf_x86_64_block_reordering_probability_zero_is_byte_noop"
+          ]
         },
         {
           "format": "ELF",
@@ -5788,17 +5792,8 @@
         "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/product_smoke/test_stable_mutations.py",
-          "tests/unit/test_block_reordering_edge_cases.py",
-          "tests/integration/test_block_reordering_apply_real.py",
-          "tests/integration/test_block_reordering_relocation_real.py",
-          "tests/integration/test_block_reordering_pe_real.py",
-          "docs/compatibility-corpus.md",
-          "tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_preserves_full_observables",
-          "tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_rejects_pc_relative_data_without_mutation",
-          "tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_block_reordering_mutates_real_function_and_preserves_full_state",
-          "tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_unsafe_objects_are_rejected_byte_invariant",
-          "tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_rejects_non_object_header_without_writing"
+          "tests/integration/test_block_reordering_elf_x86_64_native.py::test_elf_x86_64_block_reordering_preserves_native_branch_outcomes",
+          "tests/integration/test_block_reordering_elf_x86_64_native.py::test_elf_x86_64_block_reordering_probability_zero_is_byte_noop"
         ]
       },
       {

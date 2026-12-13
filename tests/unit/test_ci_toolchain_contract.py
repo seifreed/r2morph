@@ -1000,6 +1000,35 @@ def test_integration_ci_preserves_clang_switch_table_repro_on_failure() -> None:
     )
 
 
+def test_native_linux_elf_x86_64_block_reordering_requires_complete_junit_evidence() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["integration-tests"]["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run native ELF x86-64 BlockReordering evidence cases")
+    gate = next(step for step in steps if step["name"] == "Require complete native ELF x86-64 BlockReordering evidence")
+    upload = next(step for step in steps if step["name"] == "Upload native ELF x86-64 BlockReordering evidence")
+    required_cases = (
+        "test_elf_x86_64_block_reordering_preserves_native_branch_outcomes",
+        "test_elf_x86_64_block_reordering_probability_zero_is_byte_noop",
+    )
+
+    expect(
+        workflow["jobs"]["integration-tests"]["runs-on"] == "ubuntu-24.04"
+        and smoke["if"] == "always()"
+        and smoke["continue-on-error"] is True
+        and "elf-x86-64-block-reordering-native.xml" in smoke["run"]
+        and all(case in smoke["run"] for case in required_cases)
+        and gate["if"] == "always()"
+        and all(case in gate["run"] for case in required_cases)
+        and '".//failure"' in gate["run"]
+        and '".//error"' in gate["run"]
+        and '".//skipped"' in gate["run"]
+        and "len(cases) != len(required)" in gate["run"]
+        and "duplicates" in gate["run"]
+        and upload["if"] == "always()"
+        and upload["with"]["path"] == "${{ runner.temp }}/elf-x86-64-block-reordering-native.xml"
+    )
+
+
 def test_long_campaign_workflows_use_distinct_intended_concurrency() -> None:
     differential = yaml.safe_load(
         (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
