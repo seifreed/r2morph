@@ -35,7 +35,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 143, "preview": 38, "supported": 83}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 141, "preview": 38, "supported": 85}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -1984,7 +1984,7 @@ def test_support_matrix_records_macho_arm32_a32_data_flow_mutation() -> None:
     )
 
 
-def test_support_matrix_records_pe_arm64_opaque_predicates_preview() -> None:
+def test_support_matrix_records_bounded_pe_arm64_opaque_predicates_support() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -1993,7 +1993,7 @@ def test_support_matrix_records_pe_arm64_opaque_predicates_preview() -> None:
     )
 
     expect(
-        cell["support_status"] == "experimental"
+        cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
@@ -2354,7 +2354,7 @@ def test_support_matrix_records_macho_arm64_anti_disassembly_as_supported() -> N
     )
 
 
-def test_support_matrix_records_pe_arm64_anti_disassembly_as_experimental() -> None:
+def test_support_matrix_records_bounded_pe_arm64_anti_disassembly_support() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -2362,7 +2362,7 @@ def test_support_matrix_records_pe_arm64_anti_disassembly_as_experimental() -> N
         if (cell["pass"], cell["format"], cell["architecture"]) == ("anti-disassembly", "PE", "AArch64")
     )
     expect(
-        cell["support_status"] == "experimental"
+        cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
@@ -3319,6 +3319,8 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("api-hashing", "Mach-O", "AArch64"),
             ("string-obfuscation", "Mach-O", "AArch64"),
             ("string-obfuscation", "PE", "AArch64"),
+            ("opaque-predicates", "PE", "AArch64"),
+            ("anti-disassembly", "PE", "AArch64"),
             ("register", "PE", "AArch64"),
             ("block-reordering", "PE", "x86-64"),
             ("substitute", "PE", "x86"),
