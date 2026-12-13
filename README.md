@@ -350,6 +350,11 @@ structural or emulated; it does not establish support for every binary or
 native runtime parity. Check the exact pass/format/architecture cell in the
 [support matrix](docs/support-matrix.json) and the measured cases in the
 [compatibility corpus](docs/compatibility-corpus.md).
+ELF ARM32/A32 BlockReordering remains experimental and limited to the tested
+static `ET_EXEC` leaf-function profile. Its writer now checks the bytes after
+each write and restores the original function if a write fails or cannot be
+verified; rollback failure is reported explicitly. Current ARM32 behavior is
+tested with Unicorn, not a native loader.
 PE AArch64 NOP insertion is stable for its bounded, verified instruction
 rewrites: the native Windows ARM64 gate passed two hash-pinned fixtures,
 zero-probability cases, unsupported-branch checks, write/readback failures,

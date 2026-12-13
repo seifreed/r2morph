@@ -10,6 +10,7 @@ import pytest
 from unicorn import UC_ARCH_ARM, UC_MODE_ARM, UC_PROT_ALL, Uc, arm_const
 
 from r2morph.core.binary import Binary
+from r2morph.mutations.base import MutationRollbackError
 from r2morph.mutations.block_reordering import BlockReorderingPass, _elf_arm32_text_range_if_safe
 from r2morph.session import MorphSession
 from tests.utils.assertions import expect
@@ -182,6 +183,98 @@ def test_elf_arm32_a32_partial_write_failure_restores_original_bytes(
         expect(result["mutations_applied"] == 0, result)
         expect(binary.read_bytes(_CODE, _SIZE) == original)
     expect(target.read_bytes() == original_file)
+
+
+@pytest.mark.integration
+def test_elf_arm32_a32_partial_write_exception_restores_original_bytes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original_file = target.read_bytes()
+    with Binary(target, writable=True) as binary:
+        _open_and_analyze(binary)
+        original = binary.read_bytes(_CODE, _SIZE)
+        real_write = binary.write_bytes
+        failed_once = False
+
+        def partial_write_then_raise(address: int, data: bytes) -> bool:
+            nonlocal failed_once
+            if address == _CODE and data != original and not failed_once:
+                failed_once = True
+                expect(real_write(address, data[:16]))
+                raise OSError("injected ELF ARM32 partial-write exception")
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write_then_raise)
+        result = BlockReorderingPass({"probability": 1.0, "max_functions": 1, "seed": 1}).apply(binary)
+        binary.save()
+
+    expect(failed_once, "ELF ARM32 reorder did not exercise the write-exception path")
+    expect(result["mutations_applied"] == 0, f"exceptional partial write was counted: {result!r}")
+    expect(target.read_bytes() == original_file, "write exception did not restore the full ELF ARM32 image")
+
+
+@pytest.mark.integration
+def test_elf_arm32_a32_successful_write_with_bad_readback_restores_original_bytes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original_file = target.read_bytes()
+    with Binary(target, writable=True) as binary:
+        _open_and_analyze(binary)
+        original = binary.read_bytes(_CODE, _SIZE)
+        real_write = binary.write_bytes
+        corrupted_write = False
+
+        def write_but_corrupt(address: int, data: bytes) -> bool:
+            nonlocal corrupted_write
+            if address == _CODE and data != original and not corrupted_write:
+                corrupted_write = True
+                expect(real_write(address, data[:16]))
+                return True
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", write_but_corrupt)
+        result = BlockReorderingPass({"probability": 1.0, "max_functions": 1, "seed": 1}).apply(binary)
+        binary.save()
+
+    expect(corrupted_write, "ELF ARM32 reorder did not exercise successful-write/bad-readback handling")
+    expect(result["mutations_applied"] == 0, f"unverified reorder was counted as applied: {result!r}")
+    expect(target.read_bytes() == original_file, "bad write readback did not restore the full ELF ARM32 image")
+
+
+@pytest.mark.integration
+def test_elf_arm32_a32_unrecoverable_write_raises_rollback_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original_file = target.read_bytes()
+    with Binary(target, writable=True) as binary:
+        _open_and_analyze(binary)
+        original = binary.read_bytes(_CODE, _SIZE)
+        real_write = binary.write_bytes
+        writes: list[bytes] = []
+
+        def partial_write_then_fail_rollback(address: int, data: bytes) -> bool:
+            if address == _CODE and data != original:
+                writes.append(data)
+                expect(real_write(address, data[:16]))
+                return False
+            if address == _CODE and data == original:
+                writes.append(data)
+                return False
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write_then_fail_rollback)
+        with pytest.raises(MutationRollbackError, match=r"could not (restore|verify) rollback"):
+            BlockReorderingPass({"probability": 1.0, "max_functions": 1, "seed": 1}).apply(binary)
+        expect(writes and writes[-1] == original, f"rollback was not attempted after failed write: {writes!r}")
+
+    target.write_bytes(original_file)
+    expect(target.read_bytes() == original_file, "test cleanup failed to restore its source fixture")
 
 
 @pytest.mark.integration

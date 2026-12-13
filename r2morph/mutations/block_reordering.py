@@ -1499,11 +1499,25 @@ def _reorder_elf_arm32_function(  # noqa: PLR0911
     original = binary.read_bytes(start, budget)
     if original is None or len(original) != budget:
         return 0
-    if binary.write_bytes(start, encoded):
-        return len(new_order)
-    # A rejected partial write must not leave the image in a mixed state.
-    if not binary.write_bytes(start, original) or binary.read_bytes(start, budget) != original:
-        logger.critical("Failed to restore ELF ARM32/A32 function bytes after a partial write")
+    write_error: Exception | None = None
+    try:
+        if binary.write_bytes(start, encoded) and binary.read_bytes(start, budget) == encoded:
+            return len(new_order)
+    except Exception as exc:
+        write_error = exc
+
+    try:
+        restored = bool(binary.write_bytes(start, original))
+        restored = restored and binary.read_bytes(start, budget) == original
+    except Exception as rollback_error:
+        raise MutationRollbackError(
+            f"ELF ARM32/A32 block reordering could not restore function bytes at 0x{start:x}"
+        ) from rollback_error
+    if not restored:
+        raise MutationRollbackError(
+            f"ELF ARM32/A32 block reordering could not verify rollback at 0x{start:x}"
+        ) from write_error
+    logger.warning("ELF ARM32/A32 block reordering write failed at 0x%x; original bytes restored", start)
     return 0
 
 

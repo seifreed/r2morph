@@ -927,7 +927,14 @@
           "format": "ELF",
           "architecture": "ARM",
           "evidence": [
-            "tests/integration/test_block_reordering_elf_arm32_a32.py::test_elf_arm32_a32_reordering_preserves_full_emulated_state"
+            "tests/integration/test_block_reordering_elf_arm32_a32.py::test_elf_arm32_a32_reordering_preserves_full_emulated_state",
+            "tests/integration/test_block_reordering_elf_arm32_a32.py::test_elf_arm32_a32_probability_zero_is_full_image_noop",
+            "tests/integration/test_block_reordering_elf_arm32_a32.py::test_elf_arm32_a32_unsafe_image_contract_is_rejected_without_writes",
+            "tests/integration/test_block_reordering_elf_arm32_a32.py::test_elf_arm32_a32_partial_write_failure_restores_original_bytes",
+            "tests/integration/test_block_reordering_elf_arm32_a32.py::test_elf_arm32_a32_partial_write_exception_restores_original_bytes",
+            "tests/integration/test_block_reordering_elf_arm32_a32.py::test_elf_arm32_a32_successful_write_with_bad_readback_restores_original_bytes",
+            "tests/integration/test_block_reordering_elf_arm32_a32.py::test_elf_arm32_a32_unrecoverable_write_raises_rollback_error",
+            "tests/integration/test_block_reordering_elf_arm32_a32.py::test_elf_arm32_a32_validation_rejection_rolls_back_full_image"
           ]
         }
       ],
@@ -6025,7 +6032,14 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_block_reordering_elf_arm32_a32.py::test_elf_arm32_a32_reordering_preserves_full_emulated_state"
+          "tests/integration/test_block_reordering_elf_arm32_a32.py::test_elf_arm32_a32_reordering_preserves_full_emulated_state",
+          "tests/integration/test_block_reordering_elf_arm32_a32.py::test_elf_arm32_a32_probability_zero_is_full_image_noop",
+          "tests/integration/test_block_reordering_elf_arm32_a32.py::test_elf_arm32_a32_unsafe_image_contract_is_rejected_without_writes",
+          "tests/integration/test_block_reordering_elf_arm32_a32.py::test_elf_arm32_a32_partial_write_failure_restores_original_bytes",
+          "tests/integration/test_block_reordering_elf_arm32_a32.py::test_elf_arm32_a32_partial_write_exception_restores_original_bytes",
+          "tests/integration/test_block_reordering_elf_arm32_a32.py::test_elf_arm32_a32_successful_write_with_bad_readback_restores_original_bytes",
+          "tests/integration/test_block_reordering_elf_arm32_a32.py::test_elf_arm32_a32_unrecoverable_write_raises_rollback_error",
+          "tests/integration/test_block_reordering_elf_arm32_a32.py::test_elf_arm32_a32_validation_rejection_rolls_back_full_image"
         ]
       },
       {
