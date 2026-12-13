@@ -1241,6 +1241,19 @@ def test_support_matrix_records_pe_x86_tier1_mutation_evidence() -> None:
             cells[pass_name]["status"] == "evidenced" and cells[pass_name]["support_status"] == "preview"
             for pass_name in expected_passes - {"nop"}
         )
+        and all(
+            evidence in cells["substitute"]["evidence"]
+            for evidence in (
+                "tests/integration/test_pe_x86_instruction_substitution.py::"
+                "test_pe_x86_substitution_preserves_live_carry_and_optimized_outputs",
+                "tests/integration/test_pe_x86_instruction_substitution.py::"
+                "test_pe_x86_substitution_probability_zero_is_byte_noop",
+                "tests/integration/test_pe_x86_instruction_substitution.py::"
+                "test_pe_x86_substitution_validation_rejection_rolls_back_full_image",
+                "tests/integration/test_pe_x86_instruction_substitution.py::"
+                "test_pe_x86_substitution_partial_write_restores_native_image",
+            )
+        )
     )
 
 

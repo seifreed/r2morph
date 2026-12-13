@@ -126,6 +126,7 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
             "pe-polymorphic-engine-x86",
             "pe-api-hashing-x86-64",
             "pe-api-hashing-x86",
+            "pe-instruction-substitution-x86",
             "pe-instruction-substitution-x86-64",
             "pe-import-obfuscation-x86-64",
             "pe-import-obfuscation-x86",
@@ -157,6 +158,7 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         "pe-polymorphic-engine-x86": "test_polymorphic_engine_pe_x86_preserves_native_execution",
         "pe-api-hashing-x86-64": "test_api_hashing_pe_x86_64_preserves_native_execution",
         "pe-api-hashing-x86": "test_api_hashing_pe_x86_preserves_native_execution",
+        "pe-instruction-substitution-x86": "test_pe_x86_substitution_preserves_live_carry_and_optimized_outputs",
         "pe-instruction-substitution-x86-64": "test_pe_x86_64_substitution_preserves_live_carry_and_optimized_outputs",
         "pe-import-obfuscation-x86-64": "test_import_obfuscation_pe_x86_64_preserves_native_output",
         "pe-import-obfuscation-x86": "test_import_obfuscation_pe_x86_preserves_native_output",
@@ -183,6 +185,7 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         "POLYMORPHIC_ENGINE_X86_OUTCOME": "${{ steps.pe-polymorphic-engine-x86.outcome }}",
         "API_HASHING_X86_64_OUTCOME": "${{ steps.pe-api-hashing-x86-64.outcome }}",
         "API_HASHING_X86_OUTCOME": "${{ steps.pe-api-hashing-x86.outcome }}",
+        "INSTRUCTION_SUBSTITUTION_X86_OUTCOME": "${{ steps.pe-instruction-substitution-x86.outcome }}",
         "INSTRUCTION_SUBSTITUTION_X86_64_OUTCOME": "${{ steps.pe-instruction-substitution-x86-64.outcome }}",
         "IMPORT_OBFUSCATION_X86_64_OUTCOME": "${{ steps.pe-import-obfuscation-x86-64.outcome }}",
         "IMPORT_OBFUSCATION_X86_OUTCOME": "${{ steps.pe-import-obfuscation-x86.outcome }}",
@@ -248,6 +251,9 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         ),
         "pe-api-hashing-x86-64": "runner.os == 'Windows' && matrix.python-version == '3.12'",
         "pe-api-hashing-x86": "always() && runner.os == 'Windows' && matrix.python-version == '3.12'",
+        "pe-instruction-substitution-x86": (
+            "always() && runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'"
+        ),
         "pe-instruction-substitution-x86-64": "always() && runner.os == 'Windows' && matrix.python-version == '3.12'",
         "pe-import-obfuscation-x86-64": "runner.os == 'Windows' && matrix.python-version == '3.12'",
         "pe-import-obfuscation-x86": (
@@ -339,6 +345,41 @@ def test_native_windows_pe_x86_64_instruction_substitution_requires_complete_jun
         and '".//skipped"' in gate["run"]
         and "len(cases) != len(required)" in gate["run"]
         and "duplicates" in gate["run"]
+    )
+
+
+def test_native_windows_pe_x86_instruction_substitution_requires_complete_junit_evidence() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["cross-platform-tests"]["steps"]
+    smoke = next(step for step in steps if step.get("id") == "pe-instruction-substitution-x86")
+    gate = next(
+        step for step in steps if step["name"] == "Require native PE x86 InstructionSubstitution JUnit evidence"
+    )
+    upload = next(step for step in steps if step["name"] == "Upload native PE x86 InstructionSubstitution evidence")
+    required_cases = (
+        "test_pe_x86_substitution_preserves_live_carry_and_optimized_outputs",
+        "test_pe_x86_substitution_probability_zero_is_byte_noop",
+        "test_pe_x86_substitution_validation_rejection_rolls_back_full_image",
+        "test_pe_x86_substitution_partial_write_restores_native_image",
+    )
+
+    expect(
+        smoke["if"] == "always() && runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'"
+        and smoke["continue-on-error"] is True
+        and '--junitxml="$RUNNER_TEMP/windows-pe-instruction-substitution-x86.xml"' in smoke["run"]
+        and all(case in smoke["run"] for case in required_cases)
+        and gate["if"]
+        == "always() && runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'"
+        and all(case in gate["run"] for case in required_cases)
+        and gate["shell"] == "bash"
+        and '".//failure"' in gate["run"]
+        and '".//error"' in gate["run"]
+        and '".//skipped"' in gate["run"]
+        and "len(cases) != len(required)" in gate["run"]
+        and "duplicates" in gate["run"]
+        and upload["if"]
+        == "always() && runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'"
+        and upload["with"]["path"] == "${{ runner.temp }}/windows-pe-instruction-substitution-x86.xml"
     )
 
 

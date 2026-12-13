@@ -264,6 +264,9 @@ pending. Failed or partial writes restore and verify the original instruction
 bytes; focused transaction tests cover write rejection, write exceptions, and
 an unverifiable rollback. Native Windows execution of the partial-write case
 still needs exact-head CI evidence.
+PE x86 instruction substitution now has matching native parity, zero-probability,
+validation-rollback, and partial-write tests. All four passed locally under Wine;
+its required native Windows gate must pass before this preview cell is promoted.
 PE x86-64 register substitution now has bounded native cases for optimized
 output with live carry, zero-probability no-op, validation rollback, and
 partial-write rollback. The dedicated Windows x64 JUnit gate is in place;
