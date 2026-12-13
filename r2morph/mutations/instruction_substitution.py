@@ -391,4 +391,9 @@ class InstructionSubstitutionPass(MutationPass):
         }
 
     def _apply_arm64_mov_substitution(self, binary: Any) -> dict[str, Any]:
-        return apply_arm64_mov_substitution(binary, self.max_substitutions, probability=self.probability)
+        return apply_arm64_mov_substitution(
+            binary,
+            self.max_substitutions,
+            probability=self.probability,
+            mutation_pass=self,
+        )

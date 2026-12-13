@@ -34,7 +34,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 173, "preview": 62, "supported": 29}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 172, "preview": 61, "supported": 31}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -364,7 +364,7 @@ def test_support_matrix_records_elf_aarch64_register_substitution_evidence() -> 
     expect("functions containing `bl`, `blr`, or `blx` are skipped" in maturity)
 
 
-def test_support_matrix_records_pe_arm64_register_substitution_as_preview() -> None:
+def test_support_matrix_records_bounded_pe_arm64_register_substitution_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     matrix = build_matrix(document)
     cell = next(
@@ -376,13 +376,21 @@ def test_support_matrix_records_pe_arm64_register_substitution_as_preview() -> N
     expect(
         cell["declared_support"]
         and cell["status"] == "evidenced"
-        and cell["support_status"] == "preview"
+        and cell["support_status"] == "supported"
         and cell["evidence"]
         == [
             "tests/integration/test_pe_arm64_register_substitution.py::"
             "test_pe_arm64_register_substitution_mutates_code_and_preserves_image_structure",
             "tests/integration/test_pe_arm64_register_substitution.py::"
             "test_pe_arm64_register_substitution_preserves_native_exit_code",
+            "tests/integration/test_pe_arm64_register_substitution.py::"
+            "test_pe_arm64_register_substitution_probability_zero_is_byte_noop",
+            "tests/integration/test_pe_arm64_register_substitution.py::"
+            "test_pe_arm64_register_substitution_skips_functions_with_calls",
+            "tests/integration/test_pe_arm64_register_substitution.py::"
+            "test_pe_arm64_register_substitution_validation_rejection_rolls_back_full_image",
+            "tests/integration/test_pe_arm64_register_substitution.py::"
+            "test_pe_arm64_register_substitution_partial_write_restores_full_image",
         ]
     )
 
@@ -2329,12 +2337,16 @@ def test_support_matrix_records_bounded_pe_x86_64_api_hashing_as_supported() -> 
             "test_api_hashing_pe_x64_forwarded_export_uses_verified_loader_fallback",
         ]
         and pe_x86["declared_support"]
-        and pe_x86["support_status"] == "experimental"
+        and pe_x86["support_status"] == "supported"
         and pe_x86["status"] == "evidenced"
         and pe_x86["evidence"]
         == [
-            "tests/integration/test_nop_insertion_pe_real.py::test_api_hashing_pe_x86_preserves_native_execution",
-            "tests/unit/test_api_hashing_pe_relocations.py::test_rebased_relative_call_still_targets_rebased_cave",
+            "tests/integration/test_api_hashing_pe_x86_direct_iat.py::"
+            "test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution",
+            "tests/integration/test_api_hashing_pe_x86_direct_iat.py::"
+            "test_api_hashing_pe_x86_unconfigured_import_is_full_image_noop",
+            "tests/integration/test_api_hashing_pe_x86_direct_iat.py::"
+            "test_api_hashing_pe_x86_partial_stub_write_restores_full_image",
             "tests/unit/test_api_hashing_pe_relocations.py::test_partial_call_write_rolls_back_relocation_entry_and_call_bytes",
         ]
     )
@@ -2813,7 +2825,9 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("nop", "ELF", "AArch64"),
             ("nop", "PE", "x86-64"),
             ("register", "ELF", "AArch64"),
+            ("register", "PE", "AArch64"),
             ("api-hashing", "PE", "x86-64"),
+            ("api-hashing", "PE", "x86"),
         }
     )
 

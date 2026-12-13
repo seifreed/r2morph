@@ -8,12 +8,14 @@ import platform
 import shutil
 import subprocess
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from r2morph.core.binary import Binary
 from r2morph.mutations.instruction_substitution import InstructionSubstitutionPass
 from r2morph.platform.pe_handler import PEHandler
+from r2morph.session import MorphSession
 from tests.utils.assertions import expect
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_arm64_string_obfuscation.exe"
@@ -125,6 +127,41 @@ def test_pe_arm64_instruction_substitution_probability_zero_is_byte_noop(tmp_pat
     expect(not records, "probability=0 retained mutation records")
     expect(target.read_bytes() == original_image, "probability=0 changed the complete PE image")
     _assert_optional_native_execution_parity(_FIXTURE, target)
+
+
+@pytest.mark.integration
+def test_pe_arm64_instruction_substitution_validation_rejection_rolls_back_full_image(tmp_path: Path) -> None:
+    expect(hashlib.sha256(_FIXTURE.read_bytes()).hexdigest() == _FIXTURE_SHA256)
+    target = tmp_path / _FIXTURE.name
+    original_image = _FIXTURE.read_bytes()
+    shutil.copyfile(_FIXTURE, target)
+    session = MorphSession(tmp_path / "instruction-substitution-rollback")
+    working_path = session.start(target)
+    validation_calls: list[dict[str, object]] = []
+    mutation_pass = InstructionSubstitutionPass(
+        {"probability": 1.0, "max_substitutions_per_function": 20, "force_different": True, "seed": 1337}
+    )
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validation_calls.append(record) or SimpleNamespace(passed=False),
+        ),
+        session=session,
+        checkpoint_per_mutation=True,
+    )
+
+    with Binary(working_path, writable=True) as binary:
+        binary.analyze("aa")
+        result = mutation_pass.apply(binary)
+
+    expect(
+        result["mutations_applied"] == 0 and validation_calls,
+        f"validator rejection did not reject any ARM64 substitutions: {result!r}, calls={len(validation_calls)}",
+    )
+    expect(not mutation_pass.get_records(), "validator rejection retained ARM64 mutation records")
+    expect(working_path.read_bytes() == original_image, "validator rejection changed the complete PE image")
+    _assert_optional_native_execution_parity(_FIXTURE, working_path)
+    expect(session.cleanup(), "instruction-substitution session cleanup failed")
 
 
 @pytest.mark.integration

@@ -86,9 +86,11 @@ continues to describe the five stable CLI options.
 | Target | Stable pass | Evidence boundary |
 |---|---|---|
 | Windows ARM64 · PE AArch64 | `nop` | Native Windows run [49025121094](https://github.com/seifreed/r2morph/actions/runs/49025121094) passed both hash-pinned fixtures and the write-safety cases. |
+| Windows ARM64 · PE AArch64 | `register` | Native Windows ARM64 run [49045701395](https://github.com/seifreed/r2morph/actions/runs/49045701395) passed two executable fixtures, 48 caller-state/flag combinations, zero probability, call-containing function rejection, validator rollback, and partial-write rollback. The bounded profile skips functions with calls. |
+| Windows x64 (WoW64) · PE x86 | `api-hashing` | Native Windows run [49045701395](https://github.com/seifreed/r2morph/actions/runs/49045701395) passed verified direct-IAT fallback execution for `GetCurrentProcessId`, full-image no-op, and partial-write rollback. Other PE x86 resolver paths remain unverified. |
 | Windows x64 (WoW64) · PE x86 | `nop` | Native Windows run [49027169506](https://github.com/seifreed/r2morph/actions/runs/49027169506) passed both optimization fixtures, probability-zero, and rollback cases. |
 | Windows x64 · PE x86-64 | `nop` | Native Windows run [49029982170](https://github.com/seifreed/r2morph/actions/runs/49029982170) passed six execution, integrity, no-op, and rollback cases for bounded self-moves. |
-| Windows x64 · PE x86-64 | `api-hashing` | Native Windows run [49036816272](https://github.com/seifreed/r2morph/actions/runs/49036816272) passed eight resolver and execution cases, including all five hash algorithms, a five-argument direct export, forwarder fallback, and import-thunk parity. The boundary is PE executables with verified call sites and import thunks; DLLs fail closed. |
+| Windows x64 · PE x86-64 | `api-hashing` | Native Windows run [49045701395](https://github.com/seifreed/r2morph/actions/runs/49045701395) passed eight resolver and execution cases, including all five hash algorithms, a five-argument direct export, forwarder fallback, and import-thunk parity. The boundary is PE executables with verified call sites and import thunks; DLLs fail closed. |
 | Linux x86 compatibility · ELF x86 | `nop` | Native Linux x86-64 run [49029982170](https://github.com/seifreed/r2morph/actions/runs/49029982170) passed 10 i386 execution, instruction-safety, no-op, and rollback cases without QEMU. |
 | Linux ARM64 · ELF AArch64 | `nop` | Native ARM64 Linux run [49029982170](https://github.com/seifreed/r2morph/actions/runs/49029982170) passed five execution, unsafe-branch, no-op, and rollback cases. |
 | Linux ARM64 · ELF AArch64 | `register` | Native Linux ARM64 run [49035814109](https://github.com/seifreed/r2morph/actions/runs/49035814109) passed five register-substitution cases. Stable support is limited to leaf functions with liveness-proven substitutions; functions containing calls are skipped. |
@@ -101,6 +103,8 @@ native Windows gate passed eight cases, including all five hash algorithms,
 direct export resolution with five arguments, and forwarder fallback through a
 verified import thunk. The pass remains experimental on other targets; see the
 support matrix for each exact pass/format/architecture status.
+PE x86 API hashing is stable only for the verified direct-IAT fallback path
+covered by its native Windows case; other resolver paths remain experimental.
 
 ```python
 from r2morph import MorphEngine
@@ -245,7 +249,7 @@ registers stay unchanged. Zero-probability and validation-rollback cases are
 included in the native Windows gate.
 PE AArch64 register substitution now checks 48 caller-state/flag combinations,
 zero-probability behavior, call-containing functions, and validator rollback;
-its native Windows ARM64 run is pending.
+the native Windows ARM64 run [49045701395](https://github.com/seifreed/r2morph/actions/runs/49045701395) passed these checks and two executable fixtures. Stable support skips functions containing calls.
 PE x86-64 instruction substitution now checks live carry, optimized output,
 zero-probability no-op, and validation rollback; the native Windows CI run is
 pending. Failed or partial writes restore and verify the original instruction
@@ -256,10 +260,10 @@ PE x86-64 register substitution now has bounded native cases for optimized
 output with live carry, zero-probability no-op, validation rollback, and
 partial-write rollback. The dedicated Windows x64 JUnit gate is in place;
 native evidence remains pending an exact-head CI run.
-PE ARM64 instruction substitution now honors zero probability and restores
-the original instruction after a rejected or partial write. Focused tests cover
-both cases; the Windows ARM64 gate is being extended to require native evidence
-before changing its support status.
+PE ARM64 instruction substitution honors zero probability and restores the
+original instruction after a failed or partial write. Its native Windows ARM64
+gate also checks validator rejection and whole-image rollback before its
+support status changes.
 ELF AArch64 register substitution is stable for its bounded leaf-function
 profile. The native ARM64 gate passed carry and wraparound inputs,
 zero-probability, validation-rejection, and partial-write rollback cases in run

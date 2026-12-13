@@ -498,7 +498,11 @@
           "architecture": "AArch64",
           "evidence": [
             "tests/integration/test_pe_arm64_register_substitution.py::test_pe_arm64_register_substitution_mutates_code_and_preserves_image_structure",
-            "tests/integration/test_pe_arm64_register_substitution.py::test_pe_arm64_register_substitution_preserves_native_exit_code"
+            "tests/integration/test_pe_arm64_register_substitution.py::test_pe_arm64_register_substitution_preserves_native_exit_code",
+            "tests/integration/test_pe_arm64_register_substitution.py::test_pe_arm64_register_substitution_probability_zero_is_byte_noop",
+            "tests/integration/test_pe_arm64_register_substitution.py::test_pe_arm64_register_substitution_skips_functions_with_calls",
+            "tests/integration/test_pe_arm64_register_substitution.py::test_pe_arm64_register_substitution_validation_rejection_rolls_back_full_image",
+            "tests/integration/test_pe_arm64_register_substitution.py::test_pe_arm64_register_substitution_partial_write_restores_full_image"
           ]
         },
         {
@@ -574,7 +578,7 @@
         {
           "format": "PE",
           "architecture": "AArch64",
-          "support_status": "preview"
+          "support_status": "supported"
         },
         {
           "format": "PE",
@@ -2773,8 +2777,9 @@
           "format": "PE",
           "architecture": "x86",
           "evidence": [
-            "tests/integration/test_nop_insertion_pe_real.py::test_api_hashing_pe_x86_preserves_native_execution",
-            "tests/unit/test_api_hashing_pe_relocations.py::test_rebased_relative_call_still_targets_rebased_cave",
+            "tests/integration/test_api_hashing_pe_x86_direct_iat.py::test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution",
+            "tests/integration/test_api_hashing_pe_x86_direct_iat.py::test_api_hashing_pe_x86_unconfigured_import_is_full_image_noop",
+            "tests/integration/test_api_hashing_pe_x86_direct_iat.py::test_api_hashing_pe_x86_partial_stub_write_restores_full_image",
             "tests/unit/test_api_hashing_pe_relocations.py::test_partial_call_write_rolls_back_relocation_entry_and_call_bytes"
           ]
         },
@@ -2862,7 +2867,7 @@
         {
           "format": "PE",
           "architecture": "x86",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -4456,9 +4461,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 173,
-        "preview": 62,
-        "supported": 29
+        "experimental": 172,
+        "preview": 61,
+        "supported": 31
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -5546,11 +5551,15 @@
         "format": "PE",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "preview",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pe_arm64_register_substitution.py::test_pe_arm64_register_substitution_mutates_code_and_preserves_image_structure",
-          "tests/integration/test_pe_arm64_register_substitution.py::test_pe_arm64_register_substitution_preserves_native_exit_code"
+          "tests/integration/test_pe_arm64_register_substitution.py::test_pe_arm64_register_substitution_preserves_native_exit_code",
+          "tests/integration/test_pe_arm64_register_substitution.py::test_pe_arm64_register_substitution_probability_zero_is_byte_noop",
+          "tests/integration/test_pe_arm64_register_substitution.py::test_pe_arm64_register_substitution_skips_functions_with_calls",
+          "tests/integration/test_pe_arm64_register_substitution.py::test_pe_arm64_register_substitution_validation_rejection_rolls_back_full_image",
+          "tests/integration/test_pe_arm64_register_substitution.py::test_pe_arm64_register_substitution_partial_write_restores_full_image"
         ]
       },
       {
@@ -7328,11 +7337,12 @@
         "format": "PE",
         "architecture": "x86",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_nop_insertion_pe_real.py::test_api_hashing_pe_x86_preserves_native_execution",
-          "tests/unit/test_api_hashing_pe_relocations.py::test_rebased_relative_call_still_targets_rebased_cave",
+          "tests/integration/test_api_hashing_pe_x86_direct_iat.py::test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution",
+          "tests/integration/test_api_hashing_pe_x86_direct_iat.py::test_api_hashing_pe_x86_unconfigured_import_is_full_image_noop",
+          "tests/integration/test_api_hashing_pe_x86_direct_iat.py::test_api_hashing_pe_x86_partial_stub_write_restores_full_image",
           "tests/unit/test_api_hashing_pe_relocations.py::test_partial_call_write_rolls_back_relocation_entry_and_call_bytes"
         ]
       },

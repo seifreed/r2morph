@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
 from typing import Any
 
 import r2morph.core.randomness as random
@@ -15,6 +16,19 @@ logger = logging.getLogger(__name__)
 _ARM_MOV_OPERAND_COUNT = 2
 _MAX_ARM_MOV_IMMEDIATE = 0xFFFF
 _AARCH64_LOGICAL_IMMEDIATE_WIDTHS = (2, 4, 8, 16, 32, 64)
+
+
+@dataclass(frozen=True)
+class _MutationAttempt:
+    function_address: int
+    instruction: dict[str, Any]
+    address: int
+    size: int
+    original_bytes: bytes
+    replacement_bytes: bytes
+    replacement_disasm: str
+    checkpoint: Any
+    baseline: dict[str, Any]
 
 
 def _alternative_mov_replacement(destination: str, immediate: int) -> str | None:
@@ -87,7 +101,85 @@ def _write_instruction_transactionally(binary: Any, address: int, original: byte
     return True
 
 
-def apply_arm64_mov_substitution(binary: Any, max_substitutions: int, probability: float = 1.0) -> dict[str, Any]:
+def _prepare_mutation_validation(
+    mutation_pass: Any | None, binary: Any, function_address: int
+) -> tuple[Any, dict[str, Any]]:
+    if mutation_pass is None:
+        return None, {}
+
+    checkpoint = mutation_pass._create_mutation_checkpoint("arm64_subst")
+    validation_manager = mutation_pass._validation_manager
+    baseline = validation_manager.capture_structural_baseline(binary, function_address) if validation_manager else {}
+    return checkpoint, baseline
+
+
+def _record_and_validate_mutation(
+    mutation_pass: Any | None,
+    binary: Any,
+    attempt: _MutationAttempt,
+) -> bool:
+    if mutation_pass is None:
+        return True
+
+    record = mutation_pass._record_mutation(
+        function_address=attempt.function_address,
+        start_address=attempt.address,
+        end_address=attempt.address + attempt.size - 1,
+        original_bytes=attempt.original_bytes,
+        mutated_bytes=attempt.replacement_bytes,
+        original_disasm=attempt.instruction.get("disasm", ""),
+        mutated_disasm=attempt.replacement_disasm,
+        mutation_kind="instruction_substitution",
+        metadata={"equivalence_arch": "arm", "structural_baseline": attempt.baseline},
+    )
+    return not mutation_pass._validate_mutation_or_rollback(binary, record, attempt.checkpoint)
+
+
+def _prepare_mutation_attempt(
+    binary: Any,
+    mutation_pass: Any | None,
+    function_address: int,
+    instruction: dict[str, Any],
+    probability: float,
+) -> _MutationAttempt | None:
+    address = instruction.get("addr", 0)
+    size = instruction.get("size", 0)
+    replacement_disasm = _movz_replacement(instruction.get("disasm", ""))
+    if replacement_disasm is None or random.random() >= probability:
+        return None
+
+    replacement_bytes = binary.assemble(replacement_disasm, function_address)
+    if not replacement_bytes or len(replacement_bytes) != size:
+        return None
+
+    try:
+        original_bytes = binary.read_bytes(address, size)
+    except (ValueError, OSError, BrokenPipeError, RuntimeError) as error:
+        logger.error("Failed to read ARM64 instruction at 0x%x before substitution: %s", address, error)
+        return None
+    if len(original_bytes) != size:
+        return None
+
+    checkpoint, baseline = _prepare_mutation_validation(mutation_pass, binary, function_address)
+    return _MutationAttempt(
+        function_address=function_address,
+        instruction=instruction,
+        address=address,
+        size=size,
+        original_bytes=original_bytes,
+        replacement_bytes=replacement_bytes,
+        replacement_disasm=replacement_disasm,
+        checkpoint=checkpoint,
+        baseline=baseline,
+    )
+
+
+def apply_arm64_mov_substitution(
+    binary: Any,
+    max_substitutions: int,
+    probability: float = 1.0,
+    mutation_pass: Any | None = None,
+) -> dict[str, Any]:
     """Apply safe ARM64 mov-immediate substitutions."""
     functions = binary.get_functions()
     mutations_applied = 0
@@ -106,27 +198,19 @@ def apply_arm64_mov_substitution(binary: Any, max_substitutions: int, probabilit
 
         func_mutations = 0
         for insn in instructions:
-            addr = insn.get("addr", 0)
-            size = insn.get("size", 0)
-            new_insn = _movz_replacement(insn.get("disasm", ""))
-            if new_insn is None:
-                continue
-            if random.random() >= probability:
-                continue
-            new_bytes = binary.assemble(new_insn, func_addr)
-
-            if not new_bytes or len(new_bytes) != size:
+            attempt = _prepare_mutation_attempt(binary, mutation_pass, func_addr, insn, probability)
+            if attempt is None:
                 continue
 
-            try:
-                original_bytes = binary.read_bytes(addr, size)
-            except (ValueError, OSError, BrokenPipeError, RuntimeError) as error:
-                logger.error("Failed to read ARM64 instruction at 0x%x before substitution: %s", addr, error)
-                continue
-            if len(original_bytes) != size:
+            if not _write_instruction_transactionally(
+                binary,
+                attempt.address,
+                attempt.original_bytes,
+                attempt.replacement_bytes,
+            ):
                 continue
 
-            if not _write_instruction_transactionally(binary, addr, original_bytes, new_bytes):
+            if not _record_and_validate_mutation(mutation_pass, binary, attempt):
                 continue
 
             func_mutations += 1
