@@ -114,7 +114,17 @@ def _build_native_block_reordering_elf(tmp_path: Path) -> Path:
 
 def _assert_safe_native_fixture(binary: Binary) -> None:
     text_range = _elf_arm64_text_range_if_safe(binary)
-    expect(text_range is not None, f"Native ELF AArch64 fixture failed its fixed-image preflight: {binary.path}")
+    if text_range is None:
+        readelf = shutil.which("readelf") or shutil.which("llvm-readelf")
+        diagnostics = "unavailable"
+        if readelf is not None:
+            result = run_command([readelf, "-lSW", binary.path], text=True)
+            diagnostics = result.stdout
+        expect(
+            text_range is not None,
+            f"Native ELF AArch64 fixture failed its fixed-image preflight: {binary.path}\n"
+            f"ELF headers and sections:\n{diagnostics}",
+        )
 
 
 def _run_arm64_function(code: bytes, value: int, nzcv: int) -> tuple[object, ...]:
