@@ -958,7 +958,7 @@
         {
           "format": "Mach-O",
           "architecture": "x86-64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -1008,7 +1008,8 @@
       ],
       "notes": [
         "PE AArch64 support is limited to contiguous leaf functions up to 256 bytes with direct in-range B/B.cond branches, no relocations/unwind metadata, and a register-only instruction whitelist.",
-        "Mach-O AArch64 is limited to MH_OBJECT files with contiguous relocation-free leaf functions, no unwind sections or external xrefs, and internal direct branches. Function selection in the fixture uses its exported symbol because radare2 does not list this object in aflj."
+        "Mach-O AArch64 is limited to MH_OBJECT files with contiguous relocation-free leaf functions, no unwind sections or external xrefs, and internal direct branches. Function selection in the fixture uses its exported symbol because radare2 does not list this object in aflj.",
+        "Mach-O x86-64 support is bounded to the native branchy fixture: Intel macOS run 49133405026 passed four exact JUnit cases for output parity, probability-zero full-image identity, partial-write rollback, and validator-rejection rollback. This does not claim support for other Mach-O functions or control-flow profiles."
       ]
     },
     {
@@ -1947,7 +1948,7 @@
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "ELF",
@@ -1956,7 +1957,7 @@
         }
       ],
       "notes": [
-        "ELF AArch64 preview replaces a verified pair of NOPs with a branch-over-RET decoy in little-endian ELF64; evidence is emulated and partial/rejected writes are restored."
+        "ELF AArch64 support is bounded to the pinned branch-over-RET fixture under Unicorn: Linux run 49133405026 passed seven exact JUnit cases for full-state parity over 64 input/flag states, full-image probability-zero no-op, non-NOP and xref rejection without writes, partial-write rollback, validator rejection rollback, and validator-exception rollback. This does not claim native AArch64 execution."
       ]
     },
     {
@@ -4631,9 +4632,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 135,
+        "experimental": 133,
         "preview": 38,
-        "supported": 91
+        "supported": 93
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -6078,7 +6079,7 @@
         "format": "Mach-O",
         "architecture": "x86-64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_block_reordering_preserves_native_observables",
@@ -6739,7 +6740,7 @@
         "format": "ELF",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_anti_disassembly_elf_arm64.py::test_elf_arm64_anti_disassembly_preserves_full_state",
