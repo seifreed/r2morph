@@ -84,3 +84,57 @@ def test_macho_x86_64_anti_disassembly_native_gate_is_intel_scoped_and_exact() -
     expect("matrix.os == 'macos-15-intel' && matrix.python-version == '3.12'" in run)
     expect('--junitxml="${RUNNER_TEMP}/macho-x86-64-anti-disassembly-native.xml"' in run)
     _assert_exact_junit_gate(require, "macho-x86-64-anti-disassembly-native.xml", cases)
+
+
+def test_elf_aarch64_constant_unfolding_cases_are_required_by_native_linux_gate() -> None:
+    run = _step(
+        "Run native ELF ARM64 NOP and register-substitution cases",
+        "Require complete native ELF ARM64 JUnit evidence",
+    )
+    require = _step("Require complete native ELF ARM64 JUnit evidence", "Upload native ELF ARM64 evidence")
+    cases = {
+        "test_elf_aarch64_constant_unfolding_preserves_native_outputs_across_values",
+        "test_elf_aarch64_constant_unfolding_probability_zero_is_full_image_noop",
+        "test_elf_aarch64_constant_unfolding_partial_write_restores_full_image",
+        "test_elf_aarch64_constant_unfolding_validator_rejection_restores_full_image",
+    }
+
+    expect("ubuntu-24.04-arm" in _WORKFLOW)
+    expect(all(case in run and f'"{case}"' in require for case in cases))
+
+
+def test_pe_arm64_constant_unfolding_cases_are_required_by_native_windows_gate() -> None:
+    run = _step("Run native ARM64 PE NOP smoke", "Require native ARM64 PE mutation cases")
+    require = _step("Require native ARM64 PE mutation cases", "Upload native ARM64 PE NOP evidence")
+    cases = {
+        "test_pe_arm64_constant_unfolding_preserves_native_results_across_values",
+        "test_pe_arm64_constant_unfolding_probability_zero_preserves_full_image",
+        "test_pe_arm64_constant_unfolding_partial_write_restores_full_image",
+        "test_pe_arm64_constant_unfolding_validator_rejection_restores_full_image",
+    }
+
+    expect("runs-on: windows-11-arm" in _WORKFLOW)
+    expect(all(case in run and case in require for case in cases))
+    expect("//failure|//error|//skipped" in require)
+    expect("$cases.Count -ne 26" in require)
+
+
+def test_macho_arm64_anti_disassembly_native_gate_is_apple_silicon_scoped_and_exact() -> None:
+    run = _step(
+        "Run native Mach-O ARM64 AntiDisassembly cases",
+        "Require complete native Mach-O ARM64 AntiDisassembly JUnit evidence",
+    )
+    require = _step(
+        "Require complete native Mach-O ARM64 AntiDisassembly JUnit evidence",
+        "Upload native Mach-O ARM64 AntiDisassembly evidence",
+    )
+    cases = {
+        "test_macho_arm64_anti_disassembly_preserves_native_output",
+        "test_macho_arm64_anti_disassembly_probability_zero_is_full_image_noop",
+        "test_macho_arm64_anti_disassembly_validation_rejection_rolls_back_full_image",
+        "test_macho_arm64_anti_disassembly_partial_write_restores_full_image",
+    }
+
+    expect("runner.os == 'macOS' && runner.arch == 'ARM64' && matrix.python-version == '3.12'" in run)
+    expect("test_macho_arm64_anti_disassembly_native.py" in run)
+    _assert_exact_junit_gate(require, "macho-arm64-anti-disassembly-native.xml", cases)

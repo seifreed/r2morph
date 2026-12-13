@@ -678,10 +678,14 @@ def test_support_matrix_records_pe_arm64_constant_unfolding_as_preview() -> None
         and cell["support_status"] == "preview"
         and cell["evidence"]
         == [
-            "tests/integration/test_pe_arm64_constant_unfolding.py::"
-            "test_pe_arm64_constant_unfolding_mutates_constants_and_preserves_image_structure",
-            "tests/integration/test_pe_arm64_constant_unfolding.py::"
-            "test_pe_arm64_constant_unfolding_preserves_native_exit_code",
+            "tests/integration/test_pe_arm64_constant_unfolding_native.py::"
+            "test_pe_arm64_constant_unfolding_preserves_native_results_across_values",
+            "tests/integration/test_pe_arm64_constant_unfolding_native.py::"
+            "test_pe_arm64_constant_unfolding_probability_zero_preserves_full_image",
+            "tests/integration/test_pe_arm64_constant_unfolding_native.py::"
+            "test_pe_arm64_constant_unfolding_partial_write_restores_full_image",
+            "tests/integration/test_pe_arm64_constant_unfolding_native.py::"
+            "test_pe_arm64_constant_unfolding_validator_rejection_restores_full_image",
         ]
     )
 
@@ -2204,8 +2208,14 @@ def test_support_matrix_records_macho_arm64_anti_disassembly_as_experimental() -
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
-            "tests/integration/test_anti_disassembly_macho_arm64.py::"
-            "test_macho_arm64_anti_disassembly_preserves_full_state"
+            "tests/integration/test_macho_arm64_anti_disassembly_native.py::"
+            "test_macho_arm64_anti_disassembly_preserves_native_output",
+            "tests/integration/test_macho_arm64_anti_disassembly_native.py::"
+            "test_macho_arm64_anti_disassembly_probability_zero_is_full_image_noop",
+            "tests/integration/test_macho_arm64_anti_disassembly_native.py::"
+            "test_macho_arm64_anti_disassembly_validation_rejection_rolls_back_full_image",
+            "tests/integration/test_macho_arm64_anti_disassembly_native.py::"
+            "test_macho_arm64_anti_disassembly_partial_write_restores_full_image",
         ]
     )
 
@@ -3869,6 +3879,45 @@ def test_native_stability_campaign_cells_remain_unpromoted_until_exact_ci_gates_
                 "test_macho_x86_64_anti_disassembly_probability_zero_is_full_image_noop",
                 "tests/integration/test_macho_x86_64_native.py::"
                 "test_macho_x86_64_anti_disassembly_validation_rejection_rolls_back_full_image",
+            ],
+        ),
+        ("constant-unfolding", "ELF", "AArch64"): (
+            "experimental",
+            [
+                "tests/integration/test_elf_aarch64_constant_unfolding_native.py::"
+                "test_elf_aarch64_constant_unfolding_preserves_native_outputs_across_values",
+                "tests/integration/test_elf_aarch64_constant_unfolding_native.py::"
+                "test_elf_aarch64_constant_unfolding_probability_zero_is_full_image_noop",
+                "tests/integration/test_elf_aarch64_constant_unfolding_native.py::"
+                "test_elf_aarch64_constant_unfolding_partial_write_restores_full_image",
+                "tests/integration/test_elf_aarch64_constant_unfolding_native.py::"
+                "test_elf_aarch64_constant_unfolding_validator_rejection_restores_full_image",
+            ],
+        ),
+        ("anti-disassembly", "Mach-O", "AArch64"): (
+            "experimental",
+            [
+                "tests/integration/test_macho_arm64_anti_disassembly_native.py::"
+                "test_macho_arm64_anti_disassembly_preserves_native_output",
+                "tests/integration/test_macho_arm64_anti_disassembly_native.py::"
+                "test_macho_arm64_anti_disassembly_probability_zero_is_full_image_noop",
+                "tests/integration/test_macho_arm64_anti_disassembly_native.py::"
+                "test_macho_arm64_anti_disassembly_validation_rejection_rolls_back_full_image",
+                "tests/integration/test_macho_arm64_anti_disassembly_native.py::"
+                "test_macho_arm64_anti_disassembly_partial_write_restores_full_image",
+            ],
+        ),
+        ("constant-unfolding", "PE", "AArch64"): (
+            "preview",
+            [
+                "tests/integration/test_pe_arm64_constant_unfolding_native.py::"
+                "test_pe_arm64_constant_unfolding_preserves_native_results_across_values",
+                "tests/integration/test_pe_arm64_constant_unfolding_native.py::"
+                "test_pe_arm64_constant_unfolding_probability_zero_preserves_full_image",
+                "tests/integration/test_pe_arm64_constant_unfolding_native.py::"
+                "test_pe_arm64_constant_unfolding_partial_write_restores_full_image",
+                "tests/integration/test_pe_arm64_constant_unfolding_native.py::"
+                "test_pe_arm64_constant_unfolding_validator_rejection_restores_full_image",
             ],
         ),
     }

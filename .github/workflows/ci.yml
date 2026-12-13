@@ -295,7 +295,11 @@ jobs:
             tests/integration/test_register_substitution_elf_arm64.py::test_elf_arm64_register_substitution_preserves_carry_and_multiple_inputs \
             tests/integration/test_register_substitution_elf_arm64.py::test_elf_arm64_register_substitution_probability_zero_is_a_noop \
             tests/integration/test_register_substitution_elf_arm64.py::test_elf_arm64_register_substitution_validation_rejection_restores_full_image \
-            tests/integration/test_register_substitution_elf_arm64.py::test_elf_arm64_register_substitution_partial_write_restores_full_image
+            tests/integration/test_register_substitution_elf_arm64.py::test_elf_arm64_register_substitution_partial_write_restores_full_image \
+            tests/integration/test_elf_aarch64_constant_unfolding_native.py::test_elf_aarch64_constant_unfolding_preserves_native_outputs_across_values \
+            tests/integration/test_elf_aarch64_constant_unfolding_native.py::test_elf_aarch64_constant_unfolding_probability_zero_is_full_image_noop \
+            tests/integration/test_elf_aarch64_constant_unfolding_native.py::test_elf_aarch64_constant_unfolding_partial_write_restores_full_image \
+            tests/integration/test_elf_aarch64_constant_unfolding_native.py::test_elf_aarch64_constant_unfolding_validator_rejection_restores_full_image
 
       - name: Require complete native ELF ARM64 JUnit evidence
         if: always()
@@ -323,6 +327,10 @@ jobs:
               "test_elf_arm64_register_substitution_probability_zero_is_a_noop",
               "test_elf_arm64_register_substitution_validation_rejection_restores_full_image",
               "test_elf_arm64_register_substitution_partial_write_restores_full_image",
+              "test_elf_aarch64_constant_unfolding_preserves_native_outputs_across_values",
+              "test_elf_aarch64_constant_unfolding_probability_zero_is_full_image_noop",
+              "test_elf_aarch64_constant_unfolding_partial_write_restores_full_image",
+              "test_elf_aarch64_constant_unfolding_validator_rejection_restores_full_image",
           }
           names = [case.attrib.get("name", "") for case in cases]
           missing = sorted(required - set(names))
@@ -2905,6 +2913,57 @@ jobs:
           path: ${{ runner.temp }}/macho-arm64-constant-unfolding-native.xml
           if-no-files-found: ignore
 
+      - name: Run native Mach-O ARM64 AntiDisassembly cases
+        if: runner.os == 'macOS' && runner.arch == 'ARM64' && matrix.python-version == '3.12'
+        timeout-minutes: 10
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="${RUNNER_TEMP}/macho-arm64-anti-disassembly-native.xml"
+          tests/integration/test_macho_arm64_anti_disassembly_native.py
+
+      - name: Require complete native Mach-O ARM64 AntiDisassembly JUnit evidence
+        if: always() && runner.os == 'macOS' && runner.arch == 'ARM64' && matrix.python-version == '3.12'
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "macho-arm64-anti-disassembly-native.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Native Mach-O ARM64 AntiDisassembly report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_macho_arm64_anti_disassembly_preserves_native_output",
+              "test_macho_arm64_anti_disassembly_probability_zero_is_full_image_noop",
+              "test_macho_arm64_anti_disassembly_validation_rejection_rolls_back_full_image",
+              "test_macho_arm64_anti_disassembly_partial_write_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Native Mach-O ARM64 AntiDisassembly evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required native Mach-O ARM64 AntiDisassembly cases")
+          PY
+
+      - name: Upload native Mach-O ARM64 AntiDisassembly evidence
+        if: always() && runner.os == 'macOS' && runner.arch == 'ARM64' && matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-macho-arm64-anti-disassembly-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-arm64-anti-disassembly-native.xml
+          if-no-files-found: ignore
+
       - name: Verify native macOS x86-64 host for NOP evidence
         if: matrix.os == 'macos-15-intel' && matrix.python-version == '3.12'
         run: |
@@ -3214,6 +3273,10 @@ jobs:
           tests/integration/test_pe_arm64_instruction_substitution.py::test_pe_arm64_instruction_substitution_validation_rejection_rolls_back_full_image
           tests/integration/test_pe_arm64_instruction_substitution.py::test_pe_arm64_instruction_substitution_partial_write_restores_full_image
           tests/integration/test_pe_arm64_constant_unfolding.py::test_pe_arm64_constant_unfolding_preserves_native_exit_code
+          tests/integration/test_pe_arm64_constant_unfolding_native.py::test_pe_arm64_constant_unfolding_preserves_native_results_across_values
+          tests/integration/test_pe_arm64_constant_unfolding_native.py::test_pe_arm64_constant_unfolding_probability_zero_preserves_full_image
+          tests/integration/test_pe_arm64_constant_unfolding_native.py::test_pe_arm64_constant_unfolding_partial_write_restores_full_image
+          tests/integration/test_pe_arm64_constant_unfolding_native.py::test_pe_arm64_constant_unfolding_validator_rejection_restores_full_image
           tests/integration/test_pe_arm64_instruction_expansion.py::test_pe_arm64_instruction_expansion_preserves_native_exit_code
           tests/integration/test_pe_arm64_dead_code_injection.py::test_pe_arm64_dead_code_injection_preserves_native_exit_code
 
@@ -3224,6 +3287,9 @@ jobs:
           $cases = $report.SelectNodes("//testcase")
           if ($report.SelectNodes("//failure|//error|//skipped").Count -ne 0) {
             throw "Native ARM64 PE evidence contains failures, errors, or skips"
+          }
+          if ($cases.Count -ne 26) {
+            throw "Expected exactly 26 native ARM64 PE cases, found $($cases.Count)"
           }
           foreach ($required in @(
             "test_pe_arm64_nop_insertion_preserves_native_exit_code[rdata-self-move]",
@@ -3247,6 +3313,10 @@ jobs:
             "test_pe_arm64_instruction_substitution_validation_rejection_rolls_back_full_image",
             "test_pe_arm64_instruction_substitution_partial_write_restores_full_image",
             "test_pe_arm64_constant_unfolding_preserves_native_exit_code",
+            "test_pe_arm64_constant_unfolding_preserves_native_results_across_values",
+            "test_pe_arm64_constant_unfolding_probability_zero_preserves_full_image",
+            "test_pe_arm64_constant_unfolding_partial_write_restores_full_image",
+            "test_pe_arm64_constant_unfolding_validator_rejection_restores_full_image",
             "test_pe_arm64_instruction_expansion_preserves_native_exit_code",
             "test_pe_arm64_dead_code_injection_preserves_native_exit_code"
           )) {

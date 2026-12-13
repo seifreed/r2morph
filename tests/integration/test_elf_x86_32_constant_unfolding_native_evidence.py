@@ -158,30 +158,32 @@ def test_elf_x86_32_constant_unfolding_partial_write_restores_full_image(
     binary_path = _build_fixture(tmp_path)
     original_image = binary_path.read_bytes()
     original = _execute(binary_path)
-    write_state: dict[str, object] = {}
+    partial_write_injected = False
 
     with Binary(binary_path, writable=True) as binary:
         binary.analyze()
+        compute = next(function for function in binary.get_functions() if function.get("name", "").endswith("compute"))
+        monkeypatch.setattr(binary, "get_functions", lambda: [compute])
         real_write_bytes = binary.write_bytes
 
         def partial_write(address: int, data: bytes) -> bool:
-            if not write_state:
-                original_span = binary.read_bytes(address, len(data))
-                if len(data) < _MIN_PARTIAL_WRITE_SIZE:
-                    return False
-                write_state.update(address=address, original_span=original_span)
+            nonlocal partial_write_injected
+            if not partial_write_injected:
+                partial_write_injected = True
+                expect(
+                    len(data) >= _MIN_PARTIAL_WRITE_SIZE,
+                    "constant-unfold replacement was too short to partially write",
+                )
                 expect(real_write_bytes(address, data[:1]), "could not inject partial ELF x86-32 write")
                 return False
-            if address == write_state["address"] and data == write_state["original_span"]:
-                return real_write_bytes(address, data)
-            return False
+            return real_write_bytes(address, data)
 
         monkeypatch.setattr(binary, "write_bytes", partial_write)
         mutation_pass = _new_pass()
         result = mutation_pass.apply(binary)
         binary.save()
 
-    expect(write_state, "the fixture did not attempt an ELF x86-32 replacement write")
+    expect(partial_write_injected, "the fixture did not attempt an ELF x86-32 replacement write")
     expect(result["mutations_applied"] == 0, f"partial ELF x86-32 write was accepted: {result!r}")
     expect(not mutation_pass.get_records(), "partial-write rollback retained mutation records")
     expect(binary_path.read_bytes() == original_image, "partial write failed to restore the complete ELF image")
