@@ -2976,7 +2976,11 @@
             "tests/integration/test_api_hashing_elf_arm32_a32.py::test_elf_arm32_a32_hash_dispatch_preserves_import_calls_and_arguments",
             "tests/integration/test_api_hashing_elf_arm32_a32.py::test_elf_arm32_rejects_non_jump_slot_imports_without_writes",
             "tests/integration/test_api_hashing_elf_arm32_a32.py::test_elf_arm32_rejects_position_independent_images_without_writes",
-            "tests/integration/test_api_hashing_elf_arm32_a32.py::test_elf_arm32_partial_write_rolls_back_or_aborts_save"
+            "tests/integration/test_api_hashing_elf_arm32_a32.py::test_elf_arm32_partial_write_rolls_back_or_aborts_save",
+            "tests/unit/test_api_hashing_arm32_transaction.py::test_arm32_hash_dispatch_rejects_validation_without_checkpoint[elf]",
+            "tests/unit/test_api_hashing_arm32_transaction.py::test_arm32_hash_dispatch_restores_when_validation_raises_without_checkpoint[elf]",
+            "tests/unit/test_api_hashing_arm32_transaction.py::test_arm32_hash_dispatch_aborts_if_rollback_cannot_be_verified[elf]",
+            "tests/unit/test_api_hashing_arm32_transaction.py::test_arm32_hash_dispatch_records_only_verified_writes[elf]"
           ]
         }
       ],
@@ -3046,11 +3050,12 @@
         {
           "format": "ELF",
           "architecture": "ARM",
-          "support_status": "experimental"
+          "support_status": "supported"
         }
       ],
       "notes": [
-        "Mach-O AArch64 support is limited to fixed, unreferenced __text NOP sleds that are skipped by a branch and terminate in RET; API names remain in the import table."
+        "Mach-O AArch64 support is limited to fixed, unreferenced __text NOP sleds that are skipped by a branch and terminate in RET; API names remain in the import table.",
+        "ELF ARM32/A32 support is bounded to the tested ET_EXEC JUMP_SLOT fixture and Unicorn emulation; native ARM execution and dynamic API resolution are not claimed."
       ]
     },
     {
@@ -4625,9 +4630,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 136,
+        "experimental": 135,
         "preview": 38,
-        "supported": 90
+        "supported": 91
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -7599,13 +7604,17 @@
         "format": "ELF",
         "architecture": "ARM",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_api_hashing_elf_arm32_a32.py::test_elf_arm32_a32_hash_dispatch_preserves_import_calls_and_arguments",
           "tests/integration/test_api_hashing_elf_arm32_a32.py::test_elf_arm32_rejects_non_jump_slot_imports_without_writes",
           "tests/integration/test_api_hashing_elf_arm32_a32.py::test_elf_arm32_rejects_position_independent_images_without_writes",
-          "tests/integration/test_api_hashing_elf_arm32_a32.py::test_elf_arm32_partial_write_rolls_back_or_aborts_save"
+          "tests/integration/test_api_hashing_elf_arm32_a32.py::test_elf_arm32_partial_write_rolls_back_or_aborts_save",
+          "tests/unit/test_api_hashing_arm32_transaction.py::test_arm32_hash_dispatch_rejects_validation_without_checkpoint[elf]",
+          "tests/unit/test_api_hashing_arm32_transaction.py::test_arm32_hash_dispatch_restores_when_validation_raises_without_checkpoint[elf]",
+          "tests/unit/test_api_hashing_arm32_transaction.py::test_arm32_hash_dispatch_aborts_if_rollback_cannot_be_verified[elf]",
+          "tests/unit/test_api_hashing_arm32_transaction.py::test_arm32_hash_dispatch_records_only_verified_writes[elf]"
         ]
       },
       {
