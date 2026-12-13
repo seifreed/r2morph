@@ -735,6 +735,33 @@ def test_support_matrix_records_bounded_pe_x86_64_instruction_expansion_preview(
     )
 
 
+def test_support_matrix_records_bounded_pe_x86_instruction_expansion_preview() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    matrix = build_matrix(document)
+    cell = next(
+        cell
+        for cell in matrix["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("instruction-expansion", "PE", "x86")
+    )
+
+    expect(
+        cell["declared_support"]
+        and cell["status"] == "evidenced"
+        and cell["support_status"] == "preview"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_pe_x86_instruction_expansion.py::"
+            "test_pe_x86_instruction_expansion_preserves_native_output",
+            "tests/integration/test_pe_x86_instruction_expansion.py::"
+            "test_pe_x86_instruction_expansion_probability_zero_is_byte_noop",
+            "tests/integration/test_pe_x86_instruction_expansion.py::"
+            "test_pe_x86_instruction_expansion_validation_rejection_rolls_back_full_image",
+            "tests/integration/test_pe_x86_instruction_expansion.py::"
+            "test_pe_x86_instruction_expansion_partial_write_restores_full_image",
+        ]
+    )
+
+
 def test_support_matrix_records_pe_arm64_dead_code_injection_as_preview() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     matrix = build_matrix(document)
