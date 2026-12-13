@@ -13,7 +13,6 @@ from unicorn import UC_ARCH_ARM64, UC_MODE_ARM, Uc, arm64_const
 from r2morph.core.binary import Binary
 from r2morph.mutations.block_reordering import BlockReorderingPass, _elf_arm64_text_range_if_safe
 from r2morph.session import MorphSession
-from tests.integration.test_elf_arm64_native import _build_arm64_elf
 from tests.utils.assertions import expect
 from tests.utils.process import run_command
 
@@ -31,6 +30,83 @@ _PT_GNU_EH_FRAME = 0x6474E550
 def _require_native_linux_arm64() -> None:
     if platform.system() != "Linux" or platform.machine().lower() not in {"aarch64", "arm64"}:
         pytest.skip("native ELF AArch64 execution requires a Linux ARM64 runner")
+
+
+def _build_native_block_reordering_elf(tmp_path: Path) -> Path:
+    compiler = shutil.which("cc")
+    if compiler is None:
+        raise RuntimeError("a native AArch64 compiler is required for the ELF block-reordering fixture")
+    source = tmp_path / "block_reordering_native_aarch64.S"
+    source.write_text(
+        ".text\n"
+        ".globl _start\n"
+        ".type _start,%function\n"
+        "_start:\n"
+        "    mov w0, #0\n"
+        "    bl reorder_leaf\n"
+        "    cmp w0, #34\n"
+        "    b.ne fail\n"
+        "    mov w0, #1\n"
+        "    bl reorder_leaf\n"
+        "    cmp w0, #18\n"
+        "    b.ne fail\n"
+        "    mov w0, #0xffff\n"
+        "    movk w0, #0x7fff, lsl #16\n"
+        "    bl reorder_leaf\n"
+        "    mov w1, #0x10\n"
+        "    movk w1, #0x8000, lsl #16\n"
+        "    cmp w0, w1\n"
+        "    b.ne fail\n"
+        "    movn w0, #0\n"
+        "    bl reorder_leaf\n"
+        "    cmp w0, #16\n"
+        "    b.ne fail\n"
+        "    mov w0, #42\n"
+        "    b exit\n"
+        "fail:\n"
+        "    mov w0, #99\n"
+        "exit:\n"
+        "    mov x8, #93\n"
+        "    svc #0\n"
+        ".size _start, .-_start\n"
+        ".globl reorder_leaf\n"
+        ".type reorder_leaf,%function\n"
+        ".p2align 2\n"
+        "reorder_leaf:\n"
+        "    cmp w0, #0\n"
+        "    b.eq Lzero\n"
+        "    mov w1, #0x11\n"
+        "    b Ljoin\n"
+        "Lzero:\n"
+        "    mov w1, #0x22\n"
+        "    b Ljoin\n"
+        "Ljoin:\n"
+        "    add w0, w0, w1\n"
+        "    ret\n"
+        ".size reorder_leaf, .-reorder_leaf\n",
+        encoding="ascii",
+    )
+    binary_path = tmp_path / "block_reordering_native_aarch64"
+    target_flags = ["--target=aarch64-linux-gnu", "-fuse-ld=lld"] if platform.system() == "Darwin" else []
+    run_command(
+        [
+            compiler,
+            *target_flags,
+            "-nostdlib",
+            "-static",
+            "-Wl,-z,max-page-size=0x1000",
+            "-Wl,-Ttext=0x201000",
+            "-Wl,-e,_start",
+            "-x",
+            "assembler",
+            "-o",
+            binary_path,
+            source,
+        ],
+        check=True,
+        text=True,
+    )
+    return binary_path
 
 
 def _run_arm64_function(code: bytes, value: int, nzcv: int) -> tuple[object, ...]:
@@ -102,7 +178,7 @@ def test_elf_aarch64_block_reordering_preserves_full_emulated_state(tmp_path: Pa
 def test_elf_aarch64_block_reordering_preserves_native_execution(tmp_path: Path) -> None:
     _require_native_linux_arm64()
 
-    target = _build_arm64_elf(tmp_path, complex_fixture=True)
+    target = _build_native_block_reordering_elf(tmp_path)
     original_image = target.read_bytes()
     original = run_command([target], text=True, timeout=30)
     with Binary(target, writable=True) as binary:
@@ -125,7 +201,7 @@ def test_elf_aarch64_block_reordering_preserves_native_execution(tmp_path: Path)
 def test_elf_aarch64_block_reordering_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
     _require_native_linux_arm64()
 
-    target = _build_arm64_elf(tmp_path, complex_fixture=True)
+    target = _build_native_block_reordering_elf(tmp_path)
     original_image = target.read_bytes()
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
@@ -141,7 +217,7 @@ def test_elf_aarch64_block_reordering_partial_write_restores_full_image(
 ) -> None:
     _require_native_linux_arm64()
 
-    target = _build_arm64_elf(tmp_path, complex_fixture=True)
+    target = _build_native_block_reordering_elf(tmp_path)
     original_image = target.read_bytes()
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
@@ -167,7 +243,7 @@ def test_elf_aarch64_block_reordering_partial_write_restores_full_image(
 def test_elf_aarch64_block_reordering_validation_rejection_rolls_back_full_image(tmp_path: Path) -> None:
     _require_native_linux_arm64()
 
-    original_path = _build_arm64_elf(tmp_path, complex_fixture=True)
+    original_path = _build_native_block_reordering_elf(tmp_path)
     original_image = original_path.read_bytes()
     original = run_command([original_path], text=True, timeout=30)
     session = MorphSession(tmp_path / "elf-aarch64-block-reordering-validation-rollback")
