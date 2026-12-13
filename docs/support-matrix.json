@@ -146,7 +146,10 @@
           "format": "PE",
           "architecture": "ARM",
           "evidence": [
-            "tests/integration/test_pe_arm32_nop_insertion.py::test_pe_arm32_nop_insertion_mutates_thumb_code_and_preserves_image"
+            "tests/integration/test_pe_arm32_nop_insertion.py::test_pe_arm32_nop_insertion_mutates_thumb_code_and_preserves_image",
+            "tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_armnt_thumb_probability_zero_is_a_full_image_noop",
+            "tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_armnt_thumb_validation_rejection_restores_full_image",
+            "tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_armnt_thumb_partial_instruction_write_restores_full_image"
           ]
         },
         {
@@ -186,7 +189,7 @@
         {
           "format": "ELF",
           "architecture": "ARM",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "ELF",
@@ -231,7 +234,7 @@
         {
           "format": "PE",
           "architecture": "ARM",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -3827,7 +3830,7 @@
         {
           "format": "ELF",
           "architecture": "ARM",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "ELF",
@@ -4683,9 +4686,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 125,
+        "experimental": 122,
         "preview": 38,
-        "supported": 101
+        "supported": 104
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -5440,7 +5443,7 @@
         "format": "ELF",
         "architecture": "ARM",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_arm32_native.py::test_elf_arm32_nop_insertion_preserves_emulated_exit_code",
@@ -5504,10 +5507,13 @@
         "format": "PE",
         "architecture": "ARM",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_pe_arm32_nop_insertion.py::test_pe_arm32_nop_insertion_mutates_thumb_code_and_preserves_image"
+          "tests/integration/test_pe_arm32_nop_insertion.py::test_pe_arm32_nop_insertion_mutates_thumb_code_and_preserves_image",
+          "tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_armnt_thumb_probability_zero_is_a_full_image_noop",
+          "tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_armnt_thumb_validation_rejection_restores_full_image",
+          "tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_armnt_thumb_partial_instruction_write_restores_full_image"
         ]
       },
       {
@@ -8289,7 +8295,7 @@
         "format": "ELF",
         "architecture": "ARM",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_arm32_native.py::test_elf_arm32_string_obfuscation_preserves_emulated_exit_code",

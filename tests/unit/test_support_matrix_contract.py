@@ -365,7 +365,7 @@ def test_support_matrix_records_expanded_elf_arm32_nop_safety_evidence() -> None
     )
     expect(
         cell["status"] == "evidenced"
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["evidence"]
         == [
             "tests/integration/test_elf_arm32_native.py::test_elf_arm32_nop_insertion_preserves_emulated_exit_code",
@@ -866,7 +866,7 @@ def test_support_matrix_records_pe_arm64_dead_code_injection_as_preview() -> Non
     )
 
 
-def test_support_matrix_records_pe_arm32_thumb_nop_evidence_as_experimental() -> None:
+def test_support_matrix_records_pe_arm32_thumb_nop_evidence_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     matrix = build_matrix(document)
     cell = next(
@@ -875,11 +875,17 @@ def test_support_matrix_records_pe_arm32_thumb_nop_evidence_as_experimental() ->
 
     expect(
         cell["status"] == "evidenced"
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["evidence"]
         == [
             "tests/integration/test_pe_arm32_nop_insertion.py::"
-            "test_pe_arm32_nop_insertion_mutates_thumb_code_and_preserves_image"
+            "test_pe_arm32_nop_insertion_mutates_thumb_code_and_preserves_image",
+            "tests/integration/test_nop_insertion_pe_real.py::"
+            "test_nop_insertion_pe_armnt_thumb_probability_zero_is_a_full_image_noop",
+            "tests/integration/test_nop_insertion_pe_real.py::"
+            "test_nop_insertion_pe_armnt_thumb_validation_rejection_restores_full_image",
+            "tests/integration/test_nop_insertion_pe_real.py::"
+            "test_nop_insertion_pe_armnt_thumb_partial_instruction_write_restores_full_image",
         ]
     )
 
@@ -3693,6 +3699,7 @@ def test_support_matrix_records_native_string_obfuscation_evidence() -> None:
             "tests/integration/test_elf_arm32_native.py::"
             "test_elf_arm32_string_obfuscation_partial_write_restores_full_image",
         ]
+        and cells[("ELF", "ARM")]["support_status"] == "supported"
         and cells[("ELF", "AArch64")]["evidence"]
         == [
             "tests/integration/test_elf_arm64_native.py::"

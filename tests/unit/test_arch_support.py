@@ -56,6 +56,7 @@ class TestArchitectureSupport:
             ("PE", "x86-64"): "windows/PE/x86_64",
             ("PE", "x86"): "windows/PE/x86",
             ("PE", "AArch64"): "windows/PE/arm64",
+            ("PE", "ARM"): "windows/PE/arm32",
             ("Mach-O", "x86-64"): "macos/Mach-O/x86_64",
             ("Mach-O", "x86"): "macos/Mach-O/x86",
             ("Mach-O", "AArch64"): "macos/Mach-O/arm64",

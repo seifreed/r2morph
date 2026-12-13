@@ -32,9 +32,11 @@ class SupportMatrix:
                 "block-reordering",
                 "function-outlining",
                 "import-obfuscation",
+                "nop",
                 "pattern-substitution",
                 "self-modifying-code",
                 "stack-strings",
+                "string-obfuscation",
             ),
             "linux/ELF/arm64": (
                 "nop",
@@ -112,6 +114,7 @@ class SupportMatrix:
                 "constant-unfolding",
                 "string-obfuscation",
             ),
+            "windows/PE/arm32": ("nop",),
             "windows/PE/x86": (
                 "nop",
                 "substitute",
