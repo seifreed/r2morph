@@ -37,7 +37,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 121, "preview": 36, "supported": 107}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 121, "preview": 34, "supported": 109}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -766,7 +766,7 @@ def test_support_matrix_records_pe_arm64_constant_unfolding_as_supported() -> No
     )
 
 
-def test_support_matrix_records_pe_arm64_instruction_expansion_as_preview() -> None:
+def test_support_matrix_records_bounded_stable_pe_arm64_instruction_expansion() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     matrix = build_matrix(document)
     cell = next(
@@ -778,13 +778,19 @@ def test_support_matrix_records_pe_arm64_instruction_expansion_as_preview() -> N
     expect(
         cell["declared_support"]
         and cell["status"] == "evidenced"
-        and cell["support_status"] == "preview"
+        and cell["support_status"] == "supported"
         and cell["evidence"]
         == [
             "tests/integration/test_pe_arm64_instruction_expansion.py::"
             "test_pe_arm64_instruction_expansion_rewrites_one_equivalent_instruction",
             "tests/integration/test_pe_arm64_instruction_expansion.py::"
             "test_pe_arm64_instruction_expansion_preserves_native_exit_code",
+            "tests/integration/test_pe_arm64_instruction_expansion.py::"
+            "test_pe_arm64_instruction_expansion_probability_zero_is_full_image_noop",
+            "tests/integration/test_pe_arm64_instruction_expansion.py::"
+            "test_pe_arm64_instruction_expansion_validation_rejection_restores_full_image",
+            "tests/integration/test_pe_arm64_instruction_expansion.py::"
+            "test_pe_arm64_instruction_expansion_partial_write_restores_full_image",
         ]
     )
 
@@ -843,7 +849,7 @@ def test_support_matrix_records_bounded_stable_pe_x86_instruction_expansion() ->
     )
 
 
-def test_support_matrix_records_pe_arm64_dead_code_injection_as_preview() -> None:
+def test_support_matrix_records_bounded_stable_pe_arm64_dead_code_injection() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     matrix = build_matrix(document)
     cell = next(
@@ -855,13 +861,19 @@ def test_support_matrix_records_pe_arm64_dead_code_injection_as_preview() -> Non
     expect(
         cell["declared_support"]
         and cell["status"] == "evidenced"
-        and cell["support_status"] == "preview"
+        and cell["support_status"] == "supported"
         and cell["evidence"]
         == [
             "tests/integration/test_pe_arm64_dead_code_injection.py::"
             "test_pe_arm64_dead_code_injection_replaces_only_pinned_nop_padding",
             "tests/integration/test_pe_arm64_dead_code_injection.py::"
             "test_pe_arm64_dead_code_injection_preserves_native_exit_code",
+            "tests/integration/test_pe_arm64_dead_code_injection.py::"
+            "test_pe_arm64_dead_code_injection_probability_zero_is_full_image_noop",
+            "tests/integration/test_pe_arm64_dead_code_injection.py::"
+            "test_pe_arm64_dead_code_injection_validation_rejection_restores_full_image",
+            "tests/integration/test_pe_arm64_dead_code_injection.py::"
+            "test_pe_arm64_dead_code_injection_partial_write_restores_full_image",
         ]
     )
 
@@ -3604,6 +3616,8 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("opaque-predicates", "PE", "AArch64"),
             ("anti-disassembly", "PE", "AArch64"),
             ("register", "PE", "AArch64"),
+            ("instruction-expansion", "PE", "AArch64"),
+            ("dead-code-injection", "PE", "AArch64"),
             ("block-reordering", "PE", "x86-64"),
             ("substitute", "PE", "x86"),
             ("substitute", "PE", "x86-64"),

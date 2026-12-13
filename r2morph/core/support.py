@@ -110,6 +110,8 @@ class SupportMatrix:
                 "nop",
                 "substitute",
                 "register",
+                "instruction-expansion",
+                "dead-code-injection",
                 "opaque-predicates",
                 "anti-disassembly",
                 "constant-unfolding",
