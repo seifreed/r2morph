@@ -421,6 +421,7 @@ def test_readiness_completes_compatibility_contract_without_claiming_parity() ->
             ("string-obfuscation", "Mach-O", "AArch64"),
             ("string-obfuscation", "PE", "AArch64"),
             ("opaque-predicates", "PE", "AArch64"),
+            ("block-reordering", "PE", "AArch64"),
             ("anti-disassembly", "PE", "AArch64"),
             ("register", "PE", "AArch64"),
             ("register", "PE", "x86"),
