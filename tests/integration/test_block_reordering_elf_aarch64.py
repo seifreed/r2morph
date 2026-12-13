@@ -96,6 +96,7 @@ def _build_native_block_reordering_elf(tmp_path: Path) -> Path:
             *target_flags,
             "-nostdlib",
             "-static",
+            "-Wl,--no-eh-frame-hdr",
             "-Wl,-z,max-page-size=0x1000",
             "-Wl,-Ttext=0x201000",
             "-Wl,-e,_start",
@@ -109,6 +110,11 @@ def _build_native_block_reordering_elf(tmp_path: Path) -> Path:
         text=True,
     )
     return binary_path
+
+
+def _assert_safe_native_fixture(binary: Binary) -> None:
+    text_range = _elf_arm64_text_range_if_safe(binary)
+    expect(text_range is not None, f"Native ELF AArch64 fixture failed its fixed-image preflight: {binary.path}")
 
 
 def _run_arm64_function(code: bytes, value: int, nzcv: int) -> tuple[object, ...]:
@@ -185,6 +191,7 @@ def test_elf_aarch64_block_reordering_preserves_native_execution(tmp_path: Path)
     original = run_command([target], text=True, timeout=30)
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
+        _assert_safe_native_fixture(binary)
         result = BlockReorderingPass({"probability": 1.0, "max_functions": 10, "seed": 1}).apply(binary)
     mutated_image = target.read_bytes()
     mutated = run_command([target], text=True, timeout=30)
@@ -207,6 +214,7 @@ def test_elf_aarch64_block_reordering_probability_zero_is_full_image_noop(tmp_pa
     original_image = target.read_bytes()
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
+        _assert_safe_native_fixture(binary)
         result = BlockReorderingPass({"probability": 0.0, "max_functions": 10, "seed": 1}).apply(binary)
 
     expect(result["mutations_applied"] == 0, f"probability=0 reordered ELF AArch64 blocks: {result!r}")
@@ -223,6 +231,7 @@ def test_elf_aarch64_block_reordering_partial_write_restores_full_image(
     original_image = target.read_bytes()
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
+        _assert_safe_native_fixture(binary)
         write_bytes = binary.write_bytes
         failed_once = False
 
@@ -263,6 +272,7 @@ def test_elf_aarch64_block_reordering_validation_rejection_rolls_back_full_image
 
     with Binary(working_path, writable=True) as binary:
         binary.analyze("aaa")
+        _assert_safe_native_fixture(binary)
         result = mutation_pass.apply(binary)
         binary.save()
 
