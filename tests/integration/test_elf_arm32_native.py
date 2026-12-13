@@ -254,6 +254,38 @@ def _build_arm32_string_elf(tmp_path: Path) -> Path:
     return binary_path
 
 
+def _build_arm32_referenced_string_elf(tmp_path: Path) -> Path:
+    compiler = shutil.which("arm-linux-gnueabihf-gcc")
+    if compiler is None:
+        raise RuntimeError("arm-linux-gnueabihf-gcc is required for the ELF ARM32 referenced-string fixture")
+    source = tmp_path / "arm32_referenced_string.S"
+    source.write_text(
+        ".section .rodata\n"
+        'referenced_string: .asciz "arm32-referenced-string-evidence"\n'
+        ".data\n"
+        ".align 2\n"
+        ".global referenced_string_pointer\n"
+        "referenced_string_pointer: .word referenced_string\n"
+        ".text\n"
+        ".global _start\n"
+        ".type _start,%function\n"
+        "_start:\n"
+        "    ldr r1, =referenced_string\n"
+        "    mov r0, #42\n"
+        "    mov r7, #1\n"
+        "    svc #0\n"
+        ".size _start, .-_start\n",
+        encoding="ascii",
+    )
+    binary_path = tmp_path / "arm32_referenced_string"
+    run_command(
+        [compiler, "-nostdlib", "-static", "-Wl,-e,_start", "-x", "assembler", "-o", binary_path, source],
+        check=True,
+        text=True,
+    )
+    return binary_path
+
+
 def test_elf_arm32_instruction_substitution_preserves_emulated_exit_code(tmp_path: Path) -> None:
     if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
         pytest.skip("ELF ARM32 differential execution requires a Linux x86-64 runner with qemu-arm")
@@ -304,6 +336,68 @@ def test_elf_arm32_string_obfuscation_preserves_emulated_exit_code(tmp_path: Pat
         == (42, "", ""),
         "ELF ARM32 string obfuscation changed emulated execution",
     )
+
+
+def test_elf_arm32_string_obfuscation_probability_zero_is_full_image_noop(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _require_arm32_qemu_runner()
+    binary_path = _build_arm32_string_elf(tmp_path)
+    original_image = binary_path.read_bytes()
+    monkeypatch.setattr("r2morph.mutations.string_obfuscation.random.random", lambda: 0.0)
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        mutation_pass = StringObfuscationPass(config={"probability": 0.0, "encoding": "rot13", "seed": 1337})
+        result = mutation_pass.apply(binary)
+        binary.save()
+    expect(result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "zero probability emitted a StringObfuscation record")
+    expect(binary_path.read_bytes() == original_image, "zero probability changed the complete ELF ARM32 image")
+
+
+def test_elf_arm32_string_obfuscation_rejects_referenced_strings_without_writes(tmp_path: Path) -> None:
+    _require_arm32_qemu_runner()
+    binary_path = _build_arm32_referenced_string_elf(tmp_path)
+    original_image = binary_path.read_bytes()
+    expect(b"arm32-referenced-string-evidence" in original_image)
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        mutation_pass = StringObfuscationPass(config={"probability": 1.0, "encoding": "rot13", "seed": 1337})
+        result = mutation_pass.apply(binary)
+        binary.save()
+    expect(result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "a referenced string emitted a mutation record")
+    expect(binary_path.read_bytes() == original_image, "StringObfuscation changed a referenced ELF ARM32 string")
+
+
+def test_elf_arm32_string_obfuscation_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _require_arm32_qemu_runner()
+    binary_path = _build_arm32_string_elf(tmp_path)
+    original_image = binary_path.read_bytes()
+    partial_write_seen = False
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        write_bytes = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            nonlocal partial_write_seen
+            original_bytes = binary.read_bytes(address, len(data))
+            if data != original_bytes and not partial_write_seen:
+                partial_write_seen = True
+                expect(write_bytes(address, data[:1]))
+                return False
+            return write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        mutation_pass = StringObfuscationPass(config={"probability": 1.0, "encoding": "rot13", "seed": 1337})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(partial_write_seen, "the fixture did not reach the string write")
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(binary_path.read_bytes() == original_image, "partial string write left the ELF ARM32 image modified")
 
 
 def test_elf_arm32_nop_insertion_preserves_emulated_exit_code(tmp_path: Path) -> None:
