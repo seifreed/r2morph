@@ -338,8 +338,7 @@ def test_instruction_substitution_arm64_compiled_binary_rejects_unrepresentable_
 def test_instruction_substitution_arm64_preserves_compiled_control_flow_and_memory(
     tmp_path: Path,
 ):
-    if platform.system() != "Darwin":
-        pytest.skip("Mach-O arm64 execution requires macOS")
+    _require_native_macos_arm64()
 
     binary_path = _build_arm64_control_flow_binary(tmp_path)
     original = run_command([binary_path], text=True, timeout=30)
@@ -359,6 +358,95 @@ def test_instruction_substitution_arm64_preserves_compiled_control_flow_and_memo
         == (0, "", ""),
         "ARM64 substitution changed compiled control-flow or memory semantics",
     )
+
+
+@pytest.mark.integration
+def test_instruction_substitution_arm64_probability_zero_preserves_full_image(tmp_path: Path) -> None:
+    _require_native_macos_arm64()
+    binary_path = _build_arm64_control_flow_binary(tmp_path)
+    original_image = binary_path.read_bytes()
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = InstructionSubstitutionPass(
+            {"max_substitutions_per_function": 1, "probability": 0.0, "seed": 1337}
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, f"probability=0 applied a substitution: {result!r}")
+    expect(not mutation_pass.get_records(), "probability=0 produced substitution records")
+    expect(binary_path.read_bytes() == original_image, "probability=0 changed the full Mach-O image")
+
+
+@pytest.mark.integration
+def test_instruction_substitution_arm64_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _require_native_macos_arm64()
+    binary_path = _build_arm64_control_flow_binary(tmp_path)
+    original_image = binary_path.read_bytes()
+    original_writes: dict[int, bytes] = {}
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        original_write = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            if address in original_writes and data == original_writes[address]:
+                return original_write(address, data)
+            original_writes.setdefault(address, binary.read_bytes(address, len(data)))
+            expect(
+                original_write(address, data[: len(data) // 2]),
+                "could not inject partial Mach-O write",
+            )
+            return False
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        mutation_pass = InstructionSubstitutionPass(
+            {"max_substitutions_per_function": 1, "probability": 1.0, "seed": 1337}
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(original_writes, "the fixture did not reach a substitution write")
+    expect(
+        result["mutations_applied"] == 0 and not mutation_pass.get_records(),
+        f"partial write was recorded: {result!r}",
+    )
+    expect(binary_path.read_bytes() == original_image, "partial-write rollback changed the full Mach-O image")
+
+
+@pytest.mark.integration
+def test_instruction_substitution_arm64_validator_rejection_restores_full_image(tmp_path: Path) -> None:
+    _require_native_macos_arm64()
+    original_path = _build_arm64_control_flow_binary(tmp_path)
+    original_image = original_path.read_bytes()
+    session = MorphSession(tmp_path / "macho-arm64-substitution-validation-rejection")
+    working_path = session.start(original_path)
+    validations: list[dict[str, object]] = []
+
+    with Binary(working_path, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = InstructionSubstitutionPass(
+            {"max_substitutions_per_function": 1, "probability": 1.0, "seed": 1337}
+        )
+        mutation_pass.bind_runtime(
+            validation_manager=SimpleNamespace(
+                capture_structural_baseline=lambda *_args: {},
+                validate_mutation=lambda _binary, record: validations.append(record) or SimpleNamespace(passed=False),
+            ),
+            session=session,
+            checkpoint_per_mutation=True,
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validations, "the fixture did not reach a validator rejection")
+    expect(result["mutations_applied"] == 0, f"validator-rejected substitution was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "validator rejection left a substitution record")
+    expect(working_path.read_bytes() == original_image, "validator rejection did not restore the full image")
+    expect(session.cleanup(), "Mach-O ARM64 substitution validation session cleanup failed")
 
 
 def test_nop_insertion_arm64_preserves_compiled_control_flow_and_memory(
