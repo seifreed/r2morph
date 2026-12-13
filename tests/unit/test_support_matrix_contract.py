@@ -3700,6 +3700,17 @@ def test_support_matrix_records_native_string_obfuscation_evidence() -> None:
             "test_elf_arm32_string_obfuscation_partial_write_restores_full_image",
         ]
         and cells[("ELF", "ARM")]["support_status"] == "supported"
+        and cells[("ELF", "x86")]["evidence"]
+        == [
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_string_obfuscation_preserves_native_exit_code",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_string_obfuscation_probability_zero_is_full_image_noop",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_string_obfuscation_rejects_referenced_strings_without_writes",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_string_obfuscation_partial_write_restores_full_image",
+        ]
         and cells[("ELF", "AArch64")]["evidence"]
         == [
             "tests/integration/test_elf_arm64_native.py::"

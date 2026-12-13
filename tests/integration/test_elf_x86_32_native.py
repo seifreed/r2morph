@@ -2402,15 +2402,17 @@ def test_elf_x86_32_instruction_expansion_validation_rejection_rolls_back_full_i
     expect(session.cleanup(), "ELF x86-32 expansion validation session cleanup failed")
 
 
-def test_elf_x86_32_string_obfuscation_preserves_native_exit_code(tmp_path: Path) -> None:
-    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
-        pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
-
+def _build_x86_32_string_elf(tmp_path: Path, *, referenced: bool = False) -> Path:
     compiler = shutil.which("clang") or shutil.which("gcc")
     if compiler is None:
         raise RuntimeError("clang or gcc is required for the ELF x86 32-bit differential fixture")
     target_flags = ["-target", "i386-linux-gnu"] if Path(compiler).name == "clang" else ["-m32"]
     source = tmp_path / "x86_32_string.S"
+    data_section = (
+        ".data\n" ".globl evidence_string_pointer\n" "evidence_string_pointer:\n" "    .long evidence_string\n"
+        if referenced
+        else ""
+    )
     source.write_text(
         ".text\n"
         ".globl _start\n"
@@ -2421,9 +2423,9 @@ def test_elf_x86_32_string_obfuscation_preserves_native_exit_code(tmp_path: Path
         "    int $0x80\n"
         ".size _start, .-_start\n"
         ".section .rodata\n"
-        ".type unreferenced_evidence_string,@object\n"
-        "unreferenced_evidence_string:\n"
-        '    .asciz "platform-string-evidence"\n',
+        ".type evidence_string,@object\n"
+        "evidence_string:\n"
+        '    .asciz "platform-string-evidence"\n' + data_section,
         encoding="ascii",
     )
     binary_path = tmp_path / "x86_32_string"
@@ -2443,22 +2445,117 @@ def test_elf_x86_32_string_obfuscation_preserves_native_exit_code(tmp_path: Path
         check=True,
         text=True,
     )
+    return binary_path
+
+
+def test_elf_x86_32_string_obfuscation_preserves_native_exit_code(tmp_path: Path) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
+
+    binary_path = _build_x86_32_string_elf(tmp_path)
+    original_image = binary_path.read_bytes()
     original = run_command([binary_path], text=True, timeout=30)
+    mutation_pass = StringObfuscationPass(
+        {"probability": 1.0, "encoding": "xor", "max_strings_per_section": 1, "seed": 1337}
+    )
 
     with Binary(binary_path, writable=True) as binary:
         binary.analyze()
-        result = StringObfuscationPass({"probability": 1.0, "encoding": "xor", "max_strings_per_section": 1}).apply(
-            binary
-        )
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+        binary.save()
 
+    mutated_image = binary_path.read_bytes()
     mutated = run_command([binary_path], text=True, timeout=30)
-    expect(result["mutations_applied"] > 0)
+    expect(result["mutations_applied"] == 1 and len(records) == 1, result)
+    record = records[0]
+    offset = _elf32_file_offset(binary_path, record.start_address, len(bytes.fromhex(record.mutated_bytes)))
+    expected_image = bytearray(original_image)
+    expected_image[offset : offset + len(bytes.fromhex(record.mutated_bytes))] = bytes.fromhex(record.mutated_bytes)
+    expect(mutated_image == bytes(expected_image), "ELF x86-32 StringObfuscation changed bytes outside its record")
+    expect(b"platform-string-evidence\x00" not in mutated_image)
     expect(
         (original.returncode, original.stdout, original.stderr)
         == (mutated.returncode, mutated.stdout, mutated.stderr)
         == (42, "", ""),
         "ELF x86 32-bit string obfuscation changed native execution",
     )
+
+
+def test_elf_x86_32_string_obfuscation_probability_zero_is_full_image_noop(
+    tmp_path: Path,
+) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
+    binary_path = _build_x86_32_string_elf(tmp_path)
+    original_image = binary_path.read_bytes()
+    mutation_pass = StringObfuscationPass(
+        {"probability": 0.0, "encoding": "xor", "max_strings_per_section": 1, "seed": 1337}
+    )
+
+    with (
+        patch("r2morph.mutations.string_obfuscation.random.random", return_value=0.0),
+        Binary(binary_path, writable=True) as binary,
+    ):
+        binary.analyze()
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(binary_path.read_bytes() == original_image, "probability=0 changed the ELF x86-32 image")
+
+
+def test_elf_x86_32_string_obfuscation_rejects_referenced_strings_without_writes(tmp_path: Path) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
+    binary_path = _build_x86_32_string_elf(tmp_path, referenced=True)
+    original_image = binary_path.read_bytes()
+    expect(b"platform-string-evidence\x00" in original_image)
+    mutation_pass = StringObfuscationPass(
+        {"probability": 1.0, "encoding": "xor", "max_strings_per_section": 1, "seed": 1337}
+    )
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(binary_path.read_bytes() == original_image, "a referenced ELF x86-32 string was modified")
+
+
+def test_elf_x86_32_string_obfuscation_partial_write_restores_full_image(
+    tmp_path: Path,
+) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
+    binary_path = _build_x86_32_string_elf(tmp_path)
+    original_image = binary_path.read_bytes()
+    partial_write_seen = False
+    mutation_pass = StringObfuscationPass(
+        {"probability": 1.0, "encoding": "xor", "max_strings_per_section": 1, "seed": 1337}
+    )
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        write_bytes = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            nonlocal partial_write_seen
+            original = binary.read_bytes(address, len(data))
+            if data != original and not partial_write_seen:
+                partial_write_seen = True
+                expect(write_bytes(address, data[:1]), "could not inject the partial ELF x86-32 string write")
+                return False
+            return write_bytes(address, data)
+
+        binary.write_bytes = partial_write
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(partial_write_seen, "the ELF x86-32 string fixture did not reach a write")
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(binary_path.read_bytes() == original_image, "partial write changed the ELF x86-32 image")
 
 
 def _build_x86_32_dead_code_elf(tmp_path: Path) -> Path:
