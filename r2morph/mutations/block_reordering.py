@@ -27,7 +27,7 @@ from r2morph.mutations.block_reordering_relocation import reorder_function_block
 from r2morph.platform.macho_handler import LIEF_AVAILABLE as MACHO_LIEF_AVAILABLE
 from r2morph.platform.macho_handler import lief
 from r2morph.platform.pe_handler import LIEF_AVAILABLE, PEHandler
-from r2morph.platform.pe_handler_parsing import read_pe_header
+from r2morph.platform.pe_handler_parsing import read_pe_base_relocation_addresses, read_pe_header
 
 logger = logging.getLogger(__name__)
 _X86_64_BITS = 64
@@ -1609,15 +1609,14 @@ def _contains_pe_base_relocation(start: int, size: int, addresses: set[int]) -> 
 def _read_pe_relocation_addresses(binary: Any, binary_format: str) -> set[int] | None:
     if not binary_format.startswith("PE"):
         return set()
-    handler = PEHandler(binary.path)
-    if not LIEF_AVAILABLE or not handler.validate():
+    relocation_info = read_pe_base_relocation_addresses(Path(binary.path))
+    if relocation_info is None:
         return None
     image = binary.r2.cmdj("ij") or {}
-    image_base = int((image.get("bin") or {}).get("baddr") or 0)
-    addresses: set[int] = set()
-    for relocation in handler.get_relocations():
-        address = int(relocation["address"])
-        addresses.update((address, address + image_base))
+    parsed_image_base = relocation_info[1]
+    image_base = int((image.get("bin") or {}).get("baddr") or parsed_image_base)
+    addresses = set(relocation_info[0])
+    addresses.update(address + image_base for address in relocation_info[0])
     return addresses
 
 

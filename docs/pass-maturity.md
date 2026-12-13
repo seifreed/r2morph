@@ -432,7 +432,10 @@ relocations or dynamic-link commands; one literal `LDR r0` plus direct `BL` is
 checked under Unicorn for the supported encoded modes.
 PE AArch64 BlockReordering is limited to contiguous leaf functions up to 256
 bytes, a register-only instruction whitelist, and in-range direct branches;
-Unicorn checks register, vector, flag, FP, and memory observables.
+Unicorn checks register, vector, flag, FP, and memory observables. The PE
+base-relocation directory is parsed directly without optional LIEF, and
+malformed or unmappable relocation data fails closed; the native Windows ARM64
+gate remains required for promotion.
 Mach-O ARM32 and i386 object-only NOP evidence,
 PE x86 APIHashing evidence, PE x86-64 APIHashing evidence, Mach-O x86-64 APIHashing evidence, PE
 x86/x86-64 and Mach-O x86-64 ImportObfuscation previews, Mach-O i386

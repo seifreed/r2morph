@@ -377,6 +377,11 @@ structural or emulated; it does not establish support for every binary or
 native runtime parity. Check the exact pass/format/architecture cell in the
 [support matrix](docs/support-matrix.json) and the measured cases in the
 [compatibility corpus](docs/compatibility-corpus.md).
+PE AArch64 BlockReordering remains preview and is limited to the bounded leaf
+function profile below. Its base-relocation safety check reads the PE directory
+directly, so it does not require optional LIEF; malformed or unmappable
+relocation data is rejected. Native Windows ARM64 evidence is still required
+before promotion.
 Mach-O x86-64 ImportObfuscation is bounded stable only for its pinned direct
 `puts` fixture. Native macOS Intel run [49162786439](https://github.com/seifreed/r2morph/actions/runs/49162786439)
 passed seven cases, including call-site and stub rollback and validation

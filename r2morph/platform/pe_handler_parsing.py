@@ -20,6 +20,11 @@ _PE32_PLUS_OPTIONAL_HEADER_SIZE = 112
 _MAX_OPTIONAL_HEADER_SIZE = 4096
 _DATA_DIRECTORY_ENTRY_SIZE = 8
 _BASE_RELOCATION_DIRECTORY_INDEX = 5
+_BASE_RELOCATION_BLOCK_HEADER_SIZE = 8
+_BASE_RELOCATION_MAX_DIRECTORY_SIZE = 64 * 1024 * 1024
+_BASE_RELOCATION_PAGE_SIZE = 0x1000
+_BASE_RELOCATION_OFFSET_MASK = 0x0FFF
+_PE_RVA_MAX = 0xFFFFFFFF
 
 
 def seek_to_pe_header(f: BinaryIO) -> int | None:
@@ -179,6 +184,87 @@ def get_sections_fallback(binary_path: Path) -> list[dict[str, Any]]:
         return []
 
 
+def read_pe_base_relocation_addresses(binary_path: Path) -> tuple[set[int], int] | None:
+    """Read base-relocation RVAs and image base without optional PE libraries.
+
+    A missing relocation directory is a valid, conclusive empty result. Any
+    malformed, truncated, or unmappable directory fails closed with ``None``.
+    """
+    header = read_pe_header(binary_path)
+    if header is None:
+        return None
+
+    image_base = int(header["image_base"])
+    directory_rva = int(header["base_relocation_rva"])
+    directory_size = int(header["base_relocation_size"])
+    if directory_rva == 0 and directory_size == 0:
+        return set(), image_base
+    if (
+        directory_rva == 0
+        or directory_size < _BASE_RELOCATION_BLOCK_HEADER_SIZE
+        or directory_size > _BASE_RELOCATION_MAX_DIRECTORY_SIZE
+    ):
+        return None
+
+    try:
+        data = binary_path.read_bytes()
+    except OSError:
+        return None
+
+    directory_offset = _pe_rva_to_file_offset(binary_path, header, directory_rva, directory_size, len(data))
+    addresses = (
+        None if directory_offset is None else _parse_pe_base_relocation_blocks(data, directory_offset, directory_size)
+    )
+    if addresses is None:
+        return None
+    return addresses, image_base
+
+
+def _pe_rva_to_file_offset(
+    binary_path: Path, header: dict[str, Any], rva: int, size: int, file_size: int
+) -> int | None:
+    if rva < int(header["size_headers"]):
+        return rva if rva + size <= int(header["size_headers"]) and rva + size <= file_size else None
+    for section in get_sections_fallback(binary_path):
+        virtual_address = int(section["virtual_address"])
+        delta = rva - virtual_address
+        if delta < 0 or delta + size > int(section["raw_size"]):
+            continue
+        candidate = int(section["offset"]) + delta
+        if candidate + size <= file_size:
+            return candidate
+    return None
+
+
+def _parse_pe_base_relocation_blocks(data: bytes, offset: int, size: int) -> set[int] | None:
+    end = offset + size
+    cursor = offset
+    addresses: set[int] = set()
+    while cursor < end:
+        if end - cursor < _BASE_RELOCATION_BLOCK_HEADER_SIZE:
+            return None
+        page_rva, block_size = struct.unpack_from("<II", data, cursor)
+        if (
+            page_rva % _BASE_RELOCATION_PAGE_SIZE
+            or block_size < _BASE_RELOCATION_BLOCK_HEADER_SIZE
+            or block_size % 2
+            or cursor + block_size > end
+        ):
+            return None
+        entries_end = cursor + block_size
+        for entry_offset in range(cursor + _BASE_RELOCATION_BLOCK_HEADER_SIZE, entries_end, 2):
+            entry = struct.unpack_from("<H", data, entry_offset)[0]
+            relocation_type = entry >> 12
+            if relocation_type == 0:  # IMAGE_REL_BASED_ABSOLUTE is padding.
+                continue
+            address = page_rva + (entry & _BASE_RELOCATION_OFFSET_MASK)
+            if address > _PE_RVA_MAX:
+                return None
+            addresses.add(address)
+        cursor = entries_end
+    return addresses
+
+
 def parse_coff_header(coff_header: bytes) -> dict[str, int]:
     """Extract the COFF file-header fields the loader needs."""
     (
@@ -284,6 +370,7 @@ def parse_pe_section_entry(section: bytes) -> dict[str, Any]:
         "name": name,
         "virtual_address": virtual_address,
         "size": max(virtual_size, raw_size),
+        "raw_size": raw_size,
         "offset": raw_ptr,
         "characteristics": characteristics,
     }

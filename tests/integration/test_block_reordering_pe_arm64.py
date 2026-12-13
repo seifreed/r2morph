@@ -19,8 +19,8 @@ from r2morph.platform.pe_handler import PEHandler
 from r2morph.session import MorphSession
 from tests.utils.assertions import expect
 
-_FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_arm64_control_flow_flattening.exe"
-_FIXTURE_SHA256 = "36e6070240173c586b2eea2fca1bb084de4ea79a5ebc023d70f21dd8545cae66"
+_FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "block_reordering_pe_arm64.exe"
+_FIXTURE_SHA256 = "f3945b3048a3f7fa0528948df2d8a9afb8fc045333873f93680b85164db5476e"
 _PAGE_SIZE = 0x1000
 _ARM64_BITS = 64
 _INPUTS = (0, 1, 0xFFFFFFFF, 0x7FFFFFFF, 0x80000000)
@@ -54,6 +54,10 @@ def _run_arm64_function(code: bytes, address: int, value: int) -> tuple[object, 
     return state
 
 
+def _transform_function(binary: Binary) -> dict[str, Any]:
+    return next(function for function in binary.get_functions() if str(function.get("name", "")).endswith("_transform"))
+
+
 @pytest.mark.integration
 def test_pe_arm64_block_reordering_preserves_full_observables(tmp_path: Path) -> None:
     target = tmp_path / _FIXTURE.name
@@ -64,12 +68,12 @@ def test_pe_arm64_block_reordering_preserves_full_observables(tmp_path: Path) ->
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
         architecture = binary.get_arch_info()
-        function = next(function for function in binary.get_functions() if function.get("name") == "entry0")
+        function = _transform_function(binary)
         address = int(function.get("addr", function.get("offset", 0)))
         size = int(function["size"])
         original_function = binary.read_bytes(address, size)
         before = [_run_arm64_function(original_function, address, value) for value in _INPUTS]
-        mutation_pass = BlockReorderingPass({"probability": 1.0, "max_functions": 1, "seed": 1})
+        mutation_pass = BlockReorderingPass({"probability": 1.0, "max_functions": 4, "seed": 1})
         result = mutation_pass.apply(binary)
         mutated_function = binary.read_bytes(address, size)
         after = [_run_arm64_function(mutated_function, address, value) for value in _INPUTS]
@@ -97,14 +101,14 @@ def test_pe_arm64_block_reordering_rejects_pc_relative_data_without_mutation(tmp
     shutil.copyfile(_FIXTURE, target)
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
-        function = next(function for function in binary.get_functions() if function.get("name") == "entry0")
+        function = _transform_function(binary)
         address = int(function["addr"])
         size = int(function["size"])
         # ADRP is outside this cell's literal instruction subset.
         expect(binary.write_bytes(address + 8, bytes.fromhex("00000090")))
         binary.analyze("aaa")
         before = binary.read_bytes(address, size)
-        result = BlockReorderingPass({"probability": 1.0, "max_functions": 1, "seed": 1}).apply(binary)
+        result = BlockReorderingPass({"probability": 1.0, "max_functions": 4, "seed": 1}).apply(binary)
         after = binary.read_bytes(address, size)
 
     expect(result["mutations_applied"] == 0 and before == after, result)
@@ -122,7 +126,7 @@ def test_pe_arm64_block_reordering_preserves_native_process_result(tmp_path: Pat
     shutil.copyfile(_FIXTURE, target)
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
-        result = BlockReorderingPass({"probability": 1.0, "max_functions": 1, "seed": 1}).apply(binary)
+        result = BlockReorderingPass({"probability": 1.0, "max_functions": 4, "seed": 1}).apply(binary)
     handler = PEHandler(target)
     expect(handler.fix_checksum() and handler.validate_integrity()[0], "mutated PE ARM64 image is invalid")
     mutated = subprocess.run([str(target)], capture_output=True, timeout=10, check=False)  # noqa: S603
@@ -145,7 +149,7 @@ def test_pe_arm64_block_reordering_probability_zero_is_full_image_noop(tmp_path:
     original = target.read_bytes()
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
-        mutation_pass = BlockReorderingPass({"probability": 0.0, "max_functions": 1, "seed": 1})
+        mutation_pass = BlockReorderingPass({"probability": 0.0, "max_functions": 4, "seed": 1})
         result = mutation_pass.apply(binary)
     expect(result["mutations_applied"] == 0, f"probability=0 reordered PE ARM64 blocks: {result!r}")
     expect(not mutation_pass.get_records(), "probability=0 retained PE ARM64 block-reordering records")
@@ -157,7 +161,7 @@ def test_pe_arm64_block_reordering_validation_rejection_restores_full_image(tmp_
     session = MorphSession(tmp_path / "pe-arm64-block-reordering-validation-rejection")
     target = session.start(_FIXTURE)
     validations: list[dict[str, Any]] = []
-    mutation_pass = BlockReorderingPass({"probability": 1.0, "max_functions": 1, "seed": 1})
+    mutation_pass = BlockReorderingPass({"probability": 1.0, "max_functions": 4, "seed": 1})
     mutation_pass.bind_runtime(
         validation_manager=SimpleNamespace(
             capture_structural_baseline=lambda *_args: {},
@@ -187,7 +191,7 @@ def test_pe_arm64_block_reordering_partial_write_restores_full_image(
     write_state: dict[str, Any] = {}
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
-        function = next(function for function in binary.get_functions() if function.get("name") == "entry0")
+        function = _transform_function(binary)
         address = int(function["addr"])
         real_write = binary.write_bytes
 
@@ -214,7 +218,7 @@ def test_pe_arm64_block_reordering_partial_write_restores_full_image(
             return real_write(write_address, data)
 
         monkeypatch.setattr(binary, "write_bytes", partial_write)
-        mutation_pass = BlockReorderingPass({"probability": 1.0, "max_functions": 1, "seed": 1})
+        mutation_pass = BlockReorderingPass({"probability": 1.0, "max_functions": 4, "seed": 1})
         result = mutation_pass.apply(binary)
     expect(write_state.get("size", 0) > 1, "PE ARM64 reordering did not reach the injected partial write")
     expect(result["mutations_applied"] == 0, f"partial PE ARM64 reorder was counted: {result!r}")
@@ -234,7 +238,7 @@ def test_pe_arm64_block_reordering_incomplete_successful_write_restores_full_ima
     write_state: dict[str, int] = {}
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
-        function = next(function for function in binary.get_functions() if function.get("name") == "entry0")
+        function = _transform_function(binary)
         address = int(function["addr"])
         real_write = binary.write_bytes
 
@@ -261,7 +265,7 @@ def test_pe_arm64_block_reordering_incomplete_successful_write_restores_full_ima
             return real_write(write_address, data)
 
         monkeypatch.setattr(binary, "write_bytes", incomplete_success)
-        mutation_pass = BlockReorderingPass({"probability": 1.0, "max_functions": 1, "seed": 1})
+        mutation_pass = BlockReorderingPass({"probability": 1.0, "max_functions": 4, "seed": 1})
         result = mutation_pass.apply(binary)
     expect(write_state.get("length", 0) > 0, "PE ARM64 reordering did not reach the incomplete successful write")
     expect(result["mutations_applied"] == 0, f"incomplete PE ARM64 reorder was counted: {result!r}")
@@ -277,7 +281,7 @@ def test_pe_arm64_block_reordering_unrecoverable_partial_write_raises(
     shutil.copyfile(_FIXTURE, target)
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
-        function = next(function for function in binary.get_functions() if function.get("name") == "entry0")
+        function = _transform_function(binary)
         address = int(function["addr"])
         real_write = binary.write_bytes
         injected = False
@@ -308,6 +312,6 @@ def test_pe_arm64_block_reordering_unrecoverable_partial_write_raises(
             return real_write(write_address, data)
 
         monkeypatch.setattr(binary, "write_bytes", fail_partial_and_restore)
-        mutation_pass = BlockReorderingPass({"probability": 1.0, "max_functions": 1, "seed": 1})
+        mutation_pass = BlockReorderingPass({"probability": 1.0, "max_functions": 4, "seed": 1})
         with pytest.raises(MutationRollbackError, match="PE ARM64 block reordering could not restore"):
             mutation_pass.apply(binary)
