@@ -2438,7 +2438,7 @@
         {
           "format": "PE",
           "architecture": "AArch64",
-          "support_status": "preview"
+          "support_status": "supported"
         },
         {
           "format": "PE",
@@ -4535,8 +4535,8 @@
       "unclaimed_cells": 0,
       "target_support_status_counts": {
         "experimental": 167,
-        "preview": 42,
-        "supported": 55
+        "preview": 41,
+        "supported": 56
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -7059,7 +7059,7 @@
         "format": "PE",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "preview",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pe_arm64_constant_unfolding_native.py::test_pe_arm64_constant_unfolding_preserves_native_results_across_values",
