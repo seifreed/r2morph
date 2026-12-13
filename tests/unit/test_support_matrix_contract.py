@@ -37,7 +37,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 121, "preview": 34, "supported": 109}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 121, "preview": 33, "supported": 110}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -3643,6 +3643,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("anti-disassembly", "ELF", "AArch64"),
             ("import-obfuscation", "ELF", "AArch64"),
             ("block-reordering", "Mach-O", "x86-64"),
+            ("block-reordering", "PE", "AArch64"),
             ("short-jump-patching", "ELF", "x86"),
             ("dead-code-injection", "ELF", "x86"),
             ("short-jump-patching", "PE", "x86"),
@@ -3956,7 +3957,7 @@ def test_support_matrix_records_macho_arm64_function_outlining_as_experimental()
     )
 
 
-def test_support_matrix_records_pe_arm64_block_reordering_preview() -> None:
+def test_support_matrix_records_pe_arm64_block_reordering_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -3965,12 +3966,26 @@ def test_support_matrix_records_pe_arm64_block_reordering_preview() -> None:
     )
 
     expect(
-        cell["support_status"] == "preview"
+        cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
             "tests/integration/test_block_reordering_pe_arm64.py::"
-            "test_pe_arm64_block_reordering_preserves_full_observables"
+            "test_pe_arm64_block_reordering_preserves_full_observables",
+            "tests/integration/test_block_reordering_pe_arm64.py::"
+            "test_pe_arm64_block_reordering_rejects_pc_relative_data_without_mutation",
+            "tests/integration/test_block_reordering_pe_arm64.py::"
+            "test_pe_arm64_block_reordering_preserves_native_process_result",
+            "tests/integration/test_block_reordering_pe_arm64.py::"
+            "test_pe_arm64_block_reordering_probability_zero_is_full_image_noop",
+            "tests/integration/test_block_reordering_pe_arm64.py::"
+            "test_pe_arm64_block_reordering_validation_rejection_restores_full_image",
+            "tests/integration/test_block_reordering_pe_arm64.py::"
+            "test_pe_arm64_block_reordering_partial_write_restores_full_image",
+            "tests/integration/test_block_reordering_pe_arm64.py::"
+            "test_pe_arm64_block_reordering_incomplete_successful_write_restores_full_image",
+            "tests/integration/test_block_reordering_pe_arm64.py::"
+            "test_pe_arm64_block_reordering_unrecoverable_partial_write_raises",
         ]
     )
 

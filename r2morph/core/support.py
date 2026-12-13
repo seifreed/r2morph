@@ -116,6 +116,7 @@ class SupportMatrix:
                 "anti-disassembly",
                 "constant-unfolding",
                 "string-obfuscation",
+                "block-reordering",
             ),
             "windows/PE/arm32": ("nop",),
             "windows/PE/x86": (

@@ -895,7 +895,14 @@
           "format": "PE",
           "architecture": "AArch64",
           "evidence": [
-            "tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_preserves_full_observables"
+            "tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_preserves_full_observables",
+            "tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_rejects_pc_relative_data_without_mutation",
+            "tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_preserves_native_process_result",
+            "tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_probability_zero_is_full_image_noop",
+            "tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_validation_rejection_restores_full_image",
+            "tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_partial_write_restores_full_image",
+            "tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_incomplete_successful_write_restores_full_image",
+            "tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_unrecoverable_partial_write_raises"
           ]
         },
         {
@@ -954,11 +961,17 @@
         "tests/integration/test_block_reordering_relocation_real.py",
         "tests/integration/test_block_reordering_pe_real.py",
         "docs/compatibility-corpus.md",
-        "tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_preserves_full_observables",
-        "tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_rejects_pc_relative_data_without_mutation",
         "tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_block_reordering_mutates_real_function_and_preserves_full_state",
         "tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_unsafe_objects_are_rejected_byte_invariant",
-        "tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_rejects_non_object_header_without_writing"
+        "tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_rejects_non_object_header_without_writing",
+        "tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_preserves_full_observables",
+        "tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_rejects_pc_relative_data_without_mutation",
+        "tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_preserves_native_process_result",
+        "tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_probability_zero_is_full_image_noop",
+        "tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_validation_rejection_restores_full_image",
+        "tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_partial_write_restores_full_image",
+        "tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_incomplete_successful_write_restores_full_image",
+        "tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_unrecoverable_partial_write_raises"
       ],
       "target_cells": [
         {
@@ -994,7 +1007,7 @@
         {
           "format": "PE",
           "architecture": "AArch64",
-          "support_status": "preview"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -4699,8 +4712,8 @@
       "unclaimed_cells": 0,
       "target_support_status_counts": {
         "experimental": 121,
-        "preview": 34,
-        "supported": 109
+        "preview": 33,
+        "supported": 110
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -6139,10 +6152,17 @@
         "format": "PE",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "preview",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_preserves_full_observables"
+          "tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_preserves_full_observables",
+          "tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_rejects_pc_relative_data_without_mutation",
+          "tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_preserves_native_process_result",
+          "tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_probability_zero_is_full_image_noop",
+          "tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_validation_rejection_restores_full_image",
+          "tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_partial_write_restores_full_image",
+          "tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_incomplete_successful_write_restores_full_image",
+          "tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_unrecoverable_partial_write_raises"
         ]
       },
       {

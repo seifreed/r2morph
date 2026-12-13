@@ -57,8 +57,9 @@ every `supported` pass/target cell in the [support matrix](docs/support-matrix.j
 including fixture-bounded profiles on other formats and architectures.
 Mutation probability uses the interval `[0, probability)`: probability zero is
 always a full no-op, including when the random draw is exactly zero.
-PE ARM64 BlockReordering remains preview; it accepts closed leaf functions with
-direct in-range branches and no unwind metadata, and restores incomplete writes.
+Windows PE AArch64 BlockReordering is supported for its pinned leaf-function
+profile: direct in-range branches, register-only instructions, and no unwind
+metadata. Incomplete writes are restored and verified.
 
 ### Tier 1: Linux ELF x86-64
 
@@ -93,6 +94,7 @@ direct in-range branches and no unwind metadata, and restores incomplete writes.
 |---|---|---|
 | Linux ARM64 · ELF AArch64 | `block-reordering` | Native Linux ARM64 run [49113565773](https://github.com/seifreed/r2morph/actions/runs/49113565773) passed execution parity, probability-zero image identity, partial-write rollback, and validator-rejection rollback for the tested four-block fixture. |
 | Linux ARM64 · ELF AArch64 | `substitute` | Native Linux ARM64 run [49116723548](https://github.com/seifreed/r2morph/actions/runs/49116723548) passed execution parity, probability-zero image identity, partial-write rollback, and validator-rejection rollback for the tested static fixture. |
+| Windows ARM64 · PE AArch64 | `block-reordering` | Windows ARM64 run [49175271390](https://github.com/seifreed/r2morph/actions/runs/49175271390) passed eight required cases for the pinned executable: native process-result parity, full-observable emulation across five inputs, probability-zero image identity, PC-relative data rejection, and write/validation rollback. Support is limited to the tested contiguous register-only leaf profile; other PE ARM64 layouts are unverified. |
 | Linux x86-64 · ELF x86-32 | `block-reordering` | Native Linux gate [49108353571](https://github.com/seifreed/r2morph/actions/runs/49108353571) passed execution parity, probability-zero image identity, partial-write rollback, and validator-rejection rollback for the tested i386 fixture. |
 | Linux x86-64 · ELF x86-32 | `string-obfuscation` | Native Linux run [49160982139](https://github.com/seifreed/r2morph/actions/runs/49160982139) passed output/exit parity, full-image probability-zero no-op, referenced-string rejection, and partial-write rollback for one unreferenced `.rodata` string in a static i386 fixture. Other layouts, active strings, and native 32-bit hosts are not covered. |
 | macOS Intel · Mach-O x86-64 | `block-reordering` | Native run [49133405026](https://github.com/seifreed/r2morph/actions/runs/49133405026) passed four cases for the pinned `branchy` fixture: output parity, byte-identical no-op, partial-write rollback, and validator-rejection rollback. Other Mach-O functions and control-flow profiles are not covered. |
@@ -377,11 +379,11 @@ structural or emulated; it does not establish support for every binary or
 native runtime parity. Check the exact pass/format/architecture cell in the
 [support matrix](docs/support-matrix.json) and the measured cases in the
 [compatibility corpus](docs/compatibility-corpus.md).
-PE AArch64 BlockReordering remains preview and is limited to the bounded leaf
-function profile below. Its base-relocation safety check reads the PE directory
-directly, so it does not require optional LIEF; malformed or unmappable
-relocation data is rejected. Native Windows ARM64 evidence is still required
-before promotion.
+PE AArch64 BlockReordering is supported only for its pinned contiguous leaf
+fixture and tested instruction profile. Its base-relocation safety check reads
+the PE directory directly, so it does not require optional LIEF; malformed or
+unmappable relocation data is rejected. The Windows ARM64 gate is recorded in
+the stable-cells table above; broader PE ARM64 layouts remain unverified.
 Mach-O x86-64 ImportObfuscation is bounded stable only for its pinned direct
 `puts` fixture. Native macOS Intel run [49162786439](https://github.com/seifreed/r2morph/actions/runs/49162786439)
 passed seven cases, including call-site and stub rollback and validation
