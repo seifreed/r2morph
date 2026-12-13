@@ -3131,6 +3131,60 @@ jobs:
           path: ${{ runner.temp }}/macho-arm64-dead-code-injection-native.xml
           if-no-files-found: ignore
 
+      - name: Run native ARM64 Mach-O InstructionExpansion cases
+        if: runner.os == 'macOS' && runner.arch == 'ARM64' && matrix.python-version == '3.12'
+        timeout-minutes: 10
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="${RUNNER_TEMP}/macho-arm64-instruction-expansion-native.xml"
+          tests/integration/test_mutation_nop_insertion_arm64.py::test_instruction_expansion_arm64_preserves_native_output
+          tests/integration/test_mutation_nop_insertion_arm64.py::test_instruction_expansion_arm64_probability_zero_preserves_full_image
+          tests/integration/test_mutation_nop_insertion_arm64.py::test_instruction_expansion_arm64_partial_write_restores_full_image
+          tests/integration/test_mutation_nop_insertion_arm64.py::test_instruction_expansion_arm64_validator_rejection_restores_full_image
+
+      - name: Require complete native ARM64 Mach-O InstructionExpansion evidence
+        if: always() && runner.os == 'macOS' && runner.arch == 'ARM64' && matrix.python-version == '3.12'
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "macho-arm64-instruction-expansion-native.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Native Mach-O ARM64 InstructionExpansion report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          required = {
+              "test_instruction_expansion_arm64_preserves_native_output",
+              "test_instruction_expansion_arm64_probability_zero_preserves_full_image",
+              "test_instruction_expansion_arm64_partial_write_restores_full_image",
+              "test_instruction_expansion_arm64_validator_rejection_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Native Mach-O ARM64 InstructionExpansion evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required native Mach-O ARM64 InstructionExpansion cases")
+          PY
+
+      - name: Upload native ARM64 Mach-O InstructionExpansion evidence
+        if: always() && runner.os == 'macOS' && runner.arch == 'ARM64' && matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-macho-arm64-instruction-expansion-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-arm64-instruction-expansion-native.xml
+          if-no-files-found: ignore
+
       - name: Run native Mach-O ARM64 ConstantUnfolding cases
         if: runner.os == 'macOS' && runner.arch == 'ARM64' && matrix.python-version == '3.12'
         timeout-minutes: 10
