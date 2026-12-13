@@ -1463,6 +1463,13 @@ jobs:
 
       - name: Install system build dependencies
         run: |
+          # This job only needs Ubuntu packages. The runner's optional Microsoft
+          # feed can return 403 and make apt-get update fail before installation.
+          for apt_source in /etc/apt/sources.list.d/*; do
+            if [ -f "$apt_source" ] && grep -qi 'packages.microsoft.com' "$apt_source"; then
+              sudo mv "$apt_source" "${apt_source}.disabled"
+            fi
+          done
           timeout 10m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 update
           timeout 15m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 install -y \
             git build-essential clang lld pkg-config wget cmake binutils
