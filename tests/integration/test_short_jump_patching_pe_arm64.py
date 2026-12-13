@@ -26,6 +26,8 @@ _PATCH_BYTES = 8
 _BRANCH_COUNT = 4
 _PAGE_SIZE = 0x1000
 _MAX_NORMAL_PROCESS_EXIT = 0xC0000000
+_PE32_PLUS_MAGIC = 0x20B
+_MAX_RVA = 0xFFFFFFFF
 
 
 def _require_native_windows_arm64() -> None:
@@ -36,6 +38,19 @@ def _require_native_windows_arm64() -> None:
 
 def _run_native(path: Path) -> subprocess.CompletedProcess[bytes]:
     return subprocess.run([str(path)], capture_output=True, timeout=10, check=False)  # noqa: S603
+
+
+def _set_entrypoint_va(image: bytearray, virtual_address: int) -> None:
+    pe_header_offset = struct.unpack_from("<I", image, 0x3C)[0]
+    optional_header_offset = pe_header_offset + 24
+    expect(
+        struct.unpack_from("<H", image, optional_header_offset)[0] == _PE32_PLUS_MAGIC,
+        "native ARM64 fixture must use the PE32+ optional header",
+    )
+    image_base = struct.unpack_from("<Q", image, optional_header_offset + 24)[0]
+    entrypoint_rva = virtual_address - image_base if virtual_address >= image_base else virtual_address
+    expect(0 < entrypoint_rva <= _MAX_RVA, "native ARM64 wrapper VA is outside the PE image")
+    struct.pack_into("<I", image, optional_header_offset + 16, entrypoint_rva)
 
 
 def _install_native_input_wrapper(target: Path, input_value: int) -> None:
@@ -58,11 +73,28 @@ def _install_native_input_wrapper(target: Path, input_value: int) -> None:
         binary.save()
 
     image = bytearray(target.read_bytes())
-    pe_header_offset = struct.unpack_from("<I", image, 0x3C)[0]
-    struct.pack_into("<I", image, pe_header_offset + 24 + 16, wrapper_address)
+    _set_entrypoint_va(image, wrapper_address)
     target.write_bytes(image)
     handler = PEHandler(target)
     expect(handler.fix_checksum() and handler.validate_integrity()[0], "native ARM64 wrapper damaged PE integrity")
+
+
+@pytest.mark.integration
+def test_pe_arm64_native_wrapper_encodes_entrypoint_as_rva() -> None:
+    image = bytearray(_FIXTURE.read_bytes())
+    pe_header_offset = struct.unpack_from("<I", image, 0x3C)[0]
+    image_base = struct.unpack_from("<Q", image, pe_header_offset + 24 + 24)[0]
+    wrapper_rva = 0x1234
+
+    _set_entrypoint_va(image, image_base + wrapper_rva)
+
+    actual_entrypoint_rva = struct.unpack_from("<I", image, pe_header_offset + 24 + 16)[0]
+    expect(actual_entrypoint_rva == wrapper_rva, f"incorrect PE ARM64 entrypoint RVA: {actual_entrypoint_rva:#x}")
+
+    image = bytearray(_FIXTURE.read_bytes())
+    _set_entrypoint_va(image, wrapper_rva)
+    actual_entrypoint_rva = struct.unpack_from("<I", image, pe_header_offset + 24 + 16)[0]
+    expect(actual_entrypoint_rva == wrapper_rva, "an already-relative r2 address was changed")
 
 
 def _run(code: bytes, address: int, value: int) -> tuple[int, ...]:
