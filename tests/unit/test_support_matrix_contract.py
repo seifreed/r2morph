@@ -2386,7 +2386,7 @@ def test_support_matrix_records_elf_x86_data_flow_mutation_as_experimental() -> 
     )
 
 
-def test_support_matrix_records_pe_x86_block_reordering_as_preview() -> None:
+def test_support_matrix_records_bounded_stable_pe_x86_block_reordering() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -2396,7 +2396,7 @@ def test_support_matrix_records_pe_x86_block_reordering_as_preview() -> None:
 
     expect(
         cell["declared_support"]
-        and cell["support_status"] == "preview"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
