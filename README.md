@@ -104,6 +104,7 @@ continues to describe the five stable CLI options.
 | Windows x64 (WoW64) · PE x86 | `self-modifying-code` | Native Windows gates in run [49081934069](https://github.com/seifreed/r2morph/actions/runs/49081934069) passed result parity, zero-probability byte identity, and full-image rollback after a partial write for the fixed fixture. |
 | Windows x64 · PE x86-64 | `self-modifying-code` | Native Windows gates in run [49085261933](https://github.com/seifreed/r2morph/actions/runs/49085261933) passed result parity, zero-probability byte identity, and full-image rollback after a partial write for the fixed fixture. |
 | Linux x86-64 compatibility · ELF i386 | `self-modifying-code` | Native Linux compatibility-mode gate in run [49087787656](https://github.com/seifreed/r2morph/actions/runs/49087787656) passed execution parity, a probability-zero full-image no-op, and full-image rollback after a partial write for the fixed fixture. |
+| Linux ARM64 · ELF AArch64 | `self-modifying-code` | Native Linux ARM64 run [49094627048](https://github.com/seifreed/r2morph/actions/runs/49094627048) passed native execution/syscall parity, probability-zero full-image identity, and full-image rollback after a partial write for the pinned static fixture. |
 | Windows x64 · PE x86-64 | `dead-code-injection` | Native Windows run [49061089537](https://github.com/seifreed/r2morph/actions/runs/49061089537) passed padding replacement/output parity, probability-zero no-op, and partial-write rollback with the fixture scoped to `transform`. |
 | Windows x64 · PE x86-64 | `short-jump-patching` | Native Windows run [49061941681](https://github.com/seifreed/r2morph/actions/runs/49061941681) passed live-flag parity, full-image probability-zero no-op, and partial-write rollback. |
 | Windows x64 (WoW64) · PE x86 | `short-jump-patching` | Native Windows run [49061941681](https://github.com/seifreed/r2morph/actions/runs/49061941681) passed live-flag parity, full-image probability-zero no-op, and partial-write rollback. |
@@ -150,7 +151,7 @@ support matrix.
 PE x86 API hashing is stable only for the verified direct-IAT fallback path
 covered by its native Windows case; other resolver paths remain experimental.
 PE x86 and x86-64 self-modifying code are bounded stable for their tested fixed-image fixtures: native Windows runs `49081934069` and `49085261933` passed result parity, probability-zero byte identity, and full-image rollback after a partial write.
-ELF AArch64 self-modifying code remains experimental pending its native parity and rollback gate. Its code-cave search ignores zero-sized section and mapping-symbol records, which describe metadata rather than occupied instructions.
+The ELF AArch64 code-cave search ignores zero-sized section and mapping-symbol records, which describe metadata rather than occupied instructions.
 Mach-O AArch64 instruction substitution remains experimental pending its native gate, which checks compiled control-flow parity, probability-zero image identity, partial-write rollback, and validator-rejection rollback.
 
 ```python
@@ -236,9 +237,11 @@ ELF x86-32 instruction substitution is bounded stable for its tested i386
 fixture: native Linux x86-64 run `49091213026` passed execution parity,
 probability-zero full-image identity, and rollback after a partial write.
 Other substitution rules remain experimental.
-ELF AArch64 self-modifying code remains experimental pending its native Linux
-ARM64 gate for execution parity, probability-zero image identity, and rollback
-after partial writes.
+ELF AArch64 self-modifying code is bounded stable for its pinned static
+ET_EXEC fixture: native Linux ARM64 run `49094627048` passed execution/syscall
+parity, probability-zero image identity, and full-image rollback after a partial
+write. The profile requires single-threaded initialization and excludes PIE or
+dynamically linked images.
 Pattern substitution has a Linux x86-64 native smoke for MOV-to-LEA and added
 native cases for AND-to-SUB flag preservation and ADD-to-LEA output parity.
 Flag-changing replacements such as ADD-to-LEA require flags to be proven dead;

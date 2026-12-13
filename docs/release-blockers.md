@@ -16,24 +16,22 @@ records 583 cases with zero failures, errors, or skips and is bound to source
 SHA `45fd69304ba7f27ca5ea641059d8d5588750fb89`. The one-zero release gate is
 ready for this bounded scope; general platform support remains unclaimed.
 
-`SelfModifyingCode × ELF64 AArch64` accepts static `ET_EXEC` images with
-page-local straight-line leaf bodies. `× ELF32 ARM/A32` accepts static
-little-endian EABI v5 A32 leaves with readable/executable page-owned code and
-caves. Both require `single_threaded_initialization=True`; callers must invoke
-the first transformed function before other threads execute code from affected
-pages. Unicorn models permission changes and checks the requested cache
-synchronization, but does not reproduce ARM32 kernel `cacheflush` effects.
-Decryption, failures, and rollback are tested in the emulator. The complete
-SelfModifyingCode test set passes 102 cases; its native Linux x86-64 execution
-case is skipped on macOS. This was verified on Python 3.14.10 and 3.15.2 with
-`lief` installed. Native kernel behavior, PIE/dynamic ELF, Thumb, and general
-ARM execution are not claimed.
+`SelfModifyingCode × ELF64 AArch64` accepts the pinned static `ET_EXEC` fixture
+with a page-local straight-line leaf body. Exact-main Linux ARM64 run
+[`49094627048`](https://github.com/seifreed/r2morph/actions/runs/49094627048)
+passed native execution and syscall parity, probability-zero full-image
+identity, and full-image rollback after a partial write. It requires
+`single_threaded_initialization=True`; callers must invoke the transformed
+function before other threads execute code from affected pages. The fixture
+does not establish support for PIE, dynamic ELF, or arbitrary ARM64 functions.
 
-The differential workflow now requires the SMC ELF64 AArch64 fixture to run on
-the Linux ARM64 runner and compare exit status and streams with the original.
-ARM32 remains Unicorn-only: QEMU user-mode does not provide the `cacheflush`
-behavior required by the transformation. Neither result closes the broader
-parity gate; the exact-main workflow result must pass.
+`SelfModifyingCode × ELF32 ARM/A32` remains limited to static little-endian EABI
+v5 A32 leaves with readable/executable page-owned code and caves. It also
+requires `single_threaded_initialization=True`. Unicorn models permission
+changes and checks requested cache synchronization, but does not reproduce
+ARM32 kernel `cacheflush` effects; native ARM32 kernel behavior, Thumb, and
+general ARM execution are not claimed. The broader cross-platform parity gate
+remains open.
 
 `CodeVirtualization × ELF64 AArch64` accepts a static `ET_EXEC` image with a
 bounded register-only leaf prefix and a validated executable cave. It rejects

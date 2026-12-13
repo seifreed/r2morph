@@ -30,12 +30,12 @@ _CODE_MOBILITY_ID = "code-mobility"
 _SELF_MODIFYING_CODE_ID = "self-modifying-code"
 _SHORT_JUMP_PATCHING_ID = "short-jump-patching"
 _EXPECTED_ELF_ARM32_IMPORT_EVIDENCE = 6
-_EXPECTED_ELF_ARM_SELF_MODIFYING_CODE_EVIDENCE = {"AArch64": 10, "ARM": 6}
+_EXPECTED_ELF_ARM_SELF_MODIFYING_CODE_EVIDENCE = {"AArch64": 12, "ARM": 6}
 _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 157, "preview": 38, "supported": 69}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 156, "preview": 38, "supported": 70}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -1029,7 +1029,7 @@ def test_support_matrix_records_bounded_elf_arm32_import_obfuscation_evidence() 
     )
 
 
-def test_support_matrix_records_elf_arm_self_modifying_code_previews() -> None:
+def test_support_matrix_records_bounded_stable_elf_aarch64_and_elf_arm_self_modifying_code() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cells = {
         (cell["format"], cell["architecture"]): cell
@@ -1040,8 +1040,14 @@ def test_support_matrix_records_elf_arm_self_modifying_code_previews() -> None:
     expect(
         SelfModifyingCodePass().get_support().supports("ELF", "arm64")
         and SelfModifyingCodePass().get_support().supports("ELF", "arm")
-        and cells[("ELF", "AArch64")]["support_status"] == "experimental"
+        and cells[("ELF", "AArch64")]["support_status"] == "supported"
         and cells[("ELF", "AArch64")]["status"] == "evidenced"
+        and "tests/integration/test_self_modifying_code_elf_aarch64.py::"
+        "test_elf_aarch64_self_modifying_code_native_probability_zero_preserves_full_image"
+        in cells[("ELF", "AArch64")]["evidence"]
+        and "tests/integration/test_self_modifying_code_elf_aarch64.py::"
+        "test_elf_aarch64_self_modifying_code_native_partial_write_rolls_back_full_image"
+        in cells[("ELF", "AArch64")]["evidence"]
         and cells[("ELF", "ARM")]["support_status"] == "experimental"
         and cells[("ELF", "ARM")]["status"] == "evidenced"
         and len(cells[("ELF", "AArch64")]["evidence"]) == _EXPECTED_ELF_ARM_SELF_MODIFYING_CODE_EVIDENCE["AArch64"]
@@ -3234,6 +3240,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("self-modifying-code", "PE", "x86"),
             ("self-modifying-code", "PE", "x86-64"),
             ("self-modifying-code", "ELF", "x86"),
+            ("self-modifying-code", "ELF", "AArch64"),
         }
     )
 

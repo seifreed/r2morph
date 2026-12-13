@@ -3280,7 +3280,9 @@
             "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_rolls_back_partial_write",
             "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_requires_single_threaded_initialization",
             "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_rejects_execute_only_pages",
-            "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_preserves_native_exit_code_and_syscalls"
+            "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_preserves_native_exit_code_and_syscalls",
+            "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_native_probability_zero_preserves_full_image",
+            "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_native_partial_write_rolls_back_full_image"
           ]
         },
         {
@@ -3359,7 +3361,7 @@
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "ELF",
@@ -4560,9 +4562,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 157,
+        "experimental": 156,
         "preview": 38,
-        "supported": 69
+        "supported": 70
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -7759,7 +7761,7 @@
         "format": "ELF",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_mutates_and_preserves_exit_code",
@@ -7771,7 +7773,9 @@
           "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_rolls_back_partial_write",
           "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_requires_single_threaded_initialization",
           "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_rejects_execute_only_pages",
-          "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_preserves_native_exit_code_and_syscalls"
+          "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_preserves_native_exit_code_and_syscalls",
+          "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_native_probability_zero_preserves_full_image",
+          "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_native_partial_write_rolls_back_full_image"
         ]
       },
       {
