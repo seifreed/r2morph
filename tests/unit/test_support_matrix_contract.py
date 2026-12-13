@@ -35,7 +35,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 137, "preview": 38, "supported": 89}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 136, "preview": 38, "supported": 90}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -1227,7 +1227,7 @@ def test_support_matrix_records_synthetic_macho_arm32_self_modifying_preview() -
     )
 
 
-def test_support_matrix_records_bounded_elf_x86_32_control_flow_flattening_evidence() -> None:
+def test_support_matrix_records_bounded_stable_elf_x86_32_control_flow_flattening_evidence() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     matrix = build_matrix(document)
     cell = next(
@@ -1238,11 +1238,13 @@ def test_support_matrix_records_bounded_elf_x86_32_control_flow_flattening_evide
 
     expect(
         cell["status"] == "evidenced"
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["evidence"]
         == [
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_control_flow_flattening_preserves_exit_code"
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_control_flow_flattening_preserves_exit_code",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_control_flow_flattening_probability_zero_is_full_image_noop",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_control_flow_flattening_partial_write_restores_full_image",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_control_flow_flattening_validation_rejection_rolls_back_full_image",
         ]
     )
 
@@ -3391,6 +3393,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("self-modifying-code", "ELF", "AArch64"),
             ("pattern-substitution", "ELF", "x86"),
             ("data-flow-mutation", "ELF", "x86"),
+            ("control-flow-flattening", "ELF", "x86"),
         }
     )
 
