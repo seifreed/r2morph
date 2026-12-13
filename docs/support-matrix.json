@@ -45,7 +45,10 @@
           "format": "ELF",
           "architecture": "ARM",
           "evidence": [
-            "tests/integration/test_elf_arm32_native.py::test_elf_arm32_nop_insertion_preserves_emulated_exit_code"
+            "tests/integration/test_elf_arm32_native.py::test_elf_arm32_nop_insertion_preserves_emulated_exit_code",
+            "tests/integration/test_elf_arm32_native.py::test_elf_arm32_nop_rewrite_preserves_flags_and_callee_saved_state_and_writes_exact_instruction",
+            "tests/integration/test_elf_arm32_native.py::test_elf_arm32_nop_probability_zero_and_unsafe_mov_are_noops",
+            "tests/integration/test_elf_arm32_native.py::test_elf_arm32_nop_partial_write_is_restored_and_not_counted"
           ]
         },
         {
@@ -5440,7 +5443,10 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_elf_arm32_native.py::test_elf_arm32_nop_insertion_preserves_emulated_exit_code"
+          "tests/integration/test_elf_arm32_native.py::test_elf_arm32_nop_insertion_preserves_emulated_exit_code",
+          "tests/integration/test_elf_arm32_native.py::test_elf_arm32_nop_rewrite_preserves_flags_and_callee_saved_state_and_writes_exact_instruction",
+          "tests/integration/test_elf_arm32_native.py::test_elf_arm32_nop_probability_zero_and_unsafe_mov_are_noops",
+          "tests/integration/test_elf_arm32_native.py::test_elf_arm32_nop_partial_write_is_restored_and_not_counted"
         ]
       },
       {

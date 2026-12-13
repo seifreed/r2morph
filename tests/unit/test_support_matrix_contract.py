@@ -356,6 +356,29 @@ def test_support_matrix_records_expanded_elf_arm64_nop_safety_evidence() -> None
     )
 
 
+def test_support_matrix_records_expanded_elf_arm32_nop_safety_evidence() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("nop", "ELF", "ARM")
+    )
+    expect(
+        cell["status"] == "evidenced"
+        and cell["support_status"] == "experimental"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_elf_arm32_native.py::test_elf_arm32_nop_insertion_preserves_emulated_exit_code",
+            "tests/integration/test_elf_arm32_native.py::"
+            "test_elf_arm32_nop_rewrite_preserves_flags_and_callee_saved_state_and_writes_exact_instruction",
+            "tests/integration/test_elf_arm32_native.py::"
+            "test_elf_arm32_nop_probability_zero_and_unsafe_mov_are_noops",
+            "tests/integration/test_elf_arm32_native.py::"
+            "test_elf_arm32_nop_partial_write_is_restored_and_not_counted",
+        ]
+    )
+
+
 def test_support_matrix_records_pe_x86_64_nop_evidence_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     matrix = build_matrix(document)
