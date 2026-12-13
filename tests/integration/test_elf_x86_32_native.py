@@ -1030,6 +1030,84 @@ def test_elf_x86_32_block_reordering_preserves_execution(tmp_path: Path) -> None
     )
 
 
+def test_elf_x86_32_block_reordering_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    binary_path = _build_x86_32_elf(tmp_path, complex_fixture=True)
+    original_image = binary_path.read_bytes()
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = BlockReorderingPass({"probability": 0.0, "seed": 1, "max_functions": 10}).apply(binary)
+
+    expect(result["mutations_applied"] == 0, f"probability=0 reordered ELF x86-32 blocks: {result!r}")
+    expect(binary_path.read_bytes() == original_image, "probability=0 changed the ELF x86-32 image")
+
+
+def test_elf_x86_32_block_reordering_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    binary_path = _build_x86_32_elf(tmp_path, complex_fixture=True)
+    original_image = binary_path.read_bytes()
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        write_bytes = binary.write_bytes
+        failed_once = False
+
+        def partial_write(address: int, data: bytes) -> bool:
+            nonlocal failed_once
+            if not failed_once:
+                failed_once = True
+                return bool(write_bytes(address, data[: max(1, len(data) // 2)])) and False
+            return bool(write_bytes(address, data))
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        result = BlockReorderingPass({"probability": 1.0, "seed": 1, "max_functions": 10}).apply(binary)
+
+    expect(failed_once, "ELF x86-32 BlockReordering did not exercise a partial write")
+    expect(result["mutations_applied"] == 0, f"partial ELF x86-32 reorder was counted: {result!r}")
+    expect(binary_path.read_bytes() == original_image, "partial ELF x86-32 reorder changed the full image")
+
+
+def test_elf_x86_32_block_reordering_validation_rejection_rolls_back_full_image(tmp_path: Path) -> None:
+    original_path = _build_x86_32_elf(tmp_path, complex_fixture=True)
+    original_image = original_path.read_bytes()
+
+    def execute(path: Path) -> int:
+        if platform.system() == "Linux" and platform.machine().lower() in {"x86_64", "amd64"}:
+            return run_command([path], timeout=30).returncode
+        return _emulate_elf32_exit_code(path)
+
+    original_exit_code = execute(original_path)
+    session = MorphSession(tmp_path / "elf-x86-32-block-reordering-validation-rollback")
+    working_path = session.start(original_path)
+    validation_calls: list[dict[str, object]] = []
+    mutation_pass = BlockReorderingPass({"probability": 1.0, "seed": 1, "max_functions": 10})
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validation_calls.append(record) or SimpleNamespace(passed=False),
+        ),
+        session=session,
+        checkpoint_per_mutation=True,
+    )
+
+    with Binary(working_path, writable=True) as binary:
+        binary.analyze()
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    rejected_exit_code = execute(working_path)
+    expect(result["mutations_applied"] == 0, f"rejected ELF x86-32 reorder was counted: {result!r}")
+    expect(validation_calls, "ELF x86-32 block reordering did not reach mutation validation")
+    expect(not mutation_pass.get_records(), "validation rejection retained ELF x86-32 reorder records")
+    expect(working_path.read_bytes() == original_image, "validation rejection changed the full ELF x86-32 image")
+    expect(
+        (original_exit_code, rejected_exit_code) == (42, 42),
+        "validation rejection changed native ELF x86-32 execution",
+    )
+    expect(session.cleanup(), "ELF x86-32 BlockReordering validation session cleanup failed")
+
+
 def _build_x86_32_expansion_elf(tmp_path: Path, complex_fixture: bool = False) -> Path:
     compiler = shutil.which("clang") or shutil.which("gcc")
     if compiler is None:

@@ -15,7 +15,7 @@ from typing import Any
 
 import r2morph.core.randomness as random
 from r2morph.analysis.exception_reader import ExceptionInfoReader
-from r2morph.mutations.base import MutationPass
+from r2morph.mutations.base import MutationPass, MutationRollbackError
 from r2morph.mutations.block_reordering_helpers import (
     calculate_jump_cost,
     can_reorder_function,
@@ -1704,6 +1704,36 @@ class BlockReorderingPass(MutationPass):
                         evidence = None
         return evidence
 
+    def _restore_reordered_function(
+        self,
+        binary: Any,
+        function_address: int,
+        original_bytes: bytes,
+        mutation_checkpoint: str | None,
+    ) -> None:
+        """Restore and verify a rejected function reorder."""
+        restored = False
+        if self._session is not None and mutation_checkpoint is not None:
+            try:
+                self._session.rollback_to(mutation_checkpoint)
+                binary.reload()
+                restored = binary.read_bytes(function_address, len(original_bytes)) == original_bytes
+            except Exception:
+                logger.exception("Session rollback failed for reordered function at 0x%x", function_address)
+
+        if not restored:
+            try:
+                restored = bool(binary.write_bytes(function_address, original_bytes))
+                restored = restored and binary.read_bytes(function_address, len(original_bytes)) == original_bytes
+            except Exception:
+                logger.exception("Direct rollback failed for reordered function at 0x%x", function_address)
+                restored = False
+
+        if not restored:
+            raise MutationRollbackError(
+                f"Block reordering could not restore rejected function bytes at 0x{function_address:x}"
+            )
+
     def apply(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0911, PLR0912, PLR0915
         """
         Apply block reordering mutations to the binary.
@@ -1807,6 +1837,24 @@ class BlockReorderingPass(MutationPass):
             if random.random() > self.probability:
                 continue
 
+            validation_original = None
+            validation_baseline = None
+            mutation_checkpoint = None
+            if self._validation_manager is not None:
+                function_address = int(func["addr"])
+                function_size = func.get("size")
+                if isinstance(function_size, bool) or not isinstance(function_size, int) or function_size <= 0:
+                    logger.warning("Skipping block reorder at 0x%x: function size is unavailable", function_address)
+                    continue
+                validation_original = binary.read_bytes(function_address, function_size)
+                if not isinstance(validation_original, bytes) or len(validation_original) != function_size:
+                    logger.warning(
+                        "Skipping block reorder at 0x%x: original function bytes are unavailable", function_address
+                    )
+                    continue
+                mutation_checkpoint = self._create_mutation_checkpoint("block_reordering", force=True)
+                validation_baseline = self._validation_manager.capture_structural_baseline(binary, function_address)
+
             evidence = self._representative_instruction(binary, blocks)
             if is_elf_arm64:
                 blocks_reordered = _reorder_elf_arm64_function(binary, func, blocks, elf_text_range, random)
@@ -1817,12 +1865,18 @@ class BlockReorderingPass(MutationPass):
                     binary, func, blocks, is_arm64_pe, is_arm64_macho, is_armnt_thumb, is_arm32_macho
                 )
             if blocks_reordered:
-                functions_mutated += 1
-                total_blocks_reordered += blocks_reordered
+                if self._validation_manager is not None and evidence is None:
+                    self._restore_reordered_function(
+                        binary,
+                        int(func["addr"]),
+                        validation_original,
+                        mutation_checkpoint,
+                    )
+                    continue
                 if evidence is not None:
                     address, size, original_bytes, disassembly = evidence
                     mutated_bytes = binary.read_bytes(address, size)
-                    self._record_mutation(
+                    record = self._record_mutation(
                         function_address=int(func["addr"]),
                         start_address=address,
                         end_address=address + size - 1,
@@ -1831,8 +1885,41 @@ class BlockReorderingPass(MutationPass):
                         original_disasm=disassembly,
                         mutated_disasm=disassembly,
                         mutation_kind="basic_block_reordering",
-                        metadata={"blocks_reordered": blocks_reordered},
+                        metadata={
+                            "blocks_reordered": blocks_reordered,
+                            **({"structural_baseline": validation_baseline} if validation_baseline is not None else {}),
+                        },
                     )
+                    if self._validation_manager is not None:
+                        try:
+                            outcome = self._validation_manager.validate_mutation(binary, record.to_dict())
+                        except Exception:
+                            try:
+                                self._restore_reordered_function(
+                                    binary,
+                                    int(func["addr"]),
+                                    validation_original,
+                                    mutation_checkpoint,
+                                )
+                            finally:
+                                self._records.pop()
+                            raise
+                        if not outcome.passed:
+                            try:
+                                self._restore_reordered_function(
+                                    binary,
+                                    int(func["addr"]),
+                                    validation_original,
+                                    mutation_checkpoint,
+                                )
+                            finally:
+                                self._records.pop()
+                            if self._rollback_policy == "fail-fast":
+                                raise RuntimeError("Block-reordering mutation-level validation failed")
+                            continue
+
+                functions_mutated += 1
+                total_blocks_reordered += blocks_reordered
 
         logger.info(
             f"Block reordering complete: {functions_mutated} functions reordered, "

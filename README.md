@@ -287,9 +287,10 @@ when interior xrefs are available and absent, and checks a dependent
 conditional branch at native runtime. This does not claim dispatcher-based
 flattening support for x86-32. The x86-32 polymorphic-engine smoke also selects
 a deterministic instruction-substitution stage and checks native exit parity.
-The Linux x86-32 evidence job now requires native compatibility execution for
-the DataFlowMutation and BlockReordering fixtures; the target remains
-experimental until the full pass matrix is validated.
+The Linux x86-32 evidence job requires native compatibility execution for
+the DataFlowMutation and BlockReordering fixtures. BlockReordering also has
+required zero-probability, partial-write, and validator-rejection rollback
+cases. The target remains experimental until the full pass matrix is validated.
 ELF x86-64 block reordering now has an exact Linux native gate: the positive
 case requires a real block move and compares process output across nine inputs,
 while the zero-probability case must leave the image byte-identical.
