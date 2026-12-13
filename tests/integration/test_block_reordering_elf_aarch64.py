@@ -96,6 +96,7 @@ def _build_native_block_reordering_elf(tmp_path: Path) -> Path:
             *target_flags,
             "-nostdlib",
             "-static",
+            "-Wl,--build-id=none",
             "-Wl,--no-eh-frame-hdr",
             "-Wl,-z,max-page-size=0x1000",
             "-Wl,-Ttext=0x201000",
