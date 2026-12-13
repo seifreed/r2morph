@@ -116,7 +116,7 @@ def test_pe_arm64_constant_unfolding_cases_are_required_by_native_windows_gate()
     expect("runs-on: windows-11-arm" in _WORKFLOW)
     expect(all(case in run and case in require for case in cases))
     expect("//failure|//error|//skipped" in require)
-    expect("$cases.Count -ne 27" in require)
+    expect("$cases.Count -ne 30" in require)
 
 
 def test_macho_arm64_anti_disassembly_native_gate_is_apple_silicon_scoped_and_exact() -> None:
