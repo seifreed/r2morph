@@ -297,8 +297,9 @@ The Linux x86-32 evidence job requires native compatibility execution for
 the DataFlowMutation, BlockReordering, and AntiDisassembly fixtures.
 BlockReordering and AntiDisassembly have exact gates for execution parity,
 probability-zero image identity, partial-write rollback, and validator-rejection
-rollback. AntiDisassembly is stable only for its tested code-cave fixture; the
-full x86-32 pass matrix remains experimental.
+rollback. AntiDisassembly is stable only for its tested code-cave fixture.
+OpaquePredicates has the same exact native gate and remains experimental until it
+passes; the full x86-32 pass matrix remains experimental.
 ELF x86-64 block reordering now has an exact Linux native gate: the positive
 case requires a real block move and compares process output across nine inputs,
 while the zero-probability case must leave the image byte-identical. ELF AArch64

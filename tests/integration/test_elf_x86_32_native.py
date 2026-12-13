@@ -1018,6 +1018,88 @@ def test_elf_x86_32_opaque_predicates_preserve_exit_code(tmp_path: Path) -> None
     )
 
 
+def test_elf_x86_32_opaque_predicates_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    binary_path = _build_x86_32_elf(tmp_path, fixture="opaque_predicates")
+    original_image = binary_path.read_bytes()
+    mutation_pass = OpaquePredicatePass({"max_predicates_per_function": 1, "probability": 0.0, "seed": 4})
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, f"probability=0 added an ELF x86-32 predicate: {result!r}")
+    expect(not mutation_pass.get_records(), "probability=0 retained ELF x86-32 opaque-predicate records")
+    expect(binary_path.read_bytes() == original_image, "probability=0 changed the complete ELF x86-32 image")
+
+
+def test_elf_x86_32_opaque_predicates_partial_write_restores_full_image(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    binary_path = _build_x86_32_elf(tmp_path, fixture="opaque_predicates")
+    original_image = binary_path.read_bytes()
+    mutation_pass = OpaquePredicatePass({"max_predicates_per_function": 1, "probability": 1.0, "seed": 4})
+    partial_write_attempted = False
+    original_ranges: dict[tuple[int, int], bytes] = {}
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        write_bytes = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            nonlocal partial_write_attempted
+            key = (address, len(data))
+            if not partial_write_attempted:
+                original_ranges[key] = binary.read_bytes(address, len(data))
+                partial_write_attempted = True
+                expect(write_bytes(address, data[: max(1, len(data) // 2)]))
+                return False
+            if data == original_ranges.get(key):
+                return write_bytes(address, data)
+            return write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(partial_write_attempted, "ELF x86-32 opaque predicates did not exercise a partial write")
+    expect(result["mutations_applied"] == 0, f"partial ELF x86-32 predicate was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "partial-write rollback retained ELF x86-32 predicate records")
+    expect(binary_path.read_bytes() == original_image, "partial write changed the full ELF x86-32 image")
+    expect(
+        _execute_elf_x86_32_exit_code(binary_path) == _ELF32_EXPECTED_SUCCESS_EXIT,
+        "partial-write rollback changed ELF x86-32 execution",
+    )
+
+
+def test_elf_x86_32_opaque_predicates_validation_rejection_rolls_back_full_image(tmp_path: Path) -> None:
+    binary_path = _build_x86_32_elf(tmp_path, fixture="opaque_predicates")
+    original_image = binary_path.read_bytes()
+    validation_calls: list[dict[str, object]] = []
+    mutation_pass = OpaquePredicatePass({"max_predicates_per_function": 1, "probability": 1.0, "seed": 4})
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validation_calls.append(record) or SimpleNamespace(passed=False),
+        )
+    )
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validation_calls, "ELF x86-32 opaque predicates did not reach validator rejection")
+    expect(result["mutations_applied"] == 0, f"rejected ELF x86-32 predicate was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "validator rejection retained ELF x86-32 predicate records")
+    expect(binary_path.read_bytes() == original_image, "validator rejection changed the full ELF x86-32 image")
+    expect(
+        _execute_elf_x86_32_exit_code(binary_path) == _ELF32_EXPECTED_SUCCESS_EXIT,
+        "validator rollback changed ELF x86-32 execution",
+    )
+
+
 def test_elf_x86_32_control_flow_flattening_preserves_exit_code(tmp_path: Path) -> None:
     binary_path = _build_x86_32_elf(tmp_path, fixture="control_flow_flattening")
 

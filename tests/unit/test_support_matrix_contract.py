@@ -2011,6 +2011,27 @@ def test_support_matrix_records_bounded_pe_arm64_opaque_predicates_support() -> 
     )
 
 
+def test_support_matrix_records_elf_x86_opaque_predicates_as_experimental() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("opaque-predicates", "ELF", "x86")
+    )
+
+    expect(
+        cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_opaque_predicates_preserve_exit_code",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_opaque_predicates_probability_zero_is_full_image_noop",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_opaque_predicates_partial_write_restores_full_image",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_opaque_predicates_validation_rejection_rolls_back_full_image",
+        ]
+    )
+
+
 def test_support_matrix_records_macho_i386_stack_strings_as_experimental() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
