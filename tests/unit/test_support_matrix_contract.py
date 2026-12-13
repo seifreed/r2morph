@@ -30,12 +30,13 @@ _CODE_MOBILITY_ID = "code-mobility"
 _SELF_MODIFYING_CODE_ID = "self-modifying-code"
 _SHORT_JUMP_PATCHING_ID = "short-jump-patching"
 _EXPECTED_ELF_ARM32_IMPORT_EVIDENCE = 8
+_EXPECTED_ELF_ARM32_STACK_STRINGS_EVIDENCE = 8
 _EXPECTED_ELF_ARM_SELF_MODIFYING_CODE_EVIDENCE = {"AArch64": 12, "ARM": 6}
 _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 131, "preview": 38, "supported": 95}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 128, "preview": 38, "supported": 98}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -1060,7 +1061,7 @@ def test_support_matrix_records_bounded_elf_arm32_import_obfuscation_evidence() 
 
     expect(
         ImportTableObfuscationPass().get_support().supports("ELF", "arm")
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and len(cell["evidence"]) == _EXPECTED_ELF_ARM32_IMPORT_EVIDENCE
     )
@@ -1493,7 +1494,7 @@ def test_support_matrix_records_bounded_emulated_elf_arm32_import_obfuscation() 
     )
 
     expect(
-        cell["support_status"] == "experimental"
+        cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
@@ -3281,7 +3282,7 @@ def test_support_matrix_records_bounded_emulated_elf_arm32_anti_disassembly() ->
     )
 
     expect(
-        cell["support_status"] == "experimental"
+        cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
@@ -3310,6 +3311,24 @@ def test_support_matrix_records_bounded_emulated_elf_arm32_anti_disassembly() ->
             "tests/integration/test_anti_disassembly_elf_arm32_a32.py::"
             "test_elf_arm32_a32_anti_disassembly_restores_validator_exception",
         ]
+    )
+
+
+def test_support_matrix_records_bounded_emulated_elf_arm32_stack_strings() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        item
+        for item in build_matrix(document)["cells"]
+        if (item["pass"], item["format"], item["architecture"]) == ("stack-strings", "ELF", "ARM")
+    )
+
+    expect(
+        cell["support_status"] == "supported"
+        and cell["status"] == "evidenced"
+        and len(cell["evidence"]) == _EXPECTED_ELF_ARM32_STACK_STRINGS_EVIDENCE
+        and "test_elf_arm32_a32_stack_strings_probability_zero_is_full_image_noop" in " ".join(cell["evidence"])
+        and "test_elf_arm32_a32_validation_rejection_restores_full_image" in " ".join(cell["evidence"])
+        and "test_elf_arm32_a32_validation_exception_restores_full_image" in " ".join(cell["evidence"])
     )
 
 
@@ -3495,6 +3514,9 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("block-reordering", "ELF", "x86"),
             ("block-reordering", "ELF", "AArch64"),
             ("block-reordering", "ELF", "ARM"),
+            ("anti-disassembly", "ELF", "ARM"),
+            ("import-obfuscation", "ELF", "ARM"),
+            ("stack-strings", "ELF", "ARM"),
             ("nop", "Mach-O", "AArch64"),
             ("nop", "Mach-O", "x86"),
             ("nop", "Mach-O", "ARM"),

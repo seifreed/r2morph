@@ -1971,12 +1971,13 @@
         {
           "format": "ELF",
           "architecture": "ARM",
-          "support_status": "experimental"
+          "support_status": "supported"
         }
       ],
       "notes": [
         "ELF AArch64 support is bounded to the pinned branch-over-RET fixture under Unicorn: Linux run 49133405026 passed seven exact JUnit cases for full-state parity over 64 input/flag states, full-image probability-zero no-op, non-NOP and xref rejection without writes, partial-write rollback, validator rejection rollback, and validator-exception rollback. This does not claim native AArch64 execution.",
-        "ELF ARM32/A32 support is bounded to the pinned static ET_EXEC code-cave fixture under Unicorn: the required gate checks emulated state parity, probability-zero no-op, entry/xref/instruction and loader rejection, partial-write and validation rollback. Native ARM execution and broader binary profiles are not claimed."
+        "ELF ARM32/A32 support is bounded to the pinned static ET_EXEC code-cave fixture under Unicorn: the required gate checks emulated state parity, probability-zero no-op, entry/xref/instruction and loader rejection, partial-write and validation rollback. Native ARM execution and broader binary profiles are not claimed.",
+        "ELF ARM32/A32 is bounded stable only for the pinned static ET_EXEC branch-over-RET fixture under Unicorn. Linux gate 49152733580 passed 16 required JUnit cases covering full-state parity, zero-probability identity, unsafe entry/bytes/xrefs/loader rejection, and write/validation rollback. Native ARM execution and Thumb are not claimed."
       ]
     },
     {
@@ -3269,8 +3270,11 @@
         {
           "format": "ELF",
           "architecture": "ARM",
-          "support_status": "experimental"
+          "support_status": "supported"
         }
+      ],
+      "notes": [
+        "ELF ARM32/A32 is bounded stable only for the pinned fixed-address ET_EXEC PLT-call fixture under Unicorn. Linux gate 49152733580 passed 10 required JUnit cases including observed call-argument parity [7, 8], no-op, unsafe-layout rejection, and stub/call-site rollback. Native loader resolution and native ARM execution are not claimed."
       ]
     },
     {
@@ -3652,13 +3656,13 @@
         {
           "format": "ELF",
           "architecture": "ARM",
-          "support_status": "experimental"
+          "support_status": "supported"
         }
       ],
       "notes": [
         "PE ARMNT Thumb support is limited to a direct literal reference in r0 followed by BL; XOR_SINGLE and ADD_SHIFT are the only accepted encodings.",
         "Mach-O ARMv7 A32 support accepts only fixed MH_PRELOAD images without relocations or dynamic-link commands and one LDR-literal r0 plus direct BL reference; XOR_SINGLE and ADD_SHIFT are supported.",
-        "ELF ARM32 remains experimental for its pinned fixed-address ET_EXEC A32 fixture under Unicorn. The ImportObfuscation Linux gate checks preserved imported-call arguments [7, 8], alongside no-op, PIE/cave/layout rejection, and partial call-site/stub rollback; rerun the gate before promoting. StackStrings is limited to fixed, relocation-free little-endian A32 literal-pool r0/BL references and requires the exact Linux gate for output-state parity, zero-probability identity, unsupported-input rejection, and install/validation rollback. Native loader resolution is not claimed."
+        "ELF ARM32/A32 is bounded stable only for fixed, relocation-free little-endian A32 literal-pool r0/BL calls in the pinned ET_EXEC fixture under Unicorn. Linux gate 49152733580 passed 17 required JUnit cases covering state parity, probability-zero identity, unsafe input rejection, and install/validation rollback. Native ARM execution is not claimed."
       ]
     },
     {
@@ -4666,9 +4670,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 131,
+        "experimental": 128,
         "preview": 38,
-        "supported": 95
+        "supported": 98
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -6798,7 +6802,7 @@
         "format": "ELF",
         "architecture": "ARM",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_anti_disassembly_elf_arm32_a32.py::test_elf_arm32_a32_anti_disassembly_preserves_full_state",
@@ -7819,7 +7823,7 @@
         "format": "ELF",
         "architecture": "ARM",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_import_obfuscation_elf_arm32.py::test_elf_arm32_import_obfuscation_preserves_emulated_call",
@@ -8124,7 +8128,7 @@
         "format": "ELF",
         "architecture": "ARM",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_stack_strings_elf_arm32.py::test_elf_arm32_a32_stack_strings_rewrites_literal_call_and_preserves_state",

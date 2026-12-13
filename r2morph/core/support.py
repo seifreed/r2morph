@@ -27,8 +27,11 @@ class SupportMatrix:
     stable_passes_by_target: dict[str, tuple[str, ...]] = field(
         default_factory=lambda: {
             "linux/ELF/arm32": (
+                "anti-disassembly",
                 "api-hashing",
                 "block-reordering",
+                "import-obfuscation",
+                "stack-strings",
             ),
             "linux/ELF/arm64": (
                 "nop",
