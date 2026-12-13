@@ -107,6 +107,7 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         for step in steps
         if step.get("id")
         in {
+            "pe-block-reordering-x86-64",
             "pe-stackstrings-x86",
             "pe-anti-disassembly-x86",
             "pe-anti-disassembly-x86-64",
@@ -142,6 +143,7 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
     unit_suite = next(step for step in steps if step["name"] == "Run cross-platform unit tests")
     unit_report = next(step for step in steps if step["name"] == "Upload cross-platform unit test report")
     cases = {
+        "pe-block-reordering-x86-64": "test_pe_x86_64_block_reordering_preserves_native_observables",
         "pe-stackstrings-x86": "test_stack_strings_pe_x86_preserves_native_result",
         "pe-anti-disassembly-x86": "test_anti_disassembly_pe_x86_preserves_native_result",
         "pe-anti-disassembly-x86-64": "test_anti_disassembly_pe_x86_64_preserves_native_result",
@@ -174,6 +176,7 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         "pe-self-modifying-code-x86-64": "test_pe_x64_self_modifying_code_preserves_native_result_and_text_bounds",
     }
     outcomes = {
+        "BLOCK_REORDERING_X86_64_OUTCOME": "${{ steps.pe-block-reordering-x86-64.outcome }}",
         "STACKSTRINGS_OUTCOME": "${{ steps.pe-stackstrings-x86.outcome }}",
         "ANTI_DISASSEMBLY_X86_OUTCOME": "${{ steps.pe-anti-disassembly-x86.outcome }}",
         "ANTI_DISASSEMBLY_X86_64_OUTCOME": "${{ steps.pe-anti-disassembly-x86-64.outcome }}",
@@ -204,6 +207,9 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         "SELF_MODIFYING_CODE_X86_64_OUTCOME": "${{ steps.pe-self-modifying-code-x86-64.outcome }}",
     }
     smoke_conditions = {
+        "pe-block-reordering-x86-64": (
+            "always() && runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'"
+        ),
         "pe-stackstrings-x86": compiler_setup["if"],
         "pe-anti-disassembly-x86": (
             "always() && runner.os == 'Windows' && matrix.python-version == '3.12' "
@@ -397,6 +403,38 @@ def test_native_windows_pe_x86_64_instruction_expansion_requires_complete_junit_
         and "duplicates" in gate["run"]
         and upload["if"] == windows_scope
         and upload["with"]["path"] == "${{ runner.temp }}/windows-pe-instruction-expansion-x86-64.xml"
+    )
+
+
+def test_native_windows_pe_x86_64_block_reordering_requires_complete_junit_evidence() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["cross-platform-tests"]["steps"]
+    smoke = next(step for step in steps if step.get("id") == "pe-block-reordering-x86-64")
+    gate = next(step for step in steps if step["name"] == "Require native PE x86-64 BlockReordering JUnit evidence")
+    upload = next(step for step in steps if step["name"] == "Upload native PE x86-64 BlockReordering evidence")
+    required_cases = (
+        "test_pe_x86_64_block_reordering_preserves_native_observables",
+        "test_pe_x86_64_block_reordering_probability_zero_is_byte_noop",
+        "test_pe_x86_64_block_reordering_partial_write_restores_full_image",
+        "test_pe_x86_64_block_reordering_write_exception_restores_full_image",
+    )
+    windows_scope = "always() && runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'"
+
+    expect(
+        smoke["if"] == windows_scope
+        and smoke["continue-on-error"] is True
+        and '--junitxml="$RUNNER_TEMP/windows-pe-block-reordering-x86-64.xml"' in smoke["run"]
+        and all(case in smoke["run"] for case in required_cases)
+        and gate["if"] == windows_scope
+        and all(case in gate["run"] for case in required_cases)
+        and gate["shell"] == "bash"
+        and '".//failure"' in gate["run"]
+        and '".//error"' in gate["run"]
+        and '".//skipped"' in gate["run"]
+        and "len(cases) != len(required)" in gate["run"]
+        and "duplicates" in gate["run"]
+        and upload["if"] == windows_scope
+        and upload["with"]["path"] == "${{ runner.temp }}/windows-pe-block-reordering-x86-64.xml"
     )
 
 

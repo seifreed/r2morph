@@ -90,10 +90,14 @@ continues to describe the five stable CLI options.
 | Windows x64 (WoW64) · PE x86 | `api-hashing` | Native Windows run [49045701395](https://github.com/seifreed/r2morph/actions/runs/49045701395) passed verified direct-IAT fallback execution for `GetCurrentProcessId`, full-image no-op, and partial-write rollback. Other PE x86 resolver paths remain unverified. |
 | Windows x64 (WoW64) · PE x86 | `nop` | Native Windows run [49027169506](https://github.com/seifreed/r2morph/actions/runs/49027169506) passed both optimization fixtures, probability-zero, and rollback cases. |
 | Windows x64 (WoW64) · PE x86 | `anti-disassembly` | Native Windows run [49050422997](https://github.com/seifreed/r2morph/actions/runs/49050422997) passed execution parity, probability-zero no-op, and validation-rejection rollback. |
+| Windows x64 (WoW64) · PE x86 | `substitute` | Native Windows run [49055810266](https://github.com/seifreed/r2morph/actions/runs/49055810266) passed carry-sensitive output parity, probability-zero, validation rejection, and partial-write rollback. |
+| Windows x64 (WoW64) · PE x86 | `register` | Native Windows run [49055810266](https://github.com/seifreed/r2morph/actions/runs/49055810266) passed carry-branch parity, probability-zero, validation rejection, and partial-write rollback for the tested ECX-to-EDX profile. |
+| Windows x64 (WoW64) · PE x86 | `instruction-expansion` | Native Windows run [49055810266](https://github.com/seifreed/r2morph/actions/runs/49055810266) passed output parity, probability-zero, validation rejection, and partial-write rollback for `shl eax, 1` → `add eax, eax`. |
 | Windows x64 · PE x86-64 | `nop` | Native Windows run [49029982170](https://github.com/seifreed/r2morph/actions/runs/49029982170) passed six execution, integrity, no-op, and rollback cases for bounded self-moves. |
 | Windows x64 · PE x86-64 | `api-hashing` | Native Windows run [49045701395](https://github.com/seifreed/r2morph/actions/runs/49045701395) passed eight resolver and execution cases, including all five hash algorithms, a five-argument direct export, forwarder fallback, and import-thunk parity. The boundary is PE executables with verified call sites and import thunks; DLLs fail closed. |
 | Windows x64 · PE x86-64 | `substitute` | Native Windows cases in run [49045701395](https://github.com/seifreed/r2morph/actions/runs/49045701395) passed live-carry and optimized-output checks, probability-zero no-op, validation rollback, and partial-write rollback. |
 | Windows x64 · PE x86-64 | `register` | Native Windows cases in run [49045701395](https://github.com/seifreed/r2morph/actions/runs/49045701395) passed live-flags and optimized-output checks, probability-zero no-op, validation rollback, and write-failure rollback. |
+| Windows x64 · PE x86-64 | `instruction-expansion` | Native Windows run [49055810266](https://github.com/seifreed/r2morph/actions/runs/49055810266) passed output parity, probability-zero, validation rejection, and partial-write rollback for `shl eax, 1` → `add eax, eax`. |
 | Windows x64 · PE x86-64 | `data-flow-mutation` | Native Windows cases in run [49045701395](https://github.com/seifreed/r2morph/actions/runs/49045701395) passed dead-register output parity, probability-zero no-op, and partial-write rollback. |
 | Windows x64 · PE x86-64 | `code-mobility` | Native Windows cases in run [49045701395](https://github.com/seifreed/r2morph/actions/runs/49045701395) passed observable parity, probability-zero no-op, and partial-write rollback. |
 | Windows x64 · PE x86-64 | `function-outlining` | Native Windows cases in run [49045701395](https://github.com/seifreed/r2morph/actions/runs/49045701395) passed observable parity, probability-zero no-op, and partial-write rollback. |
@@ -294,6 +298,9 @@ zero-probability, validation-rejection, and partial-write rollback cases in run
 [49035814109](https://github.com/seifreed/r2morph/actions/runs/49035814109).
 Functions containing calls are skipped because interprocedural ABI liveness is
 not established; this does not claim general AArch64 parity.
+PE x86-64 block reordering now restores and verifies the complete original
+function bytes when a write is rejected or raises after a partial write. Its
+native Windows gate is pending; the cell remains preview until it passes.
 
 ## Validation and optional tools
 

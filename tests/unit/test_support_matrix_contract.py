@@ -3146,7 +3146,13 @@ def test_support_matrix_records_pe_block_reordering_as_preview_evidence() -> Non
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
-            "tests/integration/test_block_reordering_pe_real.py::test_pe_x86_64_block_reordering_preserves_native_observables"
+            "tests/integration/test_block_reordering_pe_real.py::test_pe_x86_64_block_reordering_preserves_native_observables",
+            "tests/integration/test_block_reordering_pe_real.py::"
+            "test_pe_x86_64_block_reordering_probability_zero_is_byte_noop",
+            "tests/integration/test_block_reordering_pe_real.py::"
+            "test_pe_x86_64_block_reordering_partial_write_restores_full_image",
+            "tests/integration/test_block_reordering_pe_real.py::"
+            "test_pe_x86_64_block_reordering_write_exception_restores_full_image",
         ]
     )
 

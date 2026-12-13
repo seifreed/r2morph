@@ -832,7 +832,10 @@
           "format": "PE",
           "architecture": "x86-64",
           "evidence": [
-            "tests/integration/test_block_reordering_pe_real.py::test_pe_x86_64_block_reordering_preserves_native_observables"
+            "tests/integration/test_block_reordering_pe_real.py::test_pe_x86_64_block_reordering_preserves_native_observables",
+            "tests/integration/test_block_reordering_pe_real.py::test_pe_x86_64_block_reordering_probability_zero_is_byte_noop",
+            "tests/integration/test_block_reordering_pe_real.py::test_pe_x86_64_block_reordering_partial_write_restores_full_image",
+            "tests/integration/test_block_reordering_pe_real.py::test_pe_x86_64_block_reordering_write_exception_restores_full_image"
           ]
         },
         {
@@ -5857,7 +5860,10 @@
         "support_status": "preview",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_block_reordering_pe_real.py::test_pe_x86_64_block_reordering_preserves_native_observables"
+          "tests/integration/test_block_reordering_pe_real.py::test_pe_x86_64_block_reordering_preserves_native_observables",
+          "tests/integration/test_block_reordering_pe_real.py::test_pe_x86_64_block_reordering_probability_zero_is_byte_noop",
+          "tests/integration/test_block_reordering_pe_real.py::test_pe_x86_64_block_reordering_partial_write_restores_full_image",
+          "tests/integration/test_block_reordering_pe_real.py::test_pe_x86_64_block_reordering_write_exception_restores_full_image"
         ]
       },
       {

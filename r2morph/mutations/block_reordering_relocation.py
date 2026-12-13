@@ -85,8 +85,29 @@ def reorder_function_blocks(
         if len(buffer) > budget:
             raise _BailOutError("encoded blocks exceed the original byte budget")
         buffer += b"\x90" * (budget - len(buffer))
-        if not binary.write_bytes(func_start, bytes(buffer)):
-            raise _BailOutError("write rejected")
+        original = binary.read_bytes(func_start, budget)
+        if original is None or len(original) != budget:
+            raise _BailOutError("could not read the complete original function before writing")
+
+        def restore_original() -> bool:
+            try:
+                return binary.write_bytes(func_start, original) and binary.read_bytes(func_start, budget) == original
+            except (OSError, RuntimeError, TypeError, ValueError):
+                logger.exception("Failed to restore original bytes for %s", func.get("name"))
+                return False
+
+        try:
+            written = binary.write_bytes(func_start, bytes(buffer))
+        except Exception as error:
+            if not restore_original():
+                logger.critical("Failed to restore function bytes after a block-reordering write exception")
+                raise RuntimeError("Block-reordering write failed and original bytes could not be restored") from error
+            raise
+        if not written:
+            if not restore_original():
+                logger.critical("Failed to restore function bytes after a rejected block-reordering write")
+                raise RuntimeError("Block-reordering write was rejected and original bytes could not be restored")
+            raise _BailOutError("write rejected; original bytes restored")
     except _BailOutError as exc:
         logger.debug("Skipping reorder of %s: %s", func.get("name"), exc)
         return 0
