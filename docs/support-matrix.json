@@ -3567,10 +3567,13 @@
           "architecture": "ARM",
           "evidence": [
             "tests/integration/test_stack_strings_elf_arm32.py::test_elf_arm32_a32_stack_strings_rewrites_literal_call_and_preserves_state",
+            "tests/integration/test_stack_strings_elf_arm32.py::test_elf_arm32_a32_stack_strings_probability_zero_is_full_image_noop",
             "tests/integration/test_stack_strings_elf_arm32.py::test_elf_arm32_a32_unsupported_encodings_leave_file_unchanged",
             "tests/integration/test_stack_strings_elf_arm32.py::test_elf_arm32_a32_unsupported_loader_contract_is_rejected_without_writes",
             "tests/integration/test_stack_strings_elf_arm32.py::test_elf_arm32_a32_callee_that_reads_or_saves_lr_is_rejected_without_writes",
-            "tests/integration/test_stack_strings_elf_arm32.py::test_elf_arm32_a32_install_failure_restores_all_file_bytes"
+            "tests/integration/test_stack_strings_elf_arm32.py::test_elf_arm32_a32_install_failure_restores_all_file_bytes",
+            "tests/integration/test_stack_strings_elf_arm32.py::test_elf_arm32_a32_validation_rejection_restores_full_image",
+            "tests/integration/test_stack_strings_elf_arm32.py::test_elf_arm32_a32_validation_exception_restores_full_image"
           ]
         }
       ],
@@ -3655,7 +3658,7 @@
       "notes": [
         "PE ARMNT Thumb support is limited to a direct literal reference in r0 followed by BL; XOR_SINGLE and ADD_SHIFT are the only accepted encodings.",
         "Mach-O ARMv7 A32 support accepts only fixed MH_PRELOAD images without relocations or dynamic-link commands and one LDR-literal r0 plus direct BL reference; XOR_SINGLE and ADD_SHIFT are supported.",
-        "ELF ARM32 remains experimental for its pinned fixed-address ET_EXEC A32 fixture under Unicorn. The Linux gate now checks preserved imported-call arguments [7, 8], alongside no-op, PIE/cave/layout rejection, and partial call-site/stub rollback; rerun the gate before promoting. Native loader resolution is not claimed."
+        "ELF ARM32 remains experimental for its pinned fixed-address ET_EXEC A32 fixture under Unicorn. The ImportObfuscation Linux gate checks preserved imported-call arguments [7, 8], alongside no-op, PIE/cave/layout rejection, and partial call-site/stub rollback; rerun the gate before promoting. StackStrings is limited to fixed, relocation-free little-endian A32 literal-pool r0/BL references and requires the exact Linux gate for output-state parity, zero-probability identity, unsupported-input rejection, and install/validation rollback. Native loader resolution is not claimed."
       ]
     },
     {
@@ -8125,10 +8128,13 @@
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_stack_strings_elf_arm32.py::test_elf_arm32_a32_stack_strings_rewrites_literal_call_and_preserves_state",
+          "tests/integration/test_stack_strings_elf_arm32.py::test_elf_arm32_a32_stack_strings_probability_zero_is_full_image_noop",
           "tests/integration/test_stack_strings_elf_arm32.py::test_elf_arm32_a32_unsupported_encodings_leave_file_unchanged",
           "tests/integration/test_stack_strings_elf_arm32.py::test_elf_arm32_a32_unsupported_loader_contract_is_rejected_without_writes",
           "tests/integration/test_stack_strings_elf_arm32.py::test_elf_arm32_a32_callee_that_reads_or_saves_lr_is_rejected_without_writes",
-          "tests/integration/test_stack_strings_elf_arm32.py::test_elf_arm32_a32_install_failure_restores_all_file_bytes"
+          "tests/integration/test_stack_strings_elf_arm32.py::test_elf_arm32_a32_install_failure_restores_all_file_bytes",
+          "tests/integration/test_stack_strings_elf_arm32.py::test_elf_arm32_a32_validation_rejection_restores_full_image",
+          "tests/integration/test_stack_strings_elf_arm32.py::test_elf_arm32_a32_validation_exception_restores_full_image"
         ]
       },
       {

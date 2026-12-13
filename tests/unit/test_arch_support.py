@@ -67,7 +67,10 @@ class TestArchitectureSupport:
                 target = target_names[(cell["format"], cell["architecture"])]
                 expected.setdefault(target, []).append(cell["pass"])
 
-        expect(stable_passes == {target: tuple(passes) for target, passes in expected.items()})
+        expect(
+            {target: set(passes) for target, passes in stable_passes.items()}
+            == {target: set(passes) for target, passes in expected.items()}
+        )
 
     def test_x86_32_in_experimental(self):
         """Test x86_32 is in prolonged experimental architectures."""

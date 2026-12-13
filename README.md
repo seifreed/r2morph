@@ -215,6 +215,11 @@ instructions and bounded static pointers before string rewrites. Dead-code
 injection also skips padding when a branch targets its interior and verifies
 the original bytes still match the disassembly. StackStrings keeps SysV stack
 alignment in its supported ELF x86-64 tail-jump bridge.
+ELF ARM32/A32 StackStrings is restricted to fixed, relocation-free little-endian
+literal-pool calls. Its Linux gate now checks emulated call-state parity,
+probability-zero byte identity, unsupported loader and callee rejection, and
+full-image rollback after install or validation failures; the profile remains
+experimental until that exact gate passes.
 Mach-O ARM64 BlockReordering remains limited to relocation-free object files.
 It now verifies the function write and restores the original bytes after a
 partial write; native linked behavior is checked by its Apple Silicon gate.

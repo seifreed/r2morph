@@ -5,6 +5,7 @@ from __future__ import annotations
 import shutil
 import struct
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -12,6 +13,7 @@ import unicorn
 from unicorn.arm_const import UC_ARM_REG_CPSR, UC_ARM_REG_LR, UC_ARM_REG_PC, UC_ARM_REG_R0, UC_ARM_REG_SP
 
 from r2morph.core.binary import Binary
+from r2morph.mutations import stack_strings
 from r2morph.mutations.stack_strings import EncodingScheme, StackStringsPass
 from tests.utils.assertions import expect
 
@@ -172,6 +174,28 @@ def test_elf_arm32_a32_stack_strings_rewrites_literal_call_and_preserves_state(
 
 
 @pytest.mark.integration
+def test_elf_arm32_a32_stack_strings_probability_zero_is_full_image_noop(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    protected = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, protected)
+    original = protected.read_bytes()
+    monkeypatch.setattr(stack_strings.random, "random", lambda: 0.0)
+    mutation = StackStringsPass(
+        {"probability": 0.0, "seed": 20261207, "encoding": EncodingScheme.XOR_SINGLE, "interleave_junk": False}
+    )
+
+    with Binary(protected, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation.apply(binary)
+        binary.save()
+
+    expect(result["strings_found"] == 1 and result["strings_transformed"] == 0, result)
+    expect(mutation.get_records() == [] and protected.read_bytes() == original, "zero probability changed the image")
+
+
+@pytest.mark.integration
 @pytest.mark.parametrize("encoding", (EncodingScheme.PLAIN, EncodingScheme.XOR_ROLLING))
 def test_elf_arm32_a32_unsupported_encodings_leave_file_unchanged(
     tmp_path: Path,
@@ -293,3 +317,51 @@ def test_elf_arm32_a32_install_failure_restores_all_file_bytes(tmp_path: Path, m
         binary.save()
     expect(result["strings_transformed"] == 0 and not mutation.get_records(), result)
     expect(calls >= _ROLLBACK_WRITE_COUNT and protected.read_bytes() == original, f"write count={calls}")
+
+
+@pytest.mark.integration
+def test_elf_arm32_a32_validation_rejection_restores_full_image(tmp_path: Path) -> None:
+    protected = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, protected)
+    original = protected.read_bytes()
+    mutation = StackStringsPass(
+        {"probability": 1.0, "seed": 20261207, "encoding": EncodingScheme.XOR_SINGLE, "interleave_junk": False}
+    )
+    validation_records: list[dict[str, Any]] = []
+
+    def reject_mutation(_binary: Any, record: dict[str, Any]) -> Any:
+        validation_records.append(record)
+        return SimpleNamespace(passed=False)
+
+    mutation.bind_runtime(validation_manager=SimpleNamespace(validate_mutation=reject_mutation))
+    with Binary(protected, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation.apply(binary)
+        binary.save()
+
+    expect(len(validation_records) == 1, f"validation records={validation_records!r}")
+    expect(result["strings_transformed"] == 0 and mutation.get_records() == [], result)
+    expect(protected.read_bytes() == original, "validation rejection left ELF ARM32 bytes modified")
+
+
+@pytest.mark.integration
+def test_elf_arm32_a32_validation_exception_restores_full_image(tmp_path: Path) -> None:
+    protected = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, protected)
+    original = protected.read_bytes()
+    mutation = StackStringsPass(
+        {"probability": 1.0, "seed": 20261207, "encoding": EncodingScheme.XOR_SINGLE, "interleave_junk": False}
+    )
+
+    def fail_validation(_binary: Any, _record: dict[str, Any]) -> Any:
+        raise LookupError("injected ELF ARM32 stack-string validation failure")
+
+    mutation.bind_runtime(validation_manager=SimpleNamespace(validate_mutation=fail_validation))
+    with Binary(protected, writable=True) as binary:
+        binary.analyze("aaa")
+        with pytest.raises(LookupError, match="injected ELF ARM32 stack-string validation failure"):
+            mutation.apply(binary)
+        binary.save()
+
+    expect(mutation.get_records() == [], "validation exception left a provisional mutation record")
+    expect(protected.read_bytes() == original, "validation exception left ELF ARM32 bytes modified")

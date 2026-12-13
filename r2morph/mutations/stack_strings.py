@@ -1893,7 +1893,7 @@ class StackStringsPass(MutationPass):
         logger.info(f"Found {len(all_strings)} strings")
 
         for string_info in all_strings[: self.config.get("max_strings", _MAX_STRINGS_PER_BINARY)]:
-            if random.random() > self.probability:
+            if random.random() >= self.probability:
                 skipped_count += 1
                 continue
 
