@@ -42,43 +42,32 @@ class TestArchitectureSupport:
 
     def test_python_pass_maturity_is_scoped_to_verified_target_cells(self):
         stable_passes = PRODUCT_SUPPORT.stable_passes_by_target
-        expect(
-            list(stable_passes)
-            == [
-                "linux/ELF/arm64",
-                "linux/ELF/x86",
-                "linux/ELF/x86_64",
-                "macos/Mach-O/arm64",
-                "windows/PE/arm64",
-                "windows/PE/x86",
-                "windows/PE/x86_64",
-            ]
-        )
-        expect(stable_passes["linux/ELF/arm64"] == ("nop",))
-        expect(stable_passes["linux/ELF/x86"] == ("nop", "self-modifying-code"))
         expect(len(stable_passes["linux/ELF/x86_64"]) == _EXPECTED_STABLE_PYTHON_PASS_COUNT)
         expect(len(set(stable_passes["linux/ELF/x86_64"])) == _EXPECTED_STABLE_PYTHON_PASS_COUNT)
-        expect(
-            stable_passes["macos/Mach-O/arm64"]
-            == ("nop", "constant-unfolding", "anti-disassembly", "api-hashing", "string-obfuscation")
-        )
-        expect(stable_passes["windows/PE/arm64"] == ("nop", "string-obfuscation"))
-        expect(stable_passes["windows/PE/x86"] == ("nop", "import-obfuscation", "self-modifying-code"))
-        expect(stable_passes["windows/PE/x86_64"] == ("nop", "import-obfuscation", "self-modifying-code"))
         expect(set(PRODUCT_SUPPORT.stable_mutations) == {"nop", "substitute", "register", "expand", "block"})
 
         matrix_path = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
         matrix = json.loads(matrix_path.read_text(encoding="utf-8"))
-        expected = {
-            item["name"]
-            for item in matrix["passes"]
-            if item["stability"] == "tier-1"
-            and any(
-                cell["format"] == "ELF" and cell["architecture"] == "x86-64" and cell["support_status"] == "supported"
-                for cell in item["target_cells"]
-            )
+        target_names = {
+            ("ELF", "x86-64"): "linux/ELF/x86_64",
+            ("ELF", "x86"): "linux/ELF/x86",
+            ("ELF", "AArch64"): "linux/ELF/arm64",
+            ("ELF", "ARM"): "linux/ELF/arm32",
+            ("PE", "x86-64"): "windows/PE/x86_64",
+            ("PE", "x86"): "windows/PE/x86",
+            ("PE", "AArch64"): "windows/PE/arm64",
+            ("Mach-O", "x86-64"): "macos/Mach-O/x86_64",
+            ("Mach-O", "x86"): "macos/Mach-O/x86",
+            ("Mach-O", "AArch64"): "macos/Mach-O/arm64",
+            ("Mach-O", "ARM"): "macos/Mach-O/arm32",
         }
-        expect(set(stable_passes["linux/ELF/x86_64"]) == expected)
+        expected: dict[str, list[str]] = {}
+        for cell in matrix["matrix"]["cells"]:
+            if cell["support_status"] == "supported":
+                target = target_names[(cell["format"], cell["architecture"])]
+                expected.setdefault(target, []).append(cell["pass"])
+
+        expect(stable_passes == {target: tuple(passes) for target, passes in expected.items()})
 
     def test_x86_32_in_experimental(self):
         """Test x86_32 is in prolonged experimental architectures."""

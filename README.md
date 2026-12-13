@@ -52,7 +52,9 @@ r2morph report report.json --format sarif -o report.sarif
 format or architecture.
 JSON reports expose target-specific Python pass maturity under
 `support_matrix.stable_passes_by_target`; `support_matrix.stable_mutations`
-continues to describe the five stable CLI options.
+continues to describe the five stable CLI options. The Python API list mirrors
+every `supported` pass/target cell in the [support matrix](docs/support-matrix.json),
+including fixture-bounded profiles on other formats and architectures.
 
 ### Tier 1: Linux ELF x86-64
 

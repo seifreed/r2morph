@@ -10,6 +10,7 @@ import pytest
 
 from r2morph import MorphEngine
 from r2morph.core.engine_run import EngineRunOptions
+from r2morph.core.support import PRODUCT_SUPPORT
 from r2morph.mutations import NopInsertionPass
 from r2morph.mutations.base import MutationPass
 from r2morph.validation import BinaryValidator
@@ -20,7 +21,6 @@ from tests.utils.process import run_command
 _EXPECTED_LEN_RESULT_TEST_CASES_2 = 2
 _EXPECTED_PAYLOAD_A_CONFIG_SEED_2026 = 2026
 _EXPECTED_PAYLOAD_CONFIG_SEED_1337 = 1337
-_EXPECTED_STABLE_PYTHON_PASS_COUNT = 22
 
 
 if importlib.util.find_spec("r2pipe") is None:
@@ -97,35 +97,8 @@ def test_product_mutate_generates_stable_report(stable_elf_binary: Path, tmp_pat
     )
     expect(payload["support_matrix"]["stable_mutations"] == ["nop", "substitute", "register", "expand", "block"])
     expect(
-        list(payload["support_matrix"]["stable_passes_by_target"])
-        == [
-            "linux/ELF/arm64",
-            "linux/ELF/x86",
-            "linux/ELF/x86_64",
-            "macos/Mach-O/arm64",
-            "windows/PE/arm64",
-            "windows/PE/x86",
-            "windows/PE/x86_64",
-        ]
-    )
-    expect(
-        len(payload["support_matrix"]["stable_passes_by_target"]["linux/ELF/x86_64"])
-        == _EXPECTED_STABLE_PYTHON_PASS_COUNT
-    )
-    expect(payload["support_matrix"]["stable_passes_by_target"]["windows/PE/arm64"] == ["nop", "string-obfuscation"])
-    expect(payload["support_matrix"]["stable_passes_by_target"]["linux/ELF/x86"] == ["nop", "self-modifying-code"])
-    expect(payload["support_matrix"]["stable_passes_by_target"]["linux/ELF/arm64"] == ["nop"])
-    expect(
-        payload["support_matrix"]["stable_passes_by_target"]["macos/Mach-O/arm64"]
-        == ["nop", "constant-unfolding", "anti-disassembly", "api-hashing", "string-obfuscation"]
-    )
-    expect(
-        payload["support_matrix"]["stable_passes_by_target"]["windows/PE/x86"]
-        == ["nop", "import-obfuscation", "self-modifying-code"]
-    )
-    expect(
-        payload["support_matrix"]["stable_passes_by_target"]["windows/PE/x86_64"]
-        == ["nop", "import-obfuscation", "self-modifying-code"]
+        payload["support_matrix"]["stable_passes_by_target"]
+        == {target: list(passes) for target, passes in PRODUCT_SUPPORT.stable_passes_by_target.items()}
     )
 
 
