@@ -8,6 +8,7 @@ Test Markers:
 - slow: Tests that take longer than 10 seconds
 """
 
+import faulthandler
 import json
 import os
 from pathlib import Path
@@ -26,6 +27,18 @@ def pytest_configure(config):
     )
     config.addinivalue_line("markers", "product_smoke: marks product acceptance tests for CI")
     config.addinivalue_line("markers", "slow: marks tests that take longer than 10 seconds")
+
+
+def pytest_sessionstart(session):
+    """Avoid Unicorn's Windows VEH conflict with Python faulthandler.
+
+    Unicorn lazily commits executable pages through a vectored exception
+    handler. On Windows, faulthandler intercepts that access violation first
+    and terminates the test process. Keep this test-only diagnostic disabled
+    for the affected runtime; the application does not change its handlers.
+    """
+    if os.name == "nt":
+        faulthandler.disable()
 
 
 def pytest_collection_modifyitems(config, items):

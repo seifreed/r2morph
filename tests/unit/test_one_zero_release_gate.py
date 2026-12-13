@@ -388,6 +388,7 @@ def test_readiness_completes_compatibility_contract_without_claiming_parity() ->
             ("nop", "ELF", "x86"),
             ("nop", "ELF", "AArch64"),
             ("nop", "PE", "x86-64"),
+            ("substitute", "ELF", "x86"),
             ("register", "ELF", "AArch64"),
             ("register", "ELF", "x86"),
             ("constant-unfolding", "ELF", "x86"),
@@ -428,6 +429,7 @@ def test_readiness_completes_compatibility_contract_without_claiming_parity() ->
             ("import-obfuscation", "PE", "x86-64"),
             ("self-modifying-code", "PE", "x86"),
             ("self-modifying-code", "PE", "x86-64"),
+            ("self-modifying-code", "ELF", "AArch64"),
             ("self-modifying-code", "ELF", "x86"),
         }
     )
