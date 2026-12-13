@@ -35,7 +35,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 146, "preview": 38, "supported": 80}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 145, "preview": 38, "supported": 81}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -1317,6 +1317,30 @@ def test_support_matrix_records_target_specific_native_elf_x86_64_block_reorderi
             "test_elf_x86_64_block_reordering_preserves_native_branch_outcomes",
             "tests/integration/test_block_reordering_elf_x86_64_native.py::"
             "test_elf_x86_64_block_reordering_probability_zero_is_byte_noop",
+        ]
+    )
+
+
+def test_support_matrix_records_bounded_native_elf_x86_32_block_reordering() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        item
+        for item in build_matrix(document)["cells"]
+        if (item["pass"], item["format"], item["architecture"]) == ("block-reordering", "ELF", "x86")
+    )
+
+    expect(
+        cell["support_status"] == "supported"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_elf_x86_32_native.py::" "test_elf_x86_32_block_reordering_preserves_execution",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_block_reordering_probability_zero_is_full_image_noop",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_block_reordering_partial_write_restores_full_image",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_block_reordering_validation_rejection_rolls_back_full_image",
         ]
     )
 
@@ -3205,6 +3229,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("constant-unfolding", "PE", "AArch64"),
             ("substitute", "ELF", "x86"),
             ("substitute", "PE", "AArch64"),
+            ("block-reordering", "ELF", "x86"),
             ("nop", "Mach-O", "AArch64"),
             ("nop", "Mach-O", "x86"),
             ("nop", "Mach-O", "ARM"),

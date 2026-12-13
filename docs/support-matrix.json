@@ -836,7 +836,10 @@
           "format": "ELF",
           "architecture": "x86",
           "evidence": [
-            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_block_reordering_preserves_execution"
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_block_reordering_preserves_execution",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_block_reordering_probability_zero_is_full_image_noop",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_block_reordering_partial_write_restores_full_image",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_block_reordering_validation_rejection_rolls_back_full_image"
           ]
         },
         {
@@ -944,7 +947,7 @@
         {
           "format": "ELF",
           "architecture": "x86",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -4593,9 +4596,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 146,
+        "experimental": 145,
         "preview": 38,
-        "supported": 80
+        "supported": 81
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -5945,10 +5948,13 @@
         "format": "ELF",
         "architecture": "x86",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_block_reordering_preserves_execution"
+          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_block_reordering_preserves_execution",
+          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_block_reordering_probability_zero_is_full_image_noop",
+          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_block_reordering_partial_write_restores_full_image",
+          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_block_reordering_validation_rejection_rolls_back_full_image"
         ]
       },
       {

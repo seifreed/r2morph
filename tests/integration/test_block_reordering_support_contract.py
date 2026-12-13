@@ -13,7 +13,7 @@ def test_block_reordering_keeps_non_elf_targets_as_previews() -> None:
         and support.stability == "stable"
         and support.notes
         == (
-            "ELF x86-32 remains preview pending broader native corpus evidence.",
+            "ELF x86-32 is bounded to the native-tested i386 fixture profile.",
             "ELF AArch64 is limited to static ET_EXEC files with relocation-free leaf functions.",
             "ELF ARM32/A32 is limited to static ET_EXEC files with relocation-free, aligned leaf functions.",
             "Mach-O x86_64 remains preview pending broader native corpus evidence.",

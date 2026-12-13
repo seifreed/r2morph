@@ -1651,7 +1651,7 @@ class BlockReorderingPass(MutationPass):
                 ("Mach-O", "arm"),
             ),
             notes=(
-                "ELF x86-32 remains preview pending broader native corpus evidence.",
+                "ELF x86-32 is bounded to the native-tested i386 fixture profile.",
                 "ELF AArch64 is limited to static ET_EXEC files with relocation-free leaf functions.",
                 "ELF ARM32/A32 is limited to static ET_EXEC files with relocation-free, aligned leaf functions.",
                 "Mach-O x86_64 remains preview pending broader native corpus evidence.",
