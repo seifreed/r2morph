@@ -1837,7 +1837,7 @@ class BlockReorderingPass(MutationPass):
             if random.random() > self.probability:
                 continue
 
-            validation_original = None
+            validation_original: bytes | None = None
             validation_baseline = None
             mutation_checkpoint = None
             if self._validation_manager is not None:
@@ -1866,6 +1866,8 @@ class BlockReorderingPass(MutationPass):
                 )
             if blocks_reordered:
                 if self._validation_manager is not None and evidence is None:
+                    if not isinstance(validation_original, bytes):
+                        raise MutationRollbackError("Original block-reordering bytes are unavailable for rollback")
                     self._restore_reordered_function(
                         binary,
                         int(func["addr"]),
@@ -1891,6 +1893,8 @@ class BlockReorderingPass(MutationPass):
                         },
                     )
                     if self._validation_manager is not None:
+                        if not isinstance(validation_original, bytes):
+                            raise MutationRollbackError("Original block-reordering bytes are unavailable for rollback")
                         try:
                             outcome = self._validation_manager.validate_mutation(binary, record.to_dict())
                         except Exception:
