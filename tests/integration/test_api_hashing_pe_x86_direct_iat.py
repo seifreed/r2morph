@@ -16,6 +16,7 @@ from tests.utils.process import run_command
 _IMAGE_REL_BASED_ABSOLUTE = 0
 _IMAGE_REL_BASED_HIGHLOW = 3
 _RELOCATION_TYPE_SHIFT = 12
+_PARTIAL_STUB_WRITE_LENGTH = 3
 
 
 def _pe_x86_toolchain() -> tuple[str, str | None]:
@@ -32,7 +33,9 @@ def _run_pe(binary_path: Path, runtime: str | None) -> subprocess.CompletedProce
     return run_command(command, timeout=30)
 
 
-def test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution(tmp_path: Path) -> None:
+def _build_api_hashing_pe_x86_direct_iat_fixture(
+    tmp_path: Path,
+) -> tuple[Path, str | None, subprocess.CompletedProcess[Any]]:
     compiler, runtime = _pe_x86_toolchain()
     source = tmp_path / "api_hashing_x86_direct_iat.c"
     source.write_text(
@@ -120,7 +123,12 @@ def test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution(tmp_p
         int(iat_target.group(2), 16) == int(import_target.group(1), 16),
         f"fixture IAT target differs from GetProcAddress: {original.stderr!r}",
     )
+    return binary_path, runtime, original
 
+
+@pytest.mark.integration
+def test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution(tmp_path: Path) -> None:
+    binary_path, runtime, original = _build_api_hashing_pe_x86_direct_iat_fixture(tmp_path)
     api_hashing = APIHashingPass(config={"api_list": ["GetCurrentProcessId"], "arch": "x86"})
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aaa")
@@ -170,4 +178,81 @@ def test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution(tmp_p
         f"original=(rc={original.returncode}, stdout={original.stdout!r}, stderr={original.stderr!r}); "
         f"mutated=(rc={mutated.returncode}, stdout={mutated.stdout!r}, stderr={mutated.stderr!r}); "
         f"resolver_details={resolver_details!r}",
+    )
+
+
+@pytest.mark.integration
+def test_api_hashing_pe_x86_unconfigured_import_is_full_image_noop(tmp_path: Path) -> None:
+    binary_path, runtime, original = _build_api_hashing_pe_x86_direct_iat_fixture(tmp_path)
+    original_image = binary_path.read_bytes()
+    api_hashing = APIHashingPass(config={"api_list": [], "arch": "x86"})
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = api_hashing.apply(binary)
+        binary.save()
+
+    after = _run_pe(binary_path, runtime)
+    expect(result["imports_hashed"] == 0, f"API hashing mutated an unconfigured import: {result!r}")
+    expect(not api_hashing.get_records(), "API hashing retained records for an unconfigured import")
+    expect(binary_path.read_bytes() == original_image, "API hashing changed bytes when no APIs were configured")
+    expect(
+        (after.returncode, after.stdout) == (original.returncode, original.stdout),
+        f"unconfigured API hashing changed native execution: {original=}, {after=}, {result=}",
+    )
+
+
+@pytest.mark.integration
+def test_api_hashing_pe_x86_partial_stub_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    binary_path, runtime, original = _build_api_hashing_pe_x86_direct_iat_fixture(tmp_path)
+    original_image = binary_path.read_bytes()
+    api_hashing = APIHashingPass(config={"api_list": ["GetCurrentProcessId"], "arch": "x86"})
+    partial_writes: list[tuple[int, bytes]] = []
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        original_write = binary.write_bytes
+        injected = False
+
+        def partial_stub_write(address: int, data: bytes) -> bool:
+            nonlocal injected
+            if not injected:
+                injected = True
+                original = binary.read_bytes(address, len(data))
+                expect(
+                    len(data) > _PARTIAL_STUB_WRITE_LENGTH and data != original,
+                    f"unexpected resolver-stub payload: {data.hex()}",
+                )
+                expect(
+                    original_write(address, data[:_PARTIAL_STUB_WRITE_LENGTH]),
+                    "failure injection could not write the partial resolver-stub prefix",
+                )
+                expect(
+                    binary.read_bytes(address, _PARTIAL_STUB_WRITE_LENGTH) == data[:_PARTIAL_STUB_WRITE_LENGTH]
+                    and data[:_PARTIAL_STUB_WRITE_LENGTH] != original[:_PARTIAL_STUB_WRITE_LENGTH],
+                    "failure injection did not leave changed resolver-stub bytes before rollback",
+                )
+                partial_writes.append((address, bytes(data)))
+                return False
+            return original_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_stub_write)
+        result = api_hashing.apply(binary)
+        records = api_hashing.get_records()
+        binary.save()
+
+    expect(bool(partial_writes) and injected, "API hashing did not reach its resolver-stub write")
+    expect(result["imports_hashed"] == 0, f"API hashing counted a failed partial write: {result!r}")
+    expect(not records, "API hashing retained records after a partial resolver-stub write")
+    expect(
+        binary_path.read_bytes() == original_image, "partial API hashing stub write did not restore the full PE image"
+    )
+    restored = _run_pe(binary_path, runtime)
+    expect(
+        (restored.returncode, restored.stdout) == (original.returncode, original.stdout),
+        "partial API hashing stub rollback changed native execution: "
+        f"original=(rc={original.returncode}, stdout={original.stdout!r}); "
+        f"restored=(rc={restored.returncode}, stdout={restored.stdout!r}); {result=}",
     )

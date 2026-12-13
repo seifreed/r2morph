@@ -439,6 +439,38 @@ def test_native_windows_pe_x86_64_code_mobility_requires_complete_transactional_
     )
 
 
+def test_native_windows_pe_x86_64_function_outlining_requires_complete_transactional_junit() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["cross-platform-tests"]["steps"]
+    smoke = next(step for step in steps if step.get("id") == "pe-function-outlining-x86-64-transactional")
+    gate = next(
+        step
+        for step in steps
+        if step["name"] == "Require native PE x86-64 FunctionOutlining transactional JUnit evidence"
+    )
+    upload = next(
+        step for step in steps if step["name"] == "Upload native PE x86-64 FunctionOutlining transactional evidence"
+    )
+    required_cases = (
+        "test_function_outlining_pe_x86_64_preserves_native_observables",
+        "test_pe_x86_64_function_outlining_probability_zero_is_byte_noop",
+        "test_pe_x86_64_function_outlining_partial_write_restores_full_image",
+    )
+
+    expect(
+        smoke["if"] == "runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'"
+        and smoke["continue-on-error"] is True
+        and '--junitxml="$RUNNER_TEMP/windows-pe-function-outlining-x86-64-transactional.xml"' in smoke["run"]
+        and all(case in smoke["run"] for case in required_cases)
+        and gate["if"]
+        == "always() && runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'"
+        and all(case in gate["run"] for case in required_cases)
+        and all(token in gate["run"] for token in (".//failure", ".//error", ".//skipped", "duplicates"))
+        and upload["if"] == gate["if"]
+        and upload["with"]["path"] == "${{ runner.temp }}/windows-pe-function-outlining-x86-64-transactional.xml"
+    )
+
+
 def test_native_windows_pe_x86_64_api_hashing_requires_complete_junit_evidence() -> None:
     workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
     job = workflow["jobs"]["pe-api-hashing-x64-native"]
@@ -484,6 +516,33 @@ def test_native_windows_pe_x86_64_api_hashing_requires_complete_junit_evidence()
         and "duplicates" in gate["run"]
         and upload["if"] == "always()"
         and upload["with"]["path"] == "${{ runner.temp }}/windows-pe-api-hashing-x86-64-native.xml"
+    )
+
+
+def test_native_windows_pe_x86_api_hashing_requires_complete_transactional_junit() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["cross-platform-tests"]["steps"]
+    smoke = next(step for step in steps if step.get("id") == "pe-api-hashing-x86-transactional")
+    gate = next(
+        step for step in steps if step["name"] == "Require native PE x86 APIHashing transactional JUnit evidence"
+    )
+    upload = next(step for step in steps if step["name"] == "Upload native PE x86 APIHashing transactional evidence")
+    required_cases = (
+        "test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution",
+        "test_api_hashing_pe_x86_unconfigured_import_is_full_image_noop",
+        "test_api_hashing_pe_x86_partial_stub_write_restores_full_image",
+    )
+
+    expect(
+        smoke["if"] == "runner.os == 'Windows' && matrix.python-version == '3.12'"
+        and smoke["continue-on-error"] is True
+        and '--junitxml="$RUNNER_TEMP/windows-pe-api-hashing-x86-transactional.xml"' in smoke["run"]
+        and all(case in smoke["run"] for case in required_cases)
+        and gate["if"] == "always() && runner.os == 'Windows' && matrix.python-version == '3.12'"
+        and all(case in gate["run"] for case in required_cases)
+        and all(token in gate["run"] for token in (".//failure", ".//error", ".//skipped", "duplicates"))
+        and upload["if"] == gate["if"]
+        and upload["with"]["path"] == "${{ runner.temp }}/windows-pe-api-hashing-x86-transactional.xml"
     )
 
 

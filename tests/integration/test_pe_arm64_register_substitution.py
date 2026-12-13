@@ -270,6 +270,58 @@ def test_pe_arm64_register_substitution_validation_rejection_rolls_back_full_ima
 
 
 @pytest.mark.integration
+def test_pe_arm64_register_substitution_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    expect(hashlib.sha256(_FIXTURE.read_bytes()).hexdigest() == _FIXTURE_SHA256)
+    target = tmp_path / _FIXTURE.name
+    original_image = _FIXTURE.read_bytes()
+    shutil.copyfile(_FIXTURE, target)
+    partial_writes: list[tuple[int, bytes]] = []
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aa")
+        write_bytes = binary.write_bytes
+
+        def partial_write_once(address: int, data: bytes) -> bool:
+            before = binary.read_bytes(address, len(data))
+            if not partial_writes and data != before:
+                first_changed_byte = next(
+                    index for index, (old, new) in enumerate(zip(before, data, strict=True)) if old != new
+                )
+                prefix_length = first_changed_byte + 1
+                expect(
+                    prefix_length < len(data),
+                    f"partial-write fixture must change before the final byte: {data.hex()} vs {before.hex()}",
+                )
+                expect(
+                    write_bytes(address, data[:prefix_length]),
+                    "could not inject the partial ARM64 instruction write",
+                )
+                expect(
+                    binary.read_bytes(address, prefix_length) == data[:prefix_length],
+                    "injected partial write did not persist its changed prefix",
+                )
+                partial_writes.append((address, bytes(data)))
+                return False
+            return write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write_once)
+        mutation_pass = RegisterSubstitutionPass(
+            {"probability": 1.0, "max_substitutions_per_function": 1, "seed": 1337}
+        )
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+        binary.save()
+
+    expect(bool(partial_writes), "register substitution did not reach the injected partial instruction write")
+    expect(result["mutations_applied"] == 0, f"partial ARM64 register write was counted: {result!r}")
+    expect(not records, "partial ARM64 register write retained mutation records")
+    expect(target.read_bytes() == original_image, "partial ARM64 register write did not restore the full PE image")
+    _assert_optional_native_execution_parity(_FIXTURE, target)
+
+
+@pytest.mark.integration
 @pytest.mark.parametrize(
     ("fixture", "fixture_sha256", "expected_original_form", "expected_mutated_form"),
     [pytest.param(*fixture_case, id=fixture_case[0].stem) for fixture_case in _FIXTURE_CASES],

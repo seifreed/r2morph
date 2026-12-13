@@ -923,6 +923,63 @@ jobs:
             --junitxml="$RUNNER_TEMP/windows-pe-function-outlining-x86-64.xml" \
             tests/integration/test_nop_insertion_pe_real.py::test_function_outlining_pe_x86_64_preserves_native_observables
 
+      - name: Run native PE x86-64 FunctionOutlining transactional cases
+        id: pe-function-outlining-x86-64-transactional
+        if: runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'
+        timeout-minutes: 5
+        continue-on-error: true
+        shell: bash
+        run: |
+          python -W error -m pytest -s -vv --no-cov --tb=short -o faulthandler_timeout=60 \
+            --junitxml="$RUNNER_TEMP/windows-pe-function-outlining-x86-64-transactional.xml" \
+            tests/integration/test_nop_insertion_pe_real.py::test_function_outlining_pe_x86_64_preserves_native_observables \
+            tests/integration/test_pe_x86_64_function_outlining.py::test_pe_x86_64_function_outlining_probability_zero_is_byte_noop \
+            tests/integration/test_pe_x86_64_function_outlining.py::test_pe_x86_64_function_outlining_partial_write_restores_full_image
+
+      - name: Require native PE x86-64 FunctionOutlining transactional JUnit evidence
+        if: always() && runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "windows-pe-function-outlining-x86-64-transactional.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Native PE x86-64 FunctionOutlining JUnit report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_function_outlining_pe_x86_64_preserves_native_observables",
+              "test_pe_x86_64_function_outlining_probability_zero_is_byte_noop",
+              "test_pe_x86_64_function_outlining_partial_write_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Native PE x86-64 FunctionOutlining evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required native PE x86-64 FunctionOutlining cases")
+          PY
+
+      - name: Upload native PE x86-64 FunctionOutlining transactional evidence
+        if: always() && runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-pe-function-outlining-x86-64-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/windows-pe-function-outlining-x86-64-transactional.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Run native PE x86 OpaquePredicates smoke
         id: pe-opaque-predicates-x86
         if: always() && runner.os == 'Windows' && matrix.python-version == '3.12' && steps.pe-function-outlining-x86-64.outcome == 'success'
@@ -1012,6 +1069,63 @@ jobs:
             --junitxml="$RUNNER_TEMP/windows-pe-api-hashing-x86.xml" \
             tests/integration/test_nop_insertion_pe_real.py::test_api_hashing_pe_x86_preserves_native_execution \
             tests/integration/test_api_hashing_pe_x86_direct_iat.py::test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution
+
+      - name: Run native PE x86 APIHashing transactional cases
+        id: pe-api-hashing-x86-transactional
+        if: runner.os == 'Windows' && matrix.python-version == '3.12'
+        timeout-minutes: 5
+        continue-on-error: true
+        shell: bash
+        run: |
+          python -W error -m pytest -s -vv --no-cov --tb=short -o faulthandler_timeout=60 \
+            --junitxml="$RUNNER_TEMP/windows-pe-api-hashing-x86-transactional.xml" \
+            tests/integration/test_api_hashing_pe_x86_direct_iat.py::test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution \
+            tests/integration/test_api_hashing_pe_x86_direct_iat.py::test_api_hashing_pe_x86_unconfigured_import_is_full_image_noop \
+            tests/integration/test_api_hashing_pe_x86_direct_iat.py::test_api_hashing_pe_x86_partial_stub_write_restores_full_image
+
+      - name: Require native PE x86 APIHashing transactional JUnit evidence
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "windows-pe-api-hashing-x86-transactional.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Native PE x86 APIHashing JUnit report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution",
+              "test_api_hashing_pe_x86_unconfigured_import_is_full_image_noop",
+              "test_api_hashing_pe_x86_partial_stub_write_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Native PE x86 APIHashing evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required native PE x86 APIHashing cases")
+          PY
+
+      - name: Upload native PE x86 APIHashing transactional evidence
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-pe-api-hashing-x86-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/windows-pe-api-hashing-x86-transactional.xml
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Run native PE x86-64 InstructionSubstitution safety cases
         id: pe-instruction-substitution-x86-64
@@ -1885,7 +1999,10 @@ jobs:
           tests/integration/test_pe_arm64_register_substitution.py::test_pe_arm64_register_substitution_probability_zero_is_byte_noop
           tests/integration/test_pe_arm64_register_substitution.py::test_pe_arm64_register_substitution_skips_functions_with_calls
           tests/integration/test_pe_arm64_register_substitution.py::test_pe_arm64_register_substitution_validation_rejection_rolls_back_full_image
+          tests/integration/test_pe_arm64_register_substitution.py::test_pe_arm64_register_substitution_partial_write_restores_full_image
           tests/integration/test_pe_arm64_instruction_substitution.py::test_pe_arm64_instruction_substitution_preserves_native_exit_code
+          tests/integration/test_pe_arm64_instruction_substitution.py::test_pe_arm64_instruction_substitution_probability_zero_is_byte_noop
+          tests/integration/test_pe_arm64_instruction_substitution.py::test_pe_arm64_instruction_substitution_partial_write_restores_full_image
           tests/integration/test_pe_arm64_constant_unfolding.py::test_pe_arm64_constant_unfolding_preserves_native_exit_code
           tests/integration/test_pe_arm64_instruction_expansion.py::test_pe_arm64_instruction_expansion_preserves_native_exit_code
           tests/integration/test_pe_arm64_dead_code_injection.py::test_pe_arm64_dead_code_injection_preserves_native_exit_code
@@ -1914,7 +2031,10 @@ jobs:
             "test_pe_arm64_register_substitution_probability_zero_is_byte_noop",
             "test_pe_arm64_register_substitution_skips_functions_with_calls",
             "test_pe_arm64_register_substitution_validation_rejection_rolls_back_full_image",
+            "test_pe_arm64_register_substitution_partial_write_restores_full_image",
             "test_pe_arm64_instruction_substitution_preserves_native_exit_code",
+            "test_pe_arm64_instruction_substitution_probability_zero_is_byte_noop",
+            "test_pe_arm64_instruction_substitution_partial_write_restores_full_image",
             "test_pe_arm64_constant_unfolding_preserves_native_exit_code",
             "test_pe_arm64_instruction_expansion_preserves_native_exit_code",
             "test_pe_arm64_dead_code_injection_preserves_native_exit_code"

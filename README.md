@@ -256,6 +256,10 @@ PE x86-64 register substitution now has bounded native cases for optimized
 output with live carry, zero-probability no-op, validation rollback, and
 partial-write rollback. The dedicated Windows x64 JUnit gate is in place;
 native evidence remains pending an exact-head CI run.
+PE ARM64 instruction substitution now honors zero probability and restores
+the original instruction after a rejected or partial write. Focused tests cover
+both cases; the Windows ARM64 gate is being extended to require native evidence
+before changing its support status.
 ELF AArch64 register substitution is stable for its bounded leaf-function
 profile. The native ARM64 gate passed carry and wraparound inputs,
 zero-probability, validation-rejection, and partial-write rollback cases in run

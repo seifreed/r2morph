@@ -5,7 +5,10 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+import r2morph.core.randomness as random
 from r2morph.core.constants import MINIMUM_FUNCTION_SIZE
+from r2morph.mutations.base import MutationRollbackError
+from r2morph.mutations.instruction_substitution_helpers import restore_failed_instruction_write
 
 logger = logging.getLogger(__name__)
 
@@ -67,7 +70,24 @@ def _movz_replacement(disasm: str) -> str | None:
     return _alternative_mov_replacement(dst, value)
 
 
-def apply_arm64_mov_substitution(binary: Any, max_substitutions: int) -> dict[str, Any]:
+def _write_instruction_transactionally(binary: Any, address: int, original: bytes, replacement: bytes) -> bool:
+    try:
+        write_succeeded = binary.write_bytes(address, replacement)
+        mutated_bytes = binary.read_bytes(address, len(original))
+    except MutationRollbackError:
+        raise
+    except (ValueError, OSError, BrokenPipeError, RuntimeError) as error:
+        restore_failed_instruction_write(binary, address, original)
+        logger.error("Failed to substitute ARM64 instruction at 0x%x: %s", address, error)
+        return False
+
+    if not write_succeeded or mutated_bytes != replacement:
+        restore_failed_instruction_write(binary, address, original)
+        return False
+    return True
+
+
+def apply_arm64_mov_substitution(binary: Any, max_substitutions: int, probability: float = 1.0) -> dict[str, Any]:
     """Apply safe ARM64 mov-immediate substitutions."""
     functions = binary.get_functions()
     mutations_applied = 0
@@ -91,17 +111,29 @@ def apply_arm64_mov_substitution(binary: Any, max_substitutions: int) -> dict[st
             new_insn = _movz_replacement(insn.get("disasm", ""))
             if new_insn is None:
                 continue
+            if random.random() >= probability:
+                continue
             new_bytes = binary.assemble(new_insn, func_addr)
 
             if not new_bytes or len(new_bytes) != size:
                 continue
 
-            if binary.write_bytes(addr, new_bytes):
-                func_mutations += 1
-                mutations_applied += 1
+            try:
+                original_bytes = binary.read_bytes(addr, size)
+            except (ValueError, OSError, BrokenPipeError, RuntimeError) as error:
+                logger.error("Failed to read ARM64 instruction at 0x%x before substitution: %s", addr, error)
+                continue
+            if len(original_bytes) != size:
+                continue
 
-                if func_mutations >= max_substitutions:
-                    break
+            if not _write_instruction_transactionally(binary, addr, original_bytes, new_bytes):
+                continue
+
+            func_mutations += 1
+            mutations_applied += 1
+
+            if func_mutations >= max_substitutions:
+                break
 
         if func_mutations > 0:
             functions_mutated += 1

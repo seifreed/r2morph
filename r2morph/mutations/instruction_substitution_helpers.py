@@ -7,9 +7,29 @@ from typing import Any
 
 import r2morph.core.randomness as random
 from r2morph.core.constants import MINIMUM_FUNCTION_SIZE
+from r2morph.mutations.base import MutationRollbackError
 from r2morph.mutations.equivalences import load_equivalence_rules
 
 logger = logging.getLogger(__name__)
+
+
+def restore_failed_instruction_write(binary: Any, address: int, original_bytes: bytes) -> None:
+    """Restore and verify an instruction span after a rejected write."""
+    try:
+        if binary.read_bytes(address, len(original_bytes)) == original_bytes:
+            return
+    except Exception as error:
+        logger.warning("Could not inspect failed instruction write at 0x%x: %s", address, error)
+
+    try:
+        binary.write_bytes(address, original_bytes)
+        restored_bytes = binary.read_bytes(address, len(original_bytes))
+    except Exception as error:
+        raise MutationRollbackError(
+            f"Instruction-substitution rollback could not verify bytes at 0x{address:x}"
+        ) from error
+    if restored_bytes != original_bytes:
+        raise MutationRollbackError(f"Instruction-substitution rollback could not verify bytes at 0x{address:x}")
 
 
 def init_substitution_rules() -> tuple[dict[str, list[list[str]]], dict[str, dict[str, int]]]:

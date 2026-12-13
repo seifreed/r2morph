@@ -27,6 +27,7 @@ from r2morph.mutations.instruction_substitution_helpers import (
     get_equivalents,
     init_substitution_rules,
     instruction_flags_written,
+    restore_failed_instruction_write,
     select_candidates,
 )
 
@@ -200,21 +201,7 @@ class InstructionSubstitutionPass(MutationPass):
     @staticmethod
     def _restore_failed_write(binary: Any, address: int, original_bytes: bytes) -> None:
         """Restore and verify an instruction span after a rejected write."""
-        try:
-            if binary.read_bytes(address, len(original_bytes)) == original_bytes:
-                return
-        except Exception as error:
-            logger.warning("Could not inspect failed instruction write at 0x%x: %s", address, error)
-
-        try:
-            binary.write_bytes(address, original_bytes)
-            restored_bytes = binary.read_bytes(address, len(original_bytes))
-        except Exception as error:
-            raise MutationRollbackError(
-                f"Instruction-substitution rollback could not verify bytes at 0x{address:x}"
-            ) from error
-        if restored_bytes != original_bytes:
-            raise MutationRollbackError(f"Instruction-substitution rollback could not verify bytes at 0x{address:x}")
+        restore_failed_instruction_write(binary, address, original_bytes)
 
     def _apply_equivalent(
         self,
@@ -404,4 +391,4 @@ class InstructionSubstitutionPass(MutationPass):
         }
 
     def _apply_arm64_mov_substitution(self, binary: Any) -> dict[str, Any]:
-        return apply_arm64_mov_substitution(binary, self.max_substitutions)
+        return apply_arm64_mov_substitution(binary, self.max_substitutions, probability=self.probability)
