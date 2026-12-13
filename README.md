@@ -152,11 +152,7 @@ PE x86 API hashing is stable only for the verified direct-IAT fallback path
 covered by its native Windows case; other resolver paths remain experimental.
 PE x86 and x86-64 self-modifying code are bounded stable for their tested fixed-image fixtures: native Windows runs `49081934069` and `49085261933` passed result parity, probability-zero byte identity, and full-image rollback after a partial write.
 The ELF AArch64 code-cave search ignores zero-sized section and mapping-symbol records, which describe metadata rather than occupied instructions.
-Mach-O AArch64 instruction substitution remains experimental pending its native gate, which checks compiled control-flow parity, probability-zero image identity, partial-write rollback, and validator-rejection rollback.
-Mach-O AArch64 dead-code injection remains experimental pending its native gate for a fixed compiler-generated NOP-padding profile, probability-zero image identity, partial-write rollback, and validator-rejection rollback.
-Mach-O AArch64 instruction expansion remains experimental pending its native gate for the tested shift rewrite, probability-zero image identity, partial-write rollback, and validator-rejection rollback.
-Mach-O AArch64 register substitution remains experimental pending its native gate for the tested register rewrite, probability-zero image identity, partial-write rollback, and validator-rejection rollback.
-Mach-O AArch64 data-flow mutation remains experimental pending its native gate for the tested rewrite, probability-zero image identity, partial-write rollback, and validator-rejection rollback.
+Mach-O ARM64 instruction substitution, dead-code injection, instruction expansion, register substitution, and data-flow mutation are bounded stable for their tested native fixture profiles. Apple Silicon run `49098708031` passed execution parity, probability-zero full-image identity, partial-write rollback, and validator-rejection rollback for each profile; this does not establish support for other instruction patterns or arbitrary pass combinations.
 
 ```python
 from r2morph import MorphEngine
