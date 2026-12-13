@@ -108,6 +108,9 @@ continues to describe the five stable CLI options.
 | Windows x64 · PE x86-64 | `register` | Native Windows cases in run [49045701395](https://github.com/seifreed/r2morph/actions/runs/49045701395) passed live-flags and optimized-output checks, probability-zero no-op, validation rollback, and write-failure rollback. |
 | Windows x64 · PE x86-64 | `instruction-expansion` | Native Windows run [49055810266](https://github.com/seifreed/r2morph/actions/runs/49055810266) passed output parity, probability-zero, validation rejection, and partial-write rollback for `shl eax, 1` → `add eax, eax`. |
 | Windows ARM64 · PE AArch64 | `substitute` | Native Windows ARM64 run [49071543735](https://github.com/seifreed/r2morph/actions/runs/49071543735) passed native parity, image no-op, validator-rejection rollback, and partial-write rollback. |
+| macOS ARM64 · Mach-O AArch64 | `nop` | Native Apple Silicon run [49072560878](https://github.com/seifreed/r2morph/actions/runs/49072560878) passed output parity, probability-zero no-op, partial-write rollback, and validator-rejection rollback. |
+| macOS ARM64 · Mach-O AArch64 | `constant-unfolding` | Native Apple Silicon run [49072560878](https://github.com/seifreed/r2morph/actions/runs/49072560878) passed multi-input parity, probability-zero no-op, partial-write rollback, and validator-rejection rollback. |
+| macOS ARM64 · Mach-O AArch64 | `anti-disassembly` | Native Apple Silicon run [49072560878](https://github.com/seifreed/r2morph/actions/runs/49072560878) passed output parity, probability-zero no-op, partial-write rollback, and validator-rejection rollback. |
 | Windows x64 · PE x86-64 | `data-flow-mutation` | Native Windows cases in run [49045701395](https://github.com/seifreed/r2morph/actions/runs/49045701395) passed dead-register output parity, probability-zero no-op, and partial-write rollback. |
 | Windows x64 · PE x86-64 | `code-mobility` | Native Windows cases in run [49045701395](https://github.com/seifreed/r2morph/actions/runs/49045701395) passed observable parity, probability-zero no-op, and partial-write rollback. |
 | Windows x64 · PE x86-64 | `function-outlining` | Native Windows cases in run [49045701395](https://github.com/seifreed/r2morph/actions/runs/49045701395) passed observable parity, probability-zero no-op, and partial-write rollback. |
@@ -167,10 +170,11 @@ instructions and bounded static pointers before string rewrites. Dead-code
 injection also skips padding when a branch targets its interior and verifies
 the original bytes still match the disassembly. StackStrings keeps SysV stack
 alignment in its supported ELF x86-64 tail-jump bridge.
-Native stability gates now cover bounded ConstantUnfolding profiles on ELF
-x86-32/AArch64, Mach-O ARM64, and PE ARM64, plus AntiDisassembly on Mach-O
-x86-64 and ARM64. These cells remain experimental or preview until their
-required native CI jobs pass; the support matrix lists the exact cases.
+Recent native gates now validate bounded ConstantUnfolding profiles on ELF
+x86-32/AArch64, PE ARM64, and Mach-O ARM64, plus NOP and AntiDisassembly on
+Mach-O ARM64. Each promoted profile is limited to the exact fixtures and
+cases listed in the support matrix; Mach-O x86-64 AntiDisassembly remains
+preview until its Intel gate passes.
 Dead-code injection's native Linux cases confirm that its flag-neutral
 self-move replacements preserve process output even when padding follows a
 flag-setting instruction.

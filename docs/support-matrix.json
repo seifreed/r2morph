@@ -76,7 +76,10 @@
           "format": "Mach-O",
           "architecture": "AArch64",
           "evidence": [
-            "tests/integration/test_mutation_nop_insertion_arm64.py::test_nop_insertion_arm64_preserves_native_output"
+            "tests/integration/test_mutation_nop_insertion_arm64.py::test_nop_insertion_arm64_preserves_native_output",
+            "tests/integration/test_mutation_nop_insertion_arm64.py::test_nop_insertion_arm64_probability_zero_is_a_byte_noop",
+            "tests/integration/test_mutation_nop_insertion_arm64.py::test_nop_insertion_arm64_restores_partial_instruction_write",
+            "tests/integration/test_mutation_nop_insertion_arm64.py::test_nop_insertion_arm64_validation_rejection_restores_full_image"
           ]
         },
         {
@@ -195,7 +198,7 @@
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -1867,7 +1870,7 @@
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -2415,7 +2418,7 @@
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -4536,9 +4539,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 167,
+        "experimental": 164,
         "preview": 40,
-        "supported": 57
+        "supported": 60
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -5393,10 +5396,13 @@
         "format": "Mach-O",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_mutation_nop_insertion_arm64.py::test_nop_insertion_arm64_preserves_native_output"
+          "tests/integration/test_mutation_nop_insertion_arm64.py::test_nop_insertion_arm64_preserves_native_output",
+          "tests/integration/test_mutation_nop_insertion_arm64.py::test_nop_insertion_arm64_probability_zero_is_a_byte_noop",
+          "tests/integration/test_mutation_nop_insertion_arm64.py::test_nop_insertion_arm64_restores_partial_instruction_write",
+          "tests/integration/test_mutation_nop_insertion_arm64.py::test_nop_insertion_arm64_validation_rejection_restores_full_image"
         ]
       },
       {
@@ -6688,7 +6694,7 @@
         "format": "Mach-O",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_arm64_anti_disassembly_native.py::test_macho_arm64_anti_disassembly_preserves_native_output",
@@ -7110,7 +7116,7 @@
         "format": "Mach-O",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_arm64_constant_unfolding_native.py::test_macho_arm64_constant_unfolding_preserves_native_outputs_across_values",

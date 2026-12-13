@@ -35,7 +35,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 167, "preview": 40, "supported": 57}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 164, "preview": 40, "supported": 60}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -2200,7 +2200,7 @@ def test_support_matrix_records_bounded_pe_x86_64_anti_disassembly_as_supported(
     )
 
 
-def test_support_matrix_records_macho_arm64_anti_disassembly_as_experimental() -> None:
+def test_support_matrix_records_macho_arm64_anti_disassembly_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -2208,7 +2208,7 @@ def test_support_matrix_records_macho_arm64_anti_disassembly_as_experimental() -
         if (cell["pass"], cell["format"], cell["architecture"]) == ("anti-disassembly", "Mach-O", "AArch64")
     )
     expect(
-        cell["support_status"] == "experimental"
+        cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
@@ -3154,6 +3154,9 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("constant-unfolding", "ELF", "AArch64"),
             ("constant-unfolding", "PE", "AArch64"),
             ("substitute", "PE", "AArch64"),
+            ("nop", "Mach-O", "AArch64"),
+            ("constant-unfolding", "Mach-O", "AArch64"),
+            ("anti-disassembly", "Mach-O", "AArch64"),
             ("register", "PE", "AArch64"),
             ("block-reordering", "PE", "x86-64"),
             ("substitute", "PE", "x86"),
@@ -3866,7 +3869,7 @@ def test_native_stability_campaign_cells_match_their_gated_maturity() -> None:
             ],
         ),
         ("constant-unfolding", "Mach-O", "AArch64"): (
-            "experimental",
+            "supported",
             [
                 "tests/integration/test_macho_arm64_constant_unfolding_native.py::"
                 "test_macho_arm64_constant_unfolding_preserves_native_outputs_across_values",
@@ -3903,7 +3906,7 @@ def test_native_stability_campaign_cells_match_their_gated_maturity() -> None:
             ],
         ),
         ("anti-disassembly", "Mach-O", "AArch64"): (
-            "experimental",
+            "supported",
             [
                 "tests/integration/test_macho_arm64_anti_disassembly_native.py::"
                 "test_macho_arm64_anti_disassembly_preserves_native_output",
@@ -3939,6 +3942,19 @@ def test_native_stability_campaign_cells_match_their_gated_maturity() -> None:
                 "test_pe_arm64_instruction_substitution_validation_rejection_rolls_back_full_image",
                 "tests/integration/test_pe_arm64_instruction_substitution.py::"
                 "test_pe_arm64_instruction_substitution_partial_write_restores_full_image",
+            ],
+        ),
+        ("nop", "Mach-O", "AArch64"): (
+            "supported",
+            [
+                "tests/integration/test_mutation_nop_insertion_arm64.py::"
+                "test_nop_insertion_arm64_preserves_native_output",
+                "tests/integration/test_mutation_nop_insertion_arm64.py::"
+                "test_nop_insertion_arm64_probability_zero_is_a_byte_noop",
+                "tests/integration/test_mutation_nop_insertion_arm64.py::"
+                "test_nop_insertion_arm64_restores_partial_instruction_write",
+                "tests/integration/test_mutation_nop_insertion_arm64.py::"
+                "test_nop_insertion_arm64_validation_rejection_restores_full_image",
             ],
         ),
     }
