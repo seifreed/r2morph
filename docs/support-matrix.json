@@ -203,7 +203,7 @@
         {
           "format": "Mach-O",
           "architecture": "ARM",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -233,7 +233,7 @@
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "experimental"
+          "support_status": "supported"
         }
       ]
     },
@@ -4581,9 +4581,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 151,
+        "experimental": 149,
         "preview": 38,
-        "supported": 75
+        "supported": 77
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -5421,7 +5421,7 @@
         "format": "Mach-O",
         "architecture": "x86",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_nop_insertion.py::test_macho_x86_nop_insertion_mutates_object_code_without_changing_layout",
@@ -5452,7 +5452,7 @@
         "format": "Mach-O",
         "architecture": "ARM",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_arm32_nop_insertion.py::test_macho_arm32_nop_insertion_mutates_object_code_without_changing_layout",

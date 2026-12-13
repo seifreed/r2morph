@@ -35,7 +35,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 151, "preview": 38, "supported": 75}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 149, "preview": 38, "supported": 77}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -180,7 +180,7 @@ def test_support_matrix_records_pe_x86_nop_evidence_as_supported() -> None:
     )
 
 
-def test_support_matrix_records_macho_arm32_nop_object_evidence_as_experimental() -> None:
+def test_support_matrix_records_macho_arm32_nop_object_profile_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -190,7 +190,7 @@ def test_support_matrix_records_macho_arm32_nop_object_evidence_as_experimental(
 
     expect(
         cell["status"] == "evidenced"
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["evidence"]
         == [
             "tests/integration/test_macho_arm32_nop_insertion.py::"
@@ -209,7 +209,7 @@ def test_support_matrix_records_macho_arm32_nop_object_evidence_as_experimental(
     )
 
 
-def test_support_matrix_records_macho_x86_nop_object_evidence_as_experimental() -> None:
+def test_support_matrix_records_macho_x86_nop_object_profile_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -219,7 +219,7 @@ def test_support_matrix_records_macho_x86_nop_object_evidence_as_experimental() 
 
     expect(
         cell["status"] == "evidenced"
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["evidence"]
         == [
             "tests/integration/test_macho_x86_nop_insertion.py::"
@@ -3206,6 +3206,8 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("substitute", "ELF", "x86"),
             ("substitute", "PE", "AArch64"),
             ("nop", "Mach-O", "AArch64"),
+            ("nop", "Mach-O", "x86"),
+            ("nop", "Mach-O", "ARM"),
             ("substitute", "Mach-O", "AArch64"),
             ("register", "Mach-O", "AArch64"),
             ("instruction-expansion", "Mach-O", "AArch64"),

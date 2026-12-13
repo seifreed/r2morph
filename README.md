@@ -154,6 +154,7 @@ PE x86 API hashing is stable only for the verified direct-IAT fallback path
 covered by its native Windows case; other resolver paths remain experimental.
 PE x86 and x86-64 self-modifying code are bounded stable for their tested fixed-image fixtures: native Windows runs `49081934069` and `49085261933` passed result parity, probability-zero byte identity, and full-image rollback after a partial write.
 The ELF AArch64 code-cave search ignores zero-sized section and mapping-symbol records, which describe metadata rather than occupied instructions.
+Mach-O i386 and ARM32 NOP insertion are stable for the tested object-code fixtures: 13 tests pass for byte/layout preservation, safe-form handling, emulated state, probability-zero behavior, validator rollback, and partial writes. This does not claim support for executable Mach-O images.
 Mach-O ARM64 instruction substitution, dead-code injection, instruction expansion, register substitution, and data-flow mutation are bounded stable for their tested native fixture profiles. Apple Silicon run `49098708031` passed execution parity, probability-zero full-image identity, partial-write rollback, and validator-rejection rollback for each profile; this does not establish support for other instruction patterns or arbitrary pass combinations.
 
 ```python
