@@ -33,9 +33,9 @@ def _require_native_linux_arm64() -> None:
 
 
 def _build_native_block_reordering_elf(tmp_path: Path) -> Path:
-    compiler = shutil.which("cc")
+    compiler = shutil.which("clang") or shutil.which("cc")
     if compiler is None:
-        raise RuntimeError("a native AArch64 compiler is required for the ELF block-reordering fixture")
+        raise RuntimeError("Clang or a native AArch64 compiler is required for the ELF block-reordering fixture")
     source = tmp_path / "block_reordering_native_aarch64.S"
     source.write_text(
         ".text\n"
@@ -87,7 +87,9 @@ def _build_native_block_reordering_elf(tmp_path: Path) -> Path:
         encoding="ascii",
     )
     binary_path = tmp_path / "block_reordering_native_aarch64"
-    target_flags = ["--target=aarch64-linux-gnu", "-fuse-ld=lld"] if platform.system() == "Darwin" else []
+    target_flags = ["-fuse-ld=lld"]
+    if platform.system() == "Darwin":
+        target_flags.insert(0, "--target=aarch64-linux-gnu")
     run_command(
         [
             compiler,
