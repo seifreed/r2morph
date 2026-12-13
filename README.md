@@ -99,6 +99,9 @@ continues to describe the five stable CLI options.
 | Windows x64 (WoW64) · PE x86 | `constant-unfolding` | Native Windows run [49061089537](https://github.com/seifreed/r2morph/actions/runs/49061089537) passed seven-value output parity, probability-zero byte no-op, and partial-write rollback for a zero-immediate rewrite in one function. |
 | Windows ARM64 · PE AArch64 | `constant-unfolding` | Native Windows ARM64 run [49071543735](https://github.com/seifreed/r2morph/actions/runs/49071543735) passed five-value parity, full-image no-op, partial-write rollback, and validator-rejection rollback. |
 | Windows ARM64 · PE AArch64 | `string-obfuscation` | Native Windows ARM64 run [49080980533](https://github.com/seifreed/r2morph/actions/runs/49080980533) passed output parity, full-image zero-probability no-op, partial-write rollback, and validator rejection for its pinned fixture. |
+| Windows x64 (WoW64) · PE x86 | `import-obfuscation` | Native Windows gates in run [49081934069](https://github.com/seifreed/r2morph/actions/runs/49081934069) passed output parity, full-image probability-zero no-op, and partial call-site rollback for the pinned fixture. |
+| Windows x64 · PE x86-64 | `import-obfuscation` | Native Windows gates in run [49081934069](https://github.com/seifreed/r2morph/actions/runs/49081934069) passed output parity, full-image probability-zero no-op, and partial call-site rollback for the pinned fixture. |
+| Windows x64 (WoW64) · PE x86 | `self-modifying-code` | Native Windows gates in run [49081934069](https://github.com/seifreed/r2morph/actions/runs/49081934069) passed result parity, zero-probability byte identity, and full-image rollback after a partial write for the fixed fixture. |
 | Windows x64 · PE x86-64 | `dead-code-injection` | Native Windows run [49061089537](https://github.com/seifreed/r2morph/actions/runs/49061089537) passed padding replacement/output parity, probability-zero no-op, and partial-write rollback with the fixture scoped to `transform`. |
 | Windows x64 · PE x86-64 | `short-jump-patching` | Native Windows run [49061941681](https://github.com/seifreed/r2morph/actions/runs/49061941681) passed live-flag parity, full-image probability-zero no-op, and partial-write rollback. |
 | Windows x64 (WoW64) · PE x86 | `short-jump-patching` | Native Windows run [49061941681](https://github.com/seifreed/r2morph/actions/runs/49061941681) passed live-flag parity, full-image probability-zero no-op, and partial-write rollback. |
@@ -127,8 +130,7 @@ continues to describe the five stable CLI options.
 
 Windows PE x86 and x86-64 DeadCodeInjection are stable for the tested compiler-generated NOP-padding profile; the x86-64 test isolates `transform`. ELF x86-32 DeadCodeInjection is stable for the tested 20-byte i386 NOP-padding fixture; native Linux run `49065933833` passed execution parity, full-image probability-zero no-op, and partial-write rollback. ELF x86-32 RegisterSubstitution is stable for the tested single-register i386 fixture; native Linux run `49067057486` passed execution parity, full-image probability-zero no-op, and verified partial-write rollback. ELF x86-32 and ELF AArch64 ConstantUnfolding are stable only for the fixed functions and immediate rewrites in the native fixtures; run `49070732484` passed parity over four and five inputs respectively, full-image probability-zero no-op, partial-write rollback, and validator-rejection rollback. PE ARM64 ConstantUnfolding is stable only for the tested fixture rewrite; run `49071543735` passed five-value parity, full-image no-op, partial-write rollback, and validator-rejection rollback. PE ARM64 instruction substitution is stable only for the tested fixed fixture and rewrite; run `49071543735` passed native parity, image no-op, validator-rejection rollback, and partial-write rollback. The restore path verifies readback for every original range and raises if any range cannot be restored. PE x86 and x86-64 ConstantUnfolding are stable for a zero-immediate rewrite in one function on seven tested values. PE x86 and x86-64 ShortJumpPatching are stable for the tested flag-preserving branch rewrites; native Windows run `49061941681` passed parity, full-image no-op, and partial-write rollback cases. These bounded profiles do not establish parity for other formats or architectures.
 
-PE x86 and x86-64 ImportObfuscation remain preview until their native Windows
-parity, full-image no-op, and partial-write rollback gates pass.
+PE x86 and x86-64 ImportObfuscation are bounded stable for their tested native Windows fixtures: run `49081934069` passed parity, full-image probability-zero no-op, and partial call-site rollback on both architectures. This does not establish general PE import-redirection support.
 ELF x86-32 ShortJumpPatching is stable for the tested i386 conditional-branch
 rewrite profile. Native Linux run `49064772883` passed execution and flag
 parity, full-image probability-zero no-op, and partial-write rollback; this
@@ -145,8 +147,7 @@ format and architecture combinations remain preview or experimental in the
 support matrix.
 PE x86 API hashing is stable only for the verified direct-IAT fallback path
 covered by its native Windows case; other resolver paths remain experimental.
-PE x86 self-modifying code remains experimental until native Windows no-op and
-partial-write rollback cases pass.
+PE x86 self-modifying code is bounded stable for the tested fixed-image fixture: native Windows run `49081934069` passed result parity, probability-zero byte identity, and full-image rollback after a partial write. PE x86-64 remains experimental.
 
 ```python
 from r2morph import MorphEngine

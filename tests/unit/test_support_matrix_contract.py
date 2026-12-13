@@ -35,7 +35,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 161, "preview": 40, "supported": 63}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 160, "preview": 38, "supported": 66}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -812,7 +812,7 @@ def test_support_matrix_records_pe_arm32_thumb_nop_evidence_as_experimental() ->
     )
 
 
-def test_support_matrix_records_pe_import_obfuscation_previews() -> None:
+def test_support_matrix_records_bounded_stable_pe_import_obfuscation() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     matrix = build_matrix(document)
     cells = {
@@ -824,12 +824,18 @@ def test_support_matrix_records_pe_import_obfuscation_previews() -> None:
 
     expect(
         set(cells) == {"x86", "x86-64"}
-        and all(cell["status"] == "evidenced" and cell["support_status"] == "preview" for cell in cells.values())
+        and all(cell["status"] == "evidenced" and cell["support_status"] == "supported" for cell in cells.values())
         and cells["x86"]["evidence"]
-        == ["tests/integration/test_nop_insertion_pe_real.py::test_import_obfuscation_pe_x86_preserves_native_output"]
+        == [
+            "tests/integration/test_nop_insertion_pe_real.py::test_import_obfuscation_pe_x86_preserves_native_output",
+            "tests/integration/test_nop_insertion_pe_real.py::test_import_obfuscation_pe_probability_zero_is_full_image_noop[x86]",
+            "tests/integration/test_nop_insertion_pe_real.py::test_import_obfuscation_pe_partial_call_write_restores_full_image[x86]",
+        ]
         and cells["x86-64"]["evidence"]
         == [
-            "tests/integration/test_nop_insertion_pe_real.py::test_import_obfuscation_pe_x86_64_preserves_native_output"
+            "tests/integration/test_nop_insertion_pe_real.py::test_import_obfuscation_pe_x86_64_preserves_native_output",
+            "tests/integration/test_nop_insertion_pe_real.py::test_import_obfuscation_pe_probability_zero_is_full_image_noop[x86-64]",
+            "tests/integration/test_nop_insertion_pe_real.py::test_import_obfuscation_pe_partial_call_write_restores_full_image[x86-64]",
         ]
     )
 
@@ -3192,6 +3198,9 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("dead-code-injection", "ELF", "x86"),
             ("short-jump-patching", "PE", "x86"),
             ("short-jump-patching", "PE", "x86-64"),
+            ("import-obfuscation", "PE", "x86"),
+            ("import-obfuscation", "PE", "x86-64"),
+            ("self-modifying-code", "PE", "x86"),
         }
     )
 
@@ -3978,6 +3987,30 @@ def test_native_stability_campaign_cells_match_their_gated_maturity() -> None:
                 "test_nop_insertion_arm64_restores_partial_instruction_write",
                 "tests/integration/test_mutation_nop_insertion_arm64.py::"
                 "test_nop_insertion_arm64_validation_rejection_restores_full_image",
+            ],
+        ),
+        ("import-obfuscation", "PE", "x86"): (
+            "supported",
+            [
+                "tests/integration/test_nop_insertion_pe_real.py::test_import_obfuscation_pe_x86_preserves_native_output",
+                "tests/integration/test_nop_insertion_pe_real.py::test_import_obfuscation_pe_probability_zero_is_full_image_noop[x86]",
+                "tests/integration/test_nop_insertion_pe_real.py::test_import_obfuscation_pe_partial_call_write_restores_full_image[x86]",
+            ],
+        ),
+        ("import-obfuscation", "PE", "x86-64"): (
+            "supported",
+            [
+                "tests/integration/test_nop_insertion_pe_real.py::test_import_obfuscation_pe_x86_64_preserves_native_output",
+                "tests/integration/test_nop_insertion_pe_real.py::test_import_obfuscation_pe_probability_zero_is_full_image_noop[x86-64]",
+                "tests/integration/test_nop_insertion_pe_real.py::test_import_obfuscation_pe_partial_call_write_restores_full_image[x86-64]",
+            ],
+        ),
+        ("self-modifying-code", "PE", "x86"): (
+            "supported",
+            [
+                "tests/integration/test_self_modifying_code_native.py::test_pe_x86_self_modifying_code_preserves_native_result",
+                "tests/integration/test_self_modifying_code_pe_x86_transactions.py::test_pe_x86_self_modifying_code_probability_zero_is_a_byte_noop",
+                "tests/integration/test_self_modifying_code_pe_x86_transactions.py::test_pe_x86_self_modifying_code_partial_write_restores_full_image",
             ],
         ),
     }
