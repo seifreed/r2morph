@@ -91,6 +91,11 @@ continues to describe the five stable CLI options.
 | Windows x64 (WoW64) · PE x86 | `nop` | Native Windows run [49027169506](https://github.com/seifreed/r2morph/actions/runs/49027169506) passed both optimization fixtures, probability-zero, and rollback cases. |
 | Windows x64 · PE x86-64 | `nop` | Native Windows run [49029982170](https://github.com/seifreed/r2morph/actions/runs/49029982170) passed six execution, integrity, no-op, and rollback cases for bounded self-moves. |
 | Windows x64 · PE x86-64 | `api-hashing` | Native Windows run [49045701395](https://github.com/seifreed/r2morph/actions/runs/49045701395) passed eight resolver and execution cases, including all five hash algorithms, a five-argument direct export, forwarder fallback, and import-thunk parity. The boundary is PE executables with verified call sites and import thunks; DLLs fail closed. |
+| Windows x64 · PE x86-64 | `substitute` | Native Windows cases in run [49045701395](https://github.com/seifreed/r2morph/actions/runs/49045701395) passed live-carry and optimized-output checks, probability-zero no-op, validation rollback, and partial-write rollback. |
+| Windows x64 · PE x86-64 | `register` | Native Windows cases in run [49045701395](https://github.com/seifreed/r2morph/actions/runs/49045701395) passed live-flags and optimized-output checks, probability-zero no-op, validation rollback, and write-failure rollback. |
+| Windows x64 · PE x86-64 | `data-flow-mutation` | Native Windows cases in run [49045701395](https://github.com/seifreed/r2morph/actions/runs/49045701395) passed dead-register output parity, probability-zero no-op, and partial-write rollback. |
+| Windows x64 · PE x86-64 | `code-mobility` | Native Windows cases in run [49045701395](https://github.com/seifreed/r2morph/actions/runs/49045701395) passed observable parity, probability-zero no-op, and partial-write rollback. |
+| Windows x64 · PE x86-64 | `function-outlining` | Native Windows cases in run [49045701395](https://github.com/seifreed/r2morph/actions/runs/49045701395) passed observable parity, probability-zero no-op, and partial-write rollback. |
 | Linux x86 compatibility · ELF x86 | `nop` | Native Linux x86-64 run [49029982170](https://github.com/seifreed/r2morph/actions/runs/49029982170) passed 10 i386 execution, instruction-safety, no-op, and rollback cases without QEMU. |
 | Linux ARM64 · ELF AArch64 | `nop` | Native ARM64 Linux run [49029982170](https://github.com/seifreed/r2morph/actions/runs/49029982170) passed five execution, unsafe-branch, no-op, and rollback cases. |
 | Linux ARM64 · ELF AArch64 | `register` | Native Linux ARM64 run [49035814109](https://github.com/seifreed/r2morph/actions/runs/49035814109) passed five register-substitution cases. Stable support is limited to leaf functions with liveness-proven substitutions; functions containing calls are skipped. |
@@ -101,8 +106,9 @@ accepts all 22 pass IDs through `MorphEngine.add_mutation()`. For example:
 PE x86-64 API hashing is stable for the bounded executable resolver path: the
 native Windows gate passed eight cases, including all five hash algorithms,
 direct export resolution with five arguments, and forwarder fallback through a
-verified import thunk. The pass remains experimental on other targets; see the
-support matrix for each exact pass/format/architecture status.
+verified import thunk. The separate PE x86 profile below is narrower; other
+format and architecture combinations remain preview or experimental in the
+support matrix.
 PE x86 API hashing is stable only for the verified direct-IAT fallback path
 covered by its native Windows case; other resolver paths remain experimental.
 

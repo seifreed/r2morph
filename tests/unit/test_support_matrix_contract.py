@@ -34,7 +34,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 172, "preview": 61, "supported": 31}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 172, "preview": 56, "supported": 36}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -447,7 +447,7 @@ def test_support_matrix_records_expanded_pe_x86_64_substitution_evidence() -> No
     )
 
     expect(
-        cell["support_status"] == "preview"
+        cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
@@ -459,6 +459,32 @@ def test_support_matrix_records_expanded_pe_x86_64_substitution_evidence() -> No
             "test_pe_x86_64_substitution_probability_zero_is_byte_noop",
             "tests/integration/test_pe_x86_64_instruction_substitution.py::"
             "test_pe_x86_64_substitution_validation_rejection_rolls_back_full_image",
+            "tests/integration/test_pe_x86_64_instruction_substitution.py::"
+            "test_pe_x86_64_substitution_partial_write_restores_native_image",
+        ]
+    )
+
+
+def test_support_matrix_records_bounded_pe_x86_64_register_substitution_as_supported() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("register", "PE", "x86-64")
+    )
+    expect(
+        cell["support_status"] == "supported"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_pe_x86_64_register_substitution.py::"
+            "test_pe_x86_64_register_substitution_preserves_live_flags_and_optimized_output",
+            "tests/integration/test_pe_x86_64_register_substitution.py::"
+            "test_pe_x86_64_register_substitution_probability_zero_is_byte_noop",
+            "tests/integration/test_pe_x86_64_register_substitution.py::"
+            "test_pe_x86_64_register_substitution_validation_rejection_rolls_back_full_image",
+            "tests/integration/test_pe_x86_64_register_substitution.py::"
+            "test_pe_x86_64_register_substitution_write_failure_restores_full_image",
         ]
     )
 
@@ -1993,7 +2019,7 @@ def test_support_matrix_records_pe_x86_pattern_substitution_as_preview() -> None
     )
 
 
-def test_support_matrix_records_pe_x86_64_data_flow_mutation_as_preview() -> None:
+def test_support_matrix_records_bounded_pe_x86_64_data_flow_mutation_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -2002,17 +2028,21 @@ def test_support_matrix_records_pe_x86_64_data_flow_mutation_as_preview() -> Non
     )
     expect(
         cell["declared_support"]
-        and cell["support_status"] == "preview"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
-            "tests/integration/test_nop_insertion_pe_real.py::"
-            "test_data_flow_mutation_pe_x86_64_preserves_native_observables"
+            "tests/integration/test_data_flow_mutation_pe_x86_64.py::"
+            "test_pe_x86_64_data_flow_mutates_dead_register_and_preserves_native_output",
+            "tests/integration/test_data_flow_mutation_pe_x86_64.py::"
+            "test_pe_x86_64_data_flow_probability_zero_is_byte_noop",
+            "tests/integration/test_data_flow_mutation_pe_x86_64.py::"
+            "test_pe_x86_64_data_flow_partial_write_failure_restores_full_image",
         ]
     )
 
 
-def test_support_matrix_records_pe_x86_64_code_mobility_as_preview() -> None:
+def test_support_matrix_records_bounded_pe_x86_64_code_mobility_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -2021,12 +2051,16 @@ def test_support_matrix_records_pe_x86_64_code_mobility_as_preview() -> None:
     )
     expect(
         cell["declared_support"]
-        and cell["support_status"] == "preview"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
             "tests/integration/test_nop_insertion_pe_real.py::"
-            "test_code_mobility_pe_x86_64_preserves_native_observables"
+            "test_code_mobility_pe_x86_64_preserves_native_observables",
+            "tests/integration/test_pe_x86_64_code_mobility.py::"
+            "test_pe_x86_64_code_mobility_probability_zero_is_byte_noop",
+            "tests/integration/test_pe_x86_64_code_mobility.py::"
+            "test_pe_x86_64_code_mobility_partial_write_restores_full_image",
         ]
     )
 
@@ -2087,7 +2121,7 @@ def test_support_matrix_records_pe_x86_function_outlining_as_preview() -> None:
     )
 
 
-def test_support_matrix_records_pe_x86_64_function_outlining_as_preview() -> None:
+def test_support_matrix_records_bounded_pe_x86_64_function_outlining_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -2096,12 +2130,16 @@ def test_support_matrix_records_pe_x86_64_function_outlining_as_preview() -> Non
     )
     expect(
         cell["declared_support"]
-        and cell["support_status"] == "preview"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
             "tests/integration/test_nop_insertion_pe_real.py::"
-            "test_function_outlining_pe_x86_64_preserves_native_observables"
+            "test_function_outlining_pe_x86_64_preserves_native_observables",
+            "tests/integration/test_pe_x86_64_function_outlining.py::"
+            "test_pe_x86_64_function_outlining_probability_zero_is_byte_noop",
+            "tests/integration/test_pe_x86_64_function_outlining.py::"
+            "test_pe_x86_64_function_outlining_partial_write_restores_full_image",
         ]
     )
 
@@ -2308,7 +2346,9 @@ def test_support_matrix_records_macho_arm64_api_hashing_as_experimental() -> Non
         and cell["evidence"]
         == [
             "tests/integration/test_macho_arm64_api_hashing.py::"
-            "test_macho_arm64_api_hashing_preserves_native_observables"
+            "test_macho_arm64_api_hashing_preserves_native_observables",
+            "tests/integration/test_macho_arm64_api_hashing.py::"
+            "test_macho_arm64_api_hashing_rejects_non_call_reference_without_changes",
         ]
     )
 
@@ -2826,6 +2866,11 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("nop", "PE", "x86-64"),
             ("register", "ELF", "AArch64"),
             ("register", "PE", "AArch64"),
+            ("substitute", "PE", "x86-64"),
+            ("register", "PE", "x86-64"),
+            ("data-flow-mutation", "PE", "x86-64"),
+            ("code-mobility", "PE", "x86-64"),
+            ("function-outlining", "PE", "x86-64"),
             ("api-hashing", "PE", "x86-64"),
             ("api-hashing", "PE", "x86"),
         }

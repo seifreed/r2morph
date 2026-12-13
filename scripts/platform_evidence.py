@@ -62,6 +62,7 @@ _REQUIRED_CASES = {
         "test_macho_arm64_opaque_predicates_preserve_emulated_observables",
         "test_macho_arm64_anti_disassembly_preserves_full_state",
         "test_macho_arm64_api_hashing_preserves_native_observables",
+        "test_macho_arm64_api_hashing_rejects_non_call_reference_without_changes",
         "test_macho_aarch64_block_reordering_mutates_real_function_and_preserves_full_state",
         "test_macho_arm64_code_mobility_preserves_emulated_state",
         "test_macho_arm64_function_outlining_preserves_emulated_state",

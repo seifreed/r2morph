@@ -180,6 +180,7 @@ def test_macos_arm64_evidence_maps_arm64_string_obfuscation() -> None:
         == "test_macho_arm64_stack_strings_mutates_literal_and_preserves_emulated_result"
         and _PASS_CASES["macos-arm64"]["PatternSubstitution (AArch64)"] in _REQUIRED_CASES["macos-arm64"]
         and _PASS_CASES["macos-arm64"]["StackStrings (AArch64)"] in _REQUIRED_CASES["macos-arm64"]
+        and "test_macho_arm64_api_hashing_rejects_non_call_reference_without_changes" in _REQUIRED_CASES["macos-arm64"]
         and _PASS_CASES["macos-arm64"]["OpaquePredicates (AArch64)"]
         == "test_macho_arm64_opaque_predicates_preserve_emulated_observables"
         and _PASS_CASES["macos-arm64"]["OpaquePredicates (AArch64)"] in _REQUIRED_CASES["macos-arm64"]

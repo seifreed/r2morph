@@ -804,13 +804,29 @@ def test_native_arm64_macho_smoke_runs_api_hashing_evidence() -> None:
     workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
     steps = workflow["jobs"]["cross-platform-tests"]["steps"]
     smoke = next(step for step in steps if step["name"] == "Run native ARM64 Mach-O string smoke")
+    gate = next(step for step in steps if step["name"] == "Require native ARM64 Mach-O mutation smoke evidence")
     upload = next(step for step in steps if step["name"] == "Upload native ARM64 Mach-O string evidence")
+    required_cases = (
+        "test_macho_arm64_string_obfuscation_preserves_native_observables",
+        "test_macho_arm64_api_hashing_preserves_native_observables",
+        "test_macho_arm64_api_hashing_rejects_non_call_reference_without_changes",
+        "test_arm64_branch_encoding_checks_alignment_and_range",
+        "test_macho_arm64_import_obfuscation_preserves_native_import_call",
+        "test_macho_arm64_import_obfuscation_rejects_unprotected_cave_without_writes",
+    )
 
     expect(
         smoke["if"] == "runner.os == 'macOS' && runner.arch == 'ARM64' && matrix.python-version == '3.12'"
         and "test_macho_arm64_string_obfuscation.py" in smoke["run"]
         and "test_macho_arm64_api_hashing.py" in smoke["run"]
         and "macho-arm64-native-previews.xml" in smoke["run"]
+        and gate["if"]
+        == "always() && runner.os == 'macOS' && runner.arch == 'ARM64' && matrix.python-version == '3.12'"
+        and "len(cases) != len(required)" in gate["run"]
+        and "//failure" in gate["run"]
+        and "//error" in gate["run"]
+        and "//skipped" in gate["run"]
+        and all(case in gate["run"] for case in required_cases)
         and upload["if"].startswith("always() && runner.os == 'macOS'")
         and "runner.arch == 'ARM64'" in upload["if"]
         and "matrix.python-version == '3.12'" in upload["if"]
