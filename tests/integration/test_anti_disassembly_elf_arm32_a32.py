@@ -191,6 +191,41 @@ def test_elf_arm32_a32_anti_disassembly_preserves_full_state(tmp_path: Path) -> 
 
 
 @pytest.mark.integration
+def test_elf_arm32_a32_anti_disassembly_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    target = _target(tmp_path, "probability-zero.elf")
+    original = target.read_bytes()
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = AntiDisassemblyPass({"probability": 0.0, "max_injections": 1, "seed": 4})
+        result = mutation_pass.apply(binary)
+        expect(not mutation_pass.get_records())
+        binary.save()
+    expect(result["total_injections"] == 0 and target.read_bytes() == original)
+
+
+@pytest.mark.integration
+def test_elf_arm32_a32_anti_disassembly_rejects_entry_into_second_nop_without_writes(tmp_path: Path) -> None:
+    target = _target(tmp_path, "entry-inside-decoy.elf")
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        function = _function(binary)
+        entry_address = int(function["addr"]) + 4
+    image = bytearray(target.read_bytes())
+    struct.pack_into("<I", image, 24, entry_address)
+    target.write_bytes(image)
+    before = target.read_bytes()
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = AntiDisassemblyPass({"probability": 1.0, "max_injections": 1, "seed": 4})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["total_injections"] == 0 and not mutation_pass.get_records())
+    expect(target.read_bytes() == before, "entry inside decoy was modified")
+
+
+@pytest.mark.integration
 def test_elf_arm32_a32_anti_disassembly_rejects_non_nops_without_writes(tmp_path: Path) -> None:
     target = _target(tmp_path, "non-nop.elf")
     with Binary(target, writable=True) as binary:

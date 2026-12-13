@@ -24,6 +24,7 @@ _ELF_PT_LOAD = 1
 _ELF_PF_RW = 6
 _EXPECTED_RW_LOADS = 2
 _EXPECTED_IMPORT_CALLS = 2
+_EXPECTED_IMPORT_ARGUMENTS = (7, 8)
 _FAIL_WRITE_NUMBER = 3
 _STACK_BASE = 0x300000
 _RETURN_ADDRESS = 0x700000
@@ -171,7 +172,7 @@ def _analyze(binary: Binary) -> None:
     binary._functions_cache = None
 
 
-def _run_target(emulator: Any, target: int, plt: int) -> tuple[int, tuple[int, ...], int]:
+def _run_target(emulator: Any, target: int, plt: int) -> tuple[tuple[int, tuple[int, ...], int, int], tuple[int, ...]]:
     calls: list[int] = []
     emulator.reg_write(arm_const.UC_ARM_REG_CPSR, 0x10 | (1 << 30))
     emulator.reg_write(arm_const.UC_ARM_REG_SP, _STACK_BASE + _PAGE_SIZE - 16)
@@ -197,7 +198,8 @@ def _run_target(emulator: Any, target: int, plt: int) -> tuple[int, tuple[int, .
         emulator.reg_read(arm_const.UC_ARM_REG_CPSR),
     )
     expect(len(calls) == _EXPECTED_IMPORT_CALLS, {"calls": calls, "target": hex(target), "plt": hex(plt)})
-    return state
+    expect(tuple(calls) == _EXPECTED_IMPORT_ARGUMENTS, {"calls": calls, "expected": _EXPECTED_IMPORT_ARGUMENTS})
+    return state, tuple(calls)
 
 
 @pytest.mark.integration
@@ -224,6 +226,7 @@ def test_elf_arm32_import_obfuscation_preserves_emulated_call(tmp_path: Path) ->
     expect(result.get("imports_obfuscated") == 1, result)
     expect(transformed_image != original_image, "saved fixture must contain the applied mutation")
     expect(before == after, {"before": before, "after": after})
+    expect(before[1] == after[1] == _EXPECTED_IMPORT_ARGUMENTS, {"before": before, "after": after})
 
 
 @pytest.mark.integration

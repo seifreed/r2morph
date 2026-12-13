@@ -1788,6 +1788,8 @@ def test_bounded_elf_arm32_and_pe_armnt_profiles_have_exact_emulator_gate() -> N
         "test_elf_arm32_import_obfuscation_restores_partial_callsite_failure",
         "test_elf_arm32_import_obfuscation_restores_partial_stub_failure",
         "test_elf_arm32_a32_anti_disassembly_preserves_full_state",
+        "test_elf_arm32_a32_anti_disassembly_probability_zero_is_full_image_noop",
+        "test_elf_arm32_a32_anti_disassembly_rejects_entry_into_second_nop_without_writes",
         "test_elf_arm32_a32_anti_disassembly_rejects_non_nops_without_writes",
         "test_elf_arm32_a32_anti_disassembly_rejects_interior_xref_without_writes",
         "test_elf_arm32_a32_anti_disassembly_rejects_malformed_load_mapping_without_writes[vaddr_overflow]",

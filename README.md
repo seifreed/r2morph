@@ -96,7 +96,6 @@ including fixture-bounded profiles on other formats and architectures.
 | Linux x86-64 · ELF x86-32 | `control-flow-flattening` | Native Linux run [49125265939](https://github.com/seifreed/r2morph/actions/runs/49125265939) passed execution parity, full-image probability-zero no-op, partial-write rollback, and validation-rejection rollback for the tested NOP-sled fixture. |
 | ELF ARM32/A32 · Unicorn emulation | `api-hashing` | Linux run [49130369992](https://github.com/seifreed/r2morph/actions/runs/49130369992) uploaded 22 passing JUnit cases for the pinned `ET_EXEC` fixture, covering `puts`/`write` call and argument parity, unsupported PIE/relocation no-writes, and partial-write and validation rollback. The pass now verifies that each decoded A32 PLT stub targets its exact `R_ARM_JUMP_SLOT` entry and rejects mismatches before writing. No native ARM runtime or dynamic export resolution is claimed. |
 | ELF ARM32/A32 · Unicorn emulation | `block-reordering` | Linux run [49147805561](https://github.com/seifreed/r2morph/actions/runs/49147805561) passed 11 required JUnit cases from eight test selectors, covering full-state parity, byte-identical no-op, unsafe-image rejection, write/readback rollback, unrecoverable rollback reporting, and validation rejection on the pinned static `ET_EXEC` leaf fixture. This bounded profile is supported; native ARM execution and general ELF loader coverage are not claimed. |
-| ELF ARM32/A32 · Unicorn emulation | `import-obfuscation` | Linux run [49147805561](https://github.com/seifreed/r2morph/actions/runs/49147805561) passed the 10-case required gate for emulated imported-call behavior, no-op, PIE/cave/layout rejection, and partial call-site/stub rollback on the pinned fixed-address fixture. This bounded profile is supported; native ARM execution and loader symbol resolution are not claimed. |
 | Linux x86-64 · ELF AArch64 · Unicorn emulation | `anti-disassembly` | Run [49133405026](https://github.com/seifreed/r2morph/actions/runs/49133405026) passed seven JUnit cases for the pinned branch-over-RET fixture: full-state parity over 64 input/flag states, byte-identical no-op, unsupported-byte and xref rejection, and partial-write, validator-rejection, and validator-exception rollback. Native AArch64 execution is not claimed. |
 | Linux x86-64 · ELF AArch64 · Unicorn emulation | `import-obfuscation` | Run [49136138010](https://github.com/seifreed/r2morph/actions/runs/49136138010) passed all nine JUnit cases for a fixed-address `ET_EXEC` fixture: PLT-call parity, byte-identical no-op, layout/relocation rejection, and stub/call-site rollback. Unicorn intercepts the PLT; native loader resolution is not claimed. |
 | Windows ARM64 · PE AArch64 | `nop` | Native Windows run [49025121094](https://github.com/seifreed/r2morph/actions/runs/49025121094) passed both hash-pinned fixtures and the write-safety cases. |
@@ -358,6 +357,12 @@ Mach-O x86-64 ImportObfuscation remains a preview, limited to its pinned
 direct `puts` fixture. Its gate checks output parity, no-op behavior, write
 rollback, and validation rejection or failure; broader import patterns remain
 unverified.
+ELF ARM32/A32 AntiDisassembly remains experimental while its expanded gate
+adds probability-zero and entry-inside-decoy rejection cases. The new results
+must pass CI before the support status changes.
+ELF ARM32/A32 ImportObfuscation remains experimental until its required Linux
+gate reruns with direct assertions that the pinned fixture's imported call
+arguments (`7`, `8`) are unchanged after mutation.
 ELF ARM32/A32 BlockReordering is supported only for the tested static
 `ET_EXEC` leaf-function profile. Its required Linux gate checks full emulated
 state, unsafe-image rejection, no-op behavior, write/readback rollback, and

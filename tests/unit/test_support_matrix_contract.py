@@ -29,13 +29,13 @@ _API_HASHING_ID = "api-hashing"
 _CODE_MOBILITY_ID = "code-mobility"
 _SELF_MODIFYING_CODE_ID = "self-modifying-code"
 _SHORT_JUMP_PATCHING_ID = "short-jump-patching"
-_EXPECTED_ELF_ARM32_IMPORT_EVIDENCE = 6
+_EXPECTED_ELF_ARM32_IMPORT_EVIDENCE = 8
 _EXPECTED_ELF_ARM_SELF_MODIFYING_CODE_EVIDENCE = {"AArch64": 12, "ARM": 6}
 _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 130, "preview": 38, "supported": 96}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 131, "preview": 38, "supported": 95}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -1060,7 +1060,7 @@ def test_support_matrix_records_bounded_elf_arm32_import_obfuscation_evidence() 
 
     expect(
         ImportTableObfuscationPass().get_support().supports("ELF", "arm")
-        and cell["support_status"] == "supported"
+        and cell["support_status"] == "experimental"
         and cell["status"] == "evidenced"
         and len(cell["evidence"]) == _EXPECTED_ELF_ARM32_IMPORT_EVIDENCE
     )
@@ -1489,17 +1489,18 @@ def test_support_matrix_records_bounded_emulated_elf_arm32_import_obfuscation() 
     cell = next(
         item
         for item in build_matrix(document)["cells"]
-        if (item["pass"], item["format"], item["architecture"])
-        == ("import-obfuscation", "ELF", "ARM")
+        if (item["pass"], item["format"], item["architecture"]) == ("import-obfuscation", "ELF", "ARM")
     )
 
     expect(
-        cell["support_status"] == "supported"
+        cell["support_status"] == "experimental"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
             "tests/integration/test_import_obfuscation_elf_arm32.py::"
             "test_elf_arm32_import_obfuscation_preserves_emulated_call",
+            "tests/integration/test_import_obfuscation_elf_arm32.py::"
+            "test_elf_arm32_import_obfuscation_probability_zero_is_full_image_noop",
             "tests/integration/test_import_obfuscation_elf_arm32.py::"
             "test_elf_arm32_import_obfuscation_rejects_pie_without_writes",
             "tests/integration/test_import_obfuscation_elf_arm32.py::"
@@ -1507,11 +1508,14 @@ def test_support_matrix_records_bounded_emulated_elf_arm32_import_obfuscation() 
             "tests/integration/test_import_obfuscation_elf_arm32.py::"
             "test_elf_arm32_import_obfuscation_rejects_shared_page_permission_mismatch",
             "tests/integration/test_import_obfuscation_elf_arm32.py::"
+            "test_elf_arm32_import_obfuscation_rejects_conditional_import_references_without_writes",
+            "tests/integration/test_import_obfuscation_elf_arm32.py::"
             "test_elf_arm32_import_obfuscation_restores_partial_callsite_failure",
             "tests/integration/test_import_obfuscation_elf_arm32.py::"
             "test_elf_arm32_import_obfuscation_restores_partial_stub_failure",
         ]
     )
+
 
 def test_support_matrix_records_native_intel_macho_experimental_evidence() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
@@ -3246,12 +3250,10 @@ def test_support_matrix_limits_code_virtualization_to_verified_targets() -> None
     )
 
 
-def test_support_matrix_records_bounded_elf_arm_and_aarch64_previews() -> None:
+def test_support_matrix_records_bounded_elf_arm_and_aarch64_evidence() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cells = build_matrix(document)["cells"]
     expected = (
-        ("anti-disassembly", "ARM", "test_anti_disassembly_elf_arm32_a32.py"),
-        ("block-reordering", "ARM", "test_block_reordering_elf_arm32_a32.py"),
         ("opaque-predicates", "ARM", "test_opaque_predicates_elf_arm32_a32.py"),
         ("code-mobility", "AArch64", "test_code_mobility_elf_arm64.py"),
         ("short-jump-patching", "AArch64", "test_short_jump_patching_elf_aarch64.py"),
@@ -3268,6 +3270,47 @@ def test_support_matrix_records_bounded_elf_arm_and_aarch64_previews() -> None:
             if item.get("pass") == pass_name and item["format"] == "ELF" and item["architecture"] == architecture
         )
         expect(cell["status"] == "evidenced" and evidence_fragment in " ".join(cell["evidence"]), cell)
+
+
+def test_support_matrix_records_bounded_emulated_elf_arm32_anti_disassembly() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        item
+        for item in build_matrix(document)["cells"]
+        if (item["pass"], item["format"], item["architecture"]) == ("anti-disassembly", "ELF", "ARM")
+    )
+
+    expect(
+        cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_anti_disassembly_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_anti_disassembly_preserves_full_state",
+            "tests/integration/test_anti_disassembly_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_anti_disassembly_probability_zero_is_full_image_noop",
+            "tests/integration/test_anti_disassembly_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_anti_disassembly_rejects_entry_into_second_nop_without_writes",
+            "tests/integration/test_anti_disassembly_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_anti_disassembly_rejects_non_nops_without_writes",
+            "tests/integration/test_anti_disassembly_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_anti_disassembly_rejects_interior_xref_without_writes",
+            "tests/integration/test_anti_disassembly_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_anti_disassembly_rejects_malformed_load_mapping_without_writes",
+            "tests/integration/test_anti_disassembly_elf_arm32_a32.py::"
+            "test_elf_arm32_thumb_anti_disassembly_is_not_treated_as_x86",
+            "tests/integration/test_anti_disassembly_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_anti_disassembly_rejects_unsupported_loader_metadata_without_writes",
+            "tests/integration/test_anti_disassembly_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_anti_disassembly_restores_partial_write",
+            "tests/integration/test_anti_disassembly_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_anti_disassembly_aborts_when_partial_write_cannot_be_restored",
+            "tests/integration/test_anti_disassembly_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_anti_disassembly_restores_validator_rejection",
+            "tests/integration/test_anti_disassembly_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_anti_disassembly_restores_validator_exception",
+        ]
+    )
 
 
 def test_support_matrix_honors_explicit_evidence_cells() -> None:
@@ -3451,6 +3494,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("substitute", "PE", "AArch64"),
             ("block-reordering", "ELF", "x86"),
             ("block-reordering", "ELF", "AArch64"),
+            ("block-reordering", "ELF", "ARM"),
             ("nop", "Mach-O", "AArch64"),
             ("nop", "Mach-O", "x86"),
             ("nop", "Mach-O", "ARM"),

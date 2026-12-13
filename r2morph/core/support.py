@@ -26,7 +26,10 @@ class SupportMatrix:
     stable_mutations: tuple[str, ...] = ("nop", "substitute", "register", "expand", "block")
     stable_passes_by_target: dict[str, tuple[str, ...]] = field(
         default_factory=lambda: {
-            "linux/ELF/arm32": ("api-hashing", "block-reordering", "import-obfuscation"),
+            "linux/ELF/arm32": (
+                "api-hashing",
+                "block-reordering",
+            ),
             "linux/ELF/arm64": (
                 "nop",
                 "substitute",
