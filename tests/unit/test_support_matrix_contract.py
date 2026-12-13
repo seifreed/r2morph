@@ -34,7 +34,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 172, "preview": 50, "supported": 42}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 172, "preview": 49, "supported": 43}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -2988,6 +2988,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("nop", "PE", "x86-64"),
             ("register", "ELF", "AArch64"),
             ("register", "PE", "AArch64"),
+            ("block-reordering", "PE", "x86-64"),
             ("substitute", "PE", "x86"),
             ("substitute", "PE", "x86-64"),
             ("register", "PE", "x86"),
@@ -3131,7 +3132,7 @@ def test_support_matrix_records_macho_i386_block_reordering_as_experimental() ->
     )
 
 
-def test_support_matrix_records_pe_block_reordering_as_preview_evidence() -> None:
+def test_support_matrix_records_bounded_stable_pe_x86_64_block_reordering_evidence() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     entry = next(item for item in document["passes"] if item["name"] == "block-reordering")
     cell = next(
@@ -3142,7 +3143,7 @@ def test_support_matrix_records_pe_block_reordering_as_preview_evidence() -> Non
 
     expect(
         entry["stability"] == "tier-1"
-        and cell["support_status"] == "preview"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [

@@ -94,6 +94,7 @@ continues to describe the five stable CLI options.
 | Windows x64 (WoW64) · PE x86 | `register` | Native Windows run [49055810266](https://github.com/seifreed/r2morph/actions/runs/49055810266) passed carry-branch parity, probability-zero, validation rejection, and partial-write rollback for the tested ECX-to-EDX profile. |
 | Windows x64 (WoW64) · PE x86 | `instruction-expansion` | Native Windows run [49055810266](https://github.com/seifreed/r2morph/actions/runs/49055810266) passed output parity, probability-zero, validation rejection, and partial-write rollback for `shl eax, 1` → `add eax, eax`. |
 | Windows x64 · PE x86-64 | `nop` | Native Windows run [49029982170](https://github.com/seifreed/r2morph/actions/runs/49029982170) passed six execution, integrity, no-op, and rollback cases for bounded self-moves. |
+| Windows x64 · PE x86-64 | `block-reordering` | Native Windows run [49058098389](https://github.com/seifreed/r2morph/actions/runs/49058098389) passed nine-input output parity, probability-zero byte no-op, partial-write rollback, and write-exception rollback. |
 | Windows x64 · PE x86-64 | `api-hashing` | Native Windows run [49045701395](https://github.com/seifreed/r2morph/actions/runs/49045701395) passed eight resolver and execution cases, including all five hash algorithms, a five-argument direct export, forwarder fallback, and import-thunk parity. The boundary is PE executables with verified call sites and import thunks; DLLs fail closed. |
 | Windows x64 · PE x86-64 | `substitute` | Native Windows cases in run [49045701395](https://github.com/seifreed/r2morph/actions/runs/49045701395) passed live-carry and optimized-output checks, probability-zero no-op, validation rollback, and partial-write rollback. |
 | Windows x64 · PE x86-64 | `register` | Native Windows cases in run [49045701395](https://github.com/seifreed/r2morph/actions/runs/49045701395) passed live-flags and optimized-output checks, probability-zero no-op, validation rollback, and write-failure rollback. |
@@ -298,9 +299,10 @@ zero-probability, validation-rejection, and partial-write rollback cases in run
 [49035814109](https://github.com/seifreed/r2morph/actions/runs/49035814109).
 Functions containing calls are skipped because interprocedural ABI liveness is
 not established; this does not claim general AArch64 parity.
-PE x86-64 block reordering now restores and verifies the complete original
-function bytes when a write is rejected or raises after a partial write. Its
-native Windows gate is pending; the cell remains preview until it passes.
+PE x86-64 block reordering restores and verifies the complete original
+function bytes when a write is rejected or raises after a partial write. The
+bounded native Windows profile passed output parity and both rollback cases in
+run [49058098389](https://github.com/seifreed/r2morph/actions/runs/49058098389).
 
 ## Validation and optional tools
 

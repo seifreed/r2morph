@@ -925,7 +925,7 @@
         {
           "format": "PE",
           "architecture": "x86-64",
-          "support_status": "preview"
+          "support_status": "supported"
         },
         {
           "format": "PE",
@@ -4498,8 +4498,8 @@
       "unclaimed_cells": 0,
       "target_support_status_counts": {
         "experimental": 172,
-        "preview": 50,
-        "supported": 42
+        "preview": 49,
+        "supported": 43
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -5857,7 +5857,7 @@
         "format": "PE",
         "architecture": "x86-64",
         "declared_support": true,
-        "support_status": "preview",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_block_reordering_pe_real.py::test_pe_x86_64_block_reordering_preserves_native_observables",
