@@ -31,12 +31,12 @@ _SELF_MODIFYING_CODE_ID = "self-modifying-code"
 _SHORT_JUMP_PATCHING_ID = "short-jump-patching"
 _EXPECTED_ELF_ARM32_IMPORT_EVIDENCE = 8
 _EXPECTED_ELF_ARM32_STACK_STRINGS_EVIDENCE = 8
-_EXPECTED_ELF_ARM_SELF_MODIFYING_CODE_EVIDENCE = {"AArch64": 12, "ARM": 6}
+_EXPECTED_ELF_ARM_SELF_MODIFYING_CODE_EVIDENCE = {"AArch64": 12, "ARM": 7}
 _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 128, "preview": 38, "supported": 98}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 127, "preview": 38, "supported": 99}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -1122,8 +1122,11 @@ def test_support_matrix_records_bounded_stable_elf_aarch64_and_elf_arm_self_modi
         and "tests/integration/test_self_modifying_code_elf_aarch64.py::"
         "test_elf_aarch64_self_modifying_code_native_partial_write_rolls_back_full_image"
         in cells[("ELF", "AArch64")]["evidence"]
-        and cells[("ELF", "ARM")]["support_status"] == "experimental"
+        and cells[("ELF", "ARM")]["support_status"] == "supported"
         and cells[("ELF", "ARM")]["status"] == "evidenced"
+        and "tests/integration/test_self_modifying_code_elf_arm32_a32.py::"
+        "test_elf_arm32_a32_self_modifying_code_probability_zero_is_full_image_noop"
+        in cells[("ELF", "ARM")]["evidence"]
         and len(cells[("ELF", "AArch64")]["evidence"]) == _EXPECTED_ELF_ARM_SELF_MODIFYING_CODE_EVIDENCE["AArch64"]
         and len(cells[("ELF", "ARM")]["evidence"]) == _EXPECTED_ELF_ARM_SELF_MODIFYING_CODE_EVIDENCE["ARM"]
     )
@@ -3516,6 +3519,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("block-reordering", "ELF", "ARM"),
             ("anti-disassembly", "ELF", "ARM"),
             ("import-obfuscation", "ELF", "ARM"),
+            ("self-modifying-code", "ELF", "ARM"),
             ("stack-strings", "ELF", "ARM"),
             ("nop", "Mach-O", "AArch64"),
             ("nop", "Mach-O", "x86"),

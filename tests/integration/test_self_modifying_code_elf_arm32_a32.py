@@ -234,6 +234,23 @@ def test_elf_arm32_a32_self_modifying_code_decrypts_with_wx_and_preserves_state(
 
 
 @pytest.mark.integration
+def test_elf_arm32_a32_self_modifying_code_probability_zero_is_full_image_noop(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = _build_fixture(tmp_path)
+    original = path.read_bytes()
+    monkeypatch.setattr("r2morph.mutations.self_modifying_code.random.random", lambda: 0.0)
+    mutation = SelfModifyingCodePass({**_RUNTIME_CONFIG, "probability": 0.0})
+    with Binary(path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation.apply(binary)
+        binary.save()
+    expect(result["functions_encrypted"] == 0, f"zero probability transformed a function: {result!r}")
+    expect(not mutation.get_records(), "zero probability emitted a mutation record")
+    expect(path.read_bytes() == original, "zero probability changed the complete ELF image")
+
+
+@pytest.mark.integration
 def test_elf_arm32_a32_self_modifying_code_rolls_back_partial_install(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

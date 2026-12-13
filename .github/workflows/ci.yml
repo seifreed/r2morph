@@ -348,6 +348,7 @@ jobs:
             tests/integration/test_anti_disassembly_elf_arm32_a32.py \
             tests/integration/test_block_reordering_elf_arm32_a32.py \
             tests/integration/test_stack_strings_elf_arm32.py \
+            tests/integration/test_self_modifying_code_elf_arm32_a32.py \
             tests/integration/test_pe_arm32_nop_insertion.py::test_pe_arm32_nop_insertion_mutates_thumb_code_and_preserves_image \
             tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_armnt_thumb_probability_zero_is_a_full_image_noop \
             tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_armnt_thumb_validation_rejection_restores_full_image \
@@ -426,6 +427,14 @@ jobs:
               "test_elf_arm32_a32_successful_write_with_bad_readback_restores_original_bytes",
               "test_elf_arm32_a32_unrecoverable_write_raises_rollback_error",
               "test_elf_arm32_a32_validation_rejection_rolls_back_full_image",
+              "test_elf_arm32_a32_self_modifying_code_decrypts_with_wx_and_preserves_state",
+              "test_elf_arm32_a32_self_modifying_code_probability_zero_is_full_image_noop",
+              "test_elf_arm32_a32_self_modifying_code_rolls_back_partial_install",
+              "test_elf_arm32_a32_self_modifying_code_rejects_non_static_images[1]",
+              "test_elf_arm32_a32_self_modifying_code_rejects_non_static_images[3]",
+              "test_elf_arm32_a32_self_modifying_code_requires_single_threaded_initialization",
+              "test_elf_arm32_a32_self_modifying_code_rejects_non_eabi_v5_images",
+              "test_elf_arm32_a32_self_modifying_code_rejects_execute_only_pages",
               "test_pe_arm32_nop_insertion_mutates_thumb_code_and_preserves_image",
               "test_nop_insertion_pe_armnt_thumb_probability_zero_is_a_full_image_noop",
               "test_nop_insertion_pe_armnt_thumb_validation_rejection_restores_full_image",
@@ -450,7 +459,10 @@ jobs:
                   file=sys.stderr,
               )
               raise SystemExit(1)
-          print(f"Validated {len(cases)} required bounded ARM32/ARMNT emulator cases including 17 StackStrings cases")
+          print(
+              f"Validated {len(cases)} required bounded ARM32/ARMNT emulator cases including "
+              "17 StackStrings cases and 8 ELF ARM32 SelfModifyingCode cases"
+          )
           PY
 
       - name: Upload bounded ELF ARM32 and PE ARMNT evidence

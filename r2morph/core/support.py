@@ -31,6 +31,7 @@ class SupportMatrix:
                 "api-hashing",
                 "block-reordering",
                 "import-obfuscation",
+                "self-modifying-code",
                 "stack-strings",
             ),
             "linux/ELF/arm64": (
