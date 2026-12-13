@@ -75,6 +75,23 @@ def test_binary_lifecycle_reload_reopens_and_reanalyzes(tmp_path: Path) -> None:
     binary.close()
 
 
+def test_binary_lifecycle_reload_preserves_requested_analysis_level(tmp_path: Path) -> None:
+    binary_path = tmp_path / "sample.bin"
+    binary_path.write_bytes(b"\x00" * 64)
+    disassembler = _FakeDisassembler()
+
+    binary = Binary(binary_path, disassembler=disassembler)
+    binary.open()
+    binary.analyze("aa")
+
+    binary.reload()
+
+    expect(disassembler.cmd_calls == ["aa", "aa"])
+    expect(binary._analysis_level == "aa")
+    expect(binary.is_analyzed())
+    binary.close()
+
+
 def test_binary_lifecycle_real_r2_close_is_bounded() -> None:
     binary_path = Path(__file__).parents[2] / "fixtures" / "dataset" / "pe_x86_64.exe"
     binary = Binary(binary_path)

@@ -82,6 +82,7 @@ class Binary:
         self.r2: Any = None
         self.info: dict[str, Any] = {}
         self._analyzed = False
+        self._analysis_level: str | None = None
         self._writable = writable
         self._low_memory = low_memory
         self._functions_cache: list[dict[str, Any]] | None = None

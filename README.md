@@ -270,6 +270,8 @@ still needs exact-head CI evidence.
 PE x86 instruction substitution now has matching native parity, zero-probability,
 validation-rollback, and partial-write tests. All four passed locally under Wine;
 its required native Windows gate must pass before this preview cell is promoted.
+When a rollback reloads a binary, it now repeats the caller's selected analysis
+level instead of silently upgrading it to the full `aaa` analysis.
 PE x86-64 register substitution now has bounded native cases for optimized
 output with live carry, zero-probability no-op, validation rollback, and
 partial-write rollback. The dedicated Windows x64 JUnit gate is in place;

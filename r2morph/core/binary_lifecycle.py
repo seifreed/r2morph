@@ -134,15 +134,17 @@ def close_binary(binary: Any) -> None:
 def reload_binary(binary: Any) -> None:
     logger.debug("Reloading r2 connection to free memory")
     was_analyzed = binary._analyzed
+    analysis_level = binary._analysis_level or "aaa"
     with binary._lock:
         close_binary(binary)
         binary._reader = None
         binary._writer = None
         open_binary(binary)
     if was_analyzed:
-        analyze_binary(binary)
+        analyze_binary(binary, level=analysis_level)
     else:
         binary._analyzed = False
+        binary._analysis_level = None
         binary._functions_cache = None
 
 
@@ -157,6 +159,7 @@ def analyze_binary(binary: Any, level: str = "aaa") -> Binary:
 
     binary.r2.cmd(level)
     binary._analyzed = True
+    binary._analysis_level = level
 
     try:
         binary._functions_cache = binary.r2.cmdj("aflj") or []
