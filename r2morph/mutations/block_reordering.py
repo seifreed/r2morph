@@ -677,7 +677,8 @@ def _restore_failed_pe_arm64_write(binary: Any, start: int, original_bytes: byte
     except Exception:
         logger.exception("PE ARM64 block-reordering rollback write failed at 0x%x", start)
     try:
-        return binary.read_bytes(start, len(original_bytes)) == original_bytes
+        restored_bytes = binary.read_bytes(start, len(original_bytes))
+        return isinstance(restored_bytes, bytes) and restored_bytes == original_bytes
     except Exception:
         logger.exception("PE ARM64 block-reordering rollback readback failed at 0x%x", start)
         return False
