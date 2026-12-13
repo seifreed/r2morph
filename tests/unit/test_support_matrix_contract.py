@@ -1275,6 +1275,19 @@ def test_support_matrix_records_pe_x86_tier1_mutation_evidence() -> None:
                 "test_pe_x86_substitution_partial_write_restores_native_image",
             )
         )
+        and all(
+            evidence in cells["register"]["evidence"]
+            for evidence in (
+                "tests/integration/test_pe_x86_register_substitution.py::"
+                "test_pe_x86_register_substitution_preserves_carry_branch_and_optimized_output",
+                "tests/integration/test_pe_x86_register_substitution.py::"
+                "test_pe_x86_register_substitution_probability_zero_is_byte_noop",
+                "tests/integration/test_pe_x86_register_substitution.py::"
+                "test_pe_x86_register_substitution_validation_rejection_rolls_back_full_image",
+                "tests/integration/test_pe_x86_register_substitution.py::"
+                "test_pe_x86_register_substitution_partial_write_restores_full_image",
+            )
+        )
     )
 
 

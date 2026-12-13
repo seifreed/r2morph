@@ -276,6 +276,10 @@ PE x86-64 register substitution now has bounded native cases for optimized
 output with live carry, zero-probability no-op, validation rollback, and
 partial-write rollback. The dedicated Windows x64 JUnit gate is in place;
 native evidence remains pending an exact-head CI run.
+PE x86 register substitution now has equivalent carry-branch parity,
+zero-probability, validation-rejection, and partial-write rollback cases. The
+four cases pass locally under Wine. Its exact Windows x64/WoW64 gate must pass
+before the preview cell is promoted.
 PE ARM64 instruction substitution honors zero probability and restores the
 original instruction after a failed or partial write. Its native Windows ARM64
 gate also checks validator rejection and whole-image rollback before its
