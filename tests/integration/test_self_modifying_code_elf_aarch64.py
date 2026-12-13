@@ -109,6 +109,29 @@ def _require_native_linux_aarch64() -> None:
         pytest.skip("native Linux AArch64 is required for this self-modifying-code evidence")
 
 
+def _target_function_diagnostics(binary: Binary) -> dict[str, Any]:
+    functions = binary.get_functions()
+    symbols = binary.r2.cmdj("isj") or []
+    return {
+        "analysis_level": binary._analysis_level,
+        "architecture": binary.get_arch_info(),
+        "target_functions": [
+            {
+                "name": function.get("name"),
+                "address": function.get("addr", function.get("offset")),
+                "size": function.get("size"),
+            }
+            for function in functions
+            if function.get("name") == "sym.target" or function.get("addr", function.get("offset")) == _TARGET_PAGE
+        ],
+        "target_symbols": [
+            {key: symbol.get(key) for key in ("name", "type", "vaddr", "size")}
+            for symbol in symbols
+            if symbol.get("name") == "target" or symbol.get("vaddr") == _TARGET_PAGE
+        ],
+    }
+
+
 def _emulate(  # noqa: PLR0912, PLR0915
     path: Path, initial_nzcv: int = 0, fail_mprotect_call: int | None = None
 ) -> tuple[int | None, tuple[tuple[int, int, int], ...], bool, str | None, tuple[int, ...]]:
@@ -270,12 +293,16 @@ def test_elf_aarch64_self_modifying_code_preserves_native_exit_code_and_syscalls
     mutation = SelfModifyingCodePass(config=_RUNTIME_CONFIG)
     with Binary(path, writable=True) as binary:
         binary.analyze("aaa")
+        diagnostics = _target_function_diagnostics(binary)
         result = mutation.apply(binary)
         binary.save()
 
     mutated_bytes = path.read_bytes()
     mutated = run_command([path], text=True, timeout=30)
-    expect(result["functions_encrypted"] == 1, f"native AArch64 mutation was not applied: {result!r}")
+    expect(
+        result["functions_encrypted"] == 1,
+        f"native AArch64 mutation was not applied: {result!r}; analysis={diagnostics!r}",
+    )
     expect(mutated_bytes != original_bytes, "native AArch64 mutation produced no file changes")
     expect(
         (original.returncode, original.stdout, original.stderr)
@@ -451,6 +478,7 @@ def test_elf_aarch64_self_modifying_code_native_partial_write_rolls_back_full_im
     original = path.read_bytes()
     with Binary(path, writable=True) as binary:
         binary.analyze("aaa")
+        diagnostics = _target_function_diagnostics(binary)
         target_address = next(item["addr"] for item in binary.get_functions() if item.get("name") == "sym.target")
         real_write = binary.write_bytes
         partial_body_written = False
@@ -469,7 +497,10 @@ def test_elf_aarch64_self_modifying_code_native_partial_write_rolls_back_full_im
         monkeypatch.setattr(binary, "write_bytes", partially_write_body)
         result = mutation.apply(binary)
         expect(result["functions_encrypted"] == 0, f"partial write was reported as encrypted: {result!r}")
-        expect(partial_body_written, "test did not inject a partial write into the encrypted function body")
+        expect(
+            partial_body_written,
+            f"test did not inject a partial write into the encrypted function body; analysis={diagnostics!r}",
+        )
         expect(not mutation.get_records(), "failed partial write produced mutation records")
     expect(path.read_bytes() == original, "ELF AArch64 partial write did not restore the full image")
 

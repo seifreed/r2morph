@@ -230,9 +230,10 @@ resulting page permissions after decryption.
 ELF x86-32 self-modifying code is bounded stable for its tested fixed-image
 fixture: native Linux x86-64 run `49087787656` passed execution parity, a
 probability-zero full-image no-op, and full-image rollback after a partial write.
-ELF x86-32 instruction substitution remains experimental pending native
-compatibility evidence for parity, probability-zero image identity, and
-rollback after a partial write.
+ELF x86-32 instruction substitution is bounded stable for its tested i386
+fixture: native Linux x86-64 run `49091213026` passed execution parity,
+probability-zero full-image identity, and rollback after a partial write.
+Other substitution rules remain experimental.
 ELF AArch64 self-modifying code remains experimental pending its native Linux
 ARM64 gate for execution parity, probability-zero image identity, and rollback
 after partial writes.

@@ -35,7 +35,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 158, "preview": 38, "supported": 68}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 157, "preview": 38, "supported": 69}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -88,6 +88,28 @@ def test_non_official_target_can_be_supported_independently() -> None:
         and cells[("nop", "ELF", "AArch64")]["support_status"] == "supported"
         and cells[("nop", "PE", "x86-64")]["support_status"] == "supported"
         and cells[("nop", "ELF", "x86-64")]["support_status"] == "supported"
+    )
+
+
+def test_elf_x86_32_instruction_substitution_has_bounded_native_support() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("substitute", "ELF", "x86")
+    )
+
+    expect(
+        cell["support_status"] == "supported"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_instruction_substitution_preserves_native_exit_code",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_instruction_substitution_probability_zero_is_full_image_noop",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_instruction_substitution_partial_write_restores_full_image",
+        ]
     )
 
 
@@ -3175,6 +3197,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("constant-unfolding", "ELF", "x86"),
             ("constant-unfolding", "ELF", "AArch64"),
             ("constant-unfolding", "PE", "AArch64"),
+            ("substitute", "ELF", "x86"),
             ("substitute", "PE", "AArch64"),
             ("nop", "Mach-O", "AArch64"),
             ("constant-unfolding", "Mach-O", "AArch64"),
