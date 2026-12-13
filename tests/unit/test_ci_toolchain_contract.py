@@ -110,6 +110,7 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
             "pe-dead-code-injection-x86-64",
             "pe-dead-code-injection-x86",
             "pe-constant-unfolding-x86-64",
+            "pe-constant-unfolding-x86",
             "pe-block-reordering-x86",
             "pe-block-reordering-x86-64",
             "pe-stackstrings-x86",
@@ -150,6 +151,7 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         "pe-dead-code-injection-x86-64": "test_pe_x86_64_dead_code_injection_replaces_padding_and_preserves_output",
         "pe-dead-code-injection-x86": "test_pe_x86_dead_code_injection_replaces_padding_and_preserves_output",
         "pe-constant-unfolding-x86-64": "test_pe_x86_64_constant_unfolding_matches_native_outputs_across_values",
+        "pe-constant-unfolding-x86": "test_pe_x86_constant_unfolding_matches_native_outputs_across_values",
         "pe-block-reordering-x86": "test_pe_x86_block_reordering_preserves_native_observables",
         "pe-block-reordering-x86-64": "test_pe_x86_64_block_reordering_preserves_native_observables",
         "pe-stackstrings-x86": "test_stack_strings_pe_x86_preserves_native_result",
@@ -187,6 +189,7 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         "DEAD_CODE_INJECTION_X86_64_OUTCOME": "${{ steps.pe-dead-code-injection-x86-64.outcome }}",
         "DEAD_CODE_INJECTION_X86_OUTCOME": "${{ steps.pe-dead-code-injection-x86.outcome }}",
         "CONSTANT_UNFOLDING_X86_64_OUTCOME": "${{ steps.pe-constant-unfolding-x86-64.outcome }}",
+        "CONSTANT_UNFOLDING_X86_OUTCOME": "${{ steps.pe-constant-unfolding-x86.outcome }}",
         "BLOCK_REORDERING_X86_OUTCOME": "${{ steps.pe-block-reordering-x86.outcome }}",
         "BLOCK_REORDERING_X86_64_OUTCOME": "${{ steps.pe-block-reordering-x86-64.outcome }}",
         "STACKSTRINGS_OUTCOME": "${{ steps.pe-stackstrings-x86.outcome }}",
@@ -222,6 +225,7 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         "pe-dead-code-injection-x86-64": ("always() && runner.os == 'Windows' && matrix.python-version == '3.12'"),
         "pe-dead-code-injection-x86": ("always() && runner.os == 'Windows' && matrix.python-version == '3.12'"),
         "pe-constant-unfolding-x86-64": ("always() && runner.os == 'Windows' && matrix.python-version == '3.12'"),
+        "pe-constant-unfolding-x86": ("always() && runner.os == 'Windows' && matrix.python-version == '3.12'"),
         "pe-block-reordering-x86": (
             "always() && runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'"
         ),
@@ -578,6 +582,37 @@ def test_native_windows_pe_x86_dead_code_injection_requires_complete_junit_evide
         and "duplicates" in gate["run"]
         and upload["if"] == windows_scope
         and upload["with"]["path"] == "${{ runner.temp }}/windows-pe-dead-code-injection-x86.xml"
+    )
+
+
+def test_native_windows_pe_x86_constant_unfolding_requires_complete_junit_evidence() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["cross-platform-tests"]["steps"]
+    smoke = next(step for step in steps if step.get("id") == "pe-constant-unfolding-x86")
+    gate = next(step for step in steps if step["name"] == "Require native PE x86 ConstantUnfolding JUnit evidence")
+    upload = next(step for step in steps if step["name"] == "Upload native PE x86 ConstantUnfolding evidence")
+    required_cases = (
+        "test_pe_x86_constant_unfolding_matches_native_outputs_across_values",
+        "test_pe_x86_constant_unfolding_probability_zero_preserves_full_image",
+        "test_pe_x86_constant_unfolding_partial_write_restores_full_image",
+    )
+    windows_scope = "always() && runner.os == 'Windows' && matrix.python-version == '3.12'"
+
+    expect(
+        smoke["if"] == windows_scope
+        and smoke["continue-on-error"] is True
+        and '--junitxml="$RUNNER_TEMP/windows-pe-constant-unfolding-x86.xml"' in smoke["run"]
+        and all(case in smoke["run"] for case in required_cases)
+        and gate["if"] == windows_scope
+        and all(case in gate["run"] for case in required_cases)
+        and gate["shell"] == "bash"
+        and '".//failure"' in gate["run"]
+        and '".//error"' in gate["run"]
+        and '".//skipped"' in gate["run"]
+        and "len(cases) != len(required)" in gate["run"]
+        and "duplicates" in gate["run"]
+        and upload["if"] == windows_scope
+        and upload["with"]["path"] == "${{ runner.temp }}/windows-pe-constant-unfolding-x86.xml"
     )
 
 

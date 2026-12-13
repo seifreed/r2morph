@@ -2333,7 +2333,9 @@
           "format": "PE",
           "architecture": "x86",
           "evidence": [
-            "tests/integration/test_nop_insertion_pe_real.py::test_tier1_pe_x86_pass_preserves_native_observables[constant-unfolding]"
+            "tests/integration/test_pe_x86_constant_unfolding.py::test_pe_x86_constant_unfolding_matches_native_outputs_across_values",
+            "tests/integration/test_pe_x86_constant_unfolding.py::test_pe_x86_constant_unfolding_probability_zero_preserves_full_image",
+            "tests/integration/test_pe_x86_constant_unfolding.py::test_pe_x86_constant_unfolding_partial_write_restores_full_image"
           ]
         },
         {
@@ -7000,7 +7002,9 @@
         "support_status": "preview",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_nop_insertion_pe_real.py::test_tier1_pe_x86_pass_preserves_native_observables[constant-unfolding]"
+          "tests/integration/test_pe_x86_constant_unfolding.py::test_pe_x86_constant_unfolding_matches_native_outputs_across_values",
+          "tests/integration/test_pe_x86_constant_unfolding.py::test_pe_x86_constant_unfolding_probability_zero_preserves_full_image",
+          "tests/integration/test_pe_x86_constant_unfolding.py::test_pe_x86_constant_unfolding_partial_write_restores_full_image"
         ]
       },
       {

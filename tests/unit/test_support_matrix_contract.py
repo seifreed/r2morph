@@ -1481,6 +1481,30 @@ def test_support_matrix_records_bounded_stable_pe_x86_64_constant_unfolding() ->
     )
 
 
+def test_support_matrix_records_pe_x86_constant_unfolding_preview_evidence() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("constant-unfolding", "PE", "x86")
+    )
+
+    expect(
+        cell["declared_support"]
+        and cell["status"] == "evidenced"
+        and cell["support_status"] == "preview"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_pe_x86_constant_unfolding.py::"
+            "test_pe_x86_constant_unfolding_matches_native_outputs_across_values",
+            "tests/integration/test_pe_x86_constant_unfolding.py::"
+            "test_pe_x86_constant_unfolding_probability_zero_preserves_full_image",
+            "tests/integration/test_pe_x86_constant_unfolding.py::"
+            "test_pe_x86_constant_unfolding_partial_write_restores_full_image",
+        ]
+    )
+
+
 def test_support_matrix_records_pe_pattern_substitution_evidence() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
