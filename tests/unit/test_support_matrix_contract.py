@@ -34,7 +34,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 172, "preview": 48, "supported": 44}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 172, "preview": 47, "supported": 45}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -1427,7 +1427,8 @@ def test_support_matrix_records_pe_dead_code_injection_evidence() -> None:
 
     expect(
         cells["x86"]["status"] == cells["x86-64"]["status"] == "evidenced"
-        and cells["x86"]["support_status"] == cells["x86-64"]["support_status"] == "preview"
+        and cells["x86"]["support_status"] == "supported"
+        and cells["x86-64"]["support_status"] == "preview"
         and cells["x86"]["evidence"]
         == [
             "tests/integration/test_dead_code_injection_pe_x86_native.py::"
@@ -3032,6 +3033,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("register", "PE", "x86"),
             ("register", "PE", "x86-64"),
             ("block-reordering", "PE", "x86"),
+            ("dead-code-injection", "PE", "x86"),
             ("instruction-expansion", "PE", "x86"),
             ("instruction-expansion", "PE", "x86-64"),
             ("data-flow-mutation", "PE", "x86-64"),
