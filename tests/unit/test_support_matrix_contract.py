@@ -4405,6 +4405,12 @@ def test_native_stability_campaign_cells_match_their_gated_maturity() -> None:
                 "test_macho_x86_64_anti_disassembly_probability_zero_is_full_image_noop",
                 "tests/integration/test_macho_x86_64_native.py::"
                 "test_macho_x86_64_anti_disassembly_validation_rejection_rolls_back_full_image",
+                "tests/integration/test_macho_x86_64_native.py::"
+                "test_macho_x86_64_anti_disassembly_validation_exception_restores_native_image",
+                "tests/integration/test_macho_x86_64_native.py::"
+                "test_macho_x86_64_anti_disassembly_partial_write_restores_native_image",
+                "tests/integration/test_macho_x86_64_native.py::"
+                "test_macho_x86_64_anti_disassembly_unverified_rollback_raises",
             ],
         ),
         ("constant-unfolding", "ELF", "AArch64"): (

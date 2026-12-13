@@ -250,7 +250,7 @@ APIHashing, and StringObfuscation on Mach-O ARM64. Apple Silicon run
 passed all 13 required Mach-O ARM64 cases with no failures or skips. Each
 stable profile is limited to its tested fixture and cases in the support
 matrix; Mach-O x86-64 AntiDisassembly remains preview until its Intel gate
-passes.
+passes six native cases for output parity, no-op behavior, and verified rollback.
 Dead-code injection's native Linux cases confirm that its flag-neutral
 self-move replacements preserve process output even when padding follows a
 flag-setting instruction.

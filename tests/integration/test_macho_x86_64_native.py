@@ -14,6 +14,7 @@ from r2morph.core.binary import Binary
 from r2morph.core.engine import MorphEngine
 from r2morph.mutations.anti_disassembly import AntiDisassemblyPass
 from r2morph.mutations.api_hashing import APIHashingPass
+from r2morph.mutations.base import MutationRollbackError
 from r2morph.mutations.block_reordering import BlockReorderingPass
 from r2morph.mutations.code_mobility import CodeMobilityPass
 from r2morph.mutations.control_flow_flattening import ControlFlowFlatteningPass
@@ -874,6 +875,113 @@ def test_macho_x86_64_anti_disassembly_validation_rejection_rolls_back_full_imag
         _execute_x86_64_macho(binary_path) == original_result,
         "validation rejection changed original native Mach-O behavior",
     )
+
+
+@pytest.mark.integration
+def test_macho_x86_64_anti_disassembly_validation_exception_restores_native_image(tmp_path: Path) -> None:
+    _require_x86_64_macho_native()
+
+    binary_path = _build_x86_64_macho_with_anti_disassembly_cave(tmp_path)
+    original_image = binary_path.read_bytes()
+    original_result = _execute_x86_64_macho(binary_path)
+    validation_calls: list[dict[str, object]] = []
+
+    def raise_validation_error(_binary: Binary, record: dict[str, object]) -> SimpleNamespace:
+        validation_calls.append(record)
+        raise RuntimeError("injected anti-disassembly validation failure")
+
+    mutation_pass = AntiDisassemblyPass({"probability": 1.0, "max_injections": 1, "seed": 1337})
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=raise_validation_error,
+        )
+    )
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        with pytest.raises(RuntimeError, match="injected anti-disassembly validation failure"):
+            mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validation_calls, "validation exception did not exercise an anti-disassembly injection")
+    expect(not mutation_pass.get_records(), "validation exception retained anti-disassembly records")
+    expect(binary_path.read_bytes() == original_image, "validation exception did not restore the full Mach-O image")
+    expect(_execute_x86_64_macho(binary_path) == original_result, "validation exception changed native behavior")
+
+
+@pytest.mark.integration
+def test_macho_x86_64_anti_disassembly_partial_write_restores_native_image(tmp_path: Path) -> None:
+    _require_x86_64_macho_native()
+
+    binary_path = _build_x86_64_macho_with_anti_disassembly_cave(tmp_path)
+    original_image = binary_path.read_bytes()
+    original_result = _execute_x86_64_macho(binary_path)
+    partial_write_seen = False
+    partial_address: int | None = None
+    partial_original: bytes | None = None
+    mutation_pass = AntiDisassemblyPass({"probability": 1.0, "max_injections": 1, "seed": 1337})
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        write_bytes = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            nonlocal partial_write_seen, partial_address, partial_original
+            current = binary.read_bytes(address, len(data))
+            if data == current:
+                return write_bytes(address, data)
+            if not partial_write_seen:
+                partial_write_seen = True
+                partial_address = address
+                partial_original = current
+                expect(write_bytes(address, data[:1]), "could not inject the partial anti-disassembly write")
+                return False
+            if address == partial_address and data == partial_original:
+                return write_bytes(address, data)
+            return False
+
+        binary.write_bytes = partial_write
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(partial_write_seen, "the Mach-O fixture did not reach an anti-disassembly write")
+    expect(result["total_injections"] == 0 and not mutation_pass.get_records(), result)
+    expect(binary_path.read_bytes() == original_image, "partial anti-disassembly write changed the full Mach-O image")
+    expect(_execute_x86_64_macho(binary_path) == original_result, "partial write changed native behavior")
+
+
+@pytest.mark.integration
+def test_macho_x86_64_anti_disassembly_unverified_rollback_raises(tmp_path: Path) -> None:
+    _require_x86_64_macho_native()
+
+    binary_path = _build_x86_64_macho_with_anti_disassembly_cave(tmp_path)
+    mutation_pass = AntiDisassemblyPass({"probability": 1.0, "max_injections": 1, "seed": 1337})
+    partial_write_seen = False
+    partial_address: int | None = None
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        write_bytes = binary.write_bytes
+
+        def fail_partial_and_restore(address: int, data: bytes) -> bool:
+            nonlocal partial_write_seen, partial_address
+            current = binary.read_bytes(address, len(data))
+            if data == current:
+                return write_bytes(address, data)
+            if not partial_write_seen:
+                partial_write_seen = True
+                partial_address = address
+                expect(write_bytes(address, data[:1]), "could not inject the partial anti-disassembly write")
+                return False
+            if address == partial_address:
+                return False
+            return False
+
+        binary.write_bytes = fail_partial_and_restore
+        with pytest.raises(MutationRollbackError, match="Failed to restore anti-disassembly cave bytes"):
+            mutation_pass.apply(binary)
+
+    expect(partial_write_seen, "the Mach-O fixture did not reach an anti-disassembly write")
 
 
 @pytest.mark.integration
