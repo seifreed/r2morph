@@ -34,7 +34,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 172, "preview": 47, "supported": 45}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 172, "preview": 46, "supported": 46}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -1457,7 +1457,7 @@ def test_support_matrix_records_pe_dead_code_injection_evidence() -> None:
     )
 
 
-def test_support_matrix_records_pe_x86_64_constant_unfolding_preview_evidence() -> None:
+def test_support_matrix_records_bounded_stable_pe_x86_64_constant_unfolding() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -1468,7 +1468,7 @@ def test_support_matrix_records_pe_x86_64_constant_unfolding_preview_evidence() 
     expect(
         cell["declared_support"]
         and cell["status"] == "evidenced"
-        and cell["support_status"] == "preview"
+        and cell["support_status"] == "supported"
         and cell["evidence"]
         == [
             "tests/integration/test_pe_x86_64_constant_unfolding.py::"
@@ -3034,6 +3034,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("register", "PE", "x86-64"),
             ("block-reordering", "PE", "x86"),
             ("dead-code-injection", "PE", "x86"),
+            ("constant-unfolding", "PE", "x86-64"),
             ("instruction-expansion", "PE", "x86"),
             ("instruction-expansion", "PE", "x86-64"),
             ("data-flow-mutation", "PE", "x86-64"),

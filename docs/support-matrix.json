@@ -2400,7 +2400,7 @@
         {
           "format": "PE",
           "architecture": "x86-64",
-          "support_status": "preview"
+          "support_status": "supported"
         },
         {
           "format": "PE",
@@ -4507,8 +4507,8 @@
       "unclaimed_cells": 0,
       "target_support_status_counts": {
         "experimental": 172,
-        "preview": 47,
-        "supported": 45
+        "preview": 46,
+        "supported": 46
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -6984,7 +6984,7 @@
         "format": "PE",
         "architecture": "x86-64",
         "declared_support": true,
-        "support_status": "preview",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pe_x86_64_constant_unfolding.py::test_pe_x86_64_constant_unfolding_matches_native_outputs_across_values",
