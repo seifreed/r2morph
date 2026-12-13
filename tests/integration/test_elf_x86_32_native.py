@@ -880,9 +880,7 @@ def test_elf_x86_32_data_flow_mutation_probability_zero_is_full_image_noop(tmp_p
 
     with Binary(binary_path, writable=True) as binary:
         binary.analyze()
-        mutation_pass = DataFlowMutationPass(
-            {"probability": 0.0, "max_mutations_per_function": 1, "seed": 20261203}
-        )
+        mutation_pass = DataFlowMutationPass({"probability": 0.0, "max_mutations_per_function": 1, "seed": 20261203})
         result = mutation_pass.apply(binary)
         binary.save()
 
@@ -911,9 +909,7 @@ def test_elf_x86_32_data_flow_mutation_partial_write_restores_full_image(
             return bool(write_bytes(address, data))
 
         monkeypatch.setattr(binary, "write_bytes", partial_write)
-        mutation_pass = DataFlowMutationPass(
-            {"probability": 1.0, "max_mutations_per_function": 1, "seed": 20261203}
-        )
+        mutation_pass = DataFlowMutationPass({"probability": 1.0, "max_mutations_per_function": 1, "seed": 20261203})
         result = mutation_pass.apply(binary)
         binary.save()
 
@@ -929,9 +925,7 @@ def test_elf_x86_32_data_flow_mutation_validation_rejection_rolls_back_full_imag
     session = MorphSession(tmp_path / "elf-x86-32-data-flow-validation-rollback")
     working_path = session.start(original_path)
     validation_calls: list[dict[str, object]] = []
-    mutation_pass = DataFlowMutationPass(
-        {"probability": 1.0, "max_mutations_per_function": 1, "seed": 20261203}
-    )
+    mutation_pass = DataFlowMutationPass({"probability": 1.0, "max_mutations_per_function": 1, "seed": 20261203})
     mutation_pass.bind_runtime(
         validation_manager=SimpleNamespace(
             capture_structural_baseline=lambda *_args: {},
