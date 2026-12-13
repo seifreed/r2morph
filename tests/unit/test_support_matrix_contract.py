@@ -35,7 +35,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 147, "preview": 38, "supported": 79}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 146, "preview": 38, "supported": 80}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -3211,6 +3211,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("substitute", "Mach-O", "AArch64"),
             ("instruction-expansion", "ELF", "x86"),
             ("instruction-expansion", "ELF", "AArch64"),
+            ("dead-code-injection", "ELF", "AArch64"),
             ("register", "Mach-O", "AArch64"),
             ("instruction-expansion", "Mach-O", "AArch64"),
             ("dead-code-injection", "Mach-O", "AArch64"),

@@ -1129,7 +1129,7 @@
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "ELF",
@@ -4587,9 +4587,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 147,
+        "experimental": 146,
         "preview": 38,
-        "supported": 79
+        "supported": 80
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -6092,7 +6092,7 @@
         "format": "ELF",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_arm64_native.py::test_elf_arm64_dead_code_injection_preserves_native_exit_code",
