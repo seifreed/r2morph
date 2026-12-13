@@ -557,10 +557,7 @@ def test_macho_x86_64_instruction_substitution_rolls_back_rejected_mutations(tmp
 
 @pytest.mark.integration
 def test_macho_x86_64_api_hashing_preserves_native_observables(tmp_path: Path) -> None:
-    if platform.system() != "Darwin":
-        pytest.skip("x86-64 Mach-O execution requires macOS")
-    if platform.machine().lower() not in {"x86_64", "amd64"}:
-        pytest.skip("native x86-64 Mach-O execution requires an Intel macOS host")
+    _require_x86_64_macho_native()
 
     original = _build_x86_64_macho_with_api_hashing_cave(tmp_path)
     protected = tmp_path / "macho_x86_64_api_hashing_mutated"
@@ -580,6 +577,71 @@ def test_macho_x86_64_api_hashing_preserves_native_observables(tmp_path: Path) -
     expect(
         original_result == mutated_result == (0, "", ""),
         f"Mach-O API hashing changed native execution: {original_result=}, {mutated_result=}, {result=}",
+    )
+
+
+@pytest.mark.integration
+def test_macho_x86_64_api_hashing_unconfigured_imports_are_full_image_noop(tmp_path: Path) -> None:
+    _require_x86_64_macho_native()
+
+    binary_path = _build_x86_64_macho_with_api_hashing_cave(tmp_path)
+    original_bytes = binary_path.read_bytes()
+    original_result = _execute_x86_64_macho(binary_path)
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = APIHashingPass(config={"api_list": ["not_an_import_in_this_fixture"]}).apply(binary)
+        binary.save()
+
+    expect(result["imports_hashed"] == 0, f"unconfigured imports were hashed: {result!r}")
+    expect(result["imports_skipped"] > 0, f"fixture did not exercise an unconfigured import: {result!r}")
+    expect(binary_path.read_bytes() == original_bytes, "unconfigured API hashing changed Mach-O image bytes")
+    expect(
+        _execute_x86_64_macho(binary_path) == original_result == (0, "", ""),
+        "unconfigured API hashing changed native execution",
+    )
+
+
+@pytest.mark.integration
+def test_macho_x86_64_api_hashing_partial_callsite_failure_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _require_x86_64_macho_native()
+
+    binary_path = _build_x86_64_macho_with_api_hashing_cave(tmp_path)
+    original_bytes = binary_path.read_bytes()
+    original_result = _execute_x86_64_macho(binary_path)
+    write_attempts: list[tuple[int, int]] = []
+    injected_addresses: set[int] = set()
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        original_write_bytes = binary.write_bytes
+
+        def partial_callsite_write(address: int, data: bytes) -> bool:
+            if address not in injected_addresses and len(data) in {5, 6} and data.startswith(b"\xe8"):
+                write_attempts.append((address, len(data)))
+                injected_addresses.add(address)
+                expect(
+                    original_write_bytes(address, data[:2]),
+                    "could not inject the partial Mach-O API call-site write",
+                )
+                return False
+            return original_write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_callsite_write)
+        mutation_pass = APIHashingPass(config={"api_list": ["malloc", "free"]})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(
+        write_attempts,
+        "Mach-O API hashing did not reach a call-site write for partial-write injection",
+    )
+    expect(result["imports_hashed"] == 0, f"partially written API hashing was reported as committed: {result!r}")
+    expect(not mutation_pass.get_records(), "partial API call-site write retained mutation records")
+    expect(binary_path.read_bytes() == original_bytes, "API hashing rollback did not restore the full Mach-O image")
+    expect(
+        _execute_x86_64_macho(binary_path) == original_result == (0, "", ""),
+        "API hashing rollback changed native execution",
     )
 
 
