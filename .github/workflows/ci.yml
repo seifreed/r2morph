@@ -172,6 +172,79 @@ jobs:
           pip install -r requirements.txt
           python -m pip install --editable .
 
+      - name: Run ELF ARM32 A32 APIHashing emulator evidence cases
+        if: always()
+        timeout-minutes: 5
+        continue-on-error: true
+        run: |
+          python -W error -m pytest -vv --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/elf-arm32-a32-api-hashing.xml" \
+            -k "not macho" \
+            tests/integration/test_api_hashing_elf_arm32_a32.py \
+            tests/unit/test_api_hashing_arm32_transaction.py
+
+      - name: Require complete ELF ARM32 A32 APIHashing emulator evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "elf-arm32-a32-api-hashing.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"ELF ARM32 A32 APIHashing JUnit report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_elf_arm32_a32_hash_dispatch_preserves_import_calls_and_arguments",
+              "test_elf_arm32_rejects_non_jump_slot_imports_without_writes",
+              "test_elf_arm32_rejects_position_independent_images_without_writes",
+              "test_elf_arm32_resolves_radare2_address_bias_from_text_mapping",
+              "test_elf_arm32_import_bounds_accepts_relative_and_preferred_radare2_addresses",
+              "test_elf_arm32_partial_write_rolls_back_or_aborts_save[False-cave]",
+              "test_elf_arm32_partial_write_rolls_back_or_aborts_save[False-callsite]",
+              "test_elf_arm32_partial_write_rolls_back_or_aborts_save[True-cave]",
+              "test_elf_arm32_partial_write_rolls_back_or_aborts_save[True-callsite]",
+              "test_arm32_hash_dispatch_restores_every_attempted_write[partial-false-cave-elf]",
+              "test_arm32_hash_dispatch_restores_every_attempted_write[partial-false-first-call-elf]",
+              "test_arm32_hash_dispatch_restores_every_attempted_write[partial-false-second-call-elf]",
+              "test_arm32_hash_dispatch_restores_every_attempted_write[partial-true-cave-elf]",
+              "test_arm32_hash_dispatch_restores_every_attempted_write[partial-true-first-call-elf]",
+              "test_arm32_hash_dispatch_restores_every_attempted_write[partial-true-second-call-elf]",
+              "test_arm32_hash_dispatch_restores_every_attempted_write[partial-raises-cave-elf]",
+              "test_arm32_hash_dispatch_restores_every_attempted_write[partial-raises-first-call-elf]",
+              "test_arm32_hash_dispatch_restores_every_attempted_write[partial-raises-second-call-elf]",
+              "test_arm32_hash_dispatch_rejects_validation_without_checkpoint[elf]",
+              "test_arm32_hash_dispatch_restores_when_validation_raises_without_checkpoint[elf]",
+              "test_arm32_hash_dispatch_aborts_if_rollback_cannot_be_verified[elf]",
+              "test_arm32_hash_dispatch_records_only_verified_writes[elf]",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "ELF ARM32 A32 APIHashing emulator evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required ELF ARM32 A32 APIHashing emulator cases")
+          PY
+
+      - name: Upload ELF ARM32 A32 APIHashing emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: linux-elf-arm32-a32-api-hashing-emulator-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/elf-arm32-a32-api-hashing.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Run native ELF x86-64 BlockReordering evidence cases
         if: always()
         timeout-minutes: 5
@@ -238,6 +311,93 @@ jobs:
           path: ${{ runner.temp }}/pytest-integration/test_vm_semantic_campaign*
           if-no-files-found: ignore
           retention-days: 5
+
+  macho-x86-64-block-reordering-native:
+    name: Native macOS Intel Mach-O x86-64 BlockReordering
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Verify native macOS x86-64 host
+        run: |
+          python - <<'PY'
+          import platform
+          if platform.system() != "Darwin" or platform.machine().lower() not in {"x86_64", "amd64"}:
+              raise SystemExit(f"Expected a native macOS x86-64 runner, got {platform.system()} {platform.machine()}")
+          print(f"Native host: {platform.system()} {platform.machine()}")
+          PY
+
+      - name: Install radare2
+        timeout-minutes: 20
+        run: bash .github/scripts/install_radare2.sh
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          python -m pip install --editable .
+
+      - name: Run native x86-64 Mach-O BlockReordering cases
+        timeout-minutes: 10
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="${RUNNER_TEMP}/macho-x86-64-block-reordering-native.xml"
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_block_reordering_preserves_native_observables
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_block_reordering_probability_zero_is_full_image_noop
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_block_reordering_partial_write_restores_full_image
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_block_reordering_validation_rejection_rolls_back_full_image
+
+      - name: Require complete native x86-64 Mach-O BlockReordering JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "macho-x86-64-block-reordering-native.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Native Mach-O x86-64 BlockReordering report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_macho_x86_64_block_reordering_preserves_native_observables",
+              "test_macho_x86_64_block_reordering_probability_zero_is_full_image_noop",
+              "test_macho_x86_64_block_reordering_partial_write_restores_full_image",
+              "test_macho_x86_64_block_reordering_validation_rejection_rolls_back_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Native Mach-O x86-64 BlockReordering evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required native Mach-O x86-64 BlockReordering cases")
+          PY
+
+      - name: Upload native x86-64 Mach-O BlockReordering evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-macho-x86-64-block-reordering-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-x86-64-block-reordering-native.xml
+          if-no-files-found: ignore
+          retention-days: 7
 
   elf-arm64-nop-native:
     name: Native Linux ARM64 ELF NOP, register substitution, and self-modifying code
@@ -3921,60 +4081,6 @@ jobs:
         with:
           name: native-macho-x86-64-nop-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/macho-x86-64-nop-native.xml
-          if-no-files-found: ignore
-
-      - name: Run native x86-64 Mach-O BlockReordering cases
-        if: matrix.os == 'macos-15-intel' && matrix.python-version == '3.12'
-        timeout-minutes: 10
-        run: >-
-          python -W error -m pytest -q --no-cov --tb=short
-          --junitxml="${RUNNER_TEMP}/macho-x86-64-block-reordering-native.xml"
-          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_block_reordering_preserves_native_observables
-          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_block_reordering_probability_zero_is_full_image_noop
-          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_block_reordering_partial_write_restores_full_image
-          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_block_reordering_validation_rejection_rolls_back_full_image
-
-      - name: Require complete native x86-64 Mach-O BlockReordering JUnit evidence
-        if: always() && matrix.os == 'macos-15-intel' && matrix.python-version == '3.12'
-        run: |
-          python - <<'PY'
-          import os
-          import sys
-          import xml.etree.ElementTree as ET
-          from pathlib import Path
-
-          report_path = Path(os.environ["RUNNER_TEMP"]) / "macho-x86-64-block-reordering-native.xml"
-          if not report_path.is_file():
-              raise SystemExit(f"Native Mach-O x86-64 BlockReordering report is missing: {report_path}")
-          report = ET.parse(report_path).getroot()
-          cases = report.findall(".//testcase")
-          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
-          required = {
-              "test_macho_x86_64_block_reordering_preserves_native_observables",
-              "test_macho_x86_64_block_reordering_probability_zero_is_full_image_noop",
-              "test_macho_x86_64_block_reordering_partial_write_restores_full_image",
-              "test_macho_x86_64_block_reordering_validation_rejection_rolls_back_full_image",
-          }
-          names = [case.attrib.get("name", "") for case in cases]
-          missing = sorted(required - set(names))
-          duplicates = sorted(name for name in required if names.count(name) != 1)
-          if bad_results or len(cases) != len(required) or missing or duplicates:
-              print(
-                  "Native Mach-O x86-64 BlockReordering evidence is incomplete: "
-                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
-                  f"bad_results={len(bad_results)}",
-                  file=sys.stderr,
-              )
-              raise SystemExit(1)
-          print(f"Validated {len(cases)} required native Mach-O x86-64 BlockReordering cases")
-          PY
-
-      - name: Upload native x86-64 Mach-O BlockReordering evidence
-        if: always() && matrix.os == 'macos-15-intel' && matrix.python-version == '3.12'
-        uses: actions/upload-artifact@v7
-        with:
-          name: native-macho-x86-64-block-reordering-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/macho-x86-64-block-reordering-native.xml
           if-no-files-found: ignore
 
       - name: Run native x86-64 Mach-O AntiDisassembly cases

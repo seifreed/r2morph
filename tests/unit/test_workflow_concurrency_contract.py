@@ -13,11 +13,15 @@ _DEPENDENCY_WORKFLOWS = (
 _EXPECTED_CROSS_PLATFORM_TIMEOUT_MINUTES = 30
 _EXPECTED_NATIVE_MACHO_SMOKE_TIMEOUT_MINUTES = 5
 _EXPECTED_NATIVE_MACHO_NOP_TIMEOUT_MINUTES = 10
+_EXPECTED_NATIVE_MACHO_BLOCK_REORDERING_JOB_TIMEOUT_MINUTES = 45
+_EXPECTED_NATIVE_MACHO_BLOCK_REORDERING_INSTALL_TIMEOUT_MINUTES = 20
+_EXPECTED_NATIVE_MACHO_BLOCK_REORDERING_TEST_TIMEOUT_MINUTES = 10
 _EXPECTED_WINDOWS_ARM64_SMOKE_TIMEOUT_MINUTES = 30
 _EXPECTED_WINDOWS_PE_X86_NOP_TIMEOUT_MINUTES = 10
 _EXPECTED_WINDOWS_PE_X86_64_NOP_TIMEOUT_MINUTES = 10
 _EXPECTED_NATIVE_ELF_ARM64_TIMEOUT_MINUTES = 45
 _EXPECTED_NATIVE_ELF_X86_32_NOP_TIMEOUT_MINUTES = 30
+_EXPECTED_ELF_ARM32_API_HASHING_GATE_TIMEOUT_MINUTES = 5
 _EXPECTED_ADVERSARIAL_MAX_PARALLEL = 8
 
 
@@ -527,4 +531,105 @@ def test_fuzz_supersedes_obsolete_push_campaigns() -> None:
         "group: continuous-fuzz-${{ github.ref }}-" in workflow
         and "github.event_name == 'push' && 'push' || github.run_id" in workflow
         and "cancel-in-progress: true" in workflow
+    )
+
+
+def test_elf_arm32_api_hashing_emulator_gate_requires_complete_evidence() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    job = workflow["jobs"]["integration-tests"]
+    steps = job["steps"]
+    run = next(step for step in steps if step.get("name") == "Run ELF ARM32 A32 APIHashing emulator evidence cases")
+    gate = next(
+        step for step in steps if step.get("name") == "Require complete ELF ARM32 A32 APIHashing emulator evidence"
+    )
+    upload = next(step for step in steps if step.get("name") == "Upload ELF ARM32 A32 APIHashing emulator evidence")
+    expected_cases = (
+        "test_elf_arm32_a32_hash_dispatch_preserves_import_calls_and_arguments",
+        "test_elf_arm32_rejects_non_jump_slot_imports_without_writes",
+        "test_elf_arm32_rejects_position_independent_images_without_writes",
+        "test_elf_arm32_resolves_radare2_address_bias_from_text_mapping",
+        "test_elf_arm32_import_bounds_accepts_relative_and_preferred_radare2_addresses",
+        "test_elf_arm32_partial_write_rolls_back_or_aborts_save[False-cave]",
+        "test_elf_arm32_partial_write_rolls_back_or_aborts_save[False-callsite]",
+        "test_elf_arm32_partial_write_rolls_back_or_aborts_save[True-cave]",
+        "test_elf_arm32_partial_write_rolls_back_or_aborts_save[True-callsite]",
+        "test_arm32_hash_dispatch_restores_every_attempted_write[partial-false-cave-elf]",
+        "test_arm32_hash_dispatch_restores_every_attempted_write[partial-false-first-call-elf]",
+        "test_arm32_hash_dispatch_restores_every_attempted_write[partial-false-second-call-elf]",
+        "test_arm32_hash_dispatch_restores_every_attempted_write[partial-true-cave-elf]",
+        "test_arm32_hash_dispatch_restores_every_attempted_write[partial-true-first-call-elf]",
+        "test_arm32_hash_dispatch_restores_every_attempted_write[partial-true-second-call-elf]",
+        "test_arm32_hash_dispatch_restores_every_attempted_write[partial-raises-cave-elf]",
+        "test_arm32_hash_dispatch_restores_every_attempted_write[partial-raises-first-call-elf]",
+        "test_arm32_hash_dispatch_restores_every_attempted_write[partial-raises-second-call-elf]",
+        "test_arm32_hash_dispatch_rejects_validation_without_checkpoint[elf]",
+        "test_arm32_hash_dispatch_restores_when_validation_raises_without_checkpoint[elf]",
+        "test_arm32_hash_dispatch_aborts_if_rollback_cannot_be_verified[elf]",
+        "test_arm32_hash_dispatch_records_only_verified_writes[elf]",
+    )
+    run_command = run["run"]
+    gate_command = gate["run"]
+
+    expect(
+        job["runs-on"] == "ubuntu-24.04"
+        and run["timeout-minutes"] == _EXPECTED_ELF_ARM32_API_HASHING_GATE_TIMEOUT_MINUTES
+        and run["continue-on-error"] is True
+        and '-k "not macho"' in run_command
+        and "tests/integration/test_api_hashing_elf_arm32_a32.py" in run_command
+        and "tests/unit/test_api_hashing_arm32_transaction.py" in run_command
+        and gate["if"] == "always()"
+        and "//failure" in gate_command
+        and "//error" in gate_command
+        and "//skipped" in gate_command
+        and "len(cases) != len(required)" in gate_command
+        and all(f'"{case}"' in gate_command for case in expected_cases)
+        and upload["if"] == "always()"
+        and upload["with"]["name"]
+        == "linux-elf-arm32-a32-api-hashing-emulator-${{ github.run_id }}-${{ github.run_attempt }}"
+        and upload["with"]["path"] == "${{ runner.temp }}/elf-arm32-a32-api-hashing.xml"
+    )
+
+
+def test_x86_64_macho_block_reordering_has_an_isolated_native_junit_gate() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    job = workflow["jobs"]["macho-x86-64-block-reordering-native"]
+    steps = job["steps"]
+    host_guard = next(step for step in steps if step.get("name") == "Verify native macOS x86-64 host")
+    radare2 = next(step for step in steps if step.get("name") == "Install radare2")
+    dependencies = next(step for step in steps if step.get("name") == "Install Python dependencies")
+    run = next(step for step in steps if step.get("name") == "Run native x86-64 Mach-O BlockReordering cases")
+    gate = next(
+        step
+        for step in steps
+        if step.get("name") == "Require complete native x86-64 Mach-O BlockReordering JUnit evidence"
+    )
+    upload = next(step for step in steps if step.get("name") == "Upload native x86-64 Mach-O BlockReordering evidence")
+    expected_cases = (
+        "test_macho_x86_64_block_reordering_preserves_native_observables",
+        "test_macho_x86_64_block_reordering_probability_zero_is_full_image_noop",
+        "test_macho_x86_64_block_reordering_partial_write_restores_full_image",
+        "test_macho_x86_64_block_reordering_validation_rejection_rolls_back_full_image",
+    )
+    run_command = run["run"]
+    gate_command = gate["run"]
+    setup_names = " ".join(step.get("name", "") + step.get("run", "") for step in steps).lower()
+
+    expect(
+        job["runs-on"] == "macos-15-intel"
+        and job["timeout-minutes"] == _EXPECTED_NATIVE_MACHO_BLOCK_REORDERING_JOB_TIMEOUT_MINUTES
+        and 'platform.system() != "Darwin"' in host_guard["run"]
+        and 'platform.machine().lower() not in {"x86_64", "amd64"}' in host_guard["run"]
+        and radare2["timeout-minutes"] == _EXPECTED_NATIVE_MACHO_BLOCK_REORDERING_INSTALL_TIMEOUT_MINUTES
+        and steps.index(radare2) < steps.index(dependencies) < steps.index(run)
+        and run["timeout-minutes"] == _EXPECTED_NATIVE_MACHO_BLOCK_REORDERING_TEST_TIMEOUT_MINUTES
+        and "keystone" not in setup_names
+        and all(case in run_command for case in expected_cases)
+        and gate["if"] == "always()"
+        and all(marker in gate_command for marker in ("//failure", "//error", "//skipped"))
+        and "len(cases) != len(required)" in gate_command
+        and all(f'"{case}"' in gate_command for case in expected_cases)
+        and upload["if"] == "always()"
+        and upload["with"]["name"]
+        == "native-macho-x86-64-block-reordering-${{ github.run_id }}-${{ github.run_attempt }}"
+        and upload["with"]["path"] == "${{ runner.temp }}/macho-x86-64-block-reordering-native.xml"
     )
