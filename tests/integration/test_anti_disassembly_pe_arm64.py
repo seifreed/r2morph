@@ -75,9 +75,7 @@ def _install_deterministic_entry_wrapper(target: Path) -> tuple[int, bytes]:
         )
         instructions = (
             binary.assemble(f"mov w0, #{_ENTRY_WRAPPER_INPUT}", wrapper_address),
-            binary.assemble(
-                f"bl 0x{target_address:x}", wrapper_address + _ARM64_INSTRUCTION_SIZE_BYTES
-            ),
+            binary.assemble(f"bl 0x{target_address:x}", wrapper_address + _ARM64_INSTRUCTION_SIZE_BYTES),
             binary.assemble("ret", wrapper_address + 2 * _ARM64_INSTRUCTION_SIZE_BYTES),
         )
         expect(
@@ -319,9 +317,7 @@ def test_pe_arm64_anti_disassembly_preserves_native_process_result(
 
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
-        function = next(
-            item for item in binary.get_functions() if pe_arm64_rva(int(item["addr"])) == _ENTRY_ADDRESS
-        )
+        function = next(item for item in binary.get_functions() if pe_arm64_rva(int(item["addr"])) == _ENTRY_ADDRESS)
         monkeypatch.setattr(binary, "get_functions", lambda: [function])
         mutation_pass = AntiDisassemblyPass({"probability": 1.0, "max_injections": 1, "seed": 4})
         result = mutation_pass.apply(binary)

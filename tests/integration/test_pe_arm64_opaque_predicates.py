@@ -84,9 +84,7 @@ def _install_deterministic_entry_wrapper(target: Path) -> tuple[int, bytes]:
         )
         instructions = (
             binary.assemble(f"mov w0, #{_ENTRY_WRAPPER_INPUT}", wrapper_address),
-            binary.assemble(
-                f"bl 0x{target_address:x}", wrapper_address + _ARM64_INSTRUCTION_SIZE_BYTES
-            ),
+            binary.assemble(f"bl 0x{target_address:x}", wrapper_address + _ARM64_INSTRUCTION_SIZE_BYTES),
             binary.assemble("ret", wrapper_address + 2 * _ARM64_INSTRUCTION_SIZE_BYTES),
         )
         expect(
@@ -389,9 +387,7 @@ def test_pe_arm64_opaque_predicates_preserve_native_process_result(
         functions = _target_functions(binary)
         expect(functions, "fixture did not expose the bounded opaque-predicate functions")
         monkeypatch.setattr(OpaquePredicatePass, "_sample_functions", staticmethod(lambda _functions: functions))
-        mutation_pass = OpaquePredicatePass(
-            {"probability": 1.0, "max_predicates_per_function": 1, "seed": 20261205}
-        )
+        mutation_pass = OpaquePredicatePass({"probability": 1.0, "max_predicates_per_function": 1, "seed": 20261205})
         result = mutation_pass.apply(binary)
         records = mutation_pass.get_records()
 

@@ -137,6 +137,7 @@ def test_elf_arm64_instruction_substitution_has_native_transaction_evidence_gate
         ]
     )
 
+
 def test_support_matrix_report_matches_current_declarations() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
 
