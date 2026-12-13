@@ -302,7 +302,11 @@ jobs:
             tests/integration/test_elf_aarch64_constant_unfolding_native.py::test_elf_aarch64_constant_unfolding_validator_rejection_restores_full_image \
             tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_preserves_native_exit_code_and_syscalls \
             tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_native_probability_zero_preserves_full_image \
-            tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_native_partial_write_rolls_back_full_image
+            tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_native_partial_write_rolls_back_full_image \
+            tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_expansion_preserves_native_exit_code \
+            tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_expansion_probability_zero_is_full_image_noop \
+            tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_expansion_partial_write_restores_full_image \
+            tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_expansion_validation_rejection_restores_full_image
 
       - name: Require complete native ELF ARM64 JUnit evidence
         if: always()
@@ -337,6 +341,10 @@ jobs:
               "test_elf_aarch64_self_modifying_code_preserves_native_exit_code_and_syscalls",
               "test_elf_aarch64_self_modifying_code_native_probability_zero_preserves_full_image",
               "test_elf_aarch64_self_modifying_code_native_partial_write_rolls_back_full_image",
+              "test_elf_arm64_instruction_expansion_preserves_native_exit_code",
+              "test_elf_arm64_instruction_expansion_probability_zero_is_full_image_noop",
+              "test_elf_arm64_instruction_expansion_partial_write_restores_full_image",
+              "test_elf_arm64_instruction_expansion_validation_rejection_restores_full_image",
           }
           names = [case.attrib.get("name", "") for case in cases]
           missing = sorted(required - set(names))

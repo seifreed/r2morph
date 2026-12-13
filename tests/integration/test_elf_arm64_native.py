@@ -48,6 +48,7 @@ _start:
     mov x8, #93
     svc #0
 """
+_AARCH64_INSTRUCTION_SIZE = 4
 
 
 def _build_arm64_elf(
@@ -194,7 +195,10 @@ def _build_arm64_string_elf(tmp_path: Path) -> Path:
 
 
 def _build_arm64_expansion_elf(tmp_path: Path, complex_fixture: bool = False) -> Path:
-    compiler = shutil.which("aarch64-linux-gnu-gcc")
+    if platform.system() == "Linux" and platform.machine().lower() in {"x86_64", "amd64"}:
+        compiler = shutil.which("aarch64-linux-gnu-gcc")
+    else:
+        compiler = shutil.which("cc") or shutil.which("clang")
     if compiler is None:
         raise RuntimeError("an AArch64 assembler compiler is required for the expansion fixture")
     source = tmp_path / "arm64_expansion.S"
@@ -682,6 +686,127 @@ def test_elf_arm64_instruction_expansion_preserves_native_exit_code(tmp_path: Pa
         == (42, "", ""),
         "ELF ARM64 instruction expansion changed native execution",
     )
+
+
+def test_elf_arm64_instruction_expansion_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    _require_arm64_execution()
+
+    binary_path = _build_arm64_expansion_elf(tmp_path)
+    original_image = binary_path.read_bytes()
+    mutation_pass = InstructionExpansionPass(
+        config={"max_expansions_per_function": 1, "probability": 0.0, "seed": 20260923}
+    )
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, f"probability=0 expanded ELF ARM64 code: {result!r}")
+    expect(not mutation_pass.get_records(), "probability=0 retained ELF ARM64 expansion records")
+    expect(binary_path.read_bytes() == original_image, "probability=0 changed the complete ELF ARM64 image")
+    executed = _run_arm64(binary_path)
+    expect(
+        (executed.returncode, executed.stdout, executed.stderr) == (42, "", ""),
+        "probability=0 changed ELF ARM64 execution",
+    )
+
+
+def test_elf_arm64_instruction_expansion_partial_write_restores_full_image(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _require_arm64_execution()
+
+    binary_path = _build_arm64_expansion_elf(tmp_path)
+    original_image = binary_path.read_bytes()
+    original = _run_arm64(binary_path)
+    mutation_pass = InstructionExpansionPass(
+        config={"max_expansions_per_function": 1, "probability": 1.0, "seed": 20260923}
+    )
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        real_write_bytes = binary.write_bytes
+        target_addresses = {
+            instruction["addr"]
+            for function in binary.get_functions()
+            for instruction in binary.get_function_disasm(function["addr"])
+            if instruction.get("disasm", "").lower().startswith("lsl w1, w1")
+        }
+        expect(target_addresses, "ELF ARM64 expansion fixture has no expected LSL candidate")
+        partial_failure = False
+
+        def partial_write_once(address: int, data: bytes) -> bool:
+            nonlocal partial_failure
+            if address in target_addresses and not partial_failure:
+                expect(
+                    len(data) == _AARCH64_INSTRUCTION_SIZE,
+                    f"expected one AArch64 instruction write, got {len(data)} bytes",
+                )
+                partial_failure = True
+                expect(
+                    real_write_bytes(address, data[: _AARCH64_INSTRUCTION_SIZE // 2]),
+                    "could not inject partial ELF ARM64 expansion write",
+                )
+                return False
+            return real_write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write_once)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    restored = _run_arm64(binary_path)
+    expect(partial_failure, "ELF ARM64 expansion did not exercise partial-write handling")
+    expect(result["mutations_applied"] == 0, f"partial ELF ARM64 expansion was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "partial ELF ARM64 expansion retained mutation records")
+    expect(binary_path.read_bytes() == original_image, "partial ELF ARM64 expansion changed the full image")
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (restored.returncode, restored.stdout, restored.stderr)
+        == (42, "", ""),
+        "partial ELF ARM64 expansion changed native execution",
+    )
+
+
+def test_elf_arm64_instruction_expansion_validation_rejection_restores_full_image(tmp_path: Path) -> None:
+    _require_arm64_execution()
+
+    original_path = _build_arm64_expansion_elf(tmp_path)
+    original_image = original_path.read_bytes()
+    original = _run_arm64(original_path)
+    session = MorphSession(tmp_path / "elf-arm64-expansion-validation-rejection")
+    working_path = session.start(original_path)
+    validation_calls: list[object] = []
+    mutation_pass = InstructionExpansionPass(
+        config={"max_expansions_per_function": 1, "probability": 1.0, "seed": 20260923}
+    )
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validation_calls.append(record)
+            or SimpleNamespace(passed=False),
+        ),
+        session=session,
+        checkpoint_per_mutation=True,
+    )
+
+    with Binary(working_path, writable=True) as binary:
+        binary.analyze()
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    rejected = _run_arm64(working_path)
+    expect(result["mutations_applied"] == 0, f"rejected ELF ARM64 expansion was counted: {result!r}")
+    expect(validation_calls, "ELF ARM64 expansion did not reach mutation validation")
+    expect(not mutation_pass.get_records(), "validation rejection retained ELF ARM64 expansion records")
+    expect(working_path.read_bytes() == original_image, "validation rejection changed the full ELF ARM64 image")
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (rejected.returncode, rejected.stdout, rejected.stderr)
+        == (42, "", ""),
+        "validation rejection changed native ELF ARM64 execution",
+    )
+    expect(session.cleanup(), "ELF ARM64 expansion validation session cleanup failed")
 
 
 def test_elf_arm64_dead_code_injection_preserves_native_exit_code(tmp_path: Path) -> None:
