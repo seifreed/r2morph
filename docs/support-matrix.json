@@ -1034,7 +1034,9 @@
           "format": "PE",
           "architecture": "x86-64",
           "evidence": [
-            "tests/integration/test_nop_insertion_pe_real.py::test_dead_code_injection_pe_preserves_native_execution[x86-64]"
+            "tests/integration/test_dead_code_injection_pe_x86_64_native.py::test_pe_x86_64_dead_code_injection_replaces_padding_and_preserves_output",
+            "tests/integration/test_dead_code_injection_pe_x86_64_native.py::test_pe_x86_64_dead_code_injection_probability_zero_is_byte_noop",
+            "tests/integration/test_dead_code_injection_pe_x86_64_native.py::test_pe_x86_64_dead_code_injection_partial_write_restores_full_image"
           ]
         },
         {
@@ -2320,7 +2322,9 @@
           "format": "PE",
           "architecture": "x86-64",
           "evidence": [
-            "tests/integration/test_nop_insertion_pe_real.py::test_constant_unfolding_pe_x86_64_preserves_native_execution"
+            "tests/integration/test_pe_x86_64_constant_unfolding.py::test_pe_x86_64_constant_unfolding_matches_native_outputs_across_values",
+            "tests/integration/test_pe_x86_64_constant_unfolding.py::test_pe_x86_64_constant_unfolding_probability_zero_preserves_full_image",
+            "tests/integration/test_pe_x86_64_constant_unfolding.py::test_pe_x86_64_constant_unfolding_partial_write_restores_full_image"
           ]
         },
         {
@@ -6003,7 +6007,9 @@
         "support_status": "preview",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_nop_insertion_pe_real.py::test_dead_code_injection_pe_preserves_native_execution[x86-64]"
+          "tests/integration/test_dead_code_injection_pe_x86_64_native.py::test_pe_x86_64_dead_code_injection_replaces_padding_and_preserves_output",
+          "tests/integration/test_dead_code_injection_pe_x86_64_native.py::test_pe_x86_64_dead_code_injection_probability_zero_is_byte_noop",
+          "tests/integration/test_dead_code_injection_pe_x86_64_native.py::test_pe_x86_64_dead_code_injection_partial_write_restores_full_image"
         ]
       },
       {
@@ -6977,7 +6983,9 @@
         "support_status": "preview",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_nop_insertion_pe_real.py::test_constant_unfolding_pe_x86_64_preserves_native_execution"
+          "tests/integration/test_pe_x86_64_constant_unfolding.py::test_pe_x86_64_constant_unfolding_matches_native_outputs_across_values",
+          "tests/integration/test_pe_x86_64_constant_unfolding.py::test_pe_x86_64_constant_unfolding_probability_zero_preserves_full_image",
+          "tests/integration/test_pe_x86_64_constant_unfolding.py::test_pe_x86_64_constant_unfolding_partial_write_restores_full_image"
         ]
       },
       {

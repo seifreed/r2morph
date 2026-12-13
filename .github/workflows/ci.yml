@@ -746,6 +746,120 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: Run native PE x86-64 DeadCodeInjection transactional cases
+        id: pe-dead-code-injection-x86-64
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
+        timeout-minutes: 5
+        continue-on-error: true
+        shell: bash
+        run: |
+          python -W error -m pytest -s -vv --no-cov --tb=short -o faulthandler_timeout=60 \
+            --junitxml="$RUNNER_TEMP/windows-pe-dead-code-injection-x86-64.xml" \
+            tests/integration/test_dead_code_injection_pe_x86_64_native.py::test_pe_x86_64_dead_code_injection_replaces_padding_and_preserves_output \
+            tests/integration/test_dead_code_injection_pe_x86_64_native.py::test_pe_x86_64_dead_code_injection_probability_zero_is_byte_noop \
+            tests/integration/test_dead_code_injection_pe_x86_64_native.py::test_pe_x86_64_dead_code_injection_partial_write_restores_full_image
+
+      - name: Require native PE x86-64 DeadCodeInjection JUnit evidence
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "windows-pe-dead-code-injection-x86-64.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Native PE x86-64 DeadCodeInjection JUnit report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_pe_x86_64_dead_code_injection_replaces_padding_and_preserves_output",
+              "test_pe_x86_64_dead_code_injection_probability_zero_is_byte_noop",
+              "test_pe_x86_64_dead_code_injection_partial_write_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Native PE x86-64 DeadCodeInjection evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required native PE x86-64 DeadCodeInjection cases")
+          PY
+
+      - name: Upload native PE x86-64 DeadCodeInjection evidence
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-pe-dead-code-injection-x86-64-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/windows-pe-dead-code-injection-x86-64.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Run native PE x86-64 ConstantUnfolding cases
+        id: pe-constant-unfolding-x86-64
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
+        timeout-minutes: 5
+        continue-on-error: true
+        shell: bash
+        run: |
+          python -W error -m pytest -s -vv --no-cov --tb=short -o faulthandler_timeout=60 \
+            --junitxml="$RUNNER_TEMP/windows-pe-constant-unfolding-x86-64.xml" \
+            tests/integration/test_pe_x86_64_constant_unfolding.py::test_pe_x86_64_constant_unfolding_matches_native_outputs_across_values \
+            tests/integration/test_pe_x86_64_constant_unfolding.py::test_pe_x86_64_constant_unfolding_probability_zero_preserves_full_image \
+            tests/integration/test_pe_x86_64_constant_unfolding.py::test_pe_x86_64_constant_unfolding_partial_write_restores_full_image
+
+      - name: Require native PE x86-64 ConstantUnfolding JUnit evidence
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "windows-pe-constant-unfolding-x86-64.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Native PE x86-64 ConstantUnfolding JUnit report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_pe_x86_64_constant_unfolding_matches_native_outputs_across_values",
+              "test_pe_x86_64_constant_unfolding_probability_zero_preserves_full_image",
+              "test_pe_x86_64_constant_unfolding_partial_write_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Native PE x86-64 ConstantUnfolding evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required native PE x86-64 ConstantUnfolding cases")
+          PY
+
+      - name: Upload native PE x86-64 ConstantUnfolding evidence
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-pe-constant-unfolding-x86-64-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/windows-pe-constant-unfolding-x86-64.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Run required native PE x86 NOP cases
         if: runner.os == 'Windows' && matrix.python-version == '3.12'
         timeout-minutes: 10
@@ -2114,6 +2228,8 @@ jobs:
           INSTRUCTION_SUBSTITUTION_X86_64_OUTCOME: ${{ steps.pe-instruction-substitution-x86-64.outcome }}
           BLOCK_REORDERING_X86_64_OUTCOME: ${{ steps.pe-block-reordering-x86-64.outcome }}
           BLOCK_REORDERING_X86_OUTCOME: ${{ steps.pe-block-reordering-x86.outcome }}
+          DEAD_CODE_INJECTION_X86_64_OUTCOME: ${{ steps.pe-dead-code-injection-x86-64.outcome }}
+          CONSTANT_UNFOLDING_X86_64_OUTCOME: ${{ steps.pe-constant-unfolding-x86-64.outcome }}
           INSTRUCTION_EXPANSION_X86_64_OUTCOME: ${{ steps.pe-instruction-expansion-x86-64.outcome }}
           INSTRUCTION_EXPANSION_X86_OUTCOME: ${{ steps.pe-instruction-expansion-x86.outcome }}
           REGISTER_SUBSTITUTION_X86_OUTCOME: ${{ steps.pe-register-substitution-x86.outcome }}
@@ -2146,6 +2262,8 @@ jobs:
             $env:INSTRUCTION_SUBSTITUTION_X86_64_OUTCOME,
             $env:BLOCK_REORDERING_X86_64_OUTCOME,
             $env:BLOCK_REORDERING_X86_OUTCOME,
+            $env:DEAD_CODE_INJECTION_X86_64_OUTCOME,
+            $env:CONSTANT_UNFOLDING_X86_64_OUTCOME,
             $env:INSTRUCTION_EXPANSION_X86_64_OUTCOME,
             $env:INSTRUCTION_EXPANSION_X86_OUTCOME,
             $env:REGISTER_SUBSTITUTION_X86_OUTCOME,

@@ -1435,8 +1435,12 @@ def test_support_matrix_records_pe_dead_code_injection_evidence() -> None:
         ]
         and cells["x86-64"]["evidence"]
         == [
-            "tests/integration/test_nop_insertion_pe_real.py::"
-            "test_dead_code_injection_pe_preserves_native_execution[x86-64]"
+            "tests/integration/test_dead_code_injection_pe_x86_64_native.py::"
+            "test_pe_x86_64_dead_code_injection_replaces_padding_and_preserves_output",
+            "tests/integration/test_dead_code_injection_pe_x86_64_native.py::"
+            "test_pe_x86_64_dead_code_injection_probability_zero_is_byte_noop",
+            "tests/integration/test_dead_code_injection_pe_x86_64_native.py::"
+            "test_pe_x86_64_dead_code_injection_partial_write_restores_full_image",
         ]
         and cells["ARM"]["status"] == "evidenced"
         and cells["ARM"]["support_status"] == "experimental"
@@ -1444,6 +1448,30 @@ def test_support_matrix_records_pe_dead_code_injection_evidence() -> None:
         == [
             "tests/integration/test_pe_arm32_dead_code_injection.py::"
             "test_pe_arm32_dead_code_injection_replaces_only_pinned_thumb_nop"
+        ]
+    )
+
+
+def test_support_matrix_records_pe_x86_64_constant_unfolding_preview_evidence() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("constant-unfolding", "PE", "x86-64")
+    )
+
+    expect(
+        cell["declared_support"]
+        and cell["status"] == "evidenced"
+        and cell["support_status"] == "preview"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_pe_x86_64_constant_unfolding.py::"
+            "test_pe_x86_64_constant_unfolding_matches_native_outputs_across_values",
+            "tests/integration/test_pe_x86_64_constant_unfolding.py::"
+            "test_pe_x86_64_constant_unfolding_probability_zero_preserves_full_image",
+            "tests/integration/test_pe_x86_64_constant_unfolding.py::"
+            "test_pe_x86_64_constant_unfolding_partial_write_restores_full_image",
         ]
     )
 
