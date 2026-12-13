@@ -321,7 +321,9 @@ def _require_intel_x86_64_macho_native() -> None:
 
 def _macho_x86_64_block_reordering_target(binary: Binary) -> dict[str, object]:
     return next(
-        function for function in binary.get_functions() if str(function.get("name", "")).lstrip("_") == "branchy"
+        function
+        for function in binary.get_functions()
+        if str(function.get("name", "")).rsplit(".", maxsplit=1)[-1].lstrip("_") == "branchy"
     )
 
 
