@@ -35,7 +35,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 144, "preview": 38, "supported": 82}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 143, "preview": 38, "supported": 83}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -123,7 +123,7 @@ def test_elf_arm64_instruction_substitution_has_native_transaction_evidence_gate
 
     expect(
         cell["status"] == "evidenced"
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["evidence"]
         == [
             "tests/integration/test_elf_arm64_native.py::"
@@ -3299,6 +3299,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("constant-unfolding", "ELF", "AArch64"),
             ("constant-unfolding", "PE", "AArch64"),
             ("substitute", "ELF", "x86"),
+            ("substitute", "ELF", "AArch64"),
             ("substitute", "PE", "AArch64"),
             ("block-reordering", "ELF", "x86"),
             ("block-reordering", "ELF", "AArch64"),
