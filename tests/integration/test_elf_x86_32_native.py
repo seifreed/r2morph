@@ -1668,10 +1668,7 @@ def test_elf_x86_32_string_obfuscation_preserves_native_exit_code(tmp_path: Path
     )
 
 
-def test_elf_x86_32_dead_code_injection_preserves_native_exit_code(tmp_path: Path) -> None:
-    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
-        pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
-
+def _build_x86_32_dead_code_elf(tmp_path: Path) -> Path:
     compiler = shutil.which("clang") or shutil.which("gcc")
     if compiler is None:
         raise RuntimeError("clang or gcc is required for the ELF x86 32-bit differential fixture")
@@ -1711,6 +1708,14 @@ def test_elf_x86_32_dead_code_injection_preserves_native_exit_code(tmp_path: Pat
         check=True,
         text=True,
     )
+    return binary_path
+
+
+def test_elf_x86_32_dead_code_injection_preserves_native_exit_code(tmp_path: Path) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
+
+    binary_path = _build_x86_32_dead_code_elf(tmp_path)
     original = run_command([binary_path], text=True, timeout=30)
 
     with Binary(binary_path, writable=True) as binary:
@@ -1732,4 +1737,96 @@ def test_elf_x86_32_dead_code_injection_preserves_native_exit_code(tmp_path: Pat
         == (mutated.returncode, mutated.stdout, mutated.stderr)
         == (42, "", ""),
         f"ELF x86 32-bit dead-code injection changed execution: {result=}, {original=}, {mutated=}",
+    )
+
+
+def test_elf_x86_32_dead_code_injection_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
+
+    binary_path = _build_x86_32_dead_code_elf(tmp_path)
+    original_image = binary_path.read_bytes()
+    original = run_command([binary_path], text=True, timeout=30)
+    mutation_pass = DeadCodeInjectionPass(
+        {
+            "max_injections_per_function": 1,
+            "probability": 0.0,
+            "min_padding_size": 16,
+            "seed": 1338,
+        }
+    )
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    mutated = run_command([binary_path], text=True, timeout=30)
+    expect(result["mutations_applied"] == 0, f"probability=0 changed ELF x86-32 DeadCodeInjection: {result!r}")
+    expect(not mutation_pass.get_records(), "probability=0 retained ELF x86-32 DeadCodeInjection records")
+    expect(binary_path.read_bytes() == original_image, "probability=0 changed the complete ELF x86-32 image")
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (mutated.returncode, mutated.stdout, mutated.stderr)
+        == (42, "", ""),
+        "probability=0 changed ELF x86-32 DeadCodeInjection execution",
+    )
+
+
+def test_elf_x86_32_dead_code_injection_partial_write_restores_full_image(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
+
+    binary_path = _build_x86_32_dead_code_elf(tmp_path)
+    original_image = binary_path.read_bytes()
+    original = run_command([binary_path], text=True, timeout=30)
+    mutation_pass = DeadCodeInjectionPass(
+        {
+            "max_injections_per_function": 1,
+            "probability": 1.0,
+            "min_padding_size": 16,
+            "seed": 1338,
+        }
+    )
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        compute = next(function for function in binary.get_functions() if function.get("name", "").endswith("compute"))
+        candidate = next(
+            instruction
+            for instruction in binary.get_function_disasm(compute["addr"])
+            if instruction.get("disasm", "").lower() == "nop"
+        )
+        address = candidate["addr"]
+        real_write_bytes = binary.write_bytes
+        partial_failure = False
+
+        def partial_write_once(write_address: int, data: bytes) -> bool:
+            nonlocal partial_failure
+            if write_address == address and not partial_failure:
+                partial_failure = True
+                expect(
+                    real_write_bytes(write_address, data[:1]),
+                    "failed to simulate a partial ELF x86-32 dead-code write",
+                )
+                return False
+            return real_write_bytes(write_address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write_once)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    restored = run_command([binary_path], text=True, timeout=30)
+    expect(partial_failure, "ELF x86-32 DeadCodeInjection candidate did not exercise partial-write handling")
+    expect(result["mutations_applied"] == 0, f"partial ELF x86-32 dead-code write was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "partial ELF x86-32 dead-code write retained a mutation record")
+    expect(binary_path.read_bytes() == original_image, "partial ELF x86-32 dead-code write changed the full image")
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (restored.returncode, restored.stdout, restored.stderr)
+        == (42, "", ""),
+        "partial ELF x86-32 dead-code write changed native execution",
     )
