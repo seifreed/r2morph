@@ -35,7 +35,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 170, "preview": 42, "supported": 52}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 169, "preview": 42, "supported": 53}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -2133,7 +2133,7 @@ def test_support_matrix_records_elf_x86_dead_code_injection_as_supported() -> No
     )
 
 
-def test_support_matrix_keeps_elf_x86_register_substitution_experimental_until_native_gates_pass() -> None:
+def test_support_matrix_records_elf_x86_register_substitution_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -2142,7 +2142,7 @@ def test_support_matrix_keeps_elf_x86_register_substitution_experimental_until_n
     )
     expect(
         cell["declared_support"]
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
@@ -3135,6 +3135,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("nop", "ELF", "AArch64"),
             ("nop", "PE", "x86-64"),
             ("register", "ELF", "AArch64"),
+            ("register", "ELF", "x86"),
             ("register", "PE", "AArch64"),
             ("block-reordering", "PE", "x86-64"),
             ("substitute", "PE", "x86"),
