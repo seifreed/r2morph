@@ -139,6 +139,8 @@ rewrite profile. Native Linux run `49064772883` passed execution and flag
 parity, full-image probability-zero no-op, and partial-write rollback; this
 does not establish general cross-format parity.
 
+ELF x86-32 InstructionExpansion remains experimental. Its native Linux gate now checks execution parity, probability-zero full-image identity, partial-write rollback, and validator-rejection rollback; promotion waits for that exact gate to pass.
+
 The CLI currently exposes the five options listed above. The Python engine
 accepts all 22 pass IDs through `MorphEngine.add_mutation()`. For example:
 
