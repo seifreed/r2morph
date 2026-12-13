@@ -992,7 +992,7 @@
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "ELF",
@@ -4602,9 +4602,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 145,
+        "experimental": 144,
         "preview": 38,
-        "supported": 81
+        "supported": 82
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -5968,7 +5968,7 @@
         "format": "ELF",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_block_reordering_elf_aarch64.py::test_elf_aarch64_block_reordering_preserves_full_emulated_state",

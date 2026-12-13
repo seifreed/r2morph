@@ -1652,7 +1652,7 @@ class BlockReorderingPass(MutationPass):
             ),
             notes=(
                 "ELF x86-32 is bounded to the native-tested i386 fixture profile.",
-                "ELF AArch64 is limited to static ET_EXEC files with relocation-free leaf functions.",
+                "ELF AArch64 is bounded stable for relocation-free leaf functions in static ET_EXEC images.",
                 "ELF ARM32/A32 is limited to static ET_EXEC files with relocation-free, aligned leaf functions.",
                 "Mach-O x86_64 remains preview pending broader native corpus evidence.",
                 "Mach-O i386 evidence is limited to object-level emulation.",

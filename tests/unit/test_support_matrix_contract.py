@@ -35,7 +35,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 145, "preview": 38, "supported": 81}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 144, "preview": 38, "supported": 82}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -1341,6 +1341,37 @@ def test_support_matrix_records_bounded_native_elf_x86_32_block_reordering() -> 
             "test_elf_x86_32_block_reordering_partial_write_restores_full_image",
             "tests/integration/test_elf_x86_32_native.py::"
             "test_elf_x86_32_block_reordering_validation_rejection_rolls_back_full_image",
+        ]
+    )
+
+
+def test_support_matrix_records_bounded_native_elf_aarch64_block_reordering() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        item
+        for item in build_matrix(document)["cells"]
+        if (item["pass"], item["format"], item["architecture"]) == ("block-reordering", "ELF", "AArch64")
+    )
+
+    expect(
+        cell["support_status"] == "supported"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_block_reordering_elf_aarch64.py::"
+            "test_elf_aarch64_block_reordering_preserves_full_emulated_state",
+            "tests/integration/test_block_reordering_elf_aarch64.py::"
+            "test_elf_aarch64_block_reordering_preserves_native_execution",
+            "tests/integration/test_block_reordering_elf_aarch64.py::"
+            "test_elf_aarch64_block_reordering_probability_zero_is_full_image_noop",
+            "tests/integration/test_block_reordering_elf_aarch64.py::"
+            "test_elf_aarch64_block_reordering_partial_write_restores_full_image",
+            "tests/integration/test_block_reordering_elf_aarch64.py::"
+            "test_elf_aarch64_block_reordering_validation_rejection_rolls_back_full_image",
+            "tests/integration/test_block_reordering_elf_aarch64.py::"
+            "test_elf_aarch64_partial_write_failure_restores_original_bytes",
+            "tests/integration/test_block_reordering_elf_aarch64.py::"
+            "test_elf_aarch64_unsafe_metadata_is_rejected_without_writes",
         ]
     )
 
@@ -3042,7 +3073,6 @@ def test_support_matrix_records_bounded_elf_arm_and_aarch64_previews() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cells = build_matrix(document)["cells"]
     expected = (
-        ("block-reordering", "AArch64", "test_block_reordering_elf_aarch64.py"),
         ("anti-disassembly", "ARM", "test_anti_disassembly_elf_arm32_a32.py"),
         ("block-reordering", "ARM", "test_block_reordering_elf_arm32_a32.py"),
         ("opaque-predicates", "ARM", "test_opaque_predicates_elf_arm32_a32.py"),
@@ -3242,6 +3272,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("substitute", "ELF", "x86"),
             ("substitute", "PE", "AArch64"),
             ("block-reordering", "ELF", "x86"),
+            ("block-reordering", "ELF", "AArch64"),
             ("nop", "Mach-O", "AArch64"),
             ("nop", "Mach-O", "x86"),
             ("nop", "Mach-O", "ARM"),
