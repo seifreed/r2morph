@@ -2768,7 +2768,38 @@ def test_support_matrix_records_pe_x86_opaque_predicates_as_preview() -> None:
         and cell["evidence"]
         == [
             "tests/integration/test_nop_insertion_pe_real.py::"
-            "test_opaque_predicates_pe_x86_preserves_native_observables"
+            "test_opaque_predicates_pe_x86_preserves_native_observables",
+            "tests/integration/test_nop_insertion_pe_real.py::"
+            "test_opaque_predicates_pe_probability_zero_is_full_image_noop[x86]",
+            "tests/integration/test_nop_insertion_pe_real.py::"
+            "test_opaque_predicates_pe_partial_write_restores_full_image[x86]",
+            "tests/integration/test_nop_insertion_pe_real.py::"
+            "test_opaque_predicates_pe_validation_rejection_restores_full_image[x86]",
+        ]
+    )
+
+
+def test_support_matrix_records_pe_x86_64_opaque_predicates_as_preview() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("opaque-predicates", "PE", "x86-64")
+    )
+    expect(
+        cell["declared_support"]
+        and cell["support_status"] == "preview"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_nop_insertion_pe_real.py::"
+            "test_opaque_predicates_pe_x86_64_preserves_native_observables",
+            "tests/integration/test_nop_insertion_pe_real.py::"
+            "test_opaque_predicates_pe_probability_zero_is_full_image_noop[x86_64]",
+            "tests/integration/test_nop_insertion_pe_real.py::"
+            "test_opaque_predicates_pe_partial_write_restores_full_image[x86_64]",
+            "tests/integration/test_nop_insertion_pe_real.py::"
+            "test_opaque_predicates_pe_validation_rejection_restores_full_image[x86_64]",
         ]
     )
 

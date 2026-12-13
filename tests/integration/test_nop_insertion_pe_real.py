@@ -1539,12 +1539,7 @@ def test_function_outlining_pe_x86_64_preserves_native_observables(tmp_path: Pat
     )
 
 
-def _assert_opaque_predicates_pe_preserves_native_observables(
-    compiler: str,
-    runtime: str | None,
-    tmp_path: Path,
-    architecture: str,
-) -> None:
+def _build_opaque_predicates_pe_fixture(compiler: str, tmp_path: Path, architecture: str) -> Path:
     source = tmp_path / f"opaque_predicates_{architecture}.c"
     source.write_text(
         "#include <stdio.h>\n"
@@ -1568,6 +1563,16 @@ def _assert_opaque_predicates_pe_preserves_native_observables(
     )
     binary_path = tmp_path / f"opaque_predicates_{architecture}.exe"
     run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
+    return binary_path
+
+
+def _assert_opaque_predicates_pe_preserves_native_observables(
+    compiler: str,
+    runtime: str | None,
+    tmp_path: Path,
+    architecture: str,
+) -> None:
+    binary_path = _build_opaque_predicates_pe_fixture(compiler, tmp_path, architecture)
     original = _run_pe(binary_path, runtime)
     expect(original.returncode == 0, f"generated PE {architecture} fixture failed: {original!r}")
 
@@ -1602,6 +1607,82 @@ def test_opaque_predicates_pe_x86_preserves_native_observables(tmp_path: Path) -
 def test_opaque_predicates_pe_x86_64_preserves_native_observables(tmp_path: Path) -> None:
     compiler, runtime = _pe_toolchain()
     _assert_opaque_predicates_pe_preserves_native_observables(compiler, runtime, tmp_path, "x86_64")
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("architecture", ["x86", "x86_64"])
+def test_opaque_predicates_pe_probability_zero_is_full_image_noop(tmp_path: Path, architecture: str) -> None:
+    compiler, _runtime = _pe_x86_toolchain() if architecture == "x86" else _pe_toolchain()
+    binary_path = _build_opaque_predicates_pe_fixture(compiler, tmp_path, architecture)
+    original_image = binary_path.read_bytes()
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation = OpaquePredicatePass({"max_predicates_per_function": 1, "probability": 0.0, "seed": 20261204})
+        result = mutation.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, f"PE {architecture} zero-probability run mutated: {result!r}")
+    expect(not mutation.get_records(), f"PE {architecture} zero-probability run retained mutation records")
+    expect(binary_path.read_bytes() == original_image, f"PE {architecture} zero-probability run changed the image")
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("architecture", ["x86", "x86_64"])
+def test_opaque_predicates_pe_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, architecture: str
+) -> None:
+    compiler, _runtime = _pe_x86_toolchain() if architecture == "x86" else _pe_toolchain()
+    binary_path = _build_opaque_predicates_pe_fixture(compiler, tmp_path, architecture)
+    original_image = binary_path.read_bytes()
+    partial_writes: list[int] = []
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        write_bytes = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            if address not in partial_writes and len(data) > 1:
+                partial_writes.append(address)
+                expect(write_bytes(address, data[: len(data) // 2]), "could not inject partial predicate write")
+                return True
+            return write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        mutation = OpaquePredicatePass({"max_predicates_per_function": 1, "probability": 1.0, "seed": 20261204})
+        result = mutation.apply(binary)
+        binary.save()
+
+    expect(partial_writes, f"PE {architecture} partial predicate write was not injected")
+    expect(result["mutations_applied"] == 0, f"PE {architecture} partial predicate write was counted: {result!r}")
+    expect(not mutation.get_records(), f"PE {architecture} partial predicate write retained records")
+    expect(
+        binary_path.read_bytes() == original_image,
+        f"PE {architecture} partial write changed the full image: {result=}, {partial_writes=}, "
+        f"records={mutation.get_records()!r}",
+    )
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("architecture", ["x86", "x86_64"])
+def test_opaque_predicates_pe_validation_rejection_restores_full_image(tmp_path: Path, architecture: str) -> None:
+    compiler, _runtime = _pe_x86_toolchain() if architecture == "x86" else _pe_toolchain()
+    binary_path = _build_opaque_predicates_pe_fixture(compiler, tmp_path, architecture)
+    original_image = binary_path.read_bytes()
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation = OpaquePredicatePass({"max_predicates_per_function": 1, "probability": 1.0, "seed": 20261204})
+        mutation._validation_manager = SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda *_args: SimpleNamespace(passed=False),
+        )
+        result = mutation.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, f"PE {architecture} rejected predicate was counted: {result!r}")
+    expect(not mutation.get_records(), f"PE {architecture} validation rejection retained records")
+    expect(binary_path.read_bytes() == original_image, f"PE {architecture} validation rejection changed the image")
 
 
 def _assert_control_flow_flattening_pe_preserves_native_observables(
