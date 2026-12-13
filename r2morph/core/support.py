@@ -59,7 +59,7 @@ class SupportMatrix:
                 "api-hashing",
                 "string-obfuscation",
             ),
-            "windows/PE/arm64": ("nop",),
+            "windows/PE/arm64": ("nop", "string-obfuscation"),
             "windows/PE/x86": ("nop",),
             "windows/PE/x86_64": ("nop",),
         }

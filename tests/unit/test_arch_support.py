@@ -62,7 +62,7 @@ class TestArchitectureSupport:
             stable_passes["macos/Mach-O/arm64"]
             == ("nop", "constant-unfolding", "anti-disassembly", "api-hashing", "string-obfuscation")
         )
-        expect(stable_passes["windows/PE/arm64"] == ("nop",))
+        expect(stable_passes["windows/PE/arm64"] == ("nop", "string-obfuscation"))
         expect(stable_passes["windows/PE/x86"] == ("nop",))
         expect(stable_passes["windows/PE/x86_64"] == ("nop",))
         expect(set(PRODUCT_SUPPORT.stable_mutations) == {"nop", "substitute", "register", "expand", "block"})

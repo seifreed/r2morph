@@ -112,7 +112,7 @@ def test_product_mutate_generates_stable_report(stable_elf_binary: Path, tmp_pat
         len(payload["support_matrix"]["stable_passes_by_target"]["linux/ELF/x86_64"])
         == _EXPECTED_STABLE_PYTHON_PASS_COUNT
     )
-    expect(payload["support_matrix"]["stable_passes_by_target"]["windows/PE/arm64"] == ["nop"])
+    expect(payload["support_matrix"]["stable_passes_by_target"]["windows/PE/arm64"] == ["nop", "string-obfuscation"])
     expect(payload["support_matrix"]["stable_passes_by_target"]["linux/ELF/x86"] == ["nop"])
     expect(payload["support_matrix"]["stable_passes_by_target"]["linux/ELF/arm64"] == ["nop"])
     expect(

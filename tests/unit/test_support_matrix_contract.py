@@ -35,7 +35,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 162, "preview": 40, "supported": 62}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 161, "preview": 40, "supported": 63}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -3167,6 +3167,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("anti-disassembly", "Mach-O", "AArch64"),
             ("api-hashing", "Mach-O", "AArch64"),
             ("string-obfuscation", "Mach-O", "AArch64"),
+            ("string-obfuscation", "PE", "AArch64"),
             ("register", "PE", "AArch64"),
             ("block-reordering", "PE", "x86-64"),
             ("substitute", "PE", "x86"),
@@ -3259,9 +3260,14 @@ def test_support_matrix_records_native_string_obfuscation_evidence() -> None:
             "test_pe_arm64_string_obfuscation_mutates_only_unreferenced_data",
             "tests/integration/test_pe_arm64_string_obfuscation.py::"
             "test_pe_arm64_string_obfuscation_preserves_native_exit_code",
-            "tests/unit/test_published_windows_arm64_pe_mutations_47574651833.py::"
-            "test_windows_arm64_pe_mutation_junit_records_both_passing_native_cases",
+            "tests/integration/test_pe_arm64_string_obfuscation.py::"
+            "test_pe_arm64_string_obfuscation_probability_zero_is_full_image_noop",
+            "tests/integration/test_pe_arm64_string_obfuscation.py::"
+            "test_pe_arm64_string_obfuscation_partial_write_restores_full_image",
+            "tests/integration/test_pe_arm64_string_obfuscation.py::"
+            "test_pe_arm64_string_obfuscation_validation_rejection_restores_full_image",
         ]
+        and cells[("PE", "AArch64")]["support_status"] == "supported"
         and cells[("PE", "ARM")]["evidence"]
         == [
             "tests/integration/test_pe_arm64_string_obfuscation.py::"
