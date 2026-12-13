@@ -201,6 +201,85 @@ def test_pe_x86_64_block_reordering_write_exception_restores_full_image(
     expect(binary_path.read_bytes() == original_image, "write exception failed to restore the full PE x86-64 image")
 
 
+def test_pe_x86_block_reordering_probability_zero_is_byte_noop(tmp_path: Path) -> None:
+    compiler, _runtime = _pe_toolchain("x86")
+    binary_path = _build_pe_binary(tmp_path, compiler)
+    original_image = binary_path.read_bytes()
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        result = BlockReorderingPass({"probability": 0.0, "max_functions": 100, "seed": 2}).apply(binary)
+
+    expect(result["mutations_applied"] == 0, f"probability=0 reordered a PE x86 function: {result!r}")
+    expect(binary_path.read_bytes() == original_image, "probability=0 changed the PE x86 image")
+
+
+def test_pe_x86_block_reordering_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    compiler, _runtime = _pe_toolchain("x86")
+    binary_path = _build_pe_binary(tmp_path, compiler)
+    handler = PEHandler(binary_path)
+    expect(handler.fix_checksum() and handler.validate_integrity()[0], "original PE x86 image is invalid")
+    original_image = binary_path.read_bytes()
+    write_state: dict[str, Any] = {}
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        target = next(function for function in binary.get_functions() if function.get("name", "").endswith("branchy"))
+        monkeypatch.setattr(binary, "get_functions", lambda: [target])
+        original_write = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            if not write_state:
+                original_bytes = binary.read_bytes(address, len(data))
+                write_state.update(address=address, original_bytes=original_bytes)
+                expect(original_write(address, data[:1]), "could not inject the partial PE x86 write")
+                return False
+            return original_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        result = BlockReorderingPass({"probability": 1.0, "max_functions": 100, "seed": 2}).apply(binary)
+
+    expect(write_state, "the fixture did not attempt a PE x86 block-reordering write")
+    expect(result["mutations_applied"] == 0, f"partial PE x86 block reordering was counted: {result!r}")
+    expect(binary_path.read_bytes() == original_image, "partial write failed to restore the full PE x86 image")
+    expect(handler.validate_integrity()[0], "partial-write rollback left the PE x86 image invalid")
+
+
+def test_pe_x86_block_reordering_write_exception_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    compiler, _runtime = _pe_toolchain("x86")
+    binary_path = _build_pe_binary(tmp_path, compiler)
+    handler = PEHandler(binary_path)
+    expect(handler.fix_checksum() and handler.validate_integrity()[0], "original PE x86 image is invalid")
+    original_image = binary_path.read_bytes()
+    write_state: dict[str, Any] = {}
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        target = next(function for function in binary.get_functions() if function.get("name", "").endswith("branchy"))
+        monkeypatch.setattr(binary, "get_functions", lambda: [target])
+        original_write = binary.write_bytes
+
+        def interrupted_write(address: int, data: bytes) -> bool:
+            if not write_state:
+                original_bytes = binary.read_bytes(address, len(data))
+                write_state.update(address=address, original_bytes=original_bytes)
+                expect(original_write(address, data[:1]), "could not inject the partial PE x86 write")
+                raise OSError("injected PE x86 block-reordering write exception")
+            return original_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", interrupted_write)
+        with pytest.raises(OSError, match="injected PE x86 block-reordering write exception"):
+            BlockReorderingPass({"probability": 1.0, "max_functions": 100, "seed": 2}).apply(binary)
+
+    expect(write_state, "the fixture did not attempt a PE x86 block-reordering write")
+    expect(binary_path.read_bytes() == original_image, "write exception failed to restore the full PE x86 image")
+    expect(handler.validate_integrity()[0], "write-exception rollback left the PE x86 image invalid")
+
+
 def test_pe_x86_block_reordering_preserves_native_observables(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.DEBUG, logger="r2morph.mutations.block_reordering_relocation")
     caplog.set_level(logging.DEBUG, logger="r2morph.mutations.block_reordering")

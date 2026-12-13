@@ -303,6 +303,8 @@ PE x86-64 block reordering restores and verifies the complete original
 function bytes when a write is rejected or raises after a partial write. The
 bounded native Windows profile passed output parity and both rollback cases in
 run [49058098389](https://github.com/seifreed/r2morph/actions/runs/49058098389).
+The 32-bit PE x86 profile has the same rollback and no-op cases passing locally
+under Wine; its native WoW64 gate is still pending.
 
 ## Validation and optional tools
 
