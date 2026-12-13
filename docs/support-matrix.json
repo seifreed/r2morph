@@ -2100,7 +2100,7 @@
           "format": "PE",
           "architecture": "x86-64",
           "evidence": [
-            "tests/integration/test_nop_insertion_pe_real.py::test_short_jump_patching_pe_x86-64_preserves_flags",
+            "tests/integration/test_nop_insertion_pe_real.py::test_short_jump_patching_pe_x86_64_preserves_flags",
             "tests/integration/test_short_jump_patching_pe_native.py::test_pe_short_jump_patching_probability_zero_is_full_image_noop[x86-64]",
             "tests/integration/test_short_jump_patching_pe_native.py::test_pe_short_jump_patching_partial_write_restores_full_image[x86-64]"
           ]
@@ -2196,12 +2196,12 @@
         {
           "format": "PE",
           "architecture": "x86-64",
-          "support_status": "preview"
+          "support_status": "supported"
         },
         {
           "format": "PE",
           "architecture": "x86",
-          "support_status": "preview"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -4513,8 +4513,8 @@
       "unclaimed_cells": 0,
       "target_support_status_counts": {
         "experimental": 172,
-        "preview": 44,
-        "supported": 48
+        "preview": 42,
+        "supported": 50
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -6858,10 +6858,10 @@
         "format": "PE",
         "architecture": "x86-64",
         "declared_support": true,
-        "support_status": "preview",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_nop_insertion_pe_real.py::test_short_jump_patching_pe_x86-64_preserves_flags",
+          "tests/integration/test_nop_insertion_pe_real.py::test_short_jump_patching_pe_x86_64_preserves_flags",
           "tests/integration/test_short_jump_patching_pe_native.py::test_pe_short_jump_patching_probability_zero_is_full_image_noop[x86-64]",
           "tests/integration/test_short_jump_patching_pe_native.py::test_pe_short_jump_patching_partial_write_restores_full_image[x86-64]"
         ]
@@ -6871,7 +6871,7 @@
         "format": "PE",
         "architecture": "x86",
         "declared_support": true,
-        "support_status": "preview",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_nop_insertion_pe_real.py::test_short_jump_patching_pe_x86_preserves_flags",

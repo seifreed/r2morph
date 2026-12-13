@@ -35,7 +35,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 172, "preview": 44, "supported": 48}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 172, "preview": 42, "supported": 50}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -1927,7 +1927,7 @@ def test_support_matrix_records_pe_arm64_short_jump_patching() -> None:
     )
 
 
-def test_support_matrix_records_pe_x86_short_jump_patching_preview_evidence() -> None:
+def test_support_matrix_records_pe_x86_short_jump_patching_supported_evidence() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cells = {
         cell["architecture"]: cell
@@ -1938,7 +1938,7 @@ def test_support_matrix_records_pe_x86_short_jump_patching_preview_evidence() ->
     expect(
         all(
             cells[architecture]["declared_support"]
-            and cells[architecture]["support_status"] == "preview"
+            and cells[architecture]["support_status"] == "supported"
             and cells[architecture]["status"] == "evidenced"
             for architecture in ("x86", "x86-64")
         )
@@ -1952,7 +1952,7 @@ def test_support_matrix_records_pe_x86_short_jump_patching_preview_evidence() ->
         ]
         and cells["x86-64"]["evidence"]
         == [
-            "tests/integration/test_nop_insertion_pe_real.py::test_short_jump_patching_pe_x86-64_preserves_flags",
+            "tests/integration/test_nop_insertion_pe_real.py::test_short_jump_patching_pe_x86_64_preserves_flags",
             "tests/integration/test_short_jump_patching_pe_native.py::"
             "test_pe_short_jump_patching_probability_zero_is_full_image_noop[x86-64]",
             "tests/integration/test_short_jump_patching_pe_native.py::"
@@ -3105,6 +3105,8 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("anti-disassembly", "PE", "x86-64"),
             ("api-hashing", "PE", "x86-64"),
             ("api-hashing", "PE", "x86"),
+            ("short-jump-patching", "PE", "x86"),
+            ("short-jump-patching", "PE", "x86-64"),
         }
     )
 

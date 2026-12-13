@@ -91,7 +91,9 @@ def reorder_function_blocks(
 
         def restore_original() -> bool:
             try:
-                return binary.write_bytes(func_start, original) and binary.read_bytes(func_start, budget) == original
+                restored = binary.write_bytes(func_start, original)
+                readback = binary.read_bytes(func_start, budget)
+                return bool(restored) and readback == original
             except (OSError, RuntimeError, TypeError, ValueError):
                 logger.exception("Failed to restore original bytes for %s", func.get("name"))
                 return False
