@@ -223,6 +223,7 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         "IMPORT_OBFUSCATION_X86_OUTCOME": "${{ steps.pe-import-obfuscation-x86.outcome }}",
         "SELF_MODIFYING_CODE_X86_OUTCOME": "${{ steps.pe-self-modifying-code-x86.outcome }}",
         "SELF_MODIFYING_CODE_X86_64_OUTCOME": "${{ steps.pe-self-modifying-code-x86-64.outcome }}",
+        "SELF_MODIFYING_CODE_X86_64_EVIDENCE_OUTCOME": "${{ steps.pe-self-modifying-code-x86-64-evidence.outcome }}",
     }
     smoke_conditions = {
         "pe-dead-code-injection-x86-64": ("always() && runner.os == 'Windows' && matrix.python-version == '3.12'"),
@@ -342,6 +343,13 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
             for step_id, case in cases.items()
         )
         and "test_api_hashing_pe_x86_64_resolves_kernel32_exports" in smoke_steps["pe-api-hashing-x86-64"]["run"]
+        and all(
+            case in smoke_steps["pe-self-modifying-code-x86-64"]["run"]
+            for case in (
+                "test_pe_x64_self_modifying_code_probability_zero_is_a_byte_noop",
+                "test_pe_x64_self_modifying_code_partial_write_restores_full_image",
+            )
+        )
         and all(
             case in smoke_steps["pe-arm64-parity-previews"]["run"]
             for case in (

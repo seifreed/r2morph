@@ -26,7 +26,11 @@ def _fixed_pe_x86(tmp_path: Path) -> Path:
     )
 
 
-def test_pe_x86_self_modifying_code_probability_zero_is_a_byte_noop(tmp_path: Path) -> None:
+def test_pe_x86_self_modifying_code_probability_zero_is_a_byte_noop(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("r2morph.mutations.self_modifying_code.random.random", lambda: 0.0)
     binary_path = _fixed_pe_x86(tmp_path)
     original_image = binary_path.read_bytes()
 

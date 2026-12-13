@@ -119,6 +119,26 @@ def test_pe_arm64_constant_unfolding_cases_are_required_by_native_windows_gate()
     expect("$cases.Count -ne 30" in require)
 
 
+def test_pe_x64_self_modifying_code_native_gate_requires_transaction_cases() -> None:
+    run = _step(
+        "Run native PE x86-64 SelfModifyingCode smoke",
+        "Require complete native PE x86-64 SelfModifyingCode JUnit evidence",
+    )
+    require = _step(
+        "Require complete native PE x86-64 SelfModifyingCode JUnit evidence",
+        "Upload native PE mutation smoke report",
+    )
+    cases = {
+        "test_pe_x64_self_modifying_code_preserves_native_result_and_text_bounds",
+        "test_pe_x64_self_modifying_code_probability_zero_is_a_byte_noop",
+        "test_pe_x64_self_modifying_code_partial_write_restores_full_image",
+    }
+
+    expect("runner.os == 'Windows' && matrix.python-version == '3.12'" in run)
+    expect("test_self_modifying_code_pe_x64_transactions.py" in run)
+    _assert_exact_junit_gate(require, "windows-pe-self-modifying-code-x86-64.xml", cases)
+
+
 def test_macho_arm64_anti_disassembly_native_gate_is_apple_silicon_scoped_and_exact() -> None:
     run = _step(
         "Run native Mach-O ARM64 AntiDisassembly cases",
