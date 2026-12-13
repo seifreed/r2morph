@@ -35,7 +35,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 133, "preview": 38, "supported": 93}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 132, "preview": 38, "supported": 94}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -1051,6 +1051,42 @@ def test_support_matrix_records_bounded_elf_arm32_import_obfuscation_evidence() 
         and cell["support_status"] == "experimental"
         and cell["status"] == "evidenced"
         and len(cell["evidence"]) == _EXPECTED_ELF_ARM32_IMPORT_EVIDENCE
+    )
+
+
+def test_support_matrix_records_bounded_stable_elf_aarch64_import_obfuscation() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("import-obfuscation", "ELF", "AArch64")
+    )
+
+    expect(
+        ImportTableObfuscationPass().get_support().supports("ELF", "arm64")
+        and cell["status"] == "evidenced"
+        and cell["support_status"] == "supported"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_import_obfuscation_elf_aarch64.py::"
+            "test_elf_aarch64_import_obfuscation_preserves_plt_behavior",
+            "tests/integration/test_import_obfuscation_elf_aarch64.py::"
+            "test_elf_aarch64_import_obfuscation_probability_zero_is_full_image_noop",
+            "tests/integration/test_import_obfuscation_elf_aarch64.py::"
+            "test_elf_aarch64_import_obfuscation_rejects_pie_without_changes",
+            "tests/integration/test_import_obfuscation_elf_aarch64.py::"
+            "test_elf_aarch64_import_obfuscation_rejects_symbol_owned_cave",
+            "tests/integration/test_import_obfuscation_elf_aarch64.py::"
+            "test_elf_aarch64_import_obfuscation_rejects_entrypoint_cave",
+            "tests/integration/test_import_obfuscation_elf_aarch64.py::"
+            "test_elf_aarch64_import_obfuscation_rejects_unsupported_relocation_without_changes",
+            "tests/integration/test_import_obfuscation_elf_aarch64.py::"
+            "test_elf_aarch64_import_obfuscation_rejection_leaves_calls_and_caves_unchanged",
+            "tests/integration/test_import_obfuscation_elf_aarch64.py::"
+            "test_elf_aarch64_import_obfuscation_restores_failed_stub_write",
+            "tests/integration/test_import_obfuscation_elf_aarch64.py::"
+            "test_elf_aarch64_import_obfuscation_rolls_back_partial_write_failure",
+        ]
     )
 
 
@@ -3383,6 +3419,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("api-hashing", "PE", "x86"),
             ("api-hashing", "ELF", "ARM"),
             ("anti-disassembly", "ELF", "AArch64"),
+            ("import-obfuscation", "ELF", "AArch64"),
             ("block-reordering", "Mach-O", "x86-64"),
             ("short-jump-patching", "ELF", "x86"),
             ("dead-code-injection", "ELF", "x86"),

@@ -3156,9 +3156,13 @@
           "architecture": "AArch64",
           "evidence": [
             "tests/integration/test_import_obfuscation_elf_aarch64.py::test_elf_aarch64_import_obfuscation_preserves_plt_behavior",
+            "tests/integration/test_import_obfuscation_elf_aarch64.py::test_elf_aarch64_import_obfuscation_probability_zero_is_full_image_noop",
+            "tests/integration/test_import_obfuscation_elf_aarch64.py::test_elf_aarch64_import_obfuscation_rejects_pie_without_changes",
             "tests/integration/test_import_obfuscation_elf_aarch64.py::test_elf_aarch64_import_obfuscation_rejects_symbol_owned_cave",
             "tests/integration/test_import_obfuscation_elf_aarch64.py::test_elf_aarch64_import_obfuscation_rejects_entrypoint_cave",
             "tests/integration/test_import_obfuscation_elf_aarch64.py::test_elf_aarch64_import_obfuscation_rejects_unsupported_relocation_without_changes",
+            "tests/integration/test_import_obfuscation_elf_aarch64.py::test_elf_aarch64_import_obfuscation_rejection_leaves_calls_and_caves_unchanged",
+            "tests/integration/test_import_obfuscation_elf_aarch64.py::test_elf_aarch64_import_obfuscation_restores_failed_stub_write",
             "tests/integration/test_import_obfuscation_elf_aarch64.py::test_elf_aarch64_import_obfuscation_rolls_back_partial_write_failure"
           ]
         },
@@ -3233,7 +3237,7 @@
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "ELF",
@@ -4632,9 +4636,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 133,
+        "experimental": 132,
         "preview": 38,
-        "supported": 93
+        "supported": 94
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -7748,13 +7752,17 @@
         "format": "ELF",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_import_obfuscation_elf_aarch64.py::test_elf_aarch64_import_obfuscation_preserves_plt_behavior",
+          "tests/integration/test_import_obfuscation_elf_aarch64.py::test_elf_aarch64_import_obfuscation_probability_zero_is_full_image_noop",
+          "tests/integration/test_import_obfuscation_elf_aarch64.py::test_elf_aarch64_import_obfuscation_rejects_pie_without_changes",
           "tests/integration/test_import_obfuscation_elf_aarch64.py::test_elf_aarch64_import_obfuscation_rejects_symbol_owned_cave",
           "tests/integration/test_import_obfuscation_elf_aarch64.py::test_elf_aarch64_import_obfuscation_rejects_entrypoint_cave",
           "tests/integration/test_import_obfuscation_elf_aarch64.py::test_elf_aarch64_import_obfuscation_rejects_unsupported_relocation_without_changes",
+          "tests/integration/test_import_obfuscation_elf_aarch64.py::test_elf_aarch64_import_obfuscation_rejection_leaves_calls_and_caves_unchanged",
+          "tests/integration/test_import_obfuscation_elf_aarch64.py::test_elf_aarch64_import_obfuscation_restores_failed_stub_write",
           "tests/integration/test_import_obfuscation_elf_aarch64.py::test_elf_aarch64_import_obfuscation_rolls_back_partial_write_failure"
         ]
       },
