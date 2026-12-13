@@ -35,7 +35,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 138, "preview": 38, "supported": 88}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 137, "preview": 38, "supported": 89}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -2662,7 +2662,7 @@ def test_support_matrix_records_pe_x86_data_flow_mutation_as_preview() -> None:
     )
 
 
-def test_support_matrix_records_elf_x86_data_flow_mutation_as_experimental() -> None:
+def test_support_matrix_records_elf_x86_data_flow_mutation_as_bounded_stable() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -2671,10 +2671,15 @@ def test_support_matrix_records_elf_x86_data_flow_mutation_as_experimental() -> 
     )
     expect(
         cell["declared_support"]
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
-        == ["tests/integration/test_elf_x86_32_native.py::" "test_elf_x86_32_data_flow_mutation_preserves_execution"]
+        == [
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_data_flow_mutation_preserves_execution",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_data_flow_mutation_probability_zero_is_full_image_noop",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_data_flow_mutation_partial_write_restores_full_image",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_data_flow_mutation_validation_rejection_rolls_back_full_image",
+        ]
     )
 
 
@@ -3385,6 +3390,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("self-modifying-code", "ELF", "x86"),
             ("self-modifying-code", "ELF", "AArch64"),
             ("pattern-substitution", "ELF", "x86"),
+            ("data-flow-mutation", "ELF", "x86"),
         }
     )
 
