@@ -2218,7 +2218,7 @@
         {
           "format": "ELF",
           "architecture": "x86",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "PE",
@@ -4514,9 +4514,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 172,
+        "experimental": 171,
         "preview": 42,
-        "supported": 50
+        "supported": 51
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -6827,7 +6827,7 @@
         "format": "ELF",
         "architecture": "x86",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_short_jump_patching_preserves_flags_and_exit_code",

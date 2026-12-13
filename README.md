@@ -113,13 +113,16 @@ continues to describe the five stable CLI options.
 | Linux x86 compatibility · ELF x86 | `nop` | Native Linux x86-64 run [49029982170](https://github.com/seifreed/r2morph/actions/runs/49029982170) passed 10 i386 execution, instruction-safety, no-op, and rollback cases without QEMU. |
 | Linux ARM64 · ELF AArch64 | `nop` | Native ARM64 Linux run [49029982170](https://github.com/seifreed/r2morph/actions/runs/49029982170) passed five execution, unsafe-branch, no-op, and rollback cases. |
 | Linux ARM64 · ELF AArch64 | `register` | Native Linux ARM64 run [49035814109](https://github.com/seifreed/r2morph/actions/runs/49035814109) passed five register-substitution cases. Stable support is limited to leaf functions with liveness-proven substitutions; functions containing calls are skipped. |
+| Linux x86 compatibility · ELF x86 | `short-jump-patching` | Native Linux x86-64 run [49064772883](https://github.com/seifreed/r2morph/actions/runs/49064772883) passed branch/flag parity, full-image probability-zero no-op, and partial-write rollback on i386. |
 
 Windows PE x86 and x86-64 DeadCodeInjection are stable for the tested compiler-generated NOP-padding profile; the x86-64 test isolates `transform`. PE x86 and x86-64 ConstantUnfolding are stable for a zero-immediate rewrite in one function on seven tested values. PE x86 and x86-64 ShortJumpPatching are stable for the tested flag-preserving branch rewrites; native Windows run `49061941681` passed parity, full-image no-op, and partial-write rollback cases. These bounded profiles do not establish parity for other formats or architectures.
 
 PE x86 and x86-64 ImportObfuscation remain preview until their native Windows
 parity, full-image no-op, and partial-write rollback gates pass.
-ELF x86-32 ShortJumpPatching remains experimental until its required native
-Linux parity, full-image no-op, and partial-write rollback gate passes.
+ELF x86-32 ShortJumpPatching is stable for the tested i386 conditional-branch
+rewrite profile. Native Linux run `49064772883` passed execution and flag
+parity, full-image probability-zero no-op, and partial-write rollback; this
+does not establish general cross-format parity.
 
 The CLI currently exposes the five options listed above. The Python engine
 accepts all 22 pass IDs through `MorphEngine.add_mutation()`. For example:
