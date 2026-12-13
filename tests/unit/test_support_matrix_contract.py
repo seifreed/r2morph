@@ -900,7 +900,19 @@ def test_support_matrix_records_macho_x86_64_import_obfuscation_preview() -> Non
         and cell["evidence"]
         == [
             "tests/integration/test_macho_x86_64_import_obfuscation.py::"
-            "test_macho_x86_64_import_obfuscation_preserves_rosetta_observables"
+            "test_macho_x86_64_import_obfuscation_preserves_rosetta_observables",
+            "tests/integration/test_macho_x86_64_import_obfuscation.py::"
+            "test_macho_x86_64_import_obfuscation_probability_zero_is_full_image_noop",
+            "tests/integration/test_macho_x86_64_import_obfuscation.py::"
+            "test_macho_x86_64_import_obfuscation_rolls_back_partial_call_site_write",
+            "tests/integration/test_macho_x86_64_import_obfuscation.py::"
+            "test_macho_x86_64_import_obfuscation_rolls_back_partial_stub_write",
+            "tests/integration/test_macho_x86_64_import_obfuscation.py::"
+            "test_macho_x86_64_import_obfuscation_validation_rejection_restores_native_image",
+            "tests/integration/test_macho_x86_64_import_obfuscation.py::"
+            "test_macho_x86_64_import_obfuscation_validation_exception_restores_native_image",
+            "tests/integration/test_macho_x86_64_import_obfuscation.py::"
+            "test_macho_x86_64_import_obfuscation_unverified_validation_rollback_raises",
         ]
     )
 

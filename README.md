@@ -350,6 +350,10 @@ structural or emulated; it does not establish support for every binary or
 native runtime parity. Check the exact pass/format/architecture cell in the
 [support matrix](docs/support-matrix.json) and the measured cases in the
 [compatibility corpus](docs/compatibility-corpus.md).
+Mach-O x86-64 ImportObfuscation remains a preview, limited to its pinned
+direct `puts` fixture. Its gate checks output parity, no-op behavior, write
+rollback, and validation rejection or failure; broader import patterns remain
+unverified.
 ELF ARM32/A32 BlockReordering remains experimental and limited to the tested
 static `ET_EXEC` leaf-function profile. Its writer now checks the bytes after
 each write and restores the original function if a write fails or cannot be

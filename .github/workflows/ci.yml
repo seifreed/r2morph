@@ -600,6 +600,9 @@ jobs:
           tests/integration/test_macho_x86_64_import_obfuscation.py::test_macho_x86_64_import_obfuscation_probability_zero_is_full_image_noop
           tests/integration/test_macho_x86_64_import_obfuscation.py::test_macho_x86_64_import_obfuscation_rolls_back_partial_call_site_write
           tests/integration/test_macho_x86_64_import_obfuscation.py::test_macho_x86_64_import_obfuscation_rolls_back_partial_stub_write
+          tests/integration/test_macho_x86_64_import_obfuscation.py::test_macho_x86_64_import_obfuscation_validation_rejection_restores_native_image
+          tests/integration/test_macho_x86_64_import_obfuscation.py::test_macho_x86_64_import_obfuscation_validation_exception_restores_native_image
+          tests/integration/test_macho_x86_64_import_obfuscation.py::test_macho_x86_64_import_obfuscation_unverified_validation_rollback_raises
 
       - name: Require complete native x86-64 Mach-O ImportObfuscation JUnit evidence
         if: always()
@@ -621,6 +624,9 @@ jobs:
               "test_macho_x86_64_import_obfuscation_probability_zero_is_full_image_noop",
               "test_macho_x86_64_import_obfuscation_rolls_back_partial_call_site_write",
               "test_macho_x86_64_import_obfuscation_rolls_back_partial_stub_write",
+              "test_macho_x86_64_import_obfuscation_validation_rejection_restores_native_image",
+              "test_macho_x86_64_import_obfuscation_validation_exception_restores_native_image",
+              "test_macho_x86_64_import_obfuscation_unverified_validation_rollback_raises",
           }
           names = [case.attrib.get("name", "") for case in cases]
           missing = sorted(required - set(names))

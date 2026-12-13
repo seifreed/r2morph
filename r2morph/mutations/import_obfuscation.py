@@ -1968,7 +1968,73 @@ class ImportTableObfuscationPass(MutationPass):
             return None, None, next_cave_index, True, b""
         return stub_bytes, allocated_address, next_cave_index, False, original_stub
 
-    def _obfuscate_import(  # noqa: PLR0911, PLR0912
+    def _import_call_site_size(self, binary: Any) -> int:
+        if (
+            self._is_arm64_target(binary)
+            or self._is_arm32_macho_executable(binary)
+            or self._is_elf_arm32_exec(binary)
+            or self._is_armnt_target(binary)
+        ):
+            return _ARM64_INSTRUCTION_SIZE_BYTES
+        return _RELATIVE_CALL_SIZE_BYTES
+
+    @staticmethod
+    def _snapshot_import_call_sites(
+        binary: Any,
+        call_xrefs: list[dict[str, Any]],
+        size: int,
+    ) -> list[tuple[int, bytes]] | None:
+        """Capture unique call-site bytes before an import mutation starts."""
+        snapshots: list[tuple[int, bytes]] = []
+        seen_addresses: set[int] = set()
+        for xref in call_xrefs:
+            address = xref.get("from", 0)
+            if not address or address in seen_addresses:
+                continue
+            try:
+                original = binary.read_bytes(address, size)
+            except Exception:
+                return None
+            if len(original) != size:
+                return None
+            seen_addresses.add(address)
+            snapshots.append((address, original))
+        return snapshots
+
+    @staticmethod
+    def _restore_import_caves(caves: list[CodeCave], states: list[tuple[int, int]]) -> None:
+        for cave, (address, size) in zip(caves, states, strict=True):
+            cave.address, cave.size = address, size
+
+    def _validate_import_mutation(
+        self,
+        binary: Any,
+        record: Any,
+        rollback_writes: list[tuple[int, bytes]],
+    ) -> bool:
+        """Validate one import mutation and restore it if rejected or uncheckable."""
+        if self._validation_manager is None:
+            return True
+        record_index = len(self._records) - 1
+        try:
+            outcome = self._validation_manager.validate_mutation(binary, record.to_dict())
+        except Exception as validation_error:
+            try:
+                self._restore_import_bytes(binary, rollback_writes, "validation exception")
+            except MutationRollbackError as rollback_error:
+                del self._records[record_index:]
+                raise rollback_error from validation_error
+            del self._records[record_index:]
+            raise
+        if outcome.passed:
+            return True
+        try:
+            self._restore_import_bytes(binary, rollback_writes, "validation rejection")
+        finally:
+            del self._records[record_index:]
+        return False
+
+    def _obfuscate_import(  # noqa: PLR0911, PLR0912, PLR0915
         self,
         binary: Any,
         imported: dict[str, Any],
@@ -1990,6 +2056,14 @@ class ImportTableObfuscationPass(MutationPass):
         if not call_xrefs:
             logger.debug(f"No call xrefs for import {name} at 0x{plt_address:x}, skipping")
             return None, cave_index, False
+        validation_baseline = None
+        if self._validation_manager is not None:
+            validation_baseline = self._validation_manager.capture_structural_baseline(binary, 0)
+        call_site_size = self._import_call_site_size(binary)
+        original_call_sites = self._snapshot_import_call_sites(binary, call_xrefs, call_site_size)
+        if original_call_sites is None:
+            logger.debug("Skipping import %s after call-site snapshot failed", name)
+            return None, cave_index, False
         # A failed call-site transaction must restore the exact cave selected
         # by allocation, which may differ from the first candidate cave.
         initial_cave_index = cave_index
@@ -2008,21 +2082,18 @@ class ImportTableObfuscationPass(MutationPass):
             try:
                 self._restore_import_bytes(binary, [(stub_address, original_stub)], "stub")
             finally:
-                for cave, (address, size) in zip(caves, cave_states, strict=True):
-                    cave.address, cave.size = address, size
+                self._restore_import_caves(caves, cave_states)
             raise
         except Exception as operation_error:
             try:
                 self._restore_import_bytes(binary, [(stub_address, original_stub)], "stub")
             finally:
-                for cave, (address, size) in zip(caves, cave_states, strict=True):
-                    cave.address, cave.size = address, size
+                self._restore_import_caves(caves, cave_states)
             logger.debug("Skipping import %s after call-site patch error: %s", name, operation_error)
             return None, initial_cave_index, False
         if patched == 0:
             self._restore_import_bytes(binary, [(stub_address, original_stub)], "stub")
-            for cave, (address, size) in zip(caves, cave_states, strict=True):
-                cave.address, cave.size = address, size
+            self._restore_import_caves(caves, cave_states)
             return None, initial_cave_index, False
         cave_index = allocated_cave_index
         entry = {
@@ -2046,8 +2117,23 @@ class ImportTableObfuscationPass(MutationPass):
                 "stub_address": stub_address,
                 "call_sites_patched": patched,
                 "format": binary_format,
+                "structural_baseline": validation_baseline,
             },
         )
+        if self._validation_manager is not None:
+            record = self._records[-1]
+            try:
+                validation_passed = self._validate_import_mutation(
+                    binary,
+                    record,
+                    [(stub_address, original_stub), *original_call_sites],
+                )
+            except Exception:
+                self._restore_import_caves(caves, cave_states)
+                raise
+            if not validation_passed:
+                self._restore_import_caves(caves, cave_states)
+                return None, initial_cave_index, False
         logger.debug(f"Obfuscated import {name}: stub@0x{stub_address:x}, {patched} call sites patched")
         return entry, cave_index, False
 
@@ -2199,9 +2285,6 @@ class ImportTableObfuscationPass(MutationPass):
 
         imports_obfuscated = len(jump_table_entries)
         call_sites_patched = sum(int(entry["call_sites_patched"]) for entry in jump_table_entries)
-        if self._validation_manager is not None:
-            self._validation_manager.capture_structural_baseline(binary, 0)
-
         logger.info(
             f"Import obfuscation complete: {imports_obfuscated} imports obfuscated, "
             f"{call_sites_patched} call sites patched"

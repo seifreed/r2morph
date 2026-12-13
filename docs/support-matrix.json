@@ -3120,7 +3120,13 @@
           "format": "Mach-O",
           "architecture": "x86-64",
           "evidence": [
-            "tests/integration/test_macho_x86_64_import_obfuscation.py::test_macho_x86_64_import_obfuscation_preserves_rosetta_observables"
+            "tests/integration/test_macho_x86_64_import_obfuscation.py::test_macho_x86_64_import_obfuscation_preserves_rosetta_observables",
+            "tests/integration/test_macho_x86_64_import_obfuscation.py::test_macho_x86_64_import_obfuscation_probability_zero_is_full_image_noop",
+            "tests/integration/test_macho_x86_64_import_obfuscation.py::test_macho_x86_64_import_obfuscation_rolls_back_partial_call_site_write",
+            "tests/integration/test_macho_x86_64_import_obfuscation.py::test_macho_x86_64_import_obfuscation_rolls_back_partial_stub_write",
+            "tests/integration/test_macho_x86_64_import_obfuscation.py::test_macho_x86_64_import_obfuscation_validation_rejection_restores_native_image",
+            "tests/integration/test_macho_x86_64_import_obfuscation.py::test_macho_x86_64_import_obfuscation_validation_exception_restores_native_image",
+            "tests/integration/test_macho_x86_64_import_obfuscation.py::test_macho_x86_64_import_obfuscation_unverified_validation_rollback_raises"
           ]
         },
         {
@@ -7852,7 +7858,13 @@
         "support_status": "preview",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_macho_x86_64_import_obfuscation.py::test_macho_x86_64_import_obfuscation_preserves_rosetta_observables"
+          "tests/integration/test_macho_x86_64_import_obfuscation.py::test_macho_x86_64_import_obfuscation_preserves_rosetta_observables",
+          "tests/integration/test_macho_x86_64_import_obfuscation.py::test_macho_x86_64_import_obfuscation_probability_zero_is_full_image_noop",
+          "tests/integration/test_macho_x86_64_import_obfuscation.py::test_macho_x86_64_import_obfuscation_rolls_back_partial_call_site_write",
+          "tests/integration/test_macho_x86_64_import_obfuscation.py::test_macho_x86_64_import_obfuscation_rolls_back_partial_stub_write",
+          "tests/integration/test_macho_x86_64_import_obfuscation.py::test_macho_x86_64_import_obfuscation_validation_rejection_restores_native_image",
+          "tests/integration/test_macho_x86_64_import_obfuscation.py::test_macho_x86_64_import_obfuscation_validation_exception_restores_native_image",
+          "tests/integration/test_macho_x86_64_import_obfuscation.py::test_macho_x86_64_import_obfuscation_unverified_validation_rollback_raises"
         ]
       },
       {
