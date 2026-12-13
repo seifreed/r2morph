@@ -2749,6 +2749,7 @@ jobs:
           python -W error -m pytest -q --no-cov --tb=short
           --junitxml="${RUNNER_TEMP}/macho-arm64-native-previews.xml"
           tests/integration/test_macho_arm64_string_obfuscation.py
+          tests/integration/test_macho_arm64_string_obfuscation_transactions.py
           tests/integration/test_macho_arm64_api_hashing.py
           tests/integration/test_import_obfuscation_macho_arm64.py
 
