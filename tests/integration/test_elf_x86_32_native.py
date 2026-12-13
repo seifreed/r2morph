@@ -2463,16 +2463,23 @@ def test_elf_x86_32_string_obfuscation_preserves_native_exit_code(tmp_path: Path
         binary.analyze()
         result = mutation_pass.apply(binary)
         records = mutation_pass.get_records()
+        record = records[0] if records else None
+        mutation_size = record.end_address - record.start_address + 1 if record is not None else 0
+        mutated_bytes = binary.read_bytes(record.start_address, mutation_size) if record is not None else b""
         binary.save()
 
     mutated_image = binary_path.read_bytes()
     mutated = run_command([binary_path], text=True, timeout=30)
     expect(result["mutations_applied"] == 1 and len(records) == 1, result)
-    record = records[0]
-    offset = _elf32_file_offset(binary_path, record.start_address, len(bytes.fromhex(record.mutated_bytes)))
+    expect(mutation_size > 0 and len(mutated_bytes) == mutation_size, (mutation_size, mutated_bytes))
+    offset = _elf32_file_offset(binary_path, record.start_address, mutation_size)
     expected_image = bytearray(original_image)
-    expected_image[offset : offset + len(bytes.fromhex(record.mutated_bytes))] = bytes.fromhex(record.mutated_bytes)
-    expect(mutated_image == bytes(expected_image), "ELF x86-32 StringObfuscation changed bytes outside its record")
+    expected_image[offset : offset + mutation_size] = mutated_bytes
+    expect(
+        mutated_image == bytes(expected_image),
+        "ELF x86-32 StringObfuscation changed bytes outside its record: "
+        f"address=0x{record.start_address:x}, size={mutation_size}, file_offset={offset}",
+    )
     expect(b"platform-string-evidence\x00" not in mutated_image)
     expect(
         (original.returncode, original.stdout, original.stderr)
