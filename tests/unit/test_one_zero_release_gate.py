@@ -431,6 +431,7 @@ def test_readiness_completes_compatibility_contract_without_claiming_parity() ->
             ("anti-disassembly", "ELF", "ARM"),
             ("import-obfuscation", "ELF", "ARM"),
             ("function-outlining", "ELF", "ARM"),
+            ("pattern-substitution", "ELF", "ARM"),
             ("self-modifying-code", "ELF", "ARM"),
             ("stack-strings", "ELF", "ARM"),
             ("block-reordering", "Mach-O", "x86-64"),

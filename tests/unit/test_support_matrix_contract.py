@@ -37,7 +37,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 126, "preview": 38, "supported": 100}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 125, "preview": 38, "supported": 101}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -1827,12 +1827,18 @@ def test_support_matrix_records_elf_arm32_a32_pattern_substitution_evidence() ->
     expect(
         PatternSubstitutionPass().get_support().supports("ELF", "arm")
         and cell["declared_support"]
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
             "tests/integration/test_pattern_substitution_elf_arm32.py::"
-            "test_elf_arm32_a32_pattern_substitution_preserves_flags_and_execution"
+            "test_elf_arm32_a32_pattern_substitution_preserves_flags_and_execution",
+            "tests/integration/test_pattern_substitution_elf_arm32.py::"
+            "test_flag_setting_elf_a32_zero_move_is_rejected_without_writes",
+            "tests/integration/test_pattern_substitution_elf_arm32.py::"
+            "test_elf_arm32_pattern_substitution_probability_zero_is_full_image_noop",
+            "tests/integration/test_pattern_substitution_elf_arm32.py::"
+            "test_elf_arm32_pattern_substitution_partial_write_restores_full_image",
         ]
     )
 
@@ -3541,6 +3547,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("anti-disassembly", "ELF", "ARM"),
             ("import-obfuscation", "ELF", "ARM"),
             ("function-outlining", "ELF", "ARM"),
+            ("pattern-substitution", "ELF", "ARM"),
             ("self-modifying-code", "ELF", "ARM"),
             ("stack-strings", "ELF", "ARM"),
             ("nop", "Mach-O", "AArch64"),

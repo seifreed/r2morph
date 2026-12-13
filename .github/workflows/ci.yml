@@ -350,6 +350,7 @@ jobs:
             tests/integration/test_stack_strings_elf_arm32.py \
             tests/integration/test_self_modifying_code_elf_arm32_a32.py \
             tests/integration/test_function_outlining_elf_arm32.py \
+            tests/integration/test_pattern_substitution_elf_arm32.py \
             tests/integration/test_pe_arm32_nop_insertion.py::test_pe_arm32_nop_insertion_mutates_thumb_code_and_preserves_image \
             tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_armnt_thumb_probability_zero_is_a_full_image_noop \
             tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_armnt_thumb_validation_rejection_restores_full_image \
@@ -448,6 +449,10 @@ jobs:
               "test_elf_arm32_function_outlining_rejects_unreferenced_declared_symbol_at_cave",
               "test_elf_arm32_function_outlining_restores_partial_entry_write",
               "test_elf_arm32_function_outlining_aborts_if_rollback_fails",
+              "test_elf_arm32_a32_pattern_substitution_preserves_flags_and_execution",
+              "test_flag_setting_elf_a32_zero_move_is_rejected_without_writes",
+              "test_elf_arm32_pattern_substitution_probability_zero_is_full_image_noop",
+              "test_elf_arm32_pattern_substitution_partial_write_restores_full_image",
               "test_pe_arm32_nop_insertion_mutates_thumb_code_and_preserves_image",
               "test_nop_insertion_pe_armnt_thumb_probability_zero_is_a_full_image_noop",
               "test_nop_insertion_pe_armnt_thumb_validation_rejection_restores_full_image",
@@ -475,7 +480,7 @@ jobs:
           print(
               f"Validated {len(cases)} required bounded ARM32/ARMNT emulator cases including "
               "17 StackStrings cases, 8 ELF ARM32 SelfModifyingCode cases, and "
-              "12 ELF ARM32 FunctionOutlining cases"
+              "12 ELF ARM32 FunctionOutlining cases and 4 ELF ARM32 PatternSubstitution cases"
           )
           PY
 

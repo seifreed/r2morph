@@ -144,3 +144,56 @@ def test_flag_setting_elf_a32_zero_move_is_rejected_without_writes(tmp_path: Pat
         binary.save()
 
     expect(result["mutations_applied"] == 0 and target.read_bytes() == before)
+
+
+@pytest.mark.integration
+def test_elf_arm32_pattern_substitution_probability_zero_is_full_image_noop(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original_image = target.read_bytes()
+    monkeypatch.setattr("r2morph.mutations.pattern_substitution.random.random", lambda: 0.0)
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aa")
+        mutation_pass = PatternSubstitutionPass({"probability": 0.0, "seed": 20261207})
+        result = mutation_pass.apply(binary)
+        binary.save()
+    expect(result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "zero probability emitted a PatternSubstitution record")
+    expect(target.read_bytes() == original_image, "zero probability changed the complete ELF object")
+
+
+@pytest.mark.integration
+def test_elf_arm32_pattern_substitution_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original_image = target.read_bytes()
+    partial_write_seen = False
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aa")
+        function = next(
+            function for function in binary.get_functions() if function["name"].endswith("pattern_substitution_fixture")
+        )
+        function_address = int(function["addr"])
+        original_instruction = binary.read_bytes(function_address, _INSTRUCTION_SIZE_BYTES)
+        write_bytes = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            nonlocal partial_write_seen
+            if address == function_address and data != original_instruction and not partial_write_seen:
+                partial_write_seen = True
+                expect(write_bytes(address, data[:1]))
+                return False
+            return write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        mutation_pass = PatternSubstitutionPass({"probability": 1.0, "seed": 20261207})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(partial_write_seen, "the fixture did not reach its target instruction write")
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(target.read_bytes() == original_image, "partial write left the ELF object modified")
