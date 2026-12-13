@@ -35,7 +35,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 171, "preview": 42, "supported": 51}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 170, "preview": 42, "supported": 52}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -2110,6 +2110,29 @@ def test_support_matrix_records_elf_x86_short_jump_patching_as_supported() -> No
     )
 
 
+def test_support_matrix_records_elf_x86_dead_code_injection_as_supported() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("dead-code-injection", "ELF", "x86")
+    )
+    expect(
+        cell["declared_support"]
+        and cell["support_status"] == "supported"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_dead_code_injection_preserves_native_exit_code",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_dead_code_injection_probability_zero_is_full_image_noop",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_dead_code_injection_partial_write_restores_full_image",
+        ]
+    )
+
+
 def test_support_matrix_records_elf_x86_stack_strings_as_experimental() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
@@ -3110,6 +3133,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("api-hashing", "PE", "x86-64"),
             ("api-hashing", "PE", "x86"),
             ("short-jump-patching", "ELF", "x86"),
+            ("dead-code-injection", "ELF", "x86"),
             ("short-jump-patching", "PE", "x86"),
             ("short-jump-patching", "PE", "x86-64"),
         }
