@@ -14,7 +14,7 @@ _EXPECTED_CROSS_PLATFORM_TIMEOUT_MINUTES = 30
 _EXPECTED_NATIVE_MACHO_SMOKE_TIMEOUT_MINUTES = 5
 _EXPECTED_NATIVE_MACHO_NOP_TIMEOUT_MINUTES = 10
 _EXPECTED_NATIVE_MACHO_BLOCK_REORDERING_JOB_TIMEOUT_MINUTES = 45
-_EXPECTED_NATIVE_MACHO_BLOCK_REORDERING_INSTALL_TIMEOUT_MINUTES = 20
+_EXPECTED_NATIVE_MACHO_BLOCK_REORDERING_INSTALL_TIMEOUT_MINUTES = 5
 _EXPECTED_NATIVE_MACHO_BLOCK_REORDERING_TEST_TIMEOUT_MINUTES = 10
 _EXPECTED_WINDOWS_ARM64_SMOKE_TIMEOUT_MINUTES = 30
 _EXPECTED_WINDOWS_PE_X86_NOP_TIMEOUT_MINUTES = 10
@@ -22,6 +22,8 @@ _EXPECTED_WINDOWS_PE_X86_64_NOP_TIMEOUT_MINUTES = 10
 _EXPECTED_NATIVE_ELF_ARM64_TIMEOUT_MINUTES = 45
 _EXPECTED_NATIVE_ELF_X86_32_NOP_TIMEOUT_MINUTES = 30
 _EXPECTED_ELF_ARM32_API_HASHING_GATE_TIMEOUT_MINUTES = 5
+_EXPECTED_ELF_AARCH64_ANTI_DISASSEMBLY_GATE_TIMEOUT_MINUTES = 30
+_EXPECTED_ELF_AARCH64_ANTI_DISASSEMBLY_APT_COMMANDS = 2
 _EXPECTED_ADVERSARIAL_MAX_PARALLEL = 8
 
 
@@ -356,6 +358,53 @@ def test_native_windows_x64_pe_nop_has_exact_required_junit_cases() -> None:
     )
 
 
+def test_elf_aarch64_anti_disassembly_emulator_gate_requires_complete_junit_evidence() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    job = workflow["jobs"]["elf-aarch64-anti-disassembly-emulator"]
+    steps = job["steps"]
+    dependencies = next(step for step in steps if step.get("name") == "Install system build dependencies")
+    radare2 = next(step for step in steps if step.get("name") == "Install radare2")
+    install = next(step for step in steps if step.get("name") == "Install project and test dependencies")
+    smoke = next(step for step in steps if step.get("name") == "Run ELF AArch64 AntiDisassembly emulator cases")
+    gate = next(
+        step
+        for step in steps
+        if step.get("name") == "Require complete ELF AArch64 AntiDisassembly emulator JUnit evidence"
+    )
+    upload = next(step for step in steps if step.get("name") == "Upload ELF AArch64 AntiDisassembly emulator evidence")
+    selectors = (
+        "test_elf_arm64_anti_disassembly_preserves_full_state",
+        "test_elf_arm64_anti_disassembly_probability_zero_is_full_image_noop",
+        "test_elf_arm64_anti_disassembly_rejects_non_nop_bytes_without_writes",
+        "test_elf_arm64_anti_disassembly_rejects_xref_into_decoy_without_writes",
+        "test_elf_arm64_anti_disassembly_restores_partial_write",
+        "test_elf_arm64_anti_disassembly_restores_validator_rejection_without_checkpoint",
+        "test_elf_arm64_anti_disassembly_restores_validator_exception_without_checkpoint",
+    )
+    smoke_run = smoke["run"]
+    gate_run = gate["run"]
+
+    expect(
+        job["runs-on"] == "ubuntu-24.04"
+        and job["timeout-minutes"] == _EXPECTED_ELF_AARCH64_ANTI_DISASSEMBLY_GATE_TIMEOUT_MINUTES
+        and dependencies["run"].count("sudo apt-get") == _EXPECTED_ELF_AARCH64_ANTI_DISASSEMBLY_APT_COMMANDS
+        and all(tool in dependencies["run"] for tool in ("clang", "lld"))
+        and radare2["run"] == "bash .github/scripts/install_radare2.sh"
+        and "pytest unicorn" in install["run"]
+        and all(selector in smoke_run for selector in selectors)
+        and "elf-aarch64-anti-disassembly-emulator.xml" in smoke_run
+        and gate["if"] == "always()"
+        and "elf-aarch64-anti-disassembly-emulator.xml" in gate_run
+        and "//failure" in gate_run
+        and "//error" in gate_run
+        and "//skipped" in gate_run
+        and "len(cases) != len(required)" in gate_run
+        and all(f'"{selector}"' in gate_run for selector in selectors)
+        and upload["if"] == "always()"
+        and upload["with"]["path"] == "${{ runner.temp }}/elf-aarch64-anti-disassembly-emulator.xml"
+    )
+
+
 def test_native_linux_elf_arm64_nop_smoke_requires_native_junit_evidence() -> None:
     workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
     job = workflow["jobs"]["elf-arm64-nop-native"]
@@ -595,7 +644,7 @@ def test_x86_64_macho_block_reordering_has_an_isolated_native_junit_gate() -> No
     job = workflow["jobs"]["macho-x86-64-block-reordering-native"]
     steps = job["steps"]
     host_guard = next(step for step in steps if step.get("name") == "Verify native macOS x86-64 host")
-    radare2 = next(step for step in steps if step.get("name") == "Install radare2")
+    radare2 = next(step for step in steps if step.get("name") == "Install pinned radare2 release package")
     dependencies = next(step for step in steps if step.get("name") == "Install Python dependencies")
     run = next(step for step in steps if step.get("name") == "Run native x86-64 Mach-O BlockReordering cases")
     gate = next(
@@ -620,6 +669,9 @@ def test_x86_64_macho_block_reordering_has_an_isolated_native_junit_gate() -> No
         and 'platform.system() != "Darwin"' in host_guard["run"]
         and 'platform.machine().lower() not in {"x86_64", "amd64"}' in host_guard["run"]
         and radare2["timeout-minutes"] == _EXPECTED_NATIVE_MACHO_BLOCK_REORDERING_INSTALL_TIMEOUT_MINUTES
+        and "radare2-x64-6.2.6.pkg" in radare2["run"]
+        and "3552c95c3f0408588ca4711045044c26f380832e54d20f60db863a9ed6d4f6fd" in radare2["run"]
+        and "sudo installer -pkg" in radare2["run"]
         and steps.index(radare2) < steps.index(dependencies) < steps.index(run)
         and run["timeout-minutes"] == _EXPECTED_NATIVE_MACHO_BLOCK_REORDERING_TEST_TIMEOUT_MINUTES
         and "keystone" not in setup_names

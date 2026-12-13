@@ -1873,6 +1873,7 @@
           "architecture": "AArch64",
           "evidence": [
             "tests/integration/test_anti_disassembly_elf_arm64.py::test_elf_arm64_anti_disassembly_preserves_full_state",
+            "tests/integration/test_anti_disassembly_elf_arm64.py::test_elf_arm64_anti_disassembly_probability_zero_is_full_image_noop",
             "tests/integration/test_anti_disassembly_elf_arm64.py::test_elf_arm64_anti_disassembly_rejects_non_nop_bytes_without_writes",
             "tests/integration/test_anti_disassembly_elf_arm64.py::test_elf_arm64_anti_disassembly_rejects_xref_into_decoy_without_writes",
             "tests/integration/test_anti_disassembly_elf_arm64.py::test_elf_arm64_anti_disassembly_restores_partial_write",
@@ -6742,6 +6743,7 @@
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_anti_disassembly_elf_arm64.py::test_elf_arm64_anti_disassembly_preserves_full_state",
+          "tests/integration/test_anti_disassembly_elf_arm64.py::test_elf_arm64_anti_disassembly_probability_zero_is_full_image_noop",
           "tests/integration/test_anti_disassembly_elf_arm64.py::test_elf_arm64_anti_disassembly_rejects_non_nop_bytes_without_writes",
           "tests/integration/test_anti_disassembly_elf_arm64.py::test_elf_arm64_anti_disassembly_rejects_xref_into_decoy_without_writes",
           "tests/integration/test_anti_disassembly_elf_arm64.py::test_elf_arm64_anti_disassembly_restores_partial_write",

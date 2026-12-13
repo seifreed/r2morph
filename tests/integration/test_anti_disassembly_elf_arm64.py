@@ -124,6 +124,22 @@ def test_elf_arm64_anti_disassembly_preserves_full_state(tmp_path: Path) -> None
 
 
 @pytest.mark.integration
+def test_elf_arm64_anti_disassembly_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    source = _build_elf_arm64(tmp_path)
+    target = tmp_path / "probability-zero.elf"
+    shutil.copyfile(source, target)
+    original = target.read_bytes()
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        result = AntiDisassemblyPass({"probability": 0.0, "max_injections": 1, "seed": 4}).apply(binary)
+        binary.save()
+
+    expect(result["total_injections"] == 0, result)
+    expect(target.read_bytes() == original, "probability=0 changed the complete ELF AArch64 image")
+
+
+@pytest.mark.integration
 def test_elf_arm64_anti_disassembly_rejects_non_nop_bytes_without_writes(tmp_path: Path) -> None:
     source = _build_elf_arm64(tmp_path)
     target = tmp_path / "unsupported.elf"
