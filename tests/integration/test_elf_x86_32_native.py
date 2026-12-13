@@ -823,6 +823,87 @@ def test_elf_x86_32_anti_disassembly_preserves_exit_code(tmp_path: Path) -> None
     )
 
 
+def test_elf_x86_32_anti_disassembly_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    binary_path = _build_x86_32_elf(tmp_path, fixture="anti_disassembly")
+    original_image = binary_path.read_bytes()
+    mutation_pass = AntiDisassemblyPass({"probability": 0.0, "max_injections": 1, "seed": 4})
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["total_injections"] == 0, f"probability=0 injected an ELF x86-32 decoy: {result!r}")
+    expect(not mutation_pass.get_records(), "probability=0 retained ELF x86-32 anti-disassembly records")
+    expect(binary_path.read_bytes() == original_image, "probability=0 changed the complete ELF x86-32 image")
+
+
+def test_elf_x86_32_anti_disassembly_partial_write_restores_full_image(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    binary_path = _build_x86_32_elf(tmp_path, fixture="anti_disassembly")
+    original_image = binary_path.read_bytes()
+    mutation_pass = AntiDisassemblyPass({"probability": 1.0, "max_injections": 1, "seed": 4})
+    attempted_writes: set[tuple[int, int]] = set()
+    original_ranges: dict[tuple[int, int], bytes] = {}
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        write_bytes = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            key = (address, len(data))
+            if key not in attempted_writes:
+                original_ranges[key] = binary.read_bytes(address, len(data))
+                attempted_writes.add(key)
+                expect(write_bytes(address, data[: max(1, len(data) // 2)]))
+                return False
+            if data == original_ranges.get(key):
+                return write_bytes(address, data)
+            return False
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(attempted_writes, "ELF x86-32 anti-disassembly did not exercise a partial write")
+    expect(result["total_injections"] == 0, f"partial ELF x86-32 decoy was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "partial-write rollback retained ELF x86-32 records")
+    expect(binary_path.read_bytes() == original_image, "partial write changed the full ELF x86-32 image")
+    expect(
+        _execute_elf_x86_32_exit_code(binary_path) == _ELF32_EXPECTED_SUCCESS_EXIT,
+        "partial-write rollback changed ELF x86-32 execution",
+    )
+
+
+def test_elf_x86_32_anti_disassembly_validation_rejection_rolls_back_full_image(tmp_path: Path) -> None:
+    binary_path = _build_x86_32_elf(tmp_path, fixture="anti_disassembly")
+    original_image = binary_path.read_bytes()
+    validation_calls: list[dict[str, object]] = []
+    mutation_pass = AntiDisassemblyPass({"probability": 1.0, "max_injections": 1, "seed": 4})
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validation_calls.append(record) or SimpleNamespace(passed=False),
+        )
+    )
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validation_calls, "ELF x86-32 anti-disassembly did not reach validator rejection")
+    expect(result["total_injections"] == 0, f"rejected ELF x86-32 decoy was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "validator rejection retained ELF x86-32 records")
+    expect(binary_path.read_bytes() == original_image, "validator rejection changed the full ELF x86-32 image")
+    expect(
+        _execute_elf_x86_32_exit_code(binary_path) == _ELF32_EXPECTED_SUCCESS_EXIT,
+        "validator rollback changed ELF x86-32 execution",
+    )
+
+
 def _execute_elf_x86_32_exit_code(binary_path: Path) -> int:
     if platform.system() == "Linux" and platform.machine().lower() in {"x86_64", "amd64"}:
         return run_command([binary_path], timeout=30).returncode
