@@ -47,6 +47,7 @@ _CREATIVE_NOP_PROBABILITY = 0.7
 _OPERAND_COUNT = 2
 _MAX_ARM_MOV_IMMEDIATE = 0xFFFF
 _ARM_INSTRUCTION_SIZE_BYTES = 4
+_MACHO_ARM32_OBJECT_TYPE = "Relocatable object"
 
 
 class NopInsertionPass(MutationPass):
@@ -117,6 +118,7 @@ class NopInsertionPass(MutationPass):
             notes=(
                 "safe redundant-instruction replacement",
                 "arm64 support via mov-immediate substitution is experimental",
+                "Mach-O ARM32 support is limited to little-endian ARMv7 relocatable objects",
             ),
             validator_capabilities={
                 "structural": {
@@ -153,6 +155,32 @@ class NopInsertionPass(MutationPass):
 
     def _is_safe_self_redundancy(self, register: str, bits: int) -> bool:
         return is_safe_self_redundancy(register, bits)
+
+    @staticmethod
+    def _unsupported_macho_profile(
+        arch_family: str, bits: int, arch_info: dict[str, Any], file_type: Any
+    ) -> str | None:
+        """Return a reason when a narrow Mach-O profile falls outside its evidence."""
+        if (
+            arch_family == "x86"
+            and bits == _BITS_32
+            and arch_info.get("format") == "MACH0"
+            and file_type != "Relocatable object"
+        ):
+            return "Skipping Mach-O i386 NOP insertion outside relocatable object files"
+        if (
+            arch_family == "arm"
+            and bits == _BITS_32
+            and arch_info.get("format") == "MACH0"
+            and (
+                arch_info.get("arch") != "arm"
+                or arch_info.get("machine") != "v7"
+                or arch_info.get("endian") != "little"
+                or file_type != _MACHO_ARM32_OBJECT_TYPE
+            )
+        ):
+            return "Skipping unsupported Mach-O ARM32 input; only ARMv7 MH_OBJECT files are covered"
+        return None
 
     def _select_candidates(
         self, binary: Any, functions: list[dict[str, Any]], arch_family: str, bits: int
@@ -321,6 +349,24 @@ class NopInsertionPass(MutationPass):
         self._ensure_analyzed(binary)
 
         arch_family, bits = binary.get_arch_family()
+        # The verified 32-bit Mach-O profile is limited to relocatable object
+        # files. Replacing redundant instructions in a linked image can affect
+        # code whose boundaries, relocations, or runtime metadata are not
+        # covered by this pass's object-fixture evidence.
+        arch_info = binary.get_arch_info()
+        is_macho_i386 = arch_family == "x86" and bits == _BITS_32 and arch_info.get("format") == "MACH0"
+        is_macho_arm32 = arch_family == "arm" and bits == _BITS_32 and arch_info.get("format") == "MACH0"
+        try:
+            macho_file_type = (
+                (binary.r2.cmdj("ij") or {}).get("core", {}).get("type") if is_macho_i386 or is_macho_arm32 else None
+            )
+        except Exception:
+            macho_file_type = None
+        unsupported_macho_profile = self._unsupported_macho_profile(arch_family, bits, arch_info, macho_file_type)
+        if unsupported_macho_profile:
+            logger.debug(unsupported_macho_profile)
+            return {"mutations_applied": 0, "functions_mutated": 0, "total_functions": 0}
+
         if arch_family == "arm" and bits == _BITS_64:
             return self._apply_arm64_safe_nops(binary)
         if arch_family == "arm" and bits == _BITS_32:

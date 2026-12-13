@@ -357,13 +357,12 @@ and validation rollback in run [49025121094](https://github.com/seifreed/r2morph
 ELF AArch64 NOP checks now cover multiple instruction layouts, unsafe branches,
 zero probability, partial writes, and validation rollback. Linux ARM64 CI must
 run these cases before their support status changes.
-Mach-O ARM32 and i386 NOP object tests now cover unsafe candidates, zero
-probability, validator rejection and exceptions, and partial writes. They
-verify object layout and emulated state; they do not prove executable-image
-runtime parity.
-The macOS Intel evidence gate now requires all seven i386 NOP cases; the
-support status remains experimental because native executable parity is not
-available for this 32-bit target.
+Mach-O i386 NOP is restricted to relocatable object files. Mach-O ARM32 NOP is
+restricted to little-endian ARMv7 relocatable objects. Both profiles check
+object layout, emulated state, zero-probability no-ops, rejection without
+writes, and rollback; they do not support linked executable images. The macOS
+Intel gate now requires all 17 exact object-profile cases before these bounded
+profiles are promoted.
 PE x86 NOP checks now compare optimized and unoptimized fixtures, exact write
 locations, and execution results; unsafe subregisters and callee-saved
 registers stay unchanged. Zero-probability and validation-rollback cases are

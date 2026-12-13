@@ -178,6 +178,36 @@ def test_macho_x86_nop_insertion_probability_zero_is_a_full_image_noop(tmp_path:
 
 
 @pytest.mark.integration
+def test_macho_x86_nop_insertion_skips_non_object_images_byte_for_byte(tmp_path: Path) -> None:
+    target = tmp_path / "macho_x86_nop_executable"
+    image = bytearray(_FIXTURE.read_bytes())
+    # MH_EXECUTE is filetype 2 in the 32-bit little-endian Mach-O header.
+    image[12:16] = (2).to_bytes(4, "little")
+    target.write_bytes(image)
+    original = target.read_bytes()
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aa")
+        text = next(section for section in binary.get_sections() if section["name"].endswith("__text"))
+        binary.r2.cmd(f"af @ {text['vaddr']}")
+        binary._functions_cache = None
+        file_type = (binary.r2.cmdj("ij") or {}).get("core", {}).get("type")
+        mutation_pass = NopInsertionPass(
+            {"probability": 1.0, "max_nops_per_function": 8, "seed": 20261212, "use_creative_nops": False}
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(
+        file_type == "Executable file"
+        and result == {"mutations_applied": 0, "functions_mutated": 0, "total_functions": 0}
+        and not mutation_pass.get_records()
+        and target.read_bytes() == original,
+        f"non-object Mach-O i386 image was not rejected byte-for-byte: {file_type=}, {result=}",
+    )
+
+
+@pytest.mark.integration
 def test_macho_x86_nop_insertion_validation_rejection_restores_full_image(tmp_path: Path) -> None:
     original_path = _build_macho_x86_fixture(
         tmp_path,

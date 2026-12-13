@@ -598,6 +598,86 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: Run Mach-O i386 and ARM32 NOP object cases
+        timeout-minutes: 10
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="${RUNNER_TEMP}/macho-nop-object-native.xml"
+          tests/integration/test_macho_x86_nop_insertion.py::test_macho_x86_nop_insertion_mutates_object_code_without_changing_layout
+          tests/integration/test_macho_x86_nop_insertion.py::test_macho_x86_nop_insertion_preserves_safe_forms_and_rejects_unsafe_registers
+          tests/integration/test_macho_x86_nop_insertion.py::test_macho_x86_nop_insertion_probability_zero_is_a_full_image_noop
+          tests/integration/test_macho_x86_nop_insertion.py::test_macho_x86_nop_insertion_skips_non_object_images_byte_for_byte
+          tests/integration/test_macho_x86_nop_insertion.py::test_macho_x86_nop_insertion_validation_rejection_restores_full_image
+          tests/integration/test_macho_x86_nop_insertion.py::test_macho_x86_nop_insertion_validator_exception_restores_full_image
+          tests/integration/test_macho_x86_nop_insertion.py::test_macho_x86_nop_insertion_restores_partial_write
+          tests/integration/test_macho_x86_nop_insertion.py::test_macho_x86_nop_insertion_restores_incomplete_successful_write
+          tests/integration/test_macho_arm32_nop_insertion.py::test_macho_arm32_nop_insertion_mutates_object_code_without_changing_layout
+          tests/integration/test_macho_arm32_nop_insertion.py::test_macho_arm32_nop_insertion_replaces_a32_nop_and_preserves_full_state
+          tests/integration/test_macho_arm32_nop_insertion.py::test_macho_arm32_nop_insertion_probability_zero_is_a_byte_noop
+          tests/integration/test_macho_arm32_nop_insertion.py::test_macho_arm32_nop_insertion_leaves_indirect_branch_unchanged
+          tests/integration/test_macho_arm32_nop_insertion.py::test_macho_arm32_nop_insertion_rejects_non_object_without_writes
+          tests/integration/test_macho_arm32_nop_insertion.py::test_macho_arm32_nop_insertion_validation_rejection_restores_full_image
+          tests/integration/test_macho_arm32_nop_insertion.py::test_macho_arm32_nop_insertion_validator_exception_restores_full_image
+          tests/integration/test_macho_arm32_nop_insertion.py::test_macho_arm32_nop_insertion_restores_partial_instruction_write
+          tests/integration/test_macho_arm32_nop_insertion.py::test_macho_arm32_nop_insertion_restores_after_failed_instruction_readback
+
+      - name: Require complete Mach-O i386 and ARM32 NOP object JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "macho-nop-object-native.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Mach-O NOP object JUnit report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_macho_x86_nop_insertion_mutates_object_code_without_changing_layout",
+              "test_macho_x86_nop_insertion_preserves_safe_forms_and_rejects_unsafe_registers",
+              "test_macho_x86_nop_insertion_probability_zero_is_a_full_image_noop",
+              "test_macho_x86_nop_insertion_skips_non_object_images_byte_for_byte",
+              "test_macho_x86_nop_insertion_validation_rejection_restores_full_image",
+              "test_macho_x86_nop_insertion_validator_exception_restores_full_image",
+              "test_macho_x86_nop_insertion_restores_partial_write",
+              "test_macho_x86_nop_insertion_restores_incomplete_successful_write",
+              "test_macho_arm32_nop_insertion_mutates_object_code_without_changing_layout",
+              "test_macho_arm32_nop_insertion_replaces_a32_nop_and_preserves_full_state",
+              "test_macho_arm32_nop_insertion_probability_zero_is_a_byte_noop",
+              "test_macho_arm32_nop_insertion_leaves_indirect_branch_unchanged",
+              "test_macho_arm32_nop_insertion_rejects_non_object_without_writes",
+              "test_macho_arm32_nop_insertion_validation_rejection_restores_full_image",
+              "test_macho_arm32_nop_insertion_validator_exception_restores_full_image",
+              "test_macho_arm32_nop_insertion_restores_partial_instruction_write",
+              "test_macho_arm32_nop_insertion_restores_after_failed_instruction_readback",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Mach-O NOP object evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required Mach-O NOP object cases")
+          PY
+
+      - name: Upload Mach-O i386 and ARM32 NOP object evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: macho-nop-object-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-nop-object-native.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
   elf-arm64-nop-native:
     name: Native Linux ARM64 ELF NOP, register substitution, and self-modifying code
     runs-on: ubuntu-24.04-arm

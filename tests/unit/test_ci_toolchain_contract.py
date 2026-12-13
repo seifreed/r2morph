@@ -1696,3 +1696,44 @@ def test_macho_x86_64_api_hashing_has_complete_native_evidence_gate() -> None:
         and upload["if"] == "always()"
         and upload["with"]["path"] == "${{ runner.temp }}/macho-x86-64-api-hashing-native.xml"
     )
+
+
+def test_macho_i386_and_arm32_nop_object_profiles_have_complete_gate() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    job = workflow["jobs"]["macho-x86-64-block-reordering-native"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run Mach-O i386 and ARM32 NOP object cases")
+    gate = next(
+        step for step in steps if step["name"] == "Require complete Mach-O i386 and ARM32 NOP object JUnit evidence"
+    )
+    upload = next(step for step in steps if step["name"] == "Upload Mach-O i386 and ARM32 NOP object evidence")
+    required_cases = (
+        "test_macho_x86_nop_insertion_mutates_object_code_without_changing_layout",
+        "test_macho_x86_nop_insertion_preserves_safe_forms_and_rejects_unsafe_registers",
+        "test_macho_x86_nop_insertion_probability_zero_is_a_full_image_noop",
+        "test_macho_x86_nop_insertion_skips_non_object_images_byte_for_byte",
+        "test_macho_x86_nop_insertion_validation_rejection_restores_full_image",
+        "test_macho_x86_nop_insertion_validator_exception_restores_full_image",
+        "test_macho_x86_nop_insertion_restores_partial_write",
+        "test_macho_x86_nop_insertion_restores_incomplete_successful_write",
+        "test_macho_arm32_nop_insertion_mutates_object_code_without_changing_layout",
+        "test_macho_arm32_nop_insertion_replaces_a32_nop_and_preserves_full_state",
+        "test_macho_arm32_nop_insertion_probability_zero_is_a_byte_noop",
+        "test_macho_arm32_nop_insertion_leaves_indirect_branch_unchanged",
+        "test_macho_arm32_nop_insertion_rejects_non_object_without_writes",
+        "test_macho_arm32_nop_insertion_validation_rejection_restores_full_image",
+        "test_macho_arm32_nop_insertion_validator_exception_restores_full_image",
+        "test_macho_arm32_nop_insertion_restores_partial_instruction_write",
+        "test_macho_arm32_nop_insertion_restores_after_failed_instruction_readback",
+    )
+
+    expect(
+        job["runs-on"] == "macos-15-intel"
+        and all(case in smoke["run"] for case in required_cases)
+        and '--junitxml="${RUNNER_TEMP}/macho-nop-object-native.xml"' in smoke["run"]
+        and gate["if"] == "always()"
+        and all(case in gate["run"] for case in required_cases)
+        and all(token in gate["run"] for token in (".//failure", ".//error", ".//skipped", "duplicates"))
+        and upload["if"] == "always()"
+        and upload["with"]["path"] == "${{ runner.temp }}/macho-nop-object-native.xml"
+    )
