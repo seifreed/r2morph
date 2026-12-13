@@ -1473,6 +1473,78 @@ def test_elf_x86_32_register_substitution_preserves_native_exit_code(tmp_path: P
     )
 
 
+def test_elf_x86_32_register_substitution_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
+
+    binary_path = _build_x86_32_elf(tmp_path)
+    original_image = binary_path.read_bytes()
+    original = run_command([binary_path], text=True, timeout=30)
+    mutation_pass = RegisterSubstitutionPass(
+        config={"max_substitutions_per_function": 1, "probability": 0.0, "seed": 1337}
+    )
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    mutated = run_command([binary_path], text=True, timeout=30)
+    expect(result["mutations_applied"] == 0, f"probability=0 changed ELF x86-32 register substitution: {result!r}")
+    expect(not mutation_pass.get_records(), "probability=0 retained ELF x86-32 register-substitution records")
+    expect(binary_path.read_bytes() == original_image, "probability=0 changed the complete ELF x86-32 image")
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (mutated.returncode, mutated.stdout, mutated.stderr)
+        == (42, "", ""),
+        "probability=0 changed ELF x86-32 register-substitution execution",
+    )
+
+
+def test_elf_x86_32_register_substitution_partial_write_restores_full_image(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
+
+    binary_path = _build_x86_32_elf(tmp_path)
+    original_image = binary_path.read_bytes()
+    original = run_command([binary_path], text=True, timeout=30)
+    mutation_pass = RegisterSubstitutionPass(
+        config={"max_substitutions_per_function": 1, "probability": 1.0, "seed": 1337}
+    )
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        real_write_bytes = binary.write_bytes
+        partial_failure = False
+
+        def partial_write_once(address: int, data: bytes) -> bool:
+            nonlocal partial_failure
+            if not partial_failure:
+                partial_failure = True
+                expect(real_write_bytes(address, data[:1]), "failed to simulate a partial ELF x86-32 register write")
+                return False
+            return real_write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write_once)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    restored = run_command([binary_path], text=True, timeout=30)
+    expect(partial_failure, "ELF x86-32 register substitution did not exercise partial-write handling")
+    expect(result["mutations_applied"] == 0, f"partial ELF x86-32 register write was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "partial ELF x86-32 register write retained mutation records")
+    expect(binary_path.read_bytes() == original_image, "partial ELF x86-32 register write changed the full image")
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (restored.returncode, restored.stdout, restored.stderr)
+        == (42, "", ""),
+        "partial ELF x86-32 register write changed native execution",
+    )
+
+
 def test_elf_x86_32_self_modifying_code_preserves_native_exit_code(tmp_path: Path) -> None:
     if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
         pytest.skip("native Linux x86-64 is required to execute the i386 mprotect syscall stub")

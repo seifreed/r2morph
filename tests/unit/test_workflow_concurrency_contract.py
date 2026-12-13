@@ -431,6 +431,17 @@ def test_native_linux_elf_x86_32_nop_smoke_requires_i386_junit_evidence() -> Non
     smoke = next(step for step in steps if step.get("name") == "Run native ELF x86-32 NOP cases")
     gate = next(step for step in steps if step.get("name") == "Require complete native ELF x86-32 NOP JUnit evidence")
     upload = next(step for step in steps if step.get("name") == "Upload native ELF x86-32 NOP evidence")
+    register_smoke = next(
+        step for step in steps if step.get("name") == "Run native ELF x86-32 RegisterSubstitution cases"
+    )
+    register_gate = next(
+        step
+        for step in steps
+        if step.get("name") == "Require complete native ELF x86-32 RegisterSubstitution JUnit evidence"
+    )
+    register_upload = next(
+        step for step in steps if step.get("name") == "Upload native ELF x86-32 RegisterSubstitution evidence"
+    )
     selectors = (
         "test_elf_x86_32_nop_insertion_preserves_native_exit_code",
         "test_elf_x86_32_nop_rewrites_supported_forms_and_rejects_subregisters",
@@ -452,8 +463,15 @@ def test_native_linux_elf_x86_32_nop_smoke_requires_i386_junit_evidence() -> Non
         "test_elf_x86_32_nop_partial_write_restores_full_image",
         "test_elf_x86_32_nop_validation_rejection_rolls_back_full_image",
     )
+    register_cases = (
+        "test_elf_x86_32_register_substitution_preserves_native_exit_code",
+        "test_elf_x86_32_register_substitution_probability_zero_is_full_image_noop",
+        "test_elf_x86_32_register_substitution_partial_write_restores_full_image",
+    )
     smoke_run = smoke["run"]
     gate_run = gate["run"]
+    register_smoke_run = register_smoke["run"]
+    register_gate_run = register_gate["run"]
 
     expect(
         job["runs-on"] == "ubuntu-24.04"
@@ -484,6 +502,17 @@ def test_native_linux_elf_x86_32_nop_smoke_requires_i386_junit_evidence() -> Non
         and upload["if"] == "always()"
         and upload["with"]["name"] == "elf-x86-32-nop-native-${{ github.run_id }}-${{ github.run_attempt }}"
         and upload["with"]["path"] == "${{ runner.temp }}/elf-x86-32-nop-native.xml"
+        and register_smoke["env"]["R2MORPH_REQUIRE_NATIVE_ELF_X86_32"] == "1"
+        and "elf-x86-32-register-substitution-native.xml" in register_smoke_run
+        and all(f"test_elf_x86_32_native.py::{case}" in register_smoke_run for case in register_cases)
+        and register_gate["if"] == "always()"
+        and all(marker in register_gate_run for marker in ("//failure", "//error", "//skipped"))
+        and "len(cases) != len(required)" in register_gate_run
+        and all(case in register_gate_run for case in register_cases)
+        and register_upload["if"] == "always()"
+        and register_upload["with"]["name"]
+        == "elf-x86-32-register-substitution-native-${{ github.run_id }}-${{ github.run_attempt }}"
+        and register_upload["with"]["path"] == "${{ runner.temp }}/elf-x86-32-register-substitution-native.xml"
     )
 
 

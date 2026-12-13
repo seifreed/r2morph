@@ -11,7 +11,7 @@ import re
 from typing import Any
 
 from r2morph.core.constants import ARCH_BITS_64, MAX_FUNCTION_ANALYSIS_COUNT
-from r2morph.mutations.base import MutationPass
+from r2morph.mutations.base import MutationPass, MutationRollbackError
 from r2morph.mutations.register_substitution_helpers import (
     _has_unbased_memory_operand,
     count_register_uses,
@@ -201,6 +201,8 @@ class RegisterSubstitutionPass(MutationPass):
         original_bytes = binary.read_bytes(address, original_size)
         if not binary.write_bytes(address, new_bytes):
             return False
+        if binary.read_bytes(address, len(new_bytes)) != new_bytes:
+            return False
         if len(new_bytes) < original_size and not binary.nop_fill(
             address + len(new_bytes), original_size - len(new_bytes)
         ):
@@ -261,11 +263,17 @@ class RegisterSubstitutionPass(MutationPass):
         originals: list[tuple[int, bytes]],
         record_count: int,
     ) -> None:
-        restored = True
-        for address, original in originals:
-            restored = binary.write_bytes(address, original) and restored
-        if not restored:
-            raise RuntimeError("Failed to restore partial register substitution")
+        failures: list[tuple[int, Exception]] = []
+        for address, original in reversed(originals):
+            try:
+                binary.write_bytes(address, original)
+                if binary.read_bytes(address, len(original)) != original:
+                    raise OSError("restored bytes do not match the original snapshot")
+            except Exception as error:
+                failures.append((address, error))
+        if failures:
+            address, cause = failures[0]
+            raise MutationRollbackError(f"Failed to restore partial register substitution at 0x{address:x}") from cause
         del self._records[record_count:]
 
     def apply(self, binary: Any) -> dict[str, Any]:

@@ -2133,6 +2133,29 @@ def test_support_matrix_records_elf_x86_dead_code_injection_as_supported() -> No
     )
 
 
+def test_support_matrix_keeps_elf_x86_register_substitution_experimental_until_native_gates_pass() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("register", "ELF", "x86")
+    )
+    expect(
+        cell["declared_support"]
+        and cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_register_substitution_preserves_native_exit_code",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_register_substitution_probability_zero_is_full_image_noop",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_register_substitution_partial_write_restores_full_image",
+        ]
+    )
+
+
 def test_support_matrix_records_elf_x86_stack_strings_as_experimental() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(

@@ -450,7 +450,9 @@
           "format": "ELF",
           "architecture": "x86",
           "evidence": [
-            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_register_substitution_preserves_native_exit_code"
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_register_substitution_preserves_native_exit_code",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_register_substitution_probability_zero_is_full_image_noop",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_register_substitution_partial_write_restores_full_image"
           ]
         },
         {
@@ -5556,7 +5558,9 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_register_substitution_preserves_native_exit_code"
+          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_register_substitution_preserves_native_exit_code",
+          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_register_substitution_probability_zero_is_full_image_noop",
+          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_register_substitution_partial_write_restores_full_image"
         ]
       },
       {
