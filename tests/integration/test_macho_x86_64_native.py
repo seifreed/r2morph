@@ -269,6 +269,15 @@ def _execute_x86_64_macho(binary: Path) -> tuple[int, str, str]:
     return result.returncode, result.stdout, result.stderr
 
 
+def _require_x86_64_macho_native() -> None:
+    if platform.system() != "Darwin":
+        pytest.skip("x86-64 Mach-O execution requires macOS")
+    if platform.machine().lower() not in {"x86_64", "amd64"}:
+        arch = shutil.which("arch")
+        if arch is None or run_command([arch, "-x86_64", "/usr/bin/true"], check=False).returncode:
+            pytest.skip("x86-64 Mach-O execution requires Intel macOS or Rosetta")
+
+
 @pytest.mark.integration
 @pytest.mark.parametrize("optimization", ["-O0", "-O2"])
 def test_macho_x86_64_instruction_substitution_preserves_native_observables(tmp_path: Path, optimization: str) -> None:
@@ -545,12 +554,7 @@ def test_macho_x86_64_stack_strings_preserves_native_observables(tmp_path: Path)
 
 @pytest.mark.integration
 def test_macho_x86_64_anti_disassembly_preserves_native_observables(tmp_path: Path) -> None:
-    if platform.system() != "Darwin":
-        pytest.skip("x86-64 Mach-O execution requires macOS")
-    if platform.machine().lower() not in {"x86_64", "amd64"}:
-        arch = shutil.which("arch")
-        if arch is None or run_command([arch, "-x86_64", "/usr/bin/true"], check=False).returncode:
-            pytest.skip("x86-64 Mach-O execution requires Intel macOS or Rosetta")
+    _require_x86_64_macho_native()
 
     original = _build_x86_64_macho_with_anti_disassembly_cave(tmp_path)
     protected = tmp_path / "macho_x86_64_anti_disassembly_protected"
@@ -568,6 +572,68 @@ def test_macho_x86_64_anti_disassembly_preserves_native_observables(tmp_path: Pa
         and CodeSigner().verify(protected)
         and result["total_injections"] > 0
         and original_result == protected_result == (0, "144\n", "")
+    )
+
+
+@pytest.mark.integration
+def test_macho_x86_64_anti_disassembly_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    _require_x86_64_macho_native()
+
+    binary_path = _build_x86_64_macho_with_anti_disassembly_cave(tmp_path)
+    original_image = binary_path.read_bytes()
+    original_result = _execute_x86_64_macho(binary_path)
+    expect(original_result == (0, "144\n", ""), f"unexpected original Mach-O behavior: {original_result!r}")
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        mutation_pass = AntiDisassemblyPass({"probability": 0.0, "max_injections": 1, "seed": 1337})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["total_injections"] == 0, f"probability=0 injected an anti-disassembly decoy: {result!r}")
+    expect(not mutation_pass.get_records(), "probability=0 retained anti-disassembly records")
+    expect(binary_path.read_bytes() == original_image, "probability=0 changed the complete Mach-O image")
+
+    signed = CodeSigner().sign(binary_path, adhoc=True)
+    expect(signed and CodeSigner().verify(binary_path), "probability=0 Mach-O failed code-signature verification")
+    expect(
+        _execute_x86_64_macho(binary_path) == original_result,
+        "probability=0 Mach-O changed native execution behavior",
+    )
+
+
+@pytest.mark.integration
+def test_macho_x86_64_anti_disassembly_validation_rejection_rolls_back_full_image(tmp_path: Path) -> None:
+    _require_x86_64_macho_native()
+
+    binary_path = _build_x86_64_macho_with_anti_disassembly_cave(tmp_path)
+    original_image = binary_path.read_bytes()
+    original_result = _execute_x86_64_macho(binary_path)
+    expect(original_result == (0, "144\n", ""), f"unexpected original Mach-O behavior: {original_result!r}")
+    validation_calls: list[dict[str, object]] = []
+
+    mutation_pass = AntiDisassemblyPass({"probability": 1.0, "max_injections": 1, "seed": 1337})
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validation_calls.append(record) or SimpleNamespace(passed=False),
+        )
+    )
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validation_calls, "validation rejection did not exercise an anti-disassembly injection")
+    expect(result["total_injections"] == 0, f"rejected anti-disassembly injections were counted: {result!r}")
+    expect(not mutation_pass.get_records(), "validation rejection retained anti-disassembly records")
+    expect(binary_path.read_bytes() == original_image, "validation rejection did not restore the full Mach-O image")
+
+    signed = CodeSigner().sign(binary_path, adhoc=True)
+    expect(signed and CodeSigner().verify(binary_path), "rolled-back Mach-O failed code-signature verification")
+    expect(
+        _execute_x86_64_macho(binary_path) == original_result,
+        "validation rejection changed original native Mach-O behavior",
     )
 
 

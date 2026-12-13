@@ -163,6 +163,10 @@ instructions and bounded static pointers before string rewrites. Dead-code
 injection also skips padding when a branch targets its interior and verifies
 the original bytes still match the disassembly. StackStrings keeps SysV stack
 alignment in its supported ELF x86-64 tail-jump bridge.
+Native stability gates now cover bounded ConstantUnfolding profiles on ELF
+x86-32 and Mach-O ARM64, and AntiDisassembly on Mach-O x86-64. Their maturity
+remains experimental or preview until the required native CI jobs pass; the
+support matrix records the exact cases.
 Dead-code injection's native Linux cases confirm that its flag-neutral
 self-move replacements preserve process output even when padding follows a
 flag-setting instruction.

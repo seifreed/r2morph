@@ -1757,7 +1757,9 @@
           "format": "Mach-O",
           "architecture": "x86-64",
           "evidence": [
-            "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_anti_disassembly_preserves_native_observables"
+            "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_anti_disassembly_preserves_native_observables",
+            "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_anti_disassembly_probability_zero_is_full_image_noop",
+            "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_anti_disassembly_validation_rejection_rolls_back_full_image"
           ]
         },
         {
@@ -2299,14 +2301,20 @@
           "format": "ELF",
           "architecture": "x86",
           "evidence": [
-            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_constant_unfolding_zero_preserves_native_exit_code"
+            "tests/integration/test_elf_x86_32_constant_unfolding_native_evidence.py::test_elf_x86_32_constant_unfolding_preserves_multiple_native_inputs",
+            "tests/integration/test_elf_x86_32_constant_unfolding_native_evidence.py::test_elf_x86_32_constant_unfolding_probability_zero_is_full_image_noop",
+            "tests/integration/test_elf_x86_32_constant_unfolding_native_evidence.py::test_elf_x86_32_constant_unfolding_partial_write_restores_full_image",
+            "tests/integration/test_elf_x86_32_constant_unfolding_native_evidence.py::test_elf_x86_32_constant_unfolding_validator_rejection_restores_full_image"
           ]
         },
         {
           "format": "Mach-O",
           "architecture": "AArch64",
           "evidence": [
-            "tests/integration/test_mutation_nop_insertion_arm64.py::test_constant_unfolding_arm64_preserves_native_output"
+            "tests/integration/test_macho_arm64_constant_unfolding_native.py::test_macho_arm64_constant_unfolding_preserves_native_outputs_across_values",
+            "tests/integration/test_macho_arm64_constant_unfolding_native.py::test_macho_arm64_constant_unfolding_probability_zero_preserves_full_image",
+            "tests/integration/test_macho_arm64_constant_unfolding_native.py::test_macho_arm64_constant_unfolding_validator_rejection_restores_full_image",
+            "tests/integration/test_macho_arm64_constant_unfolding_native.py::test_macho_arm64_constant_unfolding_partial_write_restores_full_image"
           ]
         },
         {
@@ -6647,7 +6655,9 @@
         "support_status": "preview",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_anti_disassembly_preserves_native_observables"
+          "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_anti_disassembly_preserves_native_observables",
+          "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_anti_disassembly_probability_zero_is_full_image_noop",
+          "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_anti_disassembly_validation_rejection_rolls_back_full_image"
         ]
       },
       {
@@ -6976,7 +6986,10 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_constant_unfolding_zero_preserves_native_exit_code"
+          "tests/integration/test_elf_x86_32_constant_unfolding_native_evidence.py::test_elf_x86_32_constant_unfolding_preserves_multiple_native_inputs",
+          "tests/integration/test_elf_x86_32_constant_unfolding_native_evidence.py::test_elf_x86_32_constant_unfolding_probability_zero_is_full_image_noop",
+          "tests/integration/test_elf_x86_32_constant_unfolding_native_evidence.py::test_elf_x86_32_constant_unfolding_partial_write_restores_full_image",
+          "tests/integration/test_elf_x86_32_constant_unfolding_native_evidence.py::test_elf_x86_32_constant_unfolding_validator_rejection_restores_full_image"
         ]
       },
       {
@@ -7080,7 +7093,10 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_mutation_nop_insertion_arm64.py::test_constant_unfolding_arm64_preserves_native_output"
+          "tests/integration/test_macho_arm64_constant_unfolding_native.py::test_macho_arm64_constant_unfolding_preserves_native_outputs_across_values",
+          "tests/integration/test_macho_arm64_constant_unfolding_native.py::test_macho_arm64_constant_unfolding_probability_zero_preserves_full_image",
+          "tests/integration/test_macho_arm64_constant_unfolding_native.py::test_macho_arm64_constant_unfolding_validator_rejection_restores_full_image",
+          "tests/integration/test_macho_arm64_constant_unfolding_native.py::test_macho_arm64_constant_unfolding_partial_write_restores_full_image"
         ]
       },
       {

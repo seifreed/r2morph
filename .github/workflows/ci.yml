@@ -631,6 +631,58 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: Run native ELF x86-32 ConstantUnfolding cases
+        env:
+          R2MORPH_REQUIRE_NATIVE_ELF_X86_32: "1"
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/elf-x86-32-constant-unfolding-native.xml" \
+            tests/integration/test_elf_x86_32_constant_unfolding_native_evidence.py
+
+      - name: Require complete native ELF x86-32 ConstantUnfolding JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "elf-x86-32-constant-unfolding-native.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Native ELF x86-32 ConstantUnfolding report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_elf_x86_32_constant_unfolding_preserves_multiple_native_inputs",
+              "test_elf_x86_32_constant_unfolding_probability_zero_is_full_image_noop",
+              "test_elf_x86_32_constant_unfolding_partial_write_restores_full_image",
+              "test_elf_x86_32_constant_unfolding_validator_rejection_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Native ELF x86-32 ConstantUnfolding evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required native ELF x86-32 ConstantUnfolding cases")
+          PY
+
+      - name: Upload native ELF x86-32 ConstantUnfolding evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: elf-x86-32-constant-unfolding-native-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/elf-x86-32-constant-unfolding-native.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
   product-smoke-tests:
     name: Product Smoke Tests (Stable Mutations)
     runs-on: ubuntu-latest
@@ -2802,6 +2854,57 @@ jobs:
           path: ${{ runner.temp }}/macho-arm64-nop-native.xml
           if-no-files-found: ignore
 
+      - name: Run native Mach-O ARM64 ConstantUnfolding cases
+        if: runner.os == 'macOS' && runner.arch == 'ARM64' && matrix.python-version == '3.12'
+        timeout-minutes: 10
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="${RUNNER_TEMP}/macho-arm64-constant-unfolding-native.xml"
+          tests/integration/test_macho_arm64_constant_unfolding_native.py
+
+      - name: Require complete native Mach-O ARM64 ConstantUnfolding JUnit evidence
+        if: always() && runner.os == 'macOS' && runner.arch == 'ARM64' && matrix.python-version == '3.12'
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "macho-arm64-constant-unfolding-native.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Native Mach-O ARM64 ConstantUnfolding report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_macho_arm64_constant_unfolding_preserves_native_outputs_across_values",
+              "test_macho_arm64_constant_unfolding_probability_zero_preserves_full_image",
+              "test_macho_arm64_constant_unfolding_validator_rejection_restores_full_image",
+              "test_macho_arm64_constant_unfolding_partial_write_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Native Mach-O ARM64 ConstantUnfolding evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required native Mach-O ARM64 ConstantUnfolding cases")
+          PY
+
+      - name: Upload native Mach-O ARM64 ConstantUnfolding evidence
+        if: always() && runner.os == 'macOS' && runner.arch == 'ARM64' && matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-macho-arm64-constant-unfolding-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-arm64-constant-unfolding-native.xml
+          if-no-files-found: ignore
+
       - name: Verify native macOS x86-64 host for NOP evidence
         if: matrix.os == 'macos-15-intel' && matrix.python-version == '3.12'
         run: |
@@ -2865,6 +2968,58 @@ jobs:
         with:
           name: native-macho-x86-64-nop-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/macho-x86-64-nop-native.xml
+          if-no-files-found: ignore
+
+      - name: Run native x86-64 Mach-O AntiDisassembly cases
+        if: matrix.os == 'macos-15-intel' && matrix.python-version == '3.12'
+        timeout-minutes: 10
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="${RUNNER_TEMP}/macho-x86-64-anti-disassembly-native.xml"
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_anti_disassembly_preserves_native_observables
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_anti_disassembly_probability_zero_is_full_image_noop
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_anti_disassembly_validation_rejection_rolls_back_full_image
+
+      - name: Require complete native x86-64 Mach-O AntiDisassembly JUnit evidence
+        if: always() && matrix.os == 'macos-15-intel' && matrix.python-version == '3.12'
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "macho-x86-64-anti-disassembly-native.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Native Mach-O x86-64 AntiDisassembly report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_macho_x86_64_anti_disassembly_preserves_native_observables",
+              "test_macho_x86_64_anti_disassembly_probability_zero_is_full_image_noop",
+              "test_macho_x86_64_anti_disassembly_validation_rejection_rolls_back_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Native Mach-O x86-64 AntiDisassembly evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required native Mach-O x86-64 AntiDisassembly cases")
+          PY
+
+      - name: Upload native x86-64 Mach-O AntiDisassembly evidence
+        if: always() && matrix.os == 'macos-15-intel' && matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-macho-x86-64-anti-disassembly-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-x86-64-anti-disassembly-native.xml
           if-no-files-found: ignore
 
       - name: Install build backend for cross-platform wheel smoke

@@ -1,0 +1,86 @@
+"""Contracts for exact native stability evidence gates in CI."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from tests.utils.assertions import expect
+
+_ROOT = Path(__file__).resolve().parents[2]
+_WORKFLOW = (_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+
+
+def _step(name: str, following_name: str) -> str:
+    start = _WORKFLOW.index(f"      - name: {name}\n")
+    end = _WORKFLOW.index(f"      - name: {following_name}\n", start)
+    return _WORKFLOW[start:end]
+
+
+def _assert_exact_junit_gate(section: str, report_name: str, cases: set[str]) -> None:
+    expect(report_name in section and 'report.findall(".//failure")' in section)
+    expect('report.findall(".//error")' in section and 'report.findall(".//skipped")' in section)
+    expect("duplicates = sorted(name for name in required if names.count(name) != 1)" in section)
+    expect("len(cases) != len(required) or missing or duplicates" in section)
+    expect(all(f'"{case}"' in section for case in cases))
+
+
+def test_elf_x86_32_constant_unfolding_native_gate_requires_all_transaction_cases() -> None:
+    run = _step(
+        "Run native ELF x86-32 ConstantUnfolding cases",
+        "Require complete native ELF x86-32 ConstantUnfolding JUnit evidence",
+    )
+    require = _step(
+        "Require complete native ELF x86-32 ConstantUnfolding JUnit evidence",
+        "Upload native ELF x86-32 ConstantUnfolding evidence",
+    )
+    cases = {
+        "test_elf_x86_32_constant_unfolding_preserves_multiple_native_inputs",
+        "test_elf_x86_32_constant_unfolding_probability_zero_is_full_image_noop",
+        "test_elf_x86_32_constant_unfolding_partial_write_restores_full_image",
+        "test_elf_x86_32_constant_unfolding_validator_rejection_restores_full_image",
+    }
+
+    expect('R2MORPH_REQUIRE_NATIVE_ELF_X86_32: "1"' in run)
+    expect("test_elf_x86_32_constant_unfolding_native_evidence.py" in run)
+    _assert_exact_junit_gate(require, "elf-x86-32-constant-unfolding-native.xml", cases)
+
+
+def test_macho_arm64_constant_unfolding_native_gate_is_architecture_scoped_and_exact() -> None:
+    run = _step(
+        "Run native Mach-O ARM64 ConstantUnfolding cases",
+        "Require complete native Mach-O ARM64 ConstantUnfolding JUnit evidence",
+    )
+    require = _step(
+        "Require complete native Mach-O ARM64 ConstantUnfolding JUnit evidence",
+        "Upload native Mach-O ARM64 ConstantUnfolding evidence",
+    )
+    cases = {
+        "test_macho_arm64_constant_unfolding_preserves_native_outputs_across_values",
+        "test_macho_arm64_constant_unfolding_probability_zero_preserves_full_image",
+        "test_macho_arm64_constant_unfolding_validator_rejection_restores_full_image",
+        "test_macho_arm64_constant_unfolding_partial_write_restores_full_image",
+    }
+
+    expect("runner.os == 'macOS' && runner.arch == 'ARM64' && matrix.python-version == '3.12'" in run)
+    expect("test_macho_arm64_constant_unfolding_native.py" in run)
+    _assert_exact_junit_gate(require, "macho-arm64-constant-unfolding-native.xml", cases)
+
+
+def test_macho_x86_64_anti_disassembly_native_gate_is_intel_scoped_and_exact() -> None:
+    run = _step(
+        "Run native x86-64 Mach-O AntiDisassembly cases",
+        "Require complete native x86-64 Mach-O AntiDisassembly JUnit evidence",
+    )
+    require = _step(
+        "Require complete native x86-64 Mach-O AntiDisassembly JUnit evidence",
+        "Upload native x86-64 Mach-O AntiDisassembly evidence",
+    )
+    cases = {
+        "test_macho_x86_64_anti_disassembly_preserves_native_observables",
+        "test_macho_x86_64_anti_disassembly_probability_zero_is_full_image_noop",
+        "test_macho_x86_64_anti_disassembly_validation_rejection_rolls_back_full_image",
+    }
+
+    expect("matrix.os == 'macos-15-intel' && matrix.python-version == '3.12'" in run)
+    expect('--junitxml="${RUNNER_TEMP}/macho-x86-64-anti-disassembly-native.xml"' in run)
+    _assert_exact_junit_gate(require, "macho-x86-64-anti-disassembly-native.xml", cases)
