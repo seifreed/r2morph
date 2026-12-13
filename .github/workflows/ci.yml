@@ -3210,6 +3210,7 @@ jobs:
         shell: bash
         run: |
           python -W error -m pytest -s -vv --no-cov --tb=short -o faulthandler_timeout=60 \
+            -k "not test_pe_arm64_anti_disassembly_preserves_native_process_result" \
             --junitxml="$RUNNER_TEMP/windows-pe-arm64-parity-previews.xml" \
             tests/integration/test_control_flow_flattening_pe_arm64.py::test_pe_arm64_control_flow_flattening_preserves_function_semantics \
             tests/integration/test_pattern_substitution_pe_arm64.py::test_pe_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state \

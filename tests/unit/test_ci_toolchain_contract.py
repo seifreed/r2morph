@@ -486,6 +486,8 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
                 "test_pe_arm64_block_reordering_rejects_pc_relative_data_without_mutation",
             )
         )
+        and '-k "not test_pe_arm64_anti_disassembly_preserves_native_process_result"'
+        in smoke_steps["pe-arm64-parity-previews"]["run"]
         and require_all["if"] == "always() && runner.os == 'Windows' && matrix.python-version == '3.12'"
         and require_all["env"] == outcomes
         and all(require_all["run"].count(f"$env:{name}") == 1 for name in outcomes)
@@ -497,6 +499,26 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         and report["if"] == "always() && runner.os == 'Windows' && matrix.python-version == '3.12'"
         and report["with"]["path"] == "${{ runner.temp }}/windows-pe-*.xml"
         and report["with"]["retention-days"] == _WINDOWS_TEST_REPORT_RETENTION_DAYS
+    )
+
+
+def test_pe_arm64_native_process_cases_run_only_on_native_windows_arm64() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    parity_steps = workflow["jobs"]["cross-platform-tests"]["steps"]
+    parity = next(step for step in parity_steps if step.get("id") == "pe-arm64-parity-previews")
+    native_job = workflow["jobs"]["windows-arm64-pe-nop-smoke"]
+    native_smoke = next(step for step in native_job["steps"] if step["name"] == "Run native ARM64 PE NOP smoke")
+    native_gate = next(step for step in native_job["steps"] if step["name"] == "Require native ARM64 PE mutation cases")
+    native_process_cases = (
+        "test_pe_arm64_opaque_predicates_preserve_native_process_result",
+        "test_pe_arm64_anti_disassembly_preserves_native_process_result",
+    )
+
+    expect(
+        '-k "not test_pe_arm64_anti_disassembly_preserves_native_process_result"' in parity["run"]
+        and native_job["runs-on"] == "windows-11-arm"
+        and native_smoke["env"].get("R2MORPH_EXPECT_PE_ARM64_NATIVE") == "1"
+        and all(case in native_smoke["run"] and case in native_gate["run"] for case in native_process_cases)
     )
 
 
