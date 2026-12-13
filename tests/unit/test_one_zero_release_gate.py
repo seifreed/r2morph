@@ -395,6 +395,8 @@ def test_readiness_completes_compatibility_contract_without_claiming_parity() ->
             ("data-flow-mutation", "PE", "x86-64"),
             ("code-mobility", "PE", "x86-64"),
             ("function-outlining", "PE", "x86-64"),
+            ("anti-disassembly", "PE", "x86"),
+            ("anti-disassembly", "PE", "x86-64"),
             ("api-hashing", "PE", "x86-64"),
             ("api-hashing", "PE", "x86"),
         }
