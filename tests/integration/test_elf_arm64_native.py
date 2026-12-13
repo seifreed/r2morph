@@ -547,8 +547,9 @@ def test_elf_arm64_instruction_substitution_probability_zero_is_full_image_noop(
 
     expect(result["mutations_applied"] == 0, f"probability=0 changed ELF ARM64 instructions: {result!r}")
     expect(binary_path.read_bytes() == original_image, "probability=0 changed the complete ELF ARM64 image")
+    mutated = _run_arm64(binary_path)
     expect(
-        _run_arm64(binary_path) == original,
+        (mutated.returncode, mutated.stdout, mutated.stderr) == (original.returncode, original.stdout, original.stderr),
         "probability=0 changed native ELF ARM64 instruction-substitution execution",
     )
 
@@ -565,8 +566,6 @@ def test_elf_arm64_instruction_substitution_partial_write_restores_full_image(
 
     with Binary(binary_path, writable=True) as binary:
         binary.analyze()
-        compute = next(function for function in binary.get_functions() if function.get("name") == "compute")
-        monkeypatch.setattr(binary, "get_functions", lambda: [compute])
         write_bytes = binary.write_bytes
 
         def partial_write(address: int, data: bytes) -> bool:
@@ -587,11 +586,15 @@ def test_elf_arm64_instruction_substitution_partial_write_restores_full_image(
     expect(write_attempts, "ELF ARM64 substitution did not attempt a write")
     expect(result["mutations_applied"] == 0, f"partial ELF ARM64 substitution was counted: {result!r}")
     expect(binary_path.read_bytes() == original_image, "partial write changed the full ELF ARM64 image")
-    expect(_run_arm64(binary_path) == original, "partial-write rollback changed ELF ARM64 execution")
+    mutated = _run_arm64(binary_path)
+    expect(
+        (mutated.returncode, mutated.stdout, mutated.stderr) == (original.returncode, original.stdout, original.stderr),
+        "partial-write rollback changed ELF ARM64 execution",
+    )
 
 
 def test_elf_arm64_instruction_substitution_validator_rejection_restores_full_image(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path,
 ) -> None:
     _require_arm64_execution()
 
@@ -615,8 +618,6 @@ def test_elf_arm64_instruction_substitution_validator_rejection_restores_full_im
 
     with Binary(working_path, writable=True) as binary:
         binary.analyze()
-        compute = next(function for function in binary.get_functions() if function.get("name") == "compute")
-        monkeypatch.setattr(binary, "get_functions", lambda: [compute])
         result = mutation_pass.apply(binary)
         binary.save()
 
@@ -624,7 +625,12 @@ def test_elf_arm64_instruction_substitution_validator_rejection_restores_full_im
     expect(result["mutations_applied"] == 0, f"rejected ELF ARM64 substitution was counted: {result!r}")
     expect(not mutation_pass.get_records(), "validator rejection retained ELF ARM64 substitution records")
     expect(working_path.read_bytes() == original_image, "validator rejection changed the full ELF ARM64 image")
-    expect(_run_arm64(working_path) == original, "validator rejection changed ELF ARM64 execution")
+    rejected = _run_arm64(working_path)
+    expect(
+        (rejected.returncode, rejected.stdout, rejected.stderr)
+        == (original.returncode, original.stdout, original.stderr),
+        "validator rejection changed ELF ARM64 execution",
+    )
     expect(session.cleanup(), "ELF ARM64 substitution validation-rejection cleanup failed")
 
 
