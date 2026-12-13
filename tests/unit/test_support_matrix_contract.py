@@ -3224,7 +3224,13 @@ def test_support_matrix_records_native_string_obfuscation_evidence() -> None:
         and cells[("Mach-O", "AArch64")]["evidence"]
         == [
             "tests/integration/test_macho_arm64_string_obfuscation.py::"
-            "test_macho_arm64_string_obfuscation_preserves_native_observables"
+            "test_macho_arm64_string_obfuscation_preserves_native_observables",
+            "tests/integration/test_macho_arm64_string_obfuscation.py::"
+            "test_macho_arm64_string_obfuscation_probability_zero_is_full_image_noop",
+            "tests/integration/test_macho_arm64_string_obfuscation.py::"
+            "test_macho_arm64_string_obfuscation_partial_write_restores_full_image",
+            "tests/integration/test_macho_arm64_string_obfuscation.py::"
+            "test_macho_arm64_string_obfuscation_validation_rejection_restores_full_image",
         ]
         and cells[("ELF", "ARM")]["evidence"]
         == [
