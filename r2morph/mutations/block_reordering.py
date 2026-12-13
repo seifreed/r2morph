@@ -780,7 +780,9 @@ def _plan_macho_arm64_function(
     return plans, budget
 
 
-def _reorder_macho_arm64_function(binary: Any, func: dict[str, Any], blocks: list[dict[str, Any]], rng: Any) -> int:
+def _reorder_macho_arm64_function(  # noqa: PLR0911
+    binary: Any, func: dict[str, Any], blocks: list[dict[str, Any]], rng: Any
+) -> int:
     """Reorder only contiguous, relocation-free Mach-O AArch64 leaf CFGs."""
     if not _ARM64_MIN_REORDER_BLOCKS <= len(blocks) <= _MAX_REORDER_BLOCKS:
         return 0
@@ -803,7 +805,34 @@ def _reorder_macho_arm64_function(binary: Any, func: dict[str, Any], blocks: lis
         logger.debug("Skipping Mach-O ARM64 block reordering for %s: %s", func.get("name"), exc)
         return 0
 
-    return len(new_order) if binary.write_bytes(start, encoded) else 0
+    try:
+        original = binary.read_bytes(start, budget)
+    except Exception as exc:
+        logger.debug("Skipping Mach-O ARM64 block reordering at 0x%x: original bytes unavailable: %s", start, exc)
+        return 0
+    if len(original) != budget:
+        return 0
+
+    write_error: Exception | None = None
+    try:
+        if binary.write_bytes(start, encoded) and binary.read_bytes(start, budget) == encoded:
+            return len(new_order)
+    except Exception as exc:
+        write_error = exc
+
+    try:
+        restored = bool(binary.write_bytes(start, original))
+        restored = restored and binary.read_bytes(start, budget) == original
+    except Exception as rollback_error:
+        raise MutationRollbackError(
+            f"Mach-O ARM64 block reordering could not restore function bytes at 0x{start:x}"
+        ) from rollback_error
+    if not restored:
+        raise MutationRollbackError(
+            f"Mach-O ARM64 block reordering could not verify rollback at 0x{start:x}"
+        ) from write_error
+    logger.warning("Mach-O ARM64 block reordering write failed at 0x%x; original bytes restored", start)
+    return 0
 
 
 def _macho_arm64_metadata_is_safe(binary: Any) -> bool:

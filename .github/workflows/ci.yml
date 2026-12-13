@@ -789,6 +789,97 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  macho-arm64-block-reordering-native:
+    name: Mach-O ARM64 BlockReordering native object evidence
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Require native Apple Silicon runner
+        run: |
+          python - <<'PY'
+          import platform
+
+          if platform.system() != "Darwin" or platform.machine().lower() not in {"arm64", "aarch64"}:
+              raise SystemExit(f"Expected a native macOS ARM64 runner, got {platform.system()} {platform.machine()}")
+          PY
+
+      - name: Install radare2
+        run: bash .github/scripts/install_radare2.sh
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --editable . pytest pytest-cov unicorn
+
+      - name: Run Mach-O ARM64 BlockReordering native and object cases
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/macho-arm64-block-reordering-native.xml" \
+            tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_block_reordering_mutates_real_function_and_preserves_full_state \
+            tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_block_reordering_probability_zero_is_full_image_noop \
+            tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_block_reordering_restores_partial_write_failure \
+            tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_block_reordering_preserves_native_linked_behavior \
+            tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_unsafe_objects_are_rejected_byte_invariant \
+            tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_rejects_non_object_header_without_writing
+
+      - name: Require complete Mach-O ARM64 BlockReordering native JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "macho-arm64-block-reordering-native.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Mach-O ARM64 BlockReordering native JUnit report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_macho_aarch64_block_reordering_mutates_real_function_and_preserves_full_state",
+              "test_macho_aarch64_block_reordering_probability_zero_is_full_image_noop",
+              "test_macho_aarch64_block_reordering_restores_partial_write_failure",
+              "test_macho_aarch64_block_reordering_preserves_native_linked_behavior",
+              "test_macho_aarch64_unsafe_objects_are_rejected_byte_invariant[external_xref]",
+              "test_macho_aarch64_unsafe_objects_are_rejected_byte_invariant[relocation]",
+              "test_macho_aarch64_unsafe_objects_are_rejected_byte_invariant[unwind]",
+              "test_macho_aarch64_unsafe_objects_are_rejected_byte_invariant[unsupported]",
+              "test_macho_aarch64_rejects_non_object_header_without_writing",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Mach-O ARM64 BlockReordering native evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required Mach-O ARM64 BlockReordering native cases")
+          PY
+
+      - name: Upload Mach-O ARM64 BlockReordering native evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: macho-arm64-block-reordering-native-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-arm64-block-reordering-native.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
   elf-x86-32-nop-native:
     name: Native Linux x86-64 ELF x86-32 NOP
     runs-on: ubuntu-24.04
@@ -4533,6 +4624,10 @@ jobs:
           tests/integration/test_anti_disassembly_pe_arm64.py::test_pe_arm64_anti_disassembly_validation_rejection_restores_full_image
           tests/integration/test_pe_arm64_opaque_predicates.py::test_pe_arm64_opaque_predicates_preserve_native_process_result
           tests/integration/test_anti_disassembly_pe_arm64.py::test_pe_arm64_anti_disassembly_preserves_native_process_result
+          tests/integration/test_short_jump_patching_pe_arm64.py::test_pe_arm64_short_jump_patching_preserves_native_result
+          tests/integration/test_short_jump_patching_pe_arm64.py::test_pe_arm64_short_jump_patching_probability_zero_is_full_image_noop
+          tests/integration/test_short_jump_patching_pe_arm64.py::test_pe_arm64_short_jump_patching_partial_write_restores_full_image
+          tests/integration/test_short_jump_patching_pe_arm64.py::test_pe_arm64_short_jump_patching_validator_rejection_restores_full_image
 
       - name: Require native ARM64 PE mutation cases
         shell: pwsh
@@ -4542,8 +4637,8 @@ jobs:
           if ($report.SelectNodes("//failure|//error|//skipped").Count -ne 0) {
             throw "Native ARM64 PE evidence contains failures, errors, or skips"
           }
-          if ($cases.Count -ne 40) {
-            throw "Expected exactly 40 native ARM64 PE cases, found $($cases.Count)"
+          if ($cases.Count -ne 47) {
+            throw "Expected exactly 47 native ARM64 PE cases, found $($cases.Count)"
           }
           foreach ($required in @(
             "test_pe_arm64_nop_insertion_preserves_native_exit_code[rdata-self-move]",
@@ -4585,7 +4680,14 @@ jobs:
             "test_pe_arm64_anti_disassembly_partial_write_restores_full_image",
             "test_pe_arm64_anti_disassembly_validation_rejection_restores_full_image",
             "test_pe_arm64_opaque_predicates_preserve_native_process_result",
-            "test_pe_arm64_anti_disassembly_preserves_native_process_result"
+            "test_pe_arm64_anti_disassembly_preserves_native_process_result",
+            "test_pe_arm64_short_jump_patching_preserves_native_result[zero]",
+            "test_pe_arm64_short_jump_patching_preserves_native_result[one]",
+            "test_pe_arm64_short_jump_patching_preserves_native_result[bit3]",
+            "test_pe_arm64_short_jump_patching_preserves_native_result[bits3and4]",
+            "test_pe_arm64_short_jump_patching_probability_zero_is_full_image_noop",
+            "test_pe_arm64_short_jump_patching_partial_write_restores_full_image",
+            "test_pe_arm64_short_jump_patching_validator_rejection_restores_full_image"
           )) {
             $matches = @($cases | Where-Object { $_.GetAttribute("name") -eq $required })
             if ($matches.Count -ne 1) { throw "Expected exactly one native case: $required" }

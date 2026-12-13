@@ -17,6 +17,8 @@ _NATIVE_PE_API_HASHING_JOB_TIMEOUT_MINUTES = 30
 _WINDOWS_RADARE2_INSTALLER_COUNT = 3
 _ELF_AARCH64_IMPORT_OBFUSCATION_TIMEOUT_MINUTES = 30
 _ELF_AARCH64_IMPORT_OBFUSCATION_ARTIFACT_RETENTION_DAYS = 7
+_MACHO_X86_64_NOP_STEP_TIMEOUT_MINUTES = 10
+_WINDOWS_ARM64_PE_CASE_COUNT = 47
 
 
 def test_ubuntu_ci_installs_clang_for_compiler_generated_corpus() -> None:
@@ -100,6 +102,37 @@ def test_elf_aarch64_import_obfuscation_requires_complete_emulator_junit_evidenc
     )
 
 
+def test_pe_arm64_short_jump_evidence_runs_on_native_arm64_windows() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    job = workflow["jobs"]["windows-arm64-pe-nop-smoke"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run native ARM64 PE NOP smoke")
+    gate = next(step for step in steps if step["name"] == "Require native ARM64 PE mutation cases")
+    selected_cases = (
+        "test_pe_arm64_short_jump_patching_preserves_native_result",
+        "test_pe_arm64_short_jump_patching_probability_zero_is_full_image_noop",
+        "test_pe_arm64_short_jump_patching_partial_write_restores_full_image",
+        "test_pe_arm64_short_jump_patching_validator_rejection_restores_full_image",
+    )
+    required_cases = (
+        "test_pe_arm64_short_jump_patching_preserves_native_result[zero]",
+        "test_pe_arm64_short_jump_patching_preserves_native_result[one]",
+        "test_pe_arm64_short_jump_patching_preserves_native_result[bit3]",
+        "test_pe_arm64_short_jump_patching_preserves_native_result[bits3and4]",
+        *selected_cases[1:],
+    )
+
+    expect(
+        job["runs-on"] == "windows-11-arm"
+        and smoke["env"].get("R2MORPH_EXPECT_PE_ARM64_NATIVE") == "1"
+        and smoke["env"].get("R2MORPH_RUNNER_ARCH") == "${{ runner.arch }}"
+        and all(case in smoke["run"] for case in selected_cases)
+        and f"if ($cases.Count -ne {_WINDOWS_ARM64_PE_CASE_COUNT})" in gate["run"]
+        and all(case in gate["run"] for case in required_cases)
+        and "//failure|//error|//skipped" in gate["run"]
+    )
+
+
 def test_ubuntu_ci_dependency_audit_allows_network_latency_without_skipping_audit() -> None:
     workflow = (_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
 
@@ -117,6 +150,37 @@ def test_ci_runs_unit_suite_on_non_linux_and_non_312_targets() -> None:
         and 'python -W error -m pytest -v tests/unit -m "not slow" --no-cov --tb=short' in cross_platform_step
         and '--junitxml="${{ runner.temp }}/cross-platform-unit-${{ matrix.python-version }}.xml"'
         in cross_platform_step
+    )
+
+
+def test_native_macho_x86_64_nop_requires_complete_junit_evidence() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["cross-platform-tests"]["steps"]
+    host = next(step for step in steps if step["name"] == "Verify native macOS x86-64 host for NOP evidence")
+    smoke = next(step for step in steps if step["name"] == "Run native x86-64 Mach-O NOP cases")
+    gate = next(step for step in steps if step["name"] == "Require complete native x86-64 Mach-O NOP JUnit evidence")
+    upload = next(step for step in steps if step["name"] == "Upload native x86-64 Mach-O NOP evidence")
+    required_cases = (
+        "test_x86_nop_insertion_preserves_native_exit_code",
+        "test_x86_nop_insertion_probability_zero_is_a_byte_noop",
+        "test_x86_nop_insertion_restores_partial_write",
+        "test_x86_nop_insertion_restores_failed_instruction_readback",
+    )
+    native_condition = "matrix.os == 'macos-15-intel' && matrix.python-version == '3.12'"
+    gate_condition = "always() && matrix.os == 'macos-15-intel' && matrix.python-version == '3.12'"
+
+    expect(
+        host["if"] == native_condition
+        and 'platform.machine().lower() not in {"x86_64", "amd64"}' in host["run"]
+        and smoke["if"] == native_condition
+        and smoke["timeout-minutes"] == _MACHO_X86_64_NOP_STEP_TIMEOUT_MINUTES
+        and '--junitxml="${RUNNER_TEMP}/macho-x86-64-nop-native.xml"' in smoke["run"]
+        and all(case in smoke["run"] for case in required_cases)
+        and gate["if"] == gate_condition
+        and all(case in gate["run"] for case in required_cases)
+        and all(token in gate["run"] for token in (".//failure", ".//error", ".//skipped", "duplicates"))
+        and upload["if"] == gate_condition
+        and upload["with"]["path"] == "${{ runner.temp }}/macho-x86-64-nop-native.xml"
     )
 
 
@@ -1474,4 +1538,40 @@ def test_adversarial_workflow_retries_bounded_ghidra_download_failures() -> None
         "curl --fail --location --connect-timeout 30 --max-time 900" in download
         and "--retry 5 --retry-all-errors --retry-delay 5" in download
         and "sha256sum --check" in download
+    )
+
+
+def test_macho_arm64_block_reordering_has_required_object_evidence_gate() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    job = workflow["jobs"]["macho-arm64-block-reordering-native"]
+    steps = job["steps"]
+    host = next(step for step in steps if step["name"] == "Require native Apple Silicon runner")
+    smoke = next(step for step in steps if step["name"] == "Run Mach-O ARM64 BlockReordering native and object cases")
+    gate = next(
+        step for step in steps if step["name"] == "Require complete Mach-O ARM64 BlockReordering native JUnit evidence"
+    )
+    upload = next(step for step in steps if step["name"] == "Upload Mach-O ARM64 BlockReordering native evidence")
+    required_cases = (
+        "test_macho_aarch64_block_reordering_mutates_real_function_and_preserves_full_state",
+        "test_macho_aarch64_block_reordering_probability_zero_is_full_image_noop",
+        "test_macho_aarch64_block_reordering_restores_partial_write_failure",
+        "test_macho_aarch64_block_reordering_preserves_native_linked_behavior",
+        "test_macho_aarch64_unsafe_objects_are_rejected_byte_invariant",
+        "test_macho_aarch64_rejects_non_object_header_without_writing",
+    )
+
+    expect(
+        job["runs-on"] == "macos-latest"
+        and 'platform.machine().lower() not in {"arm64", "aarch64"}' in host["run"]
+        and all(case in smoke["run"] for case in required_cases)
+        and '--junitxml="${RUNNER_TEMP}/macho-arm64-block-reordering-native.xml"' in smoke["run"]
+        and gate["if"] == "always()"
+        and all(case in gate["run"] for case in required_cases)
+        and all(
+            f"test_macho_aarch64_unsafe_objects_are_rejected_byte_invariant[{case}]" in gate["run"]
+            for case in ("external_xref", "relocation", "unwind", "unsupported")
+        )
+        and all(token in gate["run"] for token in (".//failure", ".//error", ".//skipped", "duplicates"))
+        and upload["if"] == "always()"
+        and upload["with"]["path"] == "${{ runner.temp }}/macho-arm64-block-reordering-native.xml"
     )

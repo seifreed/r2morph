@@ -448,6 +448,7 @@ def test_readiness_completes_compatibility_contract_without_claiming_parity() ->
             ("api-hashing", "ELF", "ARM"),
             ("import-obfuscation", "PE", "x86"),
             ("import-obfuscation", "PE", "x86-64"),
+            ("import-obfuscation", "ELF", "AArch64"),
             ("self-modifying-code", "PE", "x86"),
             ("self-modifying-code", "PE", "x86-64"),
             ("self-modifying-code", "ELF", "AArch64"),

@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import hashlib
+import platform
 import shutil
 from pathlib import Path
+from typing import Any
 
 import pytest
 from unicorn import UC_ARCH_ARM64, UC_MODE_ARM, UC_PROT_ALL, Uc, arm64_const
@@ -14,6 +16,7 @@ from r2morph.mutations.block_reordering import (
     _macho_arm64_has_unwind_sections,
 )
 from tests.utils.assertions import expect
+from tests.utils.process import run_command
 
 _FIXTURE_DIR = Path(__file__).resolve().parents[1] / "fixtures"
 _POSITIVE = _FIXTURE_DIR / "block_reordering_macho_aarch64.o"
@@ -29,6 +32,53 @@ _PAGE_SIZE = 0x1000
 _TEXT_SIZE = 32
 _FUNCTION = {"addr": 0, "size": _TEXT_SIZE, "name": "_reorder_leaf"}
 _INPUTS = (0, 1, 0x7FFFFFFF, 0xFFFFFFFF)
+
+
+class _PartialWriteThenFail:
+    """Leave a torn function write before rejecting the first write call."""
+
+    def __init__(self, binary: Binary) -> None:
+        self._binary = binary
+        self._write_count = 0
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._binary, name)
+
+    def write_bytes(self, address: int, data: bytes) -> bool:
+        self._write_count += 1
+        if self._write_count == 1:
+            self._binary.write_bytes(address, data[:8])
+            return False
+        return self._binary.write_bytes(address, data)
+
+
+def _run_native_macho_driver(object_path: Path, tmp_path: Path, name: str) -> int:
+    clang = shutil.which("clang")
+    if clang is None:
+        pytest.skip("clang is required for native Mach-O ARM64 block-reordering evidence")
+    source = tmp_path / f"{name}.c"
+    executable = tmp_path / name
+    source.write_text(
+        "#include <stdint.h>\n"
+        "extern uint32_t reorder_leaf(uint32_t);\n"
+        "int main(void) {\n"
+        "  const uint32_t inputs[] = {0, 1, 0x7fffffff, 0xffffffff};\n"
+        "  const uint32_t outputs[] = {0x22, 0x12, 0x80000010, 0x10};\n"
+        "  for (unsigned i = 0; i < 4; ++i) {\n"
+        "    if (reorder_leaf(inputs[i]) != outputs[i]) return (int)i + 1;\n"
+        "  }\n"
+        "  return 0;\n"
+        "}\n",
+        encoding="ascii",
+    )
+    run_command(
+        [clang, "-arch", "arm64", str(source), str(object_path), "-o", str(executable)],
+        check=True,
+        text=True,
+        timeout=30,
+    )
+    result = run_command([str(executable)], check=False, text=True, timeout=30)
+    return int(result.returncode)
 
 
 def _run_arm64_function(code: bytes, value: int, nzcv: int) -> tuple[object, ...]:
@@ -117,6 +167,62 @@ def test_macho_aarch64_block_reordering_mutates_real_function_and_preserves_full
     }
     expect(changed_offsets and changed_offsets <= set(range(text_offset, text_offset + _TEXT_SIZE)), changed_offsets)
     expect(len(updated_file) == len(original_file), "Mach-O object size changed")
+
+
+@pytest.mark.integration
+def test_macho_aarch64_block_reordering_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    target = tmp_path / _POSITIVE.name
+    shutil.copyfile(_POSITIVE, target)
+    original = target.read_bytes()
+    mutation_pass = BlockReorderingPass({"probability": 0.0, "max_functions": 1, "seed": 1})
+
+    with Binary(target, writable=True) as binary:
+        _prime_object_analysis(binary)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "probability=0 retained block-reordering records")
+    expect(target.read_bytes() == original, "probability=0 changed the Mach-O ARM64 object")
+
+
+@pytest.mark.integration
+def test_macho_aarch64_block_reordering_restores_partial_write_failure(tmp_path: Path) -> None:
+    target = tmp_path / _POSITIVE.name
+    shutil.copyfile(_POSITIVE, target)
+    original_file = target.read_bytes()
+    with Binary(target, writable=True) as binary:
+        _prime_object_analysis(binary)
+        original_function = binary.read_bytes(_FUNCTION["addr"], _TEXT_SIZE)
+        mutation_pass = BlockReorderingPass({"probability": 1.0, "max_functions": 1, "seed": 1})
+        result = mutation_pass.apply(_PartialWriteThenFail(binary))
+        restored_function = binary.read_bytes(_FUNCTION["addr"], _TEXT_SIZE)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "failed partial write retained block-reordering records")
+    expect(target.read_bytes() == original_file, "failed partial write changed the Mach-O ARM64 object")
+    expect(restored_function == original_function, "failed partial write did not restore the complete function")
+
+
+@pytest.mark.integration
+def test_macho_aarch64_block_reordering_preserves_native_linked_behavior(tmp_path: Path) -> None:
+    if platform.system() != "Darwin" or platform.machine().lower() not in {"arm64", "aarch64"}:
+        pytest.skip("native Mach-O ARM64 block-reordering evidence requires Apple Silicon")
+    original_object = tmp_path / "original.o"
+    mutated_object = tmp_path / "mutated.o"
+    shutil.copyfile(_POSITIVE, original_object)
+    shutil.copyfile(_POSITIVE, mutated_object)
+
+    original_status = _run_native_macho_driver(original_object, tmp_path, "original")
+    with Binary(mutated_object, writable=True) as binary:
+        _prime_object_analysis(binary)
+        result = BlockReorderingPass({"probability": 1.0, "max_functions": 1, "seed": 1}).apply(binary)
+        binary.save()
+    mutated_status = _run_native_macho_driver(mutated_object, tmp_path, "mutated")
+
+    expect(result["mutations_applied"] == 1, result)
+    expect(original_status == mutated_status == 0, (original_status, mutated_status))
 
 
 @pytest.mark.parametrize("case", tuple(_NEGATIVES))

@@ -212,6 +212,9 @@ instructions and bounded static pointers before string rewrites. Dead-code
 injection also skips padding when a branch targets its interior and verifies
 the original bytes still match the disassembly. StackStrings keeps SysV stack
 alignment in its supported ELF x86-64 tail-jump bridge.
+Mach-O ARM64 BlockReordering remains limited to relocation-free object files.
+It now verifies the function write and restores the original bytes after a
+partial write; native linked behavior is checked by its Apple Silicon gate.
 Mach-O ARM64 String Obfuscation has native checks for preserved process output,
 probability-zero image identity, partial-write rollback, and validation-rejection
 rollback. It changes only strings whose references are not found; active strings
