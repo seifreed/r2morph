@@ -312,6 +312,29 @@ def test_elf_aarch64_self_modifying_code_mutates_and_preserves_exit_code(tmp_pat
 
 
 @pytest.mark.integration
+def test_elf_aarch64_cave_search_ignores_zero_size_section_symbols(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = _build_fixture(tmp_path)
+    with Binary(path, writable=True) as binary:
+        binary.analyze("aaa")
+        target = next(item for item in binary.get_functions() if item.get("name") == "sym.target")
+        cave = next(item for item in CodeCaveInjector(binary).find_executable_caves(min_size=612))
+        real_cmdj = binary.r2.cmdj
+
+        def cmdj(command: str) -> Any:
+            result = real_cmdj(command)
+            if command == "isj":
+                result.append({"name": cave.section, "type": "SECT", "vaddr": cave.address, "size": 0})
+            return result
+
+        monkeypatch.setattr(binary.r2, "cmdj", cmdj)
+        selected = SelfModifyingCodePass._find_elf_arm64_cave(CodeCaveInjector(binary), binary, target["addr"], 612)
+
+    expect(selected is not None, "zero-size section symbol incorrectly claimed the executable code cave")
+
+
+@pytest.mark.integration
 def test_elf_aarch64_self_modifying_code_preserves_native_exit_code_and_syscalls(tmp_path: Path) -> None:
     _require_native_linux_aarch64()
 

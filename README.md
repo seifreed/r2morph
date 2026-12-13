@@ -150,6 +150,7 @@ support matrix.
 PE x86 API hashing is stable only for the verified direct-IAT fallback path
 covered by its native Windows case; other resolver paths remain experimental.
 PE x86 and x86-64 self-modifying code are bounded stable for their tested fixed-image fixtures: native Windows runs `49081934069` and `49085261933` passed result parity, probability-zero byte identity, and full-image rollback after a partial write.
+ELF AArch64 self-modifying code remains experimental pending its native parity and rollback gate. Its code-cave search ignores zero-sized section and mapping-symbol records, which describe metadata rather than occupied instructions.
 
 ```python
 from r2morph import MorphEngine
