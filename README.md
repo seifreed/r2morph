@@ -94,6 +94,7 @@ always a full no-op, including when the random draw is exactly zero.
 | Linux x86-64 · ELF x86-32 | `block-reordering` | Native Linux gate [49108353571](https://github.com/seifreed/r2morph/actions/runs/49108353571) passed execution parity, probability-zero image identity, partial-write rollback, and validator-rejection rollback for the tested i386 fixture. |
 | Linux x86-64 · ELF x86-32 | `string-obfuscation` | Native Linux run [49160982139](https://github.com/seifreed/r2morph/actions/runs/49160982139) passed output/exit parity, full-image probability-zero no-op, referenced-string rejection, and partial-write rollback for one unreferenced `.rodata` string in a static i386 fixture. Other layouts, active strings, and native 32-bit hosts are not covered. |
 | macOS Intel · Mach-O x86-64 | `block-reordering` | Native run [49133405026](https://github.com/seifreed/r2morph/actions/runs/49133405026) passed four cases for the pinned `branchy` fixture: output parity, byte-identical no-op, partial-write rollback, and validator-rejection rollback. Other Mach-O functions and control-flow profiles are not covered. |
+| macOS Intel · Mach-O x86-64 | `import-obfuscation` | Native run [49162786439](https://github.com/seifreed/r2morph/actions/runs/49162786439) passed seven cases for one direct `puts` call: output parity, full-image no-op, call-site and stub rollback, and validation rejection/exception handling. Other imports and call-site layouts are not covered. |
 | Linux x86-64 · ELF x86-32 | `pattern-substitution` | Native Linux run [49123435129](https://github.com/seifreed/r2morph/actions/runs/49123435129) passed execution parity, full-image probability-zero no-op, partial-write rollback, and validation-rejection rollback for the tested fixture. |
 | Linux x86-64 · ELF x86-32 | `data-flow-mutation` | Native Linux run [49124444147](https://github.com/seifreed/r2morph/actions/runs/49124444147) passed execution parity, full-image probability-zero no-op, partial-write rollback, and validation-rejection rollback for the tested fixture. |
 | Linux x86-64 · ELF x86-32 | `control-flow-flattening` | Native Linux run [49125265939](https://github.com/seifreed/r2morph/actions/runs/49125265939) passed execution parity, full-image probability-zero no-op, partial-write rollback, and validation-rejection rollback for the tested NOP-sled fixture. |
@@ -370,10 +371,10 @@ structural or emulated; it does not establish support for every binary or
 native runtime parity. Check the exact pass/format/architecture cell in the
 [support matrix](docs/support-matrix.json) and the measured cases in the
 [compatibility corpus](docs/compatibility-corpus.md).
-Mach-O x86-64 ImportObfuscation remains a preview, limited to its pinned
-direct `puts` fixture. Its gate checks output parity, no-op behavior, write
-rollback, and validation rejection or failure; broader import patterns remain
-unverified.
+Mach-O x86-64 ImportObfuscation is bounded stable only for its pinned direct
+`puts` fixture. Native macOS Intel run [49162786439](https://github.com/seifreed/r2morph/actions/runs/49162786439)
+passed seven cases, including call-site and stub rollback and validation
+failure handling. Broader import patterns remain unverified.
 ELF ARM32/A32 AntiDisassembly, ImportObfuscation, and StackStrings are bounded
 stable only for their pinned static `ET_EXEC` fixtures under Unicorn. Their
 exact Linux gate results are listed above; no native ARM runtime, dynamic

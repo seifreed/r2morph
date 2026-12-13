@@ -37,7 +37,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 121, "preview": 38, "supported": 105}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 121, "preview": 37, "supported": 106}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -918,7 +918,7 @@ def test_support_matrix_records_bounded_stable_pe_import_obfuscation() -> None:
     )
 
 
-def test_support_matrix_records_macho_x86_64_import_obfuscation_preview() -> None:
+def test_support_matrix_records_bounded_stable_macho_x86_64_import_obfuscation() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -927,7 +927,7 @@ def test_support_matrix_records_macho_x86_64_import_obfuscation_preview() -> Non
     )
     expect(
         cell["status"] == "evidenced"
-        and cell["support_status"] == "preview"
+        and cell["support_status"] == "supported"
         and cell["evidence"]
         == [
             "tests/integration/test_macho_x86_64_import_obfuscation.py::"
@@ -3583,6 +3583,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("nop", "PE", "ARM"),
             ("string-obfuscation", "ELF", "ARM"),
             ("string-obfuscation", "ELF", "x86"),
+            ("import-obfuscation", "Mach-O", "x86-64"),
             ("nop", "Mach-O", "AArch64"),
             ("nop", "Mach-O", "x86"),
             ("nop", "Mach-O", "ARM"),
@@ -4350,6 +4351,25 @@ def test_native_stability_campaign_cells_match_their_gated_maturity() -> None:
         for cell in build_matrix(json.loads(_MATRIX.read_text(encoding="utf-8")))["cells"]
     }
     expected = {
+        ("import-obfuscation", "Mach-O", "x86-64"): (
+            "supported",
+            [
+                "tests/integration/test_macho_x86_64_import_obfuscation.py::"
+                "test_macho_x86_64_import_obfuscation_preserves_rosetta_observables",
+                "tests/integration/test_macho_x86_64_import_obfuscation.py::"
+                "test_macho_x86_64_import_obfuscation_probability_zero_is_full_image_noop",
+                "tests/integration/test_macho_x86_64_import_obfuscation.py::"
+                "test_macho_x86_64_import_obfuscation_rolls_back_partial_call_site_write",
+                "tests/integration/test_macho_x86_64_import_obfuscation.py::"
+                "test_macho_x86_64_import_obfuscation_rolls_back_partial_stub_write",
+                "tests/integration/test_macho_x86_64_import_obfuscation.py::"
+                "test_macho_x86_64_import_obfuscation_validation_rejection_restores_native_image",
+                "tests/integration/test_macho_x86_64_import_obfuscation.py::"
+                "test_macho_x86_64_import_obfuscation_validation_exception_restores_native_image",
+                "tests/integration/test_macho_x86_64_import_obfuscation.py::"
+                "test_macho_x86_64_import_obfuscation_unverified_validation_rollback_raises",
+            ],
+        ),
         ("constant-unfolding", "ELF", "x86"): (
             "supported",
             [
