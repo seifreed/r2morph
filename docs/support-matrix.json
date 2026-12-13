@@ -1707,7 +1707,9 @@
           "format": "PE",
           "architecture": "x86",
           "evidence": [
-            "tests/integration/test_nop_insertion_pe_real.py::test_anti_disassembly_pe_x86_preserves_native_result"
+            "tests/integration/test_nop_insertion_pe_real.py::test_anti_disassembly_pe_x86_preserves_native_result",
+            "tests/integration/test_nop_insertion_pe_real.py::test_pe_x86_anti_disassembly_probability_zero_is_byte_noop",
+            "tests/integration/test_nop_insertion_pe_real.py::test_pe_x86_anti_disassembly_validation_rejection_rolls_back_full_image"
           ]
         },
         {
@@ -6549,7 +6551,9 @@
         "support_status": "preview",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_nop_insertion_pe_real.py::test_anti_disassembly_pe_x86_preserves_native_result"
+          "tests/integration/test_nop_insertion_pe_real.py::test_anti_disassembly_pe_x86_preserves_native_result",
+          "tests/integration/test_nop_insertion_pe_real.py::test_pe_x86_anti_disassembly_probability_zero_is_byte_noop",
+          "tests/integration/test_nop_insertion_pe_real.py::test_pe_x86_anti_disassembly_validation_rejection_rolls_back_full_image"
         ]
       },
       {

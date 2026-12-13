@@ -694,7 +694,44 @@ jobs:
         run: |
           python -W error -m pytest -s -vv --no-cov --tb=short -o faulthandler_timeout=60 \
             --junitxml="$RUNNER_TEMP/windows-pe-anti-disassembly-x86.xml" \
-            tests/integration/test_nop_insertion_pe_real.py::test_anti_disassembly_pe_x86_preserves_native_result
+            tests/integration/test_nop_insertion_pe_real.py::test_anti_disassembly_pe_x86_preserves_native_result \
+            tests/integration/test_nop_insertion_pe_real.py::test_pe_x86_anti_disassembly_probability_zero_is_byte_noop \
+            tests/integration/test_nop_insertion_pe_real.py::test_pe_x86_anti_disassembly_validation_rejection_rolls_back_full_image
+
+      - name: Require native PE x86 AntiDisassembly evidence
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "windows-pe-anti-disassembly-x86.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Native PE x86 AntiDisassembly report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          names = [case.attrib.get("name", "") for case in cases]
+          required = {
+              "test_anti_disassembly_pe_x86_preserves_native_result",
+              "test_pe_x86_anti_disassembly_probability_zero_is_byte_noop",
+              "test_pe_x86_anti_disassembly_validation_rejection_rolls_back_full_image",
+          }
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Native PE x86 AntiDisassembly evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required native PE x86 AntiDisassembly cases")
+          PY
 
       - name: Run native PE x86-64 AntiDisassembly smoke
         id: pe-anti-disassembly-x86-64

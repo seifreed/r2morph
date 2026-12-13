@@ -1105,6 +1105,52 @@ def test_pe_x86_64_anti_disassembly_validation_rejection_rolls_back_full_image(t
     expect((unchanged.returncode, unchanged.stdout) == (original.returncode, original.stdout))
 
 
+def test_pe_x86_anti_disassembly_probability_zero_is_byte_noop(tmp_path: Path) -> None:
+    compiler, runtime = _pe_x86_toolchain()
+    binary_path = _build_anti_disassembly_pe_fixture(tmp_path, compiler, "x86")
+    original_image = binary_path.read_bytes()
+    original = _run_pe(binary_path, runtime)
+    expect(original.returncode == 0, "original PE x86 anti-disassembly fixture failed")
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        mutation_pass = AntiDisassemblyPass({"probability": 0.0, "max_injections": 1})
+        result = mutation_pass.apply(binary)
+
+    expect(result["total_injections"] == 0, f"probability=0 applied an anti-disassembly mutation: {result!r}")
+    expect(not mutation_pass.get_records(), "probability=0 retained anti-disassembly records")
+    expect(binary_path.read_bytes() == original_image, "probability=0 changed the PE image")
+    unchanged = _run_pe(binary_path, runtime)
+    expect((unchanged.returncode, unchanged.stdout) == (original.returncode, original.stdout))
+
+
+def test_pe_x86_anti_disassembly_validation_rejection_rolls_back_full_image(tmp_path: Path) -> None:
+    compiler, runtime = _pe_x86_toolchain()
+    binary_path = _build_anti_disassembly_pe_fixture(tmp_path, compiler, "x86")
+    original_image = binary_path.read_bytes()
+    original = _run_pe(binary_path, runtime)
+    expect(original.returncode == 0, "original PE x86 anti-disassembly fixture failed")
+    validation_calls: list[dict[str, Any]] = []
+    mutation_pass = AntiDisassemblyPass({"probability": 1.0, "max_injections": 1, "seed": 1337})
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validation_calls.append(record) or SimpleNamespace(passed=False),
+        )
+    )
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        result = mutation_pass.apply(binary)
+
+    expect(validation_calls, "anti-disassembly validation rejection was not exercised")
+    expect(result["total_injections"] == 0, f"rejected decoys were reported as applied: {result!r}")
+    expect(not mutation_pass.get_records(), "rejected anti-disassembly decoys remained recorded")
+    expect(binary_path.read_bytes() == original_image, "validation rejection did not restore the full PE image")
+    unchanged = _run_pe(binary_path, runtime)
+    expect((unchanged.returncode, unchanged.stdout) == (original.returncode, original.stdout))
+
+
 @pytest.mark.parametrize("architecture", ("x86-64", "x86"), ids=("x86-64", "x86"))
 def test_dead_code_injection_pe_preserves_native_execution(tmp_path: Path, architecture: str) -> None:
     compiler, runtime = _pe_toolchain() if architecture == "x86-64" else _pe_x86_toolchain()
