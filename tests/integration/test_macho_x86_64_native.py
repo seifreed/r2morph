@@ -14,6 +14,7 @@ from r2morph.core.binary import Binary
 from r2morph.core.engine import MorphEngine
 from r2morph.mutations.anti_disassembly import AntiDisassemblyPass
 from r2morph.mutations.api_hashing import APIHashingPass
+from r2morph.mutations.block_reordering import BlockReorderingPass
 from r2morph.mutations.code_mobility import CodeMobilityPass
 from r2morph.mutations.control_flow_flattening import ControlFlowFlatteningPass
 from r2morph.mutations.data_flow_mutation import DataFlowMutationPass
@@ -30,6 +31,8 @@ from r2morph.platform.codesign import CodeSigner
 from r2morph.session import MorphSession
 from tests.utils.assertions import expect
 from tests.utils.process import run_command
+
+_MIN_MACHO_X86_64_REORDERED_BLOCKS = 3
 
 
 def _build_x86_64_macho(tmp_path: Path) -> Path:
@@ -49,6 +52,39 @@ def _build_x86_64_macho(tmp_path: Path) -> Path:
         encoding="utf-8",
     )
     binary = tmp_path / "macho_x86_64"
+    run_command(
+        [clang, "-arch", "x86_64", "-O0", "-fno-inline", "-o", binary, source],
+        check=True,
+        text=True,
+        timeout=30,
+    )
+    return binary
+
+
+def _build_x86_64_macho_for_block_reordering(tmp_path: Path) -> Path:
+    clang = shutil.which("clang")
+    if clang is None:
+        raise FileNotFoundError("clang is required for the native Mach-O integration test")
+    source = tmp_path / "macho_x86_64_block_reordering.c"
+    source.write_text(
+        "#include <stdio.h>\n"
+        "__attribute__((noinline)) int branchy(int value) {\n"
+        "    int result;\n"
+        "    if (value < 0) result = value * 3 + 7;\n"
+        "    else result = value / 2 - 5;\n"
+        "    if (result == 4) result += 11;\n"
+        "    else result -= 3;\n"
+        "    return result;\n"
+        "}\n"
+        "int main(void) {\n"
+        "    static const int inputs[] = {-9, -2, -1, 0, 2, 5, 10, 18, 21};\n"
+        "    for (unsigned index = 0; index < sizeof(inputs) / sizeof(inputs[0]); ++index)\n"
+        '        printf("%d:%d\\n", inputs[index], branchy(inputs[index]));\n'
+        "    return 0;\n"
+        "}\n",
+        encoding="ascii",
+    )
+    binary = tmp_path / "macho_x86_64_block_reordering"
     run_command(
         [clang, "-arch", "x86_64", "-O0", "-fno-inline", "-o", binary, source],
         check=True,
@@ -276,6 +312,147 @@ def _require_x86_64_macho_native() -> None:
         arch = shutil.which("arch")
         if arch is None or run_command([arch, "-x86_64", "/usr/bin/true"], check=False).returncode:
             pytest.skip("x86-64 Mach-O execution requires Intel macOS or Rosetta")
+
+
+def _require_intel_x86_64_macho_native() -> None:
+    if platform.system() != "Darwin" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native Mach-O x86-64 block-reordering evidence requires macOS Intel")
+
+
+def _macho_x86_64_block_reordering_target(binary: Binary) -> dict[str, object]:
+    return next(
+        function
+        for function in binary.get_functions()
+        if str(function.get("name", "")).lstrip("_") == "branchy"
+    )
+
+
+@pytest.mark.integration
+def test_macho_x86_64_block_reordering_preserves_native_observables(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _require_intel_x86_64_macho_native()
+
+    binary_path = _build_x86_64_macho_for_block_reordering(tmp_path)
+    original_image = binary_path.read_bytes()
+    original = _execute_x86_64_macho(binary_path)
+    expect(original == (0, "-9:-23\n-2:-2\n-1:15\n0:-8\n2:-7\n5:-6\n10:-3\n18:15\n21:2\n", ""))
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        target = _macho_x86_64_block_reordering_target(binary)
+        monkeypatch.setattr(binary, "get_functions", lambda: [target])
+        mutation_pass = BlockReorderingPass({"probability": 1.0, "max_functions": 1, "seed": 1})
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+        binary.save()
+
+    mutated_image = binary_path.read_bytes()
+    expect(result["functions_mutated"] == 1, f"Mach-O x86-64 block reordering did not mutate branchy: {result!r}")
+    expect(
+        result["total_blocks_reordered"] >= _MIN_MACHO_X86_64_REORDERED_BLOCKS,
+        f"Mach-O x86-64 did not reorder multiple blocks: {result!r}",
+    )
+    expect(records, "successful Mach-O x86-64 block reordering did not retain a mutation record")
+    expect(mutated_image != original_image, "Mach-O x86-64 block reordering did not alter the image")
+    expect(CodeSigner().sign(binary_path, adhoc=True), "failed to sign mutated Mach-O x86-64 image")
+    expect(CodeSigner().verify(binary_path), "mutated Mach-O x86-64 signature verification failed")
+    expect(
+        _execute_x86_64_macho(binary_path) == original,
+        f"Mach-O x86-64 block reordering changed native outputs for {target.get('name')}: {original!r}",
+    )
+
+
+@pytest.mark.integration
+def test_macho_x86_64_block_reordering_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    _require_intel_x86_64_macho_native()
+
+    binary_path = _build_x86_64_macho_for_block_reordering(tmp_path)
+    original_image = binary_path.read_bytes()
+    original = _execute_x86_64_macho(binary_path)
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        result = BlockReorderingPass({"probability": 0.0, "max_functions": 1, "seed": 1}).apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, f"probability=0 reordered Mach-O x86-64 blocks: {result!r}")
+    expect(binary_path.read_bytes() == original_image, "probability=0 changed the complete Mach-O x86-64 image")
+    expect(_execute_x86_64_macho(binary_path) == original, "probability=0 changed native Mach-O execution")
+
+
+@pytest.mark.integration
+def test_macho_x86_64_block_reordering_partial_write_restores_full_image(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _require_intel_x86_64_macho_native()
+
+    binary_path = _build_x86_64_macho_for_block_reordering(tmp_path)
+    original_image = binary_path.read_bytes()
+    original = _execute_x86_64_macho(binary_path)
+    write_attempts: list[tuple[int, int]] = []
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        target = _macho_x86_64_block_reordering_target(binary)
+        monkeypatch.setattr(binary, "get_functions", lambda: [target])
+        real_write_bytes = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            if not write_attempts:
+                write_attempts.append((address, len(data)))
+                expect(len(data) > 1, "Mach-O x86-64 fixture did not issue a multi-byte reorder write")
+                expect(real_write_bytes(address, data[:1]), "could not inject a partial Mach-O x86-64 write")
+                return False
+            return real_write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        result = BlockReorderingPass({"probability": 1.0, "max_functions": 1, "seed": 1}).apply(binary)
+        binary.save()
+
+    expect(write_attempts, "Mach-O x86-64 fixture did not attempt a block-reordering write")
+    expect(result["mutations_applied"] == 0, f"partial Mach-O x86-64 reorder was counted: {result!r}")
+    expect(binary_path.read_bytes() == original_image, "partial write changed the full Mach-O x86-64 image")
+    expect(_execute_x86_64_macho(binary_path) == original, "partial-write rollback changed Mach-O execution")
+
+
+@pytest.mark.integration
+def test_macho_x86_64_block_reordering_validation_rejection_rolls_back_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _require_intel_x86_64_macho_native()
+
+    original_path = _build_x86_64_macho_for_block_reordering(tmp_path)
+    original_image = original_path.read_bytes()
+    original = _execute_x86_64_macho(original_path)
+    session = MorphSession(tmp_path / "macho-x86-64-block-reordering-validation-rollback")
+    working_path = session.start(original_path)
+    validation_calls: list[dict[str, object]] = []
+    mutation_pass = BlockReorderingPass({"probability": 1.0, "max_functions": 1, "seed": 1})
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validation_calls.append(record) or SimpleNamespace(passed=False),
+        ),
+        session=session,
+        checkpoint_per_mutation=True,
+    )
+
+    with Binary(working_path, writable=True) as binary:
+        binary.analyze("aa")
+        target = _macho_x86_64_block_reordering_target(binary)
+        # Restrict the fixture to the multi-block target; unrelated startup functions are out of scope.
+        monkeypatch.setattr(binary, "get_functions", lambda: [target])
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    rejected = _execute_x86_64_macho(working_path)
+    expect(validation_calls, "Mach-O x86-64 block reordering did not reach validation")
+    expect(result["mutations_applied"] == 0, f"rejected Mach-O x86-64 reorder was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "validation rejection retained Mach-O x86-64 reorder records")
+    expect(working_path.read_bytes() == original_image, "validation rejection changed the full Mach-O x86-64 image")
+    expect(rejected == original, "validation rejection changed native Mach-O x86-64 execution")
+    expect(session.cleanup(), "Mach-O x86-64 validation-rejection session cleanup failed")
 
 
 @pytest.mark.integration

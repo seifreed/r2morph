@@ -116,7 +116,16 @@ def test_pe_arm64_constant_unfolding_cases_are_required_by_native_windows_gate()
     expect("runs-on: windows-11-arm" in _WORKFLOW)
     expect(all(case in run and case in require for case in cases))
     expect("//failure|//error|//skipped" in require)
-    expect("$cases.Count -ne 30" in require)
+    expect("$cases.Count -ne 40" in require)
+    expect(
+        all(
+            case in run and f'"{case}"' in require
+            for case in (
+                "test_pe_arm64_opaque_predicates_preserve_native_process_result",
+                "test_pe_arm64_anti_disassembly_preserves_native_process_result",
+            )
+        )
+    )
 
 
 def test_pe_x64_self_modifying_code_native_gate_requires_transaction_cases() -> None:

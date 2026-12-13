@@ -113,6 +113,30 @@ def test_elf_x86_32_instruction_substitution_has_bounded_native_support() -> Non
     )
 
 
+def test_elf_arm64_instruction_substitution_has_native_transaction_evidence_gate() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("substitute", "ELF", "AArch64")
+    )
+
+    expect(
+        cell["status"] == "evidenced"
+        and cell["support_status"] == "experimental"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_elf_arm64_native.py::"
+            "test_elf_arm64_instruction_substitution_preserves_native_exit_code",
+            "tests/integration/test_elf_arm64_native.py::"
+            "test_elf_arm64_instruction_substitution_probability_zero_is_full_image_noop",
+            "tests/integration/test_elf_arm64_native.py::"
+            "test_elf_arm64_instruction_substitution_partial_write_restores_full_image",
+            "tests/integration/test_elf_arm64_native.py::"
+            "test_elf_arm64_instruction_substitution_validator_rejection_restores_full_image",
+        ]
+    )
+
 def test_support_matrix_report_matches_current_declarations() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
 
@@ -1980,6 +2004,8 @@ def test_support_matrix_records_pe_arm64_opaque_predicates_preview() -> None:
             "test_pe_arm64_opaque_predicates_partial_write_restores_full_image",
             "tests/integration/test_pe_arm64_opaque_predicates.py::"
             "test_pe_arm64_opaque_predicates_validation_rejection_restores_full_image",
+            "tests/integration/test_pe_arm64_opaque_predicates.py::"
+            "test_pe_arm64_opaque_predicates_preserve_native_process_result",
         ]
     )
 
@@ -2347,6 +2373,8 @@ def test_support_matrix_records_pe_arm64_anti_disassembly_as_experimental() -> N
             "test_pe_arm64_anti_disassembly_partial_write_restores_full_image",
             "tests/integration/test_anti_disassembly_pe_arm64.py::"
             "test_pe_arm64_anti_disassembly_validation_rejection_restores_full_image",
+            "tests/integration/test_anti_disassembly_pe_arm64.py::"
+            "test_pe_arm64_anti_disassembly_preserves_native_process_result",
         ]
     )
 
@@ -3436,8 +3464,14 @@ def test_support_matrix_records_macho_block_reordering_as_one_preview_case() -> 
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
-            "tests/integration/test_mutations_x86_compiled_binary.py::"
-            "test_x86_block_reordering_preserves_native_exit_code"
+            "tests/integration/test_macho_x86_64_native.py::"
+            "test_macho_x86_64_block_reordering_preserves_native_observables",
+            "tests/integration/test_macho_x86_64_native.py::"
+            "test_macho_x86_64_block_reordering_probability_zero_is_full_image_noop",
+            "tests/integration/test_macho_x86_64_native.py::"
+            "test_macho_x86_64_block_reordering_partial_write_restores_full_image",
+            "tests/integration/test_macho_x86_64_native.py::"
+            "test_macho_x86_64_block_reordering_validation_rejection_rolls_back_full_image",
         ]
     )
 

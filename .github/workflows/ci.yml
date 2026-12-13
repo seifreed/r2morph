@@ -322,6 +322,57 @@ jobs:
             tests/integration/test_block_reordering_elf_aarch64.py::test_elf_aarch64_block_reordering_partial_write_restores_full_image \
             tests/integration/test_block_reordering_elf_aarch64.py::test_elf_aarch64_block_reordering_validation_rejection_rolls_back_full_image
 
+      - name: Run native ELF ARM64 instruction-substitution cases
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/elf-arm64-substitution-native.xml" \
+            tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_substitution_preserves_native_exit_code \
+            tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_substitution_probability_zero_is_full_image_noop \
+            tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_substitution_partial_write_restores_full_image \
+            tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_substitution_validator_rejection_restores_full_image
+
+      - name: Require complete native ELF ARM64 instruction-substitution evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "elf-arm64-substitution-native.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Native ELF ARM64 substitution JUnit report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_elf_arm64_instruction_substitution_preserves_native_exit_code",
+              "test_elf_arm64_instruction_substitution_probability_zero_is_full_image_noop",
+              "test_elf_arm64_instruction_substitution_partial_write_restores_full_image",
+              "test_elf_arm64_instruction_substitution_validator_rejection_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Native ELF ARM64 substitution evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required native ELF ARM64 instruction-substitution cases")
+          PY
+
+      - name: Upload native ELF ARM64 instruction-substitution evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: elf-arm64-substitution-native-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/elf-arm64-substitution-native.xml
+
       - name: Require complete native ELF ARM64 JUnit evidence
         if: always()
         run: |
@@ -3597,6 +3648,60 @@ jobs:
           path: ${{ runner.temp }}/macho-x86-64-nop-native.xml
           if-no-files-found: ignore
 
+      - name: Run native x86-64 Mach-O BlockReordering cases
+        if: matrix.os == 'macos-15-intel' && matrix.python-version == '3.12'
+        timeout-minutes: 10
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="${RUNNER_TEMP}/macho-x86-64-block-reordering-native.xml"
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_block_reordering_preserves_native_observables
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_block_reordering_probability_zero_is_full_image_noop
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_block_reordering_partial_write_restores_full_image
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_block_reordering_validation_rejection_rolls_back_full_image
+
+      - name: Require complete native x86-64 Mach-O BlockReordering JUnit evidence
+        if: always() && matrix.os == 'macos-15-intel' && matrix.python-version == '3.12'
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "macho-x86-64-block-reordering-native.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Native Mach-O x86-64 BlockReordering report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_macho_x86_64_block_reordering_preserves_native_observables",
+              "test_macho_x86_64_block_reordering_probability_zero_is_full_image_noop",
+              "test_macho_x86_64_block_reordering_partial_write_restores_full_image",
+              "test_macho_x86_64_block_reordering_validation_rejection_rolls_back_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Native Mach-O x86-64 BlockReordering evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required native Mach-O x86-64 BlockReordering cases")
+          PY
+
+      - name: Upload native x86-64 Mach-O BlockReordering evidence
+        if: always() && matrix.os == 'macos-15-intel' && matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-macho-x86-64-block-reordering-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-x86-64-block-reordering-native.xml
+          if-no-files-found: ignore
+
       - name: Run native x86-64 Mach-O AntiDisassembly cases
         if: matrix.os == 'macos-15-intel' && matrix.python-version == '3.12'
         timeout-minutes: 10
@@ -3858,6 +3963,8 @@ jobs:
           tests/integration/test_anti_disassembly_pe_arm64.py::test_pe_arm64_anti_disassembly_probability_zero_preserves_full_image
           tests/integration/test_anti_disassembly_pe_arm64.py::test_pe_arm64_anti_disassembly_partial_write_restores_full_image
           tests/integration/test_anti_disassembly_pe_arm64.py::test_pe_arm64_anti_disassembly_validation_rejection_restores_full_image
+          tests/integration/test_pe_arm64_opaque_predicates.py::test_pe_arm64_opaque_predicates_preserve_native_process_result
+          tests/integration/test_anti_disassembly_pe_arm64.py::test_pe_arm64_anti_disassembly_preserves_native_process_result
 
       - name: Require native ARM64 PE mutation cases
         shell: pwsh
@@ -3867,8 +3974,8 @@ jobs:
           if ($report.SelectNodes("//failure|//error|//skipped").Count -ne 0) {
             throw "Native ARM64 PE evidence contains failures, errors, or skips"
           }
-          if ($cases.Count -ne 38) {
-            throw "Expected exactly 38 native ARM64 PE cases, found $($cases.Count)"
+          if ($cases.Count -ne 40) {
+            throw "Expected exactly 40 native ARM64 PE cases, found $($cases.Count)"
           }
           foreach ($required in @(
             "test_pe_arm64_nop_insertion_preserves_native_exit_code[rdata-self-move]",
@@ -3908,7 +4015,9 @@ jobs:
             "test_pe_arm64_anti_disassembly_preserves_full_state",
             "test_pe_arm64_anti_disassembly_probability_zero_preserves_full_image",
             "test_pe_arm64_anti_disassembly_partial_write_restores_full_image",
-            "test_pe_arm64_anti_disassembly_validation_rejection_restores_full_image"
+            "test_pe_arm64_anti_disassembly_validation_rejection_restores_full_image",
+            "test_pe_arm64_opaque_predicates_preserve_native_process_result",
+            "test_pe_arm64_anti_disassembly_preserves_native_process_result"
           )) {
             $matches = @($cases | Where-Object { $_.GetAttribute("name") -eq $required })
             if ($matches.Count -ne 1) { throw "Expected exactly one native case: $required" }

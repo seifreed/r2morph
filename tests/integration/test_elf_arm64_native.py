@@ -532,6 +532,103 @@ def test_elf_arm64_instruction_substitution_preserves_native_exit_code(tmp_path:
     )
 
 
+def test_elf_arm64_instruction_substitution_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    _require_arm64_execution()
+
+    binary_path = _build_arm64_elf(tmp_path)
+    original_image = binary_path.read_bytes()
+    original = _run_arm64(binary_path)
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = InstructionSubstitutionPass(
+            config={"max_substitutions_per_function": 1, "probability": 0.0, "seed": 1337}
+        ).apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, f"probability=0 changed ELF ARM64 instructions: {result!r}")
+    expect(binary_path.read_bytes() == original_image, "probability=0 changed the complete ELF ARM64 image")
+    expect(
+        _run_arm64(binary_path) == original,
+        "probability=0 changed native ELF ARM64 instruction-substitution execution",
+    )
+
+
+def test_elf_arm64_instruction_substitution_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _require_arm64_execution()
+
+    binary_path = _build_arm64_elf(tmp_path)
+    original_image = binary_path.read_bytes()
+    original = _run_arm64(binary_path)
+    write_attempts: list[tuple[int, int]] = []
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        compute = next(function for function in binary.get_functions() if function.get("name") == "compute")
+        monkeypatch.setattr(binary, "get_functions", lambda: [compute])
+        write_bytes = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            if not write_attempts:
+                write_attempts.append((address, len(data)))
+                expect(len(data) > 1, "ELF ARM64 substitution did not issue a multi-byte write")
+                expect(write_bytes(address, data[:1]), "could not inject a partial ELF ARM64 instruction write")
+                return False
+            return write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        mutation_pass = InstructionSubstitutionPass(
+            config={"max_substitutions_per_function": 1, "probability": 1.0, "seed": 1337}
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(write_attempts, "ELF ARM64 substitution did not attempt a write")
+    expect(result["mutations_applied"] == 0, f"partial ELF ARM64 substitution was counted: {result!r}")
+    expect(binary_path.read_bytes() == original_image, "partial write changed the full ELF ARM64 image")
+    expect(_run_arm64(binary_path) == original, "partial-write rollback changed ELF ARM64 execution")
+
+
+def test_elf_arm64_instruction_substitution_validator_rejection_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _require_arm64_execution()
+
+    original_path = _build_arm64_elf(tmp_path)
+    original_image = original_path.read_bytes()
+    original = _run_arm64(original_path)
+    session = MorphSession(tmp_path / "elf-arm64-substitution-validator-rollback")
+    working_path = session.start(original_path)
+    validation_calls: list[object] = []
+    mutation_pass = InstructionSubstitutionPass(
+        config={"max_substitutions_per_function": 1, "probability": 1.0, "seed": 1337}
+    )
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validation_calls.append(record)
+            or SimpleNamespace(passed=False),
+        ),
+        session=session,
+        checkpoint_per_mutation=True,
+    )
+
+    with Binary(working_path, writable=True) as binary:
+        binary.analyze()
+        compute = next(function for function in binary.get_functions() if function.get("name") == "compute")
+        monkeypatch.setattr(binary, "get_functions", lambda: [compute])
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validation_calls, "ELF ARM64 instruction substitution did not reach validation")
+    expect(result["mutations_applied"] == 0, f"rejected ELF ARM64 substitution was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "validator rejection retained ELF ARM64 substitution records")
+    expect(working_path.read_bytes() == original_image, "validator rejection changed the full ELF ARM64 image")
+    expect(_run_arm64(working_path) == original, "validator rejection changed ELF ARM64 execution")
+    expect(session.cleanup(), "ELF ARM64 substitution validation-rejection cleanup failed")
+
+
 def test_elf_arm64_register_substitution_preserves_native_exit_code(tmp_path: Path) -> None:
     _require_arm64_execution()
 

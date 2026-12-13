@@ -279,7 +279,10 @@
           "format": "ELF",
           "architecture": "AArch64",
           "evidence": [
-            "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_substitution_preserves_native_exit_code"
+            "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_substitution_preserves_native_exit_code",
+            "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_substitution_probability_zero_is_full_image_noop",
+            "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_substitution_partial_write_restores_full_image",
+            "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_substitution_validator_rejection_restores_full_image"
           ]
         },
         {
@@ -846,7 +849,10 @@
           "format": "Mach-O",
           "architecture": "x86-64",
           "evidence": [
-            "tests/integration/test_mutations_x86_compiled_binary.py::test_x86_block_reordering_preserves_native_exit_code"
+            "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_block_reordering_preserves_native_observables",
+            "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_block_reordering_probability_zero_is_full_image_noop",
+            "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_block_reordering_partial_write_restores_full_image",
+            "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_block_reordering_validation_rejection_rolls_back_full_image"
           ]
         },
         {
@@ -1445,7 +1451,8 @@
             "tests/integration/test_pe_arm64_opaque_predicates.py::test_pe_arm64_opaque_predicates_preserve_emulated_observables",
             "tests/integration/test_pe_arm64_opaque_predicates.py::test_pe_arm64_opaque_predicates_probability_zero_preserves_full_image",
             "tests/integration/test_pe_arm64_opaque_predicates.py::test_pe_arm64_opaque_predicates_partial_write_restores_full_image",
-            "tests/integration/test_pe_arm64_opaque_predicates.py::test_pe_arm64_opaque_predicates_validation_rejection_restores_full_image"
+            "tests/integration/test_pe_arm64_opaque_predicates.py::test_pe_arm64_opaque_predicates_validation_rejection_restores_full_image",
+            "tests/integration/test_pe_arm64_opaque_predicates.py::test_pe_arm64_opaque_predicates_preserve_native_process_result"
           ]
         },
         {
@@ -1841,7 +1848,8 @@
             "tests/integration/test_anti_disassembly_pe_arm64.py::test_pe_arm64_anti_disassembly_preserves_full_state",
             "tests/integration/test_anti_disassembly_pe_arm64.py::test_pe_arm64_anti_disassembly_probability_zero_preserves_full_image",
             "tests/integration/test_anti_disassembly_pe_arm64.py::test_pe_arm64_anti_disassembly_partial_write_restores_full_image",
-            "tests/integration/test_anti_disassembly_pe_arm64.py::test_pe_arm64_anti_disassembly_validation_rejection_restores_full_image"
+            "tests/integration/test_anti_disassembly_pe_arm64.py::test_pe_arm64_anti_disassembly_validation_rejection_restores_full_image",
+            "tests/integration/test_anti_disassembly_pe_arm64.py::test_pe_arm64_anti_disassembly_preserves_native_process_result"
           ]
         },
         {
@@ -5516,7 +5524,10 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_substitution_preserves_native_exit_code"
+          "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_substitution_preserves_native_exit_code",
+          "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_substitution_probability_zero_is_full_image_noop",
+          "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_substitution_partial_write_restores_full_image",
+          "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_substitution_validator_rejection_restores_full_image"
         ]
       },
       {
@@ -6049,7 +6060,10 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_mutations_x86_compiled_binary.py::test_x86_block_reordering_preserves_native_exit_code"
+          "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_block_reordering_preserves_native_observables",
+          "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_block_reordering_probability_zero_is_full_image_noop",
+          "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_block_reordering_partial_write_restores_full_image",
+          "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_block_reordering_validation_rejection_rolls_back_full_image"
         ]
       },
       {
@@ -6443,7 +6457,8 @@
           "tests/integration/test_pe_arm64_opaque_predicates.py::test_pe_arm64_opaque_predicates_preserve_emulated_observables",
           "tests/integration/test_pe_arm64_opaque_predicates.py::test_pe_arm64_opaque_predicates_probability_zero_preserves_full_image",
           "tests/integration/test_pe_arm64_opaque_predicates.py::test_pe_arm64_opaque_predicates_partial_write_restores_full_image",
-          "tests/integration/test_pe_arm64_opaque_predicates.py::test_pe_arm64_opaque_predicates_validation_rejection_restores_full_image"
+          "tests/integration/test_pe_arm64_opaque_predicates.py::test_pe_arm64_opaque_predicates_validation_rejection_restores_full_image",
+          "tests/integration/test_pe_arm64_opaque_predicates.py::test_pe_arm64_opaque_predicates_preserve_native_process_result"
         ]
       },
       {
@@ -6753,7 +6768,8 @@
           "tests/integration/test_anti_disassembly_pe_arm64.py::test_pe_arm64_anti_disassembly_preserves_full_state",
           "tests/integration/test_anti_disassembly_pe_arm64.py::test_pe_arm64_anti_disassembly_probability_zero_preserves_full_image",
           "tests/integration/test_anti_disassembly_pe_arm64.py::test_pe_arm64_anti_disassembly_partial_write_restores_full_image",
-          "tests/integration/test_anti_disassembly_pe_arm64.py::test_pe_arm64_anti_disassembly_validation_rejection_restores_full_image"
+          "tests/integration/test_anti_disassembly_pe_arm64.py::test_pe_arm64_anti_disassembly_validation_rejection_restores_full_image",
+          "tests/integration/test_anti_disassembly_pe_arm64.py::test_pe_arm64_anti_disassembly_preserves_native_process_result"
         ]
       },
       {
