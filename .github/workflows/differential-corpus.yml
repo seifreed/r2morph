@@ -2713,6 +2713,10 @@ jobs:
               raise SystemExit(f"native ELF ARM64 anti-disassembly evidence is incomplete: {missing}")
           required_reordering = {
               "test_elf_aarch64_block_reordering_preserves_full_emulated_state",
+              "test_elf_aarch64_block_reordering_preserves_native_execution",
+              "test_elf_aarch64_block_reordering_probability_zero_is_full_image_noop",
+              "test_elf_aarch64_block_reordering_partial_write_restores_full_image",
+              "test_elf_aarch64_block_reordering_validation_rejection_rolls_back_full_image",
               "test_elf_aarch64_partial_write_failure_restores_original_bytes",
               "test_elf_aarch64_unsafe_metadata_is_rejected_without_writes",
           }

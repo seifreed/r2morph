@@ -905,7 +905,13 @@
           "format": "ELF",
           "architecture": "AArch64",
           "evidence": [
-            "tests/integration/test_block_reordering_elf_aarch64.py::test_elf_aarch64_block_reordering_preserves_full_emulated_state"
+            "tests/integration/test_block_reordering_elf_aarch64.py::test_elf_aarch64_block_reordering_preserves_full_emulated_state",
+            "tests/integration/test_block_reordering_elf_aarch64.py::test_elf_aarch64_block_reordering_preserves_native_execution",
+            "tests/integration/test_block_reordering_elf_aarch64.py::test_elf_aarch64_block_reordering_probability_zero_is_full_image_noop",
+            "tests/integration/test_block_reordering_elf_aarch64.py::test_elf_aarch64_block_reordering_partial_write_restores_full_image",
+            "tests/integration/test_block_reordering_elf_aarch64.py::test_elf_aarch64_block_reordering_validation_rejection_rolls_back_full_image",
+            "tests/integration/test_block_reordering_elf_aarch64.py::test_elf_aarch64_partial_write_failure_restores_original_bytes",
+            "tests/integration/test_block_reordering_elf_aarch64.py::test_elf_aarch64_unsafe_metadata_is_rejected_without_writes"
           ]
         },
         {
@@ -5953,7 +5959,13 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_block_reordering_elf_aarch64.py::test_elf_aarch64_block_reordering_preserves_full_emulated_state"
+          "tests/integration/test_block_reordering_elf_aarch64.py::test_elf_aarch64_block_reordering_preserves_full_emulated_state",
+          "tests/integration/test_block_reordering_elf_aarch64.py::test_elf_aarch64_block_reordering_preserves_native_execution",
+          "tests/integration/test_block_reordering_elf_aarch64.py::test_elf_aarch64_block_reordering_probability_zero_is_full_image_noop",
+          "tests/integration/test_block_reordering_elf_aarch64.py::test_elf_aarch64_block_reordering_partial_write_restores_full_image",
+          "tests/integration/test_block_reordering_elf_aarch64.py::test_elf_aarch64_block_reordering_validation_rejection_rolls_back_full_image",
+          "tests/integration/test_block_reordering_elf_aarch64.py::test_elf_aarch64_partial_write_failure_restores_original_bytes",
+          "tests/integration/test_block_reordering_elf_aarch64.py::test_elf_aarch64_unsafe_metadata_is_rejected_without_writes"
         ]
       },
       {

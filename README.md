@@ -293,7 +293,10 @@ required zero-probability, partial-write, and validator-rejection rollback
 cases. The target remains experimental until the full pass matrix is validated.
 ELF x86-64 block reordering now has an exact Linux native gate: the positive
 case requires a real block move and compares process output across nine inputs,
-while the zero-probability case must leave the image byte-identical.
+while the zero-probability case must leave the image byte-identical. ELF AArch64
+block reordering is also covered by a required native Linux ARM64 gate for
+execution parity, zero-probability no-op, partial-write recovery, and validation
+rejection; its support remains limited to the documented static ET_EXEC profile.
 ELF x86-32 NOP checks now cover MOV, LEA, and XCHG self-operations, optimized
 compiler output, unsafe subregister rejection, disassembly failure, and
 validation rollback. They also verify probability-zero no-op and recovery from
