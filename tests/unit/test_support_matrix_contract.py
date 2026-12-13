@@ -35,7 +35,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 132, "preview": 38, "supported": 94}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 131, "preview": 38, "supported": 95}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -1450,6 +1450,38 @@ def test_support_matrix_records_bounded_native_elf_aarch64_block_reordering() ->
         ]
     )
 
+
+def test_support_matrix_records_bounded_emulated_elf_arm32_block_reordering() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        item
+        for item in build_matrix(document)["cells"]
+        if (item["pass"], item["format"], item["architecture"]) == ("block-reordering", "ELF", "ARM")
+    )
+
+    expect(
+        cell["support_status"] == "supported"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_block_reordering_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_reordering_preserves_full_emulated_state",
+            "tests/integration/test_block_reordering_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_probability_zero_is_full_image_noop",
+            "tests/integration/test_block_reordering_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_unsafe_image_contract_is_rejected_without_writes",
+            "tests/integration/test_block_reordering_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_partial_write_failure_restores_original_bytes",
+            "tests/integration/test_block_reordering_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_partial_write_exception_restores_original_bytes",
+            "tests/integration/test_block_reordering_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_successful_write_with_bad_readback_restores_original_bytes",
+            "tests/integration/test_block_reordering_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_unrecoverable_write_raises_rollback_error",
+            "tests/integration/test_block_reordering_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_validation_rejection_rolls_back_full_image",
+        ]
+    )
 
 def test_support_matrix_records_native_intel_macho_experimental_evidence() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))

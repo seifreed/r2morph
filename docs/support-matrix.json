@@ -1010,7 +1010,7 @@
         {
           "format": "ELF",
           "architecture": "ARM",
-          "support_status": "experimental"
+          "support_status": "supported"
         }
       ],
       "notes": [
@@ -4649,9 +4649,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 132,
+        "experimental": 131,
         "preview": 38,
-        "supported": 94
+        "supported": 95
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -6035,7 +6035,7 @@
         "format": "ELF",
         "architecture": "ARM",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_block_reordering_elf_arm32_a32.py::test_elf_arm32_a32_reordering_preserves_full_emulated_state",
