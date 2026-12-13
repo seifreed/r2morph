@@ -170,6 +170,7 @@ def _build_arm64_elf(
 def _build_arm64_string_elf(tmp_path: Path, *, include_static_reference: bool = False) -> Path:
     compiler = shutil.which("aarch64-linux-gnu-gcc")
     compiler_args: list[str] = []
+    uses_gnu_cross_compiler = compiler is not None
     if compiler is None:
         compiler = shutil.which("clang")
         if compiler is None:
@@ -200,7 +201,14 @@ def _build_arm64_string_elf(tmp_path: Path, *, include_static_reference: bool = 
         encoding="ascii",
     )
     binary_path = tmp_path / "arm64_string"
-    link_base_args = ["-Wl,--image-base=0"] if include_static_reference else []
+    if include_static_reference and uses_gnu_cross_compiler:
+        # GNU ld's ELF spelling is supported by the Ubuntu cross-linker used in CI.
+        link_base_args = ["-Wl,-Ttext-segment=0"]
+    elif include_static_reference:
+        # The local Clang fallback is explicitly paired with LLD.
+        link_base_args = ["-Wl,--image-base=0"]
+    else:
+        link_base_args = []
     run_command(
         [
             compiler,
@@ -219,6 +227,33 @@ def _build_arm64_string_elf(tmp_path: Path, *, include_static_reference: bool = 
         text=True,
     )
     return binary_path
+
+
+@pytest.mark.parametrize(
+    ("compiler_paths", "expected_link_flag"),
+    [
+        ({"aarch64-linux-gnu-gcc": "/usr/bin/aarch64-linux-gnu-gcc"}, "-Wl,-Ttext-segment=0"),
+        ({"clang": "/usr/bin/clang"}, "-Wl,--image-base=0"),
+    ],
+)
+def test_arm64_string_fixture_selects_linker_specific_base_flag(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    compiler_paths: dict[str, str],
+    expected_link_flag: str,
+) -> None:
+    commands: list[list[str | Path]] = []
+
+    monkeypatch.setattr(shutil, "which", lambda name: compiler_paths.get(name))
+
+    def capture_command(command: list[str | Path], **kwargs: object) -> None:
+        commands.append(command)
+
+    monkeypatch.setattr("tests.integration.test_elf_arm64_native.run_command", capture_command)
+
+    _build_arm64_string_elf(tmp_path, include_static_reference=True)
+
+    expect(len(commands) == 1 and expected_link_flag in commands[0])
 
 
 def _build_arm64_expansion_elf(tmp_path: Path, complex_fixture: bool = False) -> Path:

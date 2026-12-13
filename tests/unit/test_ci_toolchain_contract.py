@@ -1823,13 +1823,17 @@ def test_bounded_elf_arm32_and_pe_armnt_profiles_have_exact_emulator_gate() -> N
                 "tests/integration/test_import_obfuscation_elf_arm32.py",
                 "tests/integration/test_anti_disassembly_elf_arm32_a32.py",
                 "tests/integration/test_block_reordering_elf_arm32_a32.py",
+                "tests/integration/test_pe_arm32_nop_insertion.py::test_pe_arm32_nop_insertion_mutates_thumb_code_and_preserves_image",
             )
         )
         and all(case in smoke["run"] for case in required_cases[-4:])
         and '--junitxml="${RUNNER_TEMP}/arm32-pe-armnt-bounded-emulator.xml"' in smoke["run"]
         and gate["if"] == "always()"
         and all(case in gate["run"] for case in required_cases)
-        and all(token in gate["run"] for token in (".//failure", ".//error", ".//skipped", "duplicates"))
+        and all(
+            token in gate["run"]
+            for token in (".//failure", ".//error", ".//skipped", "missing", "duplicates", "collected no cases")
+        )
         and upload["if"] == "always()"
         and upload["with"]["path"] == "${{ runner.temp }}/arm32-pe-armnt-bounded-emulator.xml"
     )

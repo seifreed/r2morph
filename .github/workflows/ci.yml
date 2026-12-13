@@ -347,7 +347,7 @@ jobs:
             tests/integration/test_import_obfuscation_elf_arm32.py \
             tests/integration/test_anti_disassembly_elf_arm32_a32.py \
             tests/integration/test_block_reordering_elf_arm32_a32.py \
-            tests/integration/test_nop_insertion_pe_real.py::test_pe_arm32_nop_insertion_mutates_thumb_code_and_preserves_image \
+            tests/integration/test_pe_arm32_nop_insertion.py::test_pe_arm32_nop_insertion_mutates_thumb_code_and_preserves_image \
             tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_armnt_thumb_probability_zero_is_a_full_image_noop \
             tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_armnt_thumb_validation_rejection_restores_full_image \
             tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_armnt_thumb_partial_instruction_write_restores_full_image
@@ -407,12 +407,13 @@ jobs:
           }
           names = [case.attrib.get("name", "") for case in cases]
           missing = sorted(required - set(names))
-          duplicates = sorted(name for name in required if names.count(name) != 1)
+          duplicates = sorted(name for name in required if names.count(name) > 1)
           if bad_results or len(cases) != len(required) or missing or duplicates:
+              collection_failure = "; pytest collected no cases" if not cases else ""
               print(
                   "Bounded ARM32/ARMNT emulator evidence is incomplete: "
                   f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
-                  f"bad_results={len(bad_results)}",
+                  f"bad_results={len(bad_results)}{collection_failure}",
                   file=sys.stderr,
               )
               raise SystemExit(1)
