@@ -1002,12 +1002,7 @@ def test_stack_strings_pe_x86_preserves_native_result(tmp_path: Path) -> None:
     )
 
 
-def _run_anti_disassembly_pe_native_result(
-    tmp_path: Path,
-    compiler: str,
-    runtime: str | None,
-    architecture: str,
-) -> None:
+def _build_anti_disassembly_pe_fixture(tmp_path: Path, compiler: str, architecture: str) -> Path:
     functions = "\n".join(
         f"__attribute__((noinline)) int candidate_{index}(int value) {{ return value + {index + 1}; }}"
         for index in range(12)
@@ -1026,6 +1021,16 @@ def _run_anti_disassembly_pe_native_result(
     )
     binary_path = tmp_path / f"anti_disassembly_{architecture}.exe"
     run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
+    return binary_path
+
+
+def _run_anti_disassembly_pe_native_result(
+    tmp_path: Path,
+    compiler: str,
+    runtime: str | None,
+    architecture: str,
+) -> None:
+    binary_path = _build_anti_disassembly_pe_fixture(tmp_path, compiler, architecture)
     _assert_pe_info_command_completes(binary_path)
     original = _run_pe(binary_path, runtime)
     expect(original.returncode == 0)
@@ -1052,6 +1057,52 @@ def test_anti_disassembly_pe_x86_preserves_native_result(tmp_path: Path) -> None
 def test_anti_disassembly_pe_x86_64_preserves_native_result(tmp_path: Path) -> None:
     compiler, runtime = _pe_toolchain()
     _run_anti_disassembly_pe_native_result(tmp_path, compiler, runtime, "x86_64")
+
+
+def test_pe_x86_64_anti_disassembly_probability_zero_is_byte_noop(tmp_path: Path) -> None:
+    compiler, runtime = _pe_toolchain()
+    binary_path = _build_anti_disassembly_pe_fixture(tmp_path, compiler, "x86_64")
+    original_image = binary_path.read_bytes()
+    original = _run_pe(binary_path, runtime)
+    expect(original.returncode == 0, "original PE anti-disassembly fixture failed")
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        mutation_pass = AntiDisassemblyPass({"probability": 0.0, "max_injections": 1})
+        result = mutation_pass.apply(binary)
+
+    expect(result["total_injections"] == 0, f"probability=0 applied an anti-disassembly mutation: {result!r}")
+    expect(not mutation_pass.get_records(), "probability=0 retained anti-disassembly records")
+    expect(binary_path.read_bytes() == original_image, "probability=0 changed the PE image")
+    unchanged = _run_pe(binary_path, runtime)
+    expect((unchanged.returncode, unchanged.stdout) == (original.returncode, original.stdout))
+
+
+def test_pe_x86_64_anti_disassembly_validation_rejection_rolls_back_full_image(tmp_path: Path) -> None:
+    compiler, runtime = _pe_toolchain()
+    binary_path = _build_anti_disassembly_pe_fixture(tmp_path, compiler, "x86_64")
+    original_image = binary_path.read_bytes()
+    original = _run_pe(binary_path, runtime)
+    expect(original.returncode == 0, "original PE anti-disassembly fixture failed")
+    validation_calls: list[dict[str, Any]] = []
+    mutation_pass = AntiDisassemblyPass({"probability": 1.0, "max_injections": 1, "seed": 1337})
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validation_calls.append(record) or SimpleNamespace(passed=False),
+        )
+    )
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        result = mutation_pass.apply(binary)
+
+    expect(validation_calls, "anti-disassembly validation rejection was not exercised")
+    expect(result["total_injections"] == 0, f"rejected decoys were reported as applied: {result!r}")
+    expect(not mutation_pass.get_records(), "rejected anti-disassembly decoys remained recorded")
+    expect(binary_path.read_bytes() == original_image, "validation rejection did not restore the full PE image")
+    unchanged = _run_pe(binary_path, runtime)
+    expect((unchanged.returncode, unchanged.stdout) == (original.returncode, original.stdout))
 
 
 @pytest.mark.parametrize("architecture", ("x86-64", "x86"), ids=("x86-64", "x86"))

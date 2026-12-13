@@ -471,6 +471,32 @@ def test_native_windows_pe_x86_64_function_outlining_requires_complete_transacti
     )
 
 
+def test_native_windows_pe_x86_64_anti_disassembly_requires_complete_junit_evidence() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["cross-platform-tests"]["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run native PE x86-64 AntiDisassembly smoke")
+    gate = next(step for step in steps if step["name"] == "Require native PE x86-64 AntiDisassembly evidence")
+    required_cases = (
+        "test_anti_disassembly_pe_x86_64_preserves_native_result",
+        "test_pe_x86_64_anti_disassembly_probability_zero_is_byte_noop",
+        "test_pe_x86_64_anti_disassembly_validation_rejection_rolls_back_full_image",
+    )
+
+    expect(
+        smoke["if"]
+        == (
+            "always() && runner.os == 'Windows' && matrix.python-version == '3.12' "
+            "&& steps.pe-stackstrings-x86.outcome == 'success'"
+        )
+        and smoke["continue-on-error"] is True
+        and '--junitxml="$RUNNER_TEMP/windows-pe-anti-disassembly-x86-64.xml"' in smoke["run"]
+        and all(case in smoke["run"] for case in required_cases)
+        and gate["if"] == "always() && runner.os == 'Windows' && matrix.python-version == '3.12'"
+        and all(case in gate["run"] for case in required_cases)
+        and all(token in gate["run"] for token in (".//failure", ".//error", ".//skipped", "duplicates"))
+    )
+
+
 def test_native_windows_pe_x86_64_api_hashing_requires_complete_junit_evidence() -> None:
     workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
     job = workflow["jobs"]["pe-api-hashing-x64-native"]
