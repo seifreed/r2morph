@@ -96,6 +96,7 @@ continues to describe the five stable CLI options.
 | Windows x64 · PE x86-64 | `nop` | Native Windows run [49029982170](https://github.com/seifreed/r2morph/actions/runs/49029982170) passed six execution, integrity, no-op, and rollback cases for bounded self-moves. |
 | Windows x64 · PE x86-64 | `block-reordering` | Native Windows run [49058098389](https://github.com/seifreed/r2morph/actions/runs/49058098389) passed nine-input output parity, probability-zero byte no-op, partial-write rollback, and write-exception rollback. |
 | Windows x64 · PE x86-64 | `constant-unfolding` | Native Windows run [49060102732](https://github.com/seifreed/r2morph/actions/runs/49060102732) passed seven-value output parity, probability-zero byte no-op, partial-write rollback, and PE integrity for a zero-immediate rewrite in one function. |
+| Windows x64 (WoW64) · PE x86 | `constant-unfolding` | Native Windows run [49061089537](https://github.com/seifreed/r2morph/actions/runs/49061089537) passed seven-value output parity, probability-zero byte no-op, and partial-write rollback for a zero-immediate rewrite in one function. |
 | Windows x64 · PE x86-64 | `dead-code-injection` | Native Windows run [49061089537](https://github.com/seifreed/r2morph/actions/runs/49061089537) passed padding replacement/output parity, probability-zero no-op, and partial-write rollback with the fixture scoped to `transform`. |
 | Windows x64 (WoW64) · PE x86 | `block-reordering` | Native Windows run [49058746977](https://github.com/seifreed/r2morph/actions/runs/49058746977) passed nine-input output parity, probability-zero byte no-op, partial-write rollback, and write-exception rollback for the tested fixed-image profile. |
 | Windows x64 (WoW64) · PE x86 | `dead-code-injection` | Native Windows run [49060102732](https://github.com/seifreed/r2morph/actions/runs/49060102732) passed padding replacement/output parity, probability-zero no-op, and partial-write rollback. |
@@ -111,7 +112,7 @@ continues to describe the five stable CLI options.
 | Linux ARM64 · ELF AArch64 | `nop` | Native ARM64 Linux run [49029982170](https://github.com/seifreed/r2morph/actions/runs/49029982170) passed five execution, unsafe-branch, no-op, and rollback cases. |
 | Linux ARM64 · ELF AArch64 | `register` | Native Linux ARM64 run [49035814109](https://github.com/seifreed/r2morph/actions/runs/49035814109) passed five register-substitution cases. Stable support is limited to leaf functions with liveness-proven substitutions; functions containing calls are skipped. |
 
-Windows PE x86 and x86-64 DeadCodeInjection are stable for the tested compiler-generated NOP-padding profile; the x86-64 test isolates `transform`. PE x86-64 ConstantUnfolding is stable for a zero-immediate rewrite in one function. PE x86 ConstantUnfolding remains preview pending its native Windows run.
+Windows PE x86 and x86-64 DeadCodeInjection are stable for the tested compiler-generated NOP-padding profile; the x86-64 test isolates `transform`. PE x86 and x86-64 ConstantUnfolding are stable for a zero-immediate rewrite in one function on seven tested values.
 
 The CLI currently exposes the five options listed above. The Python engine
 accepts all 22 pass IDs through `MorphEngine.add_mutation()`. For example:
