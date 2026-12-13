@@ -1339,7 +1339,7 @@ class ShortJumpPatchingPass(MutationPass):
                             and not is_arm32_branch
                             and not is_thumb_branch
                         )
-                        or random.random() > self.patch_probability
+                        or not random.chance(self.patch_probability)
                         or insn.get("size", 0) == 0
                     ):
                         continue

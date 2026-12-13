@@ -489,7 +489,7 @@ class DataFlowMutationPass(MutationPass):
             selected = random.sample(candidates, min(self.max_mutations, len(candidates)))
 
             for insn, orig_reg, subst_reg in selected:
-                if random.random() > self.probability:
+                if not random.chance(self.probability):
                     continue
 
                 if func_mutations >= self.max_mutations:

@@ -61,7 +61,7 @@ def _append_optional_junk(
     junk_probability: float,
 ) -> None:
     """Append one random junk instruction from junk_table with junk_probability."""
-    if interleave_junk and random.random() < junk_probability:
+    if interleave_junk and random.chance(junk_probability):
         junk = random.choice(junk_table)
         asm_lines.append(f"    {junk[1]}  ; junk")
         junk_used.append(junk[0])

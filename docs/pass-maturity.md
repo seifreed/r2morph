@@ -17,6 +17,9 @@ names one exact format and architecture pair and its `support_status`
 cross-multiplied to infer additional combinations. Evidence is tracked
 separately: a declared target without evidence remains unevidenced, and a pair
 without a `target_cells` entry makes no support claim.
+Probability gates use one half-open selection rule: a draw is selected only
+when it is strictly below the configured probability. Probability zero is
+therefore a no-op even if the random draw is exactly zero.
 
 The compatibility corpus selection currently covers `BlockReordering`,
 `CodeVirtualization`, `ConstantUnfolding`, `ControlFlowFlattening`,

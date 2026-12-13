@@ -192,7 +192,7 @@ class DeadCodeInjectionPass(MutationPass):
         arch_family: str,
         point: dict[str, Any],
     ) -> int:
-        if random.random() >= self.probability:
+        if not random.chance(self.probability):
             return 0
 
         prepared = self._prepare_injection(binary, func_addr, point)

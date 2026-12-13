@@ -354,7 +354,7 @@ class ControlFlowFlatteningPass(MutationPass):
             functions_processed += 1
 
             # Apply probability filter
-            if random.random() > self.probability:
+            if not random.chance(self.probability):
                 continue
 
             result = self._flatten_function(

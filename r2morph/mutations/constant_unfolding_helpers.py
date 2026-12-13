@@ -104,7 +104,7 @@ def unfold_one(reg: str, bits: int, binary: Any, base_addr: int) -> list[str] | 
         return [f"orr {reg}, {zero_register}, 1"]
     if _is_arm32_register(reg, bits):
         return None
-    if random.random() < _ALTERNATE_ONE_PROBABILITY:
+    if random.chance(_ALTERNATE_ONE_PROBABILITY):
         return [f"xor {reg}, {reg}", f"inc {reg}"]
     return [f"mov {reg}, 1"]
 

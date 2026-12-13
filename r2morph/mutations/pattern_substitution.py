@@ -209,7 +209,7 @@ class PatternSubstitutionPass(MutationPass):
                 if function_mutations >= self.max_substitutions:
                     break
                 replacement = self._arm64_zero_move_replacement(original)
-                if replacement is None or random.random() > self.probability:
+                if replacement is None or not random.chance(self.probability):
                     continue
                 edit = {
                     "replacement": [
@@ -258,7 +258,7 @@ class PatternSubstitutionPass(MutationPass):
                 if function_mutations >= self.max_substitutions:
                     break
                 register = self._thumb2_zero_move_replacement(original)
-                if register is None or random.random() > self.probability:
+                if register is None or not random.chance(self.probability):
                     continue
                 replacement = Instruction(
                     mnemonic="eor",
@@ -303,7 +303,7 @@ class PatternSubstitutionPass(MutationPass):
                 if function_mutations >= self.max_substitutions:
                     break
                 register = self._a32_zero_move_replacement(original)
-                if register is None or random.random() > self.probability:
+                if register is None or not random.chance(self.probability):
                     continue
                 replacement = Instruction(
                     mnemonic="eor",
@@ -381,7 +381,7 @@ class PatternSubstitutionPass(MutationPass):
                 continue
             if applied >= self.max_substitutions:
                 break
-            if random.random() > self.probability:
+            if not random.chance(self.probability):
                 continue
 
             idx = edit["index"]

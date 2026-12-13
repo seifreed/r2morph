@@ -675,7 +675,7 @@ class FunctionOutliningPass(MutationPass):
 
             if func.get("size", 0) < MINIMUM_FUNCTION_SIZE:
                 continue
-            if random.random() >= self.probability:
+            if not random.chance(self.probability):
                 continue
 
             if unwind_frames and _function_overlaps_unwind_frame(func, unwind_frames):
@@ -1044,7 +1044,7 @@ class FunctionOutliningPass(MutationPass):
             address, size = function.get("addr"), function.get("size")
             if (
                 result["functions_outlined"] >= self.max_functions
-                or random.random() >= self.probability
+                or not random.chance(self.probability)
                 or not isinstance(address, int)
                 or not isinstance(size, int)
                 or address % _ELF_ARM32_INSTRUCTION_SIZE
@@ -1416,7 +1416,7 @@ class FunctionOutliningPass(MutationPass):
             address, size = function.get("addr"), function.get("size")
             if (
                 result["functions_outlined"] >= self.max_functions
-                or random.random() >= self.probability
+                or not random.chance(self.probability)
                 or not isinstance(address, int)
                 or not isinstance(size, int)
                 or address % 4
@@ -1971,7 +1971,7 @@ class FunctionOutliningPass(MutationPass):
         self._relocated_ranges = []
         cave_index = 0
         for function in functions:
-            if result["functions_outlined"] >= self.max_functions or random.random() >= self.probability:
+            if result["functions_outlined"] >= self.max_functions or not random.chance(self.probability):
                 continue
             address = function.get("addr")
             if not isinstance(address, int) or function.get("size", 0) < MINIMUM_FUNCTION_SIZE:
@@ -2007,7 +2007,7 @@ class FunctionOutliningPass(MutationPass):
         cave_index = 0
         self._relocated_ranges = []
         for function in functions:
-            if result["functions_outlined"] >= self.max_functions or random.random() >= self.probability:
+            if result["functions_outlined"] >= self.max_functions or not random.chance(self.probability):
                 continue
             address = function.get("addr")
             if not isinstance(address, int) or function.get("size", 0) < MINIMUM_FUNCTION_SIZE:

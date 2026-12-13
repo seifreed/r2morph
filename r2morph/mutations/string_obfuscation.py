@@ -533,7 +533,7 @@ class StringObfuscationPass(MutationPass):
     def _obfuscate_string(self, binary: Any, section: dict[str, Any], string_info: dict[str, Any]) -> int:
         """Encode one unreferenced string and return its byte count when applied."""
         bytes_encoded = 0
-        if random.random() < self.probability:
+        if random.chance(self.probability):
             address = string_info.get("addr")
             size = string_info.get("size")
             if isinstance(address, int) and isinstance(size, int) and size > 0:

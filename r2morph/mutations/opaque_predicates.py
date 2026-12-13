@@ -342,7 +342,7 @@ class OpaquePredicatePass(MutationPass):
         record_start = len(self._records)
 
         for _ in range(num_predicates):
-            if random.random() > self.probability:
+            if not random.chance(self.probability):
                 continue
 
             if not basic_blocks:
@@ -409,7 +409,7 @@ class OpaquePredicatePass(MutationPass):
         record_start = len(self._records)
         mutations = 0
         for _ in range(num_predicates):
-            if random.random() > self.probability or not safe_blocks:
+            if not random.chance(self.probability) or not safe_blocks:
                 continue
             block_address = random.choice(safe_blocks)
             original_bytes = binary.read_bytes(block_address, _ARM32_OPAQUE_PREDICATE_SIZE_BYTES)
@@ -535,7 +535,7 @@ class OpaquePredicatePass(MutationPass):
         record_start = len(self._records)
         mutations = 0
         for _ in range(num_predicates):
-            if random.random() > self.probability or not safe_blocks:
+            if not random.chance(self.probability) or not safe_blocks:
                 continue
             block_address = random.choice(safe_blocks)
             original_bytes = binary.read_bytes(block_address, _THUMB_PREDICATE_SIZE_BYTES)
@@ -665,7 +665,7 @@ class OpaquePredicatePass(MutationPass):
         record_start = len(self._records)
         mutations = 0
         for _ in range(num_predicates):
-            if random.random() > self.probability or not safe_blocks:
+            if not random.chance(self.probability) or not safe_blocks:
                 continue
             block_address = random.choice(safe_blocks)
             predicate_type = random.choice(("always_true", "always_false"))
@@ -748,7 +748,7 @@ class OpaquePredicatePass(MutationPass):
         record_start = len(self._records)
         mutations = 0
         for _ in range(num_predicates):
-            if random.random() > self.probability or not safe_blocks:
+            if not random.chance(self.probability) or not safe_blocks:
                 continue
             block_address = random.choice(safe_blocks)
             predicate_type = random.choice(("always_true", "always_false"))
@@ -831,7 +831,7 @@ class OpaquePredicatePass(MutationPass):
         record_start = len(self._records)
         mutations = 0
         for _ in range(num_predicates):
-            if random.random() > self.probability or not safe_blocks:
+            if not random.chance(self.probability) or not safe_blocks:
                 continue
             address = random.choice(safe_blocks)
             original = binary.read_bytes(address, _ARM32_OPAQUE_PREDICATE_SIZE_BYTES)
@@ -1020,7 +1020,7 @@ class OpaquePredicatePass(MutationPass):
         record_start = len(self._records)
         mutations = 0
         for _ in range(num_predicates):
-            if random.random() > self.probability or not safe_blocks:
+            if not random.chance(self.probability) or not safe_blocks:
                 continue
             block_address = random.choice(safe_blocks)
             predicate_type = random.choice(("always_true", "always_false"))

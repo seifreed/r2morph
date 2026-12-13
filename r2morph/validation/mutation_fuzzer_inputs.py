@@ -144,7 +144,7 @@ def generate_test_case(config: FuzzConfig, index: int) -> FuzzTestCase:
     ]
 
     env = {}
-    if random.random() < _ENVIRONMENT_INPUT_PROBABILITY:
+    if random.chance(_ENVIRONMENT_INPUT_PROBABILITY):
         env["FUZZ_ENV"] = "test"
 
     return FuzzTestCase(

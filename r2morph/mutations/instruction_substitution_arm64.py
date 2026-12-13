@@ -145,7 +145,7 @@ def _prepare_mutation_attempt(
     address = instruction.get("addr", 0)
     size = instruction.get("size", 0)
     replacement_disasm = _movz_replacement(instruction.get("disasm", ""))
-    if replacement_disasm is None or random.random() >= probability:
+    if replacement_disasm is None or not random.chance(probability):
         return None
 
     replacement_bytes = binary.assemble(replacement_disasm, function_address)

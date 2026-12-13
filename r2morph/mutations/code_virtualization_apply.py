@@ -1436,7 +1436,7 @@ def apply_code_virtualization(pass_instance: Any, binary: Any) -> dict[str, Any]
                 ("error", "computed_control_flow", "computed-jump virtualization is disabled"),
             )
             continue
-        if random.random() > pass_instance.probability:
+        if not random.chance(pass_instance.probability):
             skipped += 1
             continue
 

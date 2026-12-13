@@ -145,7 +145,7 @@ class InstructionExpansionPass(MutationPass):
         if not self._is_safe_to_expand(instruction, function_size):
             return None
         expansions = self._match_expansion_pattern(instruction, arch_family)
-        if not expansions or random.random() > self.probability:
+        if not expansions or not random.chance(self.probability):
             return None
         chosen = random.choice(expansions)
         return chosen if len(chosen) <= self.max_expansion_size else None

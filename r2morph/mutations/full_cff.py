@@ -126,7 +126,7 @@ class FullControlFlowFlatteningPass(MutationPass):
         candidates = self._select_candidates(binary, functions)
 
         for func in candidates[: self.cff_config.max_functions]:
-            if random.random() > self.cff_config.probability:
+            if not random.chance(self.cff_config.probability):
                 continue
 
             func_addr = func.get("offset", func.get("addr", 0))

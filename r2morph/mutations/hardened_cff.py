@@ -50,7 +50,7 @@ class HardenedControlFlowFlattening(HardenedMutationPass):
                 "patterns_avoided": patterns_avoided,
             }
 
-        if random.random() > self.probability:
+        if not random.chance(self.probability):
             return _build_result()
 
         blocks = list(cfg.blocks.items()) if hasattr(cfg, "blocks") else []

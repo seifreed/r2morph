@@ -1643,7 +1643,7 @@ class StackStringsPass(MutationPass):
                 junk_offsets = tuple(
                     index
                     for index in range(len(encoded_data))
-                    if self.interleave_junk and random.random() < self.junk_probability
+                    if self.interleave_junk and random.chance(self.junk_probability)
                 )
                 build = _StackBuild(original_string, encoded_data, key, shift, junk_offsets)
                 instructions = self._stack_stub_instructions(build, reference)
@@ -1893,7 +1893,7 @@ class StackStringsPass(MutationPass):
         logger.info(f"Found {len(all_strings)} strings")
 
         for string_info in all_strings[: self.config.get("max_strings", _MAX_STRINGS_PER_BINARY)]:
-            if random.random() >= self.probability:
+            if not random.chance(self.probability):
                 skipped_count += 1
                 continue
 

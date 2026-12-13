@@ -89,7 +89,7 @@ class HardenedOpaquePredicates(HardenedMutationPass):
             if in_zone:
                 continue
 
-            if random.random() < self.density:
+            if random.chance(self.density):
                 opportunities.append(
                     {
                         "type": "opaque_predicate",

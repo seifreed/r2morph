@@ -3818,7 +3818,7 @@ class SelfModifyingCodePass(MutationPass):
             if encrypted_count >= self.max_functions:
                 break
 
-            if not random.random() < self.probability:
+            if not random.chance(self.probability):
                 continue
 
             func_addr = func.get("addr", 0)

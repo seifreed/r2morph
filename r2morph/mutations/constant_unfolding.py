@@ -290,7 +290,7 @@ class ConstantUnfoldingPass(MutationPass):
             func_mutations = 0
 
             for insn in selected:
-                if random.random() > self.probability:
+                if not random.chance(self.probability):
                     continue
 
                 if func_mutations >= self.max_unfolds:

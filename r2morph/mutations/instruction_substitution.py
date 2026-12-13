@@ -167,7 +167,7 @@ class InstructionSubstitutionPass(MutationPass):
         return [equivalent for equivalent in equivalents if equivalent_flags_written(equivalent) == original_flags]
 
     def _choose_equivalent(self, original_pattern: str, equivalents: list[str], mutation_count: int) -> str | None:
-        if random.random() >= self.probability or mutation_count >= self.max_substitutions:
+        if not random.chance(self.probability) or mutation_count >= self.max_substitutions:
             return None
         available = [equivalent for equivalent in equivalents if equivalent != original_pattern]
         if self.force_different:

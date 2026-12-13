@@ -232,7 +232,7 @@ class NopInsertionPass(MutationPass):
         arch_family: str,
         bits: int,
     ) -> tuple[str, bytes] | None:
-        if self.use_creative_nops and random.random() < _CREATIVE_NOP_PROBABILITY:
+        if self.use_creative_nops and random.chance(_CREATIVE_NOP_PROBABILITY):
             replacement = self._write_creative_nop(binary, function_address, instruction, arch_family, bits)
             if replacement is not None:
                 return replacement
@@ -382,7 +382,7 @@ class NopInsertionPass(MutationPass):
             func_mutations = 0
             for insn in selected:
                 address = insn.get("addr", 0)
-                if random.random() >= self.probability or address == 0 or insn.get("size", 0) == 0:
+                if not random.chance(self.probability) or address == 0 or insn.get("size", 0) == 0:
                     continue
                 try:
                     if not self._apply_candidate(binary, func, insn, arch_family, bits):
@@ -479,7 +479,7 @@ class NopInsertionPass(MutationPass):
 
             func_mutations = 0
             for insn in instructions:
-                if random.random() >= self.probability:
+                if not random.chance(self.probability):
                     continue
                 if not self._apply_arm64_instruction(binary, func, insn):
                     continue
@@ -515,7 +515,7 @@ class NopInsertionPass(MutationPass):
         if (
             size != _ARM_INSTRUCTION_SIZE_BYTES
             or not self._is_arm32_nop_like(disasm)
-            or random.random() >= self.probability
+            or not random.chance(self.probability)
         ):
             return False
         candidate_replacements = list(replacements)

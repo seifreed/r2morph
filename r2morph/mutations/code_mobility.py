@@ -477,7 +477,7 @@ class CodeMobilityPass(MutationPass):
                     logger.debug(f"Cannot move block: {reason}")
                     continue
 
-                if random.random() > self.probability:
+                if not random.chance(self.probability):
                     continue
 
                 target_section = self._select_target_section(block_id, self.num_sections)
@@ -1485,7 +1485,7 @@ class CodeMobilityPass(MutationPass):
             if (
                 instructions is None
                 or self._thumb_has_incoming_xrefs(binary, address, size, include_entry=False) is not False
-                or random.random() > self.probability
+                or not random.chance(self.probability)
             ):
                 continue
             original = binary.read_bytes(address, size)
@@ -1760,7 +1760,7 @@ class CodeMobilityPass(MutationPass):
             if (
                 instructions is None
                 or self._arm64_has_incoming_xrefs(binary, address, size, include_entry=False) is not False
-                or random.random() > self.probability
+                or not random.chance(self.probability)
             ):
                 continue
             original = binary.read_bytes(address, size)
@@ -1845,7 +1845,7 @@ class CodeMobilityPass(MutationPass):
             if (
                 instructions is None
                 or self._arm32_has_incoming_xrefs(binary, address, size, include_entry=False) is not False
-                or random.random() > self.probability
+                or not random.chance(self.probability)
             ):
                 continue
             original = binary.read_bytes(address, size)

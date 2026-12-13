@@ -552,7 +552,7 @@ class AntiDisassemblyPass(MutationPass):
             if func.get("size", 0) < MINIMUM_FUNCTION_SIZE:
                 continue
 
-            if random.random() > self.probability:
+            if not random.chance(self.probability):
                 continue
 
             try:
@@ -562,7 +562,7 @@ class AntiDisassemblyPass(MutationPass):
                 continue
 
             for _block in blocks:
-                if random.random() > _BLOCK_INJECTION_PROBABILITY:
+                if not random.chance(_BLOCK_INJECTION_PROBABILITY):
                     continue
 
                 snippet = random.choice(snippets)
@@ -637,7 +637,7 @@ class AntiDisassemblyPass(MutationPass):
         ]
         injected_count = 0
         for function in functions:
-            if injected_count >= self.max_injections or random.random() > self.probability:
+            if injected_count >= self.max_injections or not random.chance(self.probability):
                 continue
             try:
                 function_start = int(function["addr"])
@@ -646,7 +646,7 @@ class AntiDisassemblyPass(MutationPass):
             except (AttributeError, KeyError, OSError, RuntimeError, TypeError, ValueError):
                 continue
             for block in blocks:
-                if random.random() > _BLOCK_INJECTION_PROBABILITY:
+                if not random.chance(_BLOCK_INJECTION_PROBABILITY):
                     continue
                 try:
                     block_start = int(block["addr"])
@@ -762,7 +762,7 @@ class AntiDisassemblyPass(MutationPass):
         ]
         injected_count = 0
         for function in functions:
-            if injected_count >= self.max_injections or random.random() > self.probability:
+            if injected_count >= self.max_injections or not random.chance(self.probability):
                 continue
             try:
                 function_start = int(function["addr"])
@@ -771,7 +771,7 @@ class AntiDisassemblyPass(MutationPass):
             except (AttributeError, KeyError, OSError, RuntimeError, TypeError, ValueError):
                 continue
             for block in blocks:
-                if random.random() > _BLOCK_INJECTION_PROBABILITY:
+                if not random.chance(_BLOCK_INJECTION_PROBABILITY):
                     continue
                 try:
                     block_start = int(block["addr"])
@@ -878,7 +878,7 @@ class AntiDisassemblyPass(MutationPass):
         ]
         injected_count = 0
         for function in functions:
-            if injected_count >= self.max_injections or random.random() > self.probability:
+            if injected_count >= self.max_injections or not random.chance(self.probability):
                 continue
             try:
                 function_start = int(function["addr"])
@@ -887,7 +887,7 @@ class AntiDisassemblyPass(MutationPass):
             except (AttributeError, KeyError, OSError, RuntimeError, TypeError, ValueError):
                 continue
             for block in blocks:
-                if random.random() > _BLOCK_INJECTION_PROBABILITY:
+                if not random.chance(_BLOCK_INJECTION_PROBABILITY):
                     continue
                 try:
                     block_start = int(block["addr"])

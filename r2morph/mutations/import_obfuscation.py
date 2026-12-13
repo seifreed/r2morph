@@ -2273,7 +2273,7 @@ class ImportTableObfuscationPass(MutationPass):
         cave_idx = 0
 
         for imp in selected:
-            if random.random() > self.probability:
+            if not random.chance(self.probability):
                 continue
 
             entry, cave_idx, caves_exhausted = self._obfuscate_import(binary, imp, exec_caves, cave_idx, binary_format)

@@ -72,6 +72,11 @@ def random() -> float:
     return _source[0].random()
 
 
+def chance(probability: float) -> bool:
+    """Return whether an event is selected using the half-open interval [0, probability)."""
+    return random() < probability
+
+
 def sample[T](population: Sequence[T], k: int, *, counts: Sequence[int] | None = None) -> list[T]:
     return _source[0].sample(population, k, counts=counts)
 

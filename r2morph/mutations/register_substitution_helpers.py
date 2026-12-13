@@ -943,7 +943,7 @@ def select_candidates(
                 len(instructions),
             )
             continue
-        if random.random() > probability:
+        if not random.chance(probability):
             continue
         num_substitutions = min(max_substitutions, len(candidates))
         selected = random.sample(candidates, num_substitutions)

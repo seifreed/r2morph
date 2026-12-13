@@ -55,6 +55,8 @@ JSON reports expose target-specific Python pass maturity under
 continues to describe the five stable CLI options. The Python API list mirrors
 every `supported` pass/target cell in the [support matrix](docs/support-matrix.json),
 including fixture-bounded profiles on other formats and architectures.
+Mutation probability uses the interval `[0, probability)`: probability zero is
+always a full no-op, including when the random draw is exactly zero.
 
 ### Tier 1: Linux ELF x86-64
 

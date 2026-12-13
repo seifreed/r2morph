@@ -1877,7 +1877,7 @@ class BlockReorderingPass(MutationPass):
 
             functions_processed += 1
 
-            if random.random() > self.probability:
+            if not random.chance(self.probability):
                 continue
 
             validation_original: bytes | None = None
