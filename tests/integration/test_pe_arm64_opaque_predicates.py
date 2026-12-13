@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -205,3 +206,98 @@ def test_pe_arm64_opaque_predicates_reject_when_no_block_starts_with_nop(tmp_pat
         binary.save()
 
     expect(result["mutations_applied"] == 0 and target.read_bytes() == unsupported, result)
+
+
+@pytest.mark.integration
+def test_pe_arm64_opaque_predicates_probability_zero_preserves_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original_image = target.read_bytes()
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        functions = _target_functions(binary)
+        expect(functions, "fixture did not expose the bounded opaque-predicate functions")
+        monkeypatch.setattr(OpaquePredicatePass, "_sample_functions", staticmethod(lambda _functions: functions[:1]))
+        mutation_pass = OpaquePredicatePass({"probability": 0.0, "max_predicates_per_function": 1, "seed": 20261205})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, f"probability=0 applied PE ARM64 predicates: {result!r}")
+    expect(not mutation_pass.get_records(), "probability=0 retained PE ARM64 predicate records")
+    expect(target.read_bytes() == original_image, "probability=0 changed the complete PE ARM64 image")
+
+
+@pytest.mark.integration
+def test_pe_arm64_opaque_predicates_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original_image = target.read_bytes()
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        functions = _target_functions(binary)
+        expect(functions, "fixture did not expose the bounded opaque-predicate functions")
+        monkeypatch.setattr(OpaquePredicatePass, "_sample_functions", staticmethod(lambda _functions: functions[:1]))
+        mutation_pass = OpaquePredicatePass({"probability": 1.0, "max_predicates_per_function": 1, "seed": 20261205})
+        original_write = binary.write_bytes
+        failed_once = False
+
+        def partial_write(address: int, data: bytes) -> bool:
+            nonlocal failed_once
+            if not failed_once:
+                expect(
+                    len(data) > _ARM64_INSTRUCTION_SIZE_BYTES,
+                    f"expected a multi-instruction PE ARM64 cave payload, got {data.hex()}",
+                )
+                failed_once = True
+                expect(
+                    original_write(address, data[:_ARM64_INSTRUCTION_SIZE_BYTES]),
+                    "could not inject a partial PE ARM64 predicate write",
+                )
+                return False
+            return original_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(failed_once, "PE ARM64 opaque predicate did not exercise partial-write rollback")
+    expect(result["mutations_applied"] == 0, f"partial PE ARM64 predicate was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "partial-write rollback retained PE ARM64 predicate records")
+    expect(target.read_bytes() == original_image, "partial write changed the complete PE ARM64 image")
+
+
+@pytest.mark.integration
+def test_pe_arm64_opaque_predicates_validation_rejection_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original_image = target.read_bytes()
+    validation_calls: list[dict[str, Any]] = []
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        functions = _target_functions(binary)
+        expect(functions, "fixture did not expose the bounded opaque-predicate functions")
+        monkeypatch.setattr(OpaquePredicatePass, "_sample_functions", staticmethod(lambda _functions: functions[:1]))
+        mutation_pass = OpaquePredicatePass({"probability": 1.0, "max_predicates_per_function": 1, "seed": 20261205})
+        mutation_pass.bind_runtime(
+            validation_manager=SimpleNamespace(
+                capture_structural_baseline=lambda *_args: {},
+                validate_mutation=lambda _binary, record: validation_calls.append(record)
+                or SimpleNamespace(passed=False),
+            )
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validation_calls, "PE ARM64 predicate did not reach validator rejection")
+    expect(result["mutations_applied"] == 0, f"rejected PE ARM64 predicates were counted: {result!r}")
+    expect(not mutation_pass.get_records(), "validator rejection retained PE ARM64 predicate records")
+    expect(target.read_bytes() == original_image, "validator rejection changed the complete PE ARM64 image")

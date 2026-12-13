@@ -1442,7 +1442,10 @@
           "format": "PE",
           "architecture": "AArch64",
           "evidence": [
-            "tests/integration/test_pe_arm64_opaque_predicates.py::test_pe_arm64_opaque_predicates_preserve_emulated_observables"
+            "tests/integration/test_pe_arm64_opaque_predicates.py::test_pe_arm64_opaque_predicates_preserve_emulated_observables",
+            "tests/integration/test_pe_arm64_opaque_predicates.py::test_pe_arm64_opaque_predicates_probability_zero_preserves_full_image",
+            "tests/integration/test_pe_arm64_opaque_predicates.py::test_pe_arm64_opaque_predicates_partial_write_restores_full_image",
+            "tests/integration/test_pe_arm64_opaque_predicates.py::test_pe_arm64_opaque_predicates_validation_rejection_restores_full_image"
           ]
         },
         {
@@ -1835,7 +1838,10 @@
           "format": "PE",
           "architecture": "AArch64",
           "evidence": [
-            "tests/integration/test_anti_disassembly_pe_arm64.py::test_pe_arm64_anti_disassembly_preserves_full_state"
+            "tests/integration/test_anti_disassembly_pe_arm64.py::test_pe_arm64_anti_disassembly_preserves_full_state",
+            "tests/integration/test_anti_disassembly_pe_arm64.py::test_pe_arm64_anti_disassembly_probability_zero_preserves_full_image",
+            "tests/integration/test_anti_disassembly_pe_arm64.py::test_pe_arm64_anti_disassembly_partial_write_restores_full_image",
+            "tests/integration/test_anti_disassembly_pe_arm64.py::test_pe_arm64_anti_disassembly_validation_rejection_restores_full_image"
           ]
         },
         {
@@ -6434,7 +6440,10 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_pe_arm64_opaque_predicates.py::test_pe_arm64_opaque_predicates_preserve_emulated_observables"
+          "tests/integration/test_pe_arm64_opaque_predicates.py::test_pe_arm64_opaque_predicates_preserve_emulated_observables",
+          "tests/integration/test_pe_arm64_opaque_predicates.py::test_pe_arm64_opaque_predicates_probability_zero_preserves_full_image",
+          "tests/integration/test_pe_arm64_opaque_predicates.py::test_pe_arm64_opaque_predicates_partial_write_restores_full_image",
+          "tests/integration/test_pe_arm64_opaque_predicates.py::test_pe_arm64_opaque_predicates_validation_rejection_restores_full_image"
         ]
       },
       {
@@ -6741,7 +6750,10 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_anti_disassembly_pe_arm64.py::test_pe_arm64_anti_disassembly_preserves_full_state"
+          "tests/integration/test_anti_disassembly_pe_arm64.py::test_pe_arm64_anti_disassembly_preserves_full_state",
+          "tests/integration/test_anti_disassembly_pe_arm64.py::test_pe_arm64_anti_disassembly_probability_zero_preserves_full_image",
+          "tests/integration/test_anti_disassembly_pe_arm64.py::test_pe_arm64_anti_disassembly_partial_write_restores_full_image",
+          "tests/integration/test_anti_disassembly_pe_arm64.py::test_pe_arm64_anti_disassembly_validation_rejection_restores_full_image"
         ]
       },
       {

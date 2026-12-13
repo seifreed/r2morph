@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -148,3 +149,87 @@ def test_pe_arm64_anti_disassembly_rejects_xref_into_decoy_without_writes(tmp_pa
 
     expect(result["total_injections"] == 0)
     expect(target.read_bytes() == before, "referenced decoy bytes were modified")
+
+
+@pytest.mark.integration
+def test_pe_arm64_anti_disassembly_probability_zero_preserves_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original_image = target.read_bytes()
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        function = next(item for item in binary.get_functions() if pe_arm64_rva(int(item["addr"])) == _ENTRY_ADDRESS)
+        monkeypatch.setattr(binary, "get_functions", lambda: [function])
+        mutation_pass = AntiDisassemblyPass({"probability": 0.0, "max_injections": 1, "seed": 4})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["total_injections"] == 0, f"probability=0 injected a PE ARM64 decoy: {result!r}")
+    expect(not mutation_pass.get_records(), "probability=0 retained PE ARM64 anti-disassembly records")
+    expect(target.read_bytes() == original_image, "probability=0 changed the complete PE ARM64 image")
+
+
+@pytest.mark.integration
+def test_pe_arm64_anti_disassembly_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original_image = target.read_bytes()
+    write_state: dict[str, int] = {}
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        function = next(item for item in binary.get_functions() if pe_arm64_rva(int(item["addr"])) == _ENTRY_ADDRESS)
+        monkeypatch.setattr(binary, "get_functions", lambda: [function])
+        mutation_pass = AntiDisassemblyPass({"probability": 1.0, "max_injections": 1, "seed": 4})
+        original_write = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            if data == _PATCH_BYTES and not write_state:
+                write_state["address"] = address
+                expect(original_write(address, data[:4]), "could not inject the partial PE ARM64 decoy write")
+                return False
+            return original_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(write_state, "fixture did not exercise a partial PE ARM64 decoy write")
+    expect(result["total_injections"] == 0, f"partial PE ARM64 decoy was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "partial-write rollback retained PE ARM64 records")
+    expect(target.read_bytes() == original_image, "partial-write rollback changed the complete PE ARM64 image")
+
+
+@pytest.mark.integration
+def test_pe_arm64_anti_disassembly_validation_rejection_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original_image = target.read_bytes()
+    validation_calls: list[dict[str, Any]] = []
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        function = next(item for item in binary.get_functions() if pe_arm64_rva(int(item["addr"])) == _ENTRY_ADDRESS)
+        monkeypatch.setattr(binary, "get_functions", lambda: [function])
+        mutation_pass = AntiDisassemblyPass({"probability": 1.0, "max_injections": 1, "seed": 4})
+        mutation_pass.bind_runtime(
+            validation_manager=SimpleNamespace(
+                capture_structural_baseline=lambda *_args: {},
+                validate_mutation=lambda _binary, record: validation_calls.append(record)
+                or SimpleNamespace(passed=False),
+            )
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validation_calls, "PE ARM64 anti-disassembly did not reach validator rejection")
+    expect(result["total_injections"] == 0, f"rejected PE ARM64 decoy was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "validator rejection retained PE ARM64 records")
+    expect(target.read_bytes() == original_image, "validator rejection changed the complete PE ARM64 image")
