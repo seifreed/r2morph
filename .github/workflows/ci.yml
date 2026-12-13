@@ -5246,7 +5246,13 @@ jobs:
           tests/integration/test_pe_arm64_constant_unfolding_native.py::test_pe_arm64_constant_unfolding_partial_write_restores_full_image
           tests/integration/test_pe_arm64_constant_unfolding_native.py::test_pe_arm64_constant_unfolding_validator_rejection_restores_full_image
           tests/integration/test_pe_arm64_instruction_expansion.py::test_pe_arm64_instruction_expansion_preserves_native_exit_code
+          tests/integration/test_pe_arm64_instruction_expansion.py::test_pe_arm64_instruction_expansion_probability_zero_is_full_image_noop
+          tests/integration/test_pe_arm64_instruction_expansion.py::test_pe_arm64_instruction_expansion_validation_rejection_restores_full_image
+          tests/integration/test_pe_arm64_instruction_expansion.py::test_pe_arm64_instruction_expansion_partial_write_restores_full_image
           tests/integration/test_pe_arm64_dead_code_injection.py::test_pe_arm64_dead_code_injection_preserves_native_exit_code
+          tests/integration/test_pe_arm64_dead_code_injection.py::test_pe_arm64_dead_code_injection_probability_zero_is_full_image_noop
+          tests/integration/test_pe_arm64_dead_code_injection.py::test_pe_arm64_dead_code_injection_validation_rejection_restores_full_image
+          tests/integration/test_pe_arm64_dead_code_injection.py::test_pe_arm64_dead_code_injection_partial_write_restores_full_image
           tests/integration/test_pe_arm64_opaque_predicates.py::test_pe_arm64_opaque_predicates_preserve_emulated_observables
           tests/integration/test_pe_arm64_opaque_predicates.py::test_pe_arm64_opaque_predicates_probability_zero_preserves_full_image
           tests/integration/test_pe_arm64_opaque_predicates.py::test_pe_arm64_opaque_predicates_partial_write_restores_full_image
@@ -5270,8 +5276,8 @@ jobs:
           if ($report.SelectNodes("//failure|//error|//skipped").Count -ne 0) {
             throw "Native ARM64 PE evidence contains failures, errors, or skips"
           }
-          if ($cases.Count -ne 47) {
-            throw "Expected exactly 47 native ARM64 PE cases, found $($cases.Count)"
+          if ($cases.Count -ne 53) {
+            throw "Expected exactly 53 native ARM64 PE cases, found $($cases.Count)"
           }
           foreach ($required in @(
             "test_pe_arm64_nop_insertion_preserves_native_exit_code[rdata-self-move]",
@@ -5303,7 +5309,13 @@ jobs:
             "test_pe_arm64_constant_unfolding_partial_write_restores_full_image",
             "test_pe_arm64_constant_unfolding_validator_rejection_restores_full_image",
             "test_pe_arm64_instruction_expansion_preserves_native_exit_code",
+            "test_pe_arm64_instruction_expansion_probability_zero_is_full_image_noop",
+            "test_pe_arm64_instruction_expansion_validation_rejection_restores_full_image",
+            "test_pe_arm64_instruction_expansion_partial_write_restores_full_image",
             "test_pe_arm64_dead_code_injection_preserves_native_exit_code",
+            "test_pe_arm64_dead_code_injection_probability_zero_is_full_image_noop",
+            "test_pe_arm64_dead_code_injection_validation_rejection_restores_full_image",
+            "test_pe_arm64_dead_code_injection_partial_write_restores_full_image",
             "test_pe_arm64_opaque_predicates_preserve_emulated_observables",
             "test_pe_arm64_opaque_predicates_probability_zero_preserves_full_image",
             "test_pe_arm64_opaque_predicates_partial_write_restores_full_image",

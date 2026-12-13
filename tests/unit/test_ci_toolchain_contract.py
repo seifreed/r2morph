@@ -18,7 +18,7 @@ _WINDOWS_RADARE2_INSTALLER_COUNT = 3
 _ELF_AARCH64_IMPORT_OBFUSCATION_TIMEOUT_MINUTES = 30
 _ELF_AARCH64_IMPORT_OBFUSCATION_ARTIFACT_RETENTION_DAYS = 7
 _MACHO_X86_64_NOP_STEP_TIMEOUT_MINUTES = 10
-_WINDOWS_ARM64_PE_CASE_COUNT = 47
+_WINDOWS_ARM64_PE_CASE_COUNT = 53
 
 
 def test_ubuntu_ci_installs_clang_for_compiler_generated_corpus() -> None:
@@ -151,6 +151,29 @@ def test_pe_arm64_short_jump_evidence_runs_on_native_arm64_windows() -> None:
         and f"if ($cases.Count -ne {_WINDOWS_ARM64_PE_CASE_COUNT})" in gate["run"]
         and all(case in gate["run"] for case in required_cases)
         and "//failure|//error|//skipped" in gate["run"]
+    )
+
+
+def test_pe_arm64_instruction_expansion_and_dead_code_have_native_transactional_gates() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    job = workflow["jobs"]["windows-arm64-pe-nop-smoke"]
+    smoke = next(step for step in job["steps"] if step["name"] == "Run native ARM64 PE NOP smoke")
+    gate = next(step for step in job["steps"] if step["name"] == "Require native ARM64 PE mutation cases")
+    cases = (
+        "test_pe_arm64_instruction_expansion_preserves_native_exit_code",
+        "test_pe_arm64_instruction_expansion_probability_zero_is_full_image_noop",
+        "test_pe_arm64_instruction_expansion_validation_rejection_restores_full_image",
+        "test_pe_arm64_instruction_expansion_partial_write_restores_full_image",
+        "test_pe_arm64_dead_code_injection_preserves_native_exit_code",
+        "test_pe_arm64_dead_code_injection_probability_zero_is_full_image_noop",
+        "test_pe_arm64_dead_code_injection_validation_rejection_restores_full_image",
+        "test_pe_arm64_dead_code_injection_partial_write_restores_full_image",
+    )
+    expect(
+        job["runs-on"] == "windows-11-arm"
+        and all(case in smoke["run"] for case in cases)
+        and all(f'"{case}"' in gate["run"] for case in cases)
+        and f"if ($cases.Count -ne {_WINDOWS_ARM64_PE_CASE_COUNT})" in gate["run"]
     )
 
 

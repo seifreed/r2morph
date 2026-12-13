@@ -8,12 +8,14 @@ import platform
 import shutil
 import subprocess
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
 from r2morph.core.binary import Binary
 from r2morph.mutations.dead_code_injection import DeadCodeInjectionPass
+from r2morph.session import MorphSession
 from tests.utils.assertions import expect
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_arm64_dead_code.exe"
@@ -129,3 +131,101 @@ def test_pe_arm64_dead_code_injection_preserves_native_exit_code(tmp_path: Path)
             "mutated_exit_code": mutated.returncode,
         },
     )
+
+
+@pytest.mark.integration
+def test_pe_arm64_dead_code_injection_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aa")
+        mutation_pass = DeadCodeInjectionPass(
+            {
+                "probability": 0.0,
+                "max_injections_per_function": 1,
+                "min_padding_size": _INSTRUCTION_BYTES,
+                "code_complexity": "medium",
+                "seed": 1337,
+            }
+        )
+        result = mutation_pass.apply(binary)
+    expect(result["mutations_applied"] == 0, f"probability=0 replaced PE ARM64 padding: {result!r}")
+    expect(not mutation_pass.get_records(), "probability=0 retained PE ARM64 dead-code records")
+    expect(target.read_bytes() == original, "probability=0 changed the complete PE ARM64 image")
+
+
+@pytest.mark.integration
+def test_pe_arm64_dead_code_injection_validation_rejection_restores_full_image(tmp_path: Path) -> None:
+    original = _FIXTURE.read_bytes()
+    session = MorphSession(tmp_path / "pe-arm64-dead-code-validation-rejection")
+    target = session.start(_FIXTURE)
+    validations: list[Any] = []
+    mutation_pass = DeadCodeInjectionPass(
+        {
+            "probability": 1.0,
+            "max_injections_per_function": 1,
+            "min_padding_size": _INSTRUCTION_BYTES,
+            "code_complexity": "medium",
+            "seed": 1337,
+        }
+    )
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validations.append(record) or SimpleNamespace(passed=False),
+        ),
+        session=session,
+        checkpoint_per_mutation=True,
+    )
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aa")
+        result = mutation_pass.apply(binary)
+    expect(validations, "PE ARM64 dead-code injection did not reach validation")
+    expect(result["mutations_applied"] == 0, f"rejected PE ARM64 dead code was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "validation rejection retained PE ARM64 dead-code records")
+    expect(target.read_bytes() == original, "validation rejection changed the full PE ARM64 image")
+    expect(session.cleanup(), "PE ARM64 dead-code validation session cleanup failed")
+
+
+@pytest.mark.integration
+def test_pe_arm64_dead_code_injection_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    write_state: dict[str, Any] = {}
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aa")
+        real_write = binary.write_bytes
+        function = binary.get_functions()[0]
+        candidate_addresses = {
+            instruction["addr"]
+            for instruction in binary.get_function_disasm(function["addr"])
+            if instruction.get("disasm", "").lower() == "nop"
+        }
+        expect(candidate_addresses, "PE ARM64 dead-code fixture has no pinned NOP padding")
+
+        def partial_write(address: int, data: bytes) -> bool:
+            if address in candidate_addresses and not write_state:
+                write_state.update(address=address, data=bytes(data))
+                expect(real_write(address, data[:2]), "could not inject partial PE ARM64 dead-code write")
+                return False
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        mutation_pass = DeadCodeInjectionPass(
+            {
+                "probability": 1.0,
+                "max_injections_per_function": 1,
+                "min_padding_size": _INSTRUCTION_BYTES,
+                "code_complexity": "medium",
+                "seed": 1337,
+            }
+        )
+        result = mutation_pass.apply(binary)
+    expect(write_state, "PE ARM64 dead-code injection did not exercise partial-write handling")
+    expect(result["mutations_applied"] == 0, f"partial PE ARM64 dead code was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "partial-write rollback retained PE ARM64 dead-code records")
+    expect(target.read_bytes() == original, "partial write changed the full PE ARM64 image")
