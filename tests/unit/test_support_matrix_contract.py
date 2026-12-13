@@ -34,7 +34,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 172, "preview": 49, "supported": 43}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 172, "preview": 48, "supported": 44}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -1430,8 +1430,12 @@ def test_support_matrix_records_pe_dead_code_injection_evidence() -> None:
         and cells["x86"]["support_status"] == cells["x86-64"]["support_status"] == "preview"
         and cells["x86"]["evidence"]
         == [
-            "tests/integration/test_nop_insertion_pe_real.py::"
-            "test_dead_code_injection_pe_preserves_native_execution[x86]"
+            "tests/integration/test_dead_code_injection_pe_x86_native.py::"
+            "test_pe_x86_dead_code_injection_replaces_padding_and_preserves_output",
+            "tests/integration/test_dead_code_injection_pe_x86_native.py::"
+            "test_pe_x86_dead_code_injection_probability_zero_is_byte_noop",
+            "tests/integration/test_dead_code_injection_pe_x86_native.py::"
+            "test_pe_x86_dead_code_injection_partial_write_restores_full_image",
         ]
         and cells["x86-64"]["evidence"]
         == [
@@ -3027,6 +3031,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("substitute", "PE", "x86-64"),
             ("register", "PE", "x86"),
             ("register", "PE", "x86-64"),
+            ("block-reordering", "PE", "x86"),
             ("instruction-expansion", "PE", "x86"),
             ("instruction-expansion", "PE", "x86-64"),
             ("data-flow-mutation", "PE", "x86-64"),

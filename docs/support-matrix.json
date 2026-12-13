@@ -1043,7 +1043,9 @@
           "format": "PE",
           "architecture": "x86",
           "evidence": [
-            "tests/integration/test_nop_insertion_pe_real.py::test_dead_code_injection_pe_preserves_native_execution[x86]"
+            "tests/integration/test_dead_code_injection_pe_x86_native.py::test_pe_x86_dead_code_injection_replaces_padding_and_preserves_output",
+            "tests/integration/test_dead_code_injection_pe_x86_native.py::test_pe_x86_dead_code_injection_probability_zero_is_byte_noop",
+            "tests/integration/test_dead_code_injection_pe_x86_native.py::test_pe_x86_dead_code_injection_partial_write_restores_full_image"
           ]
         },
         {
@@ -6020,7 +6022,9 @@
         "support_status": "preview",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_nop_insertion_pe_real.py::test_dead_code_injection_pe_preserves_native_execution[x86]"
+          "tests/integration/test_dead_code_injection_pe_x86_native.py::test_pe_x86_dead_code_injection_replaces_padding_and_preserves_output",
+          "tests/integration/test_dead_code_injection_pe_x86_native.py::test_pe_x86_dead_code_injection_probability_zero_is_byte_noop",
+          "tests/integration/test_dead_code_injection_pe_x86_native.py::test_pe_x86_dead_code_injection_partial_write_restores_full_image"
         ]
       },
       {
