@@ -27,7 +27,7 @@ class SupportMatrix:
     stable_passes_by_target: dict[str, tuple[str, ...]] = field(
         default_factory=lambda: {
             "linux/ELF/arm64": ("nop",),
-            "linux/ELF/x86": ("nop",),
+            "linux/ELF/x86": ("nop", "self-modifying-code"),
             "linux/ELF/x86_64": (
                 "nop",
                 "substitute",

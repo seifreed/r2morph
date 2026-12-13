@@ -428,6 +428,7 @@ def test_readiness_completes_compatibility_contract_without_claiming_parity() ->
             ("import-obfuscation", "PE", "x86-64"),
             ("self-modifying-code", "PE", "x86"),
             ("self-modifying-code", "PE", "x86-64"),
+            ("self-modifying-code", "ELF", "x86"),
         }
     )
 

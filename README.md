@@ -103,6 +103,7 @@ continues to describe the five stable CLI options.
 | Windows x64 · PE x86-64 | `import-obfuscation` | Native Windows gates in run [49081934069](https://github.com/seifreed/r2morph/actions/runs/49081934069) passed output parity, full-image probability-zero no-op, and partial call-site rollback for the pinned fixture. |
 | Windows x64 (WoW64) · PE x86 | `self-modifying-code` | Native Windows gates in run [49081934069](https://github.com/seifreed/r2morph/actions/runs/49081934069) passed result parity, zero-probability byte identity, and full-image rollback after a partial write for the fixed fixture. |
 | Windows x64 · PE x86-64 | `self-modifying-code` | Native Windows gates in run [49085261933](https://github.com/seifreed/r2morph/actions/runs/49085261933) passed result parity, zero-probability byte identity, and full-image rollback after a partial write for the fixed fixture. |
+| Linux x86-64 compatibility · ELF i386 | `self-modifying-code` | Native Linux compatibility-mode gate in run [49087787656](https://github.com/seifreed/r2morph/actions/runs/49087787656) passed execution parity, a probability-zero full-image no-op, and full-image rollback after a partial write for the fixed fixture. |
 | Windows x64 · PE x86-64 | `dead-code-injection` | Native Windows run [49061089537](https://github.com/seifreed/r2morph/actions/runs/49061089537) passed padding replacement/output parity, probability-zero no-op, and partial-write rollback with the fixture scoped to `transform`. |
 | Windows x64 · PE x86-64 | `short-jump-patching` | Native Windows run [49061941681](https://github.com/seifreed/r2morph/actions/runs/49061941681) passed live-flag parity, full-image probability-zero no-op, and partial-write rollback. |
 | Windows x64 (WoW64) · PE x86 | `short-jump-patching` | Native Windows run [49061941681](https://github.com/seifreed/r2morph/actions/runs/49061941681) passed live-flag parity, full-image probability-zero no-op, and partial-write rollback. |
@@ -226,9 +227,9 @@ transition as a failure and rolls back earlier stages.
 ELF x86-64 self-modifying code restores the decrypted text page to RX and
 traps if either protection change fails; its native Linux check verifies the
 resulting page permissions after decryption.
-ELF x86-32 self-modifying code remains experimental until native Linux
-i386-compatibility gates verify execution parity, probability-zero image
-identity, and rollback after a partial write for the fixed fixture.
+ELF x86-32 self-modifying code is bounded stable for its tested fixed-image
+fixture: native Linux x86-64 run `49087787656` passed execution parity, a
+probability-zero full-image no-op, and full-image rollback after a partial write.
 Pattern substitution has a Linux x86-64 native smoke for MOV-to-LEA and added
 native cases for AND-to-SUB flag preservation and ADD-to-LEA output parity.
 Flag-changing replacements such as ADD-to-LEA require flags to be proven dead;

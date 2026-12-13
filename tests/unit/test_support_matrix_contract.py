@@ -35,7 +35,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 159, "preview": 38, "supported": 67}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 158, "preview": 38, "supported": 68}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -1027,7 +1027,7 @@ def test_support_matrix_records_elf_arm_self_modifying_code_previews() -> None:
     )
 
 
-def test_support_matrix_records_bounded_elf_x86_32_self_modifying_code_evidence() -> None:
+def test_support_matrix_records_bounded_stable_elf_x86_32_self_modifying_code_evidence() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     matrix = build_matrix(document)
     cell = next(
@@ -1038,11 +1038,15 @@ def test_support_matrix_records_bounded_elf_x86_32_self_modifying_code_evidence(
 
     expect(
         cell["status"] == "evidenced"
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["evidence"]
         == [
             "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_self_modifying_code_preserves_native_exit_code"
+            "test_elf_x86_32_self_modifying_code_preserves_native_exit_code",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_self_modifying_code_probability_zero_is_full_image_noop",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_self_modifying_code_partial_write_restores_full_image",
         ]
     )
 
@@ -3206,6 +3210,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("import-obfuscation", "PE", "x86-64"),
             ("self-modifying-code", "PE", "x86"),
             ("self-modifying-code", "PE", "x86-64"),
+            ("self-modifying-code", "ELF", "x86"),
         }
     )
 
@@ -4027,6 +4032,17 @@ def test_native_stability_campaign_cells_match_their_gated_maturity() -> None:
                 "test_pe_x64_self_modifying_code_probability_zero_is_a_byte_noop",
                 "tests/integration/test_self_modifying_code_pe_x64_transactions.py::"
                 "test_pe_x64_self_modifying_code_partial_write_restores_full_image",
+            ],
+        ),
+        ("self-modifying-code", "ELF", "x86"): (
+            "supported",
+            [
+                "tests/integration/test_elf_x86_32_native.py::"
+                "test_elf_x86_32_self_modifying_code_preserves_native_exit_code",
+                "tests/integration/test_elf_x86_32_native.py::"
+                "test_elf_x86_32_self_modifying_code_probability_zero_is_full_image_noop",
+                "tests/integration/test_elf_x86_32_native.py::"
+                "test_elf_x86_32_self_modifying_code_partial_write_restores_full_image",
             ],
         ),
     }

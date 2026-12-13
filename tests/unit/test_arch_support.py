@@ -55,7 +55,7 @@ class TestArchitectureSupport:
             ]
         )
         expect(stable_passes["linux/ELF/arm64"] == ("nop",))
-        expect(stable_passes["linux/ELF/x86"] == ("nop",))
+        expect(stable_passes["linux/ELF/x86"] == ("nop", "self-modifying-code"))
         expect(len(stable_passes["linux/ELF/x86_64"]) == _EXPECTED_STABLE_PYTHON_PASS_COUNT)
         expect(len(set(stable_passes["linux/ELF/x86_64"])) == _EXPECTED_STABLE_PYTHON_PASS_COUNT)
         expect(
