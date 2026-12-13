@@ -244,7 +244,7 @@ def test_arm64_string_fixture_selects_linker_specific_base_flag(
 ) -> None:
     commands: list[list[str | Path]] = []
 
-    monkeypatch.setattr(shutil, "which", lambda name: compiler_paths.get(name))
+    monkeypatch.setattr(shutil, "which", compiler_paths.get)
 
     def capture_command(command: list[str | Path], **kwargs: object) -> None:
         commands.append(command)
