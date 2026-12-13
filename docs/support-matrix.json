@@ -2403,12 +2403,12 @@
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "ELF",
           "architecture": "x86",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -4534,9 +4534,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 169,
+        "experimental": 167,
         "preview": 42,
-        "supported": 53
+        "supported": 55
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -6994,7 +6994,7 @@
         "format": "ELF",
         "architecture": "x86",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_x86_32_constant_unfolding_native_evidence.py::test_elf_x86_32_constant_unfolding_preserves_multiple_native_inputs",
@@ -7008,7 +7008,7 @@
         "format": "ELF",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_aarch64_constant_unfolding_native.py::test_elf_aarch64_constant_unfolding_preserves_native_outputs_across_values",

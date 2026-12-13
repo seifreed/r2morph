@@ -3288,8 +3288,8 @@ jobs:
           if ($report.SelectNodes("//failure|//error|//skipped").Count -ne 0) {
             throw "Native ARM64 PE evidence contains failures, errors, or skips"
           }
-          if ($cases.Count -ne 26) {
-            throw "Expected exactly 26 native ARM64 PE cases, found $($cases.Count)"
+          if ($cases.Count -ne 27) {
+            throw "Expected exactly 27 native ARM64 PE cases, found $($cases.Count)"
           }
           foreach ($required in @(
             "test_pe_arm64_nop_insertion_preserves_native_exit_code[rdata-self-move]",

@@ -35,7 +35,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 169, "preview": 42, "supported": 53}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 167, "preview": 42, "supported": 55}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -3146,6 +3146,8 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("nop", "PE", "x86-64"),
             ("register", "ELF", "AArch64"),
             ("register", "ELF", "x86"),
+            ("constant-unfolding", "ELF", "x86"),
+            ("constant-unfolding", "ELF", "AArch64"),
             ("register", "PE", "AArch64"),
             ("block-reordering", "PE", "x86-64"),
             ("substitute", "PE", "x86"),
@@ -3838,14 +3840,14 @@ def test_support_matrix_records_macho_arm32_api_hash_dispatch_as_experimental() 
     )
 
 
-def test_native_stability_campaign_cells_remain_unpromoted_until_exact_ci_gates_pass() -> None:
+def test_native_stability_campaign_cells_match_their_gated_maturity() -> None:
     cells = {
         (cell["pass"], cell["format"], cell["architecture"]): cell
         for cell in build_matrix(json.loads(_MATRIX.read_text(encoding="utf-8")))["cells"]
     }
     expected = {
         ("constant-unfolding", "ELF", "x86"): (
-            "experimental",
+            "supported",
             [
                 "tests/integration/test_elf_x86_32_constant_unfolding_native_evidence.py::"
                 "test_elf_x86_32_constant_unfolding_preserves_multiple_native_inputs",
@@ -3882,7 +3884,7 @@ def test_native_stability_campaign_cells_remain_unpromoted_until_exact_ci_gates_
             ],
         ),
         ("constant-unfolding", "ELF", "AArch64"): (
-            "experimental",
+            "supported",
             [
                 "tests/integration/test_elf_aarch64_constant_unfolding_native.py::"
                 "test_elf_aarch64_constant_unfolding_preserves_native_outputs_across_values",
