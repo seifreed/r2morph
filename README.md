@@ -144,6 +144,8 @@ format and architecture combinations remain preview or experimental in the
 support matrix.
 PE x86 API hashing is stable only for the verified direct-IAT fallback path
 covered by its native Windows case; other resolver paths remain experimental.
+PE x86 self-modifying code remains experimental until native Windows no-op and
+partial-write rollback cases pass.
 
 ```python
 from r2morph import MorphEngine
