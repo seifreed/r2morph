@@ -3808,7 +3808,7 @@
         {
           "format": "ELF",
           "architecture": "x86",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -4689,9 +4689,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 122,
+        "experimental": 121,
         "preview": 38,
-        "supported": 104
+        "supported": 105
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -8276,7 +8276,7 @@
         "format": "ELF",
         "architecture": "x86",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_string_obfuscation_preserves_native_exit_code",
