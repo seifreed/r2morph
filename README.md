@@ -118,6 +118,8 @@ Windows PE x86 and x86-64 DeadCodeInjection are stable for the tested compiler-g
 
 PE x86 and x86-64 ImportObfuscation remain preview until their native Windows
 parity, full-image no-op, and partial-write rollback gates pass.
+ELF x86-32 ShortJumpPatching remains experimental until its required native
+Linux parity, full-image no-op, and partial-write rollback gate passes.
 
 The CLI currently exposes the five options listed above. The Python engine
 accepts all 22 pass IDs through `MorphEngine.add_mutation()`. For example:

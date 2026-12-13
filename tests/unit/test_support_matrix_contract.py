@@ -2101,7 +2101,11 @@ def test_support_matrix_records_elf_x86_short_jump_patching_as_experimental() ->
         and cell["evidence"]
         == [
             "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_short_jump_patching_preserves_flags_and_exit_code"
+            "test_elf_x86_32_short_jump_patching_preserves_flags_and_exit_code",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_short_jump_probability_zero_is_full_image_noop",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_short_jump_partial_write_restores_full_image",
         ]
     )
 

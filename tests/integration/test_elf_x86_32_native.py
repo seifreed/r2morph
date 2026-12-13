@@ -821,25 +821,76 @@ def test_elf_x86_32_anti_disassembly_preserves_exit_code(tmp_path: Path) -> None
     )
 
 
+def _execute_elf_x86_32_exit_code(binary_path: Path) -> int:
+    if platform.system() == "Linux" and platform.machine().lower() in {"x86_64", "amd64"}:
+        return run_command([binary_path], timeout=30).returncode
+    return _emulate_elf32_exit_code(binary_path)
+
+
 def test_elf_x86_32_short_jump_patching_preserves_flags_and_exit_code(tmp_path: Path) -> None:
     binary_path = _build_x86_32_elf(tmp_path, fixture="short_jump")
 
-    def execute() -> int:
-        if platform.system() == "Linux" and platform.machine().lower() in {"x86_64", "amd64"}:
-            return run_command([binary_path], timeout=30).returncode
-        return _emulate_elf32_exit_code(binary_path)
-
-    original_exit_code = execute()
+    original_exit_code = _execute_elf_x86_32_exit_code(binary_path)
     with Binary(binary_path, writable=True) as binary:
         binary.analyze()
         result = ShortJumpPatchingPass({"probability": 1.0, "seed": 4}).apply(binary)
 
-    mutated_exit_code = execute()
+    mutated_exit_code = _execute_elf_x86_32_exit_code(binary_path)
     expect(result["total_patched"] == 1, f"ELF x86-32 short jump was not patched: {result!r}")
     expect(
         (original_exit_code, mutated_exit_code) == (1, 1),
         f"ELF x86-32 short-jump patch changed flags or execution: {original_exit_code} -> {mutated_exit_code}",
     )
+
+
+def test_elf_x86_32_short_jump_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    binary_path = _build_x86_32_elf(tmp_path, fixture="short_jump")
+    original_image = binary_path.read_bytes()
+    original_exit_code = _execute_elf_x86_32_exit_code(binary_path)
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        mutation_pass = ShortJumpPatchingPass({"probability": 0.0, "seed": 4})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["total_patched"] == 0, f"zero-probability short jump mutated the ELF: {result!r}")
+    expect(not mutation_pass.get_records(), "zero-probability short jump created mutation records")
+    expect(binary_path.read_bytes() == original_image, "zero-probability short jump changed the full ELF image")
+    expect(_execute_elf_x86_32_exit_code(binary_path) == original_exit_code, "no-op changed ELF x86-32 execution")
+
+
+def test_elf_x86_32_short_jump_partial_write_restores_full_image(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    binary_path = _build_x86_32_elf(tmp_path, fixture="short_jump")
+    original_image = binary_path.read_bytes()
+    original_exit_code = _execute_elf_x86_32_exit_code(binary_path)
+    injected = False
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        write_bytes = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            nonlocal injected
+            if not injected:
+                injected = True
+                expect(write_bytes(address, data[:1]), "could not inject partial ELF x86-32 write")
+                return False
+            return write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        mutation_pass = ShortJumpPatchingPass({"probability": 1.0, "seed": 4})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(injected, "ELF x86-32 short-jump fixture did not attempt a patch write")
+    expect(result["total_patched"] == 0, f"partial ELF x86-32 patch was accepted: {result!r}")
+    expect(not mutation_pass.get_records(), "failed ELF x86-32 patch created mutation records")
+    expect(binary_path.read_bytes() == original_image, "partial ELF x86-32 patch changed full image bytes")
+    expect(_execute_elf_x86_32_exit_code(binary_path) == original_exit_code, "rollback changed ELF x86-32 execution")
 
 
 def test_elf_x86_32_stack_strings_preserves_exit_code(tmp_path: Path) -> None:
