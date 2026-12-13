@@ -45,6 +45,26 @@ def test_elf_x86_32_constant_unfolding_native_gate_requires_all_transaction_case
     _assert_exact_junit_gate(require, "elf-x86-32-constant-unfolding-native.xml", cases)
 
 
+def test_elf_x86_32_pattern_substitution_native_gate_requires_all_transaction_cases() -> None:
+    run = _step(
+        "Run native ELF x86-32 PatternSubstitution cases",
+        "Require complete native ELF x86-32 PatternSubstitution JUnit evidence",
+    )
+    require = _step(
+        "Require complete native ELF x86-32 PatternSubstitution JUnit evidence",
+        "Upload native ELF x86-32 PatternSubstitution evidence",
+    )
+    cases = {
+        "test_elf_x86_32_pattern_substitution_preserves_execution",
+        "test_elf_x86_32_pattern_substitution_probability_zero_is_full_image_noop",
+        "test_elf_x86_32_pattern_substitution_partial_write_restores_full_image",
+        "test_elf_x86_32_pattern_substitution_validation_rejection_rolls_back_full_image",
+    }
+
+    expect('R2MORPH_REQUIRE_NATIVE_ELF_X86_32: "1"' in run)
+    _assert_exact_junit_gate(require, "elf-x86-32-pattern-substitution-native.xml", cases)
+
+
 def test_macho_arm64_constant_unfolding_native_gate_is_architecture_scoped_and_exact() -> None:
     run = _step(
         "Run native Mach-O ARM64 ConstantUnfolding cases",

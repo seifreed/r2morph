@@ -148,6 +148,10 @@ does not establish general cross-format parity.
 
 ELF x86-32 and AArch64 InstructionExpansion are stable for the tested shift rewrite in each fixed fixture. Native Linux run [49104576908](https://github.com/seifreed/r2morph/actions/runs/49104576908) passed execution parity, probability-zero full-image identity, partial-write rollback, and validator-rejection rollback on both architectures. Other instructions and profiles remain experimental. ELF AArch64 DeadCodeInjection is stable only for the tested fixed NOP-padding fixture. Native Linux ARM64 run [49105479884](https://github.com/seifreed/r2morph/actions/runs/49105479884) passed output parity, probability-zero image identity, partial-write rollback, and validator-rejection rollback.
 
+ELF x86-32 PatternSubstitution remains experimental. Its native Linux gate now
+requires execution parity, a full-image probability-zero no-op, partial-write
+rollback, and validation-rejection rollback before the support status can change.
+
 The CLI currently exposes the five options listed above. The Python engine
 accepts all 22 pass IDs through `MorphEngine.add_mutation()`. For example:
 

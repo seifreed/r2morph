@@ -778,6 +778,78 @@ def test_elf_x86_32_pattern_substitution_preserves_execution(tmp_path: Path) -> 
     )
 
 
+def test_elf_x86_32_pattern_substitution_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    binary_path = _build_x86_32_elf(tmp_path, fixture="pattern")
+    original_image = binary_path.read_bytes()
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        mutation_pass = PatternSubstitutionPass({"probability": 0.0, "max_substitutions_per_function": 1, "seed": 0})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, f"probability=0 changed ELF x86-32 patterns: {result!r}")
+    expect(not mutation_pass.get_records(), "probability=0 retained ELF x86-32 pattern records")
+    expect(binary_path.read_bytes() == original_image, "probability=0 changed the complete ELF x86-32 image")
+
+
+def test_elf_x86_32_pattern_substitution_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    binary_path = _build_x86_32_elf(tmp_path, fixture="pattern")
+    original_image = binary_path.read_bytes()
+    attempted_writes: set[tuple[int, int]] = set()
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        write_bytes = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            key = (address, len(data))
+            if key not in attempted_writes:
+                attempted_writes.add(key)
+                expect(write_bytes(address, data[: max(1, len(data) // 2)]))
+                return False
+            return bool(write_bytes(address, data))
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        mutation_pass = PatternSubstitutionPass({"probability": 1.0, "max_substitutions_per_function": 1, "seed": 0})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(attempted_writes, "ELF x86-32 PatternSubstitution did not exercise a partial write")
+    expect(result["mutations_applied"] == 0, f"partial ELF x86-32 pattern write was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "partial ELF x86-32 pattern write retained records")
+    expect(binary_path.read_bytes() == original_image, "partial ELF x86-32 pattern write changed the full image")
+
+
+def test_elf_x86_32_pattern_substitution_validation_rejection_rolls_back_full_image(tmp_path: Path) -> None:
+    original_path = _build_x86_32_elf(tmp_path, fixture="pattern")
+    original_image = original_path.read_bytes()
+    session = MorphSession(tmp_path / "elf-x86-32-pattern-substitution-validation-rollback")
+    working_path = session.start(original_path)
+    validation_calls: list[dict[str, object]] = []
+    mutation_pass = PatternSubstitutionPass({"probability": 1.0, "max_substitutions_per_function": 1, "seed": 0})
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validation_calls.append(record) or SimpleNamespace(passed=False),
+        ),
+        session=session,
+        checkpoint_per_mutation=True,
+    )
+
+    with Binary(working_path, writable=True) as binary:
+        binary.analyze()
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, f"rejected ELF x86-32 pattern mutation was counted: {result!r}")
+    expect(validation_calls, "ELF x86-32 PatternSubstitution did not reach mutation validation")
+    expect(not mutation_pass.get_records(), "validation rejection retained ELF x86-32 pattern records")
+    expect(working_path.read_bytes() == original_image, "validation rejection changed the full ELF x86-32 image")
+
+
 def test_elf_x86_32_data_flow_mutation_preserves_execution(tmp_path: Path) -> None:
     binary_path = _build_x86_32_elf(tmp_path, fixture="data_flow")
 
