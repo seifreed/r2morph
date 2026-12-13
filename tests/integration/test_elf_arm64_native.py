@@ -783,8 +783,7 @@ def test_elf_arm64_instruction_expansion_validation_rejection_restores_full_imag
     mutation_pass.bind_runtime(
         validation_manager=SimpleNamespace(
             capture_structural_baseline=lambda *_args: {},
-            validate_mutation=lambda _binary, record: validation_calls.append(record)
-            or SimpleNamespace(passed=False),
+            validate_mutation=lambda _binary, record: validation_calls.append(record) or SimpleNamespace(passed=False),
         ),
         session=session,
         checkpoint_per_mutation=True,
