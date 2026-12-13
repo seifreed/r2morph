@@ -286,7 +286,11 @@
           "format": "Mach-O",
           "architecture": "AArch64",
           "evidence": [
-            "tests/integration/test_mutation_nop_insertion_arm64.py::test_instruction_substitution_arm64_preserves_native_output"
+            "tests/integration/test_mutation_nop_insertion_arm64.py::test_instruction_substitution_arm64_preserves_native_output",
+            "tests/integration/test_mutation_nop_insertion_arm64.py::test_instruction_substitution_arm64_preserves_compiled_control_flow_and_memory",
+            "tests/integration/test_mutation_nop_insertion_arm64.py::test_instruction_substitution_arm64_probability_zero_preserves_full_image",
+            "tests/integration/test_mutation_nop_insertion_arm64.py::test_instruction_substitution_arm64_partial_write_restores_full_image",
+            "tests/integration/test_mutation_nop_insertion_arm64.py::test_instruction_substitution_arm64_validator_rejection_restores_full_image"
           ]
         },
         {
@@ -385,7 +389,7 @@
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -476,7 +480,10 @@
           "format": "Mach-O",
           "architecture": "AArch64",
           "evidence": [
-            "tests/integration/test_mutation_register_substitution_arm64.py::test_register_substitution_arm64_preserves_generated_native_execution"
+            "tests/integration/test_mutation_register_substitution_arm64.py::test_register_substitution_arm64_preserves_generated_native_execution",
+            "tests/integration/test_mutation_register_substitution_arm64.py::test_register_substitution_arm64_probability_zero_preserves_full_image",
+            "tests/integration/test_mutation_register_substitution_arm64.py::test_register_substitution_arm64_partial_write_restores_full_image",
+            "tests/integration/test_mutation_register_substitution_arm64.py::test_register_substitution_arm64_validator_rejection_restores_full_image"
           ]
         },
         {
@@ -574,7 +581,7 @@
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -673,7 +680,10 @@
           "format": "Mach-O",
           "architecture": "AArch64",
           "evidence": [
-            "tests/integration/test_mutation_nop_insertion_arm64.py::test_instruction_expansion_arm64_preserves_native_output"
+            "tests/integration/test_mutation_nop_insertion_arm64.py::test_instruction_expansion_arm64_preserves_native_output",
+            "tests/integration/test_mutation_nop_insertion_arm64.py::test_instruction_expansion_arm64_probability_zero_preserves_full_image",
+            "tests/integration/test_mutation_nop_insertion_arm64.py::test_instruction_expansion_arm64_partial_write_restores_full_image",
+            "tests/integration/test_mutation_nop_insertion_arm64.py::test_instruction_expansion_arm64_validator_rejection_restores_full_image"
           ]
         },
         {
@@ -759,7 +769,7 @@
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -1038,7 +1048,10 @@
           "format": "Mach-O",
           "architecture": "AArch64",
           "evidence": [
-            "tests/integration/test_macho_arm64_dead_code.py::test_macho_arm64_dead_code_injection_preserves_native_observables"
+            "tests/integration/test_macho_arm64_dead_code.py::test_macho_arm64_dead_code_injection_preserves_native_observables",
+            "tests/integration/test_macho_arm64_dead_code.py::test_macho_arm64_dead_code_injection_probability_zero_preserves_full_image",
+            "tests/integration/test_macho_arm64_dead_code.py::test_macho_arm64_dead_code_injection_partial_write_restores_full_image",
+            "tests/integration/test_macho_arm64_dead_code.py::test_macho_arm64_dead_code_injection_validator_rejection_restores_full_image"
           ]
         },
         {
@@ -1122,7 +1135,7 @@
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "PE",
@@ -1968,7 +1981,10 @@
           "format": "Mach-O",
           "architecture": "AArch64",
           "evidence": [
-            "tests/integration/test_macho_arm64_data_flow_mutation.py::test_macho_arm64_data_flow_mutation_preserves_native_observables"
+            "tests/integration/test_macho_arm64_data_flow_mutation.py::test_macho_arm64_data_flow_mutation_preserves_native_observables",
+            "tests/integration/test_macho_arm64_data_flow_mutation.py::test_macho_arm64_data_flow_mutation_probability_zero_preserves_full_image",
+            "tests/integration/test_macho_arm64_data_flow_mutation.py::test_macho_arm64_data_flow_mutation_partial_write_restores_full_image",
+            "tests/integration/test_macho_arm64_data_flow_mutation.py::test_macho_arm64_data_flow_mutation_validator_rejection_restores_full_image"
           ]
         },
         {
@@ -2056,7 +2072,7 @@
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "ELF",
@@ -4562,9 +4578,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 156,
+        "experimental": 151,
         "preview": 38,
-        "supported": 70
+        "supported": 75
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -5573,10 +5589,14 @@
         "format": "Mach-O",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_mutation_nop_insertion_arm64.py::test_instruction_substitution_arm64_preserves_native_output"
+          "tests/integration/test_mutation_nop_insertion_arm64.py::test_instruction_substitution_arm64_preserves_native_output",
+          "tests/integration/test_mutation_nop_insertion_arm64.py::test_instruction_substitution_arm64_preserves_compiled_control_flow_and_memory",
+          "tests/integration/test_mutation_nop_insertion_arm64.py::test_instruction_substitution_arm64_probability_zero_preserves_full_image",
+          "tests/integration/test_mutation_nop_insertion_arm64.py::test_instruction_substitution_arm64_partial_write_restores_full_image",
+          "tests/integration/test_mutation_nop_insertion_arm64.py::test_instruction_substitution_arm64_validator_rejection_restores_full_image"
         ]
       },
       {
@@ -5722,10 +5742,13 @@
         "format": "Mach-O",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_mutation_register_substitution_arm64.py::test_register_substitution_arm64_preserves_generated_native_execution"
+          "tests/integration/test_mutation_register_substitution_arm64.py::test_register_substitution_arm64_preserves_generated_native_execution",
+          "tests/integration/test_mutation_register_substitution_arm64.py::test_register_substitution_arm64_probability_zero_preserves_full_image",
+          "tests/integration/test_mutation_register_substitution_arm64.py::test_register_substitution_arm64_partial_write_restores_full_image",
+          "tests/integration/test_mutation_register_substitution_arm64.py::test_register_substitution_arm64_validator_rejection_restores_full_image"
         ]
       },
       {
@@ -5864,10 +5887,13 @@
         "format": "Mach-O",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_mutation_nop_insertion_arm64.py::test_instruction_expansion_arm64_preserves_native_output"
+          "tests/integration/test_mutation_nop_insertion_arm64.py::test_instruction_expansion_arm64_preserves_native_output",
+          "tests/integration/test_mutation_nop_insertion_arm64.py::test_instruction_expansion_arm64_probability_zero_preserves_full_image",
+          "tests/integration/test_mutation_nop_insertion_arm64.py::test_instruction_expansion_arm64_partial_write_restores_full_image",
+          "tests/integration/test_mutation_nop_insertion_arm64.py::test_instruction_expansion_arm64_validator_rejection_restores_full_image"
         ]
       },
       {
@@ -6144,10 +6170,13 @@
         "format": "Mach-O",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_macho_arm64_dead_code.py::test_macho_arm64_dead_code_injection_preserves_native_observables"
+          "tests/integration/test_macho_arm64_dead_code.py::test_macho_arm64_dead_code_injection_preserves_native_observables",
+          "tests/integration/test_macho_arm64_dead_code.py::test_macho_arm64_dead_code_injection_probability_zero_preserves_full_image",
+          "tests/integration/test_macho_arm64_dead_code.py::test_macho_arm64_dead_code_injection_partial_write_restores_full_image",
+          "tests/integration/test_macho_arm64_dead_code.py::test_macho_arm64_dead_code_injection_validator_rejection_restores_full_image"
         ]
       },
       {
@@ -6857,10 +6886,13 @@
         "format": "Mach-O",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_macho_arm64_data_flow_mutation.py::test_macho_arm64_data_flow_mutation_preserves_native_observables"
+          "tests/integration/test_macho_arm64_data_flow_mutation.py::test_macho_arm64_data_flow_mutation_preserves_native_observables",
+          "tests/integration/test_macho_arm64_data_flow_mutation.py::test_macho_arm64_data_flow_mutation_probability_zero_preserves_full_image",
+          "tests/integration/test_macho_arm64_data_flow_mutation.py::test_macho_arm64_data_flow_mutation_partial_write_restores_full_image",
+          "tests/integration/test_macho_arm64_data_flow_mutation.py::test_macho_arm64_data_flow_mutation_validator_rejection_restores_full_image"
         ]
       },
       {
