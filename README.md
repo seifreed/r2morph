@@ -226,6 +226,9 @@ transition as a failure and rolls back earlier stages.
 ELF x86-64 self-modifying code restores the decrypted text page to RX and
 traps if either protection change fails; its native Linux check verifies the
 resulting page permissions after decryption.
+ELF x86-32 self-modifying code remains experimental until native Linux
+i386-compatibility gates verify execution parity, probability-zero image
+identity, and rollback after a partial write for the fixed fixture.
 Pattern substitution has a Linux x86-64 native smoke for MOV-to-LEA and added
 native cases for AND-to-SUB flag preservation and ADD-to-LEA output parity.
 Flag-changing replacements such as ADD-to-LEA require flags to be proven dead;

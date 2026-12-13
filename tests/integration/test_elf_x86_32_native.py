@@ -53,6 +53,8 @@ _ELF32_EXIT_SYSCALL = 1
 _ELF32_INSTRUCTION_LIMIT = 10_000
 _ELF32_EXPECTED_SUCCESS_EXIT = 42
 _REQUIRE_NATIVE_X86_32_ENV = "R2MORPH_REQUIRE_NATIVE_ELF_X86_32"
+_SELF_MODIFYING_FAILED_WRITE_CALL = 2
+_SELF_MODIFYING_MIN_ROLLBACK_WRITE_CALLS = 4
 
 
 @pytest.fixture(autouse=True)
@@ -1563,6 +1565,71 @@ def test_elf_x86_32_self_modifying_code_preserves_native_exit_code(tmp_path: Pat
         == (mutated.returncode, mutated.stdout, mutated.stderr)
         == (42, "", ""),
         "ELF x86-32 self-modifying-code stub changed native execution",
+    )
+
+
+def test_elf_x86_32_self_modifying_code_probability_zero_is_full_image_noop(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native Linux x86-64 is required to exercise the i386 self-modifying-code profile")
+
+    monkeypatch.setattr("r2morph.mutations.self_modifying_code.random.random", lambda: 0.0)
+    binary_path = _build_x86_32_elf(tmp_path, fixture="self_modifying_code")
+    original_image = binary_path.read_bytes()
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = SelfModifyingCodePass(config={"max_functions": 1, "probability": 0.0, "seed": 1337}).apply(binary)
+        binary.save()
+
+    expect(result["functions_encrypted"] == 0, f"probability-zero run encrypted an ELF x86-32 function: {result!r}")
+    expect(binary_path.read_bytes() == original_image, "probability-zero ELF x86-32 run changed the full image")
+
+
+def test_elf_x86_32_self_modifying_code_partial_write_restores_full_image(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native Linux x86-64 is required to exercise the i386 self-modifying-code profile")
+
+    binary_path = _build_x86_32_elf(tmp_path, fixture="self_modifying_code")
+    original_image = binary_path.read_bytes()
+    original = run_command([binary_path], text=True, timeout=30)
+    mutation_pass = SelfModifyingCodePass(config={"max_functions": 1, "probability": 1.0, "seed": 1337})
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        real_write = binary.write_bytes
+        write_count = 0
+
+        def partial_second_write(address: int, data: bytes) -> bool:
+            nonlocal write_count
+            write_count += 1
+            if write_count == _SELF_MODIFYING_FAILED_WRITE_CALL:
+                real_write(address, data[: max(1, len(data) // 2)])
+                return False
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_second_write)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    restored = run_command([binary_path], text=True, timeout=30)
+    expect(
+        write_count >= _SELF_MODIFYING_MIN_ROLLBACK_WRITE_CALLS,
+        f"partial ELF x86-32 self-modifying write did not reach transaction rollback: {write_count}",
+    )
+    expect(result["functions_encrypted"] == 0, f"failed ELF x86-32 transaction was reported as encrypted: {result!r}")
+    expect(not mutation_pass.get_records(), "failed ELF x86-32 transaction produced a mutation record")
+    expect(binary_path.read_bytes() == original_image, "failed ELF x86-32 transaction changed the full image")
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (restored.returncode, restored.stdout, restored.stderr)
+        == (_ELF32_EXPECTED_SUCCESS_EXIT, "", ""),
+        "failed ELF x86-32 transaction changed native execution",
     )
 
 
