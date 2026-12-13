@@ -283,6 +283,7 @@ jobs:
           bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
           required = {
               "test_elf_arm32_a32_hash_dispatch_preserves_import_calls_and_arguments",
+              "test_elf_arm32_rejects_plt_entry_that_targets_a_different_got_slot",
               "test_elf_arm32_rejects_non_jump_slot_imports_without_writes",
               "test_elf_arm32_rejects_position_independent_images_without_writes",
               "test_elf_arm32_resolves_radare2_address_bias_from_text_mapping",

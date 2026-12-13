@@ -34,6 +34,8 @@ _STACK_BASE = 0x700000
 _PAGE = 0x1000
 _ELF_ARM_MACHINE = 40
 _ELF32_PH_SIZE = 32
+_A32_WORD_SIZE = 4
+_HEX_ENCODED_WORD_SIZE = 8
 _JUMP_SLOT = 22
 _IMPORT_COUNT = 2
 _LINUX_EXIT_SYSCALL = 1
@@ -188,6 +190,7 @@ def _emulate(path: Path) -> tuple[int, tuple[tuple[str, tuple[int, ...], int], .
 @pytest.mark.integration
 def test_elf_arm32_a32_hash_dispatch_preserves_import_calls_and_arguments(tmp_path: Path) -> None:
     path = _build_fixture(tmp_path)
+    original_image = path.read_bytes()
     before = _emulate(path)
     with Binary(path, writable=True) as binary:
         binary.analyze("aaa")
@@ -195,7 +198,10 @@ def test_elf_arm32_a32_hash_dispatch_preserves_import_calls_and_arguments(tmp_pa
         imports = mutation._find_imports(binary)
         relocations = [item for item in binary.r2.cmdj("irj") or [] if item.get("name") in {"puts", "write"}]
         result = mutation.apply(binary)
+        records = [record.to_dict() for record in mutation.get_records()]
+        text = next(section for section in binary.get_sections() if section.get("name") == ".text")
         binary.save()
+    mutated_image = path.read_bytes()
     after = _emulate(path)
     expect(len(imports) == _IMPORT_COUNT, f"unexpected filtered imports: {imports!r}")
     expect(
@@ -221,6 +227,38 @@ def test_elf_arm32_a32_hash_dispatch_preserves_import_calls_and_arguments(tmp_pa
         after[1][0][1][0] == _PUTS_ARGUMENTS[0] and after[1][1][1] == _WRITE_ARGUMENTS,
         f"A32 call arguments changed: {after!r}",
     )
+    expect(len(records) == 1, f"expected one verified dispatcher mutation record: {records!r}")
+    record = records[0]
+    patched_sites = record.get("metadata", {}).get("patched_call_sites", [])
+    expect(
+        [item.get("import") for item in patched_sites] == ["puts", "write"]
+        and all(
+            len(item.get("original_bytes", "")) == _HEX_ENCODED_WORD_SIZE
+            and len(item.get("patched_bytes", "")) == _HEX_ENCODED_WORD_SIZE
+            and item.get("original_bytes") != item.get("patched_bytes")
+            for item in patched_sites
+        ),
+        f"record lacks the call-site write details: {record!r}",
+    )
+    allowed_file_offsets = set(
+        range(
+            int(text["paddr"]) + int(record["start_address"]) - int(text["vaddr"]),
+            int(text["paddr"]) + int(record["start_address"]) - int(text["vaddr"]) + len(record["mutated_bytes"]) // 2,
+        )
+    )
+    for site in patched_sites:
+        site_address = int(site["address"], 16)
+        site_offset = int(text["paddr"]) + site_address - int(text["vaddr"])
+        allowed_file_offsets.update(range(site_offset, site_offset + 4))
+    changed_offsets = {
+        offset
+        for offset, (original_byte, mutated_byte) in enumerate(zip(original_image, mutated_image, strict=True))
+        if original_byte != mutated_byte
+    }
+    expect(
+        bool(changed_offsets) and changed_offsets <= allowed_file_offsets,
+        "mutation changed bytes outside its recorded cave/call sites",
+    )
 
 
 @pytest.mark.integration
@@ -241,6 +279,39 @@ def test_elf_arm32_rejects_non_jump_slot_imports_without_writes(tmp_path: Path) 
         binary.save()
     expect(result["imports_hashed"] == 0, f"unsupported relocation was mutated: {result!r}")
     expect(path.read_bytes() == before, "unsupported relocation changed the input ELF")
+
+
+@pytest.mark.integration
+def test_elf_arm32_rejects_plt_entry_that_targets_a_different_got_slot(tmp_path: Path) -> None:
+    path = _build_fixture(tmp_path)
+    with Binary(path) as binary:
+        sections = binary.r2.cmdj("iSj") or []
+        plt_section = next(section for section in sections if section.get("name") == ".plt")
+        puts_import = next(item for item in binary.r2.cmdj("iij") or [] if item.get("name") == "puts")
+        plt_offset = int(plt_section["paddr"]) + int(puts_import["plt"]) - int(plt_section["vaddr"])
+    original = path.read_bytes()
+    third_instruction_offset = plt_offset + 2 * _A32_WORD_SIZE
+    instruction = struct.unpack_from("<I", original, third_instruction_offset)[0]
+    displacement = instruction & 0xFFF
+    expect(displacement >= _A32_WORD_SIZE, "fixture PLT displacement cannot be perturbed safely")
+    corrupted = (instruction & ~0xFFF) | (displacement - _A32_WORD_SIZE)
+    path.write_bytes(
+        original[:third_instruction_offset]
+        + struct.pack("<I", corrupted)
+        + original[third_instruction_offset + _A32_WORD_SIZE :]
+    )
+    before = path.read_bytes()
+
+    with Binary(path, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation = APIHashingPass({"api_list": ["puts", "write"]})
+        imports = mutation._find_imports(binary)
+        result = mutation.apply(binary)
+        binary.save()
+
+    expect("puts" not in {item["name"] for item in imports}, f"bad puts PLT slot was accepted: {imports!r}")
+    expect(result["imports_hashed"] == 0, f"malformed PLT unexpectedly satisfied the dispatcher: {result!r}")
+    expect(path.read_bytes() == before, "PLT/GOT mismatch changed the input ELF")
 
 
 @pytest.mark.integration
@@ -303,7 +374,11 @@ def test_elf_arm32_import_bounds_accepts_relative_and_preferred_radare2_addresse
             )
             for section in sections
         ]
-        preferred_binary = SimpleNamespace(path=path, get_sections=lambda: preferred_sections)
+        preferred_binary = SimpleNamespace(
+            path=path,
+            get_sections=lambda: preferred_sections,
+            read_bytes=lambda address, size: binary.read_bytes(address - int(address_bias), size),
+        )
         preferred_relocation = {**relocations[name], "vaddr": int(relocations[name]["vaddr"]) + int(address_bias)}
         expect(
             APIHashingPass._elf_arm32_address_bias(preferred_binary) == 0

@@ -108,6 +108,9 @@ _ELF_ET_DYN = 3
 _ELF_X86_64_MACHINE = 62
 _ELF_ARM32_INSTRUCTION_SIZE = 4
 _ELF_ARM32_MIN_IMPORTS = 2
+_ARM32_ADD_OPCODE = 4
+_ARM32_IP_REGISTER = 12
+_ARM32_PC_REGISTER = 15
 _MACHO_ARM32_EXECUTE = 2
 _MACHO_ARM32_NOP = 0xE320F000
 _MACHO_ARM32_BRANCH_MASK = 0x0E000000
@@ -578,11 +581,58 @@ class APIHashingPass(MutationPass):
         return (
             plt_ok
             and got_ok
+            and APIHashingPass._elf_arm32_plt_targets_slot(binary, plt_address, slot)
             and APIHashingPass._elf_arm32_in_load_segment(segments, plt_address + address_bias, 4, executable=True)
             and APIHashingPass._elf_arm32_in_load_segment(
                 segments, slot + address_bias, _ELF_ARM32_INSTRUCTION_SIZE, writable=True
             )
         )
+
+    @staticmethod
+    def _elf_arm32_plt_targets_slot(binary: Any, plt_address: int, slot: int) -> bool:
+        """Prove the supported three-instruction A32 PLT entry computes its relocation's GOT slot."""
+        try:
+            raw = binary.read_bytes(plt_address, 3 * _ELF_ARM32_INSTRUCTION_SIZE)
+        except (AttributeError, OSError, TypeError, ValueError, RuntimeError):
+            return False
+        if len(raw) != 3 * _ELF_ARM32_INSTRUCTION_SIZE:
+            return False
+        add_pc, add_ip, load_pc = struct.unpack("<III", raw)
+
+        def add_immediate(word: int, base_register: int) -> int | None:
+            if (
+                word & _ARM32_BRANCH_CONDITION_MASK != _ARM32_CONDITION_AL
+                or (word >> 25) & 0x7 != 0b001
+                or (word >> 21) & 0xF != _ARM32_ADD_OPCODE
+                or (word >> 20) & 1
+                or (word >> 16) & 0xF != base_register
+                or (word >> 12) & 0xF != _ARM32_IP_REGISTER
+            ):
+                return None
+            immediate = word & 0xFF
+            rotate = ((word >> 8) & 0xF) * 2
+            return ror32(immediate, rotate) if rotate else immediate
+
+        first_add = add_immediate(add_pc, _ARM32_PC_REGISTER)
+        second_add = add_immediate(add_ip, _ARM32_IP_REGISTER)
+        if first_add is None or second_add is None:
+            return False
+        if (
+            load_pc & _ARM32_BRANCH_CONDITION_MASK != _ARM32_CONDITION_AL
+            or (load_pc >> 26) & 0x3 != 0b01
+            or (load_pc >> 25) & 1
+            or (load_pc >> 24) & 1 != 1
+            or (load_pc >> 22) & 1
+            or (load_pc >> 21) & 1 != 1
+            or (load_pc >> 20) & 1 != 1
+            or (load_pc >> 16) & 0xF != _ARM32_IP_REGISTER
+            or (load_pc >> 12) & 0xF != _ARM32_PC_REGISTER
+        ):
+            return False
+        ip = plt_address + 8 + first_add + second_add
+        displacement = load_pc & 0xFFF
+        target_slot = ip + displacement if (load_pc >> 23) & 1 else ip - displacement
+        return 0 <= target_slot < 1 << 32 and target_slot == slot
 
     @staticmethod
     def _elf_arm32_image_base(binary: Any) -> int:
@@ -1322,7 +1372,19 @@ class APIHashingPass(MutationPass):
                 "start_address": cave.address,
                 "original_disasm": "verified ELF ARM32 JUMP_SLOT imports",
                 "mutated_disasm": "A32 hash dispatcher selects verified PLT entries",
-                "metadata": {"dispatch": "known-import-hash-table", "imports": [item["name"] for item in selected]},
+                "metadata": {
+                    "dispatch": "known-import-hash-table",
+                    "imports": [item["name"] for item in selected],
+                    "patched_call_sites": [
+                        {
+                            "address": hex(site),
+                            "original_bytes": original.hex(),
+                            "patched_bytes": replacement.hex(),
+                            "import": selected[call_sites[site][0]]["name"],
+                        }
+                        for site, original, replacement in patches
+                    ],
+                },
             },
         ):
             return {"imports_found": len(imports), "imports_hashed": 0, "imports_skipped": len(imports)}
@@ -1960,7 +2022,7 @@ class APIHashingPass(MutationPass):
             mutated_bytes=stub,
             original_disasm=f"import {imported.get('name')} @ 0x{imported.get('address', 0):x}",
             mutated_disasm=(
-                f"PEB module/export hash resolver; fallback to import thunk " f"0x{imported.get('address', 0):x}"
+                f"PEB module/export hash resolver; fallback to import thunk 0x{imported.get('address', 0):x}"
             ),
             mutation_kind="api_hashing",
             metadata={"patched_call_sites": patched},

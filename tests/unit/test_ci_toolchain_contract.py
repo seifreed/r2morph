@@ -75,6 +75,7 @@ def test_elf_aarch64_import_obfuscation_requires_complete_emulator_junit_evidenc
         for step in steps
         if step["name"] == ("Require complete ELF AArch64 ImportObfuscation emulator " "JUnit evidence")
     )
+
     upload = next(step for step in steps if step["name"] == "Upload ELF AArch64 ImportObfuscation emulator evidence")
     required_cases = (
         "test_elf_aarch64_import_obfuscation_preserves_plt_behavior",
@@ -99,6 +100,26 @@ def test_elf_aarch64_import_obfuscation_requires_complete_emulator_junit_evidenc
         and upload["if"] == "always()"
         and upload["with"]["path"] == "${{ runner.temp }}/elf-aarch64-import-obfuscation-emulator.xml"
         and upload["with"]["retention-days"] == _ELF_AARCH64_IMPORT_OBFUSCATION_ARTIFACT_RETENTION_DAYS
+    )
+
+
+def test_elf_arm32_api_hashing_checks_exact_plt_to_jump_slot_target() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    job = workflow["jobs"]["integration-tests"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run ELF ARM32 A32 APIHashing emulator evidence cases")
+    gate = next(step for step in steps if step["name"] == "Require complete ELF ARM32 A32 APIHashing emulator evidence")
+    upload = next(step for step in steps if step["name"] == "Upload ELF ARM32 A32 APIHashing emulator evidence")
+    case = "test_elf_arm32_rejects_plt_entry_that_targets_a_different_got_slot"
+
+    expect(
+        job["runs-on"] == "ubuntu-24.04"
+        and "tests/integration/test_api_hashing_elf_arm32_a32.py" in smoke["run"]
+        and case in gate["run"]
+        and gate["if"] == "always()"
+        and all(token in gate["run"] for token in (".//failure", ".//error", ".//skipped"))
+        and upload["if"] == "always()"
+        and upload["with"]["path"] == "${{ runner.temp }}/elf-arm32-a32-api-hashing.xml"
     )
 
 
