@@ -175,7 +175,8 @@ alignment in its supported ELF x86-64 tail-jump bridge.
 Mach-O ARM64 String Obfuscation has native checks for preserved process output,
 probability-zero image identity, partial-write rollback, and validation-rejection
 rollback. It changes only strings whose references are not found; active strings
-are not decoded at runtime.
+are not decoded at runtime. A probability setting of zero always skips string
+mutation, including when the random draw is exactly zero.
 ARM64 Mach-O API Hashing verifies the trampoline and every patched call site,
 and restores the complete mutation if any write or structural validation fails.
 Recent native gates now validate bounded ConstantUnfolding profiles on ELF

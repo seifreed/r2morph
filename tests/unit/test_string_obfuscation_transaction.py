@@ -64,6 +64,23 @@ def test_string_write_partial_failure_restores_original_without_session() -> Non
     expect(bytes(binary.memory) == original)
 
 
+def test_zero_probability_never_mutates_when_random_draw_is_zero(monkeypatch: pytest.MonkeyPatch) -> None:
+    binary = _MemoryBinary()
+    original = bytes(binary.memory)
+    mutation_pass = StringObfuscationPass({"probability": 0.0, "encoding": "rot13"})
+    monkeypatch.setattr("r2morph.mutations.string_obfuscation.random.random", lambda: 0.0)
+
+    encoded = mutation_pass._obfuscate_string(
+        binary,
+        {"name": ".rodata"},
+        {"addr": binary.address, "size": len(original)},
+    )
+
+    expect(encoded == 0, "zero probability accepted the exact-zero random draw")
+    expect(binary.write_count == 0, "zero probability attempted a string write")
+    expect(bytes(binary.memory) == original, "zero probability changed the string bytes")
+
+
 def test_string_write_readback_mismatch_is_restored() -> None:
     binary = _MemoryBinary()
     binary.fail_write = "mismatch"

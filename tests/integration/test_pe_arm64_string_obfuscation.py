@@ -25,6 +25,7 @@ from unicorn.arm_const import (
 from r2morph.core.binary import Binary
 from r2morph.mutations.string_obfuscation import StringObfuscationPass
 from r2morph.platform.pe_handler_parsing import read_pe_header
+from r2morph.validation.manager_models import ValidationOutcome
 from tests.utils.assertions import expect
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_arm64_string_obfuscation.exe"
@@ -156,11 +157,7 @@ def test_pe_arm32_string_obfuscation_mutates_only_unreferenced_data(tmp_path: Pa
 
 @pytest.mark.integration
 def test_pe_arm64_string_obfuscation_preserves_native_exit_code(tmp_path: Path) -> None:
-    if os.environ.get("R2MORPH_EXPECT_PE_ARM64_NATIVE") != "1":
-        pytest.skip("requires the dedicated native Windows ARM64 runner")
-
-    expect(platform.system() == "Windows" and os.environ.get("R2MORPH_RUNNER_ARCH") == "ARM64")
-    expect(hashlib.sha256(_FIXTURE.read_bytes()).hexdigest() == _PE_ARM64_SHA256)
+    _require_native_arm64_runner()
     original = subprocess.run([str(_FIXTURE)], capture_output=True, timeout=10, check=False)  # noqa: S603
     target = tmp_path / _FIXTURE.name
     shutil.copyfile(_FIXTURE, target)
@@ -184,3 +181,107 @@ def test_pe_arm64_string_obfuscation_preserves_native_exit_code(tmp_path: Path) 
             "mutated_exit_code": mutated.returncode,
         },
     )
+
+
+def _require_native_arm64_runner() -> None:
+    if os.environ.get("R2MORPH_EXPECT_PE_ARM64_NATIVE") != "1":
+        pytest.skip("requires the dedicated native Windows ARM64 runner")
+    expect(platform.system() == "Windows" and os.environ.get("R2MORPH_RUNNER_ARCH") == "ARM64")
+    expect(hashlib.sha256(_FIXTURE.read_bytes()).hexdigest() == _PE_ARM64_SHA256)
+
+
+def test_pe_arm64_string_obfuscation_probability_zero_is_full_image_noop(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _require_native_arm64_runner()
+    monkeypatch.setattr("r2morph.mutations.string_obfuscation.random.random", lambda: 0.0)
+    original_image = _FIXTURE.read_bytes()
+    original = subprocess.run([str(_FIXTURE)], capture_output=True, timeout=10, check=False)  # noqa: S603
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aa")
+        result = StringObfuscationPass(
+            {"probability": 0.0, "encoding": "xor", "max_strings_per_section": 100, "seed": 1337}
+        ).apply(binary)
+        binary.save()
+
+    mutated_image = target.read_bytes()
+    mutated = subprocess.run([str(target)], capture_output=True, timeout=10, check=False)  # noqa: S603
+    expect(result["mutations_applied"] == 0 and mutated_image == original_image)
+    expect(original.returncode == mutated.returncode == _EXPECTED_EXIT_CODE)
+    expect(original.stdout == mutated.stdout and original.stderr == mutated.stderr)
+
+
+def test_pe_arm64_string_obfuscation_partial_write_restores_full_image(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _require_native_arm64_runner()
+    original_image = _FIXTURE.read_bytes()
+    original = subprocess.run([str(_FIXTURE)], capture_output=True, timeout=10, check=False)  # noqa: S603
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    partial_writes: set[int] = set()
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aa")
+        write_bytes = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            current = binary.read_bytes(address, len(data))
+            if address not in partial_writes and data != current:
+                partial_writes.add(address)
+                write_bytes(address, data[: max(1, len(data) // 2)])
+                return False
+            return write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        mutation_pass = StringObfuscationPass(
+            {"probability": 1.0, "encoding": "xor", "max_strings_per_section": 100, "seed": 1337}
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    mutated_image = target.read_bytes()
+    mutated = subprocess.run([str(target)], capture_output=True, timeout=10, check=False)  # noqa: S603
+    expect(partial_writes, "the fixture produced no string write to interrupt")
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records())
+    expect(mutated_image == original_image, "partial string write changed the full PE image")
+    expect(original.returncode == mutated.returncode == _EXPECTED_EXIT_CODE)
+    expect(original.stdout == mutated.stdout and original.stderr == mutated.stderr)
+
+
+def test_pe_arm64_string_obfuscation_validation_rejection_restores_full_image(tmp_path: Path) -> None:
+    _require_native_arm64_runner()
+    original_image = _FIXTURE.read_bytes()
+    original = subprocess.run([str(_FIXTURE)], capture_output=True, timeout=10, check=False)  # noqa: S603
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+
+    class RejectValidation:
+        @staticmethod
+        def capture_structural_baseline(_binary: Binary, _function_address: int | None) -> dict[str, object]:
+            return {}
+
+        @staticmethod
+        def validate_mutation(_binary: Binary, _mutation: dict[str, object]) -> ValidationOutcome:
+            return ValidationOutcome(validator_type="test-rejection", passed=False, scope="mutation")
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aa")
+        mutation_pass = StringObfuscationPass(
+            {"probability": 1.0, "encoding": "xor", "max_strings_per_section": 100, "seed": 1337}
+        )
+        mutation_pass.bind_runtime(validation_manager=RejectValidation())
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    mutated_image = target.read_bytes()
+    mutated = subprocess.run([str(target)], capture_output=True, timeout=10, check=False)  # noqa: S603
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records())
+    expect(mutated_image == original_image, "validation rejection changed the full PE image")
+    expect(original.returncode == mutated.returncode == _EXPECTED_EXIT_CODE)
+    expect(original.stdout == mutated.stdout and original.stderr == mutated.stderr)
