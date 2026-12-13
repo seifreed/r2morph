@@ -6,6 +6,7 @@ import platform
 import shutil
 import struct
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -30,6 +31,26 @@ _ARM64_BRANCH_MASK = 0xFC000000
 _ARM64_B = 0x14000000
 _ARM64_BL = 0x94000000
 _API_HASH = APIHashingPass({"api_list": ["puts"]})._hash_api("puts")
+
+
+class _PartialWriteThenFail:
+    """Leave a torn write at one API-hash transaction site."""
+
+    def __init__(self, binary: Binary, fail_write_number: int) -> None:
+        self._binary = binary
+        self._fail_write_number = fail_write_number
+        self._write_count = 0
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._binary, name)
+
+    def write_bytes(self, address: int, data: bytes) -> bool:
+        self._write_count += 1
+        if self._write_count == self._fail_write_number:
+            if data:
+                self._binary.write_bytes(address, data[:1])
+            return False
+        return self._binary.write_bytes(address, data)
 
 
 def _build_fixture(tmp_path: Path) -> Path:
@@ -180,6 +201,60 @@ def test_elf_aarch64_api_hashing_preserves_plt_observables_and_hash_marker(tmp_p
         f"API hashing changed imported behavior: {original!r} -> {mutated!r}",
     )
     expect(mutated[2] == (_API_HASH,), f"expected hash marker in w16 at PLT entry, got {mutated[2]!r}")
+
+
+@pytest.mark.integration
+def test_elf_aarch64_api_hashing_empty_api_list_is_full_image_noop(tmp_path: Path) -> None:
+    path = _build_fixture(tmp_path)
+    original = path.read_bytes()
+    mutation_pass = APIHashingPass({"api_list": []})
+
+    with Binary(path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["imports_hashed"] == 0, f"empty API list hashed imports: {result!r}")
+    expect(not mutation_pass.get_records(), "empty API list retained API-hashing records")
+    expect(path.read_bytes() == original, "empty API list changed the full ELF AArch64 image")
+
+
+@pytest.mark.parametrize("fail_write_number", (1, 2), ids=("stub", "call-site"))
+@pytest.mark.integration
+def test_elf_aarch64_api_hashing_partial_write_restores_full_image(tmp_path: Path, fail_write_number: int) -> None:
+    path = _build_fixture(tmp_path)
+    original = path.read_bytes()
+    mutation_pass = APIHashingPass({"api_list": ["puts"]})
+
+    with Binary(path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(_PartialWriteThenFail(binary, fail_write_number))
+        binary.save()
+
+    expect(result["imports_hashed"] == 0, f"partial API-hashing write was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "partial API-hashing write retained mutation records")
+    expect(path.read_bytes() == original, "partial API-hashing write did not restore the full image")
+
+
+@pytest.mark.integration
+def test_elf_aarch64_api_hashing_validator_rejection_restores_full_image(tmp_path: Path) -> None:
+    path = _build_fixture(tmp_path)
+    original = path.read_bytes()
+    mutation_pass = APIHashingPass({"api_list": ["puts"]})
+    validations: list[dict[str, Any]] = []
+    mutation_pass._validation_manager = SimpleNamespace(
+        validate_mutation=lambda _binary, record: (validations.append(record) or SimpleNamespace(passed=False))
+    )
+
+    with Binary(path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validations, "validator did not inspect the ELF AArch64 API-hashing record")
+    expect(result["imports_hashed"] == 0, f"validator-rejected API hashing was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "validator rejection retained API-hashing records")
+    expect(path.read_bytes() == original, "validator rejection did not restore the full ELF AArch64 image")
 
 
 @pytest.mark.integration

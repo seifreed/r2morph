@@ -1575,3 +1575,77 @@ def test_macho_arm64_block_reordering_has_required_object_evidence_gate() -> Non
         and upload["if"] == "always()"
         and upload["with"]["path"] == "${{ runner.temp }}/macho-arm64-block-reordering-native.xml"
     )
+
+
+def test_elf_api_hashing_and_import_obfuscation_have_complete_transactional_gate() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    job = workflow["jobs"]["integration-tests"]
+    steps = job["steps"]
+    smoke = next(
+        step
+        for step in steps
+        if step["name"] == "Run ELF AArch64 APIHashing and ELF32 ImportObfuscation evidence cases"
+    )
+    gate = next(
+        step
+        for step in steps
+        if step["name"] == "Require complete ELF APIHashing and ELF32 ImportObfuscation JUnit evidence"
+    )
+    upload = next(step for step in steps if step["name"] == "Upload ELF APIHashing and ImportObfuscation evidence")
+    required_cases = (
+        "test_elf_aarch64_api_hashing_preserves_plt_observables_and_hash_marker",
+        "test_elf_aarch64_api_hashing_empty_api_list_is_full_image_noop",
+        "test_elf_aarch64_api_hashing_partial_write_restores_full_image[stub]",
+        "test_elf_aarch64_api_hashing_partial_write_restores_full_image[call-site]",
+        "test_elf_aarch64_api_hashing_validator_rejection_restores_full_image",
+        "test_elf_aarch64_api_hashing_rolls_back_unsupported_import_call",
+        "test_elf_aarch64_api_hashing_rejects_non_jump_slot_relocation",
+        "test_elf_x86_32_import_obfuscation_preserves_real_plt_import_observables",
+        "test_elf_x86_32_import_obfuscation_probability_zero_is_full_image_noop",
+        "test_elf_x86_32_import_obfuscation_rolls_back_partial_callsite_write",
+        "test_elf_x86_32_import_obfuscation_rejects_non_call_reference_without_changes",
+        "test_elf_x86_32_import_obfuscation_preserves_native_exit_code",
+    )
+
+    expect(
+        job["runs-on"] == "ubuntu-24.04"
+        and all(case in smoke["run"] for case in required_cases)
+        and '--junitxml="${RUNNER_TEMP}/elf-api-import-transactional.xml"' in smoke["run"]
+        and gate["if"] == "always()"
+        and all(case in gate["run"] for case in required_cases)
+        and all(token in gate["run"] for token in (".//failure", ".//error", ".//skipped", "duplicates"))
+        and upload["if"] == "always()"
+        and upload["with"]["path"] == "${{ runner.temp }}/elf-api-import-transactional.xml"
+    )
+
+
+def test_macho_x86_64_import_obfuscation_has_complete_native_evidence_gate() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    job = workflow["jobs"]["macho-x86-64-block-reordering-native"]
+    steps = job["steps"]
+    smoke = next(
+        step for step in steps if step["name"] == "Run native x86-64 Mach-O ImportObfuscation transactional cases"
+    )
+    gate = next(
+        step
+        for step in steps
+        if step["name"] == "Require complete native x86-64 Mach-O ImportObfuscation JUnit evidence"
+    )
+    upload = next(step for step in steps if step["name"] == "Upload native x86-64 Mach-O ImportObfuscation evidence")
+    required_cases = (
+        "test_macho_x86_64_import_obfuscation_preserves_rosetta_observables",
+        "test_macho_x86_64_import_obfuscation_probability_zero_is_full_image_noop",
+        "test_macho_x86_64_import_obfuscation_rolls_back_partial_call_site_write",
+        "test_macho_x86_64_import_obfuscation_rolls_back_partial_stub_write",
+    )
+
+    expect(
+        job["runs-on"] == "macos-15-intel"
+        and all(case in smoke["run"] for case in required_cases)
+        and '--junitxml="${RUNNER_TEMP}/macho-x86-64-import-obfuscation-native.xml"' in smoke["run"]
+        and gate["if"] == "always()"
+        and all(case in gate["run"] for case in required_cases)
+        and all(token in gate["run"] for token in (".//failure", ".//error", ".//skipped", "duplicates"))
+        and upload["if"] == "always()"
+        and upload["with"]["path"] == "${{ runner.temp }}/macho-x86-64-import-obfuscation-native.xml"
+    )

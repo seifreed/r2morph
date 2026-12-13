@@ -172,6 +172,79 @@ jobs:
           pip install -r requirements.txt
           python -m pip install --editable .
 
+      - name: Run ELF AArch64 APIHashing and ELF32 ImportObfuscation evidence cases
+        timeout-minutes: 10
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/elf-api-import-transactional.xml" \
+            tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_preserves_plt_observables_and_hash_marker \
+            tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_empty_api_list_is_full_image_noop \
+            'tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_partial_write_restores_full_image[stub]' \
+            'tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_partial_write_restores_full_image[call-site]' \
+            tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_validator_rejection_restores_full_image \
+            tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_rolls_back_unsupported_import_call \
+            tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_rejects_non_jump_slot_relocation \
+            tests/integration/test_import_obfuscation_elf_x86_32.py::test_elf_x86_32_import_obfuscation_preserves_real_plt_import_observables \
+            tests/integration/test_import_obfuscation_elf_x86_32.py::test_elf_x86_32_import_obfuscation_probability_zero_is_full_image_noop \
+            tests/integration/test_import_obfuscation_elf_x86_32.py::test_elf_x86_32_import_obfuscation_rolls_back_partial_callsite_write \
+            tests/integration/test_import_obfuscation_elf_x86_32.py::test_elf_x86_32_import_obfuscation_rejects_non_call_reference_without_changes \
+            tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_import_obfuscation_preserves_native_exit_code
+
+      - name: Require complete ELF APIHashing and ELF32 ImportObfuscation JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "elf-api-import-transactional.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"ELF API/import JUnit report is missing: {report_path}")
+          cases = ET.parse(report_path).getroot().findall(".//testcase")
+          bad_results = (
+              ET.parse(report_path).getroot().findall(".//failure")
+              + ET.parse(report_path).getroot().findall(".//error")
+              + ET.parse(report_path).getroot().findall(".//skipped")
+          )
+          required = {
+              "test_elf_aarch64_api_hashing_preserves_plt_observables_and_hash_marker",
+              "test_elf_aarch64_api_hashing_empty_api_list_is_full_image_noop",
+              "test_elf_aarch64_api_hashing_partial_write_restores_full_image[stub]",
+              "test_elf_aarch64_api_hashing_partial_write_restores_full_image[call-site]",
+              "test_elf_aarch64_api_hashing_validator_rejection_restores_full_image",
+              "test_elf_aarch64_api_hashing_rolls_back_unsupported_import_call",
+              "test_elf_aarch64_api_hashing_rejects_non_jump_slot_relocation",
+              "test_elf_x86_32_import_obfuscation_preserves_real_plt_import_observables",
+              "test_elf_x86_32_import_obfuscation_probability_zero_is_full_image_noop",
+              "test_elf_x86_32_import_obfuscation_rolls_back_partial_callsite_write",
+              "test_elf_x86_32_import_obfuscation_rejects_non_call_reference_without_changes",
+              "test_elf_x86_32_import_obfuscation_preserves_native_exit_code",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "ELF APIHashing / ImportObfuscation evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required ELF APIHashing / ImportObfuscation cases")
+          PY
+
+      - name: Upload ELF APIHashing and ImportObfuscation evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: elf-api-import-transactional-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/elf-api-import-transactional.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Run ELF ARM32 A32 APIHashing emulator evidence cases
         if: always()
         timeout-minutes: 5
@@ -405,6 +478,60 @@ jobs:
         with:
           name: native-macho-x86-64-block-reordering-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/macho-x86-64-block-reordering-native.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Run native x86-64 Mach-O ImportObfuscation transactional cases
+        timeout-minutes: 10
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="${RUNNER_TEMP}/macho-x86-64-import-obfuscation-native.xml"
+          tests/integration/test_macho_x86_64_import_obfuscation.py::test_macho_x86_64_import_obfuscation_preserves_rosetta_observables
+          tests/integration/test_macho_x86_64_import_obfuscation.py::test_macho_x86_64_import_obfuscation_probability_zero_is_full_image_noop
+          tests/integration/test_macho_x86_64_import_obfuscation.py::test_macho_x86_64_import_obfuscation_rolls_back_partial_call_site_write
+          tests/integration/test_macho_x86_64_import_obfuscation.py::test_macho_x86_64_import_obfuscation_rolls_back_partial_stub_write
+
+      - name: Require complete native x86-64 Mach-O ImportObfuscation JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "macho-x86-64-import-obfuscation-native.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Native Mach-O ImportObfuscation report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_macho_x86_64_import_obfuscation_preserves_rosetta_observables",
+              "test_macho_x86_64_import_obfuscation_probability_zero_is_full_image_noop",
+              "test_macho_x86_64_import_obfuscation_rolls_back_partial_call_site_write",
+              "test_macho_x86_64_import_obfuscation_rolls_back_partial_stub_write",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Native Mach-O ImportObfuscation evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required native Mach-O ImportObfuscation cases")
+          PY
+
+      - name: Upload native x86-64 Mach-O ImportObfuscation evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-macho-x86-64-import-obfuscation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-x86-64-import-obfuscation-native.xml
           if-no-files-found: ignore
           retention-days: 7
 

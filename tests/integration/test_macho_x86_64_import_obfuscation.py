@@ -5,6 +5,7 @@ from __future__ import annotations
 import platform
 import shutil
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -16,6 +17,44 @@ from tests.utils.process import run_command
 _RELATIVE_BRANCH_SIZE_BYTES = 5
 _RELATIVE_CALL_OPCODE = 0xE8
 _RELATIVE_JUMP_OPCODE = 0xE9
+
+
+class _FailPartialCallSiteWrite:
+    """Leave a torn call-site displacement before rejecting the write."""
+
+    def __init__(self, binary: Binary, call_site: int, original: bytes) -> None:
+        self._binary = binary
+        self._call_site = call_site
+        self._original = original
+        self._failed = False
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._binary, name)
+
+    def write_bytes(self, address: int, data: bytes) -> bool:
+        if address == self._call_site and data != self._original and not self._failed:
+            self._failed = True
+            expect(self._binary.write_bytes(address, data[:2]), "could not inject partial Mach-O call-site write")
+            return False
+        return self._binary.write_bytes(address, data)
+
+
+class _FailPartialFirstWrite:
+    """Leave a partially written cave stub before rejecting the first write."""
+
+    def __init__(self, binary: Binary) -> None:
+        self._binary = binary
+        self._failed = False
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._binary, name)
+
+    def write_bytes(self, address: int, data: bytes) -> bool:
+        if not self._failed:
+            self._failed = True
+            expect(self._binary.write_bytes(address, data[:2]), "could not inject partial Mach-O stub write")
+            return False
+        return self._binary.write_bytes(address, data)
 
 
 def _build_x86_64_macho_with_import_cave(tmp_path: Path) -> Path:
@@ -52,6 +91,13 @@ def _execute_x86_64_macho(binary: Path):
     )
 
 
+def _require_x86_64_macho_runtime() -> None:
+    if platform.system() != "Darwin":
+        pytest.skip("x86-64 Mach-O execution requires macOS")
+    if run_command(["/usr/bin/arch", "-x86_64", "/usr/bin/true"], timeout=10).returncode != 0:
+        pytest.skip("x86-64 Mach-O execution requires Rosetta or an Intel macOS host")
+
+
 def _relative_target(instruction: bytes, address: int) -> int:
     expect(
         len(instruction) == _RELATIVE_BRANCH_SIZE_BYTES
@@ -63,10 +109,7 @@ def _relative_target(instruction: bytes, address: int) -> int:
 
 @pytest.mark.integration
 def test_macho_x86_64_import_obfuscation_preserves_rosetta_observables(tmp_path: Path) -> None:
-    if platform.system() != "Darwin":
-        pytest.skip("x86-64 Mach-O execution requires macOS")
-    if run_command(["/usr/bin/arch", "-x86_64", "/usr/bin/true"], timeout=10).returncode != 0:
-        pytest.skip("x86-64 Mach-O execution requires Rosetta or an Intel macOS host")
+    _require_x86_64_macho_runtime()
 
     original = _build_x86_64_macho_with_import_cave(tmp_path)
     protected = tmp_path / "macho_import_obfuscation.mutated"
@@ -109,3 +152,59 @@ def test_macho_x86_64_import_obfuscation_preserves_rosetta_observables(tmp_path:
         == (0, "macho-import-obfuscation\n", ""),
         f"{result=}, {metadata=}, {baseline=}, {transformed=}",
     )
+
+
+@pytest.mark.integration
+def test_macho_x86_64_import_obfuscation_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    _require_x86_64_macho_runtime()
+    target = _build_x86_64_macho_with_import_cave(tmp_path)
+    original = target.read_bytes()
+    mutation_pass = ImportTableObfuscationPass({"probability": 0.0, "max_imports": 100, "seed": 20261205})
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["imports_obfuscated"] == 0, f"probability=0 applied Mach-O import mutation: {result!r}")
+    expect(not mutation_pass.get_records(), "probability=0 retained Mach-O import records")
+    expect(target.read_bytes() == original, "probability=0 changed the complete Mach-O image")
+
+
+@pytest.mark.integration
+def test_macho_x86_64_import_obfuscation_rolls_back_partial_call_site_write(tmp_path: Path) -> None:
+    _require_x86_64_macho_runtime()
+    target = _build_x86_64_macho_with_import_cave(tmp_path)
+    original = target.read_bytes()
+    mutation_pass = ImportTableObfuscationPass({"probability": 1.0, "max_imports": 100, "seed": 20261205})
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        imported = next(item for item in mutation_pass._get_imports_macho(binary) if item["name"] == "puts")
+        call_xrefs = mutation_pass._find_call_xrefs(binary, imported["address"])
+        expect(len(call_xrefs) == 1, f"expected one puts call site, found {call_xrefs!r}")
+        call_site = call_xrefs[0]["from"]
+        original_call = binary.read_bytes(call_site, _RELATIVE_BRANCH_SIZE_BYTES)
+        result = mutation_pass.apply(_FailPartialCallSiteWrite(binary, call_site, original_call))
+        binary.save()
+
+    expect(result["imports_obfuscated"] == 0, f"partial call-site write unexpectedly succeeded: {result!r}")
+    expect(not mutation_pass.get_records(), "failed Mach-O call-site write retained import records")
+    expect(target.read_bytes() == original, "failed Mach-O call-site write did not restore the full image")
+
+
+@pytest.mark.integration
+def test_macho_x86_64_import_obfuscation_rolls_back_partial_stub_write(tmp_path: Path) -> None:
+    _require_x86_64_macho_runtime()
+    target = _build_x86_64_macho_with_import_cave(tmp_path)
+    original = target.read_bytes()
+    mutation_pass = ImportTableObfuscationPass({"probability": 1.0, "max_imports": 100, "seed": 20261205})
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(_FailPartialFirstWrite(binary))
+        binary.save()
+
+    expect(result["imports_obfuscated"] == 0, f"partial stub write unexpectedly succeeded: {result!r}")
+    expect(not mutation_pass.get_records(), "failed Mach-O stub write retained import records")
+    expect(target.read_bytes() == original, "failed Mach-O stub write did not restore the full image")
