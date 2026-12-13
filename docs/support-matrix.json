@@ -1940,7 +1940,7 @@
         {
           "format": "Mach-O",
           "architecture": "x86-64",
-          "support_status": "preview"
+          "support_status": "supported"
         },
         {
           "format": "ELF",
@@ -4693,8 +4693,8 @@
       "unclaimed_cells": 0,
       "target_support_status_counts": {
         "experimental": 121,
-        "preview": 37,
-        "supported": 106
+        "preview": 36,
+        "supported": 107
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -6904,7 +6904,7 @@
         "format": "Mach-O",
         "architecture": "x86-64",
         "declared_support": true,
-        "support_status": "preview",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_anti_disassembly_preserves_native_observables",

@@ -95,6 +95,7 @@ always a full no-op, including when the random draw is exactly zero.
 | Linux x86-64 · ELF x86-32 | `string-obfuscation` | Native Linux run [49160982139](https://github.com/seifreed/r2morph/actions/runs/49160982139) passed output/exit parity, full-image probability-zero no-op, referenced-string rejection, and partial-write rollback for one unreferenced `.rodata` string in a static i386 fixture. Other layouts, active strings, and native 32-bit hosts are not covered. |
 | macOS Intel · Mach-O x86-64 | `block-reordering` | Native run [49133405026](https://github.com/seifreed/r2morph/actions/runs/49133405026) passed four cases for the pinned `branchy` fixture: output parity, byte-identical no-op, partial-write rollback, and validator-rejection rollback. Other Mach-O functions and control-flow profiles are not covered. |
 | macOS Intel · Mach-O x86-64 | `import-obfuscation` | Native run [49162786439](https://github.com/seifreed/r2morph/actions/runs/49162786439) passed seven cases for one direct `puts` call: output parity, full-image no-op, call-site and stub rollback, and validation rejection/exception handling. Other imports and call-site layouts are not covered. |
+| macOS Intel · Mach-O x86-64 | `anti-disassembly` | Native run [49166773963](https://github.com/seifreed/r2morph/actions/runs/49166773963) passed six cases for the pinned code-cave fixture: output parity, probability-zero image identity, validation rejection and exception rollback, partial-write rollback, and verified failure reporting when rollback cannot be confirmed. Other anti-disassembly patterns and images are not covered. |
 | Linux x86-64 · ELF x86-32 | `pattern-substitution` | Native Linux run [49123435129](https://github.com/seifreed/r2morph/actions/runs/49123435129) passed execution parity, full-image probability-zero no-op, partial-write rollback, and validation-rejection rollback for the tested fixture. |
 | Linux x86-64 · ELF x86-32 | `data-flow-mutation` | Native Linux run [49124444147](https://github.com/seifreed/r2morph/actions/runs/49124444147) passed execution parity, full-image probability-zero no-op, partial-write rollback, and validation-rejection rollback for the tested fixture. |
 | Linux x86-64 · ELF x86-32 | `control-flow-flattening` | Native Linux run [49125265939](https://github.com/seifreed/r2morph/actions/runs/49125265939) passed execution parity, full-image probability-zero no-op, partial-write rollback, and validation-rejection rollback for the tested NOP-sled fixture. |
@@ -249,8 +250,9 @@ APIHashing, and StringObfuscation on Mach-O ARM64. Apple Silicon run
 [49076963994](https://github.com/seifreed/r2morph/actions/runs/49076963994)
 passed all 13 required Mach-O ARM64 cases with no failures or skips. Each
 stable profile is limited to its tested fixture and cases in the support
-matrix; Mach-O x86-64 AntiDisassembly remains preview until its Intel gate
-passes six native cases for output parity, no-op behavior, and verified rollback.
+matrix; Mach-O x86-64 AntiDisassembly is bounded stable for its pinned code-cave
+fixture after six native Intel cases passed, including output parity, no-op,
+validation and partial-write rollback, and unverified-rollback failure reporting.
 Dead-code injection's native Linux cases confirm that its flag-neutral
 self-move replacements preserve process output even when padding follows a
 flag-setting instruction.

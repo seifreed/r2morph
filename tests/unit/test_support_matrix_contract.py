@@ -37,7 +37,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 121, "preview": 37, "supported": 106}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 121, "preview": 36, "supported": 107}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -3584,6 +3584,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("string-obfuscation", "ELF", "ARM"),
             ("string-obfuscation", "ELF", "x86"),
             ("import-obfuscation", "Mach-O", "x86-64"),
+            ("anti-disassembly", "Mach-O", "x86-64"),
             ("nop", "Mach-O", "AArch64"),
             ("nop", "Mach-O", "x86"),
             ("nop", "Mach-O", "ARM"),
@@ -4397,7 +4398,7 @@ def test_native_stability_campaign_cells_match_their_gated_maturity() -> None:
             ],
         ),
         ("anti-disassembly", "Mach-O", "x86-64"): (
-            "preview",
+            "supported",
             [
                 "tests/integration/test_macho_x86_64_native.py::"
                 "test_macho_x86_64_anti_disassembly_preserves_native_observables",
