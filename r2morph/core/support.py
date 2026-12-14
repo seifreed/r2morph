@@ -134,7 +134,7 @@ class SupportMatrix:
                 "block-reordering",
                 "code-mobility",
             ),
-            "windows/PE/arm32": ("nop",),
+            "windows/PE/arm32": ("nop", "pattern-substitution"),
             "windows/PE/x86": (
                 "nop",
                 "substitute",

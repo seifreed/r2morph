@@ -40,7 +40,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 117, "preview": 12, "supported": 135}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 117, "preview": 11, "supported": 136}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -2049,12 +2049,20 @@ def test_support_matrix_records_pe_armnt_thumb_pattern_substitution() -> None:
         if (cell["pass"], cell["format"], cell["architecture"]) == ("pattern-substitution", "PE", "ARM")
     )
     expect(
-        cell["support_status"] == "preview"
+        cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
             "tests/integration/test_pattern_substitution_pe_armnt_thumb.py::"
-            "test_pe_armnt_thumb_pattern_substitution_preserves_flags_and_execution"
+            "test_pe_armnt_thumb_pattern_substitution_preserves_flags_and_execution",
+            "tests/integration/test_pattern_substitution_pe_armnt_thumb.py::"
+            "test_flag_setting_thumb_zero_move_is_rejected_without_writes",
+            "tests/integration/test_pattern_substitution_pe_armnt_thumb.py::"
+            "test_pe_armnt_thumb_pattern_substitution_probability_zero_is_full_image_noop",
+            "tests/integration/test_pattern_substitution_pe_armnt_thumb.py::"
+            "test_pe_armnt_thumb_pattern_substitution_partial_write_restores_full_image",
+            "tests/integration/test_pattern_substitution_pe_armnt_thumb.py::"
+            "test_pe_armnt_thumb_pattern_substitution_validation_rejection_restores_full_image",
         ]
     )
 
@@ -3864,6 +3872,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("control-flow-flattening", "PE", "x86"),
             ("control-flow-flattening", "PE", "x86-64"),
             ("pattern-substitution", "PE", "AArch64"),
+            ("pattern-substitution", "PE", "ARM"),
             ("pattern-substitution", "PE", "x86"),
             ("pattern-substitution", "PE", "x86-64"),
             ("substitute", "PE", "x86"),

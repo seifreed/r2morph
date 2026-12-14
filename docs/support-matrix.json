@@ -4063,7 +4063,11 @@
           "format": "PE",
           "architecture": "ARM",
           "evidence": [
-            "tests/integration/test_pattern_substitution_pe_armnt_thumb.py::test_pe_armnt_thumb_pattern_substitution_preserves_flags_and_execution"
+            "tests/integration/test_pattern_substitution_pe_armnt_thumb.py::test_pe_armnt_thumb_pattern_substitution_preserves_flags_and_execution",
+            "tests/integration/test_pattern_substitution_pe_armnt_thumb.py::test_flag_setting_thumb_zero_move_is_rejected_without_writes",
+            "tests/integration/test_pattern_substitution_pe_armnt_thumb.py::test_pe_armnt_thumb_pattern_substitution_probability_zero_is_full_image_noop",
+            "tests/integration/test_pattern_substitution_pe_armnt_thumb.py::test_pe_armnt_thumb_pattern_substitution_partial_write_restores_full_image",
+            "tests/integration/test_pattern_substitution_pe_armnt_thumb.py::test_pe_armnt_thumb_pattern_substitution_validation_rejection_restores_full_image"
           ]
         },
         {
@@ -4143,7 +4147,7 @@
         {
           "format": "PE",
           "architecture": "ARM",
-          "support_status": "preview"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -4806,8 +4810,8 @@
       "unclaimed_cells": 0,
       "target_support_status_counts": {
         "experimental": 117,
-        "preview": 12,
-        "supported": 135
+        "preview": 11,
+        "supported": 136
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -8712,10 +8716,14 @@
         "format": "PE",
         "architecture": "ARM",
         "declared_support": true,
-        "support_status": "preview",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_pattern_substitution_pe_armnt_thumb.py::test_pe_armnt_thumb_pattern_substitution_preserves_flags_and_execution"
+          "tests/integration/test_pattern_substitution_pe_armnt_thumb.py::test_pe_armnt_thumb_pattern_substitution_preserves_flags_and_execution",
+          "tests/integration/test_pattern_substitution_pe_armnt_thumb.py::test_flag_setting_thumb_zero_move_is_rejected_without_writes",
+          "tests/integration/test_pattern_substitution_pe_armnt_thumb.py::test_pe_armnt_thumb_pattern_substitution_probability_zero_is_full_image_noop",
+          "tests/integration/test_pattern_substitution_pe_armnt_thumb.py::test_pe_armnt_thumb_pattern_substitution_partial_write_restores_full_image",
+          "tests/integration/test_pattern_substitution_pe_armnt_thumb.py::test_pe_armnt_thumb_pattern_substitution_validation_rejection_restores_full_image"
         ]
       },
       {
