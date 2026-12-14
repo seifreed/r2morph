@@ -2810,7 +2810,7 @@
         {
           "format": "ELF",
           "architecture": "ARM",
-          "support_status": "experimental"
+          "support_status": "supported"
         }
       ]
     },
@@ -4856,9 +4856,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 110,
+        "experimental": 109,
         "preview": 9,
-        "supported": 145
+        "supported": 146
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -7651,7 +7651,7 @@
         "format": "ELF",
         "architecture": "ARM",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_code_mobility_preserves_machine_state",

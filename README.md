@@ -75,11 +75,12 @@ PE x86 CodeMobility is bounded stable only for its pinned PE32 fixture with a
 passed three exact cases: native output parity, a byte-identical probability-zero
 run, and full-image rollback after a partial entry write. Arbitrary PE32 layouts
 and validator callbacks are not covered.
-ELF ARM32/A32 CodeMobility remains experimental and is limited to the pinned
-static `ET_EXEC` leaf, `add r0, r0, #7; eor r1, r1, r2; bx lr`, under Unicorn.
-Its 14-case CI gate is configured but has not passed yet. The evidence covers
-state parity, no-op behavior, explicit loader/layout rejection, and write rollback;
-it does not claim native ARM execution or support for general ARM32 binaries.
+ELF ARM32/A32 CodeMobility is bounded stable only for the pinned static
+`ET_EXEC` leaf, `add r0, r0, #7; eor r1, r1, r2; bx lr`, under Unicorn. The Linux
+Python 3.12 gate [151476977814 in run 49237478186](https://github.com/seifreed/r2morph/actions/runs/49237478186/job/151476977814)
+passed all 14 required cases for state parity, probability-zero identity, unsafe
+loader/layout rejection, and write rollback. Native ARM execution and general
+ARM32 binaries are not claimed.
 
 ### Tier 1: Linux ELF x86-64
 
@@ -114,6 +115,7 @@ it does not claim native ARM execution or support for general ARM32 binaries.
 |---|---|---|
 | Linux ARM64 · ELF AArch64 | `block-reordering` | Native Linux ARM64 run [49113565773](https://github.com/seifreed/r2morph/actions/runs/49113565773) passed execution parity, probability-zero image identity, partial-write rollback, and validator-rejection rollback for the tested four-block fixture. |
 | Linux x86-64 · ELF AArch64 (Unicorn) | `function-outlining` | Linux Python 3.12 job [151430753480 in run 49223029544](https://github.com/seifreed/r2morph/actions/runs/49223029544/job/151430753480) passed six exact cases for a pinned static `ET_EXEC` fixture: full-state parity, loader-image rejection, full-image no-op, partial-entry rollback, and validator rejection/exception rollback. Native AArch64 execution and general ELF layouts are not claimed. |
+| Linux x86-64 · ELF ARM32/A32 (Unicorn) | `code-mobility` | Linux Python 3.12 job [151476977814 in run 49237478186](https://github.com/seifreed/r2morph/actions/runs/49237478186/job/151476977814) passed 14 exact cases for the pinned static `ET_EXEC` leaf: full-state parity, probability-zero identity, loader/relocation/unwind/alignment/segment-alias rejection, and write rollback. Native ARM execution and general ELF inputs are not claimed. |
 | Linux ARM64 · ELF AArch64 | `substitute` | Native Linux ARM64 run [49116723548](https://github.com/seifreed/r2morph/actions/runs/49116723548) passed execution parity, probability-zero image identity, partial-write rollback, and validator-rejection rollback for the tested static fixture. |
 | Windows ARM64 · PE AArch64 | `block-reordering` | Windows ARM64 run [49175271390](https://github.com/seifreed/r2morph/actions/runs/49175271390) passed eight required cases for the pinned executable: native process-result parity, full-observable emulation across five inputs, probability-zero image identity, PC-relative data rejection, and write/validation rollback. Support is limited to the tested contiguous register-only leaf profile; other PE ARM64 layouts are unverified. |
 | macOS ARM64 · Mach-O AArch64 | `block-reordering` | Apple Silicon job [151423193446 in run 49220633074](https://github.com/seifreed/r2morph/actions/runs/49220633074/job/151423193446) passed nine required cases for the pinned `MH_OBJECT` fixture: full-state emulation, native linked behavior, full-image no-op, partial-write rollback, unsafe-object rejection, and non-object rejection. Other Mach-O layouts and executable-image mutations are not claimed. |

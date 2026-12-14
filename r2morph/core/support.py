@@ -32,6 +32,7 @@ class SupportMatrix:
                 "block-reordering",
                 "function-outlining",
                 "import-obfuscation",
+                "code-mobility",
                 "nop",
                 "pattern-substitution",
                 "self-modifying-code",
