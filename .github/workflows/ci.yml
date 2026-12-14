@@ -3599,6 +3599,77 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: Run native PE StringObfuscation cases
+        id: pe-string-obfuscation
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
+        timeout-minutes: 10
+        continue-on-error: true
+        shell: bash
+        run: |
+          python -W error -m pytest -s -vv --no-cov --tb=short -o faulthandler_timeout=60 \
+            --junitxml="$RUNNER_TEMP/windows-pe-string-obfuscation-transactional.xml" \
+            tests/integration/test_nop_insertion_pe_real.py::test_string_obfuscation_pe_x86_64_preserves_native_execution \
+            tests/integration/test_nop_insertion_pe_real.py::test_string_obfuscation_pe_x86_preserves_native_execution \
+            tests/integration/test_nop_insertion_pe_real.py::test_string_obfuscation_pe_probability_zero_preserves_full_image \
+            tests/integration/test_nop_insertion_pe_real.py::test_string_obfuscation_pe_partial_write_restores_full_image \
+            tests/integration/test_nop_insertion_pe_real.py::test_string_obfuscation_pe_validation_rejection_restores_full_image
+
+      - name: Require native PE StringObfuscation JUnit evidence
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "windows-pe-string-obfuscation-transactional.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Native PE StringObfuscation JUnit report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          required = {
+              "test_string_obfuscation_pe_x86_64_preserves_native_execution",
+              "test_string_obfuscation_pe_x86_preserves_native_execution",
+              *(
+                  f"{name}[{architecture}]"
+                  for name in (
+                      "test_string_obfuscation_pe_probability_zero_preserves_full_image",
+                      "test_string_obfuscation_pe_partial_write_restores_full_image",
+                      "test_string_obfuscation_pe_validation_rejection_restores_full_image",
+                  )
+                  for architecture in ("x86", "x86_64")
+              ),
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          bad_results = [
+              case.attrib.get("name", "")
+              for case in cases
+              if case.find("failure") is not None or case.find("error") is not None or case.find("skipped") is not None
+          ]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Native PE StringObfuscation evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={bad_results!r}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required native PE StringObfuscation cases")
+          PY
+
+      - name: Upload native PE StringObfuscation evidence
+        if: always() && runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-pe-string-obfuscation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/windows-pe-string-obfuscation-transactional.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Run native PE x86 ControlFlowFlattening smoke
         id: pe-control-flow-flattening-x86
         if: always() && runner.os == 'Windows' && matrix.python-version == '3.12' && steps.pe-opaque-predicates-x86-64.outcome == 'success'

@@ -2534,6 +2534,7 @@ def test_string_obfuscation_pe_x86_preserves_native_execution(tmp_path: Path) ->
     source = tmp_path / "string_sample_x86.c"
     source.write_text(
         "#include <stdio.h>\n"
+        "__attribute__((used)) static const unsigned char layout_padding[256] = {1};\n"
         '__attribute__((used)) static const char evidence[] = "pe-x86-string-evidence";\n'
         "__attribute__((noinline)) int transform(int value) { return value + 1; }\n"
         'int main(void) { puts("pe-x86-runtime-evidence"); return transform(41) == 42 ? 0 : 1; }\n',
@@ -2571,3 +2572,131 @@ def test_string_obfuscation_pe_x86_preserves_native_execution(tmp_path: Path) ->
         f"original={(original_execution.returncode, original_execution.stdout)!r}, "
         f"mutated={(mutated_execution.returncode, mutated_execution.stdout)!r}",
     )
+
+
+def _build_pe_string_obfuscation_fixture(tmp_path: Path, architecture: str) -> tuple[Path, str | None]:
+    compiler, runtime = _pe_toolchain() if architecture == "x86-64" else _pe_x86_toolchain()
+    source = tmp_path / f"string_obfuscation_{architecture.replace('-', '_')}.c"
+    if architecture == "x86-64":
+        source.write_text(
+            '__attribute__((used)) static const char unreferenced_evidence_string[] = "platform-string-evidence";\n'
+            "__attribute__((noinline)) int transform(int value) { return value + 1; }\n"
+            "int main(void) { return transform(41) == 42 ? 0 : 1; }\n",
+            encoding="ascii",
+        )
+        binary_path = tmp_path / "string_obfuscation_x86_64.exe"
+    else:
+        source.write_text(
+            "#include <stdio.h>\n"
+            "__attribute__((used)) static const unsigned char layout_padding[256] = {1};\n"
+            '__attribute__((used)) static const char evidence[] = "pe-x86-string-evidence";\n'
+            "__attribute__((noinline)) int transform(int value) { return value + 1; }\n"
+            'int main(void) { puts("pe-x86-runtime-evidence"); return transform(41) == 42 ? 0 : 1; }\n',
+            encoding="ascii",
+        )
+        binary_path = tmp_path / "string_obfuscation_x86.exe"
+    run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
+    return binary_path, runtime
+
+
+def _pe_string_obfuscation_settings(architecture: str, probability: float = 1.0) -> dict[str, Any]:
+    return {
+        "probability": probability,
+        "encoding": "xor" if architecture == "x86-64" else "rot13",
+        "max_strings_per_section": 1 if architecture == "x86-64" else 100,
+        "seed": 1337,
+    }
+
+
+@pytest.mark.parametrize("architecture", ("x86", "x86-64"), ids=("x86", "x86_64"))
+def test_string_obfuscation_pe_probability_zero_preserves_full_image(tmp_path: Path, architecture: str) -> None:
+    binary_path, runtime = _build_pe_string_obfuscation_fixture(tmp_path, architecture)
+    original_image = binary_path.read_bytes()
+    original = _run_pe(binary_path, runtime)
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        mutation_pass = StringObfuscationPass(_pe_string_obfuscation_settings(architecture, probability=0.0))
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    mutated = _run_pe(binary_path, runtime)
+    expect(result["mutations_applied"] == 0, f"PE {architecture} string probability=0 mutated: {result!r}")
+    expect(not mutation_pass.get_records(), f"PE {architecture} string probability=0 retained records")
+    expect(binary_path.read_bytes() == original_image, f"PE {architecture} string probability=0 changed the image")
+    expect(
+        _pe_execution_observables(mutated, runtime) == _pe_execution_observables(original, runtime),
+        f"PE {architecture} string probability=0 changed native observables",
+    )
+
+
+@pytest.mark.parametrize("architecture", ("x86", "x86-64"), ids=("x86", "x86_64"))
+def test_string_obfuscation_pe_partial_write_restores_full_image(
+    tmp_path: Path, architecture: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    binary_path, runtime = _build_pe_string_obfuscation_fixture(tmp_path, architecture)
+    original_image = binary_path.read_bytes()
+    original = _run_pe(binary_path, runtime)
+    attempted: set[tuple[int, int]] = set()
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        write_bytes = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            key = (address, len(data))
+            if address not in {entry[0] for entry in attempted} and data:
+                attempted.add(key)
+                expect(write_bytes(address, data[: max(1, len(data) // 2)]))
+                return False
+            return bool(write_bytes(address, data))
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        mutation_pass = StringObfuscationPass(_pe_string_obfuscation_settings(architecture))
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    mutated = _run_pe(binary_path, runtime)
+    expect(attempted, f"PE {architecture} string pass did not attempt a write")
+    expect(result["mutations_applied"] == 0, f"partial PE {architecture} string write was counted: {result!r}")
+    expect(not mutation_pass.get_records(), f"partial PE {architecture} string write retained records")
+    expect(binary_path.read_bytes() == original_image, f"partial PE {architecture} string write changed the image")
+    expect(
+        _pe_execution_observables(mutated, runtime) == _pe_execution_observables(original, runtime),
+        f"partial PE {architecture} string write changed native observables",
+    )
+
+
+@pytest.mark.parametrize("architecture", ("x86", "x86-64"), ids=("x86", "x86_64"))
+def test_string_obfuscation_pe_validation_rejection_restores_full_image(tmp_path: Path, architecture: str) -> None:
+    original_path, runtime = _build_pe_string_obfuscation_fixture(tmp_path, architecture)
+    original_image = original_path.read_bytes()
+    original = _run_pe(original_path, runtime)
+    session = MorphSession(tmp_path / f"pe-{architecture}-string-obfuscation-validation-rollback")
+    working_path = session.start(original_path)
+    validation_calls: list[dict[str, Any]] = []
+    mutation_pass = StringObfuscationPass(_pe_string_obfuscation_settings(architecture))
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validation_calls.append(record) or SimpleNamespace(passed=False),
+        ),
+        session=session,
+        checkpoint_per_mutation=True,
+    )
+
+    with Binary(working_path, writable=True) as binary:
+        binary.analyze("aa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    rejected = _run_pe(working_path, runtime)
+    expect(result["mutations_applied"] == 0, f"rejected PE {architecture} string mutation was counted: {result!r}")
+    expect(validation_calls, f"PE {architecture} string mutation did not reach validation")
+    expect(not mutation_pass.get_records(), f"rejected PE {architecture} string mutation retained records")
+    expect(working_path.read_bytes() == original_image, f"rejected PE {architecture} string mutation changed image")
+    expect(
+        _pe_execution_observables(rejected, runtime) == _pe_execution_observables(original, runtime),
+        f"rejected PE {architecture} string mutation changed native observables",
+    )
+    expect(session.cleanup(), f"PE {architecture} string rollback session cleanup failed")

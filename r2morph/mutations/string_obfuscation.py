@@ -27,6 +27,7 @@ _STATIC_POINTER_SCAN_CHUNK_BYTES = 1024 * 1024
 _BITS_THUMB = 16
 _BITS_32 = 32
 _BITS_64 = 64
+_PE_NON_POINTER_METADATA_PREFIXES = (".debug", ".edata", ".idata", ".reloc", ".rsrc", ".pdata", ".xdata")
 
 
 @dataclass
@@ -332,6 +333,8 @@ class StringObfuscationPass(MutationPass):
     @staticmethod
     def _map_static_reference_regions(
         sections: list[dict[str, Any]],
+        *,
+        binary_format: str = "",
     ) -> list[tuple[int, int, int]] | None:
         """Validate file and virtual mappings without loading section contents."""
         if not sections:
@@ -339,6 +342,11 @@ class StringObfuscationPass(MutationPass):
 
         regions: list[tuple[int, int, int]] = []
         for section in sections:
+            section_name = str(section.get("name", "")).casefold()
+            if binary_format.casefold().startswith("pe") and section_name.startswith(_PE_NON_POINTER_METADATA_PREFIXES):
+                # PE directory, unwind, relocation, and debug sections store structured metadata,
+                # not process pointers to application strings. Raw scanning creates false references.
+                continue
             size = section.get("size", section.get("vsize"))
             if isinstance(size, bool) or not isinstance(size, int) or size < 0:
                 return None
@@ -408,7 +416,7 @@ class StringObfuscationPass(MutationPass):
         instruction_references = (
             cls._instruction_reference_values(binary, address_base) if instruction_scan_required else None
         )
-        reference_regions = cls._map_static_reference_regions(sections)
+        reference_regions = cls._map_static_reference_regions(sections, binary_format=binary_format)
         return (
             _StringReferenceScan(
                 instruction_references=instruction_references,

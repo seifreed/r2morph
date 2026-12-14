@@ -238,6 +238,9 @@ instructions and bounded static pointers before string rewrites. Dead-code
 injection also skips padding when a branch targets its interior and verifies
 the original bytes still match the disassembly. StackStrings keeps SysV stack
 alignment in its supported ELF x86-64 tail-jump bridge.
+PE StringObfuscation scans pointer-bearing PE sections while excluding
+relocation, debug, import/export, resource, and unwind metadata, which can
+contain pointer-shaped values without referencing application strings.
 ELF ARM32/A32 StackStrings is bounded stable only for fixed, relocation-free
 little-endian literal-pool calls in its pinned `ET_EXEC` fixture. Its Linux
 gate checks emulated state parity, probability-zero byte identity, unsupported

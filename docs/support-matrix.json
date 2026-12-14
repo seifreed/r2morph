@@ -3747,14 +3747,22 @@
           "format": "PE",
           "architecture": "x86-64",
           "evidence": [
-            "tests/integration/test_nop_insertion_pe_real.py::test_string_obfuscation_pe_x86_64_preserves_native_execution"
+            "tests/integration/test_nop_insertion_pe_real.py::test_string_obfuscation_pe_x86_64_preserves_native_execution",
+            "tests/integration/test_nop_insertion_pe_real.py::test_string_obfuscation_pe_probability_zero_preserves_full_image[x86_64]",
+            "tests/integration/test_nop_insertion_pe_real.py::test_string_obfuscation_pe_partial_write_restores_full_image[x86_64]",
+            "tests/integration/test_nop_insertion_pe_real.py::test_string_obfuscation_pe_validation_rejection_restores_full_image[x86_64]",
+            "tests/unit/test_string_obfuscation_transaction.py::test_pe_static_pointer_regions_exclude_base_relocation_metadata"
           ]
         },
         {
           "format": "PE",
           "architecture": "x86",
           "evidence": [
-            "tests/integration/test_nop_insertion_pe_real.py::test_string_obfuscation_pe_x86_preserves_native_execution"
+            "tests/integration/test_nop_insertion_pe_real.py::test_string_obfuscation_pe_x86_preserves_native_execution",
+            "tests/integration/test_nop_insertion_pe_real.py::test_string_obfuscation_pe_probability_zero_preserves_full_image[x86]",
+            "tests/integration/test_nop_insertion_pe_real.py::test_string_obfuscation_pe_partial_write_restores_full_image[x86]",
+            "tests/integration/test_nop_insertion_pe_real.py::test_string_obfuscation_pe_validation_rejection_restores_full_image[x86]",
+            "tests/unit/test_string_obfuscation_transaction.py::test_pe_static_pointer_regions_exclude_base_relocation_metadata"
           ]
         },
         {
@@ -8377,7 +8385,11 @@
         "support_status": "preview",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_nop_insertion_pe_real.py::test_string_obfuscation_pe_x86_64_preserves_native_execution"
+          "tests/integration/test_nop_insertion_pe_real.py::test_string_obfuscation_pe_x86_64_preserves_native_execution",
+          "tests/integration/test_nop_insertion_pe_real.py::test_string_obfuscation_pe_probability_zero_preserves_full_image[x86_64]",
+          "tests/integration/test_nop_insertion_pe_real.py::test_string_obfuscation_pe_partial_write_restores_full_image[x86_64]",
+          "tests/integration/test_nop_insertion_pe_real.py::test_string_obfuscation_pe_validation_rejection_restores_full_image[x86_64]",
+          "tests/unit/test_string_obfuscation_transaction.py::test_pe_static_pointer_regions_exclude_base_relocation_metadata"
         ]
       },
       {
@@ -8388,7 +8400,11 @@
         "support_status": "preview",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_nop_insertion_pe_real.py::test_string_obfuscation_pe_x86_preserves_native_execution"
+          "tests/integration/test_nop_insertion_pe_real.py::test_string_obfuscation_pe_x86_preserves_native_execution",
+          "tests/integration/test_nop_insertion_pe_real.py::test_string_obfuscation_pe_probability_zero_preserves_full_image[x86]",
+          "tests/integration/test_nop_insertion_pe_real.py::test_string_obfuscation_pe_partial_write_restores_full_image[x86]",
+          "tests/integration/test_nop_insertion_pe_real.py::test_string_obfuscation_pe_validation_rejection_restores_full_image[x86]",
+          "tests/unit/test_string_obfuscation_transaction.py::test_pe_static_pointer_regions_exclude_base_relocation_metadata"
         ]
       },
       {

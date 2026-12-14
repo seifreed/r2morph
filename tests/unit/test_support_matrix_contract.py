@@ -4,6 +4,8 @@ import ast
 import json
 from pathlib import Path
 
+import pytest
+
 from r2morph.mutations.api_hashing import APIHashingPass
 from r2morph.mutations.block_reordering import BlockReorderingPass
 from r2morph.mutations.code_mobility import CodeMobilityPass
@@ -196,10 +198,8 @@ def test_support_matrix_records_pe_x86_nop_evidence_as_supported() -> None:
         and cell["support_status"] == "supported"
         and cell["evidence"]
         == [
-            "tests/integration/test_nop_insertion_pe_real.py::"
-            "test_nop_insertion_pe_x86_preserves_native_execution[0]",
-            "tests/integration/test_nop_insertion_pe_real.py::"
-            "test_nop_insertion_pe_x86_preserves_native_execution[2]",
+            "tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_x86_preserves_native_execution[0]",
+            "tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_x86_preserves_native_execution[2]",
             "tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_x86_probability_zero_is_a_noop",
             "tests/integration/test_nop_insertion_pe_real.py::"
             "test_nop_insertion_pe_x86_validation_rejection_restores_full_image",
@@ -259,7 +259,7 @@ def test_support_matrix_records_macho_x86_nop_object_profile_as_supported() -> N
             "test_macho_x86_nop_insertion_validation_rejection_restores_full_image",
             "tests/integration/test_macho_x86_nop_insertion.py::"
             "test_macho_x86_nop_insertion_validator_exception_restores_full_image",
-            "tests/integration/test_macho_x86_nop_insertion.py::" "test_macho_x86_nop_insertion_restores_partial_write",
+            "tests/integration/test_macho_x86_nop_insertion.py::test_macho_x86_nop_insertion_restores_partial_write",
             "tests/integration/test_macho_x86_nop_insertion.py::"
             "test_macho_x86_nop_insertion_restores_incomplete_successful_write",
         ]
@@ -316,7 +316,7 @@ def test_support_matrix_records_expanded_elf_x86_nop_safety_evidence() -> None:
         and cell["support_status"] == "supported"
         and cell["evidence"]
         == [
-            "tests/integration/test_elf_x86_32_native.py::" "test_elf_x86_32_nop_insertion_preserves_native_exit_code",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_nop_insertion_preserves_native_exit_code",
             "tests/integration/test_elf_x86_32_native.py::"
             "test_elf_x86_32_nop_rewrites_supported_forms_and_rejects_subregisters",
             "tests/integration/test_elf_x86_32_native.py::"
@@ -325,8 +325,8 @@ def test_support_matrix_records_expanded_elf_x86_nop_safety_evidence() -> None:
             "test_elf_x86_32_nop_disassembly_failure_leaves_image_unchanged",
             "tests/integration/test_elf_x86_32_native.py::"
             "test_elf_x86_32_nop_validation_rejection_rolls_back_full_image",
-            "tests/integration/test_elf_x86_32_native.py::" "test_elf_x86_32_nop_probability_zero_is_a_full_image_noop",
-            "tests/integration/test_elf_x86_32_native.py::" "test_elf_x86_32_nop_partial_write_restores_full_image",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_nop_probability_zero_is_a_full_image_noop",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_nop_partial_write_restores_full_image",
         ]
     )
 
@@ -371,10 +371,8 @@ def test_support_matrix_records_expanded_elf_arm32_nop_safety_evidence() -> None
             "tests/integration/test_elf_arm32_native.py::test_elf_arm32_nop_insertion_preserves_emulated_exit_code",
             "tests/integration/test_elf_arm32_native.py::"
             "test_elf_arm32_nop_rewrite_preserves_flags_and_callee_saved_state_and_writes_exact_instruction",
-            "tests/integration/test_elf_arm32_native.py::"
-            "test_elf_arm32_nop_probability_zero_and_unsafe_mov_are_noops",
-            "tests/integration/test_elf_arm32_native.py::"
-            "test_elf_arm32_nop_partial_write_is_restored_and_not_counted",
+            "tests/integration/test_elf_arm32_native.py::test_elf_arm32_nop_probability_zero_and_unsafe_mov_are_noops",
+            "tests/integration/test_elf_arm32_native.py::test_elf_arm32_nop_partial_write_is_restored_and_not_counted",
         ]
     )
 
@@ -397,8 +395,7 @@ def test_support_matrix_records_pe_x86_64_nop_evidence_as_supported() -> None:
             "test_native_pe_x86_64_nop_preserves_execution_and_exact_recorded_write[0]",
             "tests/integration/test_pe_x86_64_nop_native.py::"
             "test_native_pe_x86_64_nop_preserves_execution_and_exact_recorded_write[2]",
-            "tests/integration/test_pe_x86_64_nop_native.py::"
-            "test_native_pe_x86_64_nop_probability_zero_is_a_byte_noop",
+            "tests/integration/test_pe_x86_64_nop_native.py::test_native_pe_x86_64_nop_probability_zero_is_a_byte_noop",
             "tests/integration/test_pe_x86_64_nop_native.py::"
             "test_native_pe_x86_64_nop_validation_rejection_restores_and_executes_original_image",
             "tests/integration/test_pe_x86_64_nop_native.py::"
@@ -1065,8 +1062,7 @@ def test_support_matrix_records_pe_x86_polymorphic_engine_preview() -> None:
         and cell["support_status"] == "preview"
         and cell["evidence"]
         == [
-            "tests/integration/test_nop_insertion_pe_real.py::"
-            "test_polymorphic_engine_pe_x86_preserves_native_execution"
+            "tests/integration/test_nop_insertion_pe_real.py::test_polymorphic_engine_pe_x86_preserves_native_execution"
         ]
     )
 
@@ -1455,7 +1451,7 @@ def test_support_matrix_records_bounded_native_elf_x86_32_block_reordering() -> 
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
-            "tests/integration/test_elf_x86_32_native.py::" "test_elf_x86_32_block_reordering_preserves_execution",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_block_reordering_preserves_execution",
             "tests/integration/test_elf_x86_32_native.py::"
             "test_elf_x86_32_block_reordering_probability_zero_is_full_image_noop",
             "tests/integration/test_elf_x86_32_native.py::"
@@ -2260,7 +2256,7 @@ def test_support_matrix_records_macho_short_jump_patching_as_preview() -> None:
         and cell["support_status"] == "preview"
         and cell["status"] == "evidenced"
         and cell["evidence"]
-        == ["tests/integration/test_macho_x86_64_native.py::" "test_macho_x86_64_short_jump_patching_preserves_flags"]
+        == ["tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_short_jump_patching_preserves_flags"]
     )
 
 
@@ -2407,6 +2403,40 @@ def test_support_matrix_records_pe_x86_stack_strings_as_preview() -> None:
     )
 
 
+@pytest.mark.parametrize(
+    ("architecture", "pytest_id"),
+    [("x86", "x86"), ("x86-64", "x86_64")],
+    ids=("x86", "x86_64"),
+)
+def test_support_matrix_records_pe_string_obfuscation_transactions_as_preview(
+    architecture: str, pytest_id: str
+) -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("string-obfuscation", "PE", architecture)
+    )
+    expect(
+        cell["declared_support"]
+        and cell["support_status"] == "preview"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_nop_insertion_pe_real.py::"
+            f"test_string_obfuscation_pe_{pytest_id}_preserves_native_execution",
+            "tests/integration/test_nop_insertion_pe_real.py::"
+            f"test_string_obfuscation_pe_probability_zero_preserves_full_image[{pytest_id}]",
+            "tests/integration/test_nop_insertion_pe_real.py::"
+            f"test_string_obfuscation_pe_partial_write_restores_full_image[{pytest_id}]",
+            "tests/integration/test_nop_insertion_pe_real.py::"
+            f"test_string_obfuscation_pe_validation_rejection_restores_full_image[{pytest_id}]",
+            "tests/unit/test_string_obfuscation_transaction.py::"
+            "test_pe_static_pointer_regions_exclude_base_relocation_metadata",
+        ]
+    )
+
+
 def test_support_matrix_records_bounded_pe_x86_anti_disassembly_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
@@ -2465,8 +2495,7 @@ def test_support_matrix_records_elf_x86_short_jump_patching_as_supported() -> No
             "test_elf_x86_32_short_jump_patching_preserves_flags_and_exit_code",
             "tests/integration/test_elf_x86_32_native.py::"
             "test_elf_x86_32_short_jump_probability_zero_is_full_image_noop",
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_short_jump_partial_write_restores_full_image",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_short_jump_partial_write_restores_full_image",
         ]
     )
 
@@ -2529,7 +2558,7 @@ def test_support_matrix_records_elf_x86_stack_strings_as_experimental() -> None:
         and cell["support_status"] == "experimental"
         and cell["status"] == "evidenced"
         and cell["evidence"]
-        == ["tests/integration/test_elf_x86_32_native.py::" "test_elf_x86_32_stack_strings_preserves_exit_code"]
+        == ["tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_stack_strings_preserves_exit_code"]
     )
 
 
@@ -2589,8 +2618,7 @@ def test_support_matrix_records_bounded_pe_arm64_anti_disassembly_support() -> N
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
-            "tests/integration/test_anti_disassembly_pe_arm64.py::"
-            "test_pe_arm64_anti_disassembly_preserves_full_state",
+            "tests/integration/test_anti_disassembly_pe_arm64.py::test_pe_arm64_anti_disassembly_preserves_full_state",
             "tests/integration/test_anti_disassembly_pe_arm64.py::"
             "test_pe_arm64_anti_disassembly_probability_zero_preserves_full_image",
             "tests/integration/test_anti_disassembly_pe_arm64.py::"
@@ -2722,9 +2750,7 @@ def test_support_matrix_records_pe_x86_code_mobility_as_preview() -> None:
         and cell["support_status"] == "preview"
         and cell["status"] == "evidenced"
         and cell["evidence"]
-        == [
-            "tests/integration/test_nop_insertion_pe_real.py::" "test_code_mobility_pe_x86_preserves_native_observables"
-        ]
+        == ["tests/integration/test_nop_insertion_pe_real.py::test_code_mobility_pe_x86_preserves_native_observables"]
     )
 
 
@@ -2997,10 +3023,7 @@ def test_support_matrix_records_macho_x86_64_api_hashing_as_experimental() -> No
         and cell["support_status"] == "experimental"
         and cell["status"] == "evidenced"
         and cell["evidence"]
-        == [
-            "tests/integration/test_macho_x86_64_native.py::"
-            "test_macho_x86_64_api_hashing_preserves_native_observables"
-        ]
+        == ["tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_api_hashing_preserves_native_observables"]
     )
 
 
@@ -3018,8 +3041,7 @@ def test_support_matrix_records_macho_i386_api_hashing_as_experimental() -> None
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
-            "tests/integration/test_api_hashing_macho_i386.py::"
-            "test_macho_i386_api_hashing_preserves_import_observables"
+            "tests/integration/test_api_hashing_macho_i386.py::test_macho_i386_api_hashing_preserves_import_observables"
         ]
     )
 
@@ -3142,7 +3164,7 @@ def test_support_matrix_records_elf_x86_code_mobility_as_experimental() -> None:
         and cell["support_status"] == "experimental"
         and cell["status"] == "evidenced"
         and cell["evidence"]
-        == ["tests/integration/test_elf_x86_32_native.py::" "test_elf_x86_32_code_mobility_preserves_execution"]
+        == ["tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_code_mobility_preserves_execution"]
     )
 
 
@@ -3159,7 +3181,7 @@ def test_support_matrix_records_elf_x86_function_outlining_as_experimental() -> 
         and cell["support_status"] == "experimental"
         and cell["status"] == "evidenced"
         and cell["evidence"]
-        == ["tests/integration/test_elf_x86_32_native.py::" "test_elf_x86_32_function_outlining_preserves_execution"]
+        == ["tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_function_outlining_preserves_execution"]
     )
 
 
@@ -3177,9 +3199,11 @@ def test_support_matrix_records_bounded_stable_elf_arm32_function_outlining() ->
         and cell["status"] == "evidenced"
         and len(cell["evidence"]) == _EXPECTED_ELF_ARM32_FUNCTION_OUTLINING_EVIDENCE
         and "tests/integration/test_function_outlining_elf_arm32.py::"
-        "test_elf_arm32_function_outlining_probability_zero_is_full_image_noop" in cell["evidence"]
+        "test_elf_arm32_function_outlining_probability_zero_is_full_image_noop"
+        in cell["evidence"]
         and "tests/integration/test_function_outlining_elf_arm32.py::"
-        "test_elf_arm32_function_outlining_restores_partial_entry_write" in cell["evidence"]
+        "test_elf_arm32_function_outlining_restores_partial_entry_write"
+        in cell["evidence"]
     )
 
 
@@ -3805,8 +3829,7 @@ def test_support_matrix_records_native_string_obfuscation_evidence() -> None:
         ]
         and cells[("ELF", "AArch64")]["evidence"]
         == [
-            "tests/integration/test_elf_arm64_native.py::"
-            "test_elf_arm64_string_obfuscation_preserves_emulated_exit_code"
+            "tests/integration/test_elf_arm64_native.py::test_elf_arm64_string_obfuscation_preserves_emulated_exit_code"
         ]
         and cells[("PE", "AArch64")]["evidence"]
         == [
@@ -3930,7 +3953,7 @@ def test_support_matrix_records_pe_arm64_code_mobility_preview() -> None:
     expect(
         cell["support_status"] == "preview"
         and cell["evidence"]
-        == ["tests/integration/test_code_mobility_pe_arm64.py::" "test_pe_arm64_code_mobility_preserves_emulated_state"]
+        == ["tests/integration/test_code_mobility_pe_arm64.py::test_pe_arm64_code_mobility_preserves_emulated_state"]
     )
 
 

@@ -282,6 +282,31 @@ def test_static_pointer_scan_budget_fails_closed_before_loading_large_sections()
     expect(budget.remaining_search_bytes == 128 * 1024 * 1024, "denied scans must not consume work budget")
 
 
+def test_pe_static_pointer_regions_exclude_base_relocation_metadata() -> None:
+    sections = [
+        {"name": ".rdata", "paddr": 0x200, "vaddr": 0x1400, "size": 0x80},
+        {"name": ".data", "paddr": 0x280, "vaddr": 0x1480, "size": 0x80},
+        {"name": ".RELOC", "paddr": 0x300, "vaddr": 0x1800, "size": 0x40},
+        {"name": ".debug_frame", "paddr": 0x340, "vaddr": 0x1840, "size": 0x40},
+        {"name": ".pdata", "paddr": 0x380, "vaddr": 0x1880, "size": 0x40},
+    ]
+
+    pe_regions = StringObfuscationPass._map_static_reference_regions(sections, binary_format="PE32")
+    generic_regions = StringObfuscationPass._map_static_reference_regions(sections)
+
+    expect(pe_regions == [(0x200, 0x1400, 0x80), (0x280, 0x1480, 0x80)])
+    expect(
+        generic_regions
+        == [
+            (0x200, 0x1400, 0x80),
+            (0x280, 0x1480, 0x80),
+            (0x300, 0x1800, 0x40),
+            (0x340, 0x1840, 0x40),
+            (0x380, 0x1880, 0x40),
+        ]
+    )
+
+
 def test_static_pointer_scan_carries_pointer_bytes_across_bounded_chunks() -> None:
     base = 0x4000
     section_size = 2 * _STATIC_POINTER_SCAN_CHUNK_BYTES + 32
