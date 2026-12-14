@@ -24,6 +24,9 @@ _ELF_AARCH64_CODE_VIRTUALIZATION_TIMEOUT_MINUTES = 30
 _ELF_X86_32_CODE_VIRTUALIZATION_TIMEOUT_MINUTES = 30
 _ELF_ARM32_A32_CODE_MOBILITY_TIMEOUT_MINUTES = 30
 _ELF_AARCH64_OPAQUE_PREDICATES_TIMEOUT_MINUTES = 30
+_ELF_AARCH64_SHORT_JUMP_TIMEOUT_MINUTES = 30
+_PE_ARMNT_INSTRUCTION_EXPANSION_TIMEOUT_MINUTES = 30
+_BOUNDED_ARM_EMULATOR_ARTIFACT_RETENTION_DAYS = 7
 _PE_ARMNT_DATA_FLOW_REPORT_RETENTION_DAYS = 7
 _PE_CODE_MOBILITY_X86_ARTIFACT_RETENTION_DAYS = 7
 _MACHO_X86_64_NOP_STEP_TIMEOUT_MINUTES = 10
@@ -117,6 +120,78 @@ def test_elf_aarch64_import_obfuscation_requires_complete_emulator_junit_evidenc
         and upload["if"] == "always()"
         and upload["with"]["path"] == "${{ runner.temp }}/elf-aarch64-import-obfuscation-emulator.xml"
         and upload["with"]["retention-days"] == _ELF_AARCH64_IMPORT_OBFUSCATION_ARTIFACT_RETENTION_DAYS
+    )
+
+
+def test_elf_aarch64_short_jump_requires_complete_emulator_junit_evidence() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    job = workflow["jobs"]["elf-aarch64-short-jump-emulator"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run ELF AArch64 ShortJumpPatching emulator cases")
+    gate = next(
+        step for step in steps if step["name"] == "Require complete ELF AArch64 ShortJumpPatching JUnit evidence"
+    )
+    upload = next(step for step in steps if step["name"] == "Upload ELF AArch64 ShortJumpPatching emulator evidence")
+    required_cases = (
+        "test_elf_aarch64_file_offset_accepts_both_radare2_address_forms",
+        "test_elf_aarch64_short_jump_patching_preserves_full_emulated_state",
+        "test_elf_aarch64_probability_zero_is_full_image_noop",
+        "test_elf_aarch64_unsafe_image_is_rejected_without_writes[dynamic]",
+        "test_elf_aarch64_unsafe_image_is_rejected_without_writes[relocation]",
+        "test_elf_aarch64_unsafe_image_is_rejected_without_writes[no_slack]",
+        "test_elf_aarch64_partial_patch_write_is_rolled_back",
+        "test_elf_aarch64_validator_rejection_restores_full_image",
+        "test_elf_aarch64_validator_exception_restores_full_image",
+    )
+
+    expect(
+        job["runs-on"] == "ubuntu-24.04"
+        and job["timeout-minutes"] == _ELF_AARCH64_SHORT_JUMP_TIMEOUT_MINUTES
+        and "tests/integration/test_short_jump_patching_elf_aarch64.py" in smoke["run"]
+        and '--junitxml="${RUNNER_TEMP}/elf-aarch64-short-jump-emulator.xml"' in smoke["run"]
+        and gate["if"] == "always()"
+        and all(case in gate["run"] for case in required_cases)
+        and all(token in gate["run"] for token in (".//failure", ".//error", ".//skipped", "duplicates"))
+        and upload["if"] == "always()"
+        and upload["with"]["path"] == "${{ runner.temp }}/elf-aarch64-short-jump-emulator.xml"
+        and upload["with"]["retention-days"] == _BOUNDED_ARM_EMULATOR_ARTIFACT_RETENTION_DAYS
+    )
+
+
+def test_pe_armnt_instruction_expansion_requires_complete_emulator_junit_evidence() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    job = workflow["jobs"]["pe-armnt-thumb-instruction-expansion-emulator"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run PE ARMNT Thumb InstructionExpansion emulator cases")
+    gate = next(
+        step for step in steps if step["name"] == "Require complete PE ARMNT Thumb InstructionExpansion JUnit evidence"
+    )
+    upload = next(
+        step for step in steps if step["name"] == "Upload PE ARMNT Thumb InstructionExpansion emulator evidence"
+    )
+    required_cases = (
+        "test_pe_arm32_instruction_expansion_preserves_thumb2_registers_and_flags",
+        "test_pe_arm32_thumb_shift_rewrite_matches_across_register_values_and_flags[",
+        "test_pe_arm32_instruction_expansion_probability_zero_preserves_full_image",
+        "test_pe_arm32_instruction_expansion_rejects_control_flow_candidate_without_writes",
+        "test_pe_arm32_instruction_expansion_rolls_back_after_partial_write",
+        "test_pe_arm32_instruction_expansion_validation_rejection_rolls_back",
+        "test_pe_arm32_instruction_expansion_validation_exception_rolls_back_and_propagates",
+    )
+
+    expect(
+        job["runs-on"] == "ubuntu-24.04"
+        and job["timeout-minutes"] == _PE_ARMNT_INSTRUCTION_EXPANSION_TIMEOUT_MINUTES
+        and "tests/integration/test_pe_arm32_instruction_expansion_thumb.py" in smoke["run"]
+        and '--junitxml="${RUNNER_TEMP}/pe-armnt-thumb-instruction-expansion-emulator.xml"' in smoke["run"]
+        and gate["if"] == "always()"
+        and all(case in gate["run"] for case in required_cases)
+        and "len(cases) != 30" in gate["run"]
+        and "len(expanded) != 24" in gate["run"]
+        and all(token in gate["run"] for token in (".//failure", ".//error", ".//skipped", "duplicates"))
+        and upload["if"] == "always()"
+        and upload["with"]["path"] == "${{ runner.temp }}/pe-armnt-thumb-instruction-expansion-emulator.xml"
+        and upload["with"]["retention-days"] == _BOUNDED_ARM_EMULATOR_ARTIFACT_RETENTION_DAYS
     )
 
 

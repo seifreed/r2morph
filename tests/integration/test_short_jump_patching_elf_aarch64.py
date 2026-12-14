@@ -4,6 +4,8 @@ import shutil
 import struct
 import subprocess
 from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
 
 import pytest
 from unicorn import UC_ARCH_ARM64, UC_MODE_ARM, Uc, arm64_const
@@ -109,17 +111,43 @@ def test_elf_aarch64_short_jump_patching_preserves_full_emulated_state(elf_aarch
         function = binary.get_functions()[0]
         address = int(function["addr"])
         original = binary.read_bytes(address, int(function["size"]))
-        before = [_full_state(original, value, flags) for value in (0, 1, 0x7FFFFFFF) for flags in (0, 0xF0000000)]
+        values = (0, 1, 2, 0x7FFFFFFF, 0xFFFFFFFFFFFFFFFF)
+        flags = tuple(value << 28 for value in range(16))
+        before = [_full_state(original, value, nzcv) for value in values for nzcv in flags]
 
         mutation_pass = ShortJumpPatchingPass()
         expect(mutation_pass.get_support().supports("ELF", "arm64"))
         result = mutation_pass.apply(binary)
         mutated = binary.read_bytes(address, int(function["size"]))
-        after = [_full_state(mutated, value, flags) for value in (0, 1, 0x7FFFFFFF) for flags in (0, 0xF0000000)]
+        after = [_full_state(mutated, value, nzcv) for value in values for nzcv in flags]
 
     expect(result["total_patched"] == 1, result)
     expect(mutated != original)
     expect(before == after, "ELF AArch64 short-jump patch changed complete emulated machine state")
+
+
+@pytest.mark.integration
+def test_elf_aarch64_probability_zero_is_full_image_noop(elf_aarch64: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    original_image = elf_aarch64.read_bytes()
+    writes: list[tuple[int, bytes]] = []
+
+    with Binary(elf_aarch64, writable=True) as binary:
+        binary.analyze("aaa")
+        write_bytes = binary.write_bytes
+
+        def capture_write(address: int, data: bytes) -> bool:
+            writes.append((address, data))
+            return write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", capture_write)
+        mutation_pass = ShortJumpPatchingPass({"probability": 0.0})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["total_patched"] == 0, result)
+    expect(not mutation_pass.get_records(), "probability=0 retained ELF AArch64 patch records")
+    expect(not writes, f"probability=0 attempted binary writes: {writes!r}")
+    expect(elf_aarch64.read_bytes() == original_image, "probability=0 changed the complete ELF AArch64 image")
 
 
 @pytest.mark.parametrize("unsafe_kind", ("dynamic", "relocation", "no_slack"))
@@ -160,6 +188,7 @@ def test_elf_aarch64_unsafe_image_is_rejected_without_writes(elf_aarch64: Path, 
 
 @pytest.mark.integration
 def test_elf_aarch64_partial_patch_write_is_rolled_back(elf_aarch64: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    original_image = elf_aarch64.read_bytes()
     with Binary(elf_aarch64, writable=True) as binary:
         binary.analyze("aaa")
         function = binary.get_functions()[0]
@@ -179,6 +208,55 @@ def test_elf_aarch64_partial_patch_write_is_rolled_back(elf_aarch64: Path, monke
 
         monkeypatch.setattr(binary, "write_bytes", partial_write)
         result = ShortJumpPatchingPass().apply(binary)
+        binary.save()
         expect(failed)
         expect(result["total_patched"] == 0, result)
         expect(binary.read_bytes(address, size) == original)
+    expect(elf_aarch64.read_bytes() == original_image, "partial patch rollback changed the complete ELF image")
+
+
+@pytest.mark.integration
+def test_elf_aarch64_validator_rejection_restores_full_image(elf_aarch64: Path) -> None:
+    original_image = elf_aarch64.read_bytes()
+    validations: list[dict[str, Any]] = []
+    mutation_pass = ShortJumpPatchingPass()
+
+    with Binary(elf_aarch64, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass.bind_runtime(
+            validation_manager=SimpleNamespace(
+                capture_structural_baseline=lambda *_args: {},
+                validate_mutation=lambda _binary, record: validations.append(record) or SimpleNamespace(passed=False),
+            )
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validations, "ELF AArch64 short-jump patch did not reach validator rejection")
+    expect(result["total_patched"] == 0, result)
+    expect(not mutation_pass.get_records(), "validator rejection retained ELF AArch64 patch records")
+    expect(elf_aarch64.read_bytes() == original_image, "validator rejection changed the full ELF AArch64 image")
+
+
+@pytest.mark.integration
+def test_elf_aarch64_validator_exception_restores_full_image(elf_aarch64: Path) -> None:
+    original_image = elf_aarch64.read_bytes()
+    mutation_pass = ShortJumpPatchingPass()
+
+    def fail_validation(*_args: Any) -> Any:
+        raise RuntimeError("injected ELF AArch64 validator failure")
+
+    with Binary(elf_aarch64, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass.bind_runtime(
+            validation_manager=SimpleNamespace(
+                capture_structural_baseline=lambda *_args: {},
+                validate_mutation=fail_validation,
+            )
+        )
+        with pytest.raises(RuntimeError, match="injected ELF AArch64 validator failure"):
+            mutation_pass.apply(binary)
+        binary.save()
+
+    expect(not mutation_pass.get_records(), "validator exception rollback retained ELF AArch64 patch records")
+    expect(elf_aarch64.read_bytes() == original_image, "validator exception changed the full ELF AArch64 image")

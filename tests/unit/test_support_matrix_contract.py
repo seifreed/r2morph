@@ -4141,6 +4141,26 @@ def test_support_matrix_records_bounded_elf_arm_and_aarch64_evidence() -> None:
         expect(cell["status"] == "evidenced" and evidence_fragment in " ".join(cell["evidence"]), cell)
 
 
+def test_support_matrix_records_bounded_pe_armnt_instruction_expansion_evidence() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        item
+        for item in build_matrix(document)["cells"]
+        if (item["pass"], item["format"], item["architecture"]) == ("instruction-expansion", "PE", "ARM")
+    )
+    expected = (
+        "test_pe_arm32_instruction_expansion_preserves_thumb2_registers_and_flags",
+        "test_pe_arm32_thumb_shift_rewrite_matches_across_register_values_and_flags",
+        "test_pe_arm32_instruction_expansion_probability_zero_preserves_full_image",
+        "test_pe_arm32_instruction_expansion_rejects_control_flow_candidate_without_writes",
+        "test_pe_arm32_instruction_expansion_rolls_back_after_partial_write",
+        "test_pe_arm32_instruction_expansion_validation_rejection_rolls_back",
+        "test_pe_arm32_instruction_expansion_validation_exception_rolls_back_and_propagates",
+    )
+    evidence = " ".join(cell["evidence"])
+    expect(cell["status"] == "evidenced" and all(name in evidence for name in expected), cell)
+
+
 def test_support_matrix_records_all_elf_aarch64_function_outlining_gate_cases() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(

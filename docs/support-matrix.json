@@ -763,7 +763,13 @@
           "format": "PE",
           "architecture": "ARM",
           "evidence": [
-            "tests/integration/test_pe_arm32_instruction_expansion_thumb.py::test_pe_arm32_instruction_expansion_preserves_thumb2_registers_and_flags"
+            "tests/integration/test_pe_arm32_instruction_expansion_thumb.py::test_pe_arm32_instruction_expansion_preserves_thumb2_registers_and_flags",
+            "tests/integration/test_pe_arm32_instruction_expansion_thumb.py::test_pe_arm32_thumb_shift_rewrite_matches_across_register_values_and_flags",
+            "tests/integration/test_pe_arm32_instruction_expansion_thumb.py::test_pe_arm32_instruction_expansion_probability_zero_preserves_full_image",
+            "tests/integration/test_pe_arm32_instruction_expansion_thumb.py::test_pe_arm32_instruction_expansion_rejects_control_flow_candidate_without_writes",
+            "tests/integration/test_pe_arm32_instruction_expansion_thumb.py::test_pe_arm32_instruction_expansion_rolls_back_after_partial_write",
+            "tests/integration/test_pe_arm32_instruction_expansion_thumb.py::test_pe_arm32_instruction_expansion_validation_rejection_rolls_back",
+            "tests/integration/test_pe_arm32_instruction_expansion_thumb.py::test_pe_arm32_instruction_expansion_validation_exception_rolls_back_and_propagates"
           ]
         },
         {
@@ -2428,7 +2434,13 @@
           "format": "ELF",
           "architecture": "AArch64",
           "evidence": [
-            "tests/integration/test_short_jump_patching_elf_aarch64.py::test_elf_aarch64_short_jump_patching_preserves_full_emulated_state"
+            "tests/integration/test_short_jump_patching_elf_aarch64.py::test_elf_aarch64_file_offset_accepts_both_radare2_address_forms",
+            "tests/integration/test_short_jump_patching_elf_aarch64.py::test_elf_aarch64_short_jump_patching_preserves_full_emulated_state",
+            "tests/integration/test_short_jump_patching_elf_aarch64.py::test_elf_aarch64_probability_zero_is_full_image_noop",
+            "tests/integration/test_short_jump_patching_elf_aarch64.py::test_elf_aarch64_unsafe_image_is_rejected_without_writes",
+            "tests/integration/test_short_jump_patching_elf_aarch64.py::test_elf_aarch64_partial_patch_write_is_rolled_back",
+            "tests/integration/test_short_jump_patching_elf_aarch64.py::test_elf_aarch64_validator_rejection_restores_full_image",
+            "tests/integration/test_short_jump_patching_elf_aarch64.py::test_elf_aarch64_validator_exception_restores_full_image"
           ]
         },
         {
@@ -6294,7 +6306,13 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_pe_arm32_instruction_expansion_thumb.py::test_pe_arm32_instruction_expansion_preserves_thumb2_registers_and_flags"
+          "tests/integration/test_pe_arm32_instruction_expansion_thumb.py::test_pe_arm32_instruction_expansion_preserves_thumb2_registers_and_flags",
+          "tests/integration/test_pe_arm32_instruction_expansion_thumb.py::test_pe_arm32_thumb_shift_rewrite_matches_across_register_values_and_flags",
+          "tests/integration/test_pe_arm32_instruction_expansion_thumb.py::test_pe_arm32_instruction_expansion_probability_zero_preserves_full_image",
+          "tests/integration/test_pe_arm32_instruction_expansion_thumb.py::test_pe_arm32_instruction_expansion_rejects_control_flow_candidate_without_writes",
+          "tests/integration/test_pe_arm32_instruction_expansion_thumb.py::test_pe_arm32_instruction_expansion_rolls_back_after_partial_write",
+          "tests/integration/test_pe_arm32_instruction_expansion_thumb.py::test_pe_arm32_instruction_expansion_validation_rejection_rolls_back",
+          "tests/integration/test_pe_arm32_instruction_expansion_thumb.py::test_pe_arm32_instruction_expansion_validation_exception_rolls_back_and_propagates"
         ]
       },
       {
@@ -7544,7 +7562,13 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_short_jump_patching_elf_aarch64.py::test_elf_aarch64_short_jump_patching_preserves_full_emulated_state"
+          "tests/integration/test_short_jump_patching_elf_aarch64.py::test_elf_aarch64_file_offset_accepts_both_radare2_address_forms",
+          "tests/integration/test_short_jump_patching_elf_aarch64.py::test_elf_aarch64_short_jump_patching_preserves_full_emulated_state",
+          "tests/integration/test_short_jump_patching_elf_aarch64.py::test_elf_aarch64_probability_zero_is_full_image_noop",
+          "tests/integration/test_short_jump_patching_elf_aarch64.py::test_elf_aarch64_unsafe_image_is_rejected_without_writes",
+          "tests/integration/test_short_jump_patching_elf_aarch64.py::test_elf_aarch64_partial_patch_write_is_rolled_back",
+          "tests/integration/test_short_jump_patching_elf_aarch64.py::test_elf_aarch64_validator_rejection_restores_full_image",
+          "tests/integration/test_short_jump_patching_elf_aarch64.py::test_elf_aarch64_validator_exception_restores_full_image"
         ]
       },
       {

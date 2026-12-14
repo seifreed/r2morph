@@ -2894,6 +2894,170 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  elf-aarch64-short-jump-emulator:
+    name: ELF AArch64 ShortJumpPatching emulator evidence
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install system build dependencies
+        run: |
+          timeout 10m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 update
+          timeout 15m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 install -y \
+            build-essential clang lld pkg-config
+
+      - name: Install radare2
+        run: bash .github/scripts/install_radare2.sh
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --editable . pytest pytest-cov unicorn
+
+      - name: Run ELF AArch64 ShortJumpPatching emulator cases
+        timeout-minutes: 10
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/elf-aarch64-short-jump-emulator.xml" \
+            tests/integration/test_short_jump_patching_elf_aarch64.py
+
+      - name: Require complete ELF AArch64 ShortJumpPatching JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "elf-aarch64-short-jump-emulator.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"ELF AArch64 ShortJumpPatching JUnit report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_elf_aarch64_file_offset_accepts_both_radare2_address_forms",
+              "test_elf_aarch64_short_jump_patching_preserves_full_emulated_state",
+              "test_elf_aarch64_probability_zero_is_full_image_noop",
+              "test_elf_aarch64_unsafe_image_is_rejected_without_writes[dynamic]",
+              "test_elf_aarch64_unsafe_image_is_rejected_without_writes[relocation]",
+              "test_elf_aarch64_unsafe_image_is_rejected_without_writes[no_slack]",
+              "test_elf_aarch64_partial_patch_write_is_rolled_back",
+              "test_elf_aarch64_validator_rejection_restores_full_image",
+              "test_elf_aarch64_validator_exception_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "ELF AArch64 ShortJumpPatching evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required ELF AArch64 ShortJumpPatching cases")
+          PY
+
+      - name: Upload ELF AArch64 ShortJumpPatching emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: elf-aarch64-short-jump-emulator-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/elf-aarch64-short-jump-emulator.xml
+          if-no-files-found: error
+          retention-days: 7
+
+  pe-armnt-thumb-instruction-expansion-emulator:
+    name: PE ARMNT Thumb InstructionExpansion emulator evidence
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install radare2
+        run: bash .github/scripts/install_radare2.sh
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --editable . pytest pytest-cov unicorn lief
+
+      - name: Run PE ARMNT Thumb InstructionExpansion emulator cases
+        timeout-minutes: 10
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/pe-armnt-thumb-instruction-expansion-emulator.xml" \
+            tests/integration/test_pe_arm32_instruction_expansion_thumb.py
+
+      - name: Require complete PE ARMNT Thumb InstructionExpansion JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "pe-armnt-thumb-instruction-expansion-emulator.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"PE ARMNT Thumb InstructionExpansion JUnit report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_pe_arm32_instruction_expansion_preserves_thumb2_registers_and_flags",
+              "test_pe_arm32_instruction_expansion_probability_zero_preserves_full_image",
+              "test_pe_arm32_instruction_expansion_rejects_control_flow_candidate_without_writes",
+              "test_pe_arm32_instruction_expansion_rolls_back_after_partial_write",
+              "test_pe_arm32_instruction_expansion_validation_rejection_rolls_back",
+              "test_pe_arm32_instruction_expansion_validation_exception_rolls_back_and_propagates",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          expanded = [
+              name
+              for name in names
+              if name.startswith("test_pe_arm32_thumb_shift_rewrite_matches_across_register_values_and_flags[")
+          ]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != 30 or len(expanded) != 24 or missing or duplicates:
+              print(
+                  "PE ARMNT Thumb InstructionExpansion evidence is incomplete: "
+                  f"cases={len(cases)}, expanded={len(expanded)}, missing={missing!r}, "
+                  f"duplicates={duplicates!r}, bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required PE ARMNT Thumb InstructionExpansion cases")
+          PY
+
+      - name: Upload PE ARMNT Thumb InstructionExpansion emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pe-armnt-thumb-instruction-expansion-emulator-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pe-armnt-thumb-instruction-expansion-emulator.xml
+          if-no-files-found: error
+          retention-days: 7
+
   elf-arm32-a32-short-jump-emulator:
     name: ELF ARM32 A32 ShortJumpPatching emulator evidence
     runs-on: ubuntu-latest
