@@ -41,6 +41,9 @@ _PE_CODE_MOBILITY_X86_ARTIFACT_RETENTION_DAYS = 7
 _MACHO_X86_64_NOP_STEP_TIMEOUT_MINUTES = 10
 _MACHO_X86_64_REGISTER_SUBSTITUTION_TIMEOUT_MINUTES = 10
 _PE_POLYMORPHIC_ENGINE_TIMEOUT_MINUTES = 10
+_PE_X86_CODE_VIRTUALIZATION_TIMEOUT_MINUTES = 30
+_PE_X86_CODE_VIRTUALIZATION_CASE_TIMEOUT_MINUTES = 10
+_PE_X86_CODE_VIRTUALIZATION_ARTIFACT_RETENTION_DAYS = 7
 _MACHO_X86_64_INSTRUCTION_SUBSTITUTION_JOB_TIMEOUT_MINUTES = 20
 _WINDOWS_ARM64_PE_CASE_COUNT = 61
 _GITHUB_ACTIONS_WORKFLOW_FILE_LIMIT_BYTES = 500_000
@@ -74,8 +77,49 @@ def test_ci_uses_reusable_mutation_profile_emulator_evidence_workflow() -> None:
             "bounded-short-jump-and-mobility-emulator",
             "bounded-deadcode-and-x86-expansion-emulator",
             "elf-arm32-a32-data-flow-second-fixture",
+            "pe-x86-code-virtualization-emulator",
         }
         <= reusable["jobs"].keys()
+    )
+
+
+def test_pe_x86_code_virtualization_requires_exact_unicorn_junit_evidence() -> None:
+    workflow_path = _ROOT / ".github" / "workflows" / "mutation-profile-emulator-evidence.yml"
+    workflow = yaml.safe_load(workflow_path.read_text(encoding="utf-8"))
+    job = workflow["jobs"]["pe-x86-code-virtualization-emulator"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run PE32 x86 CodeVirtualization Unicorn cases")
+    gate = next(step for step in steps if step["name"] == "Require complete PE32 x86 CodeVirtualization JUnit evidence")
+    upload = next(step for step in steps if step["name"] == "Upload PE32 x86 CodeVirtualization emulator evidence")
+    required_cases = (
+        "test_fixed_image_cave_and_installation_on_supported_ia32_images[code_virtualization_pe_x86.exe]",
+        "test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_pe_x86.exe]",
+        "test_public_pass_probability_zero_is_full_image_noop",
+        "test_public_pass_rejects_relocatable_loader_targets[code_virtualization_pe_x86.exe]",
+        "test_public_pass_rejects_relocatable_or_referenced_cave_images[code_virtualization_pe_x86.exe]",
+        "test_public_pass_rolls_back_after_trampoline_write_failure[code_virtualization_pe_x86.exe]",
+        "test_public_pass_rolls_back_both_sites_after_post_install_read_failure[corrupt-code_virtualization_pe_x86.exe]",
+        "test_public_pass_rolls_back_both_sites_after_post_install_read_failure[raise-code_virtualization_pe_x86.exe]",
+    )
+
+    expect(
+        job["runs-on"] == "ubuntu-24.04"
+        and job["timeout-minutes"] == _PE_X86_CODE_VIRTUALIZATION_TIMEOUT_MINUTES
+        and smoke["timeout-minutes"] == _PE_X86_CODE_VIRTUALIZATION_CASE_TIMEOUT_MINUTES
+        and "unicorn" in " ".join(step.get("run", "") for step in steps)
+        and "tests/integration/test_code_virtualization_x86_32_backend.py" in smoke["run"]
+        and all(case in smoke["run"] for case in required_cases)
+        and '--junitxml="${RUNNER_TEMP}/pe-x86-code-virtualization-emulator.xml"' in smoke["run"]
+    )
+    expect(
+        gate["if"] == "always()"
+        and all(case in gate["run"] for case in required_cases)
+        and all(token in gate["run"] for token in (".//failure", ".//error", ".//skipped", "duplicates"))
+        and "len(cases) != len(required)" in gate["run"]
+        and upload["if"] == "always()"
+        and upload["with"]["if-no-files-found"] == "error"
+        and upload["with"]["retention-days"] == _PE_X86_CODE_VIRTUALIZATION_ARTIFACT_RETENTION_DAYS
+        and upload["with"]["path"] == "${{ runner.temp }}/pe-x86-code-virtualization-emulator.xml"
     )
 
 

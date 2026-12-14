@@ -864,3 +864,86 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  pe-x86-code-virtualization-emulator:
+    name: PE32 x86 CodeVirtualization bounded Unicorn evidence
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install radare2
+        run: bash .github/scripts/install_radare2.sh
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --editable . pytest pytest-cov unicorn lief
+
+      - name: Run PE32 x86 CodeVirtualization Unicorn cases
+        timeout-minutes: 10
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/pe-x86-code-virtualization-emulator.xml" \
+            'tests/integration/test_code_virtualization_x86_32_backend.py::test_fixed_image_cave_and_installation_on_supported_ia32_images[code_virtualization_pe_x86.exe]' \
+            'tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_pe_x86.exe]' \
+            tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_probability_zero_is_full_image_noop \
+            'tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rejects_relocatable_loader_targets[code_virtualization_pe_x86.exe]' \
+            'tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rejects_relocatable_or_referenced_cave_images[code_virtualization_pe_x86.exe]' \
+            'tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rolls_back_after_trampoline_write_failure[code_virtualization_pe_x86.exe]' \
+            'tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rolls_back_both_sites_after_post_install_read_failure[corrupt-code_virtualization_pe_x86.exe]' \
+            'tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rolls_back_both_sites_after_post_install_read_failure[raise-code_virtualization_pe_x86.exe]'
+
+      - name: Require complete PE32 x86 CodeVirtualization JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "pe-x86-code-virtualization-emulator.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"PE32 x86 CodeVirtualization JUnit report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          names = [case.attrib.get("name", "") for case in cases]
+          bad = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_fixed_image_cave_and_installation_on_supported_ia32_images[code_virtualization_pe_x86.exe]",
+              "test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_pe_x86.exe]",
+              "test_public_pass_probability_zero_is_full_image_noop",
+              "test_public_pass_rejects_relocatable_loader_targets[code_virtualization_pe_x86.exe]",
+              "test_public_pass_rejects_relocatable_or_referenced_cave_images[code_virtualization_pe_x86.exe]",
+              "test_public_pass_rolls_back_after_trampoline_write_failure[code_virtualization_pe_x86.exe]",
+              "test_public_pass_rolls_back_both_sites_after_post_install_read_failure[corrupt-code_virtualization_pe_x86.exe]",
+              "test_public_pass_rolls_back_both_sites_after_post_install_read_failure[raise-code_virtualization_pe_x86.exe]",
+          }
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "PE32 x86 CodeVirtualization evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, bad={len(bad)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} PE32 x86 CodeVirtualization Unicorn cases")
+          PY
+
+      - name: Upload PE32 x86 CodeVirtualization emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pe-x86-code-virtualization-emulator-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pe-x86-code-virtualization-emulator.xml
+          if-no-files-found: error
+          retention-days: 7
+
