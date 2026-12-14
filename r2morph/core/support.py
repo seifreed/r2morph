@@ -30,6 +30,7 @@ class SupportMatrix:
                 "anti-disassembly",
                 "api-hashing",
                 "block-reordering",
+                "control-flow-flattening",
                 "code-virtualization",
                 "function-outlining",
                 "import-obfuscation",
@@ -179,6 +180,7 @@ class SupportMatrix:
                 "stack-strings",
                 "short-jump-patching",
                 "code-mobility",
+                "opaque-predicates",
             ),
             "windows/PE/x86": (
                 "nop",

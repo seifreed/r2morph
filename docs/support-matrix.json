@@ -1412,7 +1412,11 @@
             "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::test_elf_arm32_a32_control_flow_flattening_probability_zero_is_full_image_noop",
             "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::test_elf_arm32_a32_control_flow_flattening_partial_write_restores_full_image",
             "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::test_elf_arm32_a32_control_flow_flattening_validation_rejection_restores_full_image",
-            "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::test_elf_arm32_a32_control_flow_flattening_validator_exception_restores_full_image"
+            "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::test_elf_arm32_a32_control_flow_flattening_validator_exception_restores_full_image",
+            "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::test_elf_arm32_a32_control_flow_flattening_second_fixture_preserves_emulated_state",
+            "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::test_elf_arm32_a32_control_flow_flattening_second_fixture_probability_zero_is_full_image_noop",
+            "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::test_elf_arm32_a32_control_flow_flattening_second_fixture_partial_write_restores_full_image",
+            "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::test_elf_arm32_a32_control_flow_flattening_second_fixture_validation_rejection_restores_full_image"
           ]
         }
       ],
@@ -1490,7 +1494,7 @@
         {
           "format": "ELF",
           "architecture": "ARM",
-          "support_status": "experimental"
+          "support_status": "supported"
         }
       ]
     },
@@ -1598,7 +1602,14 @@
           "format": "PE",
           "architecture": "ARM",
           "evidence": [
-            "tests/integration/test_pe_armnt_thumb_opaque_predicates.py::test_pe_armnt_thumb_opaque_predicate_preserves_emulated_observables"
+            "tests/integration/test_pe_armnt_thumb_opaque_predicates.py::test_pe_armnt_thumb_opaque_predicate_preserves_emulated_observables",
+            "tests/integration/test_pe_armnt_thumb_opaque_predicates.py::test_pe_armnt_thumb_opaque_predicate_rejects_non_nop_prefix_without_writes",
+            "tests/integration/test_pe_armnt_thumb_opaque_predicates.py::test_pe_armnt_thumb_opaque_predicate_probability_zero_is_full_image_noop",
+            "tests/integration/test_pe_armnt_thumb_opaque_predicates.py::test_pe_armnt_thumb_opaque_predicate_partial_write_restores_full_image",
+            "tests/integration/test_pe_armnt_thumb_opaque_predicates.py::test_pe_armnt_thumb_opaque_predicate_validation_rejection_restores_full_image",
+            "tests/integration/test_pe_armnt_thumb_opaque_predicates.py::test_pe_armnt_thumb_opaque_predicate_validation_exception_restores_full_image",
+            "tests/integration/test_pe_armnt_thumb_opaque_predicates.py::test_thumb_conditional_branch_encoder_checks_condition_alignment_and_range",
+            "tests/integration/test_pe_armnt_thumb_opaque_predicates.py::test_pe_armnt_thumb_candidate_with_relocation_is_rejected"
           ]
         },
         {
@@ -1673,7 +1684,7 @@
         {
           "format": "PE",
           "architecture": "ARM",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -5049,9 +5060,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 79,
+        "experimental": 77,
         "preview": 4,
-        "supported": 181
+        "supported": 183
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -6818,7 +6829,7 @@
         "format": "ELF",
         "architecture": "ARM",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::test_elf_arm32_a32_control_flow_flattening_preserves_emulated_state",
@@ -6826,7 +6837,11 @@
           "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::test_elf_arm32_a32_control_flow_flattening_probability_zero_is_full_image_noop",
           "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::test_elf_arm32_a32_control_flow_flattening_partial_write_restores_full_image",
           "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::test_elf_arm32_a32_control_flow_flattening_validation_rejection_restores_full_image",
-          "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::test_elf_arm32_a32_control_flow_flattening_validator_exception_restores_full_image"
+          "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::test_elf_arm32_a32_control_flow_flattening_validator_exception_restores_full_image",
+          "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::test_elf_arm32_a32_control_flow_flattening_second_fixture_preserves_emulated_state",
+          "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::test_elf_arm32_a32_control_flow_flattening_second_fixture_probability_zero_is_full_image_noop",
+          "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::test_elf_arm32_a32_control_flow_flattening_second_fixture_partial_write_restores_full_image",
+          "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::test_elf_arm32_a32_control_flow_flattening_second_fixture_validation_rejection_restores_full_image"
         ]
       },
       {
@@ -7034,10 +7049,17 @@
         "format": "PE",
         "architecture": "ARM",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_pe_armnt_thumb_opaque_predicates.py::test_pe_armnt_thumb_opaque_predicate_preserves_emulated_observables"
+          "tests/integration/test_pe_armnt_thumb_opaque_predicates.py::test_pe_armnt_thumb_opaque_predicate_preserves_emulated_observables",
+          "tests/integration/test_pe_armnt_thumb_opaque_predicates.py::test_pe_armnt_thumb_opaque_predicate_rejects_non_nop_prefix_without_writes",
+          "tests/integration/test_pe_armnt_thumb_opaque_predicates.py::test_pe_armnt_thumb_opaque_predicate_probability_zero_is_full_image_noop",
+          "tests/integration/test_pe_armnt_thumb_opaque_predicates.py::test_pe_armnt_thumb_opaque_predicate_partial_write_restores_full_image",
+          "tests/integration/test_pe_armnt_thumb_opaque_predicates.py::test_pe_armnt_thumb_opaque_predicate_validation_rejection_restores_full_image",
+          "tests/integration/test_pe_armnt_thumb_opaque_predicates.py::test_pe_armnt_thumb_opaque_predicate_validation_exception_restores_full_image",
+          "tests/integration/test_pe_armnt_thumb_opaque_predicates.py::test_thumb_conditional_branch_encoder_checks_condition_alignment_and_range",
+          "tests/integration/test_pe_armnt_thumb_opaque_predicates.py::test_pe_armnt_thumb_candidate_with_relocation_is_rejected"
         ]
       },
       {

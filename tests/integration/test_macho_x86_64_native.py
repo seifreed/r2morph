@@ -951,33 +951,34 @@ def test_macho_x86_64_api_hashing_validator_exception_restores_full_image(tmp_pa
     )
 
 
-@pytest.mark.integration
-def test_macho_x86_64_data_flow_mutation_preserves_native_observables(tmp_path: Path) -> None:
-    if platform.system() != "Darwin":
-        pytest.skip("x86-64 Mach-O execution requires macOS")
-    if platform.machine().lower() not in {"x86_64", "amd64"}:
-        pytest.skip("native x86-64 Mach-O execution requires an Intel macOS host")
-
-    clang = shutil.which("clang")
-    if clang is None:
-        raise FileNotFoundError("clang is required for the native Mach-O integration test")
+def _build_x86_64_macho_for_data_flow(tmp_path: Path, *, unsafe_interrupt: bool = False) -> Path:
     source = tmp_path / "macho_x86_64_data_flow.c"
+    unsafe_prefix = '    if (value < 0) __asm__ volatile("int3");\n' if unsafe_interrupt else ""
     source.write_text(
         "#include <stdio.h>\n"
         "__attribute__((noinline)) long transform(long value) {\n"
-        '    __asm__ volatile("mov %0, %%rcx\\n\\tadd $7, %0" : "+r"(value) : : "rcx", "cc");\n'
-        "    return value;\n"
+        + unsafe_prefix
+        + '    __asm__ volatile("mov %0, %%rcx\\n\\tadd $7, %0" : "+r"(value) : : "rcx", "cc");\n'
+        + "    return value;\n"
         "}\n"
         'int main(void) { puts("hello"); return transform(35) == 42 ? 0 : 1; }\n',
         encoding="utf-8",
     )
-    original = tmp_path / "macho_x86_64_data_flow"
+    binary = tmp_path / ("macho_x86_64_data_flow_unsafe" if unsafe_interrupt else "macho_x86_64_data_flow")
     run_command(
-        [clang, "-arch", "x86_64", "-O0", "-fno-inline", "-o", original, source],
+        [shutil.which("clang") or "clang", "-arch", "x86_64", "-O0", "-fno-inline", "-o", binary, source],
         check=True,
         text=True,
         timeout=30,
     )
+    return binary
+
+
+@pytest.mark.integration
+def test_macho_x86_64_data_flow_mutation_preserves_native_observables(tmp_path: Path) -> None:
+    _require_x86_64_macho_native()
+
+    original = _build_x86_64_macho_for_data_flow(tmp_path)
     protected = tmp_path / "macho_x86_64_data_flow_mutated"
     shutil.copy2(original, protected)
     with Binary(protected, writable=True) as binary:
@@ -992,6 +993,148 @@ def test_macho_x86_64_data_flow_mutation_preserves_native_observables(tmp_path: 
         and _execute_x86_64_macho(original) == _execute_x86_64_macho(protected) == (0, "hello\n", ""),
         f"Mach-O data-flow mutation changed native observables: {result=}",
     )
+
+
+@pytest.mark.integration
+def test_macho_x86_64_data_flow_probability_zero_preserves_full_image(tmp_path: Path) -> None:
+    _require_x86_64_macho_native()
+    binary_path = _build_x86_64_macho_for_data_flow(tmp_path)
+    original_image = binary_path.read_bytes()
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        mutation = DataFlowMutationPass({"probability": 0.0, "max_mutations_per_function": 5, "seed": 20261203})
+        result = mutation.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, f"probability=0 applied Mach-O data-flow changes: {result!r}")
+    expect(not mutation.get_records(), "probability=0 produced Mach-O data-flow records")
+    expect(binary_path.read_bytes() == original_image, "probability=0 changed the complete Mach-O image")
+    expect(_execute_x86_64_macho(binary_path) == (0, "hello\n", ""), "probability=0 changed native output")
+
+
+@pytest.mark.integration
+def test_macho_x86_64_data_flow_rejects_unsupported_interrupt_without_writes(tmp_path: Path) -> None:
+    _require_x86_64_macho_native()
+    binary_path = _build_x86_64_macho_for_data_flow(tmp_path, unsafe_interrupt=True)
+    original_image = binary_path.read_bytes()
+    original_result = _execute_x86_64_macho(binary_path)
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        mutation = DataFlowMutationPass({"probability": 1.0, "max_mutations_per_function": 5, "seed": 20261203})
+        result = mutation.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, f"function containing INT3 was mutated: {result!r}")
+    expect(not mutation.get_records(), "unsupported-instruction rejection retained data-flow records")
+    expect(
+        binary_path.read_bytes() == original_image, "unsupported-instruction rejection changed the full Mach-O image"
+    )
+    expect(_execute_x86_64_macho(binary_path) == original_result == (0, "hello\n", ""))
+
+
+@pytest.mark.integration
+def test_macho_x86_64_data_flow_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _require_x86_64_macho_native()
+    binary_path = _build_x86_64_macho_for_data_flow(tmp_path)
+    original_image = binary_path.read_bytes()
+    original_writes: dict[int, bytes] = {}
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        original_write = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            if address in original_writes and data == original_writes[address]:
+                return original_write(address, data)
+            original_writes.setdefault(address, binary.read_bytes(address, len(data)))
+            expect(original_write(address, data[: len(data) // 2]), "could not inject partial Mach-O data-flow write")
+            return False
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        mutation = DataFlowMutationPass({"probability": 1.0, "max_mutations_per_function": 5, "seed": 20261203})
+        result = mutation.apply(binary)
+        binary.save()
+
+    expect(original_writes, "the fixture did not reach a Mach-O data-flow write")
+    expect(result["mutations_applied"] == 0, f"partial data-flow write was accepted: {result!r}")
+    expect(not mutation.get_records(), "partial-write rollback retained Mach-O data-flow records")
+    expect(binary_path.read_bytes() == original_image, "partial-write rollback changed the full Mach-O image")
+    expect(_execute_x86_64_macho(binary_path) == (0, "hello\n", ""), "partial-write rollback changed native output")
+
+
+@pytest.mark.integration
+def test_macho_x86_64_data_flow_validation_rejection_restores_full_image(tmp_path: Path) -> None:
+    _require_x86_64_macho_native()
+    original_path = _build_x86_64_macho_for_data_flow(tmp_path)
+    original_image = original_path.read_bytes()
+    session = MorphSession(tmp_path / "macho-x86-64-data-flow-validation-rejection")
+    working_path = session.start(original_path)
+    validations: list[dict[str, object]] = []
+
+    with Binary(working_path, writable=True) as binary:
+        binary.analyze("aa")
+        mutation = DataFlowMutationPass({"probability": 1.0, "max_mutations_per_function": 5, "seed": 20261203})
+        mutation.bind_runtime(
+            validation_manager=SimpleNamespace(
+                capture_structural_baseline=lambda *_args: {},
+                validate_mutation=lambda _binary, record: validations.append(record) or SimpleNamespace(passed=False),
+            ),
+            session=session,
+            checkpoint_per_mutation=True,
+        )
+        result = mutation.apply(binary)
+        binary.save()
+
+    expect(validations, "Mach-O x86-64 DataFlowMutation did not reach validation rejection")
+    expect(result["mutations_applied"] == 0, f"validation-rejected mutation was counted: {result!r}")
+    expect(not mutation.get_records(), "validation rejection retained Mach-O data-flow records")
+    expect(working_path.read_bytes() == original_image, "validation rejection changed the full Mach-O image")
+    expect(_execute_x86_64_macho(working_path) == (0, "hello\n", ""))
+    expect(session.cleanup(), "Mach-O x86-64 data-flow validation session cleanup failed")
+
+
+@pytest.mark.integration
+def test_macho_x86_64_data_flow_validation_exception_restores_full_image(tmp_path: Path) -> None:
+    _require_x86_64_macho_native()
+    original_path = _build_x86_64_macho_for_data_flow(tmp_path)
+    original_image = original_path.read_bytes()
+    session = MorphSession(tmp_path / "macho-x86-64-data-flow-validation-exception")
+    working_path = session.start(original_path)
+    validations: list[dict[str, object]] = []
+
+    def raise_validation(_binary: Binary, record: dict[str, object]) -> SimpleNamespace:
+        validations.append(record)
+        raise RuntimeError("forced Mach-O x86-64 data-flow validation failure")
+
+    with Binary(working_path, writable=True) as binary:
+        binary.analyze("aa")
+        mutation = DataFlowMutationPass({"probability": 1.0, "max_mutations_per_function": 5, "seed": 20261203})
+        mutation.bind_runtime(
+            validation_manager=SimpleNamespace(
+                capture_structural_baseline=lambda *_args: {},
+                validate_mutation=raise_validation,
+            ),
+            session=session,
+            checkpoint_per_mutation=True,
+        )
+        with pytest.raises(RuntimeError, match="data-flow mutation validation failed") as validation_error:
+            mutation.apply(binary)
+        binary.save()
+
+    expect(validations, "Mach-O x86-64 DataFlowMutation did not reach validation exception")
+    expect(
+        isinstance(validation_error.value.__cause__, RuntimeError)
+        and str(validation_error.value.__cause__) == "forced Mach-O x86-64 data-flow validation failure",
+        "validation exception did not preserve its original cause",
+    )
+    expect(not mutation.get_records(), "validation exception retained Mach-O data-flow records")
+    expect(working_path.read_bytes() == original_image, "validation exception changed the full Mach-O image")
+    expect(_execute_x86_64_macho(working_path) == (0, "hello\n", ""))
+    expect(session.cleanup(), "Mach-O x86-64 data-flow exception session cleanup failed")
 
 
 @pytest.mark.integration

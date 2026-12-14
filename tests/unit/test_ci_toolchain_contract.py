@@ -51,6 +51,9 @@ _PE_ARMNT_OPAQUE_PREDICATES_JOB_TIMEOUT_MINUTES = 30
 _PE_ARMNT_OPAQUE_PREDICATES_CASE_TIMEOUT_MINUTES = 10
 _PE_ARMNT_OPAQUE_PREDICATES_ARTIFACT_RETENTION_DAYS = 7
 _MACHO_X86_64_INSTRUCTION_SUBSTITUTION_JOB_TIMEOUT_MINUTES = 20
+_MACHO_X86_64_DATA_FLOW_JOB_TIMEOUT_MINUTES = 30
+_MACHO_X86_64_DATA_FLOW_CASE_TIMEOUT_MINUTES = 10
+_MACHO_X86_64_DATA_FLOW_ARTIFACT_RETENTION_DAYS = 7
 _WINDOWS_ARM64_PE_CASE_COUNT = 61
 _GITHUB_ACTIONS_WORKFLOW_FILE_LIMIT_BYTES = 500_000
 
@@ -3023,4 +3026,47 @@ def test_native_macho_x86_64_register_substitution_requires_complete_junit_evide
         and "len(cases) != len(required)" in gate["run"]
         and upload["if"] == native_scope
         and upload["with"]["path"] == "${{ runner.temp }}/macho-x86-64-register-substitution-native.xml"
+    )
+
+
+def test_native_macho_x86_64_data_flow_has_exact_required_gate() -> None:
+    workflow = yaml.safe_load(
+        (_ROOT / ".github" / "workflows" / "macho-x86-64-native-evidence.yml").read_text(encoding="utf-8")
+    )
+    triggers = workflow["on"]
+    job = workflow["jobs"]["data-flow-mutation"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run native x86-64 Mach-O DataFlowMutation cases")
+    gate = next(
+        step
+        for step in steps
+        if step["name"] == "Require complete native x86-64 Mach-O DataFlowMutation JUnit evidence"
+    )
+    upload = next(step for step in steps if step["name"] == "Upload native x86-64 Mach-O DataFlowMutation evidence")
+    required_cases = (
+        "test_macho_x86_64_data_flow_mutation_preserves_native_observables",
+        "test_macho_x86_64_data_flow_probability_zero_preserves_full_image",
+        "test_macho_x86_64_data_flow_rejects_unsupported_interrupt_without_writes",
+        "test_macho_x86_64_data_flow_partial_write_restores_full_image",
+        "test_macho_x86_64_data_flow_validation_rejection_restores_full_image",
+        "test_macho_x86_64_data_flow_validation_exception_restores_full_image",
+    )
+
+    expect(
+        triggers["push"]["branches"] == ["main"]
+        and triggers["pull_request"]["branches"] == ["main"]
+        and "workflow_dispatch" in triggers
+        and job["runs-on"] == "macos-15-intel"
+        and job["timeout-minutes"] == _MACHO_X86_64_DATA_FLOW_JOB_TIMEOUT_MINUTES
+        and smoke["timeout-minutes"] == _MACHO_X86_64_DATA_FLOW_CASE_TIMEOUT_MINUTES
+        and '--junitxml="${RUNNER_TEMP}/macho-x86-64-data-flow-native.xml"' in smoke["run"]
+        and all(case in smoke["run"] for case in required_cases)
+        and gate["if"] == "always()"
+        and all(case in gate["run"] for case in required_cases)
+        and all(token in gate["run"] for token in (".//failure", ".//error", ".//skipped", "duplicates"))
+        and "len(cases) != len(required)" in gate["run"]
+        and upload["if"] == "always()"
+        and upload["with"]["path"] == "${{ runner.temp }}/macho-x86-64-data-flow-native.xml"
+        and upload["with"]["if-no-files-found"] == "error"
+        and upload["with"]["retention-days"] == _MACHO_X86_64_DATA_FLOW_ARTIFACT_RETENTION_DAYS
     )

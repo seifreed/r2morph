@@ -36,11 +36,13 @@ _EXPECTED_ELF_ARM32_STACK_STRINGS_EVIDENCE = 8
 _EXPECTED_ELF_ARM_SELF_MODIFYING_CODE_EVIDENCE = {"AArch64": 12, "ARM": 7}
 _EXPECTED_ELF_ARM32_FUNCTION_OUTLINING_EVIDENCE = 8
 _EXPECTED_ELF_AARCH64_API_HASHING_EVIDENCE = 12
+_EXPECTED_ELF_ARM32_CONTROL_FLOW_FLATTENING_EVIDENCE = 10
+_EXPECTED_PE_ARMNT_OPAQUE_PREDICATES_EVIDENCE = 8
 _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 79, "preview": 4, "supported": 181}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 77, "preview": 4, "supported": 183}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -253,6 +255,7 @@ def test_support_matrix_records_elf_arm32_and_aarch64_evidence() -> None:
                 in {
                     ("opaque-predicates", "AArch64"),
                     ("data-flow-mutation", "ARM"),
+                    ("control-flow-flattening", "ARM"),
                 }
                 else "experimental"
             )
@@ -2427,13 +2430,35 @@ def test_support_matrix_records_pe_armnt_thumb_opaque_predicates() -> None:
     )
     expect(
         cell["declared_support"]
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
-        and cell["evidence"]
-        == [
-            "tests/integration/test_pe_armnt_thumb_opaque_predicates.py::"
-            "test_pe_armnt_thumb_opaque_predicate_preserves_emulated_observables"
-        ]
+        and cell["evidence"][0] == "tests/integration/test_pe_armnt_thumb_opaque_predicates.py::"
+        "test_pe_armnt_thumb_opaque_predicate_preserves_emulated_observables"
+        and len(cell["evidence"]) == _EXPECTED_PE_ARMNT_OPAQUE_PREDICATES_EVIDENCE
+    )
+
+
+def test_support_matrix_records_bounded_elf_arm32_control_flow_flattening() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        item
+        for item in build_matrix(document)["cells"]
+        if (item["pass"], item["format"], item["architecture"]) == ("control-flow-flattening", "ELF", "ARM")
+    )
+
+    second_fixture_cases = (
+        "test_elf_arm32_a32_control_flow_flattening_second_fixture_preserves_emulated_state",
+        "test_elf_arm32_a32_control_flow_flattening_second_fixture_probability_zero_is_full_image_noop",
+        "test_elf_arm32_a32_control_flow_flattening_second_fixture_partial_write_restores_full_image",
+        "test_elf_arm32_a32_control_flow_flattening_second_fixture_validation_rejection_restores_full_image",
+    )
+    evidence = " ".join(cell["evidence"])
+    expect(
+        cell["declared_support"]
+        and cell["support_status"] == "supported"
+        and cell["status"] == "evidenced"
+        and len(cell["evidence"]) == _EXPECTED_ELF_ARM32_CONTROL_FLOW_FLATTENING_EVIDENCE
+        and all(case in evidence for case in second_fixture_cases)
     )
 
 
@@ -4727,6 +4752,8 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("stack-strings", "Mach-O", "AArch64"),
             ("data-flow-mutation", "ELF", "ARM"),
             ("code-virtualization", "PE", "x86"),
+            ("control-flow-flattening", "ELF", "ARM"),
+            ("opaque-predicates", "PE", "ARM"),
         }
     )
 
