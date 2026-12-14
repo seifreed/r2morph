@@ -125,6 +125,7 @@ class SupportMatrix:
                 "api-hashing",
                 "block-reordering",
                 "control-flow-flattening",
+                "dead-code-injection",
                 "import-obfuscation",
                 "function-outlining",
                 "opaque-predicates",

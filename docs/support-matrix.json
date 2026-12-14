@@ -1111,7 +1111,12 @@
           "format": "Mach-O",
           "architecture": "x86-64",
           "evidence": [
-            "tests/integration/test_macho_x86_64_dead_code.py::test_macho_x86_64_dead_code_injection_preserves_native_observables"
+            "tests/integration/test_macho_x86_64_dead_code.py::test_macho_x86_64_dead_code_injection_preserves_native_observables",
+            "tests/integration/test_macho_x86_64_dead_code.py::test_macho_x86_64_dead_code_injection_probability_zero_is_full_image_noop",
+            "tests/integration/test_macho_x86_64_dead_code.py::test_macho_x86_64_dead_code_injection_unsafe_padding_is_rejected_without_writes",
+            "tests/integration/test_macho_x86_64_dead_code.py::test_macho_x86_64_dead_code_injection_partial_write_restores_full_image",
+            "tests/integration/test_macho_x86_64_dead_code.py::test_macho_x86_64_dead_code_injection_validator_rejection_restores_full_image",
+            "tests/integration/test_macho_x86_64_dead_code.py::test_macho_x86_64_dead_code_injection_validator_exception_restores_full_image"
           ]
         },
         {
@@ -1203,7 +1208,7 @@
         {
           "format": "Mach-O",
           "architecture": "x86-64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -4923,9 +4928,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 96,
+        "experimental": 95,
         "preview": 6,
-        "supported": 162
+        "supported": 163
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -6559,10 +6564,15 @@
         "format": "Mach-O",
         "architecture": "x86-64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_macho_x86_64_dead_code.py::test_macho_x86_64_dead_code_injection_preserves_native_observables"
+          "tests/integration/test_macho_x86_64_dead_code.py::test_macho_x86_64_dead_code_injection_preserves_native_observables",
+          "tests/integration/test_macho_x86_64_dead_code.py::test_macho_x86_64_dead_code_injection_probability_zero_is_full_image_noop",
+          "tests/integration/test_macho_x86_64_dead_code.py::test_macho_x86_64_dead_code_injection_unsafe_padding_is_rejected_without_writes",
+          "tests/integration/test_macho_x86_64_dead_code.py::test_macho_x86_64_dead_code_injection_partial_write_restores_full_image",
+          "tests/integration/test_macho_x86_64_dead_code.py::test_macho_x86_64_dead_code_injection_validator_rejection_restores_full_image",
+          "tests/integration/test_macho_x86_64_dead_code.py::test_macho_x86_64_dead_code_injection_validator_exception_restores_full_image"
         ]
       },
       {

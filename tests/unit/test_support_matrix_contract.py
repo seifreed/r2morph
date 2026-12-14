@@ -40,7 +40,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 96, "preview": 6, "supported": 162}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 95, "preview": 6, "supported": 163}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -831,6 +831,36 @@ def test_support_matrix_records_macho_arm32_dead_code_injection_as_experimental(
         == [
             "tests/integration/test_macho_arm32_dead_code_injection.py::"
             "test_macho_arm32_dead_code_injection_replaces_one_nop_object_instruction"
+        ]
+    )
+
+
+def test_support_matrix_records_native_macho_x86_64_dead_code_injection_as_supported() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("dead-code-injection", "Mach-O", "x86-64")
+    )
+
+    expect(
+        cell["declared_support"]
+        and cell["status"] == "evidenced"
+        and cell["support_status"] == "supported"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_macho_x86_64_dead_code.py::"
+            "test_macho_x86_64_dead_code_injection_preserves_native_observables",
+            "tests/integration/test_macho_x86_64_dead_code.py::"
+            "test_macho_x86_64_dead_code_injection_probability_zero_is_full_image_noop",
+            "tests/integration/test_macho_x86_64_dead_code.py::"
+            "test_macho_x86_64_dead_code_injection_unsafe_padding_is_rejected_without_writes",
+            "tests/integration/test_macho_x86_64_dead_code.py::"
+            "test_macho_x86_64_dead_code_injection_partial_write_restores_full_image",
+            "tests/integration/test_macho_x86_64_dead_code.py::"
+            "test_macho_x86_64_dead_code_injection_validator_rejection_restores_full_image",
+            "tests/integration/test_macho_x86_64_dead_code.py::"
+            "test_macho_x86_64_dead_code_injection_validator_exception_restores_full_image",
         ]
     )
 
@@ -1724,7 +1754,7 @@ def test_support_matrix_records_bounded_emulated_elf_arm32_import_obfuscation() 
     )
 
 
-def test_support_matrix_records_native_intel_macho_experimental_evidence() -> None:
+def test_support_matrix_records_native_intel_macho_evidence_by_maturity() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     matrix = build_matrix(document)
     cases = {
@@ -1749,8 +1779,9 @@ def test_support_matrix_records_native_intel_macho_experimental_evidence() -> No
             if (cell["pass"], cell["format"], cell["architecture"]) == (pass_name, "Mach-O", "x86-64")
         )
         test_id = f"{test_module}::{test_name}"
+        expected_status = "supported" if cell["pass"] == "dead-code-injection" else "experimental"  # noqa: S105
         expect(
-            cell["status"] == "evidenced" and cell["support_status"] == "experimental" and test_id in cell["evidence"]
+            cell["status"] == "evidenced" and cell["support_status"] == expected_status and test_id in cell["evidence"]
         )
 
 
@@ -4372,6 +4403,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("instruction-expansion", "ELF", "x86"),
             ("instruction-expansion", "ELF", "AArch64"),
             ("dead-code-injection", "ELF", "AArch64"),
+            ("dead-code-injection", "Mach-O", "x86-64"),
             ("register", "Mach-O", "AArch64"),
             ("instruction-expansion", "Mach-O", "AArch64"),
             ("dead-code-injection", "Mach-O", "AArch64"),
