@@ -39,7 +39,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 120, "preview": 13, "supported": 131}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 118, "preview": 13, "supported": 133}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -1090,13 +1090,19 @@ def test_support_matrix_records_bounded_elf_x86_32_import_obfuscation_evidence()
 
     expect(
         cell["status"] == "evidenced"
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["evidence"]
         == [
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_import_obfuscation_preserves_native_exit_code",
             "tests/integration/test_import_obfuscation_elf_x86_32.py::"
             "test_elf_x86_32_import_obfuscation_preserves_real_plt_import_observables",
+            "tests/integration/test_import_obfuscation_elf_x86_32.py::"
+            "test_elf_x86_32_import_obfuscation_probability_zero_is_full_image_noop",
+            "tests/integration/test_import_obfuscation_elf_x86_32.py::"
+            "test_elf_x86_32_import_obfuscation_rolls_back_partial_callsite_write",
+            "tests/integration/test_import_obfuscation_elf_x86_32.py::"
+            "test_elf_x86_32_import_obfuscation_rejects_non_call_reference_without_changes",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_import_obfuscation_preserves_native_exit_code",
         ]
     )
 
@@ -3076,7 +3082,7 @@ def test_support_matrix_records_elf_x86_pattern_substitution_as_bounded_stable()
     )
 
 
-def test_support_matrix_records_elf_x86_api_hashing_as_experimental() -> None:
+def test_support_matrix_records_bounded_elf_x86_api_hashing_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -3086,12 +3092,20 @@ def test_support_matrix_records_elf_x86_api_hashing_as_experimental() -> None:
 
     expect(
         cell["declared_support"]
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
             "tests/integration/test_api_hashing_elf_x86_32.py::"
-            "test_elf_x86_32_api_hashing_preserves_real_plt_import_observables"
+            "test_elf_x86_32_api_hashing_preserves_real_plt_import_observables",
+            "tests/integration/test_api_hashing_elf_x86_32.py::"
+            "test_elf_x86_32_api_hashing_with_no_selected_apis_is_full_image_noop",
+            "tests/integration/test_api_hashing_elf_x86_32.py::"
+            "test_elf_x86_32_api_hashing_rejects_non_call_reference_without_changes",
+            "tests/integration/test_api_hashing_elf_x86_32.py::"
+            "test_elf_x86_32_api_hashing_rolls_back_partial_callsite_write",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_api_hashing_trampoline_preserves_native_exit_code",
         ]
     )
 
@@ -3836,6 +3850,8 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("api-hashing", "ELF", "ARM"),
             ("anti-disassembly", "ELF", "AArch64"),
             ("import-obfuscation", "ELF", "AArch64"),
+            ("api-hashing", "ELF", "x86"),
+            ("import-obfuscation", "ELF", "x86"),
             ("block-reordering", "Mach-O", "x86-64"),
             ("block-reordering", "PE", "AArch64"),
             ("short-jump-patching", "ELF", "x86"),

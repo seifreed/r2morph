@@ -63,6 +63,8 @@ class SupportMatrix:
                 "data-flow-mutation",
                 "short-jump-patching",
                 "constant-unfolding",
+                "api-hashing",
+                "import-obfuscation",
                 "self-modifying-code",
                 "pattern-substitution",
                 "string-obfuscation",

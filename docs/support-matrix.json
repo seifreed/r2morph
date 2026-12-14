@@ -2988,7 +2988,11 @@
           "format": "ELF",
           "architecture": "x86",
           "evidence": [
-            "tests/integration/test_api_hashing_elf_x86_32.py::test_elf_x86_32_api_hashing_preserves_real_plt_import_observables"
+            "tests/integration/test_api_hashing_elf_x86_32.py::test_elf_x86_32_api_hashing_preserves_real_plt_import_observables",
+            "tests/integration/test_api_hashing_elf_x86_32.py::test_elf_x86_32_api_hashing_with_no_selected_apis_is_full_image_noop",
+            "tests/integration/test_api_hashing_elf_x86_32.py::test_elf_x86_32_api_hashing_rejects_non_call_reference_without_changes",
+            "tests/integration/test_api_hashing_elf_x86_32.py::test_elf_x86_32_api_hashing_rolls_back_partial_callsite_write",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_api_hashing_trampoline_preserves_native_exit_code"
           ]
         },
         {
@@ -3096,7 +3100,7 @@
         {
           "format": "ELF",
           "architecture": "x86",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -3181,8 +3185,11 @@
           "format": "ELF",
           "architecture": "x86",
           "evidence": [
-            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_import_obfuscation_preserves_native_exit_code",
-            "tests/integration/test_import_obfuscation_elf_x86_32.py::test_elf_x86_32_import_obfuscation_preserves_real_plt_import_observables"
+            "tests/integration/test_import_obfuscation_elf_x86_32.py::test_elf_x86_32_import_obfuscation_preserves_real_plt_import_observables",
+            "tests/integration/test_import_obfuscation_elf_x86_32.py::test_elf_x86_32_import_obfuscation_probability_zero_is_full_image_noop",
+            "tests/integration/test_import_obfuscation_elf_x86_32.py::test_elf_x86_32_import_obfuscation_rolls_back_partial_callsite_write",
+            "tests/integration/test_import_obfuscation_elf_x86_32.py::test_elf_x86_32_import_obfuscation_rejects_non_call_reference_without_changes",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_import_obfuscation_preserves_native_exit_code"
           ]
         },
         {
@@ -3300,7 +3307,7 @@
         {
           "format": "ELF",
           "architecture": "x86",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "PE",
@@ -4784,9 +4791,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 120,
+        "experimental": 118,
         "preview": 13,
-        "supported": 131
+        "supported": 133
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -7823,10 +7830,14 @@
         "format": "ELF",
         "architecture": "x86",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_api_hashing_elf_x86_32.py::test_elf_x86_32_api_hashing_preserves_real_plt_import_observables"
+          "tests/integration/test_api_hashing_elf_x86_32.py::test_elf_x86_32_api_hashing_preserves_real_plt_import_observables",
+          "tests/integration/test_api_hashing_elf_x86_32.py::test_elf_x86_32_api_hashing_with_no_selected_apis_is_full_image_noop",
+          "tests/integration/test_api_hashing_elf_x86_32.py::test_elf_x86_32_api_hashing_rejects_non_call_reference_without_changes",
+          "tests/integration/test_api_hashing_elf_x86_32.py::test_elf_x86_32_api_hashing_rolls_back_partial_callsite_write",
+          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_api_hashing_trampoline_preserves_native_exit_code"
         ]
       },
       {
@@ -7974,11 +7985,14 @@
         "format": "ELF",
         "architecture": "x86",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_import_obfuscation_preserves_native_exit_code",
-          "tests/integration/test_import_obfuscation_elf_x86_32.py::test_elf_x86_32_import_obfuscation_preserves_real_plt_import_observables"
+          "tests/integration/test_import_obfuscation_elf_x86_32.py::test_elf_x86_32_import_obfuscation_preserves_real_plt_import_observables",
+          "tests/integration/test_import_obfuscation_elf_x86_32.py::test_elf_x86_32_import_obfuscation_probability_zero_is_full_image_noop",
+          "tests/integration/test_import_obfuscation_elf_x86_32.py::test_elf_x86_32_import_obfuscation_rolls_back_partial_callsite_write",
+          "tests/integration/test_import_obfuscation_elf_x86_32.py::test_elf_x86_32_import_obfuscation_rejects_non_call_reference_without_changes",
+          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_import_obfuscation_preserves_native_exit_code"
         ]
       },
       {
