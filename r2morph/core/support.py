@@ -47,6 +47,7 @@ class SupportMatrix:
                 "dead-code-injection",
                 "anti-disassembly",
                 "constant-unfolding",
+                "api-hashing",
                 "import-obfuscation",
                 "self-modifying-code",
             ),

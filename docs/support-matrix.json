@@ -3066,7 +3066,18 @@
           "format": "ELF",
           "architecture": "AArch64",
           "evidence": [
-            "tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_preserves_plt_observables_and_hash_marker"
+            "tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_preserves_plt_observables_and_hash_marker",
+            "tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_empty_api_list_is_full_image_noop",
+            "tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_partial_write_restores_full_image[stub]",
+            "tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_partial_write_restores_full_image[call-site]",
+            "tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_validator_rejection_restores_full_image",
+            "tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_rolls_back_unsupported_import_call",
+            "tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_rejects_non_jump_slot_relocation",
+            "tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_partial_write_claimed_success_is_detected_and_restored[stub]",
+            "tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_partial_write_claimed_success_is_detected_and_restored[call-site]",
+            "tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_unverifiable_partial_rollback_raises_fatal_error[stub]",
+            "tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_unverifiable_partial_rollback_raises_fatal_error[call-site]",
+            "tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_validator_exception_restores_full_image"
           ]
         },
         {
@@ -3145,7 +3156,7 @@
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "ELF",
@@ -4791,9 +4802,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 118,
+        "experimental": 117,
         "preview": 13,
-        "supported": 133
+        "supported": 134
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -7845,10 +7856,21 @@
         "format": "ELF",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_preserves_plt_observables_and_hash_marker"
+          "tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_preserves_plt_observables_and_hash_marker",
+          "tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_empty_api_list_is_full_image_noop",
+          "tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_partial_write_restores_full_image[stub]",
+          "tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_partial_write_restores_full_image[call-site]",
+          "tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_validator_rejection_restores_full_image",
+          "tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_rolls_back_unsupported_import_call",
+          "tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_rejects_non_jump_slot_relocation",
+          "tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_partial_write_claimed_success_is_detected_and_restored[stub]",
+          "tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_partial_write_claimed_success_is_detected_and_restored[call-site]",
+          "tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_unverifiable_partial_rollback_raises_fatal_error[stub]",
+          "tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_unverifiable_partial_rollback_raises_fatal_error[call-site]",
+          "tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_validator_exception_restores_full_image"
         ]
       },
       {

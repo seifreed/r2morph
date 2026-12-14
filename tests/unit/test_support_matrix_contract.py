@@ -35,11 +35,12 @@ _EXPECTED_ELF_ARM32_IMPORT_EVIDENCE = 8
 _EXPECTED_ELF_ARM32_STACK_STRINGS_EVIDENCE = 8
 _EXPECTED_ELF_ARM_SELF_MODIFYING_CODE_EVIDENCE = {"AArch64": 12, "ARM": 7}
 _EXPECTED_ELF_ARM32_FUNCTION_OUTLINING_EVIDENCE = 8
+_EXPECTED_ELF_AARCH64_API_HASHING_EVIDENCE = 12
 _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 118, "preview": 13, "supported": 133}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 117, "preview": 13, "supported": 134}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -3531,6 +3532,21 @@ def test_support_matrix_records_bounded_elf_arm_and_aarch64_evidence() -> None:
         expect(cell["status"] == "evidenced" and evidence_fragment in " ".join(cell["evidence"]), cell)
 
 
+def test_support_matrix_records_bounded_elf_aarch64_api_hashing_as_supported() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        item
+        for item in build_matrix(document)["cells"]
+        if (item["pass"], item["format"], item["architecture"]) == ("api-hashing", "ELF", "AArch64")
+    )
+
+    expect(
+        cell["support_status"] == "supported"
+        and len(cell["evidence"]) == _EXPECTED_ELF_AARCH64_API_HASHING_EVIDENCE
+        and all("test_elf_aarch64_api_hashing_" in evidence for evidence in cell["evidence"])
+    )
+
+
 def test_support_matrix_records_bounded_emulated_elf_arm32_anti_disassembly() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
@@ -3850,6 +3866,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("api-hashing", "ELF", "ARM"),
             ("anti-disassembly", "ELF", "AArch64"),
             ("import-obfuscation", "ELF", "AArch64"),
+            ("api-hashing", "ELF", "AArch64"),
             ("api-hashing", "ELF", "x86"),
             ("import-obfuscation", "ELF", "x86"),
             ("block-reordering", "Mach-O", "x86-64"),
