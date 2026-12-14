@@ -40,7 +40,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 106, "preview": 7, "supported": 151}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 105, "preview": 7, "supported": 152}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -3449,7 +3449,7 @@ def test_support_matrix_records_pe_arm64_api_hashing_as_experimental() -> None:
     )
 
 
-def test_support_matrix_records_elf_x86_code_mobility_as_experimental() -> None:
+def test_support_matrix_records_bounded_elf_x86_code_mobility_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -3459,10 +3459,16 @@ def test_support_matrix_records_elf_x86_code_mobility_as_experimental() -> None:
 
     expect(
         cell["declared_support"]
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
-        == ["tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_code_mobility_preserves_execution"]
+        == [
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_code_mobility_preserves_execution",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_code_mobility_probability_zero_is_full_image_noop",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_code_mobility_partial_write_restores_full_image",
+        ]
     )
 
 
@@ -4176,6 +4182,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("data-flow-mutation", "PE", "ARM"),
             ("code-mobility", "PE", "x86"),
             ("code-mobility", "ELF", "ARM"),
+            ("code-mobility", "ELF", "x86"),
             ("string-obfuscation", "ELF", "ARM"),
             ("code-virtualization", "ELF", "AArch64"),
             ("code-virtualization", "ELF", "ARM"),
