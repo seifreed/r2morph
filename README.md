@@ -115,6 +115,8 @@ ELF ARM32/A32 CodeVirtualization is bounded stable only for its pinned static
 passed eight exact cases for state parity, probability-zero image identity,
 partial-write rollback, and unsafe loader/layout rejection. Native ARM
 execution and other functions are not claimed.
+In the bounded AArch64 and A32 CodeVirtualization profiles, a validator
+exception restores the image and removes the failed mutation record.
 
 ### Tier 1: Linux ELF x86-64
 

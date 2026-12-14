@@ -12,6 +12,7 @@ import shutil
 import struct
 import subprocess
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -511,3 +512,95 @@ def test_arm64_entry_write_failure_restores_cave_and_function(
         assert binary.read_bytes(candidate.entry, len(candidate.original_bytes)) == candidate.original_bytes
     finally:
         binary.close()
+
+
+@pytest.mark.parametrize("format_name", ["PE", "Mach-O"])
+def test_public_pass_probability_zero_is_a_full_image_noop(
+    arm64_images: dict[str, Path], format_name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = arm64_images[format_name]
+    copied = tmp_path / source.name
+    copied.write_bytes(source.read_bytes())
+    original_image = copied.read_bytes()
+    writes: list[tuple[int, bytes]] = []
+
+    with Binary(copied, writable=True) as binary:
+        binary.analyze("aaa")
+        write_bytes = binary.write_bytes
+
+        def capture_write(address: int, data: bytes) -> bool:
+            writes.append((address, data))
+            return write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", capture_write)
+        result = CodeVirtualizationPass(config={"probability": 0.0, "seed": 31}).run(binary)
+        assert result["functions_virtualized"] == 0
+        assert result["mutations_applied"] == 0
+        assert not result["mutations"]
+        binary.save()
+
+    assert not writes
+    assert copied.read_bytes() == original_image
+
+
+@pytest.mark.parametrize("format_name", ["PE", "Mach-O"])
+def test_public_pass_entry_write_failure_restores_full_image(
+    arm64_images: dict[str, Path], format_name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = arm64_images[format_name]
+    copied = tmp_path / source.name
+    copied.write_bytes(source.read_bytes())
+    original_image = copied.read_bytes()
+    failed = False
+
+    with Binary(copied, writable=True) as binary:
+        binary.analyze("aaa")
+        entry = int(binary.r2.cmdj("aflj")[0]["addr"])
+        original_entry = binary.read_bytes(entry, 4)
+        write_bytes = binary.write_bytes
+
+        def fail_entry_once(address: int, data: bytes) -> bool:
+            nonlocal failed
+            if address == entry and data != original_entry and not failed:
+                failed = True
+                assert write_bytes(address, data[:2])
+                return False
+            return write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", fail_entry_once)
+        mutation_pass = CodeVirtualizationPass(config={"probability": 1.0, "seed": 31})
+        result = mutation_pass.run(binary)
+        assert failed
+        assert result["functions_virtualized"] == 0
+        assert result["mutations_applied"] == 0
+        assert not mutation_pass.get_records()
+        binary.save()
+
+    assert copied.read_bytes() == original_image
+
+
+@pytest.mark.parametrize("format_name", ["PE", "Mach-O"])
+def test_public_pass_validator_exception_restores_full_image(
+    arm64_images: dict[str, Path], format_name: str, tmp_path: Path
+) -> None:
+    source = arm64_images[format_name]
+    original_image = source.read_bytes()
+    session = MorphSession(tmp_path / "session")
+    working_path = session.start(source)
+
+    def fail_validation(_binary: Any, _record: dict[str, Any]) -> None:
+        raise OSError("injected validation failure")
+
+    with Binary(working_path, writable=True) as binary:
+        mutation_pass = CodeVirtualizationPass(config={"probability": 1.0, "seed": 31})
+        mutation_pass.bind_runtime(
+            validation_manager=SimpleNamespace(validate_mutation=fail_validation),
+            session=session,
+            checkpoint_per_mutation=True,
+        )
+        with pytest.raises(OSError, match="injected validation failure"):
+            mutation_pass.run(binary)
+        assert not mutation_pass.get_records()
+        binary.save()
+
+    assert working_path.read_bytes() == original_image

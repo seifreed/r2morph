@@ -3354,6 +3354,8 @@ class CodeVirtualizationPass(MutationPass):
                 rejected = self._validate_mutation_or_rollback(binary, record, checkpoint)
             except Exception:
                 restore_aarch64_installation(binary, installation)
+                if self._records and self._records[-1] is record:
+                    self._records.pop()
                 raise
             if rejected:
                 restore_aarch64_installation(binary, installation)
