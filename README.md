@@ -54,7 +54,8 @@ JSON reports expose target-specific Python pass maturity under
 `support_matrix.stable_passes_by_target`; `support_matrix.stable_mutations`
 continues to describe the five stable CLI options. The Python API list mirrors
 every `supported` pass/target cell in the [support matrix](docs/support-matrix.json),
-including fixture-bounded profiles on other formats and architectures.
+including fixture-bounded profiles on other formats and architectures. Each pass
+appears once per target in the report.
 Mach-O x86-64 `InstructionSubstitution` is bounded stable only for its pinned
 native fixture. Intel run
 [49253936750, job 151531112042](https://github.com/seifreed/r2morph/actions/runs/49253936750/job/151531112042)

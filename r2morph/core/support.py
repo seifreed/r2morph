@@ -94,7 +94,6 @@ class SupportMatrix:
                 "instruction-expansion",
                 "block-reordering",
                 "dead-code-injection",
-                "block-reordering",
                 "control-flow-flattening",
                 "opaque-predicates",
                 "code-virtualization",
@@ -139,6 +138,7 @@ class SupportMatrix:
                 "string-obfuscation",
             ),
             "macos/Mach-O/x86": (
+                "block-reordering",
                 "nop",
                 "dead-code-injection",
                 "control-flow-flattening",
