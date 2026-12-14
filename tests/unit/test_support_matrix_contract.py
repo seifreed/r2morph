@@ -155,7 +155,17 @@ def test_support_matrix_records_elf_arm32_and_aarch64_evidence() -> None:
     expected = {
         ("control-flow-flattening", "ARM"): [
             "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::"
-            "test_elf_arm32_a32_control_flow_flattening_preserves_emulated_state"
+            "test_elf_arm32_a32_control_flow_flattening_preserves_emulated_state",
+            "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_control_flow_flattening_rejects_relocatable_object",
+            "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_control_flow_flattening_probability_zero_is_full_image_noop",
+            "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_control_flow_flattening_partial_write_restores_full_image",
+            "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_control_flow_flattening_validation_rejection_restores_full_image",
+            "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_control_flow_flattening_validator_exception_restores_full_image",
         ],
         ("data-flow-mutation", "ARM"): [
             "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::"

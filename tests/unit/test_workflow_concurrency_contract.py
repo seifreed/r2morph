@@ -728,7 +728,7 @@ def test_x86_64_macho_block_reordering_has_an_isolated_native_junit_gate() -> No
     )
 
 
-def test_arm32_data_flow_and_macho_code_virtualization_require_bounded_junit_evidence() -> None:
+def test_bounded_cross_format_profiles_require_junit_evidence() -> None:
     workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
     steps = workflow["jobs"]["integration-tests"]["steps"]
     expected_cases = {
@@ -754,10 +754,19 @@ def test_arm32_data_flow_and_macho_code_virtualization_require_bounded_junit_evi
             "test_validator_rejection_restores_full_image",
             "test_validator_exception_restores_full_image",
         ),
+        "ELF ARM32 A32 ControlFlowFlattening": (
+            "test_elf_arm32_a32_control_flow_flattening_preserves_emulated_state",
+            "test_elf_arm32_a32_control_flow_flattening_rejects_relocatable_object",
+            "test_elf_arm32_a32_control_flow_flattening_probability_zero_is_full_image_noop",
+            "test_elf_arm32_a32_control_flow_flattening_partial_write_restores_full_image",
+            "test_elf_arm32_a32_control_flow_flattening_validation_rejection_restores_full_image",
+            "test_elf_arm32_a32_control_flow_flattening_validator_exception_restores_full_image",
+        ),
     }
     run_step_names = {
         "ELF ARM32 A32 DataFlowMutation": "Run ELF ARM32 A32 DataFlowMutation transactional cases",
         "Mach-O x86-64 CodeVirtualization": "Run Mach-O x86-64 CodeVirtualization bounded cases",
+        "ELF ARM32 A32 ControlFlowFlattening": "Run ELF ARM32 A32 ControlFlowFlattening transactional cases",
     }
 
     for profile, cases in expected_cases.items():

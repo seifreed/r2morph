@@ -1370,7 +1370,12 @@
           "format": "ELF",
           "architecture": "ARM",
           "evidence": [
-            "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::test_elf_arm32_a32_control_flow_flattening_preserves_emulated_state"
+            "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::test_elf_arm32_a32_control_flow_flattening_preserves_emulated_state",
+            "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::test_elf_arm32_a32_control_flow_flattening_rejects_relocatable_object",
+            "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::test_elf_arm32_a32_control_flow_flattening_probability_zero_is_full_image_noop",
+            "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::test_elf_arm32_a32_control_flow_flattening_partial_write_restores_full_image",
+            "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::test_elf_arm32_a32_control_flow_flattening_validation_rejection_restores_full_image",
+            "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::test_elf_arm32_a32_control_flow_flattening_validator_exception_restores_full_image"
           ]
         }
       ],
@@ -6688,7 +6693,12 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::test_elf_arm32_a32_control_flow_flattening_preserves_emulated_state"
+          "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::test_elf_arm32_a32_control_flow_flattening_preserves_emulated_state",
+          "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::test_elf_arm32_a32_control_flow_flattening_rejects_relocatable_object",
+          "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::test_elf_arm32_a32_control_flow_flattening_probability_zero_is_full_image_noop",
+          "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::test_elf_arm32_a32_control_flow_flattening_partial_write_restores_full_image",
+          "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::test_elf_arm32_a32_control_flow_flattening_validation_rejection_restores_full_image",
+          "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::test_elf_arm32_a32_control_flow_flattening_validator_exception_restores_full_image"
         ]
       },
       {

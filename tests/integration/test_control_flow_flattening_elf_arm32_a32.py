@@ -6,6 +6,7 @@ import shutil
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -32,6 +33,7 @@ from unicorn.arm_const import (
 
 from r2morph.core.binary import Binary
 from r2morph.mutations.control_flow_flattening import ControlFlowFlatteningPass
+from r2morph.validation.manager_models import ValidationOutcome
 from tests.utils.assertions import expect
 from tests.utils.process import run_command
 
@@ -136,23 +138,21 @@ def test_elf_arm32_a32_control_flow_flattening_preserves_emulated_state(tmp_path
         functions = binary.get_functions()
         function = next(function for function in functions if function.get("addr") == text_start)
         entry_offset = int(function["addr"]) - text_start
+        input_values = (0, 1, 2, 0x7FFFFFFF, 0x80000000, 0x12345678, 0xFFFFFFFE, 0xFFFFFFFF)
         before = {
-            (value, nzcv): _emulate(code, entry_offset, value, nzcv)
-            for value in (0, 1, 0x12345678, 0xFFFFFFFF)
-            for nzcv in range(16)
+            (value, nzcv): _emulate(code, entry_offset, value, nzcv) for value in input_values for nzcv in range(16)
         }
         mutation_pass = ControlFlowFlatteningPass(
             {"min_blocks_required": 3, "probability": 1.0, "max_functions_to_flatten": 1, "seed": 31}
         )
         result = mutation_pass.apply(binary)
         mutated_text = binary.read_bytes(text_start, text_size)
+        records = [record.to_dict() for record in mutation_pass.get_records()]
         support = mutation_pass.get_support()
         binary.save()
 
     after = {
-        (value, nzcv): _emulate(mutated_text, entry_offset, value, nzcv)
-        for value in (0, 1, 0x12345678, 0xFFFFFFFF)
-        for nzcv in range(16)
+        (value, nzcv): _emulate(mutated_text, entry_offset, value, nzcv) for value in input_values for nzcv in range(16)
     }
     changed = {
         offset
@@ -162,7 +162,15 @@ def test_elf_arm32_a32_control_flow_flattening_preserves_emulated_state(tmp_path
     expect(architecture.get("format") == "ELF32" and architecture.get("arch") == "arm", architecture)
     expect(code[_NOP_RUN_OFFSET : _NOP_RUN_OFFSET + len(_NOP_RUN)] == _NOP_RUN)
     expect(mutated_text[_NOP_RUN_OFFSET : _NOP_RUN_OFFSET + len(_NOP_RUN)] == _BRANCH_OVER_DEAD_CODE, result)
-    expect(result["mutations_applied"] == 1 and support.supports("ELF", "arm"), result)
+    expect(
+        result["mutations_applied"] == result["jump_obfuscations"] == 1
+        and result["functions_mutated"] == 1
+        and len(records) == 1
+        and records[0]["metadata"]["jump_obfuscations"] == 1
+        and records[0]["metadata"]["opaque_predicates"] == 0
+        and support.supports("ELF", "arm"),
+        {"result": result, "records": records, "support": support},
+    )
     expect(before == after, "A32 CFF preview changed registers, flags, stack, or return state")
     expect(changed == set(range(text_file_start + _NOP_RUN_OFFSET, text_file_start + _NOP_RUN_OFFSET + len(_NOP_RUN))))
     expect(len(original_file) == len(target.read_bytes()), "ELF file size changed")
@@ -181,3 +189,121 @@ def test_elf_arm32_a32_control_flow_flattening_rejects_relocatable_object(tmp_pa
 
     expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
     expect(target.read_bytes() == before, "unsupported ET_REL input was modified")
+
+
+@pytest.mark.integration
+def test_elf_arm32_a32_control_flow_flattening_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    target = _build_elf_arm32(tmp_path)
+    original = target.read_bytes()
+    with _open_binary(target) as binary:
+        mutation_pass = ControlFlowFlatteningPass(
+            {"min_blocks_required": 3, "probability": 0.0, "max_functions_to_flatten": 1, "seed": 31}
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0 and result["functions_mutated"] == 0, result)
+    expect(not mutation_pass.get_records(), "probability=0 retained CFF records")
+    expect(target.read_bytes() == original, "probability=0 changed the complete ELF32 image")
+
+
+@pytest.mark.integration
+def test_elf_arm32_a32_control_flow_flattening_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = _build_elf_arm32(tmp_path)
+    original = target.read_bytes()
+    write_state: dict[str, Any] = {}
+
+    with _open_binary(target) as binary:
+        text = next(section for section in binary.get_sections() if section.get("name") == ".text")
+        nop_address = int(text["vaddr"]) + _NOP_RUN_OFFSET
+        real_read = binary.read_bytes
+        real_write = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            if not write_state and address == nop_address and real_read(address, len(data)) != data:
+                original_bytes = real_read(address, len(data))
+                first_changed = next(
+                    index
+                    for index, (before_byte, after_byte) in enumerate(zip(original_bytes, data, strict=True))
+                    if before_byte != after_byte
+                )
+                partial_length = first_changed + 1
+                expect(partial_length < len(data), "A32 CFF mutation has no partial-write range")
+                write_state.update(address=address, size=len(data), partial_length=partial_length)
+                expect(real_write(address, data[:partial_length]), "could not inject partial A32 CFF write")
+                return False
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        mutation_pass = ControlFlowFlatteningPass(
+            {"min_blocks_required": 3, "probability": 1.0, "max_functions_to_flatten": 1, "seed": 31}
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(write_state.get("size", 0) == len(_NOP_RUN), "A32 CFF did not reach the injected partial write")
+    expect(result["mutations_applied"] == 0 and result["functions_mutated"] == 0, result)
+    expect(not mutation_pass.get_records(), "partial-write rollback retained A32 CFF records")
+    expect(target.read_bytes() == original, "partial-write rollback changed the complete ELF32 image")
+
+
+@pytest.mark.integration
+def test_elf_arm32_a32_control_flow_flattening_validation_rejection_restores_full_image(tmp_path: Path) -> None:
+    target = _build_elf_arm32(tmp_path)
+    original = target.read_bytes()
+    validations: list[dict[str, Any]] = []
+
+    class RejectValidation:
+        def capture_structural_baseline(self, *_args: Any) -> dict[str, Any]:
+            return {}
+
+        def validate_mutation(self, _binary: Any, record: dict[str, Any]) -> ValidationOutcome:
+            validations.append(record)
+            return ValidationOutcome(validator_type="test", passed=False, scope="mutation")
+
+    with _open_binary(target) as binary:
+        mutation_pass = ControlFlowFlatteningPass(
+            {"min_blocks_required": 3, "probability": 1.0, "max_functions_to_flatten": 1, "seed": 31}
+        )
+        mutation_pass.bind_runtime(validation_manager=RejectValidation())
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validations, "A32 CFF did not reach mutation validation")
+    expect(
+        result["mutations_applied"] == 0
+        and result["functions_mutated"] == 0
+        and result["validation_status"] == "rejected",
+        result,
+    )
+    expect(not mutation_pass.get_records(), "validation rejection retained A32 CFF records")
+    expect(target.read_bytes() == original, "validation rejection changed the complete ELF32 image")
+
+
+@pytest.mark.integration
+def test_elf_arm32_a32_control_flow_flattening_validator_exception_restores_full_image(tmp_path: Path) -> None:
+    target = _build_elf_arm32(tmp_path)
+    original = target.read_bytes()
+
+    def fail_validation(_binary: Any, _record: dict[str, Any]) -> None:
+        raise OSError("injected validation failure")
+
+    with _open_binary(target) as binary:
+        mutation_pass = ControlFlowFlatteningPass(
+            {"min_blocks_required": 3, "probability": 1.0, "max_functions_to_flatten": 1, "seed": 31}
+        )
+        mutation_pass.bind_runtime(
+            validation_manager=SimpleNamespace(
+                capture_structural_baseline=lambda *_args: {},
+                validate_mutation=fail_validation,
+            )
+        )
+        with pytest.raises(OSError, match="injected validation failure"):
+            mutation_pass.apply(binary)
+        binary.save()
+
+    expect(mutation_pass._validation_status == "failed", "validator exception status was not recorded")
+    expect(not mutation_pass.get_records(), "validator exception retained A32 CFF records")
+    expect(target.read_bytes() == original, "validator exception changed the complete ELF32 image")

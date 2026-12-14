@@ -720,6 +720,58 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: Run ELF ARM32 A32 ControlFlowFlattening transactional cases
+        timeout-minutes: 5
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/elf-arm32-a32-control-flow-flattening.xml" \
+            tests/integration/test_control_flow_flattening_elf_arm32_a32.py
+
+      - name: Require complete ELF ARM32 A32 ControlFlowFlattening JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "elf-arm32-a32-control-flow-flattening.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"ELF ARM32 A32 ControlFlowFlattening report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          names = [case.attrib.get("name", "") for case in cases]
+          expected = {
+              "test_elf_arm32_a32_control_flow_flattening_preserves_emulated_state",
+              "test_elf_arm32_a32_control_flow_flattening_rejects_relocatable_object",
+              "test_elf_arm32_a32_control_flow_flattening_probability_zero_is_full_image_noop",
+              "test_elf_arm32_a32_control_flow_flattening_partial_write_restores_full_image",
+              "test_elf_arm32_a32_control_flow_flattening_validation_rejection_restores_full_image",
+              "test_elf_arm32_a32_control_flow_flattening_validator_exception_restores_full_image",
+          }
+          bad = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          missing = sorted(expected - set(names))
+          duplicates = sorted(name for name in expected if names.count(name) != 1)
+          if bad or len(cases) != len(expected) or missing or duplicates:
+              print(
+                  "ELF ARM32 A32 ControlFlowFlattening evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, bad={len(bad)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required ELF ARM32 A32 ControlFlowFlattening cases")
+          PY
+
+      - name: Upload ELF ARM32 A32 ControlFlowFlattening evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: elf-arm32-a32-control-flow-flattening-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/elf-arm32-a32-control-flow-flattening.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Run native ELF x86-64 BlockReordering evidence cases
         if: always()
         timeout-minutes: 5
