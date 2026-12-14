@@ -113,6 +113,7 @@ class SupportMatrix:
                 "instruction-expansion",
                 "dead-code-injection",
                 "opaque-predicates",
+                "pattern-substitution",
                 "anti-disassembly",
                 "constant-unfolding",
                 "string-obfuscation",

@@ -37,7 +37,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 121, "preview": 29, "supported": 114}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 121, "preview": 28, "supported": 115}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -1934,8 +1934,6 @@ def test_support_matrix_records_pe_arm64_bounded_preview_cells() -> None:
     evidence = {
         "control-flow-flattening": "tests/integration/test_control_flow_flattening_pe_arm64.py::"
         "test_pe_arm64_control_flow_flattening_preserves_function_semantics",
-        "pattern-substitution": "tests/integration/test_pattern_substitution_pe_arm64.py::"
-        "test_pe_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state",
         "stack-strings": "tests/integration/test_stack_strings_pe_arm64.py::"
         "test_pe_arm64_stack_strings_mutates_secret_and_preserves_emulated_result",
     }
@@ -1947,6 +1945,31 @@ def test_support_matrix_records_pe_arm64_bounded_preview_cells() -> None:
             and evidence[pass_name] in cells[(pass_name, "PE", "AArch64")]["evidence"]
             for pass_name in evidence
         )
+    )
+
+
+def test_support_matrix_records_bounded_pe_arm64_pattern_substitution_as_supported() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("pattern-substitution", "PE", "AArch64")
+    )
+    expect(
+        cell["declared_support"]
+        and cell["support_status"] == "supported"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_pattern_substitution_pe_arm64.py::"
+            "test_pe_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state",
+            "tests/integration/test_pattern_substitution_pe_arm64.py::"
+            "test_pe_arm64_pattern_substitution_probability_zero_preserves_full_image",
+            "tests/integration/test_pattern_substitution_pe_arm64.py::"
+            "test_pe_arm64_pattern_substitution_partial_write_restores_full_image",
+            "tests/integration/test_pattern_substitution_pe_arm64.py::"
+            "test_pe_arm64_pattern_substitution_validation_rejection_restores_full_image",
+        ]
     )
 
 
@@ -3664,6 +3687,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("block-reordering", "PE", "x86-64"),
             ("opaque-predicates", "PE", "x86"),
             ("opaque-predicates", "PE", "x86-64"),
+            ("pattern-substitution", "PE", "AArch64"),
             ("pattern-substitution", "PE", "x86"),
             ("pattern-substitution", "PE", "x86-64"),
             ("substitute", "PE", "x86"),
