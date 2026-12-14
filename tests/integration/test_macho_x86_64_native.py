@@ -1505,6 +1505,102 @@ def test_macho_x86_64_short_jump_patching_preserves_flags(tmp_path: Path) -> Non
 
 
 @pytest.mark.integration
+def test_macho_x86_64_short_jump_patching_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    _require_x86_64_macho_native()
+
+    binary_path = _build_x86_64_macho_with_short_jump(tmp_path)
+    expect(CodeSigner().sign(binary_path, adhoc=True), "failed to sign original Mach-O short-jump fixture")
+    original_image = binary_path.read_bytes()
+    original_result = _execute_x86_64_macho(binary_path)
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        mutation_pass = ShortJumpPatchingPass({"probability": 0.0, "seed": 1337})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["total_patched"] == 0, f"probability=0 patched Mach-O short jumps: {result!r}")
+    expect(not mutation_pass.get_records(), "probability=0 retained Mach-O short-jump records")
+    expect(binary_path.read_bytes() == original_image, "probability=0 changed the complete Mach-O short-jump image")
+    expect(_execute_x86_64_macho(binary_path) == original_result, "probability=0 changed Mach-O short-jump output")
+
+
+@pytest.mark.integration
+def test_macho_x86_64_short_jump_patching_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _require_x86_64_macho_native()
+
+    binary_path = _build_x86_64_macho_with_short_jump(tmp_path)
+    expect(CodeSigner().sign(binary_path, adhoc=True), "failed to sign original Mach-O short-jump fixture")
+    original_image = binary_path.read_bytes()
+    original_result = _execute_x86_64_macho(binary_path)
+    write_attempts: list[tuple[int, int]] = []
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        real_write_bytes = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            current = binary.read_bytes(address, len(data))
+            if data == current:
+                return real_write_bytes(address, data)
+            if not write_attempts:
+                write_attempts.append((address, len(data)))
+                expect(len(data) > 1, "Mach-O short-jump patch did not issue a multi-byte write")
+                expect(real_write_bytes(address, data[:1]), "could not inject a partial Mach-O short-jump write")
+                return False
+            return real_write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        mutation_pass = ShortJumpPatchingPass({"probability": 1.0, "seed": 1337})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(write_attempts, "Mach-O short-jump fixture did not attempt a transformed write")
+    expect(result["total_patched"] == 0, f"partial Mach-O short-jump patch was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "partial Mach-O short-jump patch retained mutation records")
+    expect(binary_path.read_bytes() == original_image, "partial write changed the full Mach-O short-jump image")
+    expect(_execute_x86_64_macho(binary_path) == original_result, "partial-write rollback changed Mach-O output")
+
+
+@pytest.mark.integration
+def test_macho_x86_64_short_jump_patching_validation_rejection_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _require_x86_64_macho_native()
+
+    original_path = _build_x86_64_macho_with_short_jump(tmp_path)
+    expect(CodeSigner().sign(original_path, adhoc=True), "failed to sign original Mach-O short-jump fixture")
+    original_image = original_path.read_bytes()
+    original_result = _execute_x86_64_macho(original_path)
+    session = MorphSession(tmp_path / "macho-x86-64-short-jump-validation-rollback")
+    working_path = session.start(original_path)
+    validation_calls: list[dict[str, object]] = []
+    mutation_pass = ShortJumpPatchingPass({"probability": 1.0, "seed": 1337})
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validation_calls.append(record) or SimpleNamespace(passed=False),
+        ),
+        session=session,
+        checkpoint_per_mutation=True,
+    )
+
+    with Binary(working_path, writable=True) as binary:
+        binary.analyze("aa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validation_calls, "Mach-O short-jump patch did not reach validator rejection")
+    expect(result["total_patched"] == 0, f"rejected Mach-O short-jump patch was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "validator rejection retained Mach-O short-jump records")
+    expect(working_path.read_bytes() == original_image, "validation rejection changed the full Mach-O image")
+    expect(_execute_x86_64_macho(working_path) == original_result, "validation rejection changed Mach-O output")
+    expect(session.cleanup(), "Mach-O short-jump validation-rejection session cleanup failed")
+
+
+@pytest.mark.integration
 def test_macho_x86_64_function_outlining_preserves_native_observables(tmp_path: Path) -> None:
     if platform.system() != "Darwin":
         pytest.skip("x86-64 Mach-O execution requires macOS")

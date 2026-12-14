@@ -56,7 +56,7 @@ from typing import Any, cast
 import r2morph.core.randomness as random
 from r2morph.analysis.exception_reader import ExceptionInfoReader
 from r2morph.core.constants import MINIMUM_FUNCTION_SIZE
-from r2morph.mutations.base import MutationPass, MutationRollbackError
+from r2morph.mutations.base import MutationPass, MutationRecord, MutationRollbackError
 from r2morph.mutations.relocation_safety import instructions_are_relocatable
 from r2morph.platform.elf_handler import ELFHandler
 from r2morph.platform.elf_structs import (
@@ -539,6 +539,34 @@ class FunctionOutliningPass(MutationPass):
         """Share verified write/rollback semantics with the bounded architecture paths."""
         return cls._write_relocation_transaction(binary, writes)
 
+    def _validate_relocation(
+        self,
+        binary: Any,
+        record: MutationRecord,
+        touched: list[tuple[int, bytes, str]],
+    ) -> bool:
+        """Validate an outlined chunk, restoring both write sites if rejected."""
+        if self._validation_manager is None:
+            return True
+        try:
+            outcome = self._validation_manager.validate_mutation(binary, record.to_dict())
+        except Exception:
+            try:
+                self._restore_relocation_writes(binary, touched)
+            finally:
+                self._records.pop()
+            raise
+        if outcome.passed:
+            return True
+        try:
+            self._restore_relocation_writes(binary, touched)
+        finally:
+            self._records.pop()
+        if self._rollback_policy == "fail-fast":
+            raise RuntimeError("Mutation-level validation failed")
+        logger.debug("Validation rejected outlined chunk at 0x%x", touched[-1][0])
+        return False
+
     @staticmethod
     def _interior_references_absent(binary: Any, address: int, size: int) -> bool:
         """Require complete xref metadata for every byte that the trampoline overwrites."""
@@ -587,6 +615,9 @@ class FunctionOutliningPass(MutationPass):
         cave_bytes = binary.read_bytes(cave_address, needed)
         if len(cave_bytes) != needed or binary.read_bytes(first_address, chunk_size) != original_bytes:
             return False, cave_index
+        validation_baseline = {}
+        if self._validation_manager is not None:
+            validation_baseline = self._validation_manager.capture_structural_baseline(binary, function_address)
         return_jump = self._relative_jump(first_address + chunk_size, cave_address + needed)
         trampoline = self._relative_jump(cave_address, first_address + _RELATIVE_JUMP_SIZE_BYTES)
         if return_jump is None:
@@ -604,7 +635,7 @@ class FunctionOutliningPass(MutationPass):
             logger.warning("Function outlining write failed at 0x%x; rolling back relocation", first_address)
             return False, cave_index
 
-        self._record_mutation(
+        record = self._record_mutation(
             function_address=function_address,
             start_address=first_address,
             end_address=first_address + chunk_size,
@@ -613,7 +644,14 @@ class FunctionOutliningPass(MutationPass):
             original_disasm=disasm,
             mutated_disasm=f"jmp 0x{cave_address:x} (outlined chunk)",
             mutation_kind="function_outlining",
+            metadata={"structural_baseline": validation_baseline},
         )
+        touched = [
+            (cave_address, bytes(cave_bytes), "cave"),
+            (first_address, original_bytes, "entry"),
+        ]
+        if not self._validate_relocation(binary, record, touched):
+            return False, cave_index
         self._relocated_ranges.append((first_address, chunk_end))
         return True, cave_index
 

@@ -1574,7 +1574,7 @@ def test_code_mobility_pe_x86_preserves_native_observables(tmp_path: Path) -> No
     )
 
 
-def test_function_outlining_pe_x86_preserves_native_observables(tmp_path: Path) -> None:
+def _build_function_outlining_pe_x86_fixture(tmp_path: Path) -> tuple[Path, str | None]:
     compiler, runtime = _pe_x86_toolchain()
     source = tmp_path / "function_outlining_x86.c"
     source.write_text(
@@ -1593,6 +1593,11 @@ def test_function_outlining_pe_x86_preserves_native_observables(tmp_path: Path) 
     )
     binary_path = tmp_path / "function_outlining_x86.exe"
     run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
+    return binary_path, runtime
+
+
+def test_function_outlining_pe_x86_preserves_native_observables(tmp_path: Path) -> None:
+    binary_path, runtime = _build_function_outlining_pe_x86_fixture(tmp_path)
     original = _run_pe(binary_path, runtime)
     expect(original.returncode == 0, f"generated PE x86 outlining fixture failed: {original!r}")
 
@@ -1617,6 +1622,163 @@ def test_function_outlining_pe_x86_preserves_native_observables(tmp_path: Path) 
         outlined_observables == expected_observables,
         f"PE x86 function outlining changed native execution: {original=}, {outlined=}, {result=}",
     )
+
+
+@pytest.mark.integration
+def test_pe_x86_function_outlining_probability_zero_is_byte_noop(tmp_path: Path) -> None:
+    binary_path, runtime = _build_function_outlining_pe_x86_fixture(tmp_path)
+    original_image = binary_path.read_bytes()
+    original = _run_pe(binary_path, runtime)
+    expect(original.returncode == 0, f"original PE x86 fixture failed: {original!r}")
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = FunctionOutliningPass({"probability": 0.0, "seed": 20261204})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["chunks_relocated"] == 0, f"probability-zero FunctionOutlining moved chunks: {result!r}")
+    expect(not mutation_pass.get_records(), "probability-zero FunctionOutlining retained mutation records")
+    expect(binary_path.read_bytes() == original_image, "probability-zero FunctionOutlining changed the PE image")
+    after = _run_pe(binary_path, runtime)
+    expect(
+        _pe_execution_observables(after, runtime) == _pe_execution_observables(original, runtime),
+        "probability-zero FunctionOutlining changed native execution",
+    )
+
+
+@pytest.mark.integration
+def test_pe_x86_function_outlining_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    binary_path, runtime = _build_function_outlining_pe_x86_fixture(tmp_path)
+    original_image = binary_path.read_bytes()
+    original = _run_pe(binary_path, runtime)
+    expect(original.returncode == 0, f"original PE x86 fixture failed: {original!r}")
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        real_write_bytes = binary.write_bytes
+        pending_rollbacks: dict[int, bytes] = {}
+        partial_failures: list[tuple[int, bytes]] = []
+
+        def inject_partial_write_failure(address: int, payload: bytes) -> bool:
+            rollback = pending_rollbacks.get(address)
+            if rollback is not None and payload == rollback:
+                pending_rollbacks.pop(address)
+                return real_write_bytes(address, payload)
+
+            before = binary.read_bytes(address, len(payload))
+            if payload == before:
+                return real_write_bytes(address, payload)
+
+            first_change = next(
+                (index for index, pair in enumerate(zip(before, payload, strict=True)) if pair[0] != pair[1]), None
+            )
+            if first_change is None:
+                raise AssertionError("failure injection found no changed relocation byte")
+            prefix_length = first_change + 1
+            expect(real_write_bytes(address, payload[:prefix_length]), "could not inject partial PE x86 write")
+            expect(
+                binary.read_bytes(address, prefix_length) == payload[:prefix_length],
+                "failure injection did not leave the intended partial relocation bytes",
+            )
+            pending_rollbacks[address] = before
+            partial_failures.append((address, bytes(payload)))
+            return False
+
+        monkeypatch.setattr(binary, "write_bytes", inject_partial_write_failure)
+        mutation_pass = FunctionOutliningPass({"probability": 1.0, "seed": 20261204})
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+
+    expect(bool(partial_failures), "FunctionOutlining did not reach a changed PE x86 relocation write")
+    expect(result["chunks_relocated"] == 0, f"FunctionOutlining accepted a rejected partial write: {result!r}")
+    expect(not records, "partial-write failure retained FunctionOutlining records")
+    expect(not pending_rollbacks, f"partial-write rollback was not completed for {pending_rollbacks!r}")
+    expect(binary_path.read_bytes() == original_image, "partial FunctionOutlining write failed to restore full image")
+    after = _run_pe(binary_path, runtime)
+    expect(
+        _pe_execution_observables(after, runtime) == _pe_execution_observables(original, runtime),
+        "partial-write rollback changed PE x86 execution",
+    )
+
+
+@pytest.mark.integration
+def test_pe_x86_function_outlining_validation_rejection_restores_full_image(tmp_path: Path) -> None:
+    source_path, runtime = _build_function_outlining_pe_x86_fixture(tmp_path)
+    original_image = source_path.read_bytes()
+    original = _run_pe(source_path, runtime)
+    expect(original.returncode == 0, f"original PE x86 fixture failed: {original!r}")
+    session = MorphSession(tmp_path / "pe-x86-function-outlining-validation-rollback")
+    working_path = session.start(source_path)
+    validation_calls: list[dict[str, Any]] = []
+    mutation_pass = FunctionOutliningPass({"probability": 1.0, "seed": 20261204})
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validation_calls.append(record) or SimpleNamespace(passed=False),
+        ),
+        session=session,
+        checkpoint_per_mutation=True,
+    )
+
+    with Binary(working_path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(binary)
+
+    rejected = _run_pe(working_path, runtime)
+    expect(validation_calls, "PE x86 FunctionOutlining did not reach validation")
+    expect(result["chunks_relocated"] == 0, f"rejected FunctionOutlining was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "validation rejection retained FunctionOutlining records")
+    expect(working_path.read_bytes() == original_image, "validation rejection changed the complete PE x86 image")
+    expect(
+        _pe_execution_observables(rejected, runtime) == _pe_execution_observables(original, runtime),
+        "validation rejection changed PE x86 execution",
+    )
+    expect(session.cleanup(), "PE x86 FunctionOutlining validation session cleanup failed")
+
+
+@pytest.mark.integration
+def test_pe_x86_function_outlining_validation_exception_restores_full_image(tmp_path: Path) -> None:
+    source_path, runtime = _build_function_outlining_pe_x86_fixture(tmp_path)
+    original_image = source_path.read_bytes()
+    original = _run_pe(source_path, runtime)
+    expect(original.returncode == 0, f"original PE x86 fixture failed: {original!r}")
+    session = MorphSession(tmp_path / "pe-x86-function-outlining-validation-exception")
+    working_path = session.start(source_path)
+    validation_calls: list[dict[str, Any]] = []
+
+    def raise_validation_error(_binary: Any, record: dict[str, Any]) -> Any:
+        validation_calls.append(record)
+        raise RuntimeError("injected FunctionOutlining validation failure")
+
+    mutation_pass = FunctionOutliningPass({"probability": 1.0, "seed": 20261204})
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=raise_validation_error,
+        ),
+        session=session,
+        checkpoint_per_mutation=True,
+    )
+
+    with (
+        Binary(working_path, writable=True) as binary,
+        pytest.raises(RuntimeError, match="injected FunctionOutlining validation failure"),
+    ):
+        binary.analyze("aaa")
+        mutation_pass.apply(binary)
+
+    expect(validation_calls, "PE x86 FunctionOutlining did not reach the raising validator")
+    expect(not mutation_pass.get_records(), "validation exception retained FunctionOutlining records")
+    expect(working_path.read_bytes() == original_image, "validation exception changed the complete PE x86 image")
+    unchanged = _run_pe(working_path, runtime)
+    expect(
+        _pe_execution_observables(unchanged, runtime) == _pe_execution_observables(original, runtime),
+        "validation exception changed PE x86 execution",
+    )
+    expect(session.cleanup(), "PE x86 FunctionOutlining validation-exception session cleanup failed")
 
 
 def test_function_outlining_pe_x86_64_preserves_native_observables(tmp_path: Path) -> None:

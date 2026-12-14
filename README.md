@@ -60,6 +60,8 @@ always a full no-op, including when the random draw is exactly zero.
 Windows PE AArch64 BlockReordering is supported for its pinned leaf-function
 profile: direct in-range branches, register-only instructions, and no unwind
 metadata. Incomplete writes are restored and verified.
+Function outlining records each relocated chunk; if validation rejects or
+raises, it restores and verifies both the cave and entry bytes.
 
 ### Tier 1: Linux ELF x86-64
 
