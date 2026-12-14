@@ -40,7 +40,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 95, "preview": 6, "supported": 163}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 94, "preview": 6, "supported": 164}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -1876,7 +1876,7 @@ def test_support_matrix_records_macho_i386_data_flow_mutation_as_experimental() 
     )
 
 
-def test_support_matrix_records_elf_arm64_data_flow_mutation_as_experimental() -> None:
+def test_support_matrix_records_elf_arm64_data_flow_mutation_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -1886,7 +1886,7 @@ def test_support_matrix_records_elf_arm64_data_flow_mutation_as_experimental() -
 
     expect(
         DataFlowMutationPass().get_support().supports("ELF", "arm64")
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
@@ -4401,6 +4401,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("code-mobility", "ELF", "x86"),
             ("string-obfuscation", "ELF", "ARM"),
             ("code-virtualization", "ELF", "AArch64"),
+            ("data-flow-mutation", "ELF", "AArch64"),
             ("code-virtualization", "ELF", "ARM"),
             ("opaque-predicates", "ELF", "AArch64"),
             ("code-virtualization", "ELF", "x86"),
