@@ -65,6 +65,19 @@ the full image; other instructions are not claimed.
 ELF ARM32 `RegisterSubstitution` remains experimental. Its semantic check
 compares the return value, callee-saved registers, stack, SP/LR, and flags;
 caller-saved registers may change by design.
+ELF ARM32/A32 `DeadCodeInjection` also remains experimental. An independently
+assembled static fixture now has an exact Linux CI gate for full-state and
+execution parity, a probability-zero no-op, referenced-padding rejection, and
+write/validation rollback. It will stay experimental until that gate passes on
+`main`; native ARM execution is not claimed.
+PE AArch64 `APIHashing` remains experimental. A second hash-pinned PE32+ fixture
+and exact Windows Unicorn gate now cover state parity, empty-list and unsafe-cave
+no-ops, partial-write rollback, and validator rollback. Native Windows ARM64
+execution is not claimed; promotion waits for the gate on `main`.
+Mach-O x86-64 `InstructionExpansion` remains experimental pending its exact Linux
+Unicorn gate for a pinned relocatable object. It checks the `shl eax, 1` to
+`add eax, eax` rewrite, defined-flag and branch parity, rejection, and rollback;
+native macOS execution and linked Mach-O images are not claimed.
 Mach-O x86-64 `RegisterSubstitution` is bounded stable for its pinned native
 fixture. Intel run
 [49286434414, job 151642522722](https://github.com/seifreed/r2morph/actions/runs/49286434414/job/151642522722)

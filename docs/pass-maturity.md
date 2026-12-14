@@ -520,3 +520,12 @@ including InstructionExpansion and DeadCodeInjection, had zero failures,
 errors, or skips. JUnit SHA-256:
 `481be59f3a2b84b80455208e61cd4f48089692f5049a850b35dafedf674bf1b2`. The full
 CI run remains in progress.
+
+Three additional target cells have independent-fixture evidence gates in CI but
+remain experimental until their exact gates pass on `main`: ELF ARM32/A32
+DeadCodeInjection uses a separately assembled static ELF fixture and QEMU plus
+Unicorn checks; PE AArch64 APIHashing uses a separately linked, hash-pinned
+PE32+ fixture and Unicorn checks; Mach-O x86-64 InstructionExpansion uses a
+hash-pinned relocatable object and Unicorn checks. These gates do not claim
+native ARM execution, native Windows ARM64 execution, or linked Mach-O image
+execution, respectively.

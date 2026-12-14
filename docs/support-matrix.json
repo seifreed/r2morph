@@ -739,7 +739,13 @@
           "format": "Mach-O",
           "architecture": "x86-64",
           "evidence": [
-            "tests/integration/test_mutations_x86_compiled_binary.py::test_x86_instruction_expansion_and_register_substitution_real"
+            "tests/integration/test_mutations_x86_compiled_binary.py::test_x86_instruction_expansion_and_register_substitution_real",
+            "tests/integration/test_macho_x86_64_instruction_expansion.py::test_macho_x86_64_instruction_expansion_preserves_defined_flags_and_branch",
+            "tests/integration/test_macho_x86_64_instruction_expansion.py::test_macho_x86_64_instruction_expansion_probability_zero_is_full_image_noop",
+            "tests/integration/test_macho_x86_64_instruction_expansion.py::test_macho_x86_64_instruction_expansion_rejects_unsafe_candidate_without_writes",
+            "tests/integration/test_macho_x86_64_instruction_expansion.py::test_macho_x86_64_instruction_expansion_partial_write_restores_full_image",
+            "tests/integration/test_macho_x86_64_instruction_expansion.py::test_macho_x86_64_instruction_expansion_validation_rejection_restores_full_image",
+            "tests/integration/test_macho_x86_64_instruction_expansion.py::test_macho_x86_64_instruction_expansion_validation_exception_restores_full_image"
           ]
         },
         {
@@ -1142,7 +1148,12 @@
             "tests/integration/test_elf_arm32_native.py::test_elf_arm32_leaf_profiles_probability_zero_preserves_full_image[dead-code-injection]",
             "tests/integration/test_elf_arm32_native.py::test_elf_arm32_leaf_profiles_partial_write_restores_full_image[dead-code-injection]",
             "tests/integration/test_elf_arm32_native.py::test_elf_arm32_leaf_profiles_validator_rejection_restores_full_image[dead-code-injection]",
-            "tests/integration/test_elf_arm32_native.py::test_elf_arm32_leaf_profiles_validator_exception_restores_full_image[dead-code-injection]"
+            "tests/integration/test_elf_arm32_native.py::test_elf_arm32_leaf_profiles_validator_exception_restores_full_image[dead-code-injection]",
+            "tests/integration/test_dead_code_injection_elf_arm32_a32_second_fixture.py::test_elf_arm32_a32_dci_second_fixture_preserves_full_compute_state",
+            "tests/integration/test_dead_code_injection_elf_arm32_a32_second_fixture.py::test_elf_arm32_a32_dci_second_fixture_probability_zero_is_full_image_noop",
+            "tests/integration/test_dead_code_injection_elf_arm32_a32_second_fixture.py::test_elf_arm32_a32_dci_second_fixture_rejects_referenced_padding_without_writes",
+            "tests/integration/test_dead_code_injection_elf_arm32_a32_second_fixture.py::test_elf_arm32_a32_dci_second_fixture_partial_write_restores_image",
+            "tests/integration/test_dead_code_injection_elf_arm32_a32_second_fixture.py::test_elf_arm32_a32_dci_second_fixture_validator_rejection_restores_image"
           ]
         },
         {
@@ -3280,7 +3291,13 @@
           "format": "PE",
           "architecture": "AArch64",
           "evidence": [
-            "tests/integration/test_api_hashing_pe_arm64.py::test_pe_arm64_api_hashing_mutation_preserves_observable_state"
+            "tests/integration/test_api_hashing_pe_arm64.py::test_pe_arm64_api_hashing_mutation_preserves_observable_state",
+            "tests/integration/test_api_hashing_pe_arm64.py::test_pe_arm64_api_hashing_rejects_unguarded_cave_without_writes",
+            "tests/integration/test_api_hashing_pe_arm64_second_fixture.py::test_pe_arm64_api_hashing_second_fixture_preserves_emulated_state",
+            "tests/integration/test_api_hashing_pe_arm64_second_fixture.py::test_pe_arm64_api_hashing_second_fixture_empty_api_list_is_full_image_noop",
+            "tests/integration/test_api_hashing_pe_arm64_second_fixture.py::test_pe_arm64_api_hashing_second_fixture_rejects_unguarded_cave_without_writes",
+            "tests/integration/test_api_hashing_pe_arm64_second_fixture.py::test_pe_arm64_api_hashing_second_fixture_validator_rejection_restores_full_image",
+            "tests/integration/test_api_hashing_pe_arm64_second_fixture.py::test_pe_arm64_api_hashing_second_fixture_partial_write_restores_full_image"
           ]
         },
         {
@@ -6420,7 +6437,13 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_mutations_x86_compiled_binary.py::test_x86_instruction_expansion_and_register_substitution_real"
+          "tests/integration/test_mutations_x86_compiled_binary.py::test_x86_instruction_expansion_and_register_substitution_real",
+          "tests/integration/test_macho_x86_64_instruction_expansion.py::test_macho_x86_64_instruction_expansion_preserves_defined_flags_and_branch",
+          "tests/integration/test_macho_x86_64_instruction_expansion.py::test_macho_x86_64_instruction_expansion_probability_zero_is_full_image_noop",
+          "tests/integration/test_macho_x86_64_instruction_expansion.py::test_macho_x86_64_instruction_expansion_rejects_unsafe_candidate_without_writes",
+          "tests/integration/test_macho_x86_64_instruction_expansion.py::test_macho_x86_64_instruction_expansion_partial_write_restores_full_image",
+          "tests/integration/test_macho_x86_64_instruction_expansion.py::test_macho_x86_64_instruction_expansion_validation_rejection_restores_full_image",
+          "tests/integration/test_macho_x86_64_instruction_expansion.py::test_macho_x86_64_instruction_expansion_validation_exception_restores_full_image"
         ]
       },
       {
@@ -6693,7 +6716,12 @@
           "tests/integration/test_elf_arm32_native.py::test_elf_arm32_leaf_profiles_probability_zero_preserves_full_image[dead-code-injection]",
           "tests/integration/test_elf_arm32_native.py::test_elf_arm32_leaf_profiles_partial_write_restores_full_image[dead-code-injection]",
           "tests/integration/test_elf_arm32_native.py::test_elf_arm32_leaf_profiles_validator_rejection_restores_full_image[dead-code-injection]",
-          "tests/integration/test_elf_arm32_native.py::test_elf_arm32_leaf_profiles_validator_exception_restores_full_image[dead-code-injection]"
+          "tests/integration/test_elf_arm32_native.py::test_elf_arm32_leaf_profiles_validator_exception_restores_full_image[dead-code-injection]",
+          "tests/integration/test_dead_code_injection_elf_arm32_a32_second_fixture.py::test_elf_arm32_a32_dci_second_fixture_preserves_full_compute_state",
+          "tests/integration/test_dead_code_injection_elf_arm32_a32_second_fixture.py::test_elf_arm32_a32_dci_second_fixture_probability_zero_is_full_image_noop",
+          "tests/integration/test_dead_code_injection_elf_arm32_a32_second_fixture.py::test_elf_arm32_a32_dci_second_fixture_rejects_referenced_padding_without_writes",
+          "tests/integration/test_dead_code_injection_elf_arm32_a32_second_fixture.py::test_elf_arm32_a32_dci_second_fixture_partial_write_restores_image",
+          "tests/integration/test_dead_code_injection_elf_arm32_a32_second_fixture.py::test_elf_arm32_a32_dci_second_fixture_validator_rejection_restores_image"
         ]
       },
       {
@@ -8435,7 +8463,13 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_api_hashing_pe_arm64.py::test_pe_arm64_api_hashing_mutation_preserves_observable_state"
+          "tests/integration/test_api_hashing_pe_arm64.py::test_pe_arm64_api_hashing_mutation_preserves_observable_state",
+          "tests/integration/test_api_hashing_pe_arm64.py::test_pe_arm64_api_hashing_rejects_unguarded_cave_without_writes",
+          "tests/integration/test_api_hashing_pe_arm64_second_fixture.py::test_pe_arm64_api_hashing_second_fixture_preserves_emulated_state",
+          "tests/integration/test_api_hashing_pe_arm64_second_fixture.py::test_pe_arm64_api_hashing_second_fixture_empty_api_list_is_full_image_noop",
+          "tests/integration/test_api_hashing_pe_arm64_second_fixture.py::test_pe_arm64_api_hashing_second_fixture_rejects_unguarded_cave_without_writes",
+          "tests/integration/test_api_hashing_pe_arm64_second_fixture.py::test_pe_arm64_api_hashing_second_fixture_validator_rejection_restores_full_image",
+          "tests/integration/test_api_hashing_pe_arm64_second_fixture.py::test_pe_arm64_api_hashing_second_fixture_partial_write_restores_full_image"
         ]
       },
       {

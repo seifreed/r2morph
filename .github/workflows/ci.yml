@@ -846,6 +846,118 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: Run independent ELF ARM32 A32 dead-code-injection cases
+        timeout-minutes: 10
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="${RUNNER_TEMP}/elf-arm32-a32-dci-independent.xml"
+          tests/integration/test_dead_code_injection_elf_arm32_a32_second_fixture.py::test_elf_arm32_a32_dci_second_fixture_preserves_full_compute_state
+          tests/integration/test_dead_code_injection_elf_arm32_a32_second_fixture.py::test_elf_arm32_a32_dci_second_fixture_probability_zero_is_full_image_noop
+          tests/integration/test_dead_code_injection_elf_arm32_a32_second_fixture.py::test_elf_arm32_a32_dci_second_fixture_rejects_referenced_padding_without_writes
+          tests/integration/test_dead_code_injection_elf_arm32_a32_second_fixture.py::test_elf_arm32_a32_dci_second_fixture_partial_write_restores_image
+          tests/integration/test_dead_code_injection_elf_arm32_a32_second_fixture.py::test_elf_arm32_a32_dci_second_fixture_validator_rejection_restores_image
+
+      - name: Require complete independent ELF ARM32 A32 dead-code-injection evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "elf-arm32-a32-dci-independent.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Independent ELF ARM32 A32 DCI report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          names = [case.attrib.get("name", "") for case in cases]
+          expected = {
+              "test_elf_arm32_a32_dci_second_fixture_preserves_full_compute_state",
+              "test_elf_arm32_a32_dci_second_fixture_probability_zero_is_full_image_noop",
+              "test_elf_arm32_a32_dci_second_fixture_rejects_referenced_padding_without_writes",
+              "test_elf_arm32_a32_dci_second_fixture_partial_write_restores_image",
+              "test_elf_arm32_a32_dci_second_fixture_validator_rejection_restores_image",
+          }
+          bad = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          missing = sorted(expected - set(names))
+          duplicates = sorted(name for name in expected if names.count(name) != 1)
+          if bad or len(cases) != len(expected) or missing or duplicates:
+              print(
+                  "Independent ELF ARM32 A32 DCI evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, bad={len(bad)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} independent ELF ARM32 A32 DCI cases")
+          PY
+
+      - name: Upload independent ELF ARM32 A32 dead-code-injection evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: elf-arm32-a32-dci-independent-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/elf-arm32-a32-dci-independent.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Run Mach-O x86-64 InstructionExpansion object evidence
+        timeout-minutes: 5
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="${RUNNER_TEMP}/macho-x86-64-instruction-expansion.xml"
+          tests/integration/test_macho_x86_64_instruction_expansion.py::test_macho_x86_64_instruction_expansion_preserves_defined_flags_and_branch
+          tests/integration/test_macho_x86_64_instruction_expansion.py::test_macho_x86_64_instruction_expansion_probability_zero_is_full_image_noop
+          tests/integration/test_macho_x86_64_instruction_expansion.py::test_macho_x86_64_instruction_expansion_rejects_unsafe_candidate_without_writes
+          tests/integration/test_macho_x86_64_instruction_expansion.py::test_macho_x86_64_instruction_expansion_partial_write_restores_full_image
+          tests/integration/test_macho_x86_64_instruction_expansion.py::test_macho_x86_64_instruction_expansion_validation_rejection_restores_full_image
+          tests/integration/test_macho_x86_64_instruction_expansion.py::test_macho_x86_64_instruction_expansion_validation_exception_restores_full_image
+
+      - name: Require complete Mach-O x86-64 InstructionExpansion object evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "macho-x86-64-instruction-expansion.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Mach-O x86-64 InstructionExpansion report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          names = [case.attrib.get("name", "") for case in cases]
+          expected = {
+              "test_macho_x86_64_instruction_expansion_preserves_defined_flags_and_branch",
+              "test_macho_x86_64_instruction_expansion_probability_zero_is_full_image_noop",
+              "test_macho_x86_64_instruction_expansion_rejects_unsafe_candidate_without_writes",
+              "test_macho_x86_64_instruction_expansion_partial_write_restores_full_image",
+              "test_macho_x86_64_instruction_expansion_validation_rejection_restores_full_image",
+              "test_macho_x86_64_instruction_expansion_validation_exception_restores_full_image",
+          }
+          bad = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          missing = sorted(expected - set(names))
+          duplicates = sorted(name for name in expected if names.count(name) != 1)
+          if bad or len(cases) != len(expected) or missing or duplicates:
+              print(
+                  "Mach-O x86-64 InstructionExpansion evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, bad={len(bad)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} Mach-O x86-64 InstructionExpansion object cases")
+          PY
+
+      - name: Upload Mach-O x86-64 InstructionExpansion object evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: macho-x86-64-instruction-expansion-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-x86-64-instruction-expansion.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Run native ELF x86-64 BlockReordering evidence cases
         if: always()
         timeout-minutes: 5
@@ -5684,6 +5796,68 @@ jobs:
             tests/integration/test_import_obfuscation_pe_arm64.py \
             tests/integration/test_polymorphic_engine_pe_arm64.py
           python scripts/check_critical_skips.py "$RUNNER_TEMP/windows-pe-arm64-parity-previews.xml"
+
+      - name: Run PE ARM64 APIHashing two-fixture transaction cases (Unicorn)
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
+        timeout-minutes: 5
+        shell: bash
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="$RUNNER_TEMP/windows-pe-arm64-api-hashing-two-fixture.xml"
+          tests/integration/test_api_hashing_pe_arm64.py::test_pe_arm64_api_hashing_mutation_preserves_observable_state
+          tests/integration/test_api_hashing_pe_arm64.py::test_pe_arm64_api_hashing_rejects_unguarded_cave_without_writes
+          tests/integration/test_api_hashing_pe_arm64_second_fixture.py::test_pe_arm64_api_hashing_second_fixture_preserves_emulated_state
+          tests/integration/test_api_hashing_pe_arm64_second_fixture.py::test_pe_arm64_api_hashing_second_fixture_empty_api_list_is_full_image_noop
+          tests/integration/test_api_hashing_pe_arm64_second_fixture.py::test_pe_arm64_api_hashing_second_fixture_rejects_unguarded_cave_without_writes
+          tests/integration/test_api_hashing_pe_arm64_second_fixture.py::test_pe_arm64_api_hashing_second_fixture_validator_rejection_restores_full_image
+          tests/integration/test_api_hashing_pe_arm64_second_fixture.py::test_pe_arm64_api_hashing_second_fixture_partial_write_restores_full_image
+
+      - name: Require complete PE ARM64 APIHashing two-fixture JUnit evidence
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "windows-pe-arm64-api-hashing-two-fixture.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"PE ARM64 APIHashing report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          names = [case.attrib.get("name", "") for case in cases]
+          expected = {
+              "test_pe_arm64_api_hashing_mutation_preserves_observable_state",
+              "test_pe_arm64_api_hashing_rejects_unguarded_cave_without_writes",
+              "test_pe_arm64_api_hashing_second_fixture_preserves_emulated_state",
+              "test_pe_arm64_api_hashing_second_fixture_empty_api_list_is_full_image_noop",
+              "test_pe_arm64_api_hashing_second_fixture_rejects_unguarded_cave_without_writes",
+              "test_pe_arm64_api_hashing_second_fixture_validator_rejection_restores_full_image",
+              "test_pe_arm64_api_hashing_second_fixture_partial_write_restores_full_image",
+          }
+          bad = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          missing = sorted(expected - set(names))
+          duplicates = sorted(name for name in expected if names.count(name) != 1)
+          if bad or len(cases) != len(expected) or missing or duplicates:
+              print(
+                  "PE ARM64 APIHashing evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, bad={len(bad)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} PE ARM64 APIHashing cases across two fixtures")
+          PY
+
+      - name: Upload PE ARM64 APIHashing two-fixture evidence
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v7
+        with:
+          name: pe-arm64-api-hashing-two-fixture-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/windows-pe-arm64-api-hashing-two-fixture.xml
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Run PE ARM64 CodeMobility transaction cases (Unicorn)
         id: pe-code-mobility-arm64

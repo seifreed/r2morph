@@ -3734,7 +3734,19 @@ def test_support_matrix_records_pe_arm64_api_hashing_as_experimental() -> None:
         and cell["evidence"]
         == [
             "tests/integration/test_api_hashing_pe_arm64.py::"
-            "test_pe_arm64_api_hashing_mutation_preserves_observable_state"
+            "test_pe_arm64_api_hashing_mutation_preserves_observable_state",
+            "tests/integration/test_api_hashing_pe_arm64.py::"
+            "test_pe_arm64_api_hashing_rejects_unguarded_cave_without_writes",
+            "tests/integration/test_api_hashing_pe_arm64_second_fixture.py::"
+            "test_pe_arm64_api_hashing_second_fixture_preserves_emulated_state",
+            "tests/integration/test_api_hashing_pe_arm64_second_fixture.py::"
+            "test_pe_arm64_api_hashing_second_fixture_empty_api_list_is_full_image_noop",
+            "tests/integration/test_api_hashing_pe_arm64_second_fixture.py::"
+            "test_pe_arm64_api_hashing_second_fixture_rejects_unguarded_cave_without_writes",
+            "tests/integration/test_api_hashing_pe_arm64_second_fixture.py::"
+            "test_pe_arm64_api_hashing_second_fixture_validator_rejection_restores_full_image",
+            "tests/integration/test_api_hashing_pe_arm64_second_fixture.py::"
+            "test_pe_arm64_api_hashing_second_fixture_partial_write_restores_full_image",
         ]
     )
 
