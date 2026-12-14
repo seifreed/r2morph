@@ -1504,12 +1504,19 @@ def test_python_315_is_declared_and_runs_cross_platform_ci() -> None:
 
 
 def test_macos_ci_exposes_native_keystone_shared_library() -> None:
-    workflow = (_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
-    macos_setup = workflow.split("Install Keystone shared library (macOS)", 1)[1].split(
-        "Install radare2 (Linux/macOS)", 1
-    )[0]
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["cross-platform-tests"]["steps"]
+    install = next(step for step in steps if step["name"] == "Install Keystone shared library (macOS)")
+    verify = next(step for step in steps if step["name"] == "Verify bundled Keystone library (macOS Intel)")
 
-    expect("brew install keystone" in macos_setup and "DYLD_LIBRARY_PATH=$(brew --prefix keystone)/lib" in macos_setup)
+    expect(
+        install["if"] == "runner.os == 'macOS' && runner.arch == 'ARM64'"
+        and "brew install keystone" in install["run"]
+        and "DYLD_LIBRARY_PATH=$(brew --prefix keystone)/lib" in install["run"]
+        and verify["if"] == "runner.os == 'macOS' && runner.arch == 'X64'"
+        and "KS_ARCH_X86" in verify["run"]
+        and 'asm("nop")' in verify["run"]
+    )
 
 
 def test_macos_differential_wheel_smoke_exposes_native_keystone_shared_library() -> None:

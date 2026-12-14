@@ -2943,7 +2943,7 @@ jobs:
           fi
 
       - name: Install Keystone shared library (macOS)
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' && runner.arch == 'ARM64'
         run: |
           brew install keystone
           echo "DYLD_LIBRARY_PATH=$(brew --prefix keystone)/lib${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}" >> "$GITHUB_ENV"
@@ -2973,6 +2973,18 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           python -m pip install --editable .
+
+      - name: Verify bundled Keystone library (macOS Intel)
+        if: runner.os == 'macOS' && runner.arch == 'X64'
+        run: |
+          python - <<'PY'
+          from keystone import KS_ARCH_X86, KS_MODE_64, Ks
+
+          encoding, count = Ks(KS_ARCH_X86, KS_MODE_64).asm("nop")
+          if bytes(encoding) != b"\x90" or count != 1:
+              raise SystemExit(f"Unexpected Keystone result: {encoding!r}, {count}")
+          print("Keystone assembled x86-64 NOP using the bundled Intel macOS library")
+          PY
 
       - name: Run broad Linux tests with coverage
         if: runner.os == 'Linux' && matrix.python-version == '3.12'
