@@ -206,6 +206,8 @@ class SupportMatrix:
                 "short-jump-patching",
                 "code-mobility",
                 "opaque-predicates",
+                "constant-unfolding",
+                "control-flow-flattening",
                 "substitute",
             ),
             "windows/PE/x86": (

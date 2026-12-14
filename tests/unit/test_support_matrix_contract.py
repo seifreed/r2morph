@@ -43,7 +43,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 56, "preview": 3, "supported": 205}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 54, "preview": 3, "supported": 207}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -706,7 +706,7 @@ def test_support_matrix_records_bounded_pe_armnt_thumb_register_substitution_as_
     )
 
 
-def test_support_matrix_records_pe_armnt_thumb_constant_unfolding_evidence_as_experimental() -> None:
+def test_support_matrix_records_bounded_pe_armnt_thumb_constant_unfolding_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     matrix = build_matrix(document)
     cell = next(
@@ -718,7 +718,7 @@ def test_support_matrix_records_pe_armnt_thumb_constant_unfolding_evidence_as_ex
     expect(
         cell["declared_support"]
         and cell["status"] == "evidenced"
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["evidence"]
         == [
             "tests/integration/test_pe_armnt_constant_unfolding_thumb.py::"
@@ -768,7 +768,8 @@ def test_support_matrix_records_expanded_pe_armnt_thumb_evidence() -> None:
         expect(
             cell["declared_support"]
             and cell["status"] == "evidenced"
-            and cell["support_status"] == ("supported" if key[0] == "anti-disassembly" else "experimental")
+            and cell["support_status"]
+            == ("supported" if key[0] in {"anti-disassembly", "control-flow-flattening"} else "experimental")
             and cell["evidence"] == references
         )
 
@@ -1859,7 +1860,7 @@ def test_support_matrix_records_pe_armnt_thumb_control_flow_flattening_evidence(
     expect(
         ControlFlowFlatteningPass().get_support().supports("PE", "arm")
         and cell["status"] == "evidenced"
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["evidence"]
         == [
             "tests/integration/test_control_flow_flattening_pe_armnt_thumb.py::"
@@ -4951,6 +4952,8 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
     expect(
         supported_non_official
         == {
+            ("constant-unfolding", "PE", "ARM"),
+            ("control-flow-flattening", "PE", "ARM"),
             ("nop", "PE", "AArch64"),
             ("nop", "PE", "x86"),
             ("nop", "ELF", "x86"),
