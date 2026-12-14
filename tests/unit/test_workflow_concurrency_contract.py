@@ -200,28 +200,34 @@ def test_x86_64_macho_nop_smoke_requires_native_junit_evidence() -> None:
         "test_x86_nop_insertion_restores_failed_instruction_readback",
     )
     native_condition = "matrix.os == 'macos-15-intel' && matrix.python-version == '3.12'"
+    native_host_ready = "steps.verify_native_macho_x86_64.outcome == 'success'"
+    native_setup_ready = (
+        "steps.macos_system_dependencies.outcome == 'success' && "
+        "steps.install_radare2_unix.outcome == 'success' && "
+        "steps.install_python_dependencies.outcome == 'success'"
+    )
     smoke_run = smoke["run"]
     gate_run = gate["run"]
 
     expect(
         "macos-15-intel" in matrix["os"]
         and "3.12" in matrix["python-version"]
-        and native_guard["if"] == native_condition
+        and native_guard["if"] == f"always() && {native_condition} && {native_setup_ready}"
         and 'platform.system() != "Darwin"' in native_guard["run"]
         and "platform.machine().lower()" in native_guard["run"]
         and '"x86_64", "amd64"' in native_guard["run"]
-        and smoke["if"] == native_condition
+        and smoke["if"] == f"always() && {native_condition} && {native_host_ready}"
         and smoke["timeout-minutes"] == _EXPECTED_NATIVE_MACHO_NOP_TIMEOUT_MINUTES
         and '--junitxml="${RUNNER_TEMP}/macho-x86-64-nop-native.xml"' in smoke_run
         and all(f"test_mutations_x86_compiled_binary.py::{case}" in smoke_run for case in expected_cases)
-        and gate["if"] == f"always() && {native_condition}"
+        and gate["if"] == f"always() && {native_condition} && {native_host_ready}"
         and "macho-x86-64-nop-native.xml" in gate_run
         and "//failure" in gate_run
         and "//error" in gate_run
         and "//skipped" in gate_run
         and "len(cases) != len(required)" in gate_run
         and all(f'"{case}"' in gate_run for case in expected_cases)
-        and upload["if"] == f"always() && {native_condition}"
+        and upload["if"] == f"always() && {native_condition} && {native_host_ready}"
         and upload["with"]["path"] == "${{ runner.temp }}/macho-x86-64-nop-native.xml"
     )
 
