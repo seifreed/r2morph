@@ -2358,11 +2358,8 @@ def test_support_matrix_records_pe_armnt_thumb_short_jump_patching() -> None:
     expect(
         cell["support_status"] == "experimental"
         and cell["status"] == "evidenced"
-        and cell["evidence"]
-        == [
-            "tests/integration/test_short_jump_patching_pe_armnt_thumb.py::"
-            "test_pe_armnt_thumb_short_jump_patch_preserves_execution_and_image_identity"
-        ]
+        and cell["evidence"][0] == "tests/integration/test_short_jump_patching_pe_armnt_thumb.py::"
+        "test_pe_armnt_thumb_short_jump_patch_preserves_execution_and_image_identity"
     )
 
 
@@ -2753,11 +2750,8 @@ def test_support_matrix_records_macho_i386_short_jump_patching_as_preview() -> N
         cell["declared_support"]
         and cell["support_status"] == "preview"
         and cell["status"] == "evidenced"
-        and cell["evidence"]
-        == [
-            "tests/integration/test_macho_x86_short_jump_patching.py::"
-            "test_macho_x86_short_jump_patching_preserves_count_zero_branch"
-        ]
+        and cell["evidence"][0] == "tests/integration/test_macho_x86_short_jump_patching.py::"
+        "test_macho_x86_short_jump_patching_preserves_count_zero_branch"
     )
 
 
@@ -4161,6 +4155,51 @@ def test_support_matrix_records_bounded_pe_armnt_instruction_expansion_evidence(
     expect(cell["status"] == "evidenced" and all(name in evidence for name in expected), cell)
 
 
+def test_support_matrix_records_bounded_armnt_and_macho_i386_mutation_evidence() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cells = build_matrix(document)["cells"]
+    expected_cells = {
+        ("short-jump-patching", "PE", "ARM"): (
+            "experimental",
+            (
+                "test_pe_armnt_thumb_short_jump_patch_preserves_execution_and_image_identity",
+                "test_pe_armnt_thumb_probability_zero_is_full_image_noop",
+                "test_pe_armnt_thumb_partial_patch_write_is_rolled_back",
+                "test_pe_armnt_thumb_validator_rejection_restores_full_image",
+                "test_pe_armnt_thumb_validator_exception_restores_full_image",
+            ),
+        ),
+        ("short-jump-patching", "Mach-O", "x86"): (
+            "preview",
+            (
+                "test_macho_x86_short_jump_patching_preserves_count_zero_branch",
+                "test_macho_x86_short_jump_probability_zero_is_full_image_noop",
+                "test_macho_x86_short_jump_partial_write_restores_full_image",
+                "test_macho_x86_short_jump_validation_rejection_restores_full_image",
+                "test_macho_x86_short_jump_validation_exception_restores_full_image",
+            ),
+        ),
+        ("code-mobility", "Mach-O", "x86"): (
+            "experimental",
+            (
+                "test_macho_x86_code_mobility_preserves_emulated_observables",
+                "test_macho_x86_code_mobility_probability_zero_preserves_full_image",
+                "test_macho_x86_code_mobility_rejects_non_relocatable_instruction_without_writes",
+                "test_macho_x86_code_mobility_partial_entry_write_restores_full_object",
+            ),
+        ),
+    }
+    for (pass_name, file_format, architecture), (support_status, names) in expected_cells.items():
+        cell = next(
+            item
+            for item in cells
+            if (item["pass"], item["format"], item["architecture"]) == (pass_name, file_format, architecture)
+        )
+        evidence = " ".join(cell["evidence"])
+        expect(cell["status"] == "evidenced" and cell["support_status"] == support_status, cell)
+        expect(all(name in evidence for name in names), cell)
+
+
 def test_support_matrix_records_all_elf_aarch64_function_outlining_gate_cases() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
@@ -5141,11 +5180,8 @@ def test_support_matrix_records_macho_i386_code_mobility_as_experimental() -> No
         CodeMobilityPass().get_support().supports("Mach-O", "x86")
         and cell["support_status"] == "experimental"
         and cell["status"] == "evidenced"
-        and cell["evidence"]
-        == [
-            "tests/integration/test_macho_x86_code_mobility.py::"
-            "test_macho_x86_code_mobility_preserves_emulated_observables"
-        ]
+        and cell["evidence"][0] == "tests/integration/test_macho_x86_code_mobility.py::"
+        "test_macho_x86_code_mobility_preserves_emulated_observables"
     )
 
 

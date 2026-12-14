@@ -26,6 +26,7 @@ _ELF_ARM32_A32_CODE_MOBILITY_TIMEOUT_MINUTES = 30
 _ELF_AARCH64_OPAQUE_PREDICATES_TIMEOUT_MINUTES = 30
 _ELF_AARCH64_SHORT_JUMP_TIMEOUT_MINUTES = 30
 _PE_ARMNT_INSTRUCTION_EXPANSION_TIMEOUT_MINUTES = 30
+_BOUNDED_SHORT_JUMP_MOBILITY_TIMEOUT_MINUTES = 30
 _BOUNDED_ARM_EMULATOR_ARTIFACT_RETENTION_DAYS = 7
 _PE_ARMNT_DATA_FLOW_REPORT_RETENTION_DAYS = 7
 _PE_CODE_MOBILITY_X86_ARTIFACT_RETENTION_DAYS = 7
@@ -166,6 +167,7 @@ def test_pe_armnt_instruction_expansion_requires_complete_emulator_junit_evidenc
     gate = next(
         step for step in steps if step["name"] == "Require complete PE ARMNT Thumb InstructionExpansion JUnit evidence"
     )
+
     upload = next(
         step for step in steps if step["name"] == "Upload PE ARMNT Thumb InstructionExpansion emulator evidence"
     )
@@ -193,6 +195,70 @@ def test_pe_armnt_instruction_expansion_requires_complete_emulator_junit_evidenc
         and upload["with"]["path"] == "${{ runner.temp }}/pe-armnt-thumb-instruction-expansion-emulator.xml"
         and upload["with"]["retention-days"] == _BOUNDED_ARM_EMULATOR_ARTIFACT_RETENTION_DAYS
     )
+
+
+def test_bounded_short_jump_and_mobility_profiles_require_complete_junit_evidence() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    job = workflow["jobs"]["bounded-short-jump-and-mobility-emulator"]
+    steps = job["steps"]
+    profiles = {
+        "PE ARMNT Thumb ShortJumpPatching": {
+            "file": "tests/integration/test_short_jump_patching_pe_armnt_thumb.py",
+            "report": "pe-armnt-thumb-short-jump-emulator.xml",
+            "cases": (
+                "test_pe_armnt_thumb_short_jump_patch_preserves_execution_and_image_identity",
+                "test_pe_armnt_thumb_short_jump_patch_rejects_non_nop_slack_without_writes",
+                "test_short_jump_patch_rejects_non_armnt_pe_machine_without_writes",
+                "test_pe_armnt_thumb_probability_zero_is_full_image_noop",
+                "test_pe_armnt_thumb_partial_patch_write_is_rolled_back",
+                "test_pe_armnt_thumb_validator_rejection_restores_full_image",
+                "test_pe_armnt_thumb_validator_exception_restores_full_image",
+                "test_thumb_wide_branch_encoder_rejects_unaligned_and_out_of_range_targets",
+                "test_pe_armnt_thumb_exact_candidate_rejects_relocation_and_xref_into_slack",
+            ),
+        },
+        "Mach-O x86 ShortJumpPatching": {
+            "file": "tests/integration/test_macho_x86_short_jump_patching.py",
+            "report": "macho-x86-short-jump-emulator.xml",
+            "cases": (
+                "test_macho_x86_short_jump_patching_preserves_count_zero_branch",
+                "test_macho_x86_short_jump_probability_zero_is_full_image_noop",
+                "test_macho_x86_short_jump_rejects_non_nop_slack_without_writes",
+                "test_macho_x86_short_jump_partial_write_restores_full_image",
+                "test_macho_x86_short_jump_validation_rejection_restores_full_image",
+                "test_macho_x86_short_jump_validation_exception_restores_full_image",
+            ),
+        },
+        "Mach-O x86 CodeMobility": {
+            "file": "tests/integration/test_macho_x86_code_mobility.py",
+            "report": "macho-x86-code-mobility-emulator.xml",
+            "cases": (
+                "test_macho_x86_code_mobility_preserves_emulated_observables",
+                "test_macho_x86_code_mobility_probability_zero_preserves_full_image",
+                "test_macho_x86_code_mobility_rejects_non_relocatable_instruction_without_writes",
+                "test_macho_x86_code_mobility_partial_entry_write_restores_full_object",
+            ),
+        },
+    }
+
+    expect(job["runs-on"] == "ubuntu-24.04" and job["timeout-minutes"] == _BOUNDED_SHORT_JUMP_MOBILITY_TIMEOUT_MINUTES)
+    expect("unicorn lief" in " ".join(step.get("run", "") for step in steps))
+    for profile, evidence in profiles.items():
+        smoke = next(step for step in steps if step["name"] == f"Run {profile} emulator cases")
+        gate = next(step for step in steps if step["name"] == f"Require complete {profile} JUnit evidence")
+        upload = next(step for step in steps if step["name"] == f"Upload {profile} emulator evidence")
+        expect(
+            evidence["file"] in smoke["run"]
+            and f'--junitxml="${{RUNNER_TEMP}}/{evidence["report"]}"' in smoke["run"]
+            and gate["if"] == "always()"
+            and all(case in gate["run"] for case in evidence["cases"])
+            and "len(cases) != len(required)" in gate["run"]
+            and all(token in gate["run"] for token in (".//failure", ".//error", ".//skipped", "duplicates"))
+            and upload["if"] == "always()"
+            and upload["with"]["path"] == f"${{{{ runner.temp }}}}/{evidence['report']}"
+            and upload["with"]["retention-days"] == _BOUNDED_ARM_EMULATOR_ARTIFACT_RETENTION_DAYS,
+            profile,
+        )
 
 
 def test_elf_aarch64_function_outlining_requires_complete_emulator_junit_evidence() -> None:

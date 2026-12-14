@@ -3058,6 +3058,188 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  bounded-short-jump-and-mobility-emulator:
+    name: Bounded Mach-O x86 and PE ARMNT emulator evidence
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install radare2
+        run: bash .github/scripts/install_radare2.sh
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --editable . pytest pytest-cov unicorn lief
+
+      - name: Run PE ARMNT Thumb ShortJumpPatching emulator cases
+        timeout-minutes: 10
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/pe-armnt-thumb-short-jump-emulator.xml" \
+            tests/integration/test_short_jump_patching_pe_armnt_thumb.py
+
+      - name: Require complete PE ARMNT Thumb ShortJumpPatching JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "pe-armnt-thumb-short-jump-emulator.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"PE ARMNT Thumb ShortJumpPatching JUnit report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_pe_armnt_thumb_short_jump_patch_preserves_execution_and_image_identity",
+              "test_pe_armnt_thumb_short_jump_patch_rejects_non_nop_slack_without_writes",
+              "test_short_jump_patch_rejects_non_armnt_pe_machine_without_writes",
+              "test_pe_armnt_thumb_probability_zero_is_full_image_noop",
+              "test_pe_armnt_thumb_partial_patch_write_is_rolled_back",
+              "test_pe_armnt_thumb_validator_rejection_restores_full_image",
+              "test_pe_armnt_thumb_validator_exception_restores_full_image",
+              "test_thumb_wide_branch_encoder_rejects_unaligned_and_out_of_range_targets",
+              "test_pe_armnt_thumb_exact_candidate_rejects_relocation_and_xref_into_slack",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "PE ARMNT Thumb ShortJumpPatching evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required PE ARMNT Thumb ShortJumpPatching cases")
+          PY
+
+      - name: Upload PE ARMNT Thumb ShortJumpPatching emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pe-armnt-thumb-short-jump-emulator-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pe-armnt-thumb-short-jump-emulator.xml
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Run Mach-O x86 ShortJumpPatching emulator cases
+        timeout-minutes: 10
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/macho-x86-short-jump-emulator.xml" \
+            tests/integration/test_macho_x86_short_jump_patching.py
+
+      - name: Require complete Mach-O x86 ShortJumpPatching JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "macho-x86-short-jump-emulator.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Mach-O x86 ShortJumpPatching JUnit report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_macho_x86_short_jump_patching_preserves_count_zero_branch",
+              "test_macho_x86_short_jump_probability_zero_is_full_image_noop",
+              "test_macho_x86_short_jump_rejects_non_nop_slack_without_writes",
+              "test_macho_x86_short_jump_partial_write_restores_full_image",
+              "test_macho_x86_short_jump_validation_rejection_restores_full_image",
+              "test_macho_x86_short_jump_validation_exception_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Mach-O x86 ShortJumpPatching evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required Mach-O x86 ShortJumpPatching cases")
+          PY
+
+      - name: Upload Mach-O x86 ShortJumpPatching emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: macho-x86-short-jump-emulator-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-x86-short-jump-emulator.xml
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Run Mach-O x86 CodeMobility emulator cases
+        timeout-minutes: 10
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/macho-x86-code-mobility-emulator.xml" \
+            tests/integration/test_macho_x86_code_mobility.py
+
+      - name: Require complete Mach-O x86 CodeMobility JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "macho-x86-code-mobility-emulator.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Mach-O x86 CodeMobility JUnit report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_macho_x86_code_mobility_preserves_emulated_observables",
+              "test_macho_x86_code_mobility_probability_zero_preserves_full_image",
+              "test_macho_x86_code_mobility_rejects_non_relocatable_instruction_without_writes",
+              "test_macho_x86_code_mobility_partial_entry_write_restores_full_object",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Mach-O x86 CodeMobility evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required Mach-O x86 CodeMobility cases")
+          PY
+
+      - name: Upload Mach-O x86 CodeMobility emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: macho-x86-code-mobility-emulator-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-x86-code-mobility-emulator.xml
+          if-no-files-found: error
+          retention-days: 7
+
   elf-arm32-a32-short-jump-emulator:
     name: ELF ARM32 A32 ShortJumpPatching emulator evidence
     runs-on: ubuntu-latest

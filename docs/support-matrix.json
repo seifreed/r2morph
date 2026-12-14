@@ -2384,7 +2384,12 @@
           "format": "Mach-O",
           "architecture": "x86",
           "evidence": [
-            "tests/integration/test_macho_x86_short_jump_patching.py::test_macho_x86_short_jump_patching_preserves_count_zero_branch"
+            "tests/integration/test_macho_x86_short_jump_patching.py::test_macho_x86_short_jump_patching_preserves_count_zero_branch",
+            "tests/integration/test_macho_x86_short_jump_patching.py::test_macho_x86_short_jump_probability_zero_is_full_image_noop",
+            "tests/integration/test_macho_x86_short_jump_patching.py::test_macho_x86_short_jump_rejects_non_nop_slack_without_writes",
+            "tests/integration/test_macho_x86_short_jump_patching.py::test_macho_x86_short_jump_partial_write_restores_full_image",
+            "tests/integration/test_macho_x86_short_jump_patching.py::test_macho_x86_short_jump_validation_rejection_restores_full_image",
+            "tests/integration/test_macho_x86_short_jump_patching.py::test_macho_x86_short_jump_validation_exception_restores_full_image"
           ]
         },
         {
@@ -2420,7 +2425,15 @@
           "format": "PE",
           "architecture": "ARM",
           "evidence": [
-            "tests/integration/test_short_jump_patching_pe_armnt_thumb.py::test_pe_armnt_thumb_short_jump_patch_preserves_execution_and_image_identity"
+            "tests/integration/test_short_jump_patching_pe_armnt_thumb.py::test_pe_armnt_thumb_short_jump_patch_preserves_execution_and_image_identity",
+            "tests/integration/test_short_jump_patching_pe_armnt_thumb.py::test_pe_armnt_thumb_short_jump_patch_rejects_non_nop_slack_without_writes",
+            "tests/integration/test_short_jump_patching_pe_armnt_thumb.py::test_short_jump_patch_rejects_non_armnt_pe_machine_without_writes",
+            "tests/integration/test_short_jump_patching_pe_armnt_thumb.py::test_pe_armnt_thumb_probability_zero_is_full_image_noop",
+            "tests/integration/test_short_jump_patching_pe_armnt_thumb.py::test_pe_armnt_thumb_partial_patch_write_is_rolled_back",
+            "tests/integration/test_short_jump_patching_pe_armnt_thumb.py::test_pe_armnt_thumb_validator_rejection_restores_full_image",
+            "tests/integration/test_short_jump_patching_pe_armnt_thumb.py::test_pe_armnt_thumb_validator_exception_restores_full_image",
+            "tests/integration/test_short_jump_patching_pe_armnt_thumb.py::test_thumb_wide_branch_encoder_rejects_unaligned_and_out_of_range_targets",
+            "tests/integration/test_short_jump_patching_pe_armnt_thumb.py::test_pe_armnt_thumb_exact_candidate_rejects_relocation_and_xref_into_slack"
           ]
         },
         {
@@ -2785,7 +2798,10 @@
           "format": "Mach-O",
           "architecture": "x86",
           "evidence": [
-            "tests/integration/test_macho_x86_code_mobility.py::test_macho_x86_code_mobility_preserves_emulated_observables"
+            "tests/integration/test_macho_x86_code_mobility.py::test_macho_x86_code_mobility_preserves_emulated_observables",
+            "tests/integration/test_macho_x86_code_mobility.py::test_macho_x86_code_mobility_probability_zero_preserves_full_image",
+            "tests/integration/test_macho_x86_code_mobility.py::test_macho_x86_code_mobility_rejects_non_relocatable_instruction_without_writes",
+            "tests/integration/test_macho_x86_code_mobility.py::test_macho_x86_code_mobility_partial_entry_write_restores_full_object"
           ]
         },
         {
@@ -7642,7 +7658,15 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_short_jump_patching_pe_armnt_thumb.py::test_pe_armnt_thumb_short_jump_patch_preserves_execution_and_image_identity"
+          "tests/integration/test_short_jump_patching_pe_armnt_thumb.py::test_pe_armnt_thumb_short_jump_patch_preserves_execution_and_image_identity",
+          "tests/integration/test_short_jump_patching_pe_armnt_thumb.py::test_pe_armnt_thumb_short_jump_patch_rejects_non_nop_slack_without_writes",
+          "tests/integration/test_short_jump_patching_pe_armnt_thumb.py::test_short_jump_patch_rejects_non_armnt_pe_machine_without_writes",
+          "tests/integration/test_short_jump_patching_pe_armnt_thumb.py::test_pe_armnt_thumb_probability_zero_is_full_image_noop",
+          "tests/integration/test_short_jump_patching_pe_armnt_thumb.py::test_pe_armnt_thumb_partial_patch_write_is_rolled_back",
+          "tests/integration/test_short_jump_patching_pe_armnt_thumb.py::test_pe_armnt_thumb_validator_rejection_restores_full_image",
+          "tests/integration/test_short_jump_patching_pe_armnt_thumb.py::test_pe_armnt_thumb_validator_exception_restores_full_image",
+          "tests/integration/test_short_jump_patching_pe_armnt_thumb.py::test_thumb_wide_branch_encoder_rejects_unaligned_and_out_of_range_targets",
+          "tests/integration/test_short_jump_patching_pe_armnt_thumb.py::test_pe_armnt_thumb_exact_candidate_rejects_relocation_and_xref_into_slack"
         ]
       },
       {
@@ -7667,7 +7691,12 @@
         "support_status": "preview",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_macho_x86_short_jump_patching.py::test_macho_x86_short_jump_patching_preserves_count_zero_branch"
+          "tests/integration/test_macho_x86_short_jump_patching.py::test_macho_x86_short_jump_patching_preserves_count_zero_branch",
+          "tests/integration/test_macho_x86_short_jump_patching.py::test_macho_x86_short_jump_probability_zero_is_full_image_noop",
+          "tests/integration/test_macho_x86_short_jump_patching.py::test_macho_x86_short_jump_rejects_non_nop_slack_without_writes",
+          "tests/integration/test_macho_x86_short_jump_patching.py::test_macho_x86_short_jump_partial_write_restores_full_image",
+          "tests/integration/test_macho_x86_short_jump_patching.py::test_macho_x86_short_jump_validation_rejection_restores_full_image",
+          "tests/integration/test_macho_x86_short_jump_patching.py::test_macho_x86_short_jump_validation_exception_restores_full_image"
         ]
       },
       {
@@ -7972,7 +8001,10 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_macho_x86_code_mobility.py::test_macho_x86_code_mobility_preserves_emulated_observables"
+          "tests/integration/test_macho_x86_code_mobility.py::test_macho_x86_code_mobility_preserves_emulated_observables",
+          "tests/integration/test_macho_x86_code_mobility.py::test_macho_x86_code_mobility_probability_zero_preserves_full_image",
+          "tests/integration/test_macho_x86_code_mobility.py::test_macho_x86_code_mobility_rejects_non_relocatable_instruction_without_writes",
+          "tests/integration/test_macho_x86_code_mobility.py::test_macho_x86_code_mobility_partial_entry_write_restores_full_object"
         ]
       },
       {
