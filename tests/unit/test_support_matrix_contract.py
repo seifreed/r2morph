@@ -43,7 +43,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 68, "preview": 3, "supported": 193}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 67, "preview": 3, "supported": 194}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -846,7 +846,7 @@ def test_support_matrix_records_macho_arm32_instruction_substitution_as_supporte
     )
 
 
-def test_support_matrix_records_macho_arm32_register_substitution_as_experimental() -> None:
+def test_support_matrix_records_bounded_macho_arm32_register_substitution_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     matrix = build_matrix(document)
     cell = next(
@@ -858,7 +858,7 @@ def test_support_matrix_records_macho_arm32_register_substitution_as_experimenta
     expect(
         cell["declared_support"]
         and cell["status"] == "evidenced"
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["evidence"]
         == [
             "tests/integration/test_macho_arm32_register_substitution.py::"
@@ -4754,6 +4754,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("register", "ELF", "AArch64"),
             ("register", "ELF", "x86"),
             ("register", "ELF", "ARM"),
+            ("register", "Mach-O", "ARM"),
             ("constant-unfolding", "ELF", "x86"),
             ("constant-unfolding", "ELF", "AArch64"),
             ("constant-unfolding", "PE", "AArch64"),

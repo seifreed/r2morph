@@ -573,12 +573,12 @@ passed five exact cases covering all 16 NZCV states, probability-zero identity,
 partial-write rollback, and validator rejection and exception rollback. Other
 instruction patterns, linked images, and native ARM execution are not claimed.
 
-Mach-O ARM32 `RegisterSubstitution` remains experimental pending its exact Linux
-gate. The candidate profile is one pinned object and the `mov r2, r2` to
-`mov r1, r1` rewrite; five cases check all 16 NZCV states, probability-zero
-identity, partial-write rollback, and validator rejection and exception
-rollback. Other register patterns, linked images, and native ARM execution are
-not claimed.
+Mach-O ARM32 `RegisterSubstitution` is bounded stable for one pinned object and
+the `mov r2, r2` to `mov r1, r1` rewrite. Linux CI run
+[49397040521, job 152039955286](https://github.com/seifreed/r2morph/actions/runs/49397040521/job/152039955286)
+passed five exact cases checking all 16 NZCV states, probability-zero identity,
+partial-write rollback, and validator rejection and exception rollback. Other
+register patterns, linked images, and native ARM execution are not claimed.
 
 ELF AArch64 OpaquePredicates is bounded stable for its pinned branch-over-RET
 fixture under Unicorn. Linux run [49240614689](https://github.com/seifreed/r2morph/actions/runs/49240614689)
