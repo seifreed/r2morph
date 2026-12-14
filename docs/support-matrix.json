@@ -2737,13 +2737,13 @@
             "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rolls_back_partial_trampoline_write",
             "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_probability_zero_is_byte_identical",
             "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_unsupported_program_headers_without_writes[pt_dynamic]",
-          "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_unsupported_program_headers_without_writes[pt_interp]",
-          "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_unsupported_program_headers_without_writes[pt_gnu_eh_frame]",
-          "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_unsupported_program_headers_without_writes[pt_arm_exidx]",
-          "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_relocation_section_without_writes",
-          "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_malformed_load_alignment_without_writes[non_power_of_two]",
-          "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_malformed_load_alignment_without_writes[incongruent]",
-          "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_page_aliased_load_without_writes"
+            "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_unsupported_program_headers_without_writes[pt_interp]",
+            "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_unsupported_program_headers_without_writes[pt_gnu_eh_frame]",
+            "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_unsupported_program_headers_without_writes[pt_arm_exidx]",
+            "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_relocation_section_without_writes",
+            "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_malformed_load_alignment_without_writes[non_power_of_two]",
+            "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_malformed_load_alignment_without_writes[incongruent]",
+            "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_page_aliased_load_without_writes"
           ]
         }
       ],
@@ -3795,7 +3795,7 @@
         {
           "format": "PE",
           "architecture": "ARM",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -4856,9 +4856,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 111,
+        "experimental": 110,
         "preview": 9,
-        "supported": 144
+        "supported": 145
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -7661,13 +7661,13 @@
           "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rolls_back_partial_trampoline_write",
           "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_probability_zero_is_byte_identical",
           "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_unsupported_program_headers_without_writes[pt_dynamic]",
-            "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_unsupported_program_headers_without_writes[pt_interp]",
-            "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_unsupported_program_headers_without_writes[pt_gnu_eh_frame]",
-            "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_unsupported_program_headers_without_writes[pt_arm_exidx]",
-            "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_relocation_section_without_writes",
-            "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_malformed_load_alignment_without_writes[non_power_of_two]",
-            "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_malformed_load_alignment_without_writes[incongruent]",
-            "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_page_aliased_load_without_writes"
+          "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_unsupported_program_headers_without_writes[pt_interp]",
+          "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_unsupported_program_headers_without_writes[pt_gnu_eh_frame]",
+          "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_unsupported_program_headers_without_writes[pt_arm_exidx]",
+          "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_relocation_section_without_writes",
+          "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_malformed_load_alignment_without_writes[non_power_of_two]",
+          "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_malformed_load_alignment_without_writes[incongruent]",
+          "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_page_aliased_load_without_writes"
         ]
       },
       {
@@ -8504,7 +8504,7 @@
         "format": "PE",
         "architecture": "ARM",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_stack_strings_pe_armnt_thumb.py::test_pe_armnt_thumb_stack_strings_mutates_and_preserves_execution",
