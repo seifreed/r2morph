@@ -254,11 +254,22 @@ def test_pe_arm64_rejects_analyzer_address_bias_not_proven_by_image_base(
 @pytest.fixture(scope="module")
 def arm64_images(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
     clang = shutil.which("clang")
-    macho_linker = shutil.which("ld64.lld")
-    pe_linker = shutil.which("lld-link")
+    macho_linker = _find_llvm_tool("ld64.lld")
+    pe_linker = _find_llvm_tool("lld-link")
     r2 = shutil.which("r2")
-    if not all((clang, macho_linker, pe_linker, r2)):
-        pytest.skip("clang, ld64.lld, lld-link, and radare2 are required for generated ARM64 loader fixtures")
+    missing = [
+        name
+        for name, executable in (
+            ("clang", clang),
+            ("ld64.lld", macho_linker),
+            ("lld-link", pe_linker),
+            ("radare2 (r2)", r2),
+        )
+        if executable is None
+    ]
+    if missing:
+        pytest.skip(f"missing executables required for generated ARM64 loader fixtures: {', '.join(missing)}")
+    assert clang is not None and macho_linker is not None and pe_linker is not None and r2 is not None
     build = tmp_path_factory.mktemp("aarch64-targets")
     macho_object = build / "arm64.o"
     pe_object = build / "arm64.obj"
@@ -287,6 +298,16 @@ def arm64_images(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
     for command in commands:
         subprocess.run(command, check=True, capture_output=True, text=True)  # noqa: S603
     return {"Mach-O": macho, "PE": pe}
+
+
+def _find_llvm_tool(name: str) -> str | None:
+    executable = shutil.which(name)
+    if executable is not None:
+        return executable
+    return next(
+        (versioned for major in range(50, 9, -1) if (versioned := shutil.which(f"{name}-{major}")) is not None),
+        None,
+    )
 
 
 def _emulate(text: bytes, entry_offset: int, base: int = _ENTRY) -> tuple[int, int, int, int, int]:
