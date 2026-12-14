@@ -1415,9 +1415,7 @@ def test_pattern_substitution_pe_partial_write_restores_full_image(
 
 
 @pytest.mark.parametrize("architecture", ("x86", "x86-64"), ids=("x86", "x86_64"))
-def test_pattern_substitution_pe_validation_rejection_restores_full_image(
-    tmp_path: Path, architecture: str
-) -> None:
+def test_pattern_substitution_pe_validation_rejection_restores_full_image(tmp_path: Path, architecture: str) -> None:
     original_path, runtime = _build_pe_pattern_substitution_fixture(tmp_path, architecture)
     original_image = original_path.read_bytes()
     original = _run_pe(original_path, runtime)
@@ -1428,8 +1426,7 @@ def test_pattern_substitution_pe_validation_rejection_restores_full_image(
     mutation_pass.bind_runtime(
         validation_manager=SimpleNamespace(
             capture_structural_baseline=lambda *_args: {},
-            validate_mutation=lambda _binary, record: validation_calls.append(record)
-            or SimpleNamespace(passed=False),
+            validate_mutation=lambda _binary, record: validation_calls.append(record) or SimpleNamespace(passed=False),
         ),
         session=session,
         checkpoint_per_mutation=True,
