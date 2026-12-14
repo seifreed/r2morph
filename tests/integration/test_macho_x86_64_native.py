@@ -669,24 +669,18 @@ def test_macho_x86_64_instruction_substitution_partial_write_restores_full_image
         candidate = next(
             instruction
             for instruction in binary.get_function_disasm(transform["addr"])
-            if mutation_pass._get_equivalents(instruction, arch_family)[0] == "mov rax, 0"
+            if mutation_pass._get_equivalents(instruction, arch_family)[0] == "mov rdx, rdx"
         )
         expect(
-            "xor rax, rax" in mutation_pass._get_equivalents(candidate, arch_family)[1],
+            "xchg rdx, rdx" in mutation_pass._get_equivalents(candidate, arch_family)[1],
             "Mach-O substitution fixture lost its known multi-byte equivalent",
         )
         choice_attempts: list[str] = []
         real_write_bytes = binary.write_bytes
-        real_assemble = binary.assemble
 
         def choose_known_equivalent(original_pattern: str, _equivalents: list[str], _mutation_count: int):
             choice_attempts.append(original_pattern)
-            return "xor rax, rax" if original_pattern == "mov rax, 0" else None
-
-        def assemble_known_equivalent(instruction: str, address: int) -> bytes | None:
-            if instruction == "xor rax, rax":
-                return b"\x48\x31\xc0"
-            return real_assemble(instruction, address)
+            return "xchg rdx, rdx" if original_pattern == "mov rdx, rdx" else None
 
         def fail_first_write_partially(address: int, data: bytes) -> bool:
             current = binary.read_bytes(address, len(data))
@@ -709,7 +703,6 @@ def test_macho_x86_64_instruction_substitution_partial_write_restores_full_image
             return real_write_bytes(address, data)
 
         monkeypatch.setattr(binary, "write_bytes", fail_first_write_partially)
-        monkeypatch.setattr(binary, "assemble", assemble_known_equivalent)
 
         def select_single_candidate(_binary: Binary, _functions: list[dict[str, object]], _arch: str):
             return [(transform, [candidate])]
@@ -721,7 +714,7 @@ def test_macho_x86_64_instruction_substitution_partial_write_restores_full_image
         binary.save()
 
     expect(
-        choice_attempts == ["mov rax, 0"] and write_attempts,
+        choice_attempts == ["mov rdx, rdx"] and write_attempts,
         f"Mach-O fixture did not reach its deterministic substitution write: {result=}, {choice_attempts=}, "
         f"{candidate['addr']=}, {write_attempts=}",
     )

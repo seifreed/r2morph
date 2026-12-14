@@ -58,6 +58,8 @@ including fixture-bounded profiles on other formats and architectures.
 Mach-O x86-64 `InstructionSubstitution` remains experimental pending its native
 Intel CI gate, which requires five exact JUnit cases for O0/O2 parity, rejected
 mutation rollback, probability-zero image identity, and partial-write rollback.
+The rollback case confirms that the injected partial write changed bytes before
+the transaction restores the full image.
 PE x86 `StackStrings` is bounded stable for its pinned PE32 fixture with one
 literal and a 512-byte code cave. Windows x64 WoW64 run
 [49246407793, job 151507750349](https://github.com/seifreed/r2morph/actions/runs/49246407793/job/151507750349)
