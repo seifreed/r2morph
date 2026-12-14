@@ -3342,6 +3342,121 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  pe-x86-64-stack-strings-native:
+    name: Native Windows PE x86-64 StackStrings
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Verify native Windows x64 host
+        shell: pwsh
+        run: |
+          if ([System.Environment]::OSVersion.Platform -ne [System.PlatformID]::Win32NT) {
+            throw 'Native PE x86-64 StackStrings evidence requires Windows'
+          }
+          if ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne 'X64') {
+            throw "Native PE x86-64 StackStrings evidence requires an x64 host; found $([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)"
+          }
+
+      - name: Install pinned radare2 release package
+        shell: pwsh
+        run: |
+          $version = "6.2.6"
+          $archiveName = "radare2-$version-w64.zip"
+          $archive = Join-Path $env:RUNNER_TEMP $archiveName
+          $url = "https://github.com/radareorg/radare2/releases/download/$version/$archiveName"
+          $expectedSha256 = "c648e354dd584b14ba31d0244feb338c7506eb5b55b8cb4f09b06ee0507de54f"
+          & ".github/scripts/download_verified_artifact.ps1" -Url $url -Output $archive -Sha256 $expectedSha256
+          $destination = Join-Path $env:RUNNER_TEMP "radare2-$version"
+          Expand-Archive -Path $archive -DestinationPath $destination -Force
+          $bin = Join-Path $destination "radare2-$version-w64\bin"
+          $bin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          & (Join-Path $bin "r2.bat") -v
+
+      - name: Install x86-64 MinGW compiler
+        uses: msys2/setup-msys2@v2
+        id: msys2-pe-x64
+        with:
+          msystem: MINGW64
+          update: true
+          install: mingw-w64-x86_64-gcc
+
+      - name: Expose MinGW compiler
+        shell: pwsh
+        run: |
+          $mingw64 = Join-Path '${{ steps.msys2-pe-x64.outputs.msys2-location }}' 'mingw64\bin'
+          if (-not (Test-Path $mingw64 -PathType Container)) { throw "MinGW compiler path not found: $mingw64" }
+          Add-Content -Path $env:GITHUB_PATH -Value $mingw64
+          & (Join-Path $mingw64 'x86_64-w64-mingw32-gcc.exe') --version
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install --editable .
+
+      - name: Run native PE x86-64 StackStrings transaction cases
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="$RUNNER_TEMP/windows-pe-stackstrings-x86-64.xml"
+          tests/integration/test_stack_strings_pe_x86_64_native.py::test_native_pe_x86_64_stack_strings_preserves_execution_and_removes_literal
+          tests/integration/test_stack_strings_pe_x86_64_native.py::test_native_pe_x86_64_stack_strings_probability_zero_is_full_image_noop
+          tests/integration/test_stack_strings_pe_x86_64_native.py::test_native_pe_x86_64_stack_strings_partial_write_restores_full_image
+          tests/integration/test_stack_strings_pe_x86_64_native.py::test_native_pe_x86_64_stack_strings_validator_rejection_restores_full_image
+          tests/integration/test_stack_strings_pe_x86_64_native.py::test_native_pe_x86_64_stack_strings_validator_exception_restores_full_image
+
+      - name: Require exact native PE x86-64 StackStrings JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "windows-pe-stackstrings-x86-64.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Native PE x86-64 StackStrings JUnit report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_native_pe_x86_64_stack_strings_preserves_execution_and_removes_literal",
+              "test_native_pe_x86_64_stack_strings_probability_zero_is_full_image_noop",
+              "test_native_pe_x86_64_stack_strings_partial_write_restores_full_image",
+              "test_native_pe_x86_64_stack_strings_validator_rejection_restores_full_image",
+              "test_native_pe_x86_64_stack_strings_validator_exception_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Native PE x86-64 StackStrings evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required native PE x86-64 StackStrings cases")
+          PY
+
+      - name: Upload native PE x86-64 StackStrings evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-pe-stackstrings-x86-64-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/windows-pe-stackstrings-x86-64.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
   product-smoke-tests:
     name: Product Smoke Tests (Stable Mutations)
     runs-on: ubuntu-latest

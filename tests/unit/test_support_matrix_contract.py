@@ -2609,7 +2609,18 @@ def test_support_matrix_records_pe_stack_strings_as_preview() -> None:
         and cell["support_status"] == "preview"
         and cell["status"] == "evidenced"
         and cell["evidence"]
-        == ["tests/integration/test_nop_insertion_pe_real.py::test_stack_strings_pe_x86_64_preserves_native_result"]
+        == [
+            "tests/integration/test_stack_strings_pe_x86_64_native.py::"
+            "test_native_pe_x86_64_stack_strings_preserves_execution_and_removes_literal",
+            "tests/integration/test_stack_strings_pe_x86_64_native.py::"
+            "test_native_pe_x86_64_stack_strings_probability_zero_is_full_image_noop",
+            "tests/integration/test_stack_strings_pe_x86_64_native.py::"
+            "test_native_pe_x86_64_stack_strings_partial_write_restores_full_image",
+            "tests/integration/test_stack_strings_pe_x86_64_native.py::"
+            "test_native_pe_x86_64_stack_strings_validator_rejection_restores_full_image",
+            "tests/integration/test_stack_strings_pe_x86_64_native.py::"
+            "test_native_pe_x86_64_stack_strings_validator_exception_restores_full_image",
+        ]
     )
 
 
