@@ -101,7 +101,12 @@
           "format": "Mach-O",
           "architecture": "x86-64",
           "evidence": [
-            "tests/integration/test_mutations_x86_compiled_binary.py::test_x86_nop_insertion_and_substitution_real"
+            "tests/integration/test_mutations_x86_compiled_binary.py::test_x86_nop_insertion_preserves_native_exit_code",
+            "tests/integration/test_mutations_x86_compiled_binary.py::test_x86_nop_insertion_probability_zero_is_a_byte_noop",
+            "tests/integration/test_mutations_x86_compiled_binary.py::test_x86_nop_insertion_validation_rejection_restores_full_image",
+            "tests/integration/test_mutations_x86_compiled_binary.py::test_x86_nop_insertion_validator_exception_restores_full_image",
+            "tests/integration/test_mutations_x86_compiled_binary.py::test_x86_nop_insertion_restores_partial_write",
+            "tests/integration/test_mutations_x86_compiled_binary.py::test_x86_nop_insertion_restores_failed_instruction_readback"
           ]
         },
         {
@@ -5660,7 +5665,12 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_mutations_x86_compiled_binary.py::test_x86_nop_insertion_and_substitution_real"
+          "tests/integration/test_mutations_x86_compiled_binary.py::test_x86_nop_insertion_preserves_native_exit_code",
+          "tests/integration/test_mutations_x86_compiled_binary.py::test_x86_nop_insertion_probability_zero_is_a_byte_noop",
+          "tests/integration/test_mutations_x86_compiled_binary.py::test_x86_nop_insertion_validation_rejection_restores_full_image",
+          "tests/integration/test_mutations_x86_compiled_binary.py::test_x86_nop_insertion_validator_exception_restores_full_image",
+          "tests/integration/test_mutations_x86_compiled_binary.py::test_x86_nop_insertion_restores_partial_write",
+          "tests/integration/test_mutations_x86_compiled_binary.py::test_x86_nop_insertion_restores_failed_instruction_readback"
         ]
       },
       {

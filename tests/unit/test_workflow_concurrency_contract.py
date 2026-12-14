@@ -194,6 +194,8 @@ def test_x86_64_macho_nop_smoke_requires_native_junit_evidence() -> None:
     expected_cases = (
         "test_x86_nop_insertion_preserves_native_exit_code",
         "test_x86_nop_insertion_probability_zero_is_a_byte_noop",
+        "test_x86_nop_insertion_validation_rejection_restores_full_image",
+        "test_x86_nop_insertion_validator_exception_restores_full_image",
         "test_x86_nop_insertion_restores_partial_write",
         "test_x86_nop_insertion_restores_failed_instruction_readback",
     )

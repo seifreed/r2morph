@@ -431,6 +431,10 @@ failure handling. Broader import patterns remain unverified.
 Mach-O x86-64 APIHashing remains experimental pending its updated Intel CI
 gate; its transaction tests now cover full-image rollback after validator
 rejection and validator exceptions as well as native parity and write failure.
+Mach-O x86-64 NOP insertion remains experimental pending the exact Intel gate;
+it now requires native parity, byte-identical no-op behavior, partial-write
+and failed-readback rollback, plus full-image rollback after validator rejection
+and exceptions.
 ELF ARM32/A32 AntiDisassembly, ImportObfuscation, and StackStrings are bounded
 stable only for their pinned static `ET_EXEC` fixtures under Unicorn. Their
 exact Linux gate results are listed above; no native ARM runtime, dynamic

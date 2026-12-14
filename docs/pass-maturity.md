@@ -77,6 +77,10 @@ unavailable; its scan is capped at 64 bytes. PolymorphicEngine now treats an
 unregistered configured transition as an operation failure and rolls back
 earlier stages. These safeguards improve failure behavior but do not promote
 either pass: native Linux ELF x86-64 runtime and corpus gates still apply.
+Mach-O x86-64 NOP insertion remains experimental pending its exact Intel gate,
+which requires native parity, byte-identical no-op behavior, partial-write and
+readback rollback, and full-image rollback after validator rejection or an
+exception.
 CodeMobility and FunctionOutlining now require raw instruction bytes to prove
 relocatability; a decoded record without bytes is rejected. This also does not
 promote either pass without the required native runtime and corpus evidence.

@@ -1,6 +1,8 @@
 import platform
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
 
 import pytest
 
@@ -220,6 +222,67 @@ def test_x86_nop_insertion_probability_zero_is_a_byte_noop(x86_binary_path: Path
         == (original_execution.returncode, original_execution.stdout, original_execution.stderr),
         f"Mach-O x86-64 probability=0 was not a byte-noop: {result!r}, {original_execution!r}, {mutated_execution!r}",
     )
+
+
+def _assert_x86_nop_validation_rollback(
+    x86_binary_path: Path,
+    tmp_path: Path,
+    *,
+    validator_raises: bool,
+) -> tuple[int, bytes]:
+    writable_path = _copy_writable(tmp_path, x86_binary_path)
+    original_image = writable_path.read_bytes()
+    validation_calls = 0
+
+    def validate_mutation(*_args: object) -> Any:
+        nonlocal validation_calls
+        validation_calls += 1
+        if validator_raises:
+            raise RuntimeError("simulated NOP validation failure")
+        return SimpleNamespace(passed=False)
+
+    mutation_pass = NopInsertionPass(
+        config={
+            "probability": 1.0,
+            "max_nops_per_function": 5,
+            "use_creative_nops": False,
+            "seed": 20261212,
+        }
+    )
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=validate_mutation,
+        )
+    )
+
+    with Binary(writable_path, writable=True) as bin_obj:
+        bin_obj.analyze("aa")
+        result = mutation_pass.apply(bin_obj)
+        bin_obj.save()
+
+    expect(
+        validation_calls > 0
+        and result["mutations_applied"] == 0
+        and mutation_pass.get_records() == []
+        and writable_path.read_bytes() == original_image,
+        f"Mach-O x86-64 NOP validation failure changed the image: {result!r}",
+    )
+    return validation_calls, original_image
+
+
+def test_x86_nop_insertion_validation_rejection_restores_full_image(x86_binary_path: Path, tmp_path: Path) -> None:
+    _assert_x86_nop_validation_rollback(x86_binary_path, tmp_path, validator_raises=False)
+
+
+def test_x86_nop_insertion_validator_exception_restores_full_image(
+    x86_binary_path: Path,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    validation_calls, _ = _assert_x86_nop_validation_rollback(x86_binary_path, tmp_path, validator_raises=True)
+
+    expect(validation_calls > 0 and "simulated NOP validation failure" in caplog.text, caplog.text)
 
 
 def test_x86_nop_insertion_restores_partial_write(

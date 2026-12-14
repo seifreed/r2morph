@@ -267,6 +267,34 @@ def test_support_matrix_records_macho_x86_nop_object_profile_as_supported() -> N
     )
 
 
+def test_support_matrix_records_macho_x86_64_nop_native_gate_as_experimental() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("nop", "Mach-O", "x86-64")
+    )
+
+    expect(
+        cell["status"] == "evidenced"
+        and cell["support_status"] == "experimental"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_mutations_x86_compiled_binary.py::"
+            "test_x86_nop_insertion_preserves_native_exit_code",
+            "tests/integration/test_mutations_x86_compiled_binary.py::"
+            "test_x86_nop_insertion_probability_zero_is_a_byte_noop",
+            "tests/integration/test_mutations_x86_compiled_binary.py::"
+            "test_x86_nop_insertion_validation_rejection_restores_full_image",
+            "tests/integration/test_mutations_x86_compiled_binary.py::"
+            "test_x86_nop_insertion_validator_exception_restores_full_image",
+            "tests/integration/test_mutations_x86_compiled_binary.py::" "test_x86_nop_insertion_restores_partial_write",
+            "tests/integration/test_mutations_x86_compiled_binary.py::"
+            "test_x86_nop_insertion_restores_failed_instruction_readback",
+        ]
+    )
+
+
 def test_support_matrix_records_pe_arm64_nop_evidence_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     matrix = build_matrix(document)
