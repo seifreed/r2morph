@@ -43,7 +43,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 64, "preview": 3, "supported": 197}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 61, "preview": 3, "supported": 200}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -693,9 +693,55 @@ def test_support_matrix_records_pe_arm32_thumb_register_substitution_as_experime
         and cell["evidence"]
         == [
             "tests/integration/test_pe_arm32_register_substitution_thumb.py::"
-            "test_pe_arm32_register_substitution_renames_only_local_thumb_register"
+            "test_pe_arm32_register_substitution_renames_only_local_thumb_register",
+            "tests/integration/test_pe_arm32_register_substitution_thumb.py::"
+            "test_pe_arm32_register_substitution_probability_zero_is_full_image_noop",
+            "tests/integration/test_pe_arm32_register_substitution_thumb.py::"
+            "test_pe_arm32_register_substitution_rejects_oversized_rewrite_without_writes",
+            "tests/integration/test_pe_arm32_register_substitution_thumb.py::"
+            "test_pe_arm32_register_substitution_partial_group_write_restores_full_image",
+            "tests/integration/test_pe_arm32_register_substitution_thumb.py::"
+            "test_pe_arm32_register_substitution_validator_rejection_restores_full_image",
         ]
     )
+
+
+def test_support_matrix_records_expanded_experimental_pe_armnt_thumb_evidence() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cells = build_matrix(document)["cells"]
+    expected = {
+        ("control-flow-flattening", "PE", "ARM"): (
+            "test_control_flow_flattening_pe_armnt_thumb.py",
+            [
+                "test_pe_armnt_thumb_control_flow_flattening_preserves_emulated_observables",
+                "test_pe_armnt_thumb_control_flow_flattening_rejects_non_nop_prefix_without_writes",
+                "test_pe_armnt_thumb_control_flow_flattening_probability_zero_is_full_image_noop",
+                "test_pe_armnt_thumb_control_flow_flattening_partial_write_restores_full_image",
+                "test_pe_armnt_thumb_control_flow_flattening_validator_rejection_restores_full_image",
+            ],
+        ),
+        ("anti-disassembly", "PE", "ARM"): (
+            "test_anti_disassembly_pe_armnt_thumb.py",
+            [
+                "test_pe_armnt_thumb_anti_disassembly_preserves_emulated_state",
+                "test_pe_armnt_thumb_anti_disassembly_rejects_non_nops_without_writes",
+                "test_pe_armnt_thumb_anti_disassembly_rejects_xref_into_decoy_without_writes",
+                "test_pe_armnt_thumb_anti_disassembly_probability_zero_is_full_image_noop",
+                "test_pe_armnt_thumb_anti_disassembly_partial_write_restores_full_image",
+                "test_pe_armnt_thumb_anti_disassembly_validation_rejection_restores_full_image",
+            ],
+        ),
+    }
+
+    for key, (filename, names) in expected.items():
+        cell = next(cell for cell in cells if (cell["pass"], cell["format"], cell["architecture"]) == key)
+        references = [f"tests/integration/{filename}::{name}" for name in names]
+        expect(
+            cell["declared_support"]
+            and cell["status"] == "evidenced"
+            and cell["support_status"] == "experimental"
+            and cell["evidence"] == references
+        )
 
 
 def test_support_matrix_records_pe_arm64_instruction_substitution_as_supported() -> None:
@@ -835,7 +881,7 @@ def test_support_matrix_records_bounded_macho_i386_register_and_dead_code_profil
         )
 
 
-def test_support_matrix_records_expanded_experimental_macho_i386_and_arm32_profiles() -> None:
+def test_support_matrix_records_bounded_macho_i386_and_arm32_profiles() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cells = build_matrix(document)["cells"]
     expected = {
@@ -877,12 +923,12 @@ def test_support_matrix_records_expanded_experimental_macho_i386_and_arm32_profi
         expect(
             cell["declared_support"]
             and cell["status"] == "evidenced"
-            and cell["support_status"] == "experimental"
+            and cell["support_status"] == "supported"
             and cell["evidence"] == references
         )
 
 
-def test_support_matrix_records_macho_i386_instruction_substitution_as_experimental() -> None:
+def test_support_matrix_records_bounded_macho_i386_instruction_substitution_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     matrix = build_matrix(document)
     cell = next(
@@ -894,7 +940,7 @@ def test_support_matrix_records_macho_i386_instruction_substitution_as_experimen
     expect(
         cell["declared_support"]
         and cell["status"] == "evidenced"
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["evidence"]
         == [
             "tests/integration/test_macho_x86_instruction_substitution.py::"
@@ -1780,7 +1826,15 @@ def test_support_matrix_records_pe_armnt_thumb_control_flow_flattening_evidence(
         and cell["evidence"]
         == [
             "tests/integration/test_control_flow_flattening_pe_armnt_thumb.py::"
-            "test_pe_armnt_thumb_control_flow_flattening_preserves_emulated_observables"
+            "test_pe_armnt_thumb_control_flow_flattening_preserves_emulated_observables",
+            "tests/integration/test_control_flow_flattening_pe_armnt_thumb.py::"
+            "test_pe_armnt_thumb_control_flow_flattening_rejects_non_nop_prefix_without_writes",
+            "tests/integration/test_control_flow_flattening_pe_armnt_thumb.py::"
+            "test_pe_armnt_thumb_control_flow_flattening_probability_zero_is_full_image_noop",
+            "tests/integration/test_control_flow_flattening_pe_armnt_thumb.py::"
+            "test_pe_armnt_thumb_control_flow_flattening_partial_write_restores_full_image",
+            "tests/integration/test_control_flow_flattening_pe_armnt_thumb.py::"
+            "test_pe_armnt_thumb_control_flow_flattening_validator_rejection_restores_full_image",
         ]
     )
 
@@ -3339,7 +3393,17 @@ def test_support_matrix_records_pe_armnt_thumb_anti_disassembly_as_experimental(
         and cell["evidence"]
         == [
             "tests/integration/test_anti_disassembly_pe_armnt_thumb.py::"
-            "test_pe_armnt_thumb_anti_disassembly_preserves_emulated_state"
+            "test_pe_armnt_thumb_anti_disassembly_preserves_emulated_state",
+            "tests/integration/test_anti_disassembly_pe_armnt_thumb.py::"
+            "test_pe_armnt_thumb_anti_disassembly_rejects_non_nops_without_writes",
+            "tests/integration/test_anti_disassembly_pe_armnt_thumb.py::"
+            "test_pe_armnt_thumb_anti_disassembly_rejects_xref_into_decoy_without_writes",
+            "tests/integration/test_anti_disassembly_pe_armnt_thumb.py::"
+            "test_pe_armnt_thumb_anti_disassembly_probability_zero_is_full_image_noop",
+            "tests/integration/test_anti_disassembly_pe_armnt_thumb.py::"
+            "test_pe_armnt_thumb_anti_disassembly_partial_write_restores_full_image",
+            "tests/integration/test_anti_disassembly_pe_armnt_thumb.py::"
+            "test_pe_armnt_thumb_anti_disassembly_validation_rejection_restores_full_image",
         ]
     )
 
@@ -4852,6 +4916,9 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("dead-code-injection", "Mach-O", "x86"),
             ("substitute", "PE", "ARM"),
             ("register", "Mach-O", "ARM"),
+            ("block-reordering", "Mach-O", "x86"),
+            ("block-reordering", "Mach-O", "ARM"),
+            ("substitute", "Mach-O", "x86"),
             ("constant-unfolding", "ELF", "x86"),
             ("constant-unfolding", "ELF", "AArch64"),
             ("constant-unfolding", "PE", "AArch64"),
@@ -5155,7 +5222,7 @@ def test_support_matrix_records_macho_block_reordering_as_one_supported_cell() -
     )
 
 
-def test_support_matrix_records_macho_i386_block_reordering_as_experimental() -> None:
+def test_support_matrix_records_bounded_macho_i386_block_reordering_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -5164,7 +5231,7 @@ def test_support_matrix_records_macho_i386_block_reordering_as_experimental() ->
     )
     expect(
         cell["declared_support"]
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
@@ -5690,7 +5757,7 @@ def test_support_matrix_records_macho_arm32_control_flow_flattening_as_experimen
     )
 
 
-def test_support_matrix_records_macho_arm32_block_reordering_as_experimental() -> None:
+def test_support_matrix_records_bounded_macho_arm32_block_reordering_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -5700,7 +5767,7 @@ def test_support_matrix_records_macho_arm32_block_reordering_as_experimental() -
 
     expect(
         BlockReorderingPass().get_support().supports("Mach-O", "arm")
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [

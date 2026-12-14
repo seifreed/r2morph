@@ -419,6 +419,163 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Run PE ARMNT Thumb RegisterSubstitution emulator cases
+        timeout-minutes: 10
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/pe-armnt-thumb-register-substitution-emulator.xml" \
+            tests/integration/test_pe_arm32_register_substitution_thumb.py
+
+      - name: Require complete PE ARMNT Thumb RegisterSubstitution JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "pe-armnt-thumb-register-substitution-emulator.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"PE ARMNT Thumb RegisterSubstitution report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_pe_arm32_register_substitution_renames_only_local_thumb_register",
+              "test_pe_arm32_register_substitution_probability_zero_is_full_image_noop",
+              "test_pe_arm32_register_substitution_rejects_oversized_rewrite_without_writes",
+              "test_pe_arm32_register_substitution_partial_group_write_restores_full_image",
+              "test_pe_arm32_register_substitution_validator_rejection_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "PE ARMNT Thumb RegisterSubstitution evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required PE ARMNT Thumb RegisterSubstitution cases")
+          PY
+
+      - name: Upload PE ARMNT Thumb RegisterSubstitution emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pe-armnt-thumb-register-substitution-emulator-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pe-armnt-thumb-register-substitution-emulator.xml
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Run PE ARMNT Thumb ControlFlowFlattening emulator cases
+        timeout-minutes: 10
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/pe-armnt-thumb-control-flow-flattening-emulator.xml" \
+            tests/integration/test_control_flow_flattening_pe_armnt_thumb.py
+
+      - name: Require complete PE ARMNT Thumb ControlFlowFlattening JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "pe-armnt-thumb-control-flow-flattening-emulator.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"PE ARMNT Thumb ControlFlowFlattening report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_pe_armnt_thumb_control_flow_flattening_preserves_emulated_observables",
+              "test_pe_armnt_thumb_control_flow_flattening_rejects_non_nop_prefix_without_writes",
+              "test_pe_armnt_thumb_control_flow_flattening_probability_zero_is_full_image_noop",
+              "test_pe_armnt_thumb_control_flow_flattening_partial_write_restores_full_image",
+              "test_pe_armnt_thumb_control_flow_flattening_validator_rejection_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "PE ARMNT Thumb ControlFlowFlattening evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required PE ARMNT Thumb ControlFlowFlattening cases")
+          PY
+
+      - name: Upload PE ARMNT Thumb ControlFlowFlattening emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pe-armnt-thumb-control-flow-flattening-emulator-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pe-armnt-thumb-control-flow-flattening-emulator.xml
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Run PE ARMNT Thumb AntiDisassembly emulator cases
+        timeout-minutes: 10
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/pe-armnt-thumb-anti-disassembly-emulator.xml" \
+            tests/integration/test_anti_disassembly_pe_armnt_thumb.py
+
+      - name: Require complete PE ARMNT Thumb AntiDisassembly JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "pe-armnt-thumb-anti-disassembly-emulator.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"PE ARMNT Thumb AntiDisassembly report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_pe_armnt_thumb_anti_disassembly_preserves_emulated_state",
+              "test_pe_armnt_thumb_anti_disassembly_rejects_non_nops_without_writes",
+              "test_pe_armnt_thumb_anti_disassembly_rejects_xref_into_decoy_without_writes",
+              "test_pe_armnt_thumb_anti_disassembly_probability_zero_is_full_image_noop",
+              "test_pe_armnt_thumb_anti_disassembly_partial_write_restores_full_image",
+              "test_pe_armnt_thumb_anti_disassembly_validation_rejection_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "PE ARMNT Thumb AntiDisassembly evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required PE ARMNT Thumb AntiDisassembly cases")
+          PY
+
+      - name: Upload PE ARMNT Thumb AntiDisassembly emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pe-armnt-thumb-anti-disassembly-emulator-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pe-armnt-thumb-anti-disassembly-emulator.xml
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Run Mach-O ARM32 BlockReordering emulator cases
         timeout-minutes: 10
         run: |

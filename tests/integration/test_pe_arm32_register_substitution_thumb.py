@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -30,12 +31,14 @@ from unicorn.arm_const import (
 from r2morph.core.binary import Binary
 from r2morph.mutations.register_substitution import RegisterSubstitutionPass
 from r2morph.platform.pe_handler_parsing import read_pe_header
+from r2morph.session import MorphSession
 from tests.utils.assertions import expect
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_arm32_register_substitution_thumb.exe"
 _FIXTURE_SOURCE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_arm32_register_substitution_thumb.s"
 _FIXTURE_SHA256 = "989979f9ca9a09747a4d701549dcb8c13104c339961d911798dd5c03b1b935f4"
 _PE_ARMNT_MACHINE = 0x1C4
+_INSTRUCTION_BYTES = 2
 _FUNCTION_BYTES = 10
 _FUNCTION_INSTRUCTIONS = 5
 _RETURN_VALUE = 42
@@ -120,7 +123,7 @@ def test_pe_arm32_register_substitution_renames_only_local_thumb_register(tmp_pa
         expected_rewrites = {entry + offset: values for offset, values in _EXPECTED_REWRITE_OFFSETS.items()}
         instructions = binary.get_function_disasm(entry)
         original_code = binary.read_bytes(entry, text["size"])
-        original_rewrites = {address: binary.read_bytes(address, 2) for address in expected_rewrites}
+        original_rewrites = {address: binary.read_bytes(address, _INSTRUCTION_BYTES) for address in expected_rewrites}
 
     result, records = _apply_preview(target)
     mutated = target.read_bytes()
@@ -137,7 +140,7 @@ def test_pe_arm32_register_substitution_renames_only_local_thumb_register(tmp_pa
     with Binary(target) as reopened:
         reopened.analyze("aa")
         reopened_architecture = reopened.get_arch_info()
-        rewritten_bytes = {address: reopened.read_bytes(address, 2) for address in expected_rewrites}
+        rewritten_bytes = {address: reopened.read_bytes(address, _INSTRUCTION_BYTES) for address in expected_rewrites}
         rewritten_instructions = reopened.get_function_disasm(entry)
         mutated_code = reopened.read_bytes(entry, text["size"])
 
@@ -171,3 +174,181 @@ def test_pe_arm32_register_substitution_renames_only_local_thumb_register(tmp_pa
         "PE remains parseable": (reopened_architecture["arch"], reopened_architecture["bits"]) == ("arm", 16),
     }
     expect(all(checks.values()), checks)
+
+
+@pytest.mark.integration
+def test_pe_arm32_register_substitution_probability_zero_is_full_image_noop(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    write_attempts: list[tuple[int, bytes]] = []
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aa")
+        real_write = binary.write_bytes
+
+        def track_write(address: int, data: bytes) -> bool:
+            write_attempts.append((address, bytes(data)))
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", track_write)
+        mutation_pass = RegisterSubstitutionPass(
+            {
+                "probability": 0.0,
+                "max_substitutions_per_function": 3,
+                "respect_calling_convention": True,
+                "seed": 0,
+            }
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0 and result["registers_substituted"] == 0, result)
+    expect(not mutation_pass.get_records(), "probability-zero run retained register-substitution records")
+    expect(not write_attempts, f"probability-zero run attempted writes: {write_attempts!r}")
+    expect(target.read_bytes() == original, "probability-zero run changed the complete PE image")
+
+
+@pytest.mark.integration
+def test_pe_arm32_register_substitution_rejects_oversized_rewrite_without_writes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    assembly_attempts: list[str] = []
+    write_attempts: list[tuple[int, bytes]] = []
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aa")
+        real_assemble = binary.assemble
+        real_write = binary.write_bytes
+
+        def oversized_assemble(instruction: str, address: int) -> bytes | None:
+            assembly_attempts.append(instruction)
+            if instruction in {"movs r2, 1", "adds r2, r2, 1"}:
+                return bytes(4)
+            return real_assemble(instruction, address)
+
+        def track_write(address: int, data: bytes) -> bool:
+            write_attempts.append((address, bytes(data)))
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "assemble", oversized_assemble)
+        monkeypatch.setattr(binary, "write_bytes", track_write)
+        mutation_pass = RegisterSubstitutionPass(
+            {
+                "probability": 1.0,
+                "max_substitutions_per_function": 3,
+                "respect_calling_convention": True,
+                "seed": 0,
+            }
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(
+        any(instruction in {"movs r2, 1", "adds r2, r2, 1"} for instruction in assembly_attempts),
+        f"pinned register rewrite was not exercised: {assembly_attempts!r}",
+    )
+    expect(result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "oversized rewrite retained register-substitution records")
+    expect(not write_attempts, f"oversized rewrite attempted writes: {write_attempts!r}")
+    expect(target.read_bytes() == original, "oversized rewrite changed the complete PE image")
+
+
+@pytest.mark.integration
+def test_pe_arm32_register_substitution_partial_group_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    injected_addresses: list[int] = []
+    completed_forward_writes = 0
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aa")
+        text = next(section for section in binary.get_sections() if section.get("name") == ".text")
+        entry = int(text["vaddr"])
+        original_rewrites = {
+            entry + offset: original_bytes
+            for offset, (original_bytes, _rewritten_bytes) in _EXPECTED_REWRITE_OFFSETS.items()
+        }
+        real_write = binary.write_bytes
+
+        def inject_partial_write(address: int, data: bytes) -> bool:
+            nonlocal completed_forward_writes
+            original_bytes = original_rewrites.get(address)
+            current = binary.read_bytes(address, len(data))
+            if original_bytes is not None and data not in (current, original_bytes):
+                if completed_forward_writes == 0:
+                    completed_forward_writes += 1
+                    return real_write(address, data)
+                injected_addresses.append(address)
+                expect(len(data) == _INSTRUCTION_BYTES, "expected a fixed-width Thumb register rewrite")
+                expect(real_write(address, data[:1]), "could not inject a partial Thumb instruction write")
+                return False
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", inject_partial_write)
+        mutation_pass = RegisterSubstitutionPass(
+            {
+                "probability": 1.0,
+                "max_substitutions_per_function": 3,
+                "respect_calling_convention": True,
+                "seed": 0,
+            }
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(completed_forward_writes == 1 and injected_addresses, "group did not fail after one successful write")
+    expect(result["mutations_applied"] == 0 and result["registers_substituted"] == 0, result)
+    expect(not mutation_pass.get_records(), "partial group rollback retained mutation records")
+    expect(target.read_bytes() == original, "partial group rollback changed the complete PE image")
+
+
+@pytest.mark.integration
+def test_pe_arm32_register_substitution_validator_rejection_restores_full_image(tmp_path: Path) -> None:
+    original = _FIXTURE.read_bytes()
+    session = MorphSession(tmp_path / "pe-armnt-register-substitution-rejection")
+    target = session.start(_FIXTURE)
+    validation_calls: list[dict[str, Any]] = []
+
+    class RejectEverySubstitution:
+        @staticmethod
+        def capture_structural_baseline(_binary: Binary, _function_address: int) -> dict[str, Any]:
+            return {}
+
+        @staticmethod
+        def validate_mutation(_binary: Binary, record: dict[str, Any]) -> SimpleNamespace:
+            validation_calls.append(record)
+            return SimpleNamespace(passed=False)
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aa")
+        mutation_pass = RegisterSubstitutionPass(
+            {
+                "probability": 1.0,
+                "max_substitutions_per_function": 3,
+                "respect_calling_convention": True,
+                "seed": 0,
+            }
+        )
+        mutation_pass.bind_runtime(
+            validation_manager=RejectEverySubstitution(), session=session, checkpoint_per_mutation=True
+        )
+        result = mutation_pass.run(binary)
+        binary.save()
+
+    expect(validation_calls, "validator did not inspect the Thumb register rewrite")
+    expect(
+        all(record["original_bytes"] != record["mutated_bytes"] for record in validation_calls),
+        "validation did not inspect changed instruction bytes",
+    )
+    expect(result["mutations_applied"] == 0 and result["registers_substituted"] == 0, result)
+    expect(not mutation_pass.get_records(), "validator rejection retained register-substitution records")
+    expect(target.read_bytes() == original, "validator rejection changed the complete PE image")

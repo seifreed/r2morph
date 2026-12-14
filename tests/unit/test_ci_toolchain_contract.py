@@ -781,6 +781,40 @@ def test_bounded_dead_code_and_instruction_expansion_profiles_require_complete_j
                 "test_pe_arm32_instruction_substitution_validator_rejection_restores_full_image",
             ),
         },
+        "PE ARMNT Thumb RegisterSubstitution": {
+            "file": "tests/integration/test_pe_arm32_register_substitution_thumb.py",
+            "report": "pe-armnt-thumb-register-substitution-emulator.xml",
+            "cases": (
+                "test_pe_arm32_register_substitution_renames_only_local_thumb_register",
+                "test_pe_arm32_register_substitution_probability_zero_is_full_image_noop",
+                "test_pe_arm32_register_substitution_rejects_oversized_rewrite_without_writes",
+                "test_pe_arm32_register_substitution_partial_group_write_restores_full_image",
+                "test_pe_arm32_register_substitution_validator_rejection_restores_full_image",
+            ),
+        },
+        "PE ARMNT Thumb ControlFlowFlattening": {
+            "file": "tests/integration/test_control_flow_flattening_pe_armnt_thumb.py",
+            "report": "pe-armnt-thumb-control-flow-flattening-emulator.xml",
+            "cases": (
+                "test_pe_armnt_thumb_control_flow_flattening_preserves_emulated_observables",
+                "test_pe_armnt_thumb_control_flow_flattening_rejects_non_nop_prefix_without_writes",
+                "test_pe_armnt_thumb_control_flow_flattening_probability_zero_is_full_image_noop",
+                "test_pe_armnt_thumb_control_flow_flattening_partial_write_restores_full_image",
+                "test_pe_armnt_thumb_control_flow_flattening_validator_rejection_restores_full_image",
+            ),
+        },
+        "PE ARMNT Thumb AntiDisassembly": {
+            "file": "tests/integration/test_anti_disassembly_pe_armnt_thumb.py",
+            "report": "pe-armnt-thumb-anti-disassembly-emulator.xml",
+            "cases": (
+                "test_pe_armnt_thumb_anti_disassembly_preserves_emulated_state",
+                "test_pe_armnt_thumb_anti_disassembly_rejects_non_nops_without_writes",
+                "test_pe_armnt_thumb_anti_disassembly_rejects_xref_into_decoy_without_writes",
+                "test_pe_armnt_thumb_anti_disassembly_probability_zero_is_full_image_noop",
+                "test_pe_armnt_thumb_anti_disassembly_partial_write_restores_full_image",
+                "test_pe_armnt_thumb_anti_disassembly_validation_rejection_restores_full_image",
+            ),
+        },
         "Mach-O ARM32 BlockReordering": {
             "file": "tests/integration/test_block_reordering_macho_arm32.py",
             "report": "macho-arm32-block-reordering-emulator.xml",

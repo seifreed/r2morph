@@ -589,11 +589,19 @@ passed five exact cases for each profile, including parity, no-op or unsafe-inpu
 handling, and rollback. These results do not establish native Windows ARMNT or
 macOS i386 process execution, other rewrites, or arbitrary object layouts.
 
-Mach-O i386 `InstructionSubstitution` and `BlockReordering`, plus Mach-O
-ARM32/A32 `BlockReordering`, remain experimental pending their exact Linux
-emulator gates. The ARM32 reorder path now verifies writes and restores the
-original function after a partial write; its fixture covers one four-block A32
-leaf function. No native ARM or macOS process execution is claimed.
+Mach-O i386 `InstructionSubstitution` is bounded stable for one pinned
+`mov eax, eax` to `nop; nop` object rewrite. Mach-O i386 `BlockReordering` is
+bounded stable for one four-block leaf object, and Mach-O ARM32/A32
+`BlockReordering` for one pinned four-block A32 leaf. Linux CI run
+[49404034238, job 152061846333](https://github.com/seifreed/r2morph/actions/runs/49404034238/job/152061846333)
+passed the exact five-, four-, and six-case gates, respectively. ARM32 writes
+are read back and restored after a partial write. These emulator/object
+profiles do not claim native macOS or ARM process execution or other CFGs.
+
+PE ARMNT Thumb `RegisterSubstitution`, `ControlFlowFlattening`, and
+`AntiDisassembly` remain experimental pending their exact Linux emulator
+gates. The tests cover the pinned Thumb fixtures only; they do not establish
+native Windows ARM execution or general PE ARMNT support.
 
 ELF AArch64 OpaquePredicates is bounded stable for its pinned branch-over-RET
 fixture under Unicorn. Linux run [49240614689](https://github.com/seifreed/r2morph/actions/runs/49240614689)

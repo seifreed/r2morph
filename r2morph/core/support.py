@@ -94,6 +94,7 @@ class SupportMatrix:
                 "instruction-expansion",
                 "block-reordering",
                 "dead-code-injection",
+                "block-reordering",
                 "control-flow-flattening",
                 "opaque-predicates",
                 "code-virtualization",
@@ -112,6 +113,7 @@ class SupportMatrix:
                 "polymorphic-engine",
             ),
             "macos/Mach-O/arm32": (
+                "block-reordering",
                 "code-virtualization",
                 "dead-code-injection",
                 "instruction-expansion",
