@@ -55,6 +55,9 @@ JSON reports expose target-specific Python pass maturity under
 continues to describe the five stable CLI options. The Python API list mirrors
 every `supported` pass/target cell in the [support matrix](docs/support-matrix.json),
 including fixture-bounded profiles on other formats and architectures.
+Mach-O x86-64 `InstructionSubstitution` remains experimental pending its native
+Intel CI gate, which requires five exact JUnit cases for O0/O2 parity, rejected
+mutation rollback, probability-zero image identity, and partial-write rollback.
 Mutation probability uses the interval `[0, probability)`: probability zero is
 always a full no-op, including when the random draw is exactly zero.
 Windows PE AArch64 BlockReordering is supported for its pinned leaf-function

@@ -1221,6 +1221,62 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: Run native x86-64 Mach-O InstructionSubstitution cases
+        timeout-minutes: 10
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="${RUNNER_TEMP}/macho-x86-64-instruction-substitution-native.xml"
+          'tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_instruction_substitution_preserves_native_observables[O0]'
+          'tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_instruction_substitution_preserves_native_observables[O2]'
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_instruction_substitution_rolls_back_rejected_mutations
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_instruction_substitution_probability_zero_is_full_image_noop
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_instruction_substitution_partial_write_restores_full_image
+
+      - name: Require complete native x86-64 Mach-O InstructionSubstitution JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "macho-x86-64-instruction-substitution-native.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Native Mach-O InstructionSubstitution report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_macho_x86_64_instruction_substitution_preserves_native_observables[O0]",
+              "test_macho_x86_64_instruction_substitution_preserves_native_observables[O2]",
+              "test_macho_x86_64_instruction_substitution_rolls_back_rejected_mutations",
+              "test_macho_x86_64_instruction_substitution_probability_zero_is_full_image_noop",
+              "test_macho_x86_64_instruction_substitution_partial_write_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Native Mach-O InstructionSubstitution evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required native Mach-O InstructionSubstitution cases")
+          PY
+
+      - name: Upload native x86-64 Mach-O InstructionSubstitution evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-macho-x86-64-instruction-substitution-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-x86-64-instruction-substitution-native.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Run Mach-O i386 PatternSubstitution object cases
         timeout-minutes: 10
         run: >-

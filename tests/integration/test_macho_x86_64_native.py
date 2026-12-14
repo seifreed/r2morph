@@ -511,7 +511,7 @@ def test_macho_x86_64_block_reordering_validation_rejection_rolls_back_full_imag
 
 
 @pytest.mark.integration
-@pytest.mark.parametrize("optimization", ["-O0", "-O2"])
+@pytest.mark.parametrize("optimization", ["-O0", "-O2"], ids=["O0", "O2"])
 def test_macho_x86_64_instruction_substitution_preserves_native_observables(tmp_path: Path, optimization: str) -> None:
     if platform.system() != "Darwin":
         pytest.skip("x86-64 Mach-O execution requires macOS")
@@ -607,6 +607,100 @@ def test_macho_x86_64_instruction_substitution_rolls_back_rejected_mutations(tmp
     expect(
         _execute_x86_64_macho(working_copy) == _execute_x86_64_macho(original),
         "Mach-O execution changed after every substitution was rejected",
+    )
+
+
+@pytest.mark.integration
+def test_macho_x86_64_instruction_substitution_probability_zero_is_full_image_noop(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if platform.system() != "Darwin":
+        pytest.skip("x86-64 Mach-O execution requires macOS")
+    if platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native x86-64 Mach-O execution requires an Intel macOS host")
+
+    binary_path = _build_x86_64_macho_with_substitution_forms(tmp_path)
+    original_image = binary_path.read_bytes()
+    write_attempts: list[tuple[int, bytes]] = []
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        real_write_bytes = binary.write_bytes
+
+        def track_write(address: int, data: bytes) -> bool:
+            write_attempts.append((address, bytes(data)))
+            return real_write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", track_write)
+        mutation_pass = InstructionSubstitutionPass({"probability": 0.0, "force_different": True, "seed": 123})
+        result = mutation_pass.run(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, f"probability=0 applied Mach-O substitutions: {result!r}")
+    expect(result["candidates_found"] > 0, "probability=0 fixture had no substitution candidates")
+    expect(not mutation_pass.get_records(), "probability=0 retained Mach-O substitution records")
+    expect(not write_attempts, f"probability=0 attempted Mach-O substitution writes: {write_attempts!r}")
+    expect(binary_path.read_bytes() == original_image, "probability=0 changed the complete Mach-O image")
+
+
+@pytest.mark.integration
+def test_macho_x86_64_instruction_substitution_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if platform.system() != "Darwin":
+        pytest.skip("x86-64 Mach-O execution requires macOS")
+    if platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native x86-64 Mach-O execution requires an Intel macOS host")
+
+    original = _build_x86_64_macho_with_substitution_forms(tmp_path)
+    protected = tmp_path / "macho_x86_64_substitution_partial_write"
+    shutil.copy2(original, protected)
+    original_image = protected.read_bytes()
+    original_result = _execute_x86_64_macho(original)
+    write_attempts: list[tuple[int, int]] = []
+
+    with Binary(protected, writable=True) as binary:
+        binary.analyze("aa")
+        transform = next(function for function in binary.get_functions() if "_transform" in function["name"])
+        mutation_pass = InstructionSubstitutionPass(
+            {"probability": 1.0, "force_different": True, "max_substitutions_per_function": 1, "seed": 123}
+        )
+        arch_family, _bits = binary.get_arch_family()
+        candidate = next(
+            instruction
+            for instruction in binary.get_function_disasm(transform["addr"])
+            if mutation_pass._get_equivalents(instruction, arch_family)[0] == "mov rax, 0"
+        )
+        real_write_bytes = binary.write_bytes
+
+        def fail_first_write_partially(address: int, data: bytes) -> bool:
+            current = binary.read_bytes(address, len(data))
+            if data != current and not write_attempts and len(data) > 1:
+                write_attempts.append((address, len(data)))
+                expect(
+                    real_write_bytes(address, data[:1]),
+                    "could not inject a partial Mach-O substitution write",
+                )
+                return False
+            return real_write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", fail_first_write_partially)
+
+        def select_single_candidate(_binary: Binary, _functions: list[dict[str, object]], _arch: str):
+            return [(transform, [candidate])]
+
+        monkeypatch.setattr(mutation_pass, "_select_candidates", select_single_candidate)
+        monkeypatch.setattr(randomness, "chance", lambda _probability: True)
+        result = mutation_pass.run(binary)
+        binary.save()
+
+    expect(write_attempts, "Mach-O fixture did not attempt a multi-byte substitution write")
+    expect(result["mutations_applied"] == 0, f"partial Mach-O substitution was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "partial Mach-O substitution retained mutation records")
+    expect(protected.read_bytes() == original_image, "partial write changed the full Mach-O image")
+    expect(
+        _execute_x86_64_macho(protected) == original_result,
+        "partial-write rollback changed native Mach-O execution",
     )
 
 

@@ -2006,6 +2006,40 @@ def test_macho_x86_64_api_hashing_has_complete_native_evidence_gate() -> None:
     )
 
 
+def test_macho_x86_64_instruction_substitution_has_complete_native_evidence_gate() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    job = workflow["jobs"]["macho-x86-64-block-reordering-native"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run native x86-64 Mach-O InstructionSubstitution cases")
+    gate = next(
+        step
+        for step in steps
+        if step["name"] == "Require complete native x86-64 Mach-O InstructionSubstitution JUnit evidence"
+    )
+    upload = next(
+        step for step in steps if step["name"] == "Upload native x86-64 Mach-O InstructionSubstitution evidence"
+    )
+    required_cases = (
+        "test_macho_x86_64_instruction_substitution_preserves_native_observables[O0]",
+        "test_macho_x86_64_instruction_substitution_preserves_native_observables[O2]",
+        "test_macho_x86_64_instruction_substitution_rolls_back_rejected_mutations",
+        "test_macho_x86_64_instruction_substitution_probability_zero_is_full_image_noop",
+        "test_macho_x86_64_instruction_substitution_partial_write_restores_full_image",
+    )
+
+    expect(
+        job["runs-on"] == "macos-15-intel"
+        and all(case in smoke["run"] for case in required_cases)
+        and '--junitxml="${RUNNER_TEMP}/macho-x86-64-instruction-substitution-native.xml"' in smoke["run"]
+        and gate["if"] == "always()"
+        and all(case in gate["run"] for case in required_cases)
+        and all(token in gate["run"] for token in (".//failure", ".//error", ".//skipped", "duplicates"))
+        and "len(cases) != len(required)" in gate["run"]
+        and upload["if"] == "always()"
+        and upload["with"]["path"] == "${{ runner.temp }}/macho-x86-64-instruction-substitution-native.xml"
+    )
+
+
 def test_macho_i386_and_arm32_nop_object_profiles_have_complete_gate() -> None:
     workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
     job = workflow["jobs"]["macho-x86-64-block-reordering-native"]
