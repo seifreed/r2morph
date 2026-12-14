@@ -498,6 +498,7 @@ def test_readiness_completes_compatibility_contract_without_claiming_parity() ->
             ("dead-code-injection", "PE", "x86"),
             ("data-flow-mutation", "PE", "x86-64"),
             ("short-jump-patching", "ELF", "x86"),
+            ("short-jump-patching", "ELF", "ARM"),
             ("short-jump-patching", "PE", "x86-64"),
             ("short-jump-patching", "PE", "x86"),
             ("constant-unfolding", "PE", "x86-64"),

@@ -35,6 +35,7 @@ class SupportMatrix:
                 "import-obfuscation",
                 "code-mobility",
                 "nop",
+                "short-jump-patching",
                 "pattern-substitution",
                 "self-modifying-code",
                 "stack-strings",

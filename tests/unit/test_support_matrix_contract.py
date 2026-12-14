@@ -40,7 +40,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 99, "preview": 6, "supported": 159}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 98, "preview": 6, "supported": 160}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -2760,6 +2760,43 @@ def test_support_matrix_records_elf_x86_short_jump_patching_as_supported() -> No
     )
 
 
+def test_support_matrix_records_bounded_elf_arm32_a32_short_jump_patching_as_supported() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("short-jump-patching", "ELF", "ARM")
+    )
+
+    expect(
+        cell["declared_support"]
+        and cell["support_status"] == "supported"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_short_jump_patching_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_short_jump_patch_preserves_condition_and_state",
+            "tests/integration/test_short_jump_patching_elf_arm32_a32.py::"
+            "test_elf_arm32_unsafe_image_contract_is_rejected_without_writes[relocatable]",
+            "tests/integration/test_short_jump_patching_elf_arm32_a32.py::"
+            "test_elf_arm32_unsafe_image_contract_is_rejected_without_writes[dynamic_segment]",
+            "tests/integration/test_short_jump_patching_elf_arm32_a32.py::"
+            "test_elf_arm32_unsafe_image_contract_is_rejected_without_writes[relocation]",
+            "tests/integration/test_short_jump_patching_elf_arm32_a32.py::"
+            "test_elf_arm32_unsafe_image_contract_is_rejected_without_writes[unwind_segment]",
+            "tests/integration/test_short_jump_patching_elf_arm32_a32.py::"
+            "test_elf_arm32_non_nop_slack_is_rejected_without_writes",
+            "tests/integration/test_short_jump_patching_elf_arm32_a32.py::" "test_elf_arm32_partial_write_is_restored",
+            "tests/integration/test_short_jump_patching_elf_arm32_a32.py::"
+            "test_elf_arm32_probability_zero_is_full_image_noop",
+            "tests/integration/test_short_jump_patching_elf_arm32_a32.py::"
+            "test_elf_arm32_validator_rejection_restores_full_image",
+            "tests/integration/test_short_jump_patching_elf_arm32_a32.py::"
+            "test_elf_arm32_validator_exception_restores_full_image",
+        ]
+    )
+
+
 def test_support_matrix_records_elf_x86_dead_code_injection_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
@@ -4331,6 +4368,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("function-outlining", "ELF", "AArch64"),
             ("block-reordering", "PE", "AArch64"),
             ("short-jump-patching", "ELF", "x86"),
+            ("short-jump-patching", "ELF", "ARM"),
             ("dead-code-injection", "ELF", "x86"),
             ("short-jump-patching", "PE", "x86"),
             ("short-jump-patching", "PE", "x86-64"),
