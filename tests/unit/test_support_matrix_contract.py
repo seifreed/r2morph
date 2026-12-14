@@ -40,7 +40,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 93, "preview": 6, "supported": 165}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 91, "preview": 6, "supported": 167}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -4133,6 +4133,12 @@ def test_support_matrix_records_bounded_elf_arm_and_aarch64_evidence() -> None:
             if item.get("pass") == pass_name and item["format"] == "ELF" and item["architecture"] == architecture
         )
         expect(cell["status"] == "evidenced" and evidence_fragment in " ".join(cell["evidence"]), cell)
+    stable_short_jump = next(
+        item
+        for item in cells
+        if (item["pass"], item["format"], item["architecture"]) == ("short-jump-patching", "ELF", "AArch64")
+    )
+    expect(stable_short_jump["support_status"] == "supported", stable_short_jump)
 
 
 def test_support_matrix_records_bounded_pe_armnt_instruction_expansion_evidence() -> None:
@@ -4152,7 +4158,12 @@ def test_support_matrix_records_bounded_pe_armnt_instruction_expansion_evidence(
         "test_pe_arm32_instruction_expansion_validation_exception_rolls_back_and_propagates",
     )
     evidence = " ".join(cell["evidence"])
-    expect(cell["status"] == "evidenced" and all(name in evidence for name in expected), cell)
+    expect(
+        cell["status"] == "evidenced"
+        and cell["support_status"] == "supported"
+        and all(name in evidence for name in expected),
+        cell,
+    )
 
 
 def test_support_matrix_records_bounded_armnt_and_macho_i386_mutation_evidence() -> None:
@@ -4605,6 +4616,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("register", "PE", "AArch64"),
             ("register", "Mach-O", "x86-64"),
             ("short-jump-patching", "PE", "AArch64"),
+            ("instruction-expansion", "PE", "ARM"),
             ("function-outlining", "PE", "AArch64"),
             ("function-outlining", "Mach-O", "AArch64"),
             ("instruction-expansion", "PE", "AArch64"),
@@ -4653,6 +4665,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("function-outlining", "ELF", "AArch64"),
             ("block-reordering", "PE", "AArch64"),
             ("short-jump-patching", "ELF", "x86"),
+            ("short-jump-patching", "ELF", "AArch64"),
             ("short-jump-patching", "ELF", "ARM"),
             ("dead-code-injection", "ELF", "x86"),
             ("short-jump-patching", "PE", "x86"),
