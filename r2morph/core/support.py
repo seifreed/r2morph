@@ -32,6 +32,7 @@ class SupportMatrix:
                 "block-reordering",
                 "control-flow-flattening",
                 "code-virtualization",
+                "dead-code-injection",
                 "function-outlining",
                 "instruction-expansion",
                 "import-obfuscation",
@@ -142,6 +143,7 @@ class SupportMatrix:
                 "control-flow-flattening",
                 "dead-code-injection",
                 "import-obfuscation",
+                "instruction-expansion",
                 "function-outlining",
                 "data-flow-mutation",
                 "opaque-predicates",
@@ -171,6 +173,7 @@ class SupportMatrix:
                 "code-virtualization",
                 "function-outlining",
                 "stack-strings",
+                "api-hashing",
             ),
             "windows/PE/arm32": (
                 "block-reordering",

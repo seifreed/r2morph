@@ -43,7 +43,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 75, "preview": 3, "supported": 186}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 72, "preview": 3, "supported": 189}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -254,6 +254,7 @@ def test_support_matrix_records_elf_arm32_and_aarch64_evidence() -> None:
                 "supported"
                 if (name, architecture)
                 in {
+                    ("dead-code-injection", "ARM"),
                     ("instruction-expansion", "ARM"),
                     ("opaque-predicates", "AArch64"),
                     ("data-flow-mutation", "ARM"),
@@ -3720,7 +3721,7 @@ def test_support_matrix_records_pe_armnt_thumb_api_hashing_as_experimental() -> 
     )
 
 
-def test_support_matrix_records_pe_arm64_api_hashing_as_experimental() -> None:
+def test_support_matrix_records_pe_arm64_api_hashing_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -3729,7 +3730,7 @@ def test_support_matrix_records_pe_arm64_api_hashing_as_experimental() -> None:
     )
 
     expect(
-        cell["support_status"] == "experimental"
+        cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
@@ -3749,6 +3750,42 @@ def test_support_matrix_records_pe_arm64_api_hashing_as_experimental() -> None:
             "test_pe_arm64_api_hashing_second_fixture_partial_write_restores_full_image",
         ]
     )
+
+
+def test_support_matrix_records_elf_arm32_dead_code_injection_as_supported() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("dead-code-injection", "ELF", "ARM")
+    )
+    required = {
+        "tests/integration/test_dead_code_injection_elf_arm32_a32_second_fixture.py::"
+        "test_elf_arm32_a32_dci_second_fixture_preserves_full_compute_state",
+        "tests/integration/test_dead_code_injection_elf_arm32_a32_second_fixture.py::"
+        "test_elf_arm32_a32_dci_second_fixture_partial_write_restores_image",
+        "tests/integration/test_dead_code_injection_elf_arm32_a32_second_fixture.py::"
+        "test_elf_arm32_a32_dci_second_fixture_validator_rejection_restores_image",
+    }
+    expect(cell["support_status"] == "supported" and required <= set(cell["evidence"]))
+
+
+def test_support_matrix_records_macho_x86_64_instruction_expansion_as_supported() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("instruction-expansion", "Mach-O", "x86-64")
+    )
+    required = {
+        "tests/integration/test_macho_x86_64_instruction_expansion.py::"
+        "test_macho_x86_64_instruction_expansion_preserves_defined_flags_and_branch",
+        "tests/integration/test_macho_x86_64_instruction_expansion.py::"
+        "test_macho_x86_64_instruction_expansion_partial_write_restores_full_image",
+        "tests/integration/test_macho_x86_64_instruction_expansion.py::"
+        "test_macho_x86_64_instruction_expansion_validation_rejection_restores_full_image",
+    }
+    expect(cell["support_status"] == "supported" and required <= set(cell["evidence"]))
 
 
 def test_support_matrix_records_bounded_elf_x86_code_mobility_as_supported() -> None:
@@ -4641,6 +4678,9 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("nop", "ELF", "AArch64"),
             ("nop", "PE", "x86-64"),
             ("nop", "Mach-O", "x86-64"),
+            ("instruction-expansion", "Mach-O", "x86-64"),
+            ("dead-code-injection", "ELF", "ARM"),
+            ("api-hashing", "PE", "AArch64"),
             ("polymorphic-engine", "PE", "x86-64"),
             ("register", "ELF", "AArch64"),
             ("register", "ELF", "x86"),
