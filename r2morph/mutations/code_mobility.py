@@ -1506,6 +1506,9 @@ class CodeMobilityPass(MutationPass):
                     continue
                 padding_size = (size - _THUMB_INSTRUCTION_SIZE_BYTES) // _THUMB_INSTRUCTION_SIZE_BYTES
                 trampoline = branch + _THUMB_NOP * padding_size
+                structural_baseline = {}
+                if self._validation_manager is not None:
+                    structural_baseline = self._validation_manager.capture_structural_baseline(binary, address)
                 if not self._write_mobility_transaction(
                     binary,
                     [
@@ -1515,7 +1518,7 @@ class CodeMobilityPass(MutationPass):
                 ):
                     continue
                 disasm_text = "; ".join(str(instruction.get("disasm", "")) for instruction in instructions)
-                self._record_mutation(
+                record = self._record_mutation(
                     function_address=address,
                     start_address=address,
                     end_address=address + size - 1,
@@ -1524,10 +1527,48 @@ class CodeMobilityPass(MutationPass):
                     original_disasm=disasm_text,
                     mutated_disasm=f"b 0x{cave.address:x} (relocated Thumb block)",
                     mutation_kind="code_mobility",
-                    metadata={"cave_address": cave.address, "architecture_mode": "Thumb"},
+                    metadata={
+                        "cave_address": cave.address,
+                        "architecture_mode": "Thumb",
+                        "structural_baseline": structural_baseline,
+                    },
                 )
+                touched = [
+                    (cave.address, bytes(cave_bytes), "cave"),
+                    (address, bytes(original), "entry"),
+                ]
+                if not self._validate_pe_armnt_thumb_relocation(binary, record, touched):
+                    continue
                 return {"blocks_moved": 1, "sections_created": 0, "avg_block_size": size}
         return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
+
+    def _validate_pe_armnt_thumb_relocation(
+        self,
+        binary: Any,
+        record: Any,
+        touched: list[tuple[int, bytes, str]],
+    ) -> bool:
+        """Validate a PE ARMNT Thumb relocation and roll back both write sites on failure."""
+        if self._validation_manager is None:
+            return True
+        try:
+            outcome = self._validation_manager.validate_mutation(binary, record.to_dict())
+        except Exception:
+            try:
+                self._restore_mobility_writes(binary, touched)
+            finally:
+                self._records.pop()
+            raise
+        if outcome.passed:
+            return True
+        try:
+            self._restore_mobility_writes(binary, touched)
+        finally:
+            self._records.pop()
+        if self._rollback_policy == "fail-fast":
+            raise RuntimeError("Mutation-level validation failed")
+        logger.debug("Validation rejected PE ARMNT Thumb code-mobility block at 0x%x", touched[-1][0])
+        return False
 
     @staticmethod
     def _arm64_branch(source: int, target: int) -> bytes | None:

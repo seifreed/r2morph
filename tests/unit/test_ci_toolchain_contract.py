@@ -26,6 +26,8 @@ _ELF_ARM32_A32_CODE_MOBILITY_TIMEOUT_MINUTES = 30
 _ELF_AARCH64_OPAQUE_PREDICATES_TIMEOUT_MINUTES = 30
 _ELF_AARCH64_SHORT_JUMP_TIMEOUT_MINUTES = 30
 _PE_ARMNT_INSTRUCTION_EXPANSION_TIMEOUT_MINUTES = 30
+_PE_ARMNT_CODE_MOBILITY_TIMEOUT_MINUTES = 30
+_PE_ARMNT_CODE_MOBILITY_CASE_TIMEOUT_MINUTES = 10
 _BOUNDED_SHORT_JUMP_MOBILITY_TIMEOUT_MINUTES = 30
 _BOUNDED_DEAD_CODE_EXPANSION_TIMEOUT_MINUTES = 30
 _BOUNDED_ARM_EMULATOR_ARTIFACT_RETENTION_DAYS = 7
@@ -40,7 +42,8 @@ _GITHUB_ACTIONS_WORKFLOW_FILE_LIMIT_BYTES = 500_000
 
 
 def test_github_actions_workflow_files_stay_below_size_limit() -> None:
-    workflow_files = sorted((_ROOT / ".github" / "workflows").glob("*.yml"))
+    workflows_dir = _ROOT / ".github" / "workflows"
+    workflow_files = sorted((*workflows_dir.glob("*.yml"), *workflows_dir.glob("*.yaml")))
     oversized = {
         path.relative_to(_ROOT).as_posix(): path.stat().st_size
         for path in workflow_files
@@ -67,6 +70,65 @@ def test_ci_uses_reusable_mutation_profile_emulator_evidence_workflow() -> None:
             "bounded-deadcode-and-x86-expansion-emulator",
         }
         <= reusable["jobs"].keys()
+    )
+
+
+def test_new_bounded_profiles_have_exact_transactional_gates() -> None:
+    workflow_path = _ROOT / ".github" / "workflows" / "mutation-profile-emulator-evidence.yml"
+    workflow = yaml.safe_load(workflow_path.read_text(encoding="utf-8"))
+
+    mobility = workflow["jobs"]["pe-armnt-thumb-code-mobility-emulator"]
+    mobility_steps = mobility["steps"]
+    mobility_smoke = next(step for step in mobility_steps if step["name"] == "Run PE ARMNT Thumb CodeMobility cases")
+    mobility_gate = next(
+        step for step in mobility_steps if step["name"] == "Require complete PE ARMNT Thumb CodeMobility JUnit evidence"
+    )
+    mobility_cases = (
+        "test_thumb_branch_encoder_checks_alignment_and_signed_range",
+        "test_pe_armnt_thumb_code_mobility_moves_return_block_and_preserves_state",
+        "test_pe_armnt_thumb_code_mobility_rejects_pc_relative_return_block_without_writes",
+        "test_pe_armnt_thumb_code_mobility_rejects_dll_images_without_writes",
+        "test_pe_armnt_thumb_code_mobility_probability_zero_is_full_image_noop",
+        "test_pe_armnt_thumb_code_mobility_partial_write_restores_full_image",
+        "test_pe_armnt_thumb_code_mobility_entry_partial_write_restores_cave_and_full_image",
+        "test_pe_armnt_thumb_code_mobility_validation_rejection_restores_full_image",
+        "test_pe_armnt_thumb_code_mobility_validation_exception_restores_full_image",
+    )
+    expect(
+        mobility["runs-on"] == "ubuntu-24.04"
+        and mobility["timeout-minutes"] == _PE_ARMNT_CODE_MOBILITY_TIMEOUT_MINUTES
+        and mobility_smoke["timeout-minutes"] == _PE_ARMNT_CODE_MOBILITY_CASE_TIMEOUT_MINUTES
+    )
+    expect(
+        "tests/integration/test_code_mobility_pe_armnt_thumb.py" in mobility_smoke["run"]
+        and mobility_gate["if"] == "always()"
+        and all(case in mobility_gate["run"] for case in mobility_cases)
+        and "len(cases) != len(required)" in mobility_gate["run"]
+    )
+
+    polymorphic = workflow["jobs"]["pe-x86-polymorphic-engine-native"]
+    polymorphic_steps = polymorphic["steps"]
+    polymorphic_smoke = next(
+        step for step in polymorphic_steps if step["name"] == "Run native PE x86 PolymorphicEngine cases"
+    )
+    polymorphic_gate = next(
+        step
+        for step in polymorphic_steps
+        if step["name"] == "Require complete native PE x86 PolymorphicEngine JUnit evidence"
+    )
+    polymorphic_cases = (
+        "test_native_pe_x86_polymorphic_engine_preserves_execution",
+        "test_native_pe_x86_polymorphic_engine_disabled_stages_are_full_image_noop",
+        "test_native_pe_x86_polymorphic_engine_child_noop_keeps_image_unchanged",
+        "test_native_pe_x86_polymorphic_engine_partial_write_failure_restores_full_image",
+    )
+    expect(
+        polymorphic["runs-on"] == "windows-latest"
+        and "msys2/setup-msys2@v2" in " ".join(step.get("uses", "") for step in polymorphic_steps)
+        and "tests/integration/test_polymorphic_engine_pe_x86_native.py" in polymorphic_smoke["run"]
+        and polymorphic_gate["shell"] == "pwsh"
+        and "SelectNodes('//failure | //error | //skipped')" in polymorphic_gate["run"]
+        and all(case in polymorphic_gate["run"] for case in polymorphic_cases)
     )
 
 

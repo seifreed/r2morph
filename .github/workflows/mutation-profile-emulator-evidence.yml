@@ -540,3 +540,171 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  pe-armnt-thumb-code-mobility-emulator:
+    name: PE ARMNT Thumb CodeMobility emulator evidence
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install radare2
+        run: bash .github/scripts/install_radare2.sh
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --editable . pytest pytest-cov unicorn lief
+
+      - name: Run PE ARMNT Thumb CodeMobility cases
+        timeout-minutes: 10
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/pe-armnt-thumb-code-mobility.xml" \
+            tests/integration/test_code_mobility_pe_armnt_thumb.py
+
+      - name: Require complete PE ARMNT Thumb CodeMobility JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "pe-armnt-thumb-code-mobility.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"PE ARMNT Thumb CodeMobility JUnit report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_thumb_branch_encoder_checks_alignment_and_signed_range",
+              "test_pe_armnt_thumb_code_mobility_moves_return_block_and_preserves_state",
+              "test_pe_armnt_thumb_code_mobility_rejects_pc_relative_return_block_without_writes",
+              "test_pe_armnt_thumb_code_mobility_rejects_dll_images_without_writes",
+              "test_pe_armnt_thumb_code_mobility_probability_zero_is_full_image_noop",
+              "test_pe_armnt_thumb_code_mobility_partial_write_restores_full_image",
+              "test_pe_armnt_thumb_code_mobility_entry_partial_write_restores_cave_and_full_image",
+              "test_pe_armnt_thumb_code_mobility_validation_rejection_restores_full_image",
+              "test_pe_armnt_thumb_code_mobility_validation_exception_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "PE ARMNT Thumb CodeMobility evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, bad={len(bad)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required PE ARMNT Thumb CodeMobility cases")
+          PY
+
+      - name: Upload PE ARMNT Thumb CodeMobility emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pe-armnt-thumb-code-mobility-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pe-armnt-thumb-code-mobility.xml
+          if-no-files-found: error
+          retention-days: 7
+
+  pe-x86-polymorphic-engine-native:
+    name: Native Windows PE x86 PolymorphicEngine
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install pinned radare2 release package
+        shell: pwsh
+        run: |
+          $version = "6.2.6"
+          $archiveName = "radare2-$version-w64.zip"
+          $archive = Join-Path $env:RUNNER_TEMP $archiveName
+          $url = "https://github.com/radareorg/radare2/releases/download/$version/$archiveName"
+          $expectedSha256 = "c648e354dd584b14ba31d0244feb338c7506eb5b55b8cb4f09b06ee0507de54f"
+          & ".github/scripts/download_verified_artifact.ps1" -Url $url -Output $archive -Sha256 $expectedSha256
+          $destination = Join-Path $env:RUNNER_TEMP "radare2-$version"
+          Expand-Archive -Path $archive -DestinationPath $destination -Force
+          $bin = Join-Path $destination "radare2-$version-w64\bin"
+          $bin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          & (Join-Path $bin "r2.bat") -v
+
+      - name: Install i686 MinGW compiler
+        uses: msys2/setup-msys2@v2
+        id: msys2-pe-x86
+        with:
+          msystem: MINGW32
+          update: true
+          install: mingw-w64-i686-gcc
+
+      - name: Expose i686 MinGW compiler
+        shell: pwsh
+        run: |
+          $msys2 = '${{ steps.msys2-pe-x86.outputs.msys2-location }}'
+          if ([string]::IsNullOrWhiteSpace($msys2)) { throw 'MSYS2 location output is empty' }
+          $mingw32 = Join-Path $msys2 'mingw32\bin'
+          if (-not (Test-Path $mingw32 -PathType Container)) { throw "MinGW compiler path not found: $mingw32" }
+          Add-Content -Path $env:GITHUB_PATH -Value $mingw32
+          & (Join-Path $mingw32 'i686-w64-mingw32-gcc.exe') --version
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install --editable . pytest pytest-cov
+
+      - name: Run native PE x86 PolymorphicEngine cases
+        timeout-minutes: 10
+        shell: pwsh
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="$($env:RUNNER_TEMP)\pe-x86-polymorphic-engine.xml"
+          tests/integration/test_polymorphic_engine_pe_x86_native.py
+
+      - name: Require complete native PE x86 PolymorphicEngine JUnit evidence
+        if: always()
+        shell: pwsh
+        run: |
+          $reportPath = Join-Path $env:RUNNER_TEMP 'pe-x86-polymorphic-engine.xml'
+          if (-not (Test-Path $reportPath -PathType Leaf)) { throw "PE x86 PolymorphicEngine JUnit report is missing: $reportPath" }
+          [xml]$report = Get-Content -Raw $reportPath
+          $cases = @($report.SelectNodes('//testcase'))
+          $bad = @($report.SelectNodes('//failure | //error | //skipped'))
+          $expected = @(
+            'test_native_pe_x86_polymorphic_engine_preserves_execution',
+            'test_native_pe_x86_polymorphic_engine_disabled_stages_are_full_image_noop',
+            'test_native_pe_x86_polymorphic_engine_child_noop_keeps_image_unchanged',
+            'test_native_pe_x86_polymorphic_engine_partial_write_failure_restores_full_image'
+          )
+          $names = @($cases | ForEach-Object { $_.GetAttribute('name') })
+          $missing = @($expected | Where-Object { $names -notcontains $_ })
+          if ($bad.Count -gt 0 -or $cases.Count -ne $expected.Count -or $missing.Count -gt 0) {
+            throw "PE x86 PolymorphicEngine evidence incomplete: cases=$($names -join ', '); missing=$($missing -join ', '); bad=$($bad.Count)"
+          }
+          Write-Host "Validated $($cases.Count) required PE x86 PolymorphicEngine cases"
+
+      - name: Upload native PE x86 PolymorphicEngine evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pe-x86-polymorphic-engine-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pe-x86-polymorphic-engine.xml
+          if-no-files-found: error
+          retention-days: 7
+
