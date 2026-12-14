@@ -40,7 +40,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 117, "preview": 11, "supported": 136}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 116, "preview": 11, "supported": 137}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -3183,7 +3183,7 @@ def test_support_matrix_records_bounded_elf_x86_api_hashing_as_supported() -> No
     )
 
 
-def test_support_matrix_records_macho_x86_64_api_hashing_as_experimental() -> None:
+def test_support_matrix_records_macho_x86_64_api_hashing_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -3192,7 +3192,7 @@ def test_support_matrix_records_macho_x86_64_api_hashing_as_experimental() -> No
     )
     expect(
         cell["declared_support"]
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
@@ -3877,6 +3877,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("string-obfuscation", "ELF", "ARM"),
             ("string-obfuscation", "ELF", "x86"),
             ("import-obfuscation", "Mach-O", "x86-64"),
+            ("api-hashing", "Mach-O", "x86-64"),
             ("import-obfuscation", "Mach-O", "AArch64"),
             ("anti-disassembly", "Mach-O", "x86-64"),
             ("anti-disassembly", "Mach-O", "x86"),

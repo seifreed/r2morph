@@ -111,6 +111,7 @@ class SupportMatrix:
             "macos/Mach-O/x86": ("nop", "control-flow-flattening", "pattern-substitution", "anti-disassembly"),
             "macos/Mach-O/x86_64": (
                 "anti-disassembly",
+                "api-hashing",
                 "block-reordering",
                 "control-flow-flattening",
                 "import-obfuscation",
