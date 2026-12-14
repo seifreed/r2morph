@@ -3199,11 +3199,9 @@ def test_support_matrix_records_bounded_stable_elf_arm32_function_outlining() ->
         and cell["status"] == "evidenced"
         and len(cell["evidence"]) == _EXPECTED_ELF_ARM32_FUNCTION_OUTLINING_EVIDENCE
         and "tests/integration/test_function_outlining_elf_arm32.py::"
-        "test_elf_arm32_function_outlining_probability_zero_is_full_image_noop"
-        in cell["evidence"]
+        "test_elf_arm32_function_outlining_probability_zero_is_full_image_noop" in cell["evidence"]
         and "tests/integration/test_function_outlining_elf_arm32.py::"
-        "test_elf_arm32_function_outlining_restores_partial_entry_write"
-        in cell["evidence"]
+        "test_elf_arm32_function_outlining_restores_partial_entry_write" in cell["evidence"]
     )
 
 
