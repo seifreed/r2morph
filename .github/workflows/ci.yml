@@ -2402,6 +2402,63 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: Run native ELF x86-32 FunctionOutlining cases
+        env:
+          R2MORPH_REQUIRE_NATIVE_ELF_X86_32: "1"
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/elf-x86-32-function-outlining-native.xml" \
+            tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_function_outlining_preserves_execution \
+            tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_function_outlining_probability_zero_is_full_image_noop \
+            tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_function_outlining_partial_write_restores_full_image \
+            tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_function_outlining_validation_rejection_restores_full_image \
+            tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_function_outlining_validation_exception_restores_full_image
+
+      - name: Require complete native ELF x86-32 FunctionOutlining JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "elf-x86-32-function-outlining-native.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Native ELF x86-32 FunctionOutlining report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_elf_x86_32_function_outlining_preserves_execution",
+              "test_elf_x86_32_function_outlining_probability_zero_is_full_image_noop",
+              "test_elf_x86_32_function_outlining_partial_write_restores_full_image",
+              "test_elf_x86_32_function_outlining_validation_rejection_restores_full_image",
+              "test_elf_x86_32_function_outlining_validation_exception_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Native ELF x86-32 FunctionOutlining evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required native ELF x86-32 FunctionOutlining cases")
+          PY
+
+      - name: Upload native ELF x86-32 FunctionOutlining evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: elf-x86-32-function-outlining-native-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/elf-x86-32-function-outlining-native.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Run native ELF x86-32 AntiDisassembly cases
         env:
           R2MORPH_REQUIRE_NATIVE_ELF_X86_32: "1"
@@ -5456,6 +5513,74 @@ jobs:
             --junitxml="$RUNNER_TEMP/windows-pe-polymorphic-engine-x86-64.xml" \
             tests/integration/test_nop_insertion_pe_real.py::test_polymorphic_engine_pe_x86_64_preserves_native_execution
 
+      - name: Run native PE x86-64 PolymorphicEngine transaction cases
+        id: pe-polymorphic-engine-x86-64-transactional
+        if: >-
+          always() && runner.os == 'Windows' && matrix.python-version == '3.12' &&
+          steps.install_python_dependencies.outcome == 'success' &&
+          steps.msys2-pe-smoke.outcome == 'success'
+        timeout-minutes: 10
+        continue-on-error: true
+        shell: bash
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="$RUNNER_TEMP/windows-pe-polymorphic-engine-x86-64-transactional.xml"
+          tests/integration/test_polymorphic_engine_pe_x86_64_native.py::test_native_pe_x86_64_polymorphic_engine_preserves_execution
+          tests/integration/test_polymorphic_engine_pe_x86_64_native.py::test_native_pe_x86_64_polymorphic_engine_disabled_stages_are_full_image_noop
+          tests/integration/test_polymorphic_engine_pe_x86_64_native.py::test_native_pe_x86_64_polymorphic_engine_child_rejection_keeps_image_unchanged
+          tests/integration/test_polymorphic_engine_pe_x86_64_native.py::test_native_pe_x86_64_polymorphic_engine_partial_write_failure_restores_full_image
+
+      - name: Require complete native PE x86-64 PolymorphicEngine JUnit evidence
+        if: >-
+          always() && runner.os == 'Windows' && matrix.python-version == '3.12' &&
+          steps.install_python_dependencies.outcome == 'success' &&
+          steps.msys2-pe-smoke.outcome == 'success'
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "windows-pe-polymorphic-engine-x86-64-transactional.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Native PE x86-64 PolymorphicEngine JUnit report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_native_pe_x86_64_polymorphic_engine_preserves_execution",
+              "test_native_pe_x86_64_polymorphic_engine_disabled_stages_are_full_image_noop",
+              "test_native_pe_x86_64_polymorphic_engine_child_rejection_keeps_image_unchanged",
+              "test_native_pe_x86_64_polymorphic_engine_partial_write_failure_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Native PE x86-64 PolymorphicEngine evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required native PE x86-64 PolymorphicEngine cases")
+          PY
+
+      - name: Upload native PE x86-64 PolymorphicEngine evidence
+        if: >-
+          always() && runner.os == 'Windows' && matrix.python-version == '3.12' &&
+          steps.install_python_dependencies.outcome == 'success' &&
+          steps.msys2-pe-smoke.outcome == 'success'
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-pe-polymorphic-engine-x86-64-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/windows-pe-polymorphic-engine-x86-64-transactional.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Run native PE x86 PolymorphicEngine smoke
         id: pe-polymorphic-engine-x86
         if: always() && runner.os == 'Windows' && matrix.python-version == '3.12' && steps.pe-polymorphic-engine-x86-64.outcome == 'success'
@@ -7146,6 +7271,70 @@ jobs:
           name: native-macho-x86-64-nop-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/macho-x86-64-nop-native.xml
           if-no-files-found: ignore
+
+      - name: Run native x86-64 Mach-O RegisterSubstitution cases
+        if: >-
+          always() && matrix.os == 'macos-15-intel' && matrix.python-version == '3.12' &&
+          steps.verify_native_macho_x86_64.outcome == 'success'
+        timeout-minutes: 10
+        continue-on-error: true
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="${RUNNER_TEMP}/macho-x86-64-register-substitution-native.xml"
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_register_substitution_preserves_native_observables
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_register_substitution_without_candidates_leaves_image_unchanged
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_register_substitution_probability_zero_is_full_image_noop
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_register_substitution_partial_write_restores_full_image
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_register_substitution_validation_rejection_restores_full_image
+
+      - name: Require complete native x86-64 Mach-O RegisterSubstitution JUnit evidence
+        if: >-
+          always() && matrix.os == 'macos-15-intel' && matrix.python-version == '3.12' &&
+          steps.verify_native_macho_x86_64.outcome == 'success'
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "macho-x86-64-register-substitution-native.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Native Mach-O x86-64 RegisterSubstitution report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_macho_x86_64_register_substitution_preserves_native_observables",
+              "test_macho_x86_64_register_substitution_without_candidates_leaves_image_unchanged",
+              "test_macho_x86_64_register_substitution_probability_zero_is_full_image_noop",
+              "test_macho_x86_64_register_substitution_partial_write_restores_full_image",
+              "test_macho_x86_64_register_substitution_validation_rejection_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Native Mach-O x86-64 RegisterSubstitution evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required native Mach-O x86-64 RegisterSubstitution cases")
+          PY
+
+      - name: Upload native x86-64 Mach-O RegisterSubstitution evidence
+        if: >-
+          always() && matrix.os == 'macos-15-intel' && matrix.python-version == '3.12' &&
+          steps.verify_native_macho_x86_64.outcome == 'success'
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-macho-x86-64-register-substitution-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-x86-64-register-substitution-native.xml
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Run native x86-64 Mach-O AntiDisassembly cases
         if: matrix.os == 'macos-15-intel' && matrix.python-version == '3.12'

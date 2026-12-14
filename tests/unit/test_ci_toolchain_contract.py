@@ -26,6 +26,8 @@ _ELF_AARCH64_OPAQUE_PREDICATES_TIMEOUT_MINUTES = 30
 _PE_ARMNT_DATA_FLOW_REPORT_RETENTION_DAYS = 7
 _PE_CODE_MOBILITY_X86_ARTIFACT_RETENTION_DAYS = 7
 _MACHO_X86_64_NOP_STEP_TIMEOUT_MINUTES = 10
+_MACHO_X86_64_REGISTER_SUBSTITUTION_TIMEOUT_MINUTES = 10
+_PE_POLYMORPHIC_ENGINE_TIMEOUT_MINUTES = 10
 _MACHO_X86_64_INSTRUCTION_SUBSTITUTION_JOB_TIMEOUT_MINUTES = 20
 _WINDOWS_ARM64_PE_CASE_COUNT = 61
 
@@ -2340,4 +2342,77 @@ def test_pe_arm64_code_mobility_transactional_gate_uses_bash_and_exact_cases() -
         and gate["if"] == run["if"]
         and all(case in gate["run"] for case in required_cases)
         and 'Path(os.environ["RUNNER_TEMP"]) / "windows-pe-code-mobility-arm64.xml"' in gate["run"]
+    )
+
+
+def test_native_pe_x86_64_polymorphic_engine_requires_complete_junit_evidence() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["cross-platform-tests"]["steps"]
+    smoke = next(step for step in steps if step.get("id") == "pe-polymorphic-engine-x86-64-transactional")
+    gate = next(
+        step for step in steps if step["name"] == "Require complete native PE x86-64 PolymorphicEngine JUnit evidence"
+    )
+    upload = next(step for step in steps if step["name"] == "Upload native PE x86-64 PolymorphicEngine evidence")
+    required_cases = (
+        "test_native_pe_x86_64_polymorphic_engine_preserves_execution",
+        "test_native_pe_x86_64_polymorphic_engine_disabled_stages_are_full_image_noop",
+        "test_native_pe_x86_64_polymorphic_engine_child_rejection_keeps_image_unchanged",
+        "test_native_pe_x86_64_polymorphic_engine_partial_write_failure_restores_full_image",
+    )
+    windows_scope = (
+        "always() && runner.os == 'Windows' && matrix.python-version == '3.12' && "
+        "steps.install_python_dependencies.outcome == 'success' && steps.msys2-pe-smoke.outcome == 'success'"
+    )
+
+    expect(
+        smoke["if"] == windows_scope
+        and smoke["continue-on-error"] is True
+        and smoke["timeout-minutes"] == _PE_POLYMORPHIC_ENGINE_TIMEOUT_MINUTES
+        and smoke["shell"] == "bash"
+        and '--junitxml="$RUNNER_TEMP/windows-pe-polymorphic-engine-x86-64-transactional.xml"' in smoke["run"]
+        and all(case in smoke["run"] for case in required_cases)
+        and gate["if"] == windows_scope
+        and gate["shell"] == "bash"
+        and all(case in gate["run"] for case in required_cases)
+        and all(token in gate["run"] for token in (".//failure", ".//error", ".//skipped", "duplicates"))
+        and "len(cases) != len(required)" in gate["run"]
+        and upload["if"] == windows_scope
+        and upload["with"]["path"] == "${{ runner.temp }}/windows-pe-polymorphic-engine-x86-64-transactional.xml"
+    )
+
+
+def test_native_macho_x86_64_register_substitution_requires_complete_junit_evidence() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["cross-platform-tests"]["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run native x86-64 Mach-O RegisterSubstitution cases")
+    gate = next(
+        step
+        for step in steps
+        if step["name"] == "Require complete native x86-64 Mach-O RegisterSubstitution JUnit evidence"
+    )
+    upload = next(step for step in steps if step["name"] == "Upload native x86-64 Mach-O RegisterSubstitution evidence")
+    required_cases = (
+        "test_macho_x86_64_register_substitution_preserves_native_observables",
+        "test_macho_x86_64_register_substitution_without_candidates_leaves_image_unchanged",
+        "test_macho_x86_64_register_substitution_probability_zero_is_full_image_noop",
+        "test_macho_x86_64_register_substitution_partial_write_restores_full_image",
+        "test_macho_x86_64_register_substitution_validation_rejection_restores_full_image",
+    )
+    native_scope = (
+        "always() && matrix.os == 'macos-15-intel' && matrix.python-version == '3.12' && "
+        "steps.verify_native_macho_x86_64.outcome == 'success'"
+    )
+
+    expect(
+        smoke["if"] == native_scope
+        and smoke["continue-on-error"] is True
+        and smoke["timeout-minutes"] == _MACHO_X86_64_REGISTER_SUBSTITUTION_TIMEOUT_MINUTES
+        and '--junitxml="${RUNNER_TEMP}/macho-x86-64-register-substitution-native.xml"' in smoke["run"]
+        and all(case in smoke["run"] for case in required_cases)
+        and gate["if"] == native_scope
+        and all(case in gate["run"] for case in required_cases)
+        and all(token in gate["run"] for token in (".//failure", ".//error", ".//skipped", "duplicates"))
+        and "len(cases) != len(required)" in gate["run"]
+        and upload["if"] == native_scope
+        and upload["with"]["path"] == "${{ runner.temp }}/macho-x86-64-register-substitution-native.xml"
     )

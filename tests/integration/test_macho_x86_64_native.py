@@ -34,6 +34,14 @@ from tests.utils.assertions import expect
 from tests.utils.process import run_command
 
 _MIN_MACHO_X86_64_REORDERED_BLOCKS = 3
+_MACHO_X86_64_BITS = 64
+_MIN_REGISTER_SUBSTITUTION_BYTES_FOR_PARTIAL_WRITE = 2
+_RegisterSubstitutionPlan = tuple[
+    dict[str, object],
+    list[dict[str, object]],
+    tuple[str, str],
+    list[tuple[dict[str, object], str, bytes, str, str]],
+]
 
 
 def _build_x86_64_macho(tmp_path: Path) -> Path:
@@ -363,6 +371,78 @@ def _require_x86_64_macho_native() -> None:
         arch = shutil.which("arch")
         if arch is None or run_command([arch, "-x86_64", "/usr/bin/true"], check=False).returncode:
             pytest.skip("x86-64 Mach-O execution requires Intel macOS or Rosetta")
+
+
+def _macho_x86_64_register_substitution_plan(
+    binary: Binary,
+    mutation_pass: RegisterSubstitutionPass,
+    *,
+    require_partial_write: bool = False,
+) -> _RegisterSubstitutionPlan:
+    function = next(
+        candidate
+        for candidate in binary.get_functions()
+        if str(candidate.get("name", "")).rsplit(".", maxsplit=1)[-1].lstrip("_") == "transform"
+    )
+    instructions = binary.get_function_disasm(int(function["addr"]))
+    arch_family, bits = binary.get_arch_family()
+    arch = "x64" if arch_family == "x86" and bits == _MACHO_X86_64_BITS else arch_family
+    binary_format = binary.get_arch_info().get("format")
+    candidate_summaries: list[str] = []
+    for original_register, substitute_register in mutation_pass._find_substitution_candidates(
+        instructions,
+        arch,
+        binary_format=binary_format,
+    ):
+        prepared = mutation_pass._prepare_substitution(
+            binary,
+            function,
+            instructions,
+            original_register,
+            substitute_register,
+        )
+        if not prepared:
+            continue
+        if require_partial_write:
+            instruction, _replacement, new_bytes, _original, _substitute = prepared[0]
+            original_bytes = binary.read_bytes(int(instruction["addr"]), len(new_bytes))
+            differing_offsets = [
+                offset for offset, (old, new) in enumerate(zip(original_bytes, new_bytes, strict=True)) if old != new
+            ]
+            candidate_summaries.append(
+                f"{original_register}->{substitute_register}:{instruction.get('disasm')}:"
+                f"size={len(new_bytes)},diffs={differing_offsets}"
+            )
+            if (
+                len(new_bytes) < _MIN_REGISTER_SUBSTITUTION_BYTES_FOR_PARTIAL_WRITE
+                or not differing_offsets
+                or differing_offsets[0] >= len(new_bytes) - 1
+            ):
+                continue
+        return function, instructions, (original_register, substitute_register), prepared
+    raise AssertionError(
+        "Mach-O x86-64 transform fixture has no suitable register substitution candidate: " f"{candidate_summaries!r}"
+    )
+
+
+def _build_x86_64_macho_for_register_substitution_without_candidates(tmp_path: Path) -> Path:
+    clang = shutil.which("clang")
+    if clang is None:
+        raise FileNotFoundError("clang is required for the native Mach-O integration test")
+    source = tmp_path / "macho_x86_64_register_substitution_no_candidates.c"
+    source.write_text(
+        "__attribute__((noinline)) long transform(void) { return 42; }\n"
+        "int main(void) { return transform() == 42 ? 0 : 1; }\n",
+        encoding="ascii",
+    )
+    binary = tmp_path / "macho_x86_64_register_substitution_no_candidates"
+    run_command(
+        [clang, "-arch", "x86_64", "-O0", "-fno-inline", "-o", binary, source],
+        check=True,
+        text=True,
+        timeout=30,
+    )
+    return binary
 
 
 def _require_intel_x86_64_macho_native() -> None:
@@ -934,6 +1014,195 @@ def test_macho_x86_64_register_substitution_preserves_native_observables(tmp_pat
     original_result = _execute_x86_64_macho(original)
     substituted_result = _execute_x86_64_macho(protected)
     expect(signed and result["mutations_applied"] > 0 and original_result == substituted_result == (0, "hello\n", ""))
+
+
+@pytest.mark.integration
+def test_macho_x86_64_register_substitution_without_candidates_leaves_image_unchanged(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _require_x86_64_macho_native()
+
+    binary_path = _build_x86_64_macho_for_register_substitution_without_candidates(tmp_path)
+    original_image = binary_path.read_bytes()
+    original_result = _execute_x86_64_macho(binary_path)
+    mutation_pass = RegisterSubstitutionPass({"probability": 1.0, "max_substitutions_per_function": 3})
+    write_attempts: list[tuple[int, bytes]] = []
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        transform = next(
+            function
+            for function in binary.get_functions()
+            if str(function.get("name", "")).rsplit(".", maxsplit=1)[-1].lstrip("_") == "transform"
+        )
+        instructions = binary.get_function_disasm(int(transform["addr"]))
+        arch_family, bits = binary.get_arch_family()
+        arch = "x64" if arch_family == "x86" and bits == _MACHO_X86_64_BITS else arch_family
+        expect(
+            not mutation_pass._find_substitution_candidates(
+                instructions,
+                arch,
+                binary_format=binary.get_arch_info().get("format"),
+            ),
+            f"no-candidate fixture exposed an unsafe register substitution: {instructions!r}",
+        )
+        real_write_bytes = binary.write_bytes
+
+        def track_write(address: int, data: bytes) -> bool:
+            write_attempts.append((address, bytes(data)))
+            return real_write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "get_functions", lambda: [transform])
+        monkeypatch.setattr(binary, "write_bytes", track_write)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, f"no-candidate Mach-O function was mutated: {result!r}")
+    expect(result["registers_substituted"] == 0, f"no-candidate Mach-O function changed registers: {result!r}")
+    expect(not mutation_pass.get_records(), "no-candidate Mach-O function retained mutation records")
+    expect(not write_attempts, f"no-candidate Mach-O function attempted writes: {write_attempts!r}")
+    expect(binary_path.read_bytes() == original_image, "no-candidate register substitution changed the full image")
+    expect(
+        _execute_x86_64_macho(binary_path) == original_result == (0, "", ""),
+        "no-candidate register substitution changed native Mach-O execution",
+    )
+
+
+@pytest.mark.integration
+def test_macho_x86_64_register_substitution_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    _require_x86_64_macho_native()
+
+    binary_path = _build_x86_64_macho(tmp_path)
+    original_image = binary_path.read_bytes()
+    original_result = _execute_x86_64_macho(binary_path)
+    mutation_pass = RegisterSubstitutionPass({"probability": 0.0, "max_substitutions_per_function": 3})
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        _function, _instructions, _selected, _prepared = _macho_x86_64_register_substitution_plan(binary, mutation_pass)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, f"probability=0 changed Mach-O x86-64 registers: {result!r}")
+    expect(result["registers_substituted"] == 0, f"probability=0 substituted Mach-O x86-64 registers: {result!r}")
+    expect(not mutation_pass.get_records(), "probability=0 retained Mach-O x86-64 register-substitution records")
+    expect(binary_path.read_bytes() == original_image, "probability=0 changed the complete Mach-O x86-64 image")
+    expect(
+        _execute_x86_64_macho(binary_path) == original_result,
+        "probability=0 changed native Mach-O x86-64 execution",
+    )
+
+
+@pytest.mark.integration
+def test_macho_x86_64_register_substitution_partial_write_restores_full_image(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _require_x86_64_macho_native()
+
+    original = _build_x86_64_macho(tmp_path)
+    protected = tmp_path / "macho_x86_64_register_substitution_partial_write"
+    shutil.copy2(original, protected)
+    original_image = protected.read_bytes()
+    original_result = _execute_x86_64_macho(original)
+    partial_writes: list[tuple[int, int]] = []
+
+    with Binary(protected, writable=True) as binary:
+        binary.analyze("aa")
+        mutation_pass = RegisterSubstitutionPass({"probability": 1.0, "max_substitutions_per_function": 3})
+        function, instructions, selected, prepared = _macho_x86_64_register_substitution_plan(
+            binary,
+            mutation_pass,
+            require_partial_write=True,
+        )
+        first_instruction = prepared[0][0]
+        first_address = int(first_instruction["addr"])
+        real_write_bytes = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            current = binary.read_bytes(address, len(data))
+            if address == first_address and data != current and not partial_writes:
+                differing_offset = next(
+                    index for index, (old, new) in enumerate(zip(current, data, strict=True)) if old != new
+                )
+                partial_size = differing_offset + 1
+                expect(partial_size < len(data), "register-substitution partial write did not leave a suffix")
+                partial_writes.append((address, len(data)))
+                expect(
+                    real_write_bytes(address, data[:partial_size]),
+                    "could not inject a partial Mach-O x86-64 register-substitution write",
+                )
+                return False
+            return real_write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+
+        def select_single_candidate(_binary: Binary, _functions: list[dict[str, object]], _arch: str):
+            return [(function, instructions, [selected])]
+
+        monkeypatch.setattr(mutation_pass, "_select_candidates", select_single_candidate)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(partial_writes, "Mach-O x86-64 register-substitution fixture did not attempt a transformed write")
+    expect(result["mutations_applied"] == 0, f"partial register substitution was counted: {result!r}")
+    expect(result["registers_substituted"] == 0, f"partial register substitution was counted as a register: {result!r}")
+    expect(not mutation_pass.get_records(), "partial register-substitution rollback retained mutation records")
+    expect(protected.read_bytes() == original_image, "partial write changed the full Mach-O x86-64 image")
+    expect(
+        _execute_x86_64_macho(protected) == original_result,
+        "partial-write rollback changed native Mach-O x86-64 execution",
+    )
+
+
+@pytest.mark.integration
+def test_macho_x86_64_register_substitution_validation_rejection_restores_full_image(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _require_x86_64_macho_native()
+
+    original = _build_x86_64_macho(tmp_path)
+    session = MorphSession(tmp_path / "macho-x86-64-register-substitution-validation-rollback")
+    working = session.start(original)
+    original_image = working.read_bytes()
+    original_result = _execute_x86_64_macho(original)
+    validation_calls: list[dict[str, object]] = []
+
+    with Binary(working, writable=True) as binary:
+        binary.analyze("aa")
+        mutation_pass = RegisterSubstitutionPass({"probability": 1.0, "max_substitutions_per_function": 3})
+        function, instructions, selected, _prepared = _macho_x86_64_register_substitution_plan(binary, mutation_pass)
+
+        def select_single_candidate(_binary: Binary, _functions: list[dict[str, object]], _arch: str):
+            return [(function, instructions, [selected])]
+
+        monkeypatch.setattr(mutation_pass, "_select_candidates", select_single_candidate)
+        mutation_pass.bind_runtime(
+            validation_manager=SimpleNamespace(
+                capture_structural_baseline=lambda *_args: {},
+                validate_mutation=lambda _binary, record: validation_calls.append(record)
+                or SimpleNamespace(passed=False),
+            ),
+            session=session,
+            checkpoint_per_mutation=True,
+        )
+        result = mutation_pass.run(binary)
+        binary.save()
+
+    expect(validation_calls, "register substitution did not reach the rejecting validator")
+    expect(
+        all(record["original_bytes"] != record["mutated_bytes"] for record in validation_calls),
+        "register-substitution validation did not inspect changed instruction bytes",
+    )
+    expect(result["mutations_applied"] == 0, f"rejected register substitutions were counted: {result!r}")
+    expect(not mutation_pass.get_records(), "validation rejection retained register-substitution records")
+    expect(working.read_bytes() == original_image, "validation rejection changed the full Mach-O x86-64 image")
+    expect(
+        _execute_x86_64_macho(working) == original_result,
+        "validation-rejection rollback changed native Mach-O x86-64 execution",
+    )
 
 
 @pytest.mark.integration

@@ -778,6 +778,124 @@ def test_elf_x86_32_function_outlining_preserves_execution(tmp_path: Path) -> No
     )
 
 
+def test_elf_x86_32_function_outlining_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    binary_path = _build_x86_32_elf(tmp_path, fixture="function_outlining")
+    original_image = binary_path.read_bytes()
+    original_exit_code = _execute_elf_x86_32_exit_code(binary_path)
+    mutation_pass = FunctionOutliningPass(config={"probability": 0.0, "seed": 20261203})
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["chunks_relocated"] == 0, f"probability-zero ELF x86-32 outlining relocated chunks: {result!r}")
+    expect(not mutation_pass.get_records(), "probability-zero ELF x86-32 outlining retained mutation records")
+    expect(binary_path.read_bytes() == original_image, "probability-zero ELF x86-32 outlining changed the image")
+    expect(
+        _execute_elf_x86_32_exit_code(binary_path) == original_exit_code,
+        "probability-zero ELF x86-32 outlining changed execution",
+    )
+
+
+def test_elf_x86_32_function_outlining_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    binary_path = _build_x86_32_elf(tmp_path, fixture="function_outlining")
+    original_image = binary_path.read_bytes()
+    original_exit_code = _execute_elf_x86_32_exit_code(binary_path)
+    partial_write_attempted = False
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        write_bytes = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            nonlocal partial_write_attempted
+            previous = binary.read_bytes(address, len(data))
+            if not partial_write_attempted and data != previous:
+                partial_write_attempted = True
+                expect(len(data) > 1, f"ELF x86-32 outlining write is too short to split: {data!r}")
+                expect(write_bytes(address, data[: max(1, len(data) // 2)]))
+                return False
+            return write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        mutation_pass = FunctionOutliningPass(config={"probability": 1.0, "seed": 20261203})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(partial_write_attempted, "ELF x86-32 outlining did not attempt a changed write")
+    expect(result["chunks_relocated"] == 0, f"partial ELF x86-32 outlining write was accepted: {result!r}")
+    expect(not mutation_pass.get_records(), "partial-write rollback retained ELF x86-32 outlining records")
+    expect(binary_path.read_bytes() == original_image, "partial ELF x86-32 outlining write changed full image")
+    expect(
+        _execute_elf_x86_32_exit_code(binary_path) == original_exit_code,
+        "ELF x86-32 outlining rollback changed execution",
+    )
+
+
+def test_elf_x86_32_function_outlining_validation_rejection_restores_full_image(tmp_path: Path) -> None:
+    binary_path = _build_x86_32_elf(tmp_path, fixture="function_outlining")
+    original_image = binary_path.read_bytes()
+    original_exit_code = _execute_elf_x86_32_exit_code(binary_path)
+    validation_calls: list[dict[str, object]] = []
+    mutation_pass = FunctionOutliningPass(config={"probability": 1.0, "max_functions": 1, "seed": 20261203})
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validation_calls.append(record) or SimpleNamespace(passed=False),
+        ),
+    )
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validation_calls, "ELF x86-32 outlining did not reach validator rejection")
+    expect(result["functions_outlined"] == 0 and result["chunks_relocated"] == 0, result)
+    expect(not mutation_pass.get_records(), "validation rejection retained ELF x86-32 outlining records")
+    expect(binary_path.read_bytes() == original_image, "validation rejection changed the full ELF x86-32 image")
+    expect(
+        _execute_elf_x86_32_exit_code(binary_path) == original_exit_code,
+        "validation rejection changed ELF x86-32 execution",
+    )
+
+
+def test_elf_x86_32_function_outlining_validation_exception_restores_full_image(tmp_path: Path) -> None:
+    binary_path = _build_x86_32_elf(tmp_path, fixture="function_outlining")
+    original_image = binary_path.read_bytes()
+    original_exit_code = _execute_elf_x86_32_exit_code(binary_path)
+    validation_calls: list[dict[str, object]] = []
+
+    def raise_validation(_binary: Binary, record: dict[str, object]) -> SimpleNamespace:
+        validation_calls.append(record)
+        raise RuntimeError("forced ELF x86-32 FunctionOutlining validation failure")
+
+    mutation_pass = FunctionOutliningPass(config={"probability": 1.0, "max_functions": 1, "seed": 20261203})
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=raise_validation,
+        ),
+    )
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        with pytest.raises(RuntimeError, match="forced ELF x86-32 FunctionOutlining validation failure"):
+            mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validation_calls, "ELF x86-32 outlining did not reach validation exception")
+    expect(not mutation_pass.get_records(), "validation exception retained ELF x86-32 outlining records")
+    expect(binary_path.read_bytes() == original_image, "validation exception changed the full ELF x86-32 image")
+    expect(
+        _execute_elf_x86_32_exit_code(binary_path) == original_exit_code,
+        "validation exception changed ELF x86-32 execution",
+    )
+
+
 def test_elf_x86_32_polymorphic_engine_preserves_execution(tmp_path: Path) -> None:
     binary_path = _build_x86_32_elf(tmp_path, complex_fixture=True)
 

@@ -507,6 +507,17 @@ def test_native_linux_elf_x86_32_nop_smoke_requires_i386_junit_evidence() -> Non
     register_upload = next(
         step for step in steps if step.get("name") == "Upload native ELF x86-32 RegisterSubstitution evidence"
     )
+    function_outlining_smoke = next(
+        step for step in steps if step.get("name") == "Run native ELF x86-32 FunctionOutlining cases"
+    )
+    function_outlining_gate = next(
+        step
+        for step in steps
+        if step.get("name") == "Require complete native ELF x86-32 FunctionOutlining JUnit evidence"
+    )
+    function_outlining_upload = next(
+        step for step in steps if step.get("name") == "Upload native ELF x86-32 FunctionOutlining evidence"
+    )
     selectors = (
         "test_elf_x86_32_nop_insertion_preserves_native_exit_code",
         "test_elf_x86_32_nop_rewrites_supported_forms_and_rejects_subregisters",
@@ -533,10 +544,19 @@ def test_native_linux_elf_x86_32_nop_smoke_requires_i386_junit_evidence() -> Non
         "test_elf_x86_32_register_substitution_probability_zero_is_full_image_noop",
         "test_elf_x86_32_register_substitution_partial_write_restores_full_image",
     )
+    function_outlining_cases = (
+        "test_elf_x86_32_function_outlining_preserves_execution",
+        "test_elf_x86_32_function_outlining_probability_zero_is_full_image_noop",
+        "test_elf_x86_32_function_outlining_partial_write_restores_full_image",
+        "test_elf_x86_32_function_outlining_validation_rejection_restores_full_image",
+        "test_elf_x86_32_function_outlining_validation_exception_restores_full_image",
+    )
     smoke_run = smoke["run"]
     gate_run = gate["run"]
     register_smoke_run = register_smoke["run"]
     register_gate_run = register_gate["run"]
+    function_outlining_smoke_run = function_outlining_smoke["run"]
+    function_outlining_gate_run = function_outlining_gate["run"]
 
     expect(
         job["runs-on"] == "ubuntu-24.04"
@@ -578,6 +598,19 @@ def test_native_linux_elf_x86_32_nop_smoke_requires_i386_junit_evidence() -> Non
         and register_upload["with"]["name"]
         == "elf-x86-32-register-substitution-native-${{ github.run_id }}-${{ github.run_attempt }}"
         and register_upload["with"]["path"] == "${{ runner.temp }}/elf-x86-32-register-substitution-native.xml"
+        and function_outlining_smoke["env"]["R2MORPH_REQUIRE_NATIVE_ELF_X86_32"] == "1"
+        and "elf-x86-32-function-outlining-native.xml" in function_outlining_smoke_run
+        and all(
+            f"test_elf_x86_32_native.py::{case}" in function_outlining_smoke_run for case in function_outlining_cases
+        )
+        and function_outlining_gate["if"] == "always()"
+        and all(marker in function_outlining_gate_run for marker in ("//failure", "//error", "//skipped"))
+        and "len(cases) != len(required)" in function_outlining_gate_run
+        and all(case in function_outlining_gate_run for case in function_outlining_cases)
+        and function_outlining_upload["if"] == "always()"
+        and function_outlining_upload["with"]["name"]
+        == "elf-x86-32-function-outlining-native-${{ github.run_id }}-${{ github.run_attempt }}"
+        and function_outlining_upload["with"]["path"] == "${{ runner.temp }}/elf-x86-32-function-outlining-native.xml"
     )
 
 
