@@ -442,7 +442,11 @@ structural or emulated; it does not establish support for every binary or
 native runtime parity. Check the exact pass/format/architecture cell in the
 [support matrix](docs/support-matrix.json) and the measured cases in the
 [compatibility corpus](docs/compatibility-corpus.md).
-ELF AArch64 OpaquePredicates remains experimental while a dedicated Linux/Python 3.12 gate is added. It requires six exact Unicorn cases for modeled-state parity, unsupported-sequence and interior-xref rejection, probability-zero identity, validator rollback, and partial-write rollback. Native AArch64 execution is not claimed.
+ELF AArch64 OpaquePredicates is bounded stable for its pinned branch-over-RET
+fixture under Unicorn. Linux run [49240614689](https://github.com/seifreed/r2morph/actions/runs/49240614689)
+passed six exact cases for modeled-state parity, unsafe-sequence and interior-xref
+rejection, probability-zero identity, validator rollback, and partial-write
+rollback. Native AArch64 execution and general ELF layouts are not claimed.
 PE AArch64 control-flow flattening is bounded stable only for its pinned
 NOP-sled fixture under Unicorn. Its Windows Python 3.12 gate passed semantic
 parity, probability-zero identity, partial-write rollback, validator rejection,

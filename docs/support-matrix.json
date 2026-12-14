@@ -1471,7 +1471,12 @@
           "format": "ELF",
           "architecture": "AArch64",
           "evidence": [
-            "tests/integration/test_opaque_predicates_elf_arm64.py::test_elf_arm64_opaque_predicate_preserves_emulated_state_and_bounds_writes"
+            "tests/integration/test_opaque_predicates_elf_arm64.py::test_elf_arm64_opaque_predicate_preserves_emulated_state_and_bounds_writes",
+            "tests/integration/test_opaque_predicates_elf_arm64.py::test_elf_arm64_opaque_predicate_rejects_non_nop_sequences_without_writes",
+            "tests/integration/test_opaque_predicates_elf_arm64.py::test_elf_arm64_opaque_predicate_rejects_interior_xrefs_without_writes",
+            "tests/integration/test_opaque_predicates_elf_arm64.py::test_elf_arm64_opaque_predicate_probability_zero_is_byte_identical",
+            "tests/integration/test_opaque_predicates_elf_arm64.py::test_elf_arm64_opaque_predicate_validator_rejection_restores_full_image",
+            "tests/integration/test_opaque_predicates_elf_arm64.py::test_elf_arm64_opaque_predicate_restores_partial_write"
           ]
         },
         {
@@ -1618,7 +1623,7 @@
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "ELF",
@@ -4856,9 +4861,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 109,
+        "experimental": 108,
         "preview": 9,
-        "supported": 146
+        "supported": 147
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -6711,10 +6716,15 @@
         "format": "ELF",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_opaque_predicates_elf_arm64.py::test_elf_arm64_opaque_predicate_preserves_emulated_state_and_bounds_writes"
+          "tests/integration/test_opaque_predicates_elf_arm64.py::test_elf_arm64_opaque_predicate_preserves_emulated_state_and_bounds_writes",
+          "tests/integration/test_opaque_predicates_elf_arm64.py::test_elf_arm64_opaque_predicate_rejects_non_nop_sequences_without_writes",
+          "tests/integration/test_opaque_predicates_elf_arm64.py::test_elf_arm64_opaque_predicate_rejects_interior_xrefs_without_writes",
+          "tests/integration/test_opaque_predicates_elf_arm64.py::test_elf_arm64_opaque_predicate_probability_zero_is_byte_identical",
+          "tests/integration/test_opaque_predicates_elf_arm64.py::test_elf_arm64_opaque_predicate_validator_rejection_restores_full_image",
+          "tests/integration/test_opaque_predicates_elf_arm64.py::test_elf_arm64_opaque_predicate_restores_partial_write"
         ]
       },
       {

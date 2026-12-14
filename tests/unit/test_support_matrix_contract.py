@@ -40,7 +40,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 109, "preview": 9, "supported": 146}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 108, "preview": 9, "supported": 147}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -149,7 +149,7 @@ def test_support_matrix_report_matches_current_declarations() -> None:
     expect(document["matrix"] == build_matrix(document))
 
 
-def test_support_matrix_records_elf_arm32_dataflow_and_flattening_evidence() -> None:
+def test_support_matrix_records_elf_arm32_and_aarch64_evidence() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cells = {(cell["pass"], cell["format"], cell["architecture"]): cell for cell in build_matrix(document)["cells"]}
     expected = {
@@ -163,13 +163,24 @@ def test_support_matrix_records_elf_arm32_dataflow_and_flattening_evidence() -> 
         ],
         ("opaque-predicates", "AArch64"): [
             "tests/integration/test_opaque_predicates_elf_arm64.py::"
-            "test_elf_arm64_opaque_predicate_preserves_emulated_state_and_bounds_writes"
+            "test_elf_arm64_opaque_predicate_preserves_emulated_state_and_bounds_writes",
+            "tests/integration/test_opaque_predicates_elf_arm64.py::"
+            "test_elf_arm64_opaque_predicate_rejects_non_nop_sequences_without_writes",
+            "tests/integration/test_opaque_predicates_elf_arm64.py::"
+            "test_elf_arm64_opaque_predicate_rejects_interior_xrefs_without_writes",
+            "tests/integration/test_opaque_predicates_elf_arm64.py::"
+            "test_elf_arm64_opaque_predicate_probability_zero_is_byte_identical",
+            "tests/integration/test_opaque_predicates_elf_arm64.py::"
+            "test_elf_arm64_opaque_predicate_validator_rejection_restores_full_image",
+            "tests/integration/test_opaque_predicates_elf_arm64.py::"
+            "test_elf_arm64_opaque_predicate_restores_partial_write",
         ],
     }
     expect(
         all(
             cells[(name, "ELF", architecture)]["status"] == "evidenced"
-            and cells[(name, "ELF", architecture)]["support_status"] == "experimental"
+            and cells[(name, "ELF", architecture)]["support_status"]
+            == ("supported" if (name, architecture) == ("opaque-predicates", "AArch64") else "experimental")
             and cells[(name, "ELF", architecture)]["evidence"] == evidence
             for (name, architecture), evidence in expected.items()
         )
@@ -2402,6 +2413,36 @@ def test_support_matrix_records_bounded_elf_x86_opaque_predicates_as_supported()
     )
 
 
+def test_support_matrix_records_bounded_elf_aarch64_opaque_predicates_as_supported() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("opaque-predicates", "ELF", "AArch64")
+    )
+
+    expect(
+        cell["declared_support"]
+        and cell["support_status"] == "supported"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_opaque_predicates_elf_arm64.py::"
+            "test_elf_arm64_opaque_predicate_preserves_emulated_state_and_bounds_writes",
+            "tests/integration/test_opaque_predicates_elf_arm64.py::"
+            "test_elf_arm64_opaque_predicate_rejects_non_nop_sequences_without_writes",
+            "tests/integration/test_opaque_predicates_elf_arm64.py::"
+            "test_elf_arm64_opaque_predicate_rejects_interior_xrefs_without_writes",
+            "tests/integration/test_opaque_predicates_elf_arm64.py::"
+            "test_elf_arm64_opaque_predicate_probability_zero_is_byte_identical",
+            "tests/integration/test_opaque_predicates_elf_arm64.py::"
+            "test_elf_arm64_opaque_predicate_validator_rejection_restores_full_image",
+            "tests/integration/test_opaque_predicates_elf_arm64.py::"
+            "test_elf_arm64_opaque_predicate_restores_partial_write",
+        ]
+    )
+
+
 def test_support_matrix_records_macho_i386_stack_strings_as_experimental() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
@@ -4067,6 +4108,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("code-mobility", "ELF", "ARM"),
             ("string-obfuscation", "ELF", "ARM"),
             ("code-virtualization", "ELF", "AArch64"),
+            ("opaque-predicates", "ELF", "AArch64"),
             ("code-virtualization", "ELF", "x86"),
             ("string-obfuscation", "ELF", "x86"),
             ("import-obfuscation", "Mach-O", "x86-64"),
