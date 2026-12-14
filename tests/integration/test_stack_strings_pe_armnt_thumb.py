@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -146,6 +147,112 @@ def test_pe_armnt_thumb_unsupported_encoding_is_rejected_without_writes(tmp_path
         binary.save()
 
     expect(result["mutations_applied"] == 0 and target.read_bytes() == before, result)
+
+
+@pytest.mark.integration
+def test_pe_armnt_thumb_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    before = target.read_bytes()
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = StackStringsPass(
+            {"probability": 0.0, "seed": 20261206, "encoding": EncodingScheme.XOR_SINGLE, "interleave_junk": False}
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "probability-zero run retained stack-string records")
+    expect(target.read_bytes() == before, "probability-zero run changed the complete PE image")
+
+
+@pytest.mark.integration
+def test_pe_armnt_thumb_partial_write_restores_full_image(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    before = target.read_bytes()
+    write = Binary.write_bytes
+    injected = False
+
+    def partial_write(binary: Binary, address: int, data: bytes) -> bool:
+        nonlocal injected
+        previous = binary.read_bytes(address, len(data))
+        if not injected and data != previous:
+            injected = True
+            expect(write(binary, address, data[:1]), "injected partial write did not modify the target")
+            return False
+        return write(binary, address, data)
+
+    monkeypatch.setattr(Binary, "write_bytes", partial_write)
+    mutation_pass = StackStringsPass(
+        {"probability": 1.0, "seed": 20261206, "encoding": EncodingScheme.XOR_SINGLE, "interleave_junk": False}
+    )
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(injected, "stack-string rewrite did not reach the partial-write injection")
+    expect(result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "partial-write rollback retained stack-string records")
+    expect(target.read_bytes() == before, "partial-write rollback changed the complete PE image")
+
+
+@pytest.mark.integration
+def test_pe_armnt_thumb_validator_rejection_restores_full_image(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    before = target.read_bytes()
+    validations: list[dict[str, Any]] = []
+
+    def reject_validation(_binary: Any, record: dict[str, Any]) -> Any:
+        validations.append(record)
+        return SimpleNamespace(passed=False)
+
+    mutation_pass = StackStringsPass(
+        {"probability": 1.0, "seed": 20261206, "encoding": EncodingScheme.XOR_SINGLE, "interleave_junk": False}
+    )
+    mutation_pass._validation_manager = SimpleNamespace(validate_mutation=reject_validation)
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(bool(validations), "validator did not inspect the ARMNT stack-string mutation")
+    expect(result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "validator rejection retained stack-string records")
+    expect(target.read_bytes() == before, "validator rejection changed the complete PE image")
+
+
+@pytest.mark.integration
+def test_pe_armnt_thumb_validator_exception_restores_full_image(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    before = target.read_bytes()
+    validations: list[dict[str, Any]] = []
+
+    def fail_validation(_binary: Any, record: dict[str, Any]) -> None:
+        validations.append(record)
+        raise OSError("injected validation failure")
+
+    mutation_pass = StackStringsPass(
+        {"probability": 1.0, "seed": 20261206, "encoding": EncodingScheme.XOR_SINGLE, "interleave_junk": False}
+    )
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(validate_mutation=fail_validation),
+        rollback_policy="fail-fast",
+    )
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        with pytest.raises(OSError, match="injected validation failure"):
+            mutation_pass.apply(binary)
+        binary.save()
+
+    expect(bool(validations), "validator did not inspect the ARMNT stack-string mutation")
+    expect(not mutation_pass.get_records(), "validator exception retained stack-string records")
+    expect(target.read_bytes() == before, "validator exception changed the complete PE image")
 
 
 @pytest.mark.integration

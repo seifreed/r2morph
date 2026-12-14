@@ -2207,7 +2207,15 @@ def test_support_matrix_records_pe_armnt_thumb_stack_strings() -> None:
         and cell["evidence"]
         == [
             "tests/integration/test_stack_strings_pe_armnt_thumb.py::"
-            "test_pe_armnt_thumb_stack_strings_mutates_and_preserves_execution"
+            "test_pe_armnt_thumb_stack_strings_mutates_and_preserves_execution",
+            "tests/integration/test_stack_strings_pe_armnt_thumb.py::"
+            "test_pe_armnt_thumb_probability_zero_is_full_image_noop",
+            "tests/integration/test_stack_strings_pe_armnt_thumb.py::"
+            "test_pe_armnt_thumb_partial_write_restores_full_image",
+            "tests/integration/test_stack_strings_pe_armnt_thumb.py::"
+            "test_pe_armnt_thumb_validator_rejection_restores_full_image",
+            "tests/integration/test_stack_strings_pe_armnt_thumb.py::"
+            "test_pe_armnt_thumb_validator_exception_restores_full_image",
         ]
     )
 

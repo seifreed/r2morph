@@ -1475,6 +1475,16 @@ def test_linux_ci_requires_pe_armnt_thumb_stack_strings_preview_evidence() -> No
     smoke = next(step for step in steps if step.get("id") == "pe-armnt-thumb-stack-strings-preview")
     require = next(step for step in steps if step["name"] == "Require PE ARMNT Thumb StackStrings preview evidence")
     upload = next(step for step in steps if step["name"] == "Upload PE ARMNT Thumb StackStrings preview evidence")
+    required_cases = (
+        "test_pe_armnt_thumb_stack_strings_mutates_and_preserves_execution[xor_single]",
+        "test_pe_armnt_thumb_stack_strings_mutates_and_preserves_execution[add_shift]",
+        "test_pe_armnt_thumb_unsupported_encoding_is_rejected_without_writes",
+        "test_pe_armnt_thumb_probability_zero_is_full_image_noop",
+        "test_pe_armnt_thumb_partial_write_restores_full_image",
+        "test_pe_armnt_thumb_validator_rejection_restores_full_image",
+        "test_pe_armnt_thumb_validator_exception_restores_full_image",
+        "test_pe_armnt_thumb_unaligned_caller_stack_is_rejected_without_writes",
+    )
 
     expect(
         smoke["if"] == "always() && runner.os == 'Linux' && matrix.python-version == '3.12'"
@@ -1487,6 +1497,9 @@ def test_linux_ci_requires_pe_armnt_thumb_stack_strings_preview_evidence() -> No
         and require["if"] == "always() && runner.os == 'Linux' && matrix.python-version == '3.12'"
         and require["env"]["PREVIEW_SMOKE_OUTCOME"] == "${{ steps.pe-armnt-thumb-stack-strings-preview.outcome }}"
         and "PREVIEW_SMOKE_OUTCOME" in require["run"]
+        and "len(cases) != len(required)" in require["run"]
+        and all(case in require["run"] for case in required_cases)
+        and all(token in require["run"] for token in (".//failure", ".//error", ".//skipped", "duplicates"))
         and upload["if"] == "always() && runner.os == 'Linux' && matrix.python-version == '3.12'"
         and upload["with"]["path"] == "${{ runner.temp }}/pe-armnt-thumb-stack-strings-preview.xml"
     )

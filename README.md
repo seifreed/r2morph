@@ -432,6 +432,11 @@ supported-leaf ABI parity, wrong-machine rejection, probability-zero identity,
 partial-write rollback, and validator rejection/exception rollback. Validator
 exceptions retain their cause and are re-raised after rollback. Native Windows
 ARMNT execution and other Thumb functions are not claimed.
+PE ARMNT Thumb StackStrings remains experimental for its two tested literal
+encodings under Unicorn. Eight required cases now cover execution, unsupported
+encodings, probability-zero identity, partial-write rollback, validator
+rejection/exception, and stack alignment; the Linux Python 3.12 gate must pass
+before promotion. Native Windows ARM execution is not claimed.
 PE AArch64 BlockReordering is supported only for its pinned contiguous leaf
 fixture and tested instruction profile. Its base-relocation safety check reads
 the PE directory directly, so it does not require optional LIEF; malformed or

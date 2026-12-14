@@ -5532,6 +5532,41 @@ jobs:
             echo "PE ARMNT Thumb StackStrings preview evidence is $PREVIEW_SMOKE_OUTCOME"
             exit 1
           fi
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "pe-armnt-thumb-stack-strings-preview.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"PE ARMNT Thumb StackStrings JUnit report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_pe_armnt_thumb_stack_strings_mutates_and_preserves_execution[xor_single]",
+              "test_pe_armnt_thumb_stack_strings_mutates_and_preserves_execution[add_shift]",
+              "test_pe_armnt_thumb_unsupported_encoding_is_rejected_without_writes",
+              "test_pe_armnt_thumb_probability_zero_is_full_image_noop",
+              "test_pe_armnt_thumb_partial_write_restores_full_image",
+              "test_pe_armnt_thumb_validator_rejection_restores_full_image",
+              "test_pe_armnt_thumb_validator_exception_restores_full_image",
+              "test_pe_armnt_thumb_unaligned_caller_stack_is_rejected_without_writes",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "PE ARMNT Thumb StackStrings evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required PE ARMNT Thumb StackStrings cases")
+          PY
 
       - name: Upload PE ARMNT Thumb StackStrings preview evidence
         if: always() && runner.os == 'Linux' && matrix.python-version == '3.12'

@@ -472,9 +472,11 @@ fixture under Unicorn. It accepts low-register MOV-only leaves ending in
 rejected. Linux Python 3.12 job [151410502942 in run 49217164060](https://github.com/seifreed/r2morph/actions/runs/49217164060/job/151410502942)
 passed six required ABI, rejection, no-op, and rollback cases. Native Windows
 ARMNT execution is not claimed.
-PE ARMNT Thumb StackStrings accepts a single `ldr r0, [pc, #offset]` literal
-reference followed immediately by `BL`; only XOR_SINGLE and ADD_SHIFT are
-accepted, with Unicorn checking the resulting execution and stack alignment.
+PE ARMNT Thumb StackStrings remains experimental for its two pinned literal
+encodings under Unicorn. Eight required cases cover execution, unsupported
+encodings, probability-zero identity, partial-write rollback, validator
+rejection/exception, and stack alignment. Linux Python 3.12 CI must pass before
+promotion; native Windows ARM execution is not claimed.
 Mach-O ARM32 A32 DataFlowMutation is limited to MOV-register-only ARMv7 leaves
 ending in one `bx lr`; its fixture checks ABI observables under Unicorn.
 PE ARMNT Thumb InstructionExpansion adds a bounded four-byte non-S rewrite
