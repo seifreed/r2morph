@@ -158,6 +158,7 @@ def test_cross_format_function_outlining_requires_complete_emulator_junit_eviden
     workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
     job = workflow["jobs"]["elf-aarch64-function-outlining-emulator"]
     steps = job["steps"]
+    install = next(step for step in steps if step["name"] == "Install project and test dependencies")
     smoke = next(step for step in steps if step["name"] == "Run cross-format FunctionOutlining emulator cases")
     gate = next(
         step
@@ -190,7 +191,8 @@ def test_cross_format_function_outlining_requires_complete_emulator_junit_eviden
     )
 
     expect(
-        all(case in smoke["run"] for case in required_cases)
+        "lief" in install["run"].split()
+        and all(case in smoke["run"] for case in required_cases)
         and '--junitxml="${RUNNER_TEMP}/function-outlining-cross-format-emulator.xml"' in smoke["run"]
         and gate["if"] == "always()"
         and all(case in gate["run"] for case in required_cases)
