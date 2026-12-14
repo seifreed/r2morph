@@ -43,6 +43,17 @@ _PROFILES = {
             "test_macho_x86_64_instruction_expansion_validation_exception_restores_full_image",
         },
     ),
+    "macho-arm32-instruction-expansion": (
+        "Mach-O ARM32 InstructionExpansion object",
+        {
+            "test_macho_arm32_instruction_expansion_mutates_one_object_instruction",
+            "test_macho_arm32_instruction_expansion_probability_zero_is_full_image_noop",
+            "test_macho_arm32_instruction_expansion_rejects_unsafe_candidate_without_writes",
+            "test_macho_arm32_instruction_expansion_partial_write_restores_full_image",
+            "test_macho_arm32_instruction_expansion_validation_rejection_restores_full_image",
+            "test_macho_arm32_instruction_expansion_validation_exception_restores_full_image",
+        },
+    ),
     "pe-arm64-api-hashing-two-fixture": (
         "PE ARM64 APIHashing across two fixtures",
         {

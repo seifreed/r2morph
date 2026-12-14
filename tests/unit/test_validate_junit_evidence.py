@@ -4,7 +4,7 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
-from scripts.validate_junit_evidence import validate
+from scripts.validate_junit_evidence import _PROFILES, validate
 from tests.utils.assertions import expect
 
 
@@ -47,3 +47,16 @@ def test_validate_reports_missing_xml(tmp_path) -> None:
 def test_validate_reports_malformed_xml(tmp_path) -> None:
     with pytest.raises(ET.ParseError):
         validate(_report(tmp_path, "<testsuite>"), {"case_a"}, "fixture")
+
+
+def test_macho_arm32_instruction_expansion_profile_requires_all_six_cases(tmp_path, capsys) -> None:
+    label, required_cases = _PROFILES["macho-arm32-instruction-expansion"]
+    suite = ET.Element("testsuite")
+    for name in sorted(required_cases):
+        ET.SubElement(suite, "testcase", name=name)
+    report_path = tmp_path / "macho-arm32.xml"
+    ET.ElementTree(suite).write(report_path, encoding="unicode")
+
+    validate(report_path, required_cases, label)
+
+    expect(capsys.readouterr().out == "Validated 6 Mach-O ARM32 InstructionExpansion object cases\n")

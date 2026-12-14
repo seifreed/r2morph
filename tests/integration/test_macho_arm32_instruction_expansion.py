@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -48,6 +49,7 @@ _EXPECTED_R2 = 0
 _EXPECTED_R3 = 1
 _ORIGINAL_INSTRUCTION = bytes.fromhex("8110a0e1")
 _EXPANDED_INSTRUCTION = bytes.fromhex("011081e0")
+_PARTIAL_WRITE_SIZE = 2
 _REGISTERS = (
     UC_ARM_REG_R0,
     UC_ARM_REG_R1,
@@ -72,6 +74,46 @@ _REGISTERS = (
 def _architecture(binary: Binary) -> tuple[Any, Any, Any, Any]:
     info = binary.get_arch_info()
     return info["arch"], info["bits"], info["format"], info["machine"]
+
+
+def _prepare_function(binary: Binary) -> tuple[dict[str, Any], dict[str, Any]]:
+    binary.analyze("aa")
+    text = next(section for section in binary.get_sections() if section["name"].endswith("__text"))
+    binary.r2.cmd(f"af @ {text['vaddr']}")
+    binary._functions_cache = None
+    functions = binary.get_functions()
+    if len(functions) != 1:
+        raise AssertionError(f"expected one object fixture function, got {functions!r}")
+    return text, functions[0]
+
+
+def _expansion_candidate(binary: Binary, function: dict[str, Any]) -> dict[str, Any]:
+    instructions = InstructionExpansionPass._get_instructions(binary, function)
+    candidates = [
+        instruction for instruction in instructions if instruction.get("disasm", "").lower() == "lsl r1, r1, 1"
+    ]
+    if len(candidates) != 1:
+        raise AssertionError(f"expected exactly one LSL expansion candidate, got {candidates!r}")
+    return candidates[0]
+
+
+def _new_pass() -> InstructionExpansionPass:
+    return InstructionExpansionPass(
+        {
+            "probability": 1.0,
+            "max_expansions_per_function": 1,
+            "max_expansion_size": 4,
+            "seed": 0,
+        }
+    )
+
+
+def _limit_to_candidate(
+    mutation_pass: InstructionExpansionPass,
+    candidate: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(mutation_pass, "_get_instructions", lambda _binary, _function: [candidate])
 
 
 def _emulate_function(code: bytes, nzcv: int) -> tuple[int, ...]:
@@ -169,3 +211,162 @@ def test_macho_arm32_instruction_expansion_mutates_one_object_instruction(tmp_pa
         ),
     }
     expect(all(checks.values()), checks)
+
+
+@pytest.mark.integration
+def test_macho_arm32_instruction_expansion_probability_zero_is_full_image_noop(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original_image = target.read_bytes()
+    writes: list[tuple[int, bytes]] = []
+
+    with Binary(target, writable=True) as binary:
+        _prepare_function(binary)
+        write_bytes = binary.write_bytes
+
+        def capture_write(address: int, data: bytes) -> bool:
+            writes.append((address, data))
+            return write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", capture_write)
+        mutation_pass = InstructionExpansionPass({"probability": 0.0, "seed": 0})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "probability=0 retained Mach-O ARM32 expansion records")
+    expect(not writes, f"probability=0 attempted Mach-O ARM32 writes: {writes!r}")
+    expect(target.read_bytes() == original_image, "probability=0 changed the complete Mach-O ARM32 object")
+
+
+@pytest.mark.integration
+def test_macho_arm32_instruction_expansion_rejects_unsafe_candidate_without_writes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original_image = target.read_bytes()
+    writes: list[tuple[int, bytes]] = []
+    mutation_pass = _new_pass()
+
+    with Binary(target, writable=True) as binary:
+        _text, function = _prepare_function(binary)
+        candidate = {**_expansion_candidate(binary, function), "type": "cjmp"}
+        _limit_to_candidate(mutation_pass, candidate, monkeypatch)
+        write_bytes = binary.write_bytes
+
+        def capture_write(address: int, data: bytes) -> bool:
+            writes.append((address, data))
+            return write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", capture_write)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "unsafe Mach-O ARM32 candidate retained an expansion record")
+    expect(not writes, f"unsafe Mach-O ARM32 candidate attempted writes: {writes!r}")
+    expect(target.read_bytes() == original_image, "unsafe Mach-O ARM32 candidate changed the complete object")
+
+
+@pytest.mark.integration
+def test_macho_arm32_instruction_expansion_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original_image = target.read_bytes()
+    partial_write: list[tuple[int, bytes]] = []
+    mutation_pass = _new_pass()
+
+    with Binary(target, writable=True) as binary:
+        _text, function = _prepare_function(binary)
+        candidate = _expansion_candidate(binary, function)
+        _limit_to_candidate(mutation_pass, candidate, monkeypatch)
+        address = int(candidate["addr"])
+        original_instruction = binary.read_bytes(address, int(candidate["size"]))
+        write_bytes = binary.write_bytes
+
+        def fail_after_partial_write(write_address: int, data: bytes) -> bool:
+            if not partial_write and write_address == address and data != original_instruction:
+                partial_write.append((write_address, data[:_PARTIAL_WRITE_SIZE]))
+                expect(
+                    write_bytes(write_address, data[:_PARTIAL_WRITE_SIZE]),
+                    "could not inject partial Mach-O ARM32 write",
+                )
+                return False
+            return write_bytes(write_address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", fail_after_partial_write)
+        result = mutation_pass.apply(binary)
+        binary.save()
+        expect(binary.read_bytes(address, len(original_instruction)) == original_instruction)
+
+    expect(
+        partial_write and len(partial_write[0][1]) == _PARTIAL_WRITE_SIZE,
+        "test did not inject a partial ARM32 write",
+    )
+    expect(result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "partial-write rollback retained a Mach-O ARM32 expansion record")
+    expect(target.read_bytes() == original_image, "partial-write rollback changed the complete Mach-O ARM32 object")
+
+
+@pytest.mark.integration
+def test_macho_arm32_instruction_expansion_validation_rejection_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original_image = target.read_bytes()
+    validations: list[dict[str, Any]] = []
+    mutation_pass = _new_pass()
+
+    with Binary(target, writable=True) as binary:
+        _text, function = _prepare_function(binary)
+        _limit_to_candidate(mutation_pass, _expansion_candidate(binary, function), monkeypatch)
+        mutation_pass.bind_runtime(
+            validation_manager=SimpleNamespace(
+                capture_structural_baseline=lambda *_args: {},
+                validate_mutation=lambda _binary, record: validations.append(record) or SimpleNamespace(passed=False),
+            )
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validations, "Mach-O ARM32 expansion did not reach validator rejection")
+    expect(result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "validator rejection retained a Mach-O ARM32 expansion record")
+    expect(target.read_bytes() == original_image, "validator rejection changed the complete Mach-O ARM32 object")
+
+
+@pytest.mark.integration
+def test_macho_arm32_instruction_expansion_validation_exception_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original_image = target.read_bytes()
+    validation_error = LookupError("synthetic Mach-O ARM32 expansion validation failure")
+
+    def fail_validation(*_args: Any) -> Any:
+        raise validation_error
+
+    mutation_pass = _new_pass()
+    with Binary(target, writable=True) as binary:
+        _text, function = _prepare_function(binary)
+        _limit_to_candidate(mutation_pass, _expansion_candidate(binary, function), monkeypatch)
+        mutation_pass.bind_runtime(
+            validation_manager=SimpleNamespace(
+                capture_structural_baseline=lambda *_args: {},
+                validate_mutation=fail_validation,
+            )
+        )
+        with pytest.raises(LookupError, match="synthetic Mach-O ARM32 expansion validation failure") as raised:
+            mutation_pass.apply(binary)
+        binary.save()
+
+    expect(raised.value is validation_error, "validator exception identity was not preserved")
+    expect(not mutation_pass.get_records(), "validator exception rollback retained a Mach-O ARM32 expansion record")
+    expect(target.read_bytes() == original_image, "validator exception changed the complete Mach-O ARM32 object")

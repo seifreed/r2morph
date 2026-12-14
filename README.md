@@ -545,7 +545,7 @@ native runtime parity. Check the exact pass/format/architecture cell in the
 [support matrix](docs/support-matrix.json) and the measured cases in the
 [compatibility corpus](docs/compatibility-corpus.md).
 
-Seven bounded experimental profiles now have required Linux CI gates. ELF
+Eight bounded experimental profiles now have required Linux CI gates. ELF
 ARM32/A32 `DataFlowMutation` checks a leaf-register rewrite, no-op identity,
 write and validation rollback, and unsupported instruction classes.
 `ControlFlowFlattening` compares full modeled state across eight inputs and all
@@ -557,9 +557,13 @@ rejection, no-op identity, and rollback under Unicorn. ELF ARM32/A32
 in the positive case, plus no-op identity, partial-write rollback, and
 validator rollback. The required
 gate sets contain 7, 6, 11, and 5 cases per ELF ARM32 pass respectively. All
-seven cells remain experimental until exact-main CI evidence passes; the tests
-do not claim general binary compatibility or native ARM hardware/Mach-O
-execution.
+seven cells remain experimental until exact-main CI evidence passes. The new
+Mach-O ARM32 `InstructionExpansion` gate checks the pinned ARMv7 object across
+all NZCV states, exact changed-byte bounds, probability-zero identity, unsafe
+candidate rejection, partial-write rollback, and validation rejection and
+exception rollback. That cell remains experimental until its exact-main gate
+passes. These tests do not claim general binary compatibility or native ARM
+hardware/Mach-O execution.
 
 ELF AArch64 OpaquePredicates is bounded stable for its pinned branch-over-RET
 fixture under Unicorn. Linux run [49240614689](https://github.com/seifreed/r2morph/actions/runs/49240614689)

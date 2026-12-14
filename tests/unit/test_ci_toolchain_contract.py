@@ -701,6 +701,19 @@ def test_bounded_dead_code_and_instruction_expansion_profiles_require_complete_j
                 "test_macho_x86_instruction_expansion_validation_exception_restores_full_image",
             ),
         },
+        "Mach-O ARM32 InstructionExpansion": {
+            "file": "tests/integration/test_macho_arm32_instruction_expansion.py",
+            "report": "macho-arm32-instruction-expansion-emulator.xml",
+            "profile": "macho-arm32-instruction-expansion",
+            "cases": (
+                "test_macho_arm32_instruction_expansion_mutates_one_object_instruction",
+                "test_macho_arm32_instruction_expansion_probability_zero_is_full_image_noop",
+                "test_macho_arm32_instruction_expansion_rejects_unsafe_candidate_without_writes",
+                "test_macho_arm32_instruction_expansion_partial_write_restores_full_image",
+                "test_macho_arm32_instruction_expansion_validation_rejection_restores_full_image",
+                "test_macho_arm32_instruction_expansion_validation_exception_restores_full_image",
+            ),
+        },
         "Mach-O ARM32 DeadCodeInjection": {
             "file": "tests/integration/test_macho_arm32_dead_code_injection.py",
             "report": "macho-arm32-dead-code-injection-emulator.xml",
@@ -737,9 +750,19 @@ def test_bounded_dead_code_and_instruction_expansion_profiles_require_complete_j
             evidence["file"] in smoke["run"]
             and f'--junitxml="${{RUNNER_TEMP}}/{evidence["report"]}"' in smoke["run"]
             and gate["if"] == "always()"
-            and all(case in gate["run"] for case in evidence["cases"])
-            and "len(cases) != len(required)" in gate["run"]
-            and all(token in gate["run"] for token in (".//failure", ".//error", ".//skipped", "duplicates"))
+            and (
+                all(case in gate["run"] for case in evidence["cases"])
+                or (
+                    evidence.get("profile")
+                    and "scripts/validate_junit_evidence.py" in gate["run"]
+                    and f"--profile {evidence['profile']}" in gate["run"]
+                )
+            )
+            and ("len(cases) != len(required)" in gate["run"] or "scripts/validate_junit_evidence.py" in gate["run"])
+            and (
+                all(token in gate["run"] for token in (".//failure", ".//error", ".//skipped", "duplicates"))
+                or "scripts/validate_junit_evidence.py" in gate["run"]
+            )
             and upload["if"] == "always()"
             and upload["with"]["path"] == f"${{{{ runner.temp }}}}/{evidence['report']}"
             and upload["with"]["retention-days"] == _BOUNDED_ARM_EMULATOR_ARTIFACT_RETENTION_DAYS,

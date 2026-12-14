@@ -83,6 +83,29 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Run Mach-O ARM32 InstructionExpansion emulator cases
+        timeout-minutes: 10
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/macho-arm32-instruction-expansion-emulator.xml" \
+            tests/integration/test_macho_arm32_instruction_expansion.py
+
+      - name: Require complete Mach-O ARM32 InstructionExpansion JUnit evidence
+        if: always()
+        run: |
+          python scripts/validate_junit_evidence.py \
+            --report "${RUNNER_TEMP}/macho-arm32-instruction-expansion-emulator.xml" \
+            --profile macho-arm32-instruction-expansion
+
+      - name: Upload Mach-O ARM32 InstructionExpansion emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: macho-arm32-instruction-expansion-emulator-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-arm32-instruction-expansion-emulator.xml
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Run Mach-O ARM32 DeadCodeInjection emulator cases
         timeout-minutes: 10
         run: |

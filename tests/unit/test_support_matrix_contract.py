@@ -873,7 +873,17 @@ def test_support_matrix_records_macho_arm32_instruction_expansion_as_experimenta
         and cell["evidence"]
         == [
             "tests/integration/test_macho_arm32_instruction_expansion.py::"
-            "test_macho_arm32_instruction_expansion_mutates_one_object_instruction"
+            "test_macho_arm32_instruction_expansion_mutates_one_object_instruction",
+            "tests/integration/test_macho_arm32_instruction_expansion.py::"
+            "test_macho_arm32_instruction_expansion_probability_zero_is_full_image_noop",
+            "tests/integration/test_macho_arm32_instruction_expansion.py::"
+            "test_macho_arm32_instruction_expansion_rejects_unsafe_candidate_without_writes",
+            "tests/integration/test_macho_arm32_instruction_expansion.py::"
+            "test_macho_arm32_instruction_expansion_partial_write_restores_full_image",
+            "tests/integration/test_macho_arm32_instruction_expansion.py::"
+            "test_macho_arm32_instruction_expansion_validation_rejection_restores_full_image",
+            "tests/integration/test_macho_arm32_instruction_expansion.py::"
+            "test_macho_arm32_instruction_expansion_validation_exception_restores_full_image",
         ]
     )
 
