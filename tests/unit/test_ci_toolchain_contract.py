@@ -27,6 +27,7 @@ _ELF_AARCH64_OPAQUE_PREDICATES_TIMEOUT_MINUTES = 30
 _ELF_AARCH64_SHORT_JUMP_TIMEOUT_MINUTES = 30
 _PE_ARMNT_INSTRUCTION_EXPANSION_TIMEOUT_MINUTES = 30
 _BOUNDED_SHORT_JUMP_MOBILITY_TIMEOUT_MINUTES = 30
+_BOUNDED_DEAD_CODE_EXPANSION_TIMEOUT_MINUTES = 30
 _BOUNDED_ARM_EMULATOR_ARTIFACT_RETENTION_DAYS = 7
 _PE_ARMNT_DATA_FLOW_REPORT_RETENTION_DAYS = 7
 _PE_CODE_MOBILITY_X86_ARTIFACT_RETENTION_DAYS = 7
@@ -242,6 +243,69 @@ def test_bounded_short_jump_and_mobility_profiles_require_complete_junit_evidenc
     }
 
     expect(job["runs-on"] == "ubuntu-24.04" and job["timeout-minutes"] == _BOUNDED_SHORT_JUMP_MOBILITY_TIMEOUT_MINUTES)
+    expect("unicorn lief" in " ".join(step.get("run", "") for step in steps))
+    for profile, evidence in profiles.items():
+        smoke = next(step for step in steps if step["name"] == f"Run {profile} emulator cases")
+        gate = next(step for step in steps if step["name"] == f"Require complete {profile} JUnit evidence")
+        upload = next(step for step in steps if step["name"] == f"Upload {profile} emulator evidence")
+        expect(
+            evidence["file"] in smoke["run"]
+            and f'--junitxml="${{RUNNER_TEMP}}/{evidence["report"]}"' in smoke["run"]
+            and gate["if"] == "always()"
+            and all(case in gate["run"] for case in evidence["cases"])
+            and "len(cases) != len(required)" in gate["run"]
+            and all(token in gate["run"] for token in (".//failure", ".//error", ".//skipped", "duplicates"))
+            and upload["if"] == "always()"
+            and upload["with"]["path"] == f"${{{{ runner.temp }}}}/{evidence['report']}"
+            and upload["with"]["retention-days"] == _BOUNDED_ARM_EMULATOR_ARTIFACT_RETENTION_DAYS,
+            profile,
+        )
+
+
+def test_bounded_dead_code_and_instruction_expansion_profiles_require_complete_junit_evidence() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    job = workflow["jobs"]["bounded-deadcode-and-x86-expansion-emulator"]
+    steps = job["steps"]
+    profiles = {
+        "Mach-O x86 InstructionExpansion": {
+            "file": "tests/integration/test_macho_x86_instruction_expansion.py",
+            "report": "macho-x86-instruction-expansion-emulator.xml",
+            "cases": (
+                "test_macho_x86_instruction_expansion_preserves_defined_flags_and_branch",
+                "test_macho_x86_instruction_expansion_probability_zero_is_full_image_noop",
+                "test_macho_x86_instruction_expansion_rejects_unsafe_candidate_without_writes",
+                "test_macho_x86_instruction_expansion_partial_write_restores_full_image",
+                "test_macho_x86_instruction_expansion_validation_rejection_restores_full_image",
+                "test_macho_x86_instruction_expansion_validation_exception_restores_full_image",
+            ),
+        },
+        "Mach-O ARM32 DeadCodeInjection": {
+            "file": "tests/integration/test_macho_arm32_dead_code_injection.py",
+            "report": "macho-arm32-dead-code-injection-emulator.xml",
+            "cases": (
+                "test_macho_arm32_dead_code_injection_replaces_one_nop_object_instruction",
+                "test_macho_arm32_dead_code_injection_probability_zero_preserves_full_image",
+                "test_macho_arm32_dead_code_injection_rejects_non_nop_candidate_without_writes",
+                "test_macho_arm32_dead_code_injection_partial_write_restores_full_image",
+                "test_macho_arm32_dead_code_injection_validator_rejection_restores_full_image",
+                "test_macho_arm32_dead_code_injection_validator_exception_restores_full_image",
+            ),
+        },
+        "PE ARMNT Thumb DeadCodeInjection": {
+            "file": "tests/integration/test_pe_arm32_dead_code_injection.py",
+            "report": "pe-armnt-thumb-dead-code-injection-emulator.xml",
+            "cases": (
+                "test_pe_arm32_dead_code_injection_replaces_only_pinned_thumb_nop",
+                "test_pe_arm32_dead_code_probability_zero_preserves_full_image",
+                "test_pe_arm32_dead_code_rejects_non_nop_padding_without_writes",
+                "test_pe_arm32_dead_code_partial_write_restores_full_image",
+                "test_pe_arm32_dead_code_validator_rejection_restores_full_image",
+                "test_pe_arm32_dead_code_validator_exception_restores_full_image",
+            ),
+        },
+    }
+
+    expect(job["runs-on"] == "ubuntu-24.04" and job["timeout-minutes"] == _BOUNDED_DEAD_CODE_EXPANSION_TIMEOUT_MINUTES)
     expect("unicorn lief" in " ".join(step.get("run", "") for step in steps))
     for profile, evidence in profiles.items():
         smoke = next(step for step in steps if step["name"] == f"Run {profile} emulator cases")

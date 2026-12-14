@@ -924,11 +924,8 @@ def test_support_matrix_records_macho_arm32_dead_code_injection_as_experimental(
         cell["declared_support"]
         and cell["status"] == "evidenced"
         and cell["support_status"] == "experimental"
-        and cell["evidence"]
-        == [
-            "tests/integration/test_macho_arm32_dead_code_injection.py::"
-            "test_macho_arm32_dead_code_injection_replaces_one_nop_object_instruction"
-        ]
+        and cell["evidence"][0] == "tests/integration/test_macho_arm32_dead_code_injection.py::"
+        "test_macho_arm32_dead_code_injection_replaces_one_nop_object_instruction"
     )
 
 
@@ -2057,11 +2054,8 @@ def test_support_matrix_records_pe_dead_code_injection_evidence() -> None:
         ]
         and cells["ARM"]["status"] == "evidenced"
         and cells["ARM"]["support_status"] == "experimental"
-        and cells["ARM"]["evidence"]
-        == [
-            "tests/integration/test_pe_arm32_dead_code_injection.py::"
-            "test_pe_arm32_dead_code_injection_replaces_only_pinned_thumb_nop"
-        ]
+        and cells["ARM"]["evidence"][0] == "tests/integration/test_pe_arm32_dead_code_injection.py::"
+        "test_pe_arm32_dead_code_injection_replaces_only_pinned_thumb_nop"
     )
 
 
@@ -4197,6 +4191,39 @@ def test_support_matrix_records_bounded_armnt_and_macho_i386_mutation_evidence()
                 "test_macho_x86_code_mobility_probability_zero_preserves_full_image",
                 "test_macho_x86_code_mobility_rejects_non_relocatable_instruction_without_writes",
                 "test_macho_x86_code_mobility_partial_entry_write_restores_full_object",
+            ),
+        ),
+        ("instruction-expansion", "Mach-O", "x86"): (
+            "experimental",
+            (
+                "test_macho_x86_instruction_expansion_preserves_defined_flags_and_branch",
+                "test_macho_x86_instruction_expansion_probability_zero_is_full_image_noop",
+                "test_macho_x86_instruction_expansion_rejects_unsafe_candidate_without_writes",
+                "test_macho_x86_instruction_expansion_partial_write_restores_full_image",
+                "test_macho_x86_instruction_expansion_validation_rejection_restores_full_image",
+                "test_macho_x86_instruction_expansion_validation_exception_restores_full_image",
+            ),
+        ),
+        ("dead-code-injection", "Mach-O", "ARM"): (
+            "experimental",
+            (
+                "test_macho_arm32_dead_code_injection_replaces_one_nop_object_instruction",
+                "test_macho_arm32_dead_code_injection_probability_zero_preserves_full_image",
+                "test_macho_arm32_dead_code_injection_rejects_non_nop_candidate_without_writes",
+                "test_macho_arm32_dead_code_injection_partial_write_restores_full_image",
+                "test_macho_arm32_dead_code_injection_validator_rejection_restores_full_image",
+                "test_macho_arm32_dead_code_injection_validator_exception_restores_full_image",
+            ),
+        ),
+        ("dead-code-injection", "PE", "ARM"): (
+            "experimental",
+            (
+                "test_pe_arm32_dead_code_injection_replaces_only_pinned_thumb_nop",
+                "test_pe_arm32_dead_code_probability_zero_preserves_full_image",
+                "test_pe_arm32_dead_code_rejects_non_nop_padding_without_writes",
+                "test_pe_arm32_dead_code_partial_write_restores_full_image",
+                "test_pe_arm32_dead_code_validator_rejection_restores_full_image",
+                "test_pe_arm32_dead_code_validator_exception_restores_full_image",
             ),
         ),
     }
