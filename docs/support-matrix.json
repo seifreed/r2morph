@@ -1645,7 +1645,11 @@
           "format": "Mach-O",
           "architecture": "x86",
           "evidence": [
-            "tests/integration/test_macho_x86_opaque_predicates.py::test_macho_x86_opaque_predicates_preserve_emulated_observables"
+            "tests/integration/test_macho_x86_opaque_predicates.py::test_macho_x86_opaque_predicates_preserve_emulated_observables",
+            "tests/integration/test_macho_x86_opaque_predicates.py::test_macho_x86_opaque_predicates_probability_zero_is_full_object_noop",
+            "tests/integration/test_macho_x86_opaque_predicates.py::test_macho_x86_opaque_predicates_rejects_missing_executable_cave_without_writes",
+            "tests/integration/test_macho_x86_opaque_predicates.py::test_macho_x86_opaque_predicates_partial_write_restores_full_object",
+            "tests/integration/test_macho_x86_opaque_predicates.py::test_macho_x86_opaque_predicates_validator_rejection_restores_full_object"
           ]
         },
         {
@@ -1737,7 +1741,7 @@
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -2204,7 +2208,7 @@
         {
           "format": "PE",
           "architecture": "ARM",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "ELF",
@@ -2271,7 +2275,11 @@
           "format": "Mach-O",
           "architecture": "x86",
           "evidence": [
-            "tests/integration/test_macho_x86_data_flow_mutation.py::test_macho_x86_data_flow_mutation_preserves_emulated_observables"
+            "tests/integration/test_macho_x86_data_flow_mutation.py::test_macho_x86_data_flow_mutation_preserves_emulated_observables",
+            "tests/integration/test_macho_x86_data_flow_mutation.py::test_macho_x86_data_flow_probability_zero_preserves_full_object",
+            "tests/integration/test_macho_x86_data_flow_mutation.py::test_macho_x86_data_flow_rejects_unsupported_interrupt_without_writes",
+            "tests/integration/test_macho_x86_data_flow_mutation.py::test_macho_x86_data_flow_partial_write_restores_full_object",
+            "tests/integration/test_macho_x86_data_flow_mutation.py::test_macho_x86_data_flow_validation_rejection_restores_full_object"
           ]
         },
         {
@@ -2396,7 +2404,7 @@
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "PE",
@@ -2740,7 +2748,11 @@
           "format": "Mach-O",
           "architecture": "x86",
           "evidence": [
-            "tests/integration/test_macho_x86_constant_unfolding.py::test_macho_x86_constant_unfolding_mutates_one_object_instruction"
+            "tests/integration/test_macho_x86_constant_unfolding.py::test_macho_x86_constant_unfolding_mutates_one_object_instruction",
+            "tests/integration/test_macho_x86_constant_unfolding.py::test_macho_x86_constant_unfolding_probability_zero_is_full_image_noop",
+            "tests/integration/test_macho_x86_constant_unfolding.py::test_macho_x86_constant_unfolding_rejects_live_flag_rewrite_without_writes",
+            "tests/integration/test_macho_x86_constant_unfolding.py::test_macho_x86_constant_unfolding_partial_write_restores_full_image",
+            "tests/integration/test_macho_x86_constant_unfolding.py::test_macho_x86_constant_unfolding_validation_rejection_restores_full_image"
           ]
         },
         {
@@ -2847,7 +2859,7 @@
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "experimental"
+          "support_status": "supported"
         }
       ]
     },
@@ -5154,9 +5166,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 61,
+        "experimental": 57,
         "preview": 3,
-        "supported": 200
+        "supported": 204
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -7243,10 +7255,14 @@
         "format": "Mach-O",
         "architecture": "x86",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_macho_x86_opaque_predicates.py::test_macho_x86_opaque_predicates_preserve_emulated_observables"
+          "tests/integration/test_macho_x86_opaque_predicates.py::test_macho_x86_opaque_predicates_preserve_emulated_observables",
+          "tests/integration/test_macho_x86_opaque_predicates.py::test_macho_x86_opaque_predicates_probability_zero_is_full_object_noop",
+          "tests/integration/test_macho_x86_opaque_predicates.py::test_macho_x86_opaque_predicates_rejects_missing_executable_cave_without_writes",
+          "tests/integration/test_macho_x86_opaque_predicates.py::test_macho_x86_opaque_predicates_partial_write_restores_full_object",
+          "tests/integration/test_macho_x86_opaque_predicates.py::test_macho_x86_opaque_predicates_validator_rejection_restores_full_object"
         ]
       },
       {
@@ -7575,7 +7591,7 @@
         "format": "PE",
         "architecture": "ARM",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_anti_disassembly_pe_armnt_thumb.py::test_pe_armnt_thumb_anti_disassembly_preserves_emulated_state",
@@ -7781,10 +7797,14 @@
         "format": "Mach-O",
         "architecture": "x86",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_macho_x86_data_flow_mutation.py::test_macho_x86_data_flow_mutation_preserves_emulated_observables"
+          "tests/integration/test_macho_x86_data_flow_mutation.py::test_macho_x86_data_flow_mutation_preserves_emulated_observables",
+          "tests/integration/test_macho_x86_data_flow_mutation.py::test_macho_x86_data_flow_probability_zero_preserves_full_object",
+          "tests/integration/test_macho_x86_data_flow_mutation.py::test_macho_x86_data_flow_rejects_unsupported_interrupt_without_writes",
+          "tests/integration/test_macho_x86_data_flow_mutation.py::test_macho_x86_data_flow_partial_write_restores_full_object",
+          "tests/integration/test_macho_x86_data_flow_mutation.py::test_macho_x86_data_flow_validation_rejection_restores_full_object"
         ]
       },
       {
@@ -8105,10 +8125,14 @@
         "format": "Mach-O",
         "architecture": "x86",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_macho_x86_constant_unfolding.py::test_macho_x86_constant_unfolding_mutates_one_object_instruction"
+          "tests/integration/test_macho_x86_constant_unfolding.py::test_macho_x86_constant_unfolding_mutates_one_object_instruction",
+          "tests/integration/test_macho_x86_constant_unfolding.py::test_macho_x86_constant_unfolding_probability_zero_is_full_image_noop",
+          "tests/integration/test_macho_x86_constant_unfolding.py::test_macho_x86_constant_unfolding_rejects_live_flag_rewrite_without_writes",
+          "tests/integration/test_macho_x86_constant_unfolding.py::test_macho_x86_constant_unfolding_partial_write_restores_full_image",
+          "tests/integration/test_macho_x86_constant_unfolding.py::test_macho_x86_constant_unfolding_validation_rejection_restores_full_image"
         ]
       },
       {

@@ -139,11 +139,14 @@ class SupportMatrix:
             ),
             "macos/Mach-O/x86": (
                 "block-reordering",
+                "constant-unfolding",
                 "nop",
                 "dead-code-injection",
                 "control-flow-flattening",
+                "data-flow-mutation",
                 "pattern-substitution",
                 "anti-disassembly",
+                "opaque-predicates",
                 "code-mobility",
                 "instruction-expansion",
                 "register",
@@ -190,6 +193,7 @@ class SupportMatrix:
                 "api-hashing",
             ),
             "windows/PE/arm32": (
+                "anti-disassembly",
                 "block-reordering",
                 "code-virtualization",
                 "data-flow-mutation",

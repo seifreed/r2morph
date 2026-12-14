@@ -43,7 +43,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 61, "preview": 3, "supported": 200}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 57, "preview": 3, "supported": 204}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -706,7 +706,7 @@ def test_support_matrix_records_pe_arm32_thumb_register_substitution_as_experime
     )
 
 
-def test_support_matrix_records_expanded_experimental_pe_armnt_thumb_evidence() -> None:
+def test_support_matrix_records_expanded_pe_armnt_thumb_evidence() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cells = build_matrix(document)["cells"]
     expected = {
@@ -739,7 +739,7 @@ def test_support_matrix_records_expanded_experimental_pe_armnt_thumb_evidence() 
         expect(
             cell["declared_support"]
             and cell["status"] == "evidenced"
-            and cell["support_status"] == "experimental"
+            and cell["support_status"] == ("supported" if key[0] == "anti-disassembly" else "experimental")
             and cell["evidence"] == references
         )
 
@@ -1067,7 +1067,7 @@ def test_support_matrix_records_macho_arm32_constant_unfolding_as_experimental()
     )
 
 
-def test_support_matrix_records_macho_x86_constant_unfolding_as_experimental_object_evidence() -> None:
+def test_support_matrix_records_macho_x86_constant_unfolding_as_supported_object_evidence() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -1078,11 +1078,19 @@ def test_support_matrix_records_macho_x86_constant_unfolding_as_experimental_obj
     expect(
         cell["declared_support"]
         and cell["status"] == "evidenced"
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["evidence"]
         == [
             "tests/integration/test_macho_x86_constant_unfolding.py::"
-            "test_macho_x86_constant_unfolding_mutates_one_object_instruction"
+            "test_macho_x86_constant_unfolding_mutates_one_object_instruction",
+            "tests/integration/test_macho_x86_constant_unfolding.py::"
+            "test_macho_x86_constant_unfolding_probability_zero_is_full_image_noop",
+            "tests/integration/test_macho_x86_constant_unfolding.py::"
+            "test_macho_x86_constant_unfolding_rejects_live_flag_rewrite_without_writes",
+            "tests/integration/test_macho_x86_constant_unfolding.py::"
+            "test_macho_x86_constant_unfolding_partial_write_restores_full_image",
+            "tests/integration/test_macho_x86_constant_unfolding.py::"
+            "test_macho_x86_constant_unfolding_validation_rejection_restores_full_image",
         ]
     )
 
@@ -2145,7 +2153,7 @@ def test_support_matrix_records_pe_x86_tier1_mutation_evidence() -> None:
     )
 
 
-def test_support_matrix_records_macho_i386_data_flow_mutation_as_experimental() -> None:
+def test_support_matrix_records_macho_i386_data_flow_mutation_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -2154,12 +2162,20 @@ def test_support_matrix_records_macho_i386_data_flow_mutation_as_experimental() 
     )
     expect(
         cell["declared_support"]
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
             "tests/integration/test_macho_x86_data_flow_mutation.py::"
-            "test_macho_x86_data_flow_mutation_preserves_emulated_observables"
+            "test_macho_x86_data_flow_mutation_preserves_emulated_observables",
+            "tests/integration/test_macho_x86_data_flow_mutation.py::"
+            "test_macho_x86_data_flow_probability_zero_preserves_full_object",
+            "tests/integration/test_macho_x86_data_flow_mutation.py::"
+            "test_macho_x86_data_flow_rejects_unsupported_interrupt_without_writes",
+            "tests/integration/test_macho_x86_data_flow_mutation.py::"
+            "test_macho_x86_data_flow_partial_write_restores_full_object",
+            "tests/integration/test_macho_x86_data_flow_mutation.py::"
+            "test_macho_x86_data_flow_validation_rejection_restores_full_object",
         ]
     )
 
@@ -3380,7 +3396,7 @@ def test_support_matrix_records_macho_arm32_a32_anti_disassembly_as_experimental
     )
 
 
-def test_support_matrix_records_pe_armnt_thumb_anti_disassembly_as_experimental() -> None:
+def test_support_matrix_records_pe_armnt_thumb_anti_disassembly_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -3388,7 +3404,7 @@ def test_support_matrix_records_pe_armnt_thumb_anti_disassembly_as_experimental(
         if (cell["pass"], cell["format"], cell["architecture"]) == ("anti-disassembly", "PE", "ARM")
     )
     expect(
-        cell["support_status"] == "experimental"
+        cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
@@ -3641,7 +3657,7 @@ def test_support_matrix_records_macho_x86_64_opaque_predicates_as_supported() ->
     )
 
 
-def test_support_matrix_records_macho_i386_opaque_predicates_as_experimental() -> None:
+def test_support_matrix_records_macho_i386_opaque_predicates_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -3650,12 +3666,20 @@ def test_support_matrix_records_macho_i386_opaque_predicates_as_experimental() -
     )
     expect(
         cell["declared_support"]
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
             "tests/integration/test_macho_x86_opaque_predicates.py::"
-            "test_macho_x86_opaque_predicates_preserve_emulated_observables"
+            "test_macho_x86_opaque_predicates_preserve_emulated_observables",
+            "tests/integration/test_macho_x86_opaque_predicates.py::"
+            "test_macho_x86_opaque_predicates_probability_zero_is_full_object_noop",
+            "tests/integration/test_macho_x86_opaque_predicates.py::"
+            "test_macho_x86_opaque_predicates_rejects_missing_executable_cave_without_writes",
+            "tests/integration/test_macho_x86_opaque_predicates.py::"
+            "test_macho_x86_opaque_predicates_partial_write_restores_full_object",
+            "tests/integration/test_macho_x86_opaque_predicates.py::"
+            "test_macho_x86_opaque_predicates_validator_rejection_restores_full_object",
         ]
     )
 
@@ -4932,6 +4956,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("block-reordering", "ELF", "AArch64"),
             ("block-reordering", "ELF", "ARM"),
             ("block-reordering", "PE", "ARM"),
+            ("anti-disassembly", "PE", "ARM"),
             ("anti-disassembly", "ELF", "ARM"),
             ("import-obfuscation", "ELF", "ARM"),
             ("function-outlining", "ELF", "ARM"),
@@ -4958,6 +4983,9 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("import-obfuscation", "Mach-O", "AArch64"),
             ("anti-disassembly", "Mach-O", "x86-64"),
             ("anti-disassembly", "Mach-O", "x86"),
+            ("constant-unfolding", "Mach-O", "x86"),
+            ("data-flow-mutation", "Mach-O", "x86"),
+            ("opaque-predicates", "Mach-O", "x86"),
             ("control-flow-flattening", "Mach-O", "x86-64"),
             ("opaque-predicates", "Mach-O", "x86-64"),
             ("short-jump-patching", "Mach-O", "x86-64"),
