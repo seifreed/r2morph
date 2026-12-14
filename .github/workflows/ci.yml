@@ -3227,6 +3227,66 @@ jobs:
             tests/integration/test_polymorphic_engine_pe_arm64.py
           python scripts/check_critical_skips.py "$RUNNER_TEMP/windows-pe-arm64-parity-previews.xml"
 
+      - name: Run PE ARM64 PatternSubstitution bounded cases (Unicorn)
+        id: pe-pattern-substitution-arm64
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
+        timeout-minutes: 5
+        continue-on-error: true
+        shell: bash
+        run: |
+          python -W error -m pytest -s -vv --no-cov --tb=short -o faulthandler_timeout=60 \
+            --junitxml="$RUNNER_TEMP/windows-pe-pattern-substitution-arm64.xml" \
+            tests/integration/test_pattern_substitution_pe_arm64.py
+
+      - name: Require PE ARM64 PatternSubstitution JUnit evidence
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "windows-pe-pattern-substitution-arm64.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"PE ARM64 PatternSubstitution JUnit report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          required = {
+              "test_pe_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state",
+              "test_pe_arm64_pattern_substitution_probability_zero_preserves_full_image",
+              "test_pe_arm64_pattern_substitution_partial_write_restores_full_image",
+              "test_pe_arm64_pattern_substitution_validation_rejection_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          bad_results = [
+              case.attrib.get("name", "")
+              for case in cases
+              if case.find("failure") is not None or case.find("error") is not None or case.find("skipped") is not None
+          ]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "PE ARM64 PatternSubstitution evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={bad_results!r}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required PE ARM64 PatternSubstitution cases")
+          PY
+
+      - name: Upload PE ARM64 PatternSubstitution evidence
+        if: always() && runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v7
+        with:
+          name: pe-arm64-pattern-substitution-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/windows-pe-pattern-substitution-arm64.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Run native PE x86-64 CodeMobility smoke
         id: pe-code-mobility-x86-64
         if: runner.os == 'Windows' && matrix.python-version == '3.12'
