@@ -40,7 +40,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 102, "preview": 6, "supported": 156}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 101, "preview": 6, "supported": 157}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -2501,12 +2501,25 @@ def test_support_matrix_records_pe_arm64_short_jump_patching() -> None:
     )
 
     expect(
-        cell["support_status"] == "experimental"
+        cell["declared_support"]
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
             "tests/integration/test_short_jump_patching_pe_arm64.py::"
-            "test_pe_arm64_short_jump_patching_preserves_conditional_branch_semantics"
+            "test_pe_arm64_short_jump_patching_preserves_native_result[zero]",
+            "tests/integration/test_short_jump_patching_pe_arm64.py::"
+            "test_pe_arm64_short_jump_patching_preserves_native_result[one]",
+            "tests/integration/test_short_jump_patching_pe_arm64.py::"
+            "test_pe_arm64_short_jump_patching_preserves_native_result[bit3]",
+            "tests/integration/test_short_jump_patching_pe_arm64.py::"
+            "test_pe_arm64_short_jump_patching_preserves_native_result[bits3and4]",
+            "tests/integration/test_short_jump_patching_pe_arm64.py::"
+            "test_pe_arm64_short_jump_patching_probability_zero_is_full_image_noop",
+            "tests/integration/test_short_jump_patching_pe_arm64.py::"
+            "test_pe_arm64_short_jump_patching_partial_write_restores_full_image",
+            "tests/integration/test_short_jump_patching_pe_arm64.py::"
+            "test_pe_arm64_short_jump_patching_validator_rejection_restores_full_image",
         ]
     )
 
@@ -4269,6 +4282,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("anti-disassembly", "PE", "AArch64"),
             ("register", "PE", "AArch64"),
             ("register", "Mach-O", "x86-64"),
+            ("short-jump-patching", "PE", "AArch64"),
             ("instruction-expansion", "PE", "AArch64"),
             ("dead-code-injection", "PE", "AArch64"),
             ("block-reordering", "PE", "x86-64"),

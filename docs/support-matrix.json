@@ -2336,7 +2336,13 @@
           "format": "PE",
           "architecture": "AArch64",
           "evidence": [
-            "tests/integration/test_short_jump_patching_pe_arm64.py::test_pe_arm64_short_jump_patching_preserves_conditional_branch_semantics"
+            "tests/integration/test_short_jump_patching_pe_arm64.py::test_pe_arm64_short_jump_patching_preserves_native_result[zero]",
+            "tests/integration/test_short_jump_patching_pe_arm64.py::test_pe_arm64_short_jump_patching_preserves_native_result[one]",
+            "tests/integration/test_short_jump_patching_pe_arm64.py::test_pe_arm64_short_jump_patching_preserves_native_result[bit3]",
+            "tests/integration/test_short_jump_patching_pe_arm64.py::test_pe_arm64_short_jump_patching_preserves_native_result[bits3and4]",
+            "tests/integration/test_short_jump_patching_pe_arm64.py::test_pe_arm64_short_jump_patching_probability_zero_is_full_image_noop",
+            "tests/integration/test_short_jump_patching_pe_arm64.py::test_pe_arm64_short_jump_patching_partial_write_restores_full_image",
+            "tests/integration/test_short_jump_patching_pe_arm64.py::test_pe_arm64_short_jump_patching_validator_rejection_restores_full_image"
           ]
         },
         {
@@ -2418,7 +2424,7 @@
         {
           "format": "PE",
           "architecture": "AArch64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -4887,9 +4893,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 102,
+        "experimental": 101,
         "preview": 6,
-        "supported": 156
+        "supported": 157
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -7444,10 +7450,16 @@
         "format": "PE",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_short_jump_patching_pe_arm64.py::test_pe_arm64_short_jump_patching_preserves_conditional_branch_semantics"
+          "tests/integration/test_short_jump_patching_pe_arm64.py::test_pe_arm64_short_jump_patching_preserves_native_result[zero]",
+          "tests/integration/test_short_jump_patching_pe_arm64.py::test_pe_arm64_short_jump_patching_preserves_native_result[one]",
+          "tests/integration/test_short_jump_patching_pe_arm64.py::test_pe_arm64_short_jump_patching_preserves_native_result[bit3]",
+          "tests/integration/test_short_jump_patching_pe_arm64.py::test_pe_arm64_short_jump_patching_preserves_native_result[bits3and4]",
+          "tests/integration/test_short_jump_patching_pe_arm64.py::test_pe_arm64_short_jump_patching_probability_zero_is_full_image_noop",
+          "tests/integration/test_short_jump_patching_pe_arm64.py::test_pe_arm64_short_jump_patching_partial_write_restores_full_image",
+          "tests/integration/test_short_jump_patching_pe_arm64.py::test_pe_arm64_short_jump_patching_validator_rejection_restores_full_image"
         ]
       },
       {

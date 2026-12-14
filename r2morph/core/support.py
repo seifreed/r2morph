@@ -147,6 +147,7 @@ class SupportMatrix:
                 "block-reordering",
                 "code-mobility",
                 "control-flow-flattening",
+                "short-jump-patching",
             ),
             "windows/PE/arm32": ("data-flow-mutation", "nop", "pattern-substitution", "stack-strings"),
             "windows/PE/x86": (
