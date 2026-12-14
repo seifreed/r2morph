@@ -5247,12 +5247,28 @@ def test_support_matrix_records_native_string_obfuscation_evidence() -> None:
         and cells[("Mach-O", "x86")]["evidence"]
         == [
             "tests/integration/test_macho_32bit_string_obfuscation.py::"
-            "test_macho_x86_string_obfuscation_mutates_unreferenced_object_data"
+            "test_macho_x86_string_obfuscation_mutates_unreferenced_object_data",
+            "tests/integration/test_macho_32bit_string_obfuscation.py::"
+            "test_macho_string_obfuscation_probability_zero_is_full_object_noop[x86]",
+            "tests/integration/test_macho_32bit_string_obfuscation.py::"
+            "test_macho_string_obfuscation_partial_write_restores_full_object[x86]",
+            "tests/integration/test_macho_32bit_string_obfuscation.py::"
+            "test_macho_string_obfuscation_validation_rejection_restores_full_object[x86]",
+            "tests/integration/test_macho_32bit_string_obfuscation.py::"
+            "test_macho_string_obfuscation_validation_exception_restores_full_object[x86]",
         ]
         and cells[("Mach-O", "ARM")]["evidence"]
         == [
             "tests/integration/test_macho_32bit_string_obfuscation.py::"
-            "test_macho_arm32_string_obfuscation_mutates_unreferenced_object_data"
+            "test_macho_arm32_string_obfuscation_mutates_unreferenced_object_data",
+            "tests/integration/test_macho_32bit_string_obfuscation.py::"
+            "test_macho_string_obfuscation_probability_zero_is_full_object_noop[arm32]",
+            "tests/integration/test_macho_32bit_string_obfuscation.py::"
+            "test_macho_string_obfuscation_partial_write_restores_full_object[arm32]",
+            "tests/integration/test_macho_32bit_string_obfuscation.py::"
+            "test_macho_string_obfuscation_validation_rejection_restores_full_object[arm32]",
+            "tests/integration/test_macho_32bit_string_obfuscation.py::"
+            "test_macho_string_obfuscation_validation_exception_restores_full_object[arm32]",
         ]
         and any(target.get("architecture") == "AArch64" for target in entry["target_cells"])
         and any(

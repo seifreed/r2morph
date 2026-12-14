@@ -830,6 +830,24 @@ def test_bounded_dead_code_and_instruction_expansion_profiles_require_complete_j
                 "test_pe_arm32_string_obfuscation_validation_exception_restores_full_image",
             ),
         },
+        "32-bit Mach-O StringObfuscation": {
+            "file": "tests/integration/test_macho_32bit_string_obfuscation.py",
+            "report": "macho-32bit-string-obfuscation.xml",
+            "run_step": "Run 32-bit Mach-O StringObfuscation structural cases",
+            "upload_step": "Upload 32-bit Mach-O StringObfuscation evidence",
+            "cases": (
+                "test_macho_x86_string_obfuscation_mutates_unreferenced_object_data",
+                "test_macho_arm32_string_obfuscation_mutates_unreferenced_object_data",
+                "test_macho_string_obfuscation_probability_zero_is_full_object_noop[x86]",
+                "test_macho_string_obfuscation_probability_zero_is_full_object_noop[arm32]",
+                "test_macho_string_obfuscation_partial_write_restores_full_object[x86]",
+                "test_macho_string_obfuscation_partial_write_restores_full_object[arm32]",
+                "test_macho_string_obfuscation_validation_rejection_restores_full_object[x86]",
+                "test_macho_string_obfuscation_validation_rejection_restores_full_object[arm32]",
+                "test_macho_string_obfuscation_validation_exception_restores_full_object[x86]",
+                "test_macho_string_obfuscation_validation_exception_restores_full_object[arm32]",
+            ),
+        },
         "PE ARMNT Thumb ControlFlowFlattening": {
             "file": "tests/integration/test_control_flow_flattening_pe_armnt_thumb.py",
             "report": "pe-armnt-thumb-control-flow-flattening-emulator.xml",
@@ -903,9 +921,13 @@ def test_bounded_dead_code_and_instruction_expansion_profiles_require_complete_j
     expect(job["runs-on"] == "ubuntu-24.04" and job["timeout-minutes"] == _BOUNDED_DEAD_CODE_EXPANSION_TIMEOUT_MINUTES)
     expect("unicorn lief" in " ".join(step.get("run", "") for step in steps))
     for profile, evidence in profiles.items():
-        smoke = next(step for step in steps if step["name"] == f"Run {profile} emulator cases")
+        smoke = next(
+            step for step in steps if step["name"] == evidence.get("run_step", f"Run {profile} emulator cases")
+        )
         gate = next(step for step in steps if step["name"] == f"Require complete {profile} JUnit evidence")
-        upload = next(step for step in steps if step["name"] == f"Upload {profile} emulator evidence")
+        upload = next(
+            step for step in steps if step["name"] == evidence.get("upload_step", f"Upload {profile} emulator evidence")
+        )
         expect(
             evidence["file"] in smoke["run"]
             and f'--junitxml="${{RUNNER_TEMP}}/{evidence["report"]}"' in smoke["run"]

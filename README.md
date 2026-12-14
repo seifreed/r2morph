@@ -426,6 +426,11 @@ probability-zero image identity, partial-write rollback, and validation-rejectio
 rollback. It changes only strings whose references are not found; active strings
 are not decoded at runtime. A probability setting of zero always skips string
 mutation, including when the random draw is exactly zero.
+32-bit Mach-O i386 and ARM32/A32 string mutation remains experimental pending its
+exact Linux structural gate. The evidence covers one pinned relocatable object
+per architecture, unreferenced string data, probability-zero identity, and
+rollback after partial writes or validator failures. It does not claim linked
+image or native execution support.
 ARM64 Mach-O API Hashing verifies the trampoline and every patched call site,
 and restores the complete mutation if any write or structural validation fails.
 Recent native gates now validate bounded ConstantUnfolding profiles on ELF

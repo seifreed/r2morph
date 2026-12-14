@@ -632,6 +632,63 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Run 32-bit Mach-O StringObfuscation structural cases
+        timeout-minutes: 10
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/macho-32bit-string-obfuscation.xml" \
+            tests/integration/test_macho_32bit_string_obfuscation.py
+
+      - name: Require complete 32-bit Mach-O StringObfuscation JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "macho-32bit-string-obfuscation.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"32-bit Mach-O StringObfuscation report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_macho_x86_string_obfuscation_mutates_unreferenced_object_data",
+              "test_macho_arm32_string_obfuscation_mutates_unreferenced_object_data",
+              "test_macho_string_obfuscation_probability_zero_is_full_object_noop[x86]",
+              "test_macho_string_obfuscation_probability_zero_is_full_object_noop[arm32]",
+              "test_macho_string_obfuscation_partial_write_restores_full_object[x86]",
+              "test_macho_string_obfuscation_partial_write_restores_full_object[arm32]",
+              "test_macho_string_obfuscation_validation_rejection_restores_full_object[x86]",
+              "test_macho_string_obfuscation_validation_rejection_restores_full_object[arm32]",
+              "test_macho_string_obfuscation_validation_exception_restores_full_object[x86]",
+              "test_macho_string_obfuscation_validation_exception_restores_full_object[arm32]",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "32-bit Mach-O StringObfuscation evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required 32-bit Mach-O StringObfuscation cases")
+          PY
+
+      - name: Upload 32-bit Mach-O StringObfuscation evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: macho-32bit-string-obfuscation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-32bit-string-obfuscation.xml
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Run PE ARMNT Thumb ControlFlowFlattening emulator cases
         timeout-minutes: 10
         run: |
