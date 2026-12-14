@@ -3154,7 +3154,13 @@ def test_support_matrix_records_macho_x86_64_api_hashing_as_experimental() -> No
         and cell["support_status"] == "experimental"
         and cell["status"] == "evidenced"
         and cell["evidence"]
-        == ["tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_api_hashing_preserves_native_observables"]
+        == [
+            "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_api_hashing_preserves_native_observables",
+            "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_api_hashing_unconfigured_imports_are_full_image_noop",
+            "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_api_hashing_partial_callsite_failure_restores_full_image",
+            "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_api_hashing_validator_rejection_restores_full_image",
+            "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_api_hashing_validator_exception_restores_full_image",
+        ]
     )
 
 

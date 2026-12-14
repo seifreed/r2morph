@@ -1117,6 +1117,8 @@ jobs:
           tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_api_hashing_preserves_native_observables
           tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_api_hashing_unconfigured_imports_are_full_image_noop
           tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_api_hashing_partial_callsite_failure_restores_full_image
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_api_hashing_validator_rejection_restores_full_image
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_api_hashing_validator_exception_restores_full_image
 
       - name: Require complete native x86-64 Mach-O APIHashing JUnit evidence
         if: always()
@@ -1137,6 +1139,8 @@ jobs:
               "test_macho_x86_64_api_hashing_preserves_native_observables",
               "test_macho_x86_64_api_hashing_unconfigured_imports_are_full_image_noop",
               "test_macho_x86_64_api_hashing_partial_callsite_failure_restores_full_image",
+              "test_macho_x86_64_api_hashing_validator_rejection_restores_full_image",
+              "test_macho_x86_64_api_hashing_validator_exception_restores_full_image",
           }
           names = [case.attrib.get("name", "") for case in cases]
           missing = sorted(required - set(names))

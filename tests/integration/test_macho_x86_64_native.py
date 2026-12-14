@@ -701,6 +701,60 @@ def test_macho_x86_64_api_hashing_partial_callsite_failure_restores_full_image(
 
 
 @pytest.mark.integration
+def test_macho_x86_64_api_hashing_validator_rejection_restores_full_image(tmp_path: Path) -> None:
+    _require_x86_64_macho_native()
+
+    binary_path = _build_x86_64_macho_with_api_hashing_cave(tmp_path)
+    original_bytes = binary_path.read_bytes()
+    original_result = _execute_x86_64_macho(binary_path)
+    validations: list[dict[str, object]] = []
+
+    def reject_validation(_binary: object, record: dict[str, object]) -> SimpleNamespace:
+        validations.append(record)
+        return SimpleNamespace(passed=False)
+
+    mutation_pass = APIHashingPass(config={"api_list": ["malloc"]})
+    mutation_pass._validation_manager = SimpleNamespace(validate_mutation=reject_validation)
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(bool(validations), "validator did not inspect the Mach-O API-hashing record")
+    expect(result["imports_hashed"] == 0, f"validator-rejected API hashing was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "validator rejection retained API-hashing records")
+    expect(binary_path.read_bytes() == original_bytes, "validator rejection did not restore the full Mach-O image")
+    expect(_execute_x86_64_macho(binary_path) == original_result, "validator rollback changed native execution")
+
+
+@pytest.mark.integration
+def test_macho_x86_64_api_hashing_validator_exception_restores_full_image(tmp_path: Path) -> None:
+    _require_x86_64_macho_native()
+
+    binary_path = _build_x86_64_macho_with_api_hashing_cave(tmp_path)
+    original_bytes = binary_path.read_bytes()
+    original_result = _execute_x86_64_macho(binary_path)
+    mutation_pass = APIHashingPass(config={"api_list": ["malloc"]})
+
+    def fail_validation(_binary: object, _record: dict[str, object]) -> SimpleNamespace:
+        raise OSError("injected validation failure")
+
+    mutation_pass._validation_manager = SimpleNamespace(validate_mutation=fail_validation)
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        with pytest.raises(OSError, match="injected validation failure"):
+            mutation_pass.apply(binary)
+        binary.save()
+
+    expect(not mutation_pass.get_records(), "validator exception retained API-hashing records")
+    expect(binary_path.read_bytes() == original_bytes, "validator exception did not restore the full Mach-O image")
+    expect(
+        _execute_x86_64_macho(binary_path) == original_result,
+        "validator exception rollback changed native execution",
+    )
+
+
+@pytest.mark.integration
 def test_macho_x86_64_data_flow_mutation_preserves_native_observables(tmp_path: Path) -> None:
     if platform.system() != "Darwin":
         pytest.skip("x86-64 Mach-O execution requires macOS")

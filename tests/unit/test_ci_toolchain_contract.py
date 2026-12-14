@@ -1798,6 +1798,8 @@ def test_macho_x86_64_api_hashing_has_complete_native_evidence_gate() -> None:
         "test_macho_x86_64_api_hashing_preserves_native_observables",
         "test_macho_x86_64_api_hashing_unconfigured_imports_are_full_image_noop",
         "test_macho_x86_64_api_hashing_partial_callsite_failure_restores_full_image",
+        "test_macho_x86_64_api_hashing_validator_rejection_restores_full_image",
+        "test_macho_x86_64_api_hashing_validator_exception_restores_full_image",
     )
 
     expect(

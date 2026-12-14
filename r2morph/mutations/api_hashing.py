@@ -2622,7 +2622,8 @@ class APIHashingPass(MutationPass):
                 "Skipping API hashing for %s: no patchable call sites were found (%s)", api_name, diagnostics
             )
             return False, cave_index
-        self._record_mutation(
+        record_count = len(self._records)
+        record = self._record_mutation(
             function_address=None,
             start_address=cave_address,
             end_address=cave_address + stub_size,
@@ -2641,6 +2642,21 @@ class APIHashingPass(MutationPass):
             mutation_kind="api_hashing",
             metadata={"patched_call_sites": patched_sites},
         )
+        if self._validation_manager is not None:
+            try:
+                outcome = self._validation_manager.validate_mutation(binary, record.to_dict())
+            except Exception:
+                try:
+                    self._rollback_hashed_import(binary, write_journal, str(api_name))
+                finally:
+                    del self._records[record_count:]
+                raise
+            if not outcome.passed:
+                try:
+                    self._rollback_hashed_import(binary, write_journal, str(api_name))
+                finally:
+                    del self._records[record_count:]
+                return False, cave_index
         logger.debug(f"Hashed {api_name} -> 0x{hash_value:08X} ({len(patched_sites)} call sites patched)")
         return True, cave_index
 

@@ -419,6 +419,9 @@ Mach-O x86-64 ImportObfuscation is bounded stable only for its pinned direct
 `puts` fixture. Native macOS Intel run [49162786439](https://github.com/seifreed/r2morph/actions/runs/49162786439)
 passed seven cases, including call-site and stub rollback and validation
 failure handling. Broader import patterns remain unverified.
+Mach-O x86-64 APIHashing remains experimental pending its updated Intel CI
+gate; its transaction tests now cover full-image rollback after validator
+rejection and validator exceptions as well as native parity and write failure.
 ELF ARM32/A32 AntiDisassembly, ImportObfuscation, and StackStrings are bounded
 stable only for their pinned static `ET_EXEC` fixtures under Unicorn. Their
 exact Linux gate results are listed above; no native ARM runtime, dynamic
