@@ -545,25 +545,23 @@ native runtime parity. Check the exact pass/format/architecture cell in the
 [support matrix](docs/support-matrix.json) and the measured cases in the
 [compatibility corpus](docs/compatibility-corpus.md).
 
-Eight bounded experimental profiles now have required Linux CI gates. ELF
-ARM32/A32 `DataFlowMutation` checks a leaf-register rewrite, no-op identity,
-write and validation rollback, and unsupported instruction classes.
-`ControlFlowFlattening` compares full modeled state across eight inputs and all
-16 NZCV combinations, then checks no-op identity and rollback. Mach-O x86-64
-`CodeVirtualization` checks its fixed-image fixture, write bounds, loader/layout
-rejection, no-op identity, and rollback under Unicorn. ELF ARM32/A32
-`Substitution`, `RegisterSubstitution`, `InstructionExpansion`, and
-`DeadCodeInjection` each compare full modeled state and QEMU execution parity
-in the positive case, plus no-op identity, partial-write rollback, and
-validator rollback. The required
-gate sets contain 7, 6, 11, and 5 cases per ELF ARM32 pass respectively. All
-seven cells remain experimental until exact-main CI evidence passes. The new
-Mach-O ARM32 `InstructionExpansion` gate checks the pinned ARMv7 object across
-all NZCV states, exact changed-byte bounds, probability-zero identity, unsafe
-candidate rejection, partial-write rollback, and validation rejection and
-exception rollback. That cell remains experimental until its exact-main gate
-passes. These tests do not claim general binary compatibility or native ARM
-hardware/Mach-O execution.
+Eight bounded profiles have required Linux CI gates. Three are now bounded
+supported profiles: ELF ARM32/A32 `Substitution` and `RegisterSubstitution`
+for the independently assembled fixture, and Mach-O ARM32 `InstructionExpansion`
+for one pinned ARMv7 object. Run
+[49383873449, job 151993174493](https://github.com/seifreed/r2morph/actions/runs/49383873449/job/151993174493)
+passed eight exact QEMU cases for the two ELF passes, covering state and
+execution parity, probability-zero identity, partial-write rollback, and
+validator rejection. Run
+[49383873449, job 151993174528](https://github.com/seifreed/r2morph/actions/runs/49383873449/job/151993174528)
+passed six exact Mach-O ARM32 cases covering all 16 NZCV states, bounded
+changed bytes, probability-zero identity, unsafe-candidate rejection, partial
+write rollback, and validation rejection and exception rollback. Native ARM
+hardware, linked Mach-O images, and arbitrary instruction patterns are not
+claimed. The other five cells with these gates remain experimental: ELF ARM32
+`DataFlowMutation`, `ControlFlowFlattening`, `InstructionExpansion`, and
+`DeadCodeInjection`, plus Mach-O x86-64 `CodeVirtualization`. Their gate results
+must be recorded before promotion.
 
 ELF AArch64 OpaquePredicates is bounded stable for its pinned branch-over-RET
 fixture under Unicorn. Linux run [49240614689](https://github.com/seifreed/r2morph/actions/runs/49240614689)

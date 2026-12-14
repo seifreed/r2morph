@@ -43,7 +43,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 72, "preview": 3, "supported": 189}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 69, "preview": 3, "supported": 192}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -256,6 +256,8 @@ def test_support_matrix_records_elf_arm32_and_aarch64_evidence() -> None:
                 in {
                     ("dead-code-injection", "ARM"),
                     ("instruction-expansion", "ARM"),
+                    ("substitute", "ARM"),
+                    ("register", "ARM"),
                     ("opaque-predicates", "AArch64"),
                     ("data-flow-mutation", "ARM"),
                     ("control-flow-flattening", "ARM"),
@@ -857,7 +859,7 @@ def test_support_matrix_records_macho_arm32_register_substitution_as_experimenta
     )
 
 
-def test_support_matrix_records_macho_arm32_instruction_expansion_as_experimental() -> None:
+def test_support_matrix_records_macho_arm32_instruction_expansion_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     matrix = build_matrix(document)
     cell = next(
@@ -869,7 +871,7 @@ def test_support_matrix_records_macho_arm32_instruction_expansion_as_experimenta
     expect(
         cell["declared_support"]
         and cell["status"] == "evidenced"
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["evidence"]
         == [
             "tests/integration/test_macho_arm32_instruction_expansion.py::"
@@ -3780,7 +3782,7 @@ def test_support_matrix_records_elf_arm32_dead_code_injection_as_supported() -> 
     expect(cell["support_status"] == "supported" and required <= set(cell["evidence"]))
 
 
-def test_elf_arm32_instruction_substitution_second_fixture_remains_experimental_until_gate_passes() -> None:
+def test_elf_arm32_instruction_substitution_second_fixture_is_supported_after_gate_passes() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -3797,10 +3799,10 @@ def test_elf_arm32_instruction_substitution_second_fixture_remains_experimental_
         "tests/integration/test_elf_arm32_substitutions_second_fixture.py::"
         "test_elf_arm32_a32_substitution_second_fixture_validation_rejection_restores_image[instruction-substitution]",
     }
-    expect(cell["support_status"] == "experimental" and required <= set(cell["evidence"]))
+    expect(cell["support_status"] == "supported" and required <= set(cell["evidence"]))
 
 
-def test_elf_arm32_register_substitution_second_fixture_remains_experimental_until_gate_passes() -> None:
+def test_elf_arm32_register_substitution_second_fixture_is_supported_after_gate_passes() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -3817,7 +3819,7 @@ def test_elf_arm32_register_substitution_second_fixture_remains_experimental_unt
         "tests/integration/test_elf_arm32_substitutions_second_fixture.py::"
         "test_elf_arm32_a32_substitution_second_fixture_validation_rejection_restores_image[register-substitution]",
     }
-    expect(cell["support_status"] == "experimental" and required <= set(cell["evidence"]))
+    expect(cell["support_status"] == "supported" and required <= set(cell["evidence"]))
 
 
 def test_support_matrix_records_macho_x86_64_instruction_expansion_as_supported() -> None:
@@ -4732,13 +4734,16 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("dead-code-injection", "ELF", "ARM"),
             ("api-hashing", "PE", "AArch64"),
             ("polymorphic-engine", "PE", "x86-64"),
+            ("instruction-expansion", "Mach-O", "ARM"),
             ("register", "ELF", "AArch64"),
             ("register", "ELF", "x86"),
+            ("register", "ELF", "ARM"),
             ("constant-unfolding", "ELF", "x86"),
             ("constant-unfolding", "ELF", "AArch64"),
             ("constant-unfolding", "PE", "AArch64"),
             ("substitute", "ELF", "x86"),
             ("substitute", "ELF", "AArch64"),
+            ("substitute", "ELF", "ARM"),
             ("substitute", "Mach-O", "x86-64"),
             ("substitute", "PE", "AArch64"),
             ("block-reordering", "ELF", "x86"),

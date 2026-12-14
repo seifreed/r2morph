@@ -39,11 +39,13 @@ class SupportMatrix:
                 "code-mobility",
                 "data-flow-mutation",
                 "nop",
+                "register",
                 "short-jump-patching",
                 "pattern-substitution",
                 "self-modifying-code",
                 "stack-strings",
                 "string-obfuscation",
+                "substitute",
             ),
             "linux/ELF/arm64": (
                 "nop",
@@ -109,7 +111,12 @@ class SupportMatrix:
                 "pattern-substitution",
                 "polymorphic-engine",
             ),
-            "macos/Mach-O/arm32": ("code-virtualization", "dead-code-injection", "nop"),
+            "macos/Mach-O/arm32": (
+                "code-virtualization",
+                "dead-code-injection",
+                "instruction-expansion",
+                "nop",
+            ),
             "macos/Mach-O/arm64": (
                 "nop",
                 "substitute",
