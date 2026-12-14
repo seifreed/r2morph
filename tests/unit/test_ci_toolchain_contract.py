@@ -22,6 +22,7 @@ _ELF_AARCH64_FUNCTION_OUTLINING_ARTIFACT_RETENTION_DAYS = 7
 _ELF_AARCH64_CODE_VIRTUALIZATION_TIMEOUT_MINUTES = 30
 _ELF_X86_32_CODE_VIRTUALIZATION_TIMEOUT_MINUTES = 30
 _PE_ARMNT_DATA_FLOW_REPORT_RETENTION_DAYS = 7
+_PE_CODE_MOBILITY_X86_ARTIFACT_RETENTION_DAYS = 7
 _MACHO_X86_64_NOP_STEP_TIMEOUT_MINUTES = 10
 _WINDOWS_ARM64_PE_CASE_COUNT = 61
 
@@ -420,6 +421,7 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         "PE_ARM64_PARITY_PREVIEWS_OUTCOME": "${{ steps.pe-arm64-parity-previews.outcome }}",
         "CODE_MOBILITY_X86_64_OUTCOME": "${{ steps.pe-code-mobility-x86-64.outcome }}",
         "CODE_MOBILITY_X86_OUTCOME": "${{ steps.pe-code-mobility-x86.outcome }}",
+        "CODE_MOBILITY_X86_TRANSACTIONAL_OUTCOME": "${{ steps.pe-code-mobility-x86-transactional.outcome }}",
         "FUNCTION_OUTLINING_X86_OUTCOME": "${{ steps.pe-function-outlining-x86.outcome }}",
         "FUNCTION_OUTLINING_X86_64_OUTCOME": "${{ steps.pe-function-outlining-x86-64.outcome }}",
         "OPAQUE_PREDICATES_X86_OUTCOME": "${{ steps.pe-opaque-predicates-x86.outcome }}",
@@ -1121,6 +1123,37 @@ def test_native_windows_pe_x86_64_code_mobility_requires_complete_transactional_
         and all(token in gate["run"] for token in (".//failure", ".//error", ".//skipped", "duplicates"))
         and upload["if"] == gate["if"]
         and upload["with"]["path"] == "${{ runner.temp }}/windows-pe-code-mobility-x86-64-transactional.xml"
+    )
+
+
+def test_native_windows_pe_x86_code_mobility_requires_complete_transactional_junit() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["cross-platform-tests"]["steps"]
+    smoke = next(step for step in steps if step.get("id") == "pe-code-mobility-x86-transactional")
+    gate = next(
+        step for step in steps if step["name"] == "Require native PE x86 CodeMobility transactional JUnit evidence"
+    )
+    upload = next(step for step in steps if step["name"] == "Upload native PE x86 CodeMobility transactional evidence")
+    required_cases = (
+        "test_code_mobility_pe_x86_preserves_native_observables",
+        "test_pe_x86_code_mobility_probability_zero_is_full_image_noop",
+        "test_pe_x86_code_mobility_partial_write_restores_full_image",
+    )
+    condition = "always() && runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'"
+
+    expect(
+        smoke["if"] == condition
+        and smoke["continue-on-error"] is True
+        and '--junitxml="$RUNNER_TEMP/windows-pe-code-mobility-x86-transactional.xml"' in smoke["run"]
+        and all(case in smoke["run"] for case in required_cases)
+        and gate["if"] == condition
+        and gate["shell"] == "bash"
+        and all(case in gate["run"] for case in required_cases)
+        and all(token in gate["run"] for token in (".//failure", ".//error", ".//skipped", "duplicates"))
+        and "len(cases) != len(required)" in gate["run"]
+        and upload["if"] == condition
+        and upload["with"]["path"] == "${{ runner.temp }}/windows-pe-code-mobility-x86-transactional.xml"
+        and upload["with"]["retention-days"] == _PE_CODE_MOBILITY_X86_ARTIFACT_RETENTION_DAYS
     )
 
 

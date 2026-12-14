@@ -42,6 +42,8 @@ _PE_X86_SAFE_NOP_COUNT = 3
 _PE_X86_SAFE_NOP_BYTES = {"89c0", "87c9", "8d12"}
 _X86_CALL_INSTRUCTION_SIZE = 5
 _X86_CALL_OPCODE = bytes((0xE8,))
+_CODE_MOBILITY_CAVE_WRITE_INDEX = 1
+_CODE_MOBILITY_ENTRY_WRITE_INDEX = 2
 _PE_ARMNT_NOP_FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_arm32_nop_insertion.exe"
 
 
@@ -1532,7 +1534,7 @@ def test_code_mobility_pe_x86_64_preserves_native_observables(tmp_path: Path) ->
     )
 
 
-def test_code_mobility_pe_x86_preserves_native_observables(tmp_path: Path) -> None:
+def _build_code_mobility_pe_x86_fixture(tmp_path: Path) -> tuple[Path, str | None]:
     compiler, runtime = _pe_x86_toolchain()
     source = tmp_path / "code_mobility_x86.c"
     source.write_text(
@@ -1552,6 +1554,11 @@ def test_code_mobility_pe_x86_preserves_native_observables(tmp_path: Path) -> No
     )
     binary_path = tmp_path / "code_mobility_x86.exe"
     run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
+    return binary_path, runtime
+
+
+def test_code_mobility_pe_x86_preserves_native_observables(tmp_path: Path) -> None:
+    binary_path, runtime = _build_code_mobility_pe_x86_fixture(tmp_path)
     original = _run_pe(binary_path, runtime)
     expect(original.returncode == 0, f"generated PE x86 fixture failed: {original!r}")
 
@@ -1571,6 +1578,92 @@ def test_code_mobility_pe_x86_preserves_native_observables(tmp_path: Path) -> No
     expect(
         moved_observables == expected_observables,
         f"PE x86 code mobility changed native execution: {original=}, {moved=}, {result=}",
+    )
+
+
+def test_pe_x86_code_mobility_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    binary_path, runtime = _build_code_mobility_pe_x86_fixture(tmp_path)
+    original_image = binary_path.read_bytes()
+    original = _run_pe(binary_path, runtime)
+    expect(original.returncode == 0, f"generated PE x86 fixture failed: {original!r}")
+
+    mutation_pass = CodeMobilityPass({"probability": 0.0, "seed": 20261203})
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["blocks_moved"] == 0, f"probability-zero PE x86 code mobility moved blocks: {result!r}")
+    expect(not mutation_pass.get_records(), "probability-zero PE x86 code mobility retained mutation records")
+    expect(binary_path.read_bytes() == original_image, "probability-zero PE x86 code mobility changed the image")
+    after = _run_pe(binary_path, runtime)
+    expect(
+        _pe_execution_observables(after, runtime) == _pe_execution_observables(original, runtime),
+        "probability-zero PE x86 code mobility changed native execution",
+    )
+
+
+def test_pe_x86_code_mobility_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    binary_path, runtime = _build_code_mobility_pe_x86_fixture(tmp_path)
+    original_image = binary_path.read_bytes()
+    original = _run_pe(binary_path, runtime)
+    expect(original.returncode == 0, f"generated PE x86 fixture failed: {original!r}")
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = CodeMobilityPass({"probability": 1.0, "seed": 20261203})
+        write_bytes = binary.write_bytes
+        mutation_writes: list[tuple[int, bytes]] = []
+        pristine_ranges: dict[tuple[int, int], bytes] = {}
+        partial_failure_injected = False
+
+        def partial_entry_failure(address: int, data: bytes) -> bool:
+            nonlocal partial_failure_injected
+            key = (address, len(data))
+            original_at_address = pristine_ranges.setdefault(key, binary.read_bytes(address, len(data)))
+            if bytes(data) == original_at_address:
+                return write_bytes(address, data)
+
+            mutation_writes.append((address, bytes(data)))
+            if len(mutation_writes) == _CODE_MOBILITY_CAVE_WRITE_INDEX:
+                return write_bytes(address, data)
+            if len(mutation_writes) == _CODE_MOBILITY_ENTRY_WRITE_INDEX:
+                expect(
+                    len(data) > 1,
+                    "PE x86 CodeMobility entry write was too short to inject a partial write",
+                )
+                partial_size = max(1, len(data) // 2)
+                expect(partial_size < len(data), "PE x86 CodeMobility partial write covered the full entry range")
+                expect(
+                    write_bytes(address, data[:partial_size]),
+                    "could not inject the partial PE x86 CodeMobility entry write",
+                )
+                partial_failure_injected = True
+                return False
+            return False
+
+        monkeypatch.setattr(binary, "write_bytes", partial_entry_failure)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(partial_failure_injected, f"fixture did not reach a partial entry write: {mutation_writes!r}")
+    expect(
+        len(mutation_writes) >= _CODE_MOBILITY_ENTRY_WRITE_INDEX,
+        f"fixture did not reach both cave and entry writes: {mutation_writes!r}",
+    )
+    expect(
+        mutation_writes[0][0] != mutation_writes[1][0],
+        f"fixture did not write the cave before the entry: {mutation_writes!r}",
+    )
+    expect(result["blocks_moved"] == 0, f"failed PE x86 CodeMobility transaction was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "failed PE x86 CodeMobility transaction retained mutation records")
+    expect(binary_path.read_bytes() == original_image, "partial PE x86 CodeMobility write changed the image")
+    after = _run_pe(binary_path, runtime)
+    expect(
+        _pe_execution_observables(after, runtime) == _pe_execution_observables(original, runtime),
+        "partial PE x86 CodeMobility rollback changed native execution",
     )
 
 
