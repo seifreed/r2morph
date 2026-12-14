@@ -2302,6 +2302,89 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  pe-armnt-thumb-block-reordering-emulator:
+    name: PE ARMNT Thumb BlockReordering emulator evidence
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install radare2
+        run: bash .github/scripts/install_radare2.sh
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --editable . pytest pytest-cov unicorn
+
+      - name: Run PE ARMNT Thumb BlockReordering evidence cases
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/pe-armnt-thumb-block-reordering-emulator.xml" \
+            tests/integration/test_block_reordering_pe_armnt_thumb.py::test_pe_armnt_thumb_block_reordering_preserves_emulated_state \
+            tests/integration/test_block_reordering_pe_armnt_thumb.py::test_pe_armnt_thumb_block_reordering_rejects_pc_relative_instruction_without_writes \
+            tests/integration/test_block_reordering_pe_armnt_thumb.py::test_pe_armnt_thumb_block_reordering_rejects_other_pe_machines_without_writes \
+            tests/integration/test_block_reordering_pe_armnt_thumb.py::test_pe_armnt_thumb_block_reordering_probability_zero_is_full_image_noop \
+            tests/integration/test_block_reordering_pe_armnt_thumb.py::test_pe_armnt_thumb_block_reordering_partial_write_restores_full_image \
+            tests/integration/test_block_reordering_pe_armnt_thumb.py::test_pe_armnt_thumb_block_reordering_unrecoverable_partial_write_raises \
+            tests/integration/test_block_reordering_pe_armnt_thumb.py::test_pe_armnt_thumb_block_reordering_validation_rejection_restores_full_image \
+            tests/integration/test_block_reordering_pe_armnt_thumb.py::test_pe_armnt_thumb_block_reordering_validator_exception_restores_full_image
+
+      - name: Require complete PE ARMNT Thumb BlockReordering JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "pe-armnt-thumb-block-reordering-emulator.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"PE ARMNT Thumb BlockReordering report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          required = {
+              "test_pe_armnt_thumb_block_reordering_preserves_emulated_state",
+              "test_pe_armnt_thumb_block_reordering_rejects_pc_relative_instruction_without_writes",
+              "test_pe_armnt_thumb_block_reordering_rejects_other_pe_machines_without_writes",
+              "test_pe_armnt_thumb_block_reordering_probability_zero_is_full_image_noop",
+              "test_pe_armnt_thumb_block_reordering_partial_write_restores_full_image",
+              "test_pe_armnt_thumb_block_reordering_unrecoverable_partial_write_raises",
+              "test_pe_armnt_thumb_block_reordering_validation_rejection_restores_full_image",
+              "test_pe_armnt_thumb_block_reordering_validator_exception_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "PE ARMNT Thumb BlockReordering evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required PE ARMNT Thumb BlockReordering cases")
+          PY
+
+      - name: Upload PE ARMNT Thumb BlockReordering emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pe-armnt-thumb-block-reordering-emulator-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pe-armnt-thumb-block-reordering-emulator.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
   elf-arm64-data-flow-mutation-emulator:
     name: ELF AArch64 DataFlowMutation emulator evidence
     runs-on: ubuntu-24.04

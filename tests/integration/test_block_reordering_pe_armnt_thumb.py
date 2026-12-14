@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -30,8 +31,10 @@ from unicorn.arm_const import (
 )
 
 from r2morph.core.binary import Binary
+from r2morph.mutations.base import MutationRollbackError
 from r2morph.mutations.block_reordering import BlockReorderingPass
 from r2morph.platform.pe_handler_parsing import read_pe_header
+from r2morph.session import MorphSession
 from tests.utils.assertions import expect
 from tests.utils.pe_addressing import pe_rva, pe_va
 
@@ -46,6 +49,7 @@ _FUNCTION_SIZE = 26
 _TEXT_FILE_OFFSET = 0x200
 _ARMNT_BITS = 16
 _ARMNT_MACHINE = 0x1C4
+_EXPECTED_FAILED_WRITE_ATTEMPTS = 2
 _REGISTER_IDS = (
     UC_ARM_REG_R0,
     UC_ARM_REG_R1,
@@ -174,3 +178,159 @@ def test_pe_armnt_thumb_block_reordering_rejects_other_pe_machines_without_write
         binary.save()
 
     expect(result["mutations_applied"] == 0 and target.read_bytes() == source, "non-ARMNT PE input was modified")
+
+
+@pytest.mark.integration
+def test_pe_armnt_thumb_block_reordering_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    original = _FIXTURE.read_bytes()
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = BlockReorderingPass({"probability": 0.0, "max_functions": 1, "seed": 1})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, f"probability=0 applied PE ARMNT block reordering: {result!r}")
+    expect(not mutation_pass.get_records(), "probability=0 retained PE ARMNT block-reordering records")
+    expect(target.read_bytes() == original, "probability=0 changed the complete PE ARMNT image")
+
+
+@pytest.mark.integration
+def test_pe_armnt_thumb_block_reordering_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    original = _FIXTURE.read_bytes()
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    partial_writes: list[tuple[int, bytes]] = []
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        function = next(function for function in binary.get_functions() if function.get("name") == "entry0")
+        monkeypatch.setattr(binary, "get_functions", lambda: [function])
+        real_write = binary.write_bytes
+
+        def partial_write(write_address: int, data: bytes) -> bool:
+            old = binary.read_bytes(write_address, len(data))
+            if not partial_writes and data != old:
+                first_changed = next(
+                    index
+                    for index, (old_byte, new_byte) in enumerate(zip(old, data, strict=True))
+                    if old_byte != new_byte
+                )
+                prefix_length = first_changed + 1
+                expect(prefix_length < len(data), "PE ARMNT reorder has no partial-write range")
+                expect(real_write(write_address, data[:prefix_length]), "could not inject partial PE ARMNT write")
+                partial_writes.append((write_address, bytes(data)))
+                return False
+            return real_write(write_address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        mutation_pass = BlockReorderingPass({"probability": 1.0, "max_functions": 1, "seed": 1})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(partial_writes, "PE ARMNT block reordering did not reach the injected partial write")
+    expect(result["mutations_applied"] == 0, f"partial-write reorder was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "partial-write rollback retained PE ARMNT mutation records")
+    expect(target.read_bytes() == original, "partial-write rollback changed the complete PE ARMNT image")
+
+
+@pytest.mark.integration
+def test_pe_armnt_thumb_block_reordering_unrecoverable_partial_write_raises(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    writes = 0
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        function = next(function for function in binary.get_functions() if function.get("name") == "entry0")
+        monkeypatch.setattr(binary, "get_functions", lambda: [function])
+        real_write = binary.write_bytes
+
+        def partial_write(write_address: int, data: bytes) -> bool:
+            nonlocal writes
+            old = binary.read_bytes(write_address, len(data))
+            writes += 1
+            if writes == 1:
+                first_changed = next(
+                    index
+                    for index, (old_byte, new_byte) in enumerate(zip(old, data, strict=True))
+                    if old_byte != new_byte
+                )
+                expect(real_write(write_address, data[: first_changed + 1]), "could not inject partial PE ARMNT write")
+            return False
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        mutation_pass = BlockReorderingPass({"probability": 1.0, "max_functions": 1, "seed": 1})
+        with pytest.raises(MutationRollbackError, match="PE ARMNT Thumb block reordering could not restore"):
+            mutation_pass.apply(binary)
+
+    expect(
+        writes == _EXPECTED_FAILED_WRITE_ATTEMPTS,
+        "unrecoverable PE ARMNT partial write did not attempt exactly one rollback",
+    )
+
+
+@pytest.mark.integration
+def test_pe_armnt_thumb_block_reordering_validation_rejection_restores_full_image(tmp_path: Path) -> None:
+    original = _FIXTURE.read_bytes()
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    session = MorphSession(tmp_path / "pe-armnt-block-reordering-validation-rejection")
+    session_target = session.start(target)
+    validations: list[dict[str, Any]] = []
+    mutation_pass = BlockReorderingPass({"probability": 1.0, "max_functions": 1, "seed": 1})
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validations.append(record) or SimpleNamespace(passed=False),
+        ),
+        session=session,
+        checkpoint_per_mutation=True,
+    )
+
+    with Binary(session_target, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validations, "PE ARMNT block reordering did not reach validator rejection")
+    expect(result["mutations_applied"] == 0, f"validation-rejected PE ARMNT reorder was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "validation rejection retained PE ARMNT mutation records")
+    expect(session_target.read_bytes() == original, "validation rejection changed the complete PE ARMNT image")
+    expect(session.cleanup(), "PE ARMNT block-reordering validation session cleanup failed")
+
+
+@pytest.mark.integration
+def test_pe_armnt_thumb_block_reordering_validator_exception_restores_full_image(tmp_path: Path) -> None:
+    original = _FIXTURE.read_bytes()
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    session = MorphSession(tmp_path / "pe-armnt-block-reordering-validator-exception")
+    session_target = session.start(target)
+    mutation_pass = BlockReorderingPass({"probability": 1.0, "max_functions": 1, "seed": 1})
+
+    def raise_validation_error(_binary: Any, _record: dict[str, Any]) -> Any:
+        raise ValueError("injected PE ARMNT validator exception")
+
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=raise_validation_error,
+        ),
+        session=session,
+        checkpoint_per_mutation=True,
+    )
+    with Binary(session_target, writable=True) as binary:
+        binary.analyze("aaa")
+        with pytest.raises(ValueError, match="injected PE ARMNT validator exception"):
+            mutation_pass.apply(binary)
+        binary.save()
+
+    expect(not mutation_pass.get_records(), "validator exception retained PE ARMNT mutation records")
+    expect(session_target.read_bytes() == original, "validator exception changed the complete PE ARMNT image")
+    expect(session.cleanup(), "PE ARMNT block-reordering exception session cleanup failed")

@@ -1607,7 +1607,21 @@ def test_support_matrix_records_pe_armnt_thumb_block_reordering() -> None:
         and cell["evidence"]
         == [
             "tests/integration/test_block_reordering_pe_armnt_thumb.py::"
-            "test_pe_armnt_thumb_block_reordering_preserves_emulated_state"
+            "test_pe_armnt_thumb_block_reordering_preserves_emulated_state",
+            "tests/integration/test_block_reordering_pe_armnt_thumb.py::"
+            "test_pe_armnt_thumb_block_reordering_rejects_pc_relative_instruction_without_writes",
+            "tests/integration/test_block_reordering_pe_armnt_thumb.py::"
+            "test_pe_armnt_thumb_block_reordering_rejects_other_pe_machines_without_writes",
+            "tests/integration/test_block_reordering_pe_armnt_thumb.py::"
+            "test_pe_armnt_thumb_block_reordering_probability_zero_is_full_image_noop",
+            "tests/integration/test_block_reordering_pe_armnt_thumb.py::"
+            "test_pe_armnt_thumb_block_reordering_partial_write_restores_full_image",
+            "tests/integration/test_block_reordering_pe_armnt_thumb.py::"
+            "test_pe_armnt_thumb_block_reordering_unrecoverable_partial_write_raises",
+            "tests/integration/test_block_reordering_pe_armnt_thumb.py::"
+            "test_pe_armnt_thumb_block_reordering_validation_rejection_restores_full_image",
+            "tests/integration/test_block_reordering_pe_armnt_thumb.py::"
+            "test_pe_armnt_thumb_block_reordering_validator_exception_restores_full_image",
         ]
     )
 
