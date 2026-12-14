@@ -263,6 +263,162 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Run Mach-O x86 RegisterSubstitution emulator cases
+        timeout-minutes: 10
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/macho-x86-register-substitution-emulator.xml" \
+            tests/integration/test_macho_x86_register_substitution.py
+
+      - name: Require complete Mach-O x86 RegisterSubstitution JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "macho-x86-register-substitution-emulator.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Mach-O x86 RegisterSubstitution report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_macho_x86_register_substitution_mutates_one_object_instruction",
+              "test_macho_x86_register_substitution_probability_zero_preserves_full_image",
+              "test_macho_x86_register_substitution_unsupported_encoding_is_noop",
+              "test_macho_x86_register_substitution_partial_write_restores_full_image",
+              "test_macho_x86_register_substitution_validation_rejection_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Mach-O x86 RegisterSubstitution evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required Mach-O x86 RegisterSubstitution cases")
+          PY
+
+      - name: Upload Mach-O x86 RegisterSubstitution emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: macho-x86-register-substitution-emulator-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-x86-register-substitution-emulator.xml
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Run Mach-O x86 DeadCodeInjection emulator cases
+        timeout-minutes: 10
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/macho-x86-dead-code-injection-emulator.xml" \
+            tests/integration/test_macho_x86_dead_code_injection.py
+
+      - name: Require complete Mach-O x86 DeadCodeInjection JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "macho-x86-dead-code-injection-emulator.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Mach-O x86 DeadCodeInjection report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_macho_x86_dead_code_injection_replaces_only_object_padding",
+              "test_macho_x86_dead_code_injection_probability_zero_preserves_full_object",
+              "test_macho_x86_dead_code_injection_rejects_referenced_padding_without_writes",
+              "test_macho_x86_dead_code_injection_partial_write_restores_full_object",
+              "test_macho_x86_dead_code_injection_validator_rejection_restores_full_object",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Mach-O x86 DeadCodeInjection evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required Mach-O x86 DeadCodeInjection cases")
+          PY
+
+      - name: Upload Mach-O x86 DeadCodeInjection emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: macho-x86-dead-code-injection-emulator-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-x86-dead-code-injection-emulator.xml
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Run PE ARMNT Thumb InstructionSubstitution emulator cases
+        timeout-minutes: 10
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/pe-armnt-thumb-instruction-substitution-emulator.xml" \
+            tests/integration/test_pe_arm32_instruction_substitution_thumb.py
+
+      - name: Require complete PE ARMNT Thumb InstructionSubstitution JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "pe-armnt-thumb-instruction-substitution-emulator.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"PE ARMNT Thumb InstructionSubstitution report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_pe_arm32_instruction_substitution_replaces_only_thumb_nop",
+              "test_pe_arm32_instruction_substitution_probability_zero_is_full_image_noop",
+              "test_pe_arm32_instruction_substitution_skips_unsupported_size_rewrite_without_writes",
+              "test_pe_arm32_instruction_substitution_partial_write_restores_full_image",
+              "test_pe_arm32_instruction_substitution_validator_rejection_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "PE ARMNT Thumb InstructionSubstitution evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required PE ARMNT Thumb InstructionSubstitution cases")
+          PY
+
+      - name: Upload PE ARMNT Thumb InstructionSubstitution emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pe-armnt-thumb-instruction-substitution-emulator-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pe-armnt-thumb-instruction-substitution-emulator.xml
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Run PE ARMNT Thumb DeadCodeInjection emulator cases
         timeout-minutes: 10
         run: |

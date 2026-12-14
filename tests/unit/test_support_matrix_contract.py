@@ -791,9 +791,48 @@ def test_support_matrix_records_pe_arm32_thumb_instruction_substitution_as_exper
         and cell["evidence"]
         == [
             "tests/integration/test_pe_arm32_instruction_substitution_thumb.py::"
-            "test_pe_arm32_instruction_substitution_replaces_only_thumb_nop"
+            "test_pe_arm32_instruction_substitution_replaces_only_thumb_nop",
+            "tests/integration/test_pe_arm32_instruction_substitution_thumb.py::"
+            "test_pe_arm32_instruction_substitution_probability_zero_is_full_image_noop",
+            "tests/integration/test_pe_arm32_instruction_substitution_thumb.py::"
+            "test_pe_arm32_instruction_substitution_skips_unsupported_size_rewrite_without_writes",
+            "tests/integration/test_pe_arm32_instruction_substitution_thumb.py::"
+            "test_pe_arm32_instruction_substitution_partial_write_restores_full_image",
+            "tests/integration/test_pe_arm32_instruction_substitution_thumb.py::"
+            "test_pe_arm32_instruction_substitution_validator_rejection_restores_full_image",
         ]
     )
+
+
+def test_support_matrix_records_expanded_experimental_macho_i386_evidence() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cells = build_matrix(document)["cells"]
+    expected = {
+        ("register", "Mach-O", "x86"): [
+            "test_macho_x86_register_substitution_mutates_one_object_instruction",
+            "test_macho_x86_register_substitution_probability_zero_preserves_full_image",
+            "test_macho_x86_register_substitution_unsupported_encoding_is_noop",
+            "test_macho_x86_register_substitution_partial_write_restores_full_image",
+            "test_macho_x86_register_substitution_validation_rejection_restores_full_image",
+        ],
+        ("dead-code-injection", "Mach-O", "x86"): [
+            "test_macho_x86_dead_code_injection_replaces_only_object_padding",
+            "test_macho_x86_dead_code_injection_probability_zero_preserves_full_object",
+            "test_macho_x86_dead_code_injection_rejects_referenced_padding_without_writes",
+            "test_macho_x86_dead_code_injection_partial_write_restores_full_object",
+            "test_macho_x86_dead_code_injection_validator_rejection_restores_full_object",
+        ],
+    }
+
+    for key, names in expected.items():
+        cell = next(cell for cell in cells if (cell["pass"], cell["format"], cell["architecture"]) == key)
+        references = [f"tests/integration/{Path(cell['evidence'][0].split('::')[0]).name}::{name}" for name in names]
+        expect(
+            cell["declared_support"]
+            and cell["status"] == "evidenced"
+            and cell["support_status"] == "experimental"
+            and cell["evidence"] == references
+        )
 
 
 def test_support_matrix_records_macho_i386_instruction_substitution_as_experimental() -> None:

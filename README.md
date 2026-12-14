@@ -580,6 +580,12 @@ passed five exact cases checking all 16 NZCV states, probability-zero identity,
 partial-write rollback, and validator rejection and exception rollback. Other
 register patterns, linked images, and native ARM execution are not claimed.
 
+PE ARMNT Thumb `InstructionSubstitution`, and Mach-O i386
+`RegisterSubstitution` and `DeadCodeInjection`, have five-case Linux emulator
+gates covering their pinned rewrites, no-op or unsafe-input handling, and
+rollback. They remain experimental until those exact gates pass in CI; the
+fixtures do not establish native ARM or macOS process execution.
+
 ELF AArch64 OpaquePredicates is bounded stable for its pinned branch-over-RET
 fixture under Unicorn. Linux run [49240614689](https://github.com/seifreed/r2morph/actions/runs/49240614689)
 passed six exact cases for modeled-state parity, unsafe-sequence and interior-xref

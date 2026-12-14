@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -24,6 +25,7 @@ from unicorn.arm_const import (
 from r2morph.core.binary import Binary
 from r2morph.mutations.instruction_substitution import InstructionSubstitutionPass
 from r2morph.platform.pe_handler_parsing import read_pe_header
+from r2morph.session import MorphSession
 from tests.utils.assertions import expect
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_arm32_dead_code_thumb.exe"
@@ -142,3 +144,171 @@ def test_pe_arm32_instruction_substitution_replaces_only_thumb_nop(tmp_path: Pat
         == ("arm", 16),
     }
     expect(all(checks.values()), checks)
+
+
+@pytest.mark.integration
+def test_pe_arm32_instruction_substitution_probability_zero_is_full_image_noop(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    write_attempts: list[tuple[int, bytes]] = []
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aa")
+        real_write = binary.write_bytes
+
+        def track_write(address: int, data: bytes) -> bool:
+            write_attempts.append((address, bytes(data)))
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", track_write)
+        mutation_pass = InstructionSubstitutionPass(
+            {
+                "probability": 0.0,
+                "max_substitutions_per_function": 20,
+                "force_different": True,
+                "strict_size": True,
+                "seed": 0,
+            }
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, result)
+    expect(result["candidates_found"] > 0, "probability-zero fixture exposed no substitution candidates")
+    expect(not mutation_pass.get_records(), "probability-zero run retained substitution records")
+    expect(not write_attempts, f"probability-zero run attempted writes: {write_attempts!r}")
+    expect(target.read_bytes() == original, "probability-zero run changed the complete PE image")
+
+
+@pytest.mark.integration
+def test_pe_arm32_instruction_substitution_skips_unsupported_size_rewrite_without_writes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    assembly_attempts: list[str] = []
+    write_attempts: list[tuple[int, bytes]] = []
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aa")
+        real_assemble = binary.assemble
+        real_write = binary.write_bytes
+
+        def unsupported_size_assemble(instruction: str, address: int) -> bytes | None:
+            assembly_attempts.append(instruction)
+            if instruction == "mov r8, r8":
+                return _MOV_R8 + _MOV_R8
+            return real_assemble(instruction, address)
+
+        def track_write(address: int, data: bytes) -> bool:
+            write_attempts.append((address, bytes(data)))
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "assemble", unsupported_size_assemble)
+        monkeypatch.setattr(binary, "write_bytes", track_write)
+        mutation_pass = InstructionSubstitutionPass(
+            {
+                "probability": 1.0,
+                "max_substitutions_per_function": 20,
+                "force_different": True,
+                "strict_size": True,
+                "seed": 0,
+            }
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect("mov r8, r8" in assembly_attempts, f"pinned NOP rewrite was not exercised: {assembly_attempts!r}")
+    expect(result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "unsupported-size rewrite retained substitution records")
+    expect(not write_attempts, f"unsupported-size rewrite attempted writes: {write_attempts!r}")
+    expect(target.read_bytes() == original, "unsupported-size rewrite changed the complete PE image")
+
+
+@pytest.mark.integration
+def test_pe_arm32_instruction_substitution_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    injected_addresses: list[int] = []
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aa")
+        text = next(section for section in binary.get_sections() if section.get("name") == ".text")
+        original_code = binary.read_bytes(int(text["vaddr"]), int(text["size"]))
+        real_write = binary.write_bytes
+
+        def inject_partial_write(address: int, data: bytes) -> bool:
+            offset = address - int(text["vaddr"])
+            original_bytes = original_code[offset : offset + len(data)]
+            current = binary.read_bytes(address, len(data))
+            if data not in (current, original_bytes):
+                injected_addresses.append(address)
+                expect(len(data) == _INSTRUCTION_BYTES, "expected a fixed-width Thumb instruction write")
+                expect(real_write(address, data[:1]), "could not inject a partial Thumb instruction write")
+                return False
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", inject_partial_write)
+        mutation_pass = InstructionSubstitutionPass(
+            {
+                "probability": 1.0,
+                "max_substitutions_per_function": 20,
+                "force_different": True,
+                "strict_size": True,
+                "seed": 0,
+            }
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(injected_addresses, "fixture did not exercise a partial Thumb instruction write")
+    expect(result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "partial-write rollback retained substitution records")
+    expect(target.read_bytes() == original, "partial-write rollback changed the complete PE image")
+
+
+@pytest.mark.integration
+def test_pe_arm32_instruction_substitution_validator_rejection_restores_full_image(tmp_path: Path) -> None:
+    original = _FIXTURE.read_bytes()
+    session = MorphSession(tmp_path / "thumb-substitution-rejection")
+    target = session.start(_FIXTURE)
+    validation_calls: list[dict[str, Any]] = []
+
+    class RejectEverySubstitution:
+        @staticmethod
+        def capture_structural_baseline(_binary: Binary, _function_address: int) -> dict[str, Any]:
+            return {}
+
+        @staticmethod
+        def validate_mutation(_binary: Binary, record: dict[str, Any]) -> SimpleNamespace:
+            validation_calls.append(record)
+            return SimpleNamespace(passed=False)
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aa")
+        mutation_pass = InstructionSubstitutionPass(
+            {
+                "probability": 1.0,
+                "max_substitutions_per_function": 20,
+                "force_different": True,
+                "strict_size": True,
+                "seed": 0,
+            }
+        )
+        mutation_pass.bind_runtime(
+            validation_manager=RejectEverySubstitution(), session=session, checkpoint_per_mutation=True
+        )
+        result = mutation_pass.run(binary)
+        binary.save()
+
+    expect(validation_calls, "validator did not inspect the Thumb substitution")
+    expect(result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "validator rejection retained Thumb substitution records")
+    expect(target.read_bytes() == original, "validator rejection changed the complete PE image")
