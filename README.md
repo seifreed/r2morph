@@ -566,6 +566,13 @@ rollback. Native ARM hardware, linked Mach-O images, and arbitrary instruction
 patterns are not claimed. See the matrix and pass-maturity table for the exact
 scope of each supported cell.
 
+Mach-O ARM32 `InstructionSubstitution` remains experimental pending its exact
+Linux gate. Its candidate profile is one pinned ARMv7 object and one same-width
+`mov r2, r2` to `bic r2, r2, #0` rewrite; the gate checks all 16 NZCV states,
+probability-zero identity, partial-write rollback, and validator rejection and
+exception rollback. Other instruction patterns, linked images, and native ARM
+execution are not claimed.
+
 ELF AArch64 OpaquePredicates is bounded stable for its pinned branch-over-RET
 fixture under Unicorn. Linux run [49240614689](https://github.com/seifreed/r2morph/actions/runs/49240614689)
 passed six exact cases for modeled-state parity, unsafe-sequence and interior-xref

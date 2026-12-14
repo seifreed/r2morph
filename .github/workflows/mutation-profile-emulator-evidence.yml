@@ -159,6 +159,58 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Run Mach-O ARM32 InstructionSubstitution emulator cases
+        timeout-minutes: 10
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/macho-arm32-instruction-substitution-emulator.xml" \
+            tests/integration/test_macho_arm32_instruction_substitution.py
+
+      - name: Require complete Mach-O ARM32 InstructionSubstitution JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "macho-arm32-instruction-substitution-emulator.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Mach-O ARM32 InstructionSubstitution report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_macho_arm32_instruction_substitution_mutates_one_object_instruction",
+              "test_macho_arm32_instruction_substitution_probability_zero_preserves_full_image",
+              "test_macho_arm32_instruction_substitution_partial_write_restores_full_image",
+              "test_macho_arm32_instruction_substitution_validation_rejection_restores_full_image",
+              "test_macho_arm32_instruction_substitution_validation_exception_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Mach-O ARM32 InstructionSubstitution evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required Mach-O ARM32 InstructionSubstitution cases")
+          PY
+
+      - name: Upload Mach-O ARM32 InstructionSubstitution emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: macho-arm32-instruction-substitution-emulator-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-arm32-instruction-substitution-emulator.xml
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Run PE ARMNT Thumb DeadCodeInjection emulator cases
         timeout-minutes: 10
         run: |

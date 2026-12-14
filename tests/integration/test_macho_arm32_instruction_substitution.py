@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -31,6 +32,7 @@ from unicorn.arm_const import (
 
 from r2morph.core.binary import Binary
 from r2morph.mutations.instruction_substitution import InstructionSubstitutionPass
+from r2morph.session import MorphSession
 from tests.utils.assertions import expect
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "macho_arm32_nop_insertion.o"
@@ -152,3 +154,167 @@ def test_macho_arm32_instruction_substitution_mutates_one_object_instruction(tmp
         "object size and header preserved": len(original) == len(mutated) and original[:28] == mutated[:28],
     }
     expect(all(checks.values()), checks)
+
+
+def _prepare_function(binary: Binary) -> tuple[int, dict[str, Any]]:
+    binary.analyze("aa")
+    text = next(section for section in binary.get_sections() if section["name"].endswith("__text"))
+    text_address = int(text["vaddr"])
+    binary.r2.cmd(f"af @ {text_address}")
+    binary._functions_cache = None
+    function = next(function for function in binary.get_functions() if function["addr"] == text_address)
+    return text_address, function
+
+
+def _single_substitution_candidate(
+    mutation_pass: InstructionSubstitutionPass,
+    binary: Binary,
+    function: dict[str, Any],
+    address: int,
+) -> None:
+    selected = mutation_pass._select_candidates(binary, [function], "arm")
+    candidates = [candidate for _, items in selected for candidate in items if candidate.get("addr") == address]
+    expect(len(candidates) == 1, f"fixture did not expose exactly one candidate at 0x{address:x}: {selected!r}")
+    mutation_pass._select_candidates = lambda _binary, _functions, _arch: [(function, candidates)]  # type: ignore[method-assign]
+
+
+@pytest.mark.integration
+def test_macho_arm32_instruction_substitution_probability_zero_preserves_full_image(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original_image = target.read_bytes()
+    writes: list[tuple[int, bytes]] = []
+
+    with Binary(target, writable=True) as binary:
+        _text_address, _function = _prepare_function(binary)
+        write_bytes = binary.write_bytes
+        monkeypatch.setattr(
+            binary,
+            "write_bytes",
+            lambda address, data: writes.append((address, bytes(data))) or write_bytes(address, data),
+        )
+        mutation_pass = InstructionSubstitutionPass(
+            {"probability": 0.0, "force_different": True, "strict_size": True, "seed": 0}
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, f"probability=0 mutated Mach-O ARM32 instructions: {result!r}")
+    expect(not mutation_pass.get_records(), "probability=0 retained Mach-O ARM32 substitution records")
+    expect(not writes, f"probability=0 attempted Mach-O ARM32 writes: {writes!r}")
+    expect(target.read_bytes() == original_image, "probability=0 changed the full Mach-O image")
+
+
+@pytest.mark.integration
+def test_macho_arm32_instruction_substitution_partial_write_restores_full_image(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original_image = target.read_bytes()
+    partial_writes: list[tuple[int, bytes]] = []
+    mutation_pass = InstructionSubstitutionPass(
+        {"probability": 1.0, "force_different": True, "strict_size": True, "seed": 0}
+    )
+
+    with Binary(target, writable=True) as binary:
+        text_address, function = _prepare_function(binary)
+        instruction_address = text_address + 4
+        _single_substitution_candidate(mutation_pass, binary, function, instruction_address)
+        original_instruction = binary.read_bytes(instruction_address, 4)
+        write_bytes = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            if not partial_writes and address == instruction_address and data != original_instruction:
+                partial_writes.append((address, bytes(data)))
+                expect(write_bytes(address, data[:1]), "could not inject a partial Mach-O ARM32 substitution write")
+                return False
+            return write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(partial_writes, "Mach-O ARM32 substitution did not attempt the expected instruction write")
+    expect(result["mutations_applied"] == 0, f"partial substitution was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "partial substitution rollback retained mutation records")
+    expect(target.read_bytes() == original_image, "partial substitution changed the complete Mach-O image")
+
+
+@pytest.mark.integration
+def test_macho_arm32_instruction_substitution_validation_rejection_restores_full_image(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    session = MorphSession(tmp_path / "macho-arm32-instruction-substitution-validation")
+    working_path = session.start(_FIXTURE)
+    original_image = working_path.read_bytes()
+    validations: list[dict[str, Any]] = []
+    mutation_pass = InstructionSubstitutionPass(
+        {"probability": 1.0, "force_different": True, "strict_size": True, "seed": 0}
+    )
+
+    with Binary(working_path, writable=True) as binary:
+        text_address, function = _prepare_function(binary)
+        _single_substitution_candidate(mutation_pass, binary, function, text_address + 4)
+        mutation_pass.bind_runtime(
+            validation_manager=SimpleNamespace(
+                capture_structural_baseline=lambda *_args: {},
+                validate_mutation=lambda _binary, record: validations.append(record) or SimpleNamespace(passed=False),
+            ),
+            session=session,
+            checkpoint_per_mutation=True,
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validations, "Mach-O ARM32 instruction substitution did not reach validator rejection")
+    expect(
+        all(record["original_bytes"] != record["mutated_bytes"] for record in validations),
+        "validator did not inspect changed instruction bytes",
+    )
+    expect(result["mutations_applied"] == 0, f"rejected substitution was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "validation rejection retained substitution records")
+    expect(working_path.read_bytes() == original_image, "validation rejection changed the full Mach-O image")
+    expect(session.cleanup(), "Mach-O ARM32 instruction-substitution session cleanup failed")
+
+
+@pytest.mark.integration
+def test_macho_arm32_instruction_substitution_validation_exception_restores_full_image(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    session = MorphSession(tmp_path / "macho-arm32-instruction-substitution-validation-exception")
+    working_path = session.start(_FIXTURE)
+    original_image = working_path.read_bytes()
+    validation_error = LookupError("synthetic Mach-O ARM32 substitution validation failure")
+    mutation_pass = InstructionSubstitutionPass(
+        {"probability": 1.0, "force_different": True, "strict_size": True, "seed": 0}
+    )
+
+    def fail_validation(*_args: Any) -> Any:
+        raise validation_error
+
+    with Binary(working_path, writable=True) as binary:
+        text_address, function = _prepare_function(binary)
+        _single_substitution_candidate(mutation_pass, binary, function, text_address + 4)
+        mutation_pass.bind_runtime(
+            validation_manager=SimpleNamespace(
+                capture_structural_baseline=lambda *_args: {},
+                validate_mutation=fail_validation,
+            ),
+            session=session,
+            checkpoint_per_mutation=True,
+        )
+        with pytest.raises(LookupError, match="synthetic Mach-O ARM32 substitution validation failure") as raised:
+            mutation_pass.apply(binary)
+        binary.save()
+
+    expect(raised.value is validation_error, "validator exception identity was not preserved")
+    expect(not mutation_pass.get_records(), "validator exception rollback retained substitution records")
+    expect(working_path.read_bytes() == original_image, "validator exception changed the full Mach-O image")
+    expect(session.cleanup(), "Mach-O ARM32 instruction-substitution exception session cleanup failed")
