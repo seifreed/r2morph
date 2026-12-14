@@ -1832,7 +1832,7 @@
         {
           "format": "ELF",
           "architecture": "ARM",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "ELF",
@@ -4868,9 +4868,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 108,
+        "experimental": 107,
         "preview": 8,
-        "supported": 148
+        "supported": 149
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -6895,7 +6895,7 @@
         "format": "ELF",
         "architecture": "ARM",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_code_virtualization_elf_arm32_a32.py::test_elf_arm32_a32_vm_preview_preserves_leaf_semantics_under_unicorn",

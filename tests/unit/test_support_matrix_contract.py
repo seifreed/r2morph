@@ -40,7 +40,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 108, "preview": 8, "supported": 148}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 107, "preview": 8, "supported": 149}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -3763,7 +3763,7 @@ def test_support_matrix_records_bounded_stable_elf_aarch64_code_virtualization()
     )
 
 
-def test_support_matrix_records_elf_arm32_code_virtualization_gate_cases() -> None:
+def test_support_matrix_records_bounded_stable_elf_arm32_code_virtualization() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -3774,7 +3774,7 @@ def test_support_matrix_records_elf_arm32_code_virtualization_gate_cases() -> No
     expect(
         cell["declared_support"]
         and cell["status"] == "evidenced"
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["evidence"]
         == [
             "tests/integration/test_code_virtualization_elf_arm32_a32.py::"
@@ -4140,6 +4140,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("code-mobility", "ELF", "ARM"),
             ("string-obfuscation", "ELF", "ARM"),
             ("code-virtualization", "ELF", "AArch64"),
+            ("code-virtualization", "ELF", "ARM"),
             ("opaque-predicates", "ELF", "AArch64"),
             ("code-virtualization", "ELF", "x86"),
             ("string-obfuscation", "ELF", "x86"),

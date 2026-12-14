@@ -87,11 +87,12 @@ Python 3.12 gate [151476977814 in run 49237478186](https://github.com/seifreed/r
 passed all 14 required cases for state parity, probability-zero identity, unsafe
 loader/layout rejection, and write rollback. Native ARM execution and general
 ARM32 binaries are not claimed.
-ELF ARM32/A32 CodeVirtualization remains experimental while its dedicated gate
-is validated. The pinned static `ET_EXEC` leaf is checked under Unicorn for
-state parity, a byte-identical probability-zero run, partial-write rollback,
-and unsafe loader/layout rejection; native ARM execution and other functions
-are not claimed.
+ELF ARM32/A32 CodeVirtualization is bounded stable only for its pinned static
+`ET_EXEC` `MOV r0, #imm8; BX LR` leaf under Unicorn. Linux Python 3.12 run
+[49252034831, job 151524843733](https://github.com/seifreed/r2morph/actions/runs/49252034831/job/151524843733)
+passed eight exact cases for state parity, probability-zero image identity,
+partial-write rollback, and unsafe loader/layout rejection. Native ARM
+execution and other functions are not claimed.
 
 ### Tier 1: Linux ELF x86-64
 
