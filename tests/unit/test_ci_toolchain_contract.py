@@ -50,6 +50,12 @@ _PE_X86_CODE_VIRTUALIZATION_ARTIFACT_RETENTION_DAYS = 7
 _PE_ARMNT_OPAQUE_PREDICATES_JOB_TIMEOUT_MINUTES = 30
 _PE_ARMNT_OPAQUE_PREDICATES_CASE_TIMEOUT_MINUTES = 10
 _PE_ARMNT_OPAQUE_PREDICATES_ARTIFACT_RETENTION_DAYS = 7
+_PE_ARM64_STACK_STRINGS_JOB_TIMEOUT_MINUTES = 30
+_PE_ARM64_STACK_STRINGS_CASE_TIMEOUT_MINUTES = 10
+_PE_ARM64_STACK_STRINGS_ARTIFACT_RETENTION_DAYS = 7
+_ELF_ARM32_A32_EXPANSION_JOB_TIMEOUT_MINUTES = 30
+_ELF_ARM32_A32_EXPANSION_CASE_TIMEOUT_MINUTES = 10
+_ELF_ARM32_A32_EXPANSION_ARTIFACT_RETENTION_DAYS = 7
 _MACHO_X86_64_INSTRUCTION_SUBSTITUTION_JOB_TIMEOUT_MINUTES = 20
 _MACHO_X86_64_DATA_FLOW_JOB_TIMEOUT_MINUTES = 30
 _MACHO_X86_64_DATA_FLOW_CASE_TIMEOUT_MINUTES = 10
@@ -88,6 +94,8 @@ def test_ci_uses_reusable_mutation_profile_emulator_evidence_workflow() -> None:
             "elf-arm32-a32-data-flow-second-fixture",
             "pe-x86-code-virtualization-emulator",
             "pe-armnt-thumb-opaque-predicates",
+            "pe-arm64-stack-strings-preview-emulator",
+            "elf-arm32-a32-instruction-expansion-second-fixture",
         }
         <= reusable["jobs"].keys()
     )
@@ -142,6 +150,7 @@ def test_pe_armnt_thumb_opaque_predicates_require_exact_unicorn_junit_evidence()
     gate = next(
         step for step in steps if step["name"] == "Require complete PE ARMNT Thumb OpaquePredicates JUnit evidence"
     )
+
     upload = next(step for step in steps if step["name"] == "Upload PE ARMNT Thumb OpaquePredicates emulator evidence")
     required_cases = (
         "test_pe_armnt_thumb_opaque_predicate_preserves_emulated_observables",
@@ -172,6 +181,83 @@ def test_pe_armnt_thumb_opaque_predicates_require_exact_unicorn_junit_evidence()
         and upload["with"]["if-no-files-found"] == "error"
         and upload["with"]["retention-days"] == _PE_ARMNT_OPAQUE_PREDICATES_ARTIFACT_RETENTION_DAYS
         and upload["with"]["path"] == "${{ runner.temp }}/pe-armnt-thumb-opaque-predicates.xml"
+    )
+
+
+def test_pe_arm64_stack_strings_preview_requires_exact_unicorn_junit_evidence() -> None:
+    workflow_path = _ROOT / ".github" / "workflows" / "mutation-profile-emulator-evidence.yml"
+    workflow = yaml.safe_load(workflow_path.read_text(encoding="utf-8"))
+    job = workflow["jobs"]["pe-arm64-stack-strings-preview-emulator"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run PE AArch64 StackStrings Unicorn cases")
+    gate = next(step for step in steps if step["name"] == "Require complete PE AArch64 StackStrings JUnit evidence")
+    upload = next(step for step in steps if step["name"] == "Upload PE AArch64 StackStrings emulator evidence")
+    required_cases = (
+        "test_pe_arm64_stack_strings_mutates_secret_and_preserves_emulated_result",
+        "test_pe_arm64_stack_strings_probability_zero_is_full_image_noop",
+        "test_pe_arm64_stack_strings_rejects_unsupported_reference_without_writes",
+        "test_pe_arm64_stack_strings_partial_write_restores_full_image",
+        "test_pe_arm64_stack_strings_validation_rejection_restores_full_image",
+        "test_pe_arm64_stack_strings_validation_exception_restores_full_image",
+    )
+
+    expect(
+        job["runs-on"] == "ubuntu-24.04"
+        and job["timeout-minutes"] == _PE_ARM64_STACK_STRINGS_JOB_TIMEOUT_MINUTES
+        and smoke["timeout-minutes"] == _PE_ARM64_STACK_STRINGS_CASE_TIMEOUT_MINUTES
+        and "unicorn" in " ".join(step.get("run", "") for step in steps)
+        and "tests/integration/test_stack_strings_pe_arm64.py" in smoke["run"]
+        and all(case in smoke["run"] for case in required_cases)
+        and '--junitxml="${RUNNER_TEMP}/pe-aarch64-stack-strings.xml"' in smoke["run"]
+    )
+    expect(
+        gate["if"] == "always()"
+        and all(case in gate["run"] for case in required_cases)
+        and all(token in gate["run"] for token in (".//failure", ".//error", ".//skipped", "duplicates"))
+        and "len(cases) != len(required)" in gate["run"]
+        and upload["if"] == "always()"
+        and upload["with"]["if-no-files-found"] == "error"
+        and upload["with"]["retention-days"] == _PE_ARM64_STACK_STRINGS_ARTIFACT_RETENTION_DAYS
+        and upload["with"]["path"] == "${{ runner.temp }}/pe-aarch64-stack-strings.xml"
+    )
+
+
+def test_elf_arm32_a32_instruction_expansion_second_fixture_requires_exact_unicorn_junit_evidence() -> None:
+    workflow_path = _ROOT / ".github" / "workflows" / "mutation-profile-emulator-evidence.yml"
+    workflow = yaml.safe_load(workflow_path.read_text(encoding="utf-8"))
+    job = workflow["jobs"]["elf-arm32-a32-instruction-expansion-second-fixture"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run independent ELF ARM32 A32 InstructionExpansion cases")
+    gate = next(
+        step for step in steps if step["name"] == "Require complete ELF ARM32 A32 InstructionExpansion JUnit evidence"
+    )
+    upload = next(step for step in steps if step["name"] == "Upload ELF ARM32 A32 InstructionExpansion evidence")
+    required_cases = (
+        "test_elf_arm32_a32_instruction_expansion_second_fixture_preserves_state",
+        "test_elf_arm32_a32_instruction_expansion_second_fixture_probability_zero_is_full_image_noop",
+        "test_elf_arm32_a32_instruction_expansion_second_fixture_partial_write_restores_full_image",
+        "test_elf_arm32_a32_instruction_expansion_second_fixture_validation_rejection_restores_full_image",
+    )
+
+    expect(
+        job["runs-on"] == "ubuntu-24.04"
+        and job["timeout-minutes"] == _ELF_ARM32_A32_EXPANSION_JOB_TIMEOUT_MINUTES
+        and smoke["timeout-minutes"] == _ELF_ARM32_A32_EXPANSION_CASE_TIMEOUT_MINUTES
+        and "clang lld" in " ".join(step.get("run", "") for step in steps)
+        and "unicorn" in " ".join(step.get("run", "") for step in steps)
+        and "tests/integration/test_instruction_expansion_elf_arm32_a32_second_fixture.py" in smoke["run"]
+        and all(case in smoke["run"] for case in required_cases)
+        and '--junitxml="${RUNNER_TEMP}/elf-arm32-a32-instruction-expansion-second-fixture.xml"' in smoke["run"]
+    )
+    expect(
+        gate["if"] == "always()"
+        and all(case in gate["run"] for case in required_cases)
+        and all(token in gate["run"] for token in (".//failure", ".//error", ".//skipped", "duplicates"))
+        and "len(cases) != len(required)" in gate["run"]
+        and upload["if"] == "always()"
+        and upload["with"]["if-no-files-found"] == "error"
+        and upload["with"]["retention-days"] == _ELF_ARM32_A32_EXPANSION_ARTIFACT_RETENTION_DAYS
+        and upload["with"]["path"] == "${{ runner.temp }}/elf-arm32-a32-instruction-expansion-second-fixture.xml"
     )
 
 

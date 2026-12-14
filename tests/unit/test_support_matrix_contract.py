@@ -42,7 +42,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 77, "preview": 4, "supported": 183}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 76, "preview": 4, "supported": 184}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -1889,6 +1889,11 @@ def test_support_matrix_records_native_intel_macho_evidence_by_maturity() -> Non
             "test_macho_x86_64_constant_unfolding_preserves_native_observables",
         ),
     }
+    expected_statuses = {
+        "data-flow-mutation": "supported",
+        "dead-code-injection": "supported",
+        "constant-unfolding": "experimental",
+    }
 
     for pass_name, (test_module, test_name) in cases.items():
         cell = next(
@@ -1897,7 +1902,7 @@ def test_support_matrix_records_native_intel_macho_evidence_by_maturity() -> Non
             if (cell["pass"], cell["format"], cell["architecture"]) == (pass_name, "Mach-O", "x86-64")
         )
         test_id = f"{test_module}::{test_name}"
-        expected_status = "supported" if cell["pass"] == "dead-code-injection" else "experimental"  # noqa: S105
+        expected_status = expected_statuses[cell["pass"]]
         expect(
             cell["status"] == "evidenced" and cell["support_status"] == expected_status and test_id in cell["evidence"]
         )
@@ -1977,6 +1982,29 @@ def test_support_matrix_records_macho_i386_data_flow_mutation_as_experimental() 
             "tests/integration/test_macho_x86_data_flow_mutation.py::"
             "test_macho_x86_data_flow_mutation_preserves_emulated_observables"
         ]
+    )
+
+
+def test_support_matrix_records_bounded_macho_x86_64_data_flow_mutation() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        item
+        for item in build_matrix(document)["cells"]
+        if (item["pass"], item["format"], item["architecture"]) == ("data-flow-mutation", "Mach-O", "x86-64")
+    )
+    expected_evidence = [
+        "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_data_flow_mutation_preserves_native_observables",
+        "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_data_flow_probability_zero_preserves_full_image",
+        "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_data_flow_rejects_unsupported_interrupt_without_writes",
+        "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_data_flow_partial_write_restores_full_image",
+        "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_data_flow_validation_rejection_restores_full_image",
+        "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_data_flow_validation_exception_restores_full_image",
+    ]
+    expect(
+        cell["declared_support"]
+        and cell["support_status"] == "supported"
+        and cell["status"] == "evidenced"
+        and cell["evidence"] == expected_evidence
     )
 
 
@@ -4754,6 +4782,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("code-virtualization", "PE", "x86"),
             ("control-flow-flattening", "ELF", "ARM"),
             ("opaque-predicates", "PE", "ARM"),
+            ("data-flow-mutation", "Mach-O", "x86-64"),
         }
     )
 

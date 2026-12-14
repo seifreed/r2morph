@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -33,6 +34,8 @@ _ARM64_BITS = 64
 _STACK_BASE = 0x70000000
 _RETURN_SENTINEL = 0x8000
 _STRING = b"stack-string-pe-arm64"
+_TRANSACTIONAL_SITE_WRITES_BEFORE_FAILURE = 2
+_MINIMUM_PARTIAL_WRITE_BYTES = 2
 
 
 def _run_image(image: bytes, sections: list[dict[str, int | str]]) -> tuple[int, int, int, int]:
@@ -180,3 +183,145 @@ def test_pe_arm64_stack_strings_mutates_secret_and_preserves_emulated_result(tmp
     expect(_STRING not in after_bytes and b"\x00" + _STRING + b"\x00" not in after_bytes)
     expect(after == before and after[0] == sum(_STRING), f"before={before}, after={after}")
     expect(reopened.get("format") == "PE32+" and reopened.get("machine") == "ARM64")
+
+
+def _copy_pinned_fixture(tmp_path: Path) -> tuple[Path, bytes]:
+    source = _FIXTURE.read_bytes()
+    expect(hashlib.sha256(source).hexdigest() == _FIXTURE_SHA256, "PE ARM64 StackStrings fixture changed")
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    return target, source
+
+
+@pytest.mark.integration
+def test_pe_arm64_stack_strings_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    target, before = _copy_pinned_fixture(tmp_path)
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = StackStringsPass(
+            {"probability": 0.0, "seed": 4, "encoding": EncodingScheme.XOR_SINGLE, "interleave_junk": False}
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["strings_transformed"] == 0, result)
+    expect(not mutation_pass.get_records(), "probability-zero run retained PE ARM64 stack-string records")
+    expect(target.read_bytes() == before, "probability-zero run changed the complete PE ARM64 image")
+
+
+@pytest.mark.integration
+def test_pe_arm64_stack_strings_rejects_unsupported_reference_without_writes(tmp_path: Path) -> None:
+    target, _source = _copy_pinned_fixture(tmp_path)
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        text = next(section for section in binary.get_sections() if section.get("name") == ".text")
+        # Replace the ADD that completes ADRP+ADD+BL with NOP. The remaining
+        # address xref is not a supported string-setup/call sequence.
+        address = pe_arm64_address(0x1008, int(text["vaddr"]))
+        expect(binary.write_bytes(address, bytes.fromhex("1f2003d5")), "could not make reference unsupported")
+        binary.save()
+
+    unsupported_image = target.read_bytes()
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = StackStringsPass(
+            {"probability": 1.0, "seed": 4, "encoding": EncodingScheme.XOR_SINGLE, "interleave_junk": False}
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["strings_transformed"] == 0, result)
+    expect(not mutation_pass.get_records(), "unsupported PE ARM64 reference retained a mutation record")
+    expect(target.read_bytes() == unsupported_image, "unsupported PE ARM64 reference changed the image")
+
+
+@pytest.mark.integration
+def test_pe_arm64_stack_strings_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target, before = _copy_pinned_fixture(tmp_path)
+    completed_writes = 0
+    injected = False
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = StackStringsPass(
+            {"probability": 1.0, "seed": 4, "encoding": EncodingScheme.XOR_SINGLE, "interleave_junk": False}
+        )
+        original_write = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            nonlocal completed_writes, injected
+            current = binary.read_bytes(address, len(data))
+            if not injected and data != current:
+                if completed_writes < _TRANSACTIONAL_SITE_WRITES_BEFORE_FAILURE:
+                    completed_writes += 1
+                    return original_write(address, data)
+                injected = True
+                expect(
+                    len(data) >= _MINIMUM_PARTIAL_WRITE_BYTES,
+                    "expected a multi-byte PE ARM64 stack-string write",
+                )
+                expect(original_write(address, data[: len(data) // 2]), "could not inject partial stack-string write")
+                return False
+            return original_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(
+        completed_writes == _TRANSACTIONAL_SITE_WRITES_BEFORE_FAILURE and injected,
+        "partial write did not fail after cave and literal writes",
+    )
+    expect(result["strings_transformed"] == 0, result)
+    expect(not mutation_pass.get_records(), "partial-write rollback retained PE ARM64 mutation records")
+    expect(target.read_bytes() == before, "partial-write rollback changed the complete PE ARM64 image")
+
+
+@pytest.mark.integration
+def test_pe_arm64_stack_strings_validation_rejection_restores_full_image(tmp_path: Path) -> None:
+    target, before = _copy_pinned_fixture(tmp_path)
+    validations: list[dict[str, Any]] = []
+    mutation_pass = StackStringsPass(
+        {"probability": 1.0, "seed": 4, "encoding": EncodingScheme.XOR_SINGLE, "interleave_junk": False}
+    )
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            validate_mutation=lambda _binary, record: validations.append(record) or SimpleNamespace(passed=False)
+        )
+    )
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validations, "validator did not inspect the PE ARM64 stack-string rewrite")
+    expect(result["strings_transformed"] == 0, result)
+    expect(not mutation_pass.get_records(), "validator rejection retained PE ARM64 mutation records")
+    expect(target.read_bytes() == before, "validator rejection changed the complete PE ARM64 image")
+
+
+@pytest.mark.integration
+def test_pe_arm64_stack_strings_validation_exception_restores_full_image(tmp_path: Path) -> None:
+    target, before = _copy_pinned_fixture(tmp_path)
+    validations: list[dict[str, Any]] = []
+
+    def raise_validation(_binary: Any, record: dict[str, Any]) -> Any:
+        validations.append(record)
+        raise RuntimeError("injected PE ARM64 stack-string validation error")
+
+    mutation_pass = StackStringsPass(
+        {"probability": 1.0, "seed": 4, "encoding": EncodingScheme.XOR_SINGLE, "interleave_junk": False}
+    )
+    mutation_pass.bind_runtime(validation_manager=SimpleNamespace(validate_mutation=raise_validation))
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validations, "validator did not raise for the PE ARM64 stack-string rewrite")
+    expect(result["strings_transformed"] == 0, result)
+    expect(not mutation_pass.get_records(), "validator exception retained PE ARM64 mutation records")
+    expect(target.read_bytes() == before, "validator exception changed the complete PE ARM64 image")

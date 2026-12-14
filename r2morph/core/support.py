@@ -142,6 +142,7 @@ class SupportMatrix:
                 "dead-code-injection",
                 "import-obfuscation",
                 "function-outlining",
+                "data-flow-mutation",
                 "opaque-predicates",
                 "pattern-substitution",
                 "register",

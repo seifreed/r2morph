@@ -546,6 +546,7 @@ def test_readiness_completes_compatibility_contract_without_claiming_parity() ->
             ("code-virtualization", "PE", "x86"),
             ("control-flow-flattening", "ELF", "ARM"),
             ("opaque-predicates", "PE", "ARM"),
+            ("data-flow-mutation", "Mach-O", "x86-64"),
         }
     )
 
