@@ -2912,14 +2912,28 @@
           "format": "PE",
           "architecture": "AArch64",
           "evidence": [
-            "tests/integration/test_function_outlining_pe_arm64.py::test_pe_arm64_function_outlining_preserves_emulated_state"
+            "tests/integration/test_function_outlining_pe_arm64.py::test_pe_arm64_function_outlining_preserves_emulated_state",
+            "tests/integration/test_function_outlining_pe_arm64.py::test_pe_arm64_function_outlining_rejects_relocations_without_writes",
+            "tests/integration/test_function_outlining_pe_arm64.py::test_pe_arm64_function_outlining_probability_zero_is_full_image_noop",
+            "tests/integration/test_function_outlining_pe_arm64.py::test_pe_arm64_function_outlining_partial_write_restores_full_image",
+            "tests/integration/test_function_outlining_pe_arm64.py::test_pe_arm64_function_outlining_validator_rejection_restores_full_image",
+            "tests/integration/test_function_outlining_pe_arm64.py::test_pe_arm64_function_outlining_validator_exception_restores_full_image",
+            "tests/integration/test_function_outlining_pe_arm64.py::test_pe_arm64_function_outlining_rejects_unwind_sections_without_writes",
+            "tests/integration/test_function_outlining_pe_arm64.py::test_pe_arm64_function_outlining_rejects_interior_xrefs_without_writes"
           ]
         },
         {
           "format": "Mach-O",
           "architecture": "AArch64",
           "evidence": [
-            "tests/integration/test_function_outlining_macho_arm64.py::test_macho_arm64_function_outlining_preserves_emulated_state"
+            "tests/integration/test_function_outlining_macho_arm64.py::test_macho_arm64_function_outlining_preserves_emulated_state",
+            "tests/integration/test_function_outlining_macho_arm64.py::test_macho_arm64_function_outlining_rejects_relocations_without_writes",
+            "tests/integration/test_function_outlining_macho_arm64.py::test_macho_arm64_function_outlining_rejects_unwind_sections_without_writes",
+            "tests/integration/test_function_outlining_macho_arm64.py::test_macho_arm64_function_outlining_rejects_referenced_cave_without_writes",
+            "tests/integration/test_function_outlining_macho_arm64.py::test_macho_arm64_function_outlining_probability_zero_is_full_image_noop",
+            "tests/integration/test_function_outlining_macho_arm64.py::test_macho_arm64_function_outlining_restores_partial_entry_write",
+            "tests/integration/test_function_outlining_macho_arm64.py::test_macho_arm64_function_outlining_validator_rejection_restores_full_image",
+            "tests/integration/test_function_outlining_macho_arm64.py::test_macho_arm64_function_outlining_validator_exception_restores_full_image"
           ]
         },
         {
@@ -3001,12 +3015,12 @@
         {
           "format": "PE",
           "architecture": "AArch64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "PE",
@@ -4893,9 +4907,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 101,
+        "experimental": 99,
         "preview": 6,
-        "supported": 157
+        "supported": 159
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -7919,10 +7933,17 @@
         "format": "PE",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_function_outlining_pe_arm64.py::test_pe_arm64_function_outlining_preserves_emulated_state"
+          "tests/integration/test_function_outlining_pe_arm64.py::test_pe_arm64_function_outlining_preserves_emulated_state",
+          "tests/integration/test_function_outlining_pe_arm64.py::test_pe_arm64_function_outlining_rejects_relocations_without_writes",
+          "tests/integration/test_function_outlining_pe_arm64.py::test_pe_arm64_function_outlining_probability_zero_is_full_image_noop",
+          "tests/integration/test_function_outlining_pe_arm64.py::test_pe_arm64_function_outlining_partial_write_restores_full_image",
+          "tests/integration/test_function_outlining_pe_arm64.py::test_pe_arm64_function_outlining_validator_rejection_restores_full_image",
+          "tests/integration/test_function_outlining_pe_arm64.py::test_pe_arm64_function_outlining_validator_exception_restores_full_image",
+          "tests/integration/test_function_outlining_pe_arm64.py::test_pe_arm64_function_outlining_rejects_unwind_sections_without_writes",
+          "tests/integration/test_function_outlining_pe_arm64.py::test_pe_arm64_function_outlining_rejects_interior_xrefs_without_writes"
         ]
       },
       {
@@ -7967,10 +7988,17 @@
         "format": "Mach-O",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_function_outlining_macho_arm64.py::test_macho_arm64_function_outlining_preserves_emulated_state"
+          "tests/integration/test_function_outlining_macho_arm64.py::test_macho_arm64_function_outlining_preserves_emulated_state",
+          "tests/integration/test_function_outlining_macho_arm64.py::test_macho_arm64_function_outlining_rejects_relocations_without_writes",
+          "tests/integration/test_function_outlining_macho_arm64.py::test_macho_arm64_function_outlining_rejects_unwind_sections_without_writes",
+          "tests/integration/test_function_outlining_macho_arm64.py::test_macho_arm64_function_outlining_rejects_referenced_cave_without_writes",
+          "tests/integration/test_function_outlining_macho_arm64.py::test_macho_arm64_function_outlining_probability_zero_is_full_image_noop",
+          "tests/integration/test_function_outlining_macho_arm64.py::test_macho_arm64_function_outlining_restores_partial_entry_write",
+          "tests/integration/test_function_outlining_macho_arm64.py::test_macho_arm64_function_outlining_validator_rejection_restores_full_image",
+          "tests/integration/test_function_outlining_macho_arm64.py::test_macho_arm64_function_outlining_validator_exception_restores_full_image"
         ]
       },
       {

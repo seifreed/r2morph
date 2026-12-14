@@ -110,6 +110,7 @@ class SupportMatrix:
                 "instruction-expansion",
                 "block-reordering",
                 "dead-code-injection",
+                "function-outlining",
                 "anti-disassembly",
                 "data-flow-mutation",
                 "constant-unfolding",
@@ -148,6 +149,7 @@ class SupportMatrix:
                 "code-mobility",
                 "control-flow-flattening",
                 "short-jump-patching",
+                "function-outlining",
             ),
             "windows/PE/arm32": ("data-flow-mutation", "nop", "pattern-substitution", "stack-strings"),
             "windows/PE/x86": (

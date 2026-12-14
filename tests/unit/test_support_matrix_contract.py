@@ -40,7 +40,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 101, "preview": 6, "supported": 157}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 99, "preview": 6, "supported": 159}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -4283,6 +4283,8 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("register", "PE", "AArch64"),
             ("register", "Mach-O", "x86-64"),
             ("short-jump-patching", "PE", "AArch64"),
+            ("function-outlining", "PE", "AArch64"),
+            ("function-outlining", "Mach-O", "AArch64"),
             ("instruction-expansion", "PE", "AArch64"),
             ("dead-code-injection", "PE", "AArch64"),
             ("block-reordering", "PE", "x86-64"),
@@ -4570,7 +4572,7 @@ def test_support_matrix_records_macho_arm64_code_mobility_as_experimental() -> N
     )
 
 
-def test_support_matrix_records_pe_arm64_function_outlining_preview() -> None:
+def test_support_matrix_records_pe_arm64_function_outlining_as_bounded_stable() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -4579,12 +4581,26 @@ def test_support_matrix_records_pe_arm64_function_outlining_preview() -> None:
     )
     expect(
         FunctionOutliningPass().get_support().supports("PE", "arm64")
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
             "tests/integration/test_function_outlining_pe_arm64.py::"
-            "test_pe_arm64_function_outlining_preserves_emulated_state"
+            "test_pe_arm64_function_outlining_preserves_emulated_state",
+            "tests/integration/test_function_outlining_pe_arm64.py::"
+            "test_pe_arm64_function_outlining_rejects_relocations_without_writes",
+            "tests/integration/test_function_outlining_pe_arm64.py::"
+            "test_pe_arm64_function_outlining_probability_zero_is_full_image_noop",
+            "tests/integration/test_function_outlining_pe_arm64.py::"
+            "test_pe_arm64_function_outlining_partial_write_restores_full_image",
+            "tests/integration/test_function_outlining_pe_arm64.py::"
+            "test_pe_arm64_function_outlining_validator_rejection_restores_full_image",
+            "tests/integration/test_function_outlining_pe_arm64.py::"
+            "test_pe_arm64_function_outlining_validator_exception_restores_full_image",
+            "tests/integration/test_function_outlining_pe_arm64.py::"
+            "test_pe_arm64_function_outlining_rejects_unwind_sections_without_writes",
+            "tests/integration/test_function_outlining_pe_arm64.py::"
+            "test_pe_arm64_function_outlining_rejects_interior_xrefs_without_writes",
         ]
     )
 
@@ -4628,7 +4644,7 @@ def test_support_matrix_records_pe_armnt_thumb_code_mobility_preview() -> None:
     )
 
 
-def test_support_matrix_records_macho_arm64_function_outlining_as_experimental() -> None:
+def test_support_matrix_records_macho_arm64_function_outlining_as_bounded_stable() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -4636,12 +4652,26 @@ def test_support_matrix_records_macho_arm64_function_outlining_as_experimental()
         if (cell["pass"], cell["format"], cell["architecture"]) == ("function-outlining", "Mach-O", "AArch64")
     )
     expect(
-        cell["support_status"] == "experimental"
+        cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
             "tests/integration/test_function_outlining_macho_arm64.py::"
-            "test_macho_arm64_function_outlining_preserves_emulated_state"
+            "test_macho_arm64_function_outlining_preserves_emulated_state",
+            "tests/integration/test_function_outlining_macho_arm64.py::"
+            "test_macho_arm64_function_outlining_rejects_relocations_without_writes",
+            "tests/integration/test_function_outlining_macho_arm64.py::"
+            "test_macho_arm64_function_outlining_rejects_unwind_sections_without_writes",
+            "tests/integration/test_function_outlining_macho_arm64.py::"
+            "test_macho_arm64_function_outlining_rejects_referenced_cave_without_writes",
+            "tests/integration/test_function_outlining_macho_arm64.py::"
+            "test_macho_arm64_function_outlining_probability_zero_is_full_image_noop",
+            "tests/integration/test_function_outlining_macho_arm64.py::"
+            "test_macho_arm64_function_outlining_restores_partial_entry_write",
+            "tests/integration/test_function_outlining_macho_arm64.py::"
+            "test_macho_arm64_function_outlining_validator_rejection_restores_full_image",
+            "tests/integration/test_function_outlining_macho_arm64.py::"
+            "test_macho_arm64_function_outlining_validator_exception_restores_full_image",
         ]
     )
 
