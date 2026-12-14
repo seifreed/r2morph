@@ -2556,7 +2556,10 @@ jobs:
       - name: Install project and test dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install --editable . pytest pytest-cov unicorn
+          python -m pip install --editable . pytest pytest-cov unicorn "lief>=0.12.0"
+
+      - name: Require LIEF for PE mutation evidence
+        run: python -c "from r2morph.platform.pe_handler import LIEF_AVAILABLE; assert LIEF_AVAILABLE, 'LIEF is required for PE mutation evidence'"
 
       - name: Run PE ARMNT Thumb BlockReordering evidence cases
         run: |

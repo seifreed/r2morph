@@ -2372,6 +2372,20 @@ def test_bounded_elf_arm32_and_pe_armnt_profiles_have_exact_emulator_gate() -> N
     )
 
 
+def test_pe_armnt_block_reordering_emulator_installs_and_requires_lief() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    job = workflow["jobs"]["pe-armnt-thumb-block-reordering-emulator"]
+    steps = job["steps"]
+    install = next(step for step in steps if step.get("name") == "Install project and test dependencies")
+    require_lief = next(step for step in steps if step.get("name") == "Require LIEF for PE mutation evidence")
+
+    expect(
+        '"lief>=0.12.0"' in install["run"]
+        and "from r2morph.platform.pe_handler import LIEF_AVAILABLE" in require_lief["run"]
+        and "assert LIEF_AVAILABLE" in require_lief["run"]
+    )
+
+
 def test_pe_arm64_code_mobility_transactional_gate_uses_bash_and_exact_cases() -> None:
     workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
     steps = workflow["jobs"]["cross-platform-tests"]["steps"]
