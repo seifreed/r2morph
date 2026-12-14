@@ -202,6 +202,12 @@ def test_elf_arm32_data_flow_second_fixture_has_exact_junit_gate() -> None:
         "test_elf_arm32_a32_data_flow_second_fixture_probability_zero_is_full_image_noop",
         "test_elf_arm32_a32_data_flow_second_fixture_partial_write_restores_full_image",
     )
+    main_ci = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    existing_gate = next(
+        step
+        for step in main_ci["jobs"]["integration-tests"]["steps"]
+        if step["name"] == "Run ELF ARM32 A32 DataFlowMutation transactional cases"
+    )
 
     expect(
         job["runs-on"] == "ubuntu-24.04"
@@ -209,6 +215,7 @@ def test_elf_arm32_data_flow_second_fixture_has_exact_junit_gate() -> None:
         and run["timeout-minutes"] == _ELF_ARM32_A32_SECOND_FIXTURE_CASE_TIMEOUT_MINUTES
         and "clang lld" in install["run"]
         and "test_data_flow_mutation_elf_arm32_a32.py" in run["run"]
+        and '-k "not second_fixture"' in existing_gate["run"]
     )
     expect(
         gate["if"] == "always()"
