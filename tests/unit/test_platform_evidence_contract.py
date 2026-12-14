@@ -33,7 +33,12 @@ def test_code_virtualization_evidence_uses_current_parametrized_node_ids() -> No
         ),
         "windows-pe": (
             "test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_pe_x86.exe]",
+            "test_public_pass_probability_zero_is_full_image_noop",
+            "test_public_pass_rejects_relocatable_loader_targets[code_virtualization_pe_x86.exe]",
+            "test_public_pass_rejects_relocatable_or_referenced_cave_images[code_virtualization_pe_x86.exe]",
+            "test_public_pass_rolls_back_after_trampoline_write_failure[code_virtualization_pe_x86.exe]",
             "test_public_pass_rolls_back_both_sites_after_post_install_read_failure[corrupt-code_virtualization_pe_x86.exe]",
+            "test_public_pass_rolls_back_both_sites_after_post_install_read_failure[raise-code_virtualization_pe_x86.exe]",
         ),
     }
 

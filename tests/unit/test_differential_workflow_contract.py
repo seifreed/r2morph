@@ -264,6 +264,9 @@ def test_windows_pe_differential_smoke_requires_stack_strings_preview() -> None:
     x86_block_reordering = "test_pe_x86_block_reordering_preserves_native_observables"
     ia32_cases = (
         "test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_pe_x86.exe]",
+        "test_public_pass_probability_zero_is_full_image_noop",
+        "test_public_pass_rejects_relocatable_or_referenced_cave_images[code_virtualization_pe_x86.exe]",
+        "test_public_pass_rolls_back_after_trampoline_write_failure[code_virtualization_pe_x86.exe]",
         "test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_macho_i386]",
         "test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_elf_x86_32]",
         "test_public_pass_rejects_relocatable_loader_targets[code_virtualization_pe_x86.exe]",
