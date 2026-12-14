@@ -138,7 +138,7 @@ class SupportMatrix:
                 "code-mobility",
                 "control-flow-flattening",
             ),
-            "windows/PE/arm32": ("nop", "pattern-substitution"),
+            "windows/PE/arm32": ("data-flow-mutation", "nop", "pattern-substitution"),
             "windows/PE/x86": (
                 "nop",
                 "substitute",

@@ -2233,7 +2233,7 @@
         {
           "format": "PE",
           "architecture": "ARM",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -4839,9 +4839,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 114,
+        "experimental": 113,
         "preview": 10,
-        "supported": 140
+        "supported": 141
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -7246,7 +7246,7 @@
         "format": "PE",
         "architecture": "ARM",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_data_flow_mutation_pe_arm32_thumb.py::test_pe_armnt_thumb_data_flow_mutates_only_supported_leaf_and_preserves_abi",

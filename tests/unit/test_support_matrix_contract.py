@@ -40,7 +40,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 114, "preview": 10, "supported": 140}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 113, "preview": 10, "supported": 141}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -176,6 +176,32 @@ def test_support_matrix_records_elf_arm32_dataflow_and_flattening_evidence() -> 
         and ControlFlowFlatteningPass().get_support().supports("ELF", "arm")
         and DataFlowMutationPass().get_support().supports("ELF", "arm")
         and OpaquePredicatePass().get_support().supports("ELF", "arm64")
+    )
+
+
+def test_support_matrix_records_bounded_pe_armnt_dataflow_as_supported() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cells = {(cell["pass"], cell["format"], cell["architecture"]): cell for cell in build_matrix(document)["cells"]}
+    evidence = [
+        "tests/integration/test_data_flow_mutation_pe_arm32_thumb.py::"
+        "test_pe_armnt_thumb_data_flow_mutates_only_supported_leaf_and_preserves_abi",
+        "tests/integration/test_data_flow_mutation_pe_arm32_thumb.py::"
+        "test_data_flow_mutation_rejects_non_armnt_pe_machine_unchanged",
+        "tests/integration/test_data_flow_mutation_pe_arm32_thumb.py::"
+        "test_pe_armnt_thumb_data_flow_probability_zero_is_full_image_noop",
+        "tests/integration/test_data_flow_mutation_pe_arm32_thumb.py::"
+        "test_pe_armnt_thumb_data_flow_partial_write_restores_full_image",
+        "tests/integration/test_data_flow_mutation_pe_arm32_thumb.py::"
+        "test_pe_armnt_thumb_data_flow_validator_rejection_restores_full_image",
+        "tests/integration/test_data_flow_mutation_pe_arm32_thumb.py::"
+        "test_pe_armnt_thumb_data_flow_validator_exception_restores_full_image",
+    ]
+    cell = cells[("data-flow-mutation", "PE", "ARM")]
+    expect(
+        cell["status"] == "evidenced"
+        and cell["support_status"] == "supported"
+        and cell["evidence"] == evidence
+        and DataFlowMutationPass().get_support().supports("PE", "arm")
     )
 
 
@@ -2148,7 +2174,7 @@ def test_support_matrix_records_pe_armnt_thumb_data_flow_mutation() -> None:
     )
 
     expect(
-        cell["support_status"] == "experimental"
+        cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
@@ -3926,6 +3952,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("stack-strings", "ELF", "ARM"),
             ("nop", "ELF", "ARM"),
             ("nop", "PE", "ARM"),
+            ("data-flow-mutation", "PE", "ARM"),
             ("string-obfuscation", "ELF", "ARM"),
             ("string-obfuscation", "ELF", "x86"),
             ("import-obfuscation", "Mach-O", "x86-64"),

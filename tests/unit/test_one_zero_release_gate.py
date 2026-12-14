@@ -439,6 +439,7 @@ def test_readiness_completes_compatibility_contract_without_claiming_parity() ->
             ("string-obfuscation", "PE", "x86-64"),
             ("opaque-predicates", "PE", "AArch64"),
             ("data-flow-mutation", "PE", "AArch64"),
+            ("data-flow-mutation", "PE", "ARM"),
             ("opaque-predicates", "PE", "x86"),
             ("opaque-predicates", "PE", "x86-64"),
             ("data-flow-mutation", "PE", "x86"),

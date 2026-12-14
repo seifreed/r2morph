@@ -105,6 +105,7 @@ entry bytes. Native Windows ARM64 execution is not claimed.
 | Windows ARM64 · PE AArch64 | `block-reordering` | Windows ARM64 run [49175271390](https://github.com/seifreed/r2morph/actions/runs/49175271390) passed eight required cases for the pinned executable: native process-result parity, full-observable emulation across five inputs, probability-zero image identity, PC-relative data rejection, and write/validation rollback. Support is limited to the tested contiguous register-only leaf profile; other PE ARM64 layouts are unverified. |
 | macOS ARM64 · Mach-O AArch64 | `block-reordering` | Apple Silicon job [151423193446 in run 49220633074](https://github.com/seifreed/r2morph/actions/runs/49220633074/job/151423193446) passed nine required cases for the pinned `MH_OBJECT` fixture: full-state emulation, native linked behavior, full-image no-op, partial-write rollback, unsafe-object rejection, and non-object rejection. Other Mach-O layouts and executable-image mutations are not claimed. |
 | Windows ARM64 · PE AArch64 (Unicorn) | `control-flow-flattening` | Windows Python 3.12 job [151410503100 in run 49217164060](https://github.com/seifreed/r2morph/actions/runs/49217164060/job/151410503100) passed five exact cases for the pinned NOP-sled fixture: semantic parity, full-image probability-zero no-op, partial-write rollback, validator rejection, and validator-exception rollback. This profile is emulated only; native Windows ARM64 execution and other PE layouts are not claimed. |
+| PE ARMNT Thumb · Unicorn emulation | `data-flow-mutation` | Linux Python 3.12 job [151410502942 in run 49217164060](https://github.com/seifreed/r2morph/actions/runs/49217164060/job/151410502942) passed six required cases for the pinned PE32 fixture: leaf ABI parity, wrong-machine rejection, probability-zero image identity, partial-write rollback, and validator rejection/exception rollback. Native Windows ARM execution and other Thumb functions are not claimed. |
 | Windows ARM64 · PE AArch64 (Unicorn) | `pattern-substitution` | CI run [49186259811](https://github.com/seifreed/r2morph/actions/runs/49186259811) passed four cases for the pinned zero-move fixture: full-state parity over three inputs, full-image no-op, partial-write rollback, and validation-rejection rollback. This profile is emulated only; native Windows ARM64 execution and other patterns are unverified. |
 | Linux x86-64 · PE ARMNT Thumb (Unicorn) | `pattern-substitution` | CI run [49207056908](https://github.com/seifreed/r2morph/actions/runs/49207056908) passed five cases for one flag-neutral rewrite: modeled flag/result parity, rejection of a flag-setting variant, probability-zero identity, partial-write rollback, and validation-rejection rollback. Native Windows ARMNT execution and other Thumb rewrites are not claimed. |
 | Windows x86/x86-64 · PE | `opaque-predicates` | Native Windows run [49181327523](https://github.com/seifreed/r2morph/actions/runs/49181327523) passed process parity for the pinned fixture on both architectures, plus six required cases for full-image probability-zero no-op, partial-write rollback, and validation-rejection rollback. Other PE layouts and predicate patterns are unverified. |
@@ -424,11 +425,12 @@ NOP-sled fixture under Unicorn. Its Windows Python 3.12 gate passed semantic
 parity, probability-zero identity, partial-write rollback, validator rejection,
 and validator-exception rollback; native Windows ARM64 execution and other PE
 layouts are not claimed.
-PE ARMNT Thumb DataFlowMutation remains experimental. Its Linux Python 3.12
-Unicorn gate now requires six cases for supported-leaf ABI parity, wrong-machine
-rejection, probability-zero identity, partial-write rollback, and validator
-rejection/exception rollback. Validator exceptions retain their cause and are
-re-raised after rollback. Native Windows ARMNT execution is not claimed.
+PE ARMNT Thumb DataFlowMutation is bounded stable only for its pinned PE32
+fixture under Unicorn. Its Linux Python 3.12 gate passed six required cases for
+supported-leaf ABI parity, wrong-machine rejection, probability-zero identity,
+partial-write rollback, and validator rejection/exception rollback. Validator
+exceptions retain their cause and are re-raised after rollback. Native Windows
+ARMNT execution and other Thumb functions are not claimed.
 PE AArch64 BlockReordering is supported only for its pinned contiguous leaf
 fixture and tested instruction profile. Its base-relocation safety check reads
 the PE directory directly, so it does not require optional LIEF; malformed or
