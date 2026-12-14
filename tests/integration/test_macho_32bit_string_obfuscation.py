@@ -49,6 +49,9 @@ def _assert_macho_object_string_mutation(tmp_path: Path, fixture_name: str) -> N
     text_after = mutated[text_start : text_start + text["size"]]
     target_offset = original.find(case["target_string"])
     encoded_string = mutated[target_offset : target_offset + len(case["target_string"])]
+    changed_offsets = {
+        offset for offset, (before, after) in enumerate(zip(original, mutated, strict=True)) if before != after
+    }
     xor_key = case["target_string"][0] ^ encoded_string[0]
     with Binary(target) as reopened:
         reopened.analyze("aa")
@@ -72,6 +75,9 @@ def _assert_macho_object_string_mutation(tmp_path: Path, fixture_name: str) -> N
         "file size preserved": len(mutated) == len(original),
         "Mach-O header preserved": mutated[:28] == original[:28],
         "code section preserved": text_after == text_before,
+        "only selected string bytes changed": target_offset >= 0
+        and bool(changed_offsets)
+        and changed_offsets <= set(range(target_offset, target_offset + len(case["target_string"]))),
         "object remains parseable": (
             reopened_architecture["arch"],
             reopened_architecture["bits"],
