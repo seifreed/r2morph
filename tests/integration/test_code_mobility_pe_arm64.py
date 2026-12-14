@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -25,6 +26,10 @@ _MOVED_BLOCK_SIZE = 8
 _CAVE_ADDRESS = 0x1020
 _RETURN_ADDRESS = 0x1FFC
 _STACK_ADDRESS = 0x3000
+
+
+def _configured_pass(probability: float = 1.0) -> CodeMobilityPass:
+    return CodeMobilityPass({"probability": probability, "seed": 31})
 
 
 def _emulate(text: bytes, value: int, nzcv: int) -> tuple[Any, ...]:
@@ -73,7 +78,7 @@ def test_pe_arm64_code_mobility_preserves_emulated_state(tmp_path: Path) -> None
         inputs = (0, 1, 9, 10, 11, 0x12345678, 0xFFFFFFFF)
         before = [_emulate(original_text, value, flags) for value in inputs for flags in range(16)]
 
-        mutation_pass = CodeMobilityPass({"probability": 1.0, "seed": 31})
+        mutation_pass = _configured_pass()
         result = mutation_pass.apply(binary)
         records = [record.to_dict() for record in mutation_pass.get_records()]
         mutated_text = binary.read_bytes(text_start, text_size)
@@ -101,6 +106,123 @@ def test_pe_arm64_code_mobility_preserves_emulated_state(tmp_path: Path) -> None
         changed,
     )
     expect(len(original_file) == len(after_file), "code mobility changed PE layout")
+
+
+@pytest.mark.integration
+def test_pe_arm64_code_mobility_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    original_image = _FIXTURE.read_bytes()
+    expect(hashlib.sha256(original_image).hexdigest() == _FIXTURE_SHA256)
+    shutil.copyfile(_FIXTURE, target)
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = _configured_pass(probability=0.0)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["blocks_moved"] == 0, f"probability=0 moved a PE ARM64 block: {result!r}")
+    expect(not mutation_pass.get_records(), "probability=0 retained PE ARM64 mobility records")
+    expect(target.read_bytes() == original_image, "probability=0 changed the complete PE ARM64 image")
+
+
+@pytest.mark.integration
+def test_pe_arm64_code_mobility_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    original_image = _FIXTURE.read_bytes()
+    shutil.copyfile(_FIXTURE, target)
+    partial_writes: list[tuple[int, int]] = []
+    originals: dict[tuple[int, int], bytes] = {}
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        real_write = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            old = binary.read_bytes(address, len(data))
+            key = (address, len(data))
+            if key in originals and data == originals[key]:
+                return real_write(address, data)
+            if data != old:
+                if partial_writes:
+                    return False
+                expect(len(data) > 1, "PE ARM64 code-mobility write is too small to inject a partial write")
+                partial_size = max(1, len(data) // 2)
+                expect(partial_size < len(data), "PE ARM64 code-mobility partial write covers the full range")
+                expect(
+                    real_write(address, data[:partial_size]),
+                    "could not inject partial PE ARM64 code-mobility write",
+                )
+                partial_writes.append((address, len(data)))
+                originals[key] = old
+                return False
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        mutation_pass = _configured_pass()
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(partial_writes, "PE ARM64 code mobility did not reach the injected partial write")
+    expect(result["blocks_moved"] == 0, f"partial PE ARM64 mobility write was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "partial-write rollback retained a PE ARM64 mobility record")
+    expect(target.read_bytes() == original_image, "partial-write rollback changed the complete PE ARM64 image")
+
+
+@pytest.mark.integration
+def test_pe_arm64_code_mobility_validation_rejection_restores_full_image(tmp_path: Path) -> None:
+    original_image = _FIXTURE.read_bytes()
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    validations: list[dict[str, Any]] = []
+    mutation_pass = _configured_pass()
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validations.append(record) or SimpleNamespace(passed=False),
+        ),
+        checkpoint_per_mutation=True,
+    )
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validations, "PE ARM64 code mobility did not reach validation")
+    expect(result["blocks_moved"] == 0, f"validation-rejected PE ARM64 mobility was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "validation rejection retained a PE ARM64 mobility record")
+    expect(target.read_bytes() == original_image, "validation rejection changed the complete PE ARM64 image")
+
+
+@pytest.mark.integration
+def test_pe_arm64_code_mobility_validation_exception_restores_full_image(tmp_path: Path) -> None:
+    original_image = _FIXTURE.read_bytes()
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    mutation_pass = _configured_pass()
+
+    def raise_validation_error(*_args: Any) -> Any:
+        raise RuntimeError("forced code mobility validation error")
+
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=raise_validation_error,
+        ),
+        checkpoint_per_mutation=True,
+    )
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        with pytest.raises(RuntimeError, match="forced code mobility validation error"):
+            mutation_pass.apply(binary)
+        binary.save()
+
+    expect(not mutation_pass.get_records(), "validation exception retained a PE ARM64 mobility record")
+    expect(target.read_bytes() == original_image, "validation exception changed the complete PE ARM64 image")
 
 
 @pytest.mark.integration

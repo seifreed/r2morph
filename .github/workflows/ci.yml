@@ -935,6 +935,62 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: Run native x86-64 Mach-O FunctionOutlining cases
+        timeout-minutes: 10
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="${RUNNER_TEMP}/macho-x86-64-function-outlining-native.xml"
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_function_outlining_preserves_native_observables
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_function_outlining_probability_zero_is_full_image_noop
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_function_outlining_partial_write_restores_full_image
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_function_outlining_validation_rejection_restores_full_image
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_function_outlining_validation_exception_restores_full_image
+
+      - name: Require complete native x86-64 Mach-O FunctionOutlining JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "macho-x86-64-function-outlining-native.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Native Mach-O x86-64 FunctionOutlining report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_macho_x86_64_function_outlining_preserves_native_observables",
+              "test_macho_x86_64_function_outlining_probability_zero_is_full_image_noop",
+              "test_macho_x86_64_function_outlining_partial_write_restores_full_image",
+              "test_macho_x86_64_function_outlining_validation_rejection_restores_full_image",
+              "test_macho_x86_64_function_outlining_validation_exception_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Native Mach-O x86-64 FunctionOutlining evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required native Mach-O x86-64 FunctionOutlining cases")
+          PY
+
+      - name: Upload native x86-64 Mach-O FunctionOutlining evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-macho-x86-64-function-outlining-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-x86-64-function-outlining-native.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Run native x86-64 Mach-O ImportObfuscation transactional cases
         timeout-minutes: 10
         run: >-
@@ -1346,6 +1402,60 @@ jobs:
         with:
           name: macho-nop-object-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/macho-nop-object-native.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Run Mach-O i386 AntiDisassembly object cases
+        timeout-minutes: 10
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="${RUNNER_TEMP}/macho-x86-anti-disassembly-object.xml"
+          tests/integration/test_macho_x86_anti_disassembly.py::test_macho_x86_anti_disassembly_mutates_nop_padding_in_object
+          tests/integration/test_macho_x86_anti_disassembly.py::test_macho_x86_anti_disassembly_probability_zero_is_full_image_noop
+          tests/integration/test_macho_x86_anti_disassembly.py::test_macho_x86_anti_disassembly_partial_write_restores_full_image
+          tests/integration/test_macho_x86_anti_disassembly.py::test_macho_x86_anti_disassembly_validation_rejection_restores_full_image
+
+      - name: Require complete Mach-O i386 AntiDisassembly object JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "macho-x86-anti-disassembly-object.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Mach-O i386 AntiDisassembly JUnit report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_macho_x86_anti_disassembly_mutates_nop_padding_in_object",
+              "test_macho_x86_anti_disassembly_probability_zero_is_full_image_noop",
+              "test_macho_x86_anti_disassembly_partial_write_restores_full_image",
+              "test_macho_x86_anti_disassembly_validation_rejection_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Mach-O i386 AntiDisassembly evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required Mach-O i386 AntiDisassembly object cases")
+          PY
+
+      - name: Upload Mach-O i386 AntiDisassembly object evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: macho-i386-anti-disassembly-object-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-x86-anti-disassembly-object.xml
           if-no-files-found: ignore
           retention-days: 7
 
@@ -3659,6 +3769,65 @@ jobs:
             tests/integration/test_import_obfuscation_pe_arm64.py \
             tests/integration/test_polymorphic_engine_pe_arm64.py
           python scripts/check_critical_skips.py "$RUNNER_TEMP/windows-pe-arm64-parity-previews.xml"
+
+      - name: Run PE ARM64 CodeMobility transaction cases (Unicorn)
+        id: pe-code-mobility-arm64
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
+        timeout-minutes: 5
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="$RUNNER_TEMP/windows-pe-code-mobility-arm64.xml"
+          tests/integration/test_code_mobility_pe_arm64.py::test_pe_arm64_code_mobility_preserves_emulated_state
+          tests/integration/test_code_mobility_pe_arm64.py::test_pe_arm64_code_mobility_probability_zero_is_full_image_noop
+          tests/integration/test_code_mobility_pe_arm64.py::test_pe_arm64_code_mobility_partial_write_restores_full_image
+          tests/integration/test_code_mobility_pe_arm64.py::test_pe_arm64_code_mobility_validation_rejection_restores_full_image
+          tests/integration/test_code_mobility_pe_arm64.py::test_pe_arm64_code_mobility_validation_exception_restores_full_image
+
+      - name: Require complete PE ARM64 CodeMobility JUnit evidence
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "windows-pe-code-mobility-arm64.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"PE ARM64 CodeMobility report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_pe_arm64_code_mobility_preserves_emulated_state",
+              "test_pe_arm64_code_mobility_probability_zero_is_full_image_noop",
+              "test_pe_arm64_code_mobility_partial_write_restores_full_image",
+              "test_pe_arm64_code_mobility_validation_rejection_restores_full_image",
+              "test_pe_arm64_code_mobility_validation_exception_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "PE ARM64 CodeMobility evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required PE ARM64 CodeMobility cases")
+          PY
+
+      - name: Upload PE ARM64 CodeMobility evidence
+        if: always() && runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v7
+        with:
+          name: pe-arm64-code-mobility-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/windows-pe-code-mobility-arm64.xml
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Run PE ARM64 ControlFlowFlattening transaction cases (Unicorn)
         id: pe-control-flow-flattening-arm64

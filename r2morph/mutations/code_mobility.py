@@ -2084,6 +2084,110 @@ class CodeMobilityPass(MutationPass):
                 return {"blocks_moved": 1, "sections_created": 0, "avg_block_size": size}
         return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
 
+    def _validate_pe_arm64_relocation(
+        self,
+        binary: Any,
+        record: Any,
+        touched: list[tuple[int, bytes, str]],
+    ) -> bool:
+        """Validate one PE ARM64 relocation and roll back both sites on failure."""
+        if self._validation_manager is None:
+            return True
+        try:
+            outcome = self._validation_manager.validate_mutation(binary, record.to_dict())
+        except Exception:
+            try:
+                self._restore_mobility_writes(binary, touched)
+            finally:
+                self._records.pop()
+            raise
+        if outcome.passed:
+            return True
+        try:
+            self._restore_mobility_writes(binary, touched)
+        finally:
+            self._records.pop()
+        if self._rollback_policy == "fail-fast":
+            raise RuntimeError("Mutation-level validation failed")
+        logger.debug("Validation rejected PE ARM64 code-mobility block at 0x%x", touched[-1][0])
+        return False
+
+    def _pe_arm64_mobility_candidates(self, binary: Any, functions: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        return [
+            block
+            for function in functions
+            if MINIMUM_FUNCTION_SIZE <= int(function.get("size", 0)) <= _ARM64_MAX_BLOCK_SIZE_BYTES
+            for block in self._get_basic_blocks(binary, int(function.get("addr", 0)))
+            if self._can_move_block(block)[0] and random.chance(self.probability)
+        ]
+
+    def _try_move_pe_arm64_block(
+        self,
+        binary: Any,
+        block: dict[str, Any],
+        caves: list[CodeCave],
+        text_start: int,
+        text_end: int,
+    ) -> int | None:
+        address = int(block["addr"])
+        size = int(block["size"])
+        instructions = self._arm64_block_instructions(binary, block, text_start, text_end)
+        if (
+            instructions is None
+            or self._arm64_has_incoming_xrefs(binary, address, size, include_entry=False) is not False
+        ):
+            return None
+        original = binary.read_bytes(address, size)
+        if len(original) != size:
+            return None
+        for cave in caves:
+            if cave.size < size or not text_start <= cave.address < cave.address + size <= text_end:
+                continue
+            if self._arm64_has_incoming_xrefs(binary, cave.address, size, include_entry=True) is not False:
+                continue
+            cave_bytes = binary.read_bytes(cave.address, size)
+            if cave_bytes != bytes(size):
+                continue
+            branch = self._arm64_branch(address, cave.address)
+            if branch is None:
+                continue
+            trampoline = branch + _ARM64_NOP * (size // _ARM64_INSTRUCTION_SIZE_BYTES - 1)
+            structural_baseline = {}
+            if self._validation_manager is not None:
+                structural_baseline = self._validation_manager.capture_structural_baseline(binary, address)
+            if not self._write_mobility_transaction(
+                binary,
+                [
+                    (cave.address, original, cave_bytes, "cave"),
+                    (address, trampoline, original, "entry"),
+                ],
+            ):
+                continue
+            disasm_text = "; ".join(str(instruction.get("disasm", "")) for instruction in instructions)
+            record = self._record_mutation(
+                function_address=address,
+                start_address=address,
+                end_address=address + size - 1,
+                original_bytes=original,
+                mutated_bytes=trampoline,
+                original_disasm=disasm_text,
+                mutated_disasm=f"b 0x{cave.address:x} (relocated terminal block)",
+                mutation_kind="code_mobility",
+                metadata={
+                    "cave_address": cave.address,
+                    "architecture_mode": "AArch64",
+                    "structural_baseline": structural_baseline,
+                },
+            )
+            touched = [
+                (cave.address, bytes(cave_bytes), "cave"),
+                (address, bytes(original), "entry"),
+            ]
+            if not self._validate_pe_arm64_relocation(binary, record, touched):
+                return None
+            return size
+        return None
+
     def _apply_pe_arm64(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, Any]:
         """Move one relocation-free, register-only return block into zero-filled .text."""
         # shortcut: relocation-free images and terminal blocks only; ARM64 relocation and unwind repair are unsupported.
@@ -2112,58 +2216,11 @@ class CodeMobilityPass(MutationPass):
         text_end = text_start + min(int(text.get("size", 0)), int(text.get("vsize") or text.get("size", 0)))
 
         caves = self._arm64_zero_caves(binary, text)
-        candidates = [
-            block
-            for function in functions
-            if MINIMUM_FUNCTION_SIZE <= int(function.get("size", 0)) <= _ARM64_MAX_BLOCK_SIZE_BYTES
-            for block in self._get_basic_blocks(binary, int(function.get("addr", 0)))
-            if self._can_move_block(block)[0]
-        ]
+        candidates = self._pe_arm64_mobility_candidates(binary, functions)
         for block in candidates:
-            address = int(block["addr"])
-            size = int(block["size"])
-            instructions = self._arm64_block_instructions(binary, block, text_start, text_end)
-            if (
-                instructions is None
-                or self._arm64_has_incoming_xrefs(binary, address, size, include_entry=False) is not False
-            ):
-                continue
-            original = binary.read_bytes(address, size)
-            if len(original) != size:
-                continue
-            for cave in caves:
-                if cave.size < size or not text_start <= cave.address < cave.address + size <= text_end:
-                    continue
-                if self._arm64_has_incoming_xrefs(binary, cave.address, size, include_entry=True) is not False:
-                    continue
-                cave_bytes = binary.read_bytes(cave.address, size)
-                if cave_bytes != bytes(size):
-                    continue
-                branch = self._arm64_branch(address, cave.address)
-                if branch is None:
-                    continue
-                trampoline = branch + _ARM64_NOP * (size // _ARM64_INSTRUCTION_SIZE_BYTES - 1)
-                if not self._write_mobility_transaction(
-                    binary,
-                    [
-                        (cave.address, original, cave_bytes, "cave"),
-                        (address, trampoline, original, "entry"),
-                    ],
-                ):
-                    continue
-                disasm_text = "; ".join(str(instruction.get("disasm", "")) for instruction in instructions)
-                self._record_mutation(
-                    function_address=address,
-                    start_address=address,
-                    end_address=address + size - 1,
-                    original_bytes=original,
-                    mutated_bytes=trampoline,
-                    original_disasm=disasm_text,
-                    mutated_disasm=f"b 0x{cave.address:x} (relocated terminal block)",
-                    mutation_kind="code_mobility",
-                    metadata={"cave_address": cave.address, "architecture_mode": "AArch64"},
-                )
-                return {"blocks_moved": 1, "sections_created": 0, "avg_block_size": size}
+            moved_size = self._try_move_pe_arm64_block(binary, block, caves, text_start, text_end)
+            if moved_size is not None:
+                return {"blocks_moved": 1, "sections_created": 0, "avg_block_size": moved_size}
         return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
 
 

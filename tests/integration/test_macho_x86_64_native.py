@@ -1631,6 +1631,139 @@ def test_macho_x86_64_function_outlining_preserves_native_observables(tmp_path: 
 
 
 @pytest.mark.integration
+def test_macho_x86_64_function_outlining_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    _require_x86_64_macho_native()
+
+    binary_path = _build_x86_64_macho_with_opaque_predicate_cave(tmp_path)
+    original_image = binary_path.read_bytes()
+    original_result = _execute_x86_64_macho(binary_path)
+    mutation_pass = FunctionOutliningPass({"probability": 0.0, "max_functions": 1, "seed": 20261204})
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["functions_outlined"] == 0 and result["chunks_relocated"] == 0, result)
+    expect(not mutation_pass.get_records(), "probability=0 retained Mach-O x86-64 FunctionOutlining records")
+    expect(
+        binary_path.read_bytes() == original_image,
+        "probability=0 changed the complete Mach-O FunctionOutlining image",
+    )
+    expect(
+        _execute_x86_64_macho(binary_path) == original_result,
+        "probability=0 changed Mach-O FunctionOutlining output",
+    )
+
+
+@pytest.mark.integration
+def test_macho_x86_64_function_outlining_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _require_x86_64_macho_native()
+
+    binary_path = _build_x86_64_macho_with_opaque_predicate_cave(tmp_path)
+    original_image = binary_path.read_bytes()
+    original_result = _execute_x86_64_macho(binary_path)
+    pending_restores: dict[tuple[int, int], bytes] = {}
+    partial_writes: list[tuple[int, int]] = []
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        real_write_bytes = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            current = binary.read_bytes(address, len(data))
+            key = (address, len(data))
+            if pending_restores.get(key) == data and current != data:
+                pending_restores.pop(key)
+                return real_write_bytes(address, data)
+            if current != data:
+                expect(len(data) > 1, "Mach-O FunctionOutlining did not issue a multi-byte write")
+                partial_length = max(1, len(data) // 2)
+                pending_restores[key] = current
+                partial_writes.append((address, len(data)))
+                expect(
+                    real_write_bytes(address, data[:partial_length]),
+                    "could not inject a partial Mach-O FunctionOutlining write",
+                )
+                return False
+            return real_write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        mutation_pass = FunctionOutliningPass({"probability": 1.0, "max_functions": 1, "seed": 20261204})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(partial_writes, "Mach-O FunctionOutlining fixture did not attempt a transformed write")
+    expect(result["functions_outlined"] == 0 and result["chunks_relocated"] == 0, result)
+    expect(not mutation_pass.get_records(), "partial-write rollback retained Mach-O FunctionOutlining records")
+    expect(binary_path.read_bytes() == original_image, "partial write changed the full Mach-O FunctionOutlining image")
+    expect(_execute_x86_64_macho(binary_path) == original_result, "partial-write rollback changed Mach-O output")
+
+
+@pytest.mark.integration
+def test_macho_x86_64_function_outlining_validation_rejection_restores_full_image(tmp_path: Path) -> None:
+    _require_x86_64_macho_native()
+
+    binary_path = _build_x86_64_macho_with_opaque_predicate_cave(tmp_path)
+    original_image = binary_path.read_bytes()
+    original_result = _execute_x86_64_macho(binary_path)
+    validation_calls: list[dict[str, object]] = []
+    mutation_pass = FunctionOutliningPass({"probability": 1.0, "max_functions": 1, "seed": 20261204})
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validation_calls.append(record) or SimpleNamespace(passed=False),
+        ),
+    )
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validation_calls, "Mach-O FunctionOutlining did not reach validator rejection")
+    expect(result["functions_outlined"] == 0 and result["chunks_relocated"] == 0, result)
+    expect(not mutation_pass.get_records(), "validation rejection retained Mach-O FunctionOutlining records")
+    expect(binary_path.read_bytes() == original_image, "validation rejection changed the full Mach-O image")
+    expect(_execute_x86_64_macho(binary_path) == original_result, "validation rejection changed Mach-O output")
+
+
+@pytest.mark.integration
+def test_macho_x86_64_function_outlining_validation_exception_restores_full_image(tmp_path: Path) -> None:
+    _require_x86_64_macho_native()
+
+    binary_path = _build_x86_64_macho_with_opaque_predicate_cave(tmp_path)
+    original_image = binary_path.read_bytes()
+    original_result = _execute_x86_64_macho(binary_path)
+    validation_calls: list[dict[str, object]] = []
+
+    def raise_validation(_binary: Binary, record: dict[str, object]) -> SimpleNamespace:
+        validation_calls.append(record)
+        raise RuntimeError("forced FunctionOutlining validation failure")
+
+    mutation_pass = FunctionOutliningPass({"probability": 1.0, "max_functions": 1, "seed": 20261204})
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=raise_validation,
+        ),
+    )
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        with pytest.raises(RuntimeError, match="forced FunctionOutlining validation failure"):
+            mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validation_calls, "Mach-O FunctionOutlining did not reach validation exception")
+    expect(not mutation_pass.get_records(), "validation exception retained Mach-O FunctionOutlining records")
+    expect(binary_path.read_bytes() == original_image, "validation exception changed the full Mach-O image")
+    expect(_execute_x86_64_macho(binary_path) == original_result, "validation exception changed Mach-O output")
+
+
+@pytest.mark.integration
 def test_macho_x86_64_code_mobility_preserves_native_observables(tmp_path: Path) -> None:
     if platform.system() != "Darwin":
         pytest.skip("x86-64 Mach-O execution requires macOS")

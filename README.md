@@ -62,6 +62,9 @@ profile: direct in-range branches, register-only instructions, and no unwind
 metadata. Incomplete writes are restored and verified.
 Function outlining records each relocated chunk; if validation rejects or
 raises, it restores and verifies both the cave and entry bytes.
+PE AArch64 CodeMobility has a fixture-bounded Unicorn profile: zero probability
+is byte-identical, and validation rejection or failure restores the cave and
+entry bytes. Native Windows ARM64 execution is not claimed.
 
 ### Tier 1: Linux ELF x86-64
 
