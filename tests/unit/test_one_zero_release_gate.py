@@ -395,6 +395,7 @@ def test_readiness_completes_compatibility_contract_without_claiming_parity() ->
             ("import-obfuscation", "Mach-O", "x86-64"),
             ("import-obfuscation", "Mach-O", "AArch64"),
             ("anti-disassembly", "Mach-O", "x86-64"),
+            ("anti-disassembly", "Mach-O", "x86"),
             ("control-flow-flattening", "Mach-O", "x86-64"),
             ("opaque-predicates", "Mach-O", "x86-64"),
             ("short-jump-patching", "Mach-O", "x86-64"),

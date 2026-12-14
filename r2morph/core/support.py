@@ -108,7 +108,7 @@ class SupportMatrix:
                 "api-hashing",
                 "string-obfuscation",
             ),
-            "macos/Mach-O/x86": ("nop", "control-flow-flattening", "pattern-substitution"),
+            "macos/Mach-O/x86": ("nop", "control-flow-flattening", "pattern-substitution", "anti-disassembly"),
             "macos/Mach-O/x86_64": (
                 "anti-disassembly",
                 "block-reordering",

@@ -40,7 +40,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 117, "preview": 13, "supported": 134}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 117, "preview": 12, "supported": 135}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -2684,6 +2684,29 @@ def test_support_matrix_records_macho_arm64_anti_disassembly_as_supported() -> N
     )
 
 
+def test_support_matrix_records_bounded_macho_i386_object_anti_disassembly_as_supported() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        item
+        for item in build_matrix(document)["cells"]
+        if (item["pass"], item["format"], item["architecture"]) == ("anti-disassembly", "Mach-O", "x86")
+    )
+    expect(
+        cell["support_status"] == "supported"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_macho_x86_anti_disassembly.py::"
+            "test_macho_x86_anti_disassembly_mutates_nop_padding_in_object",
+            "tests/integration/test_macho_x86_anti_disassembly.py::"
+            "test_macho_x86_anti_disassembly_probability_zero_is_full_image_noop",
+            "tests/integration/test_macho_x86_anti_disassembly.py::"
+            "test_macho_x86_anti_disassembly_partial_write_restores_full_image",
+            "tests/integration/test_macho_x86_anti_disassembly.py::"
+            "test_macho_x86_anti_disassembly_validation_rejection_restores_full_image",
+        ]
+    )
+
+
 def test_support_matrix_records_bounded_pe_arm64_anti_disassembly_support() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
@@ -3801,6 +3824,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("import-obfuscation", "Mach-O", "x86-64"),
             ("import-obfuscation", "Mach-O", "AArch64"),
             ("anti-disassembly", "Mach-O", "x86-64"),
+            ("anti-disassembly", "Mach-O", "x86"),
             ("control-flow-flattening", "Mach-O", "x86-64"),
             ("opaque-predicates", "Mach-O", "x86-64"),
             ("short-jump-patching", "Mach-O", "x86-64"),

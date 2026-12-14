@@ -1887,7 +1887,10 @@
           "format": "Mach-O",
           "architecture": "x86",
           "evidence": [
-            "tests/integration/test_macho_x86_anti_disassembly.py::test_macho_x86_anti_disassembly_mutates_nop_padding_in_object"
+            "tests/integration/test_macho_x86_anti_disassembly.py::test_macho_x86_anti_disassembly_mutates_nop_padding_in_object",
+            "tests/integration/test_macho_x86_anti_disassembly.py::test_macho_x86_anti_disassembly_probability_zero_is_full_image_noop",
+            "tests/integration/test_macho_x86_anti_disassembly.py::test_macho_x86_anti_disassembly_partial_write_restores_full_image",
+            "tests/integration/test_macho_x86_anti_disassembly.py::test_macho_x86_anti_disassembly_validation_rejection_restores_full_image"
           ]
         },
         {
@@ -1990,7 +1993,7 @@
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "preview"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -4803,8 +4806,8 @@
       "unclaimed_cells": 0,
       "target_support_status_counts": {
         "experimental": 117,
-        "preview": 13,
-        "supported": 134
+        "preview": 12,
+        "supported": 135
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -7064,10 +7067,13 @@
         "format": "Mach-O",
         "architecture": "x86",
         "declared_support": true,
-        "support_status": "preview",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_macho_x86_anti_disassembly.py::test_macho_x86_anti_disassembly_mutates_nop_padding_in_object"
+          "tests/integration/test_macho_x86_anti_disassembly.py::test_macho_x86_anti_disassembly_mutates_nop_padding_in_object",
+          "tests/integration/test_macho_x86_anti_disassembly.py::test_macho_x86_anti_disassembly_probability_zero_is_full_image_noop",
+          "tests/integration/test_macho_x86_anti_disassembly.py::test_macho_x86_anti_disassembly_partial_write_restores_full_image",
+          "tests/integration/test_macho_x86_anti_disassembly.py::test_macho_x86_anti_disassembly_validation_rejection_restores_full_image"
         ]
       },
       {
