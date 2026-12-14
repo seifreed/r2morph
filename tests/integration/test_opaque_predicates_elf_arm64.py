@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -188,6 +189,45 @@ def test_elf_arm64_opaque_predicate_rejects_interior_xrefs_without_writes(
 
     expect(result["mutations_applied"] == 0 and not mutation_pass.get_records())
     expect(target.read_bytes() == original, "an interior branch target must prevent mutation")
+
+
+@pytest.mark.integration
+def test_elf_arm64_opaque_predicate_probability_zero_is_byte_identical(tmp_path: Path) -> None:
+    target = _build_elf_arm64(tmp_path)
+    original = target.read_bytes()
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        function = next(function for function in binary.get_functions() if function["name"] == "sym.target")
+        blocks = binary.r2.cmdj(f"afbj @ {function['addr']}") or []
+        expect(
+            OpaquePredicatePass._safe_elf_arm64_predicate_blocks(binary, blocks),
+            "the fixture must expose a six-NOP candidate for the no-op check",
+        )
+        mutation_pass = OpaquePredicatePass({"probability": 0.0, "max_predicates_per_function": 1, "seed": 7})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records())
+    expect(target.read_bytes() == original, "zero probability must leave the entire ELF image unchanged")
+
+
+@pytest.mark.integration
+def test_elf_arm64_opaque_predicate_validator_rejection_restores_full_image(tmp_path: Path) -> None:
+    target = _build_elf_arm64(tmp_path)
+    original = target.read_bytes()
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = OpaquePredicatePass({"probability": 1.0, "max_predicates_per_function": 1, "seed": 7})
+        mutation_pass._validation_manager = SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda *_args: SimpleNamespace(passed=False),
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records())
+    expect(target.read_bytes() == original, "validation rejection must restore the full ELF image")
 
 
 @pytest.mark.integration

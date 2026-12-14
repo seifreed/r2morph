@@ -22,6 +22,7 @@ _ELF_AARCH64_FUNCTION_OUTLINING_ARTIFACT_RETENTION_DAYS = 7
 _ELF_AARCH64_CODE_VIRTUALIZATION_TIMEOUT_MINUTES = 30
 _ELF_X86_32_CODE_VIRTUALIZATION_TIMEOUT_MINUTES = 30
 _ELF_ARM32_A32_CODE_MOBILITY_TIMEOUT_MINUTES = 30
+_ELF_AARCH64_OPAQUE_PREDICATES_TIMEOUT_MINUTES = 30
 _PE_ARMNT_DATA_FLOW_REPORT_RETENTION_DAYS = 7
 _PE_CODE_MOBILITY_X86_ARTIFACT_RETENTION_DAYS = 7
 _MACHO_X86_64_NOP_STEP_TIMEOUT_MINUTES = 10
@@ -1693,6 +1694,42 @@ def test_elf_arm32_a32_code_mobility_requires_complete_emulator_junit_evidence()
         and all(case in gate["run"] for case in cases)
         and upload["if"] == "always()"
         and upload["with"]["path"] == "${{ runner.temp }}/elf-arm32-a32-code-mobility-emulator.xml"
+    )
+
+
+def test_elf_aarch64_opaque_predicates_requires_complete_emulator_junit_evidence() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    job = workflow["jobs"]["elf-aarch64-opaque-predicates-emulator"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run ELF AArch64 OpaquePredicates emulator cases")
+    gate = next(
+        step
+        for step in steps
+        if step["name"] == "Require complete ELF AArch64 OpaquePredicates emulator JUnit evidence"
+    )
+    upload = next(step for step in steps if step["name"] == "Upload ELF AArch64 OpaquePredicates emulator evidence")
+    cases = (
+        "test_elf_arm64_opaque_predicate_preserves_emulated_state_and_bounds_writes",
+        "test_elf_arm64_opaque_predicate_rejects_non_nop_sequences_without_writes",
+        "test_elf_arm64_opaque_predicate_rejects_interior_xrefs_without_writes",
+        "test_elf_arm64_opaque_predicate_probability_zero_is_byte_identical",
+        "test_elf_arm64_opaque_predicate_validator_rejection_restores_full_image",
+        "test_elf_arm64_opaque_predicate_restores_partial_write",
+    )
+
+    expect(
+        job["runs-on"] == "ubuntu-24.04"
+        and job["timeout-minutes"] == _ELF_AARCH64_OPAQUE_PREDICATES_TIMEOUT_MINUTES
+        and smoke["run"].startswith("python -W error -m pytest -q --no-cov --tb=short")
+        and "elf-aarch64-opaque-predicates-emulator.xml" in smoke["run"]
+        and all(case in smoke["run"] for case in cases)
+        and gate["if"] == "always()"
+        and "bad_results" in gate["run"]
+        and "len(cases) != len(required)" in gate["run"]
+        and "duplicates" in gate["run"]
+        and all(case in gate["run"] for case in cases)
+        and upload["if"] == "always()"
+        and upload["with"]["path"] == "${{ runner.temp }}/elf-aarch64-opaque-predicates-emulator.xml"
     )
 
 

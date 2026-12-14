@@ -3168,6 +3168,91 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  elf-aarch64-opaque-predicates-emulator:
+    name: ELF AArch64 OpaquePredicates emulator evidence
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install system build dependencies
+        run: |
+          timeout 10m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 update
+          timeout 15m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 install -y \
+            build-essential clang lld pkg-config
+
+      - name: Install radare2
+        run: bash .github/scripts/install_radare2.sh
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --editable . pytest pytest-cov unicorn
+
+      - name: Run ELF AArch64 OpaquePredicates emulator cases
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/elf-aarch64-opaque-predicates-emulator.xml" \
+            tests/integration/test_opaque_predicates_elf_arm64.py::test_elf_arm64_opaque_predicate_preserves_emulated_state_and_bounds_writes \
+            tests/integration/test_opaque_predicates_elf_arm64.py::test_elf_arm64_opaque_predicate_rejects_non_nop_sequences_without_writes \
+            tests/integration/test_opaque_predicates_elf_arm64.py::test_elf_arm64_opaque_predicate_rejects_interior_xrefs_without_writes \
+            tests/integration/test_opaque_predicates_elf_arm64.py::test_elf_arm64_opaque_predicate_probability_zero_is_byte_identical \
+            tests/integration/test_opaque_predicates_elf_arm64.py::test_elf_arm64_opaque_predicate_validator_rejection_restores_full_image \
+            tests/integration/test_opaque_predicates_elf_arm64.py::test_elf_arm64_opaque_predicate_restores_partial_write
+
+      - name: Require complete ELF AArch64 OpaquePredicates emulator JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "elf-aarch64-opaque-predicates-emulator.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"ELF AArch64 OpaquePredicates JUnit report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_elf_arm64_opaque_predicate_preserves_emulated_state_and_bounds_writes",
+              "test_elf_arm64_opaque_predicate_rejects_non_nop_sequences_without_writes",
+              "test_elf_arm64_opaque_predicate_rejects_interior_xrefs_without_writes",
+              "test_elf_arm64_opaque_predicate_probability_zero_is_byte_identical",
+              "test_elf_arm64_opaque_predicate_validator_rejection_restores_full_image",
+              "test_elf_arm64_opaque_predicate_restores_partial_write",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "ELF AArch64 OpaquePredicates evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required ELF AArch64 OpaquePredicates cases")
+          PY
+
+      - name: Upload ELF AArch64 OpaquePredicates emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: elf-aarch64-opaque-predicates-emulator-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/elf-aarch64-opaque-predicates-emulator.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
   product-smoke-tests:
     name: Product Smoke Tests (Stable Mutations)
     runs-on: ubuntu-latest

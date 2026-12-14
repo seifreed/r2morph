@@ -2194,7 +2194,7 @@ def test_support_matrix_records_pe_armnt_thumb_data_flow_mutation() -> None:
     )
 
 
-def test_support_matrix_records_pe_armnt_thumb_stack_strings() -> None:
+def test_support_matrix_records_pe_armnt_thumb_stack_strings_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -2202,7 +2202,7 @@ def test_support_matrix_records_pe_armnt_thumb_stack_strings() -> None:
         if (cell["pass"], cell["format"], cell["architecture"]) == ("stack-strings", "PE", "ARM")
     )
     expect(
-        cell["support_status"] == "experimental"
+        cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
@@ -3408,7 +3408,7 @@ def test_support_matrix_records_elf_x86_code_mobility_as_experimental() -> None:
     )
 
 
-def test_support_matrix_records_elf_arm32_a32_code_mobility_as_experimental() -> None:
+def test_support_matrix_records_elf_arm32_a32_code_mobility_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -3434,7 +3434,7 @@ def test_support_matrix_records_elf_arm32_a32_code_mobility_as_experimental() ->
 
     expect(
         CodeMobilityPass().get_support().supports("ELF", "arm")
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"] == evidence
     )
@@ -4064,6 +4064,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("nop", "PE", "ARM"),
             ("data-flow-mutation", "PE", "ARM"),
             ("code-mobility", "PE", "x86"),
+            ("code-mobility", "ELF", "ARM"),
             ("string-obfuscation", "ELF", "ARM"),
             ("code-virtualization", "ELF", "AArch64"),
             ("code-virtualization", "ELF", "x86"),
@@ -4098,6 +4099,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("string-obfuscation", "PE", "AArch64"),
             ("string-obfuscation", "PE", "x86"),
             ("string-obfuscation", "PE", "x86-64"),
+            ("stack-strings", "PE", "ARM"),
             ("opaque-predicates", "PE", "AArch64"),
             ("data-flow-mutation", "PE", "AArch64"),
             ("anti-disassembly", "PE", "AArch64"),

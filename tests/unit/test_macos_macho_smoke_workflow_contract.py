@@ -41,7 +41,8 @@ def test_macos_native_macho_smoke_runs_in_a_fresh_bounded_pytest_process() -> No
         and "Install Rosetta" not in cross_platform_job
         and 'test_targets.append("tests/integration/test_macho_x86_64_native.py")' not in cross_platform_job
         and '[*pytest_command, *test_targets, "--no-cov", "--tb=short"]' in cross_platform_job
-        and '[*pytest_command, *native_macho_target, "--no-cov", "--tb=short"]' in cross_platform_job
+        and "*native_macho_target" in cross_platform_job
+        and '"not test_macho_x86_64_instruction_substitution_"' in cross_platform_job
         and "timeout=120" in cross_platform_job
         and 'platform.machine().lower() not in {"x86_64", "amd64"}' in native_test
         and "test_macho_x86_64_dead_code_injection_preserves_native_observables" in dead_code_test
