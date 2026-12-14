@@ -773,6 +773,60 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: Run native x86-64 Mach-O ControlFlowFlattening cases
+        timeout-minutes: 10
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="${RUNNER_TEMP}/macho-x86-64-control-flow-flattening-native.xml"
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_control_flow_flattening_preserves_native_observables
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_control_flow_flattening_probability_zero_is_full_image_noop
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_control_flow_flattening_partial_write_restores_full_image
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_control_flow_flattening_validation_rejection_rolls_back_full_image
+
+      - name: Require complete native x86-64 Mach-O ControlFlowFlattening JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "macho-x86-64-control-flow-flattening-native.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Native Mach-O x86-64 ControlFlowFlattening report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_macho_x86_64_control_flow_flattening_preserves_native_observables",
+              "test_macho_x86_64_control_flow_flattening_probability_zero_is_full_image_noop",
+              "test_macho_x86_64_control_flow_flattening_partial_write_restores_full_image",
+              "test_macho_x86_64_control_flow_flattening_validation_rejection_rolls_back_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Native Mach-O x86-64 ControlFlowFlattening evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required native Mach-O x86-64 ControlFlowFlattening cases")
+          PY
+
+      - name: Upload native x86-64 Mach-O ControlFlowFlattening evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-macho-x86-64-control-flow-flattening-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-x86-64-control-flow-flattening-native.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Run native x86-64 Mach-O ImportObfuscation transactional cases
         timeout-minutes: 10
         run: >-
@@ -3450,6 +3504,69 @@ jobs:
             tests/integration/test_polymorphic_engine_pe_arm64.py
           python scripts/check_critical_skips.py "$RUNNER_TEMP/windows-pe-arm64-parity-previews.xml"
 
+      - name: Run PE ARM64 ControlFlowFlattening transaction cases (Unicorn)
+        id: pe-control-flow-flattening-arm64
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
+        timeout-minutes: 5
+        continue-on-error: true
+        shell: bash
+        run: |
+          python -W error -m pytest -s -vv --no-cov --tb=short -o faulthandler_timeout=60 \
+            --junitxml="$RUNNER_TEMP/windows-pe-control-flow-flattening-arm64.xml" \
+            tests/integration/test_control_flow_flattening_pe_arm64.py::test_pe_arm64_control_flow_flattening_preserves_function_semantics \
+            tests/integration/test_control_flow_flattening_pe_arm64.py::test_pe_arm64_control_flow_flattening_probability_zero_preserves_full_image \
+            tests/integration/test_control_flow_flattening_pe_arm64.py::test_pe_arm64_control_flow_flattening_partial_write_restores_full_image \
+            tests/integration/test_control_flow_flattening_pe_arm64.py::test_pe_arm64_control_flow_flattening_validation_rejection_restores_full_image
+
+      - name: Require complete PE ARM64 ControlFlowFlattening JUnit evidence
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "windows-pe-control-flow-flattening-arm64.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"PE ARM64 ControlFlowFlattening report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          required = {
+              "test_pe_arm64_control_flow_flattening_preserves_function_semantics",
+              "test_pe_arm64_control_flow_flattening_probability_zero_preserves_full_image",
+              "test_pe_arm64_control_flow_flattening_partial_write_restores_full_image",
+              "test_pe_arm64_control_flow_flattening_validation_rejection_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          bad_results = [
+              case.attrib.get("name", "")
+              for case in cases
+              if case.find("failure") is not None or case.find("error") is not None or case.find("skipped") is not None
+          ]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "PE ARM64 ControlFlowFlattening evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={bad_results!r}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required PE ARM64 ControlFlowFlattening cases")
+          PY
+
+      - name: Upload PE ARM64 ControlFlowFlattening evidence
+        if: always() && runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-pe-control-flow-flattening-arm64-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/windows-pe-control-flow-flattening-arm64.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Run PE ARM64 PatternSubstitution bounded cases (Unicorn)
         id: pe-pattern-substitution-arm64
         if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
@@ -5844,6 +5961,7 @@ jobs:
           tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_preserves_full_observables
           tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_rejects_pc_relative_data_without_mutation
           tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_preserves_native_process_result
+          tests/integration/test_control_flow_flattening_pe_arm64.py::test_pe_arm64_control_flow_flattening_preserves_native_process_result
           tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_probability_zero_is_full_image_noop
           tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_validation_rejection_restores_full_image
           tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_partial_write_restores_full_image
@@ -5872,8 +5990,8 @@ jobs:
           if ($report.SelectNodes("//failure|//error|//skipped").Count -ne 0) {
             throw "Native ARM64 PE evidence contains failures, errors, or skips"
           }
-          if ($cases.Count -ne 61) {
-            throw "Expected exactly 61 native ARM64 PE cases, found $($cases.Count)"
+          if ($cases.Count -ne 62) {
+            throw "Expected exactly 62 native ARM64 PE cases, found $($cases.Count)"
           }
           foreach ($required in @(
             "test_pe_arm64_nop_insertion_preserves_native_exit_code[rdata-self-move]",
@@ -5915,6 +6033,7 @@ jobs:
             "test_pe_arm64_block_reordering_preserves_full_observables",
             "test_pe_arm64_block_reordering_rejects_pc_relative_data_without_mutation",
             "test_pe_arm64_block_reordering_preserves_native_process_result",
+            "test_pe_arm64_control_flow_flattening_preserves_native_process_result",
             "test_pe_arm64_block_reordering_probability_zero_is_full_image_noop",
             "test_pe_arm64_block_reordering_validation_rejection_restores_full_image",
             "test_pe_arm64_block_reordering_partial_write_restores_full_image",
