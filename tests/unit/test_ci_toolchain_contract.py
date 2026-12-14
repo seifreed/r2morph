@@ -819,6 +819,17 @@ def test_bounded_dead_code_and_instruction_expansion_profiles_require_complete_j
                 "test_pe_armnt_thumb_function_outlining_validator_exception_restores_full_image",
             ),
         },
+        "PE ARMNT Thumb StringObfuscation": {
+            "file": "tests/integration/test_pe_arm64_string_obfuscation.py",
+            "report": "pe-armnt-thumb-string-obfuscation-emulator.xml",
+            "cases": (
+                "test_pe_arm32_string_obfuscation_mutates_only_unreferenced_data",
+                "test_pe_arm32_string_obfuscation_probability_zero_is_full_image_noop",
+                "test_pe_arm32_string_obfuscation_partial_write_restores_full_image",
+                "test_pe_arm32_string_obfuscation_validation_rejection_restores_full_image",
+                "test_pe_arm32_string_obfuscation_validation_exception_restores_full_image",
+            ),
+        },
         "PE ARMNT Thumb ControlFlowFlattening": {
             "file": "tests/integration/test_control_flow_flattening_pe_armnt_thumb.py",
             "report": "pe-armnt-thumb-control-flow-flattening-emulator.xml",

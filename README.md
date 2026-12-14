@@ -621,6 +621,12 @@ PE ARMNT Thumb `RegisterSubstitution`, `ControlFlowFlattening`, and
 gates. The tests cover the pinned Thumb fixtures only; they do not establish
 native Windows ARM execution or general PE ARMNT support.
 
+PE ARMNT Thumb `StringObfuscation` remains experimental pending its exact Linux
+emulator gate. Its pinned fixture checks an unreferenced string, byte-level
+mutation scope, probability-zero identity, and rollback after partial writes or
+validator failures. This does not establish native Windows ARM execution or
+support for other PE ARMNT layouts.
+
 ELF AArch64 OpaquePredicates is bounded stable for its pinned branch-over-RET
 fixture under Unicorn. Linux run [49240614689](https://github.com/seifreed/r2morph/actions/runs/49240614689)
 passed six exact cases for modeled-state parity, unsafe-sequence and interior-xref

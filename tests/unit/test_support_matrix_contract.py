@@ -5234,7 +5234,15 @@ def test_support_matrix_records_native_string_obfuscation_evidence() -> None:
         and cells[("PE", "ARM")]["evidence"]
         == [
             "tests/integration/test_pe_arm64_string_obfuscation.py::"
-            "test_pe_arm32_string_obfuscation_mutates_only_unreferenced_data"
+            "test_pe_arm32_string_obfuscation_mutates_only_unreferenced_data",
+            "tests/integration/test_pe_arm64_string_obfuscation.py::"
+            "test_pe_arm32_string_obfuscation_probability_zero_is_full_image_noop",
+            "tests/integration/test_pe_arm64_string_obfuscation.py::"
+            "test_pe_arm32_string_obfuscation_partial_write_restores_full_image",
+            "tests/integration/test_pe_arm64_string_obfuscation.py::"
+            "test_pe_arm32_string_obfuscation_validation_rejection_restores_full_image",
+            "tests/integration/test_pe_arm64_string_obfuscation.py::"
+            "test_pe_arm32_string_obfuscation_validation_exception_restores_full_image",
         ]
         and cells[("Mach-O", "x86")]["evidence"]
         == [
