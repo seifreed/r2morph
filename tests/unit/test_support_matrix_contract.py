@@ -39,7 +39,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 121, "preview": 28, "supported": 115}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 121, "preview": 26, "supported": 117}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -2408,9 +2408,7 @@ def test_support_matrix_records_pe_x86_stack_strings_as_preview() -> None:
     [("x86", "x86"), ("x86-64", "x86_64")],
     ids=("x86", "x86_64"),
 )
-def test_support_matrix_records_pe_string_obfuscation_transactions_as_preview(
-    architecture: str, pytest_id: str
-) -> None:
+def test_support_matrix_records_bounded_pe_string_obfuscation_as_supported(architecture: str, pytest_id: str) -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -2419,7 +2417,7 @@ def test_support_matrix_records_pe_string_obfuscation_transactions_as_preview(
     )
     expect(
         cell["declared_support"]
-        and cell["support_status"] == "preview"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
@@ -3701,6 +3699,8 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("api-hashing", "Mach-O", "AArch64"),
             ("string-obfuscation", "Mach-O", "AArch64"),
             ("string-obfuscation", "PE", "AArch64"),
+            ("string-obfuscation", "PE", "x86"),
+            ("string-obfuscation", "PE", "x86-64"),
             ("opaque-predicates", "PE", "AArch64"),
             ("anti-disassembly", "PE", "AArch64"),
             ("register", "PE", "AArch64"),

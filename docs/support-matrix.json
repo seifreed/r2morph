@@ -3854,12 +3854,12 @@
         {
           "format": "PE",
           "architecture": "x86-64",
-          "support_status": "preview"
+          "support_status": "supported"
         },
         {
           "format": "PE",
           "architecture": "x86",
-          "support_status": "preview"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -4735,8 +4735,8 @@
       "unclaimed_cells": 0,
       "target_support_status_counts": {
         "experimental": 121,
-        "preview": 28,
-        "supported": 115
+        "preview": 26,
+        "supported": 117
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -8382,7 +8382,7 @@
         "format": "PE",
         "architecture": "x86-64",
         "declared_support": true,
-        "support_status": "preview",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_nop_insertion_pe_real.py::test_string_obfuscation_pe_x86_64_preserves_native_execution",
@@ -8397,7 +8397,7 @@
         "format": "PE",
         "architecture": "x86",
         "declared_support": true,
-        "support_status": "preview",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_nop_insertion_pe_real.py::test_string_obfuscation_pe_x86_preserves_native_execution",
