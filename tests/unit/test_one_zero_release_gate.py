@@ -397,6 +397,7 @@ def test_readiness_completes_compatibility_contract_without_claiming_parity() ->
             ("dead-code-injection", "ELF", "ARM"),
             ("substitute", "ELF", "ARM"),
             ("register", "ELF", "ARM"),
+            ("substitute", "Mach-O", "ARM"),
             ("stack-strings", "PE", "AArch64"),
             ("string-obfuscation", "ELF", "ARM"),
             ("string-obfuscation", "ELF", "x86"),

@@ -116,6 +116,7 @@ class SupportMatrix:
                 "dead-code-injection",
                 "instruction-expansion",
                 "nop",
+                "substitute",
             ),
             "macos/Mach-O/arm64": (
                 "nop",
