@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -14,6 +15,7 @@ from unicorn.arm_const import UC_ARM_REG_CPSR, UC_ARM_REG_LR, UC_ARM_REG_R0, UC_
 from r2morph.core.binary import Binary
 from r2morph.mutations.pattern_substitution import PatternSubstitutionPass
 from r2morph.platform.pe_handler_parsing import read_pe_header
+from r2morph.session import MorphSession
 from tests.utils.assertions import expect
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_armnt_pattern_substitution_thumb.exe"
@@ -48,6 +50,14 @@ def _emulate_thumb(code: bytes, flags: int, instruction_count: int) -> tuple[int
         emulator.reg_read(register)
         for register in (UC_ARM_REG_R0, UC_ARM_REG_R4, UC_ARM_REG_SP, UC_ARM_REG_LR, UC_ARM_REG_CPSR)
     )
+
+
+def _entry_observables(path: Path) -> tuple[tuple[tuple[int, ...], tuple[int, ...]], ...]:
+    with Binary(path) as binary:
+        binary.analyze("aa")
+        text = next(section for section in binary.get_sections() if section.get("name") == ".text")
+        code = binary.read_bytes(int(text["vaddr"]), _FUNCTION_SIZE)
+    return tuple((_emulate_thumb(code, flags, 2), _emulate_thumb(code, flags, 7)) for flags in _INITIAL_FLAGS)
 
 
 @pytest.mark.integration
@@ -141,3 +151,108 @@ def test_flag_setting_thumb_zero_move_is_rejected_without_writes(tmp_path: Path)
         binary.save()
 
     expect(result["mutations_applied"] == 0 and target.read_bytes() == before)
+
+
+@pytest.mark.integration
+def test_pe_armnt_thumb_pattern_substitution_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    original_image = _FIXTURE.read_bytes()
+    expect(hashlib.sha256(original_image).hexdigest() == _FIXTURE_SHA256)
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    header_before = read_pe_header(target)
+    observables_before = _entry_observables(target)
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aa")
+        mutation_pass = PatternSubstitutionPass({"probability": 0.0, "seed": 20261206})
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, f"probability=0 applied PE ARMNT PatternSubstitution: {result!r}")
+    expect(not records, "probability=0 retained PE ARMNT PatternSubstitution records")
+    expect(target.read_bytes() == original_image, "probability=0 changed the complete PE ARMNT image")
+    expect(read_pe_header(target) == header_before, "probability=0 changed PE ARMNT headers")
+    expect(_entry_observables(target) == observables_before, "probability=0 changed Thumb execution observables")
+
+
+@pytest.mark.integration
+def test_pe_armnt_thumb_pattern_substitution_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    original_image = _FIXTURE.read_bytes()
+    expect(hashlib.sha256(original_image).hexdigest() == _FIXTURE_SHA256)
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    header_before = read_pe_header(target)
+    observables_before = _entry_observables(target)
+    attempted: list[tuple[int, int]] = []
+    partial_original: bytes | None = None
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aa")
+        real_write_bytes = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            nonlocal partial_original
+            current = binary.read_bytes(address, len(data))
+            if data == current:
+                return real_write_bytes(address, data)
+            if not attempted:
+                attempted.append((address, len(data)))
+                partial_original = current
+                expect(len(data) > 1, "fixture did not reach a multi-byte Thumb rewrite")
+                expect(real_write_bytes(address, data[:1]), "could not inject the partial Thumb write")
+                return False
+            if (address, len(data)) == attempted[0] and data == partial_original:
+                return real_write_bytes(address, data)
+            return False
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        mutation_pass = PatternSubstitutionPass({"probability": 1.0, "seed": 20261206})
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+        binary.save()
+
+    expect(attempted, "PE ARMNT PatternSubstitution did not attempt a partial write")
+    expect(result["mutations_applied"] == 0, f"partial PE ARMNT mutation was counted: {result!r}")
+    expect(not records, "partial PE ARMNT PatternSubstitution retained records")
+    expect(target.read_bytes() == original_image, "partial PE ARMNT mutation changed the full image")
+    expect(read_pe_header(target) == header_before, "partial PE ARMNT mutation changed PE headers")
+    expect(_entry_observables(target) == observables_before, "partial-write rollback changed Thumb execution")
+
+
+@pytest.mark.integration
+def test_pe_armnt_thumb_pattern_substitution_validation_rejection_restores_full_image(tmp_path: Path) -> None:
+    original_image = _FIXTURE.read_bytes()
+    expect(hashlib.sha256(original_image).hexdigest() == _FIXTURE_SHA256)
+    source = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, source)
+    header_before = read_pe_header(source)
+    observables_before = _entry_observables(source)
+    session = MorphSession(tmp_path / "pe-armnt-thumb-pattern-substitution-validation-rollback")
+    working_path = session.start(source)
+    validation_calls: list[dict[str, object]] = []
+    mutation_pass = PatternSubstitutionPass({"probability": 1.0, "seed": 20261206})
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validation_calls.append(record) or SimpleNamespace(passed=False),
+        ),
+        session=session,
+        checkpoint_per_mutation=True,
+    )
+
+    with Binary(working_path, writable=True) as binary:
+        binary.analyze("aa")
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+        binary.save()
+
+    expect(validation_calls, "PE ARMNT PatternSubstitution did not reach validation")
+    expect(result["mutations_applied"] == 0, f"rejected PE ARMNT mutation was counted: {result!r}")
+    expect(not records, "validation rejection retained PE ARMNT PatternSubstitution records")
+    expect(working_path.read_bytes() == original_image, "validation rejection changed the full PE ARMNT image")
+    expect(read_pe_header(working_path) == header_before, "validation rejection changed PE ARMNT headers")
+    expect(_entry_observables(working_path) == observables_before, "validation rejection changed Thumb execution")
+    expect(session.cleanup(), "PE ARMNT PatternSubstitution rollback session cleanup failed")
