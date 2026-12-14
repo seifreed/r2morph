@@ -696,6 +696,66 @@ def test_elf_x86_32_code_mobility_preserves_execution(tmp_path: Path) -> None:
     )
 
 
+def test_elf_x86_32_code_mobility_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    binary_path = _build_x86_32_elf(tmp_path, fixture="code_mobility")
+    original_image = binary_path.read_bytes()
+    original_exit_code = _execute_elf_x86_32_exit_code(binary_path)
+    mutation_pass = CodeMobilityPass({"probability": 0.0, "seed": 20261203})
+
+    with (
+        patch("r2morph.mutations.code_mobility.random.random", return_value=0.0),
+        Binary(binary_path, writable=True) as binary,
+    ):
+        binary.analyze()
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["blocks_moved"] == 0, f"probability-zero ELF x86-32 code mobility moved blocks: {result!r}")
+    expect(not mutation_pass.get_records(), "probability-zero ELF x86-32 code mobility retained mutation records")
+    expect(binary_path.read_bytes() == original_image, "probability-zero ELF x86-32 code mobility changed the image")
+    expect(
+        _execute_elf_x86_32_exit_code(binary_path) == original_exit_code,
+        "probability-zero ELF x86-32 code mobility changed execution",
+    )
+
+
+def test_elf_x86_32_code_mobility_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    binary_path = _build_x86_32_elf(tmp_path, fixture="code_mobility")
+    original_image = binary_path.read_bytes()
+    original_exit_code = _execute_elf_x86_32_exit_code(binary_path)
+    partial_write_injected = False
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        write_bytes = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            nonlocal partial_write_injected
+            previous = binary.read_bytes(address, len(data))
+            if not partial_write_injected and data != previous:
+                partial_write_injected = True
+                expect(len(data) > 1, f"ELF x86-32 code mobility write is too short to split: {data!r}")
+                expect(write_bytes(address, data[:1]), "could not inject partial ELF x86-32 code mobility write")
+                return False
+            return write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        mutation_pass = CodeMobilityPass({"probability": 1.0, "seed": 20261203})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(partial_write_injected, "ELF x86-32 code mobility did not attempt a changed write")
+    expect(result["blocks_moved"] == 0, f"partial ELF x86-32 code mobility write was accepted: {result!r}")
+    expect(not mutation_pass.get_records(), "failed ELF x86-32 code mobility retained mutation records")
+    expect(binary_path.read_bytes() == original_image, "partial ELF x86-32 code mobility write changed full image")
+    expect(
+        _execute_elf_x86_32_exit_code(binary_path) == original_exit_code,
+        "ELF x86-32 code mobility rollback changed execution",
+    )
+
+
 def test_elf_x86_32_function_outlining_preserves_execution(tmp_path: Path) -> None:
     binary_path = _build_x86_32_elf(tmp_path, fixture="function_outlining")
 

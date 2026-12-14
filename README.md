@@ -89,6 +89,10 @@ Python 3.12 gate [151476977814 in run 49237478186](https://github.com/seifreed/r
 passed all 14 required cases for state parity, probability-zero identity, unsafe
 loader/layout rejection, and write rollback. Native ARM execution and general
 ARM32 binaries are not claimed.
+ELF x86-32 CodeMobility remains experimental pending a dedicated exact CI gate.
+Its fixture tests now cover execution parity, probability-zero image identity,
+and full-image rollback after a partial write; other ELF32 functions are not
+covered.
 ELF ARM32/A32 CodeVirtualization is bounded stable only for its pinned static
 `ET_EXEC` `MOV r0, #imm8; BX LR` leaf under Unicorn. Linux Python 3.12 run
 [49252034831, job 151524843733](https://github.com/seifreed/r2morph/actions/runs/49252034831/job/151524843733)
