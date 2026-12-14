@@ -87,7 +87,7 @@ def test_elf_aarch64_import_obfuscation_requires_complete_emulator_junit_evidenc
     gate = next(
         step
         for step in steps
-        if step["name"] == ("Require complete ELF AArch64 ImportObfuscation emulator " "JUnit evidence")
+        if step["name"] == ("Require complete ELF AArch64 ImportObfuscation emulator JUnit evidence")
     )
 
     upload = next(step for step in steps if step["name"] == "Upload ELF AArch64 ImportObfuscation emulator evidence")
@@ -1156,6 +1156,39 @@ def test_native_windows_pe_x86_code_mobility_requires_complete_transactional_jun
         and "len(cases) != len(required)" in gate["run"]
         and upload["if"] == condition
         and upload["with"]["path"] == "${{ runner.temp }}/windows-pe-code-mobility-x86-transactional.xml"
+        and upload["with"]["retention-days"] == _PE_CODE_MOBILITY_X86_ARTIFACT_RETENTION_DAYS
+    )
+
+
+def test_native_windows_pe_x86_stack_strings_requires_complete_transactional_junit() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["cross-platform-tests"]["steps"]
+    smoke = next(step for step in steps if step.get("id") == "pe-stackstrings-x86-transactional")
+    gate = next(
+        step for step in steps if step["name"] == "Require native PE x86 StackStrings transactional JUnit evidence"
+    )
+    upload = next(step for step in steps if step["name"] == "Upload native PE x86 StackStrings transactional evidence")
+    required_cases = (
+        "test_stack_strings_pe_x86_preserves_native_result",
+        "test_stack_strings_pe_x86_probability_zero_is_full_image_noop",
+        "test_stack_strings_pe_x86_partial_write_restores_full_image",
+        "test_stack_strings_pe_x86_validator_rejection_restores_full_image",
+        "test_stack_strings_pe_x86_validator_exception_restores_full_image",
+    )
+    condition = "always() && runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'"
+
+    expect(
+        smoke["if"] == condition
+        and smoke["continue-on-error"] is True
+        and '--junitxml="$RUNNER_TEMP/windows-pe-stackstrings-x86-transactional.xml"' in smoke["run"]
+        and all(case in smoke["run"] for case in required_cases)
+        and gate["if"] == condition
+        and gate["shell"] == "bash"
+        and all(case in gate["run"] for case in required_cases)
+        and all(token in gate["run"] for token in (".//failure", ".//error", ".//skipped", "duplicates"))
+        and "len(cases) != len(required)" in gate["run"]
+        and upload["if"] == condition
+        and upload["with"]["path"] == "${{ runner.temp }}/windows-pe-stackstrings-x86-transactional.xml"
         and upload["with"]["retention-days"] == _PE_CODE_MOBILITY_X86_ARTIFACT_RETENTION_DAYS
     )
 

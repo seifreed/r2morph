@@ -1015,7 +1015,7 @@ def test_stack_strings_pe_x86_64_preserves_native_result(tmp_path: Path) -> None
     )
 
 
-def test_stack_strings_pe_x86_preserves_native_result(tmp_path: Path) -> None:
+def _build_pe_x86_stack_strings_fixture(tmp_path: Path) -> tuple[Path, str | None, bytes]:
     compiler, runtime = _pe_x86_toolchain()
     literal = b"stack-pe-x86-evidence"
     checks = " || ".join(f"value[{index}] != {byte}" for index, byte in enumerate(literal))
@@ -1053,13 +1053,22 @@ def test_stack_strings_pe_x86_preserves_native_result(tmp_path: Path) -> None:
         expect(dll_characteristics & 0x40, "PE x86 fixture must exercise ASLR relocation")
     _assert_pe_info_command_completes(binary_path)
     _assert_r2pipe_pe_commands_complete(binary_path)
+    return binary_path, runtime, literal
+
+
+def _pe_x86_stack_strings_pass(probability: float = 1.0) -> StackStringsPass:
+    return StackStringsPass(
+        {"probability": probability, "max_strings": 64, "encoding": "xor_single", "interleave_junk": False}
+    )
+
+
+def test_stack_strings_pe_x86_preserves_native_result(tmp_path: Path) -> None:
+    binary_path, runtime, literal = _build_pe_x86_stack_strings_fixture(tmp_path)
     original = _run_pe(binary_path, runtime)
     expect(original.returncode == 0)
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aa")
-        stack_pass = StackStringsPass(
-            {"probability": 1.0, "max_strings": 64, "encoding": "xor_single", "interleave_junk": False}
-        )
+        stack_pass = _pe_x86_stack_strings_pass()
         target = next(
             (
                 string
@@ -1094,6 +1103,134 @@ def test_stack_strings_pe_x86_preserves_native_result(tmp_path: Path) -> None:
         and mutated.returncode == original.returncode == 0,
         f"PE x86 stack-string rewrite failed: preflight={preflight}, result={result}, "
         f"original={original}, mutated={mutated}",
+    )
+
+
+def test_stack_strings_pe_x86_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    binary_path, runtime, literal = _build_pe_x86_stack_strings_fixture(tmp_path)
+    original_image = binary_path.read_bytes()
+    original = _run_pe(binary_path, runtime)
+    expect(original.returncode == 0)
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        stack_pass = _pe_x86_stack_strings_pass(probability=0.0)
+        target = next(
+            (
+                string
+                for section in binary.r2.cmdj("iSj") or []
+                for string in stack_pass._find_strings_in_section(binary, section)
+                if string["data"] == literal
+            ),
+            None,
+        )
+        expect(target is not None, "the fixture must expose its referenced literal for the no-op check")
+        expect(stack_pass._prepare_rewrite(binary, target) is not None, "the fixture rewrite must be eligible")
+        result = stack_pass.apply(binary)
+        binary.save()
+
+    handler = PEHandler(binary_path)
+    expect(handler.validate_integrity()[0], "probability-zero no-op damaged PE integrity")
+    expect(result["mutations_applied"] == 0 and not stack_pass.get_records())
+    expect(binary_path.read_bytes() == original_image, "probability-zero PE x86 StackStrings changed the image")
+    expect(
+        _pe_execution_observables(_run_pe(binary_path, runtime), runtime)
+        == _pe_execution_observables(original, runtime)
+    )
+
+
+def test_stack_strings_pe_x86_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    binary_path, runtime, _literal = _build_pe_x86_stack_strings_fixture(tmp_path)
+    original_image = binary_path.read_bytes()
+    original = _run_pe(binary_path, runtime)
+    expect(original.returncode == 0)
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        stack_pass = _pe_x86_stack_strings_pass()
+        write_bytes = binary.write_bytes
+        pristine_ranges: dict[tuple[int, int], bytes] = {}
+        partial_failure_injected = False
+
+        def partial_write(address: int, data: bytes) -> bool:
+            nonlocal partial_failure_injected
+            key = (address, len(data))
+            pristine = pristine_ranges.setdefault(key, binary.read_bytes(address, len(data)))
+            if data != pristine and not partial_failure_injected:
+                partial_size = max(1, len(data) // 2)
+                expect(partial_size < len(data), "PE x86 StackStrings write is too short for partial-write injection")
+                expect(write_bytes(address, data[:partial_size]), "could not inject the partial PE x86 write")
+                partial_failure_injected = True
+                return False
+            return write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        result = stack_pass.apply(binary)
+        binary.save()
+
+    expect(partial_failure_injected, "the fixture did not reach a StackStrings transaction write")
+    expect(result["mutations_applied"] == 0 and not stack_pass.get_records())
+    expect(binary_path.read_bytes() == original_image, "partial PE x86 StackStrings write changed the image")
+    expect(
+        _pe_execution_observables(_run_pe(binary_path, runtime), runtime)
+        == _pe_execution_observables(original, runtime)
+    )
+
+
+def test_stack_strings_pe_x86_validator_rejection_restores_full_image(tmp_path: Path) -> None:
+    binary_path, runtime, _literal = _build_pe_x86_stack_strings_fixture(tmp_path)
+    original_image = binary_path.read_bytes()
+    original = _run_pe(binary_path, runtime)
+    expect(original.returncode == 0)
+    stack_pass = _pe_x86_stack_strings_pass()
+    validations: list[dict[str, Any]] = []
+
+    def reject_validation(_binary: object, record: dict[str, Any]) -> SimpleNamespace:
+        validations.append(record)
+        return SimpleNamespace(passed=False)
+
+    stack_pass._validation_manager = SimpleNamespace(validate_mutation=reject_validation)
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        result = stack_pass.apply(binary)
+        binary.save()
+
+    expect(validations, "validator did not inspect the PE x86 StackStrings record")
+    expect(result["mutations_applied"] == 0 and not stack_pass.get_records())
+    expect(binary_path.read_bytes() == original_image, "validator rejection changed the PE x86 image")
+    expect(
+        _pe_execution_observables(_run_pe(binary_path, runtime), runtime)
+        == _pe_execution_observables(original, runtime)
+    )
+
+
+def test_stack_strings_pe_x86_validator_exception_restores_full_image(tmp_path: Path) -> None:
+    binary_path, runtime, _literal = _build_pe_x86_stack_strings_fixture(tmp_path)
+    original_image = binary_path.read_bytes()
+    original = _run_pe(binary_path, runtime)
+    expect(original.returncode == 0)
+
+    validation_calls: list[dict[str, Any]] = []
+
+    def fail_validation(_binary: object, record: dict[str, Any]) -> SimpleNamespace:
+        validation_calls.append(record)
+        raise RuntimeError("injected StackStrings validation exception")
+
+    stack_pass = _pe_x86_stack_strings_pass()
+    stack_pass._validation_manager = SimpleNamespace(validate_mutation=fail_validation)
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        result = stack_pass.apply(binary)
+        binary.save()
+
+    expect(validation_calls, "validator did not inspect the PE x86 StackStrings record")
+    expect(result["mutations_applied"] == 0 and not stack_pass.get_records())
+    expect(binary_path.read_bytes() == original_image, "validator exception changed the PE x86 image")
+    expect(
+        _pe_execution_observables(_run_pe(binary_path, runtime), runtime)
+        == _pe_execution_observables(original, runtime)
     )
 
 
