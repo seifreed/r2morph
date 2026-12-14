@@ -39,7 +39,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 120, "preview": 15, "supported": 129}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 120, "preview": 14, "supported": 130}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -957,7 +957,7 @@ def test_support_matrix_records_bounded_stable_macho_x86_64_import_obfuscation()
     )
 
 
-def test_support_matrix_records_macho_arm64_import_obfuscation_preview() -> None:
+def test_support_matrix_records_bounded_macho_arm64_import_obfuscation_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -966,12 +966,24 @@ def test_support_matrix_records_macho_arm64_import_obfuscation_preview() -> None
     )
 
     expect(
-        cell["support_status"] == "preview"
+        cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
             "tests/integration/test_import_obfuscation_macho_arm64.py::"
-            "test_macho_arm64_import_obfuscation_preserves_native_import_call"
+            "test_macho_arm64_import_obfuscation_preserves_native_import_call",
+            "tests/integration/test_import_obfuscation_macho_arm64.py::"
+            "test_macho_arm64_import_obfuscation_rejects_unprotected_cave_without_writes",
+            "tests/integration/test_import_obfuscation_macho_arm64.py::"
+            "test_macho_arm64_import_obfuscation_probability_zero_is_full_image_noop",
+            "tests/integration/test_import_obfuscation_macho_arm64.py::"
+            "test_macho_arm64_import_obfuscation_partial_stub_write_restores_full_image",
+            "tests/integration/test_import_obfuscation_macho_arm64.py::"
+            "test_macho_arm64_import_obfuscation_partial_callsite_write_restores_full_image",
+            "tests/integration/test_import_obfuscation_macho_arm64.py::"
+            "test_macho_arm64_import_obfuscation_validation_rejection_restores_full_image",
+            "tests/integration/test_import_obfuscation_macho_arm64.py::"
+            "test_macho_arm64_import_obfuscation_validation_exception_restores_full_image",
         ]
     )
 
@@ -3757,6 +3769,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("string-obfuscation", "ELF", "ARM"),
             ("string-obfuscation", "ELF", "x86"),
             ("import-obfuscation", "Mach-O", "x86-64"),
+            ("import-obfuscation", "Mach-O", "AArch64"),
             ("anti-disassembly", "Mach-O", "x86-64"),
             ("control-flow-flattening", "Mach-O", "x86-64"),
             ("opaque-predicates", "Mach-O", "x86-64"),
