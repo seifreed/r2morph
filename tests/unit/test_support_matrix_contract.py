@@ -43,7 +43,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 54, "preview": 3, "supported": 207}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 53, "preview": 3, "supported": 208}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -4954,6 +4954,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
         == {
             ("constant-unfolding", "PE", "ARM"),
             ("control-flow-flattening", "PE", "ARM"),
+            ("function-outlining", "PE", "ARM"),
             ("nop", "PE", "AArch64"),
             ("nop", "PE", "x86"),
             ("nop", "ELF", "x86"),
@@ -5405,7 +5406,7 @@ def test_support_matrix_records_pe_arm64_function_outlining_as_bounded_stable() 
     )
 
 
-def test_support_matrix_records_pe_armnt_thumb_function_outlining_experimental_evidence() -> None:
+def test_support_matrix_records_bounded_pe_armnt_thumb_function_outlining_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -5414,7 +5415,7 @@ def test_support_matrix_records_pe_armnt_thumb_function_outlining_experimental_e
     )
     expect(
         FunctionOutliningPass().get_support().supports("PE", "arm")
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [

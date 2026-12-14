@@ -208,6 +208,7 @@ class SupportMatrix:
                 "opaque-predicates",
                 "constant-unfolding",
                 "control-flow-flattening",
+                "function-outlining",
                 "substitute",
             ),
             "windows/PE/x86": (

@@ -3264,7 +3264,7 @@
         {
           "format": "PE",
           "architecture": "ARM",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -5175,9 +5175,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 54,
+        "experimental": 53,
         "preview": 3,
-        "supported": 207
+        "supported": 208
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -8453,7 +8453,7 @@
         "format": "PE",
         "architecture": "ARM",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_function_outlining_pe_armnt_thumb.py::test_pe_armnt_thumb_function_outlining_preserves_emulated_state",
