@@ -37,7 +37,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 121, "preview": 31, "supported": 112}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 121, "preview": 29, "supported": 114}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -1798,7 +1798,7 @@ def test_support_matrix_records_bounded_stable_pe_x86_constant_unfolding() -> No
     )
 
 
-def test_support_matrix_records_pe_pattern_substitution_evidence() -> None:
+def test_support_matrix_records_bounded_pe_x86_64_pattern_substitution_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -1806,13 +1806,19 @@ def test_support_matrix_records_pe_pattern_substitution_evidence() -> None:
         if (cell["pass"], cell["format"], cell["architecture"]) == ("pattern-substitution", "PE", "x86-64")
     )
 
-    expect(cell["declared_support"] and cell["support_status"] == "preview")
+    expect(cell["declared_support"] and cell["support_status"] == "supported")
     expect(
         cell["status"] == "evidenced"
         and cell["evidence"]
         == [
             "tests/integration/test_nop_insertion_pe_real.py::"
-            "test_pattern_substitution_pe_x86_64_preserves_native_observables"
+            "test_pattern_substitution_pe_x86_64_preserves_native_observables",
+            "tests/integration/test_nop_insertion_pe_real.py::"
+            "test_pattern_substitution_pe_probability_zero_is_full_image_noop",
+            "tests/integration/test_nop_insertion_pe_real.py::"
+            "test_pattern_substitution_pe_partial_write_restores_full_image",
+            "tests/integration/test_nop_insertion_pe_real.py::"
+            "test_pattern_substitution_pe_validation_rejection_restores_full_image",
         ]
     )
 
@@ -2610,7 +2616,7 @@ def test_support_matrix_records_pe_armnt_thumb_anti_disassembly_as_experimental(
     )
 
 
-def test_support_matrix_records_pe_x86_pattern_substitution_as_preview() -> None:
+def test_support_matrix_records_bounded_pe_x86_pattern_substitution_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -2619,12 +2625,18 @@ def test_support_matrix_records_pe_x86_pattern_substitution_as_preview() -> None
     )
     expect(
         cell["declared_support"]
-        and cell["support_status"] == "preview"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
             "tests/integration/test_nop_insertion_pe_real.py::"
-            "test_pattern_substitution_pe_x86_preserves_native_observables"
+            "test_pattern_substitution_pe_x86_preserves_native_observables",
+            "tests/integration/test_nop_insertion_pe_real.py::"
+            "test_pattern_substitution_pe_probability_zero_is_full_image_noop",
+            "tests/integration/test_nop_insertion_pe_real.py::"
+            "test_pattern_substitution_pe_partial_write_restores_full_image",
+            "tests/integration/test_nop_insertion_pe_real.py::"
+            "test_pattern_substitution_pe_validation_rejection_restores_full_image",
         ]
     )
 
@@ -3652,6 +3664,8 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("block-reordering", "PE", "x86-64"),
             ("opaque-predicates", "PE", "x86"),
             ("opaque-predicates", "PE", "x86-64"),
+            ("pattern-substitution", "PE", "x86"),
+            ("pattern-substitution", "PE", "x86-64"),
             ("substitute", "PE", "x86"),
             ("substitute", "PE", "x86-64"),
             ("register", "PE", "x86"),
