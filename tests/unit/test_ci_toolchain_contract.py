@@ -19,6 +19,7 @@ _ELF_AARCH64_IMPORT_OBFUSCATION_TIMEOUT_MINUTES = 30
 _ELF_AARCH64_IMPORT_OBFUSCATION_ARTIFACT_RETENTION_DAYS = 7
 _ELF_AARCH64_FUNCTION_OUTLINING_TIMEOUT_MINUTES = 30
 _ELF_AARCH64_FUNCTION_OUTLINING_ARTIFACT_RETENTION_DAYS = 7
+_ELF_AARCH64_CODE_VIRTUALIZATION_TIMEOUT_MINUTES = 30
 _PE_ARMNT_DATA_FLOW_REPORT_RETENTION_DAYS = 7
 _MACHO_X86_64_NOP_STEP_TIMEOUT_MINUTES = 10
 _WINDOWS_ARM64_PE_CASE_COUNT = 61
@@ -1500,6 +1501,62 @@ def test_python_315_is_declared_and_runs_cross_platform_ci() -> None:
         project["requires-python"] == ">=3.12,<3.16"
         and "Programming Language :: Python :: 3.15" in project["classifiers"]
         and "3.15" in matrix["python-version"]
+    )
+
+
+def test_elf_aarch64_code_virtualization_requires_complete_emulator_junit_evidence() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    job = workflow["jobs"]["elf-aarch64-code-virtualization-emulator"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run ELF AArch64 CodeVirtualization emulator cases")
+    gate = next(
+        step
+        for step in steps
+        if step["name"] == "Require complete ELF AArch64 CodeVirtualization emulator JUnit evidence"
+    )
+    upload = next(step for step in steps if step["name"] == "Upload ELF AArch64 CodeVirtualization emulator evidence")
+    required_cases = (
+        "test_public_elf64_aarch64_virtualization_preserves_unicorn_state",
+        "test_elf64_aarch64_probability_zero_is_full_image_noop",
+        "test_elf64_aarch64_partial_entry_write_rolls_back_both_sites",
+        "test_elf64_aarch64_rejects_failed_validation_and_restores_image",
+        "test_elf64_aarch64_validator_exception_restores_image",
+        "test_elf64_aarch64_rejects_unsupported_loader_contract_without_mutation[et_dyn]",
+        "test_elf64_aarch64_rejects_unsupported_loader_contract_without_mutation[relocation]",
+        "test_elf64_aarch64_rejects_unsupported_loader_contract_without_mutation[unwind]",
+        "test_elf64_aarch64_rejects_unsupported_loader_contract_without_mutation[incoming_cave_reference]",
+        "test_elf64_aarch64_rejects_unsupported_loader_contract_without_mutation[symbol_ownership]",
+        "test_elf64_aarch64_rejects_unsupported_loader_contract_without_mutation[missing_symbols]",
+        "test_elf64_aarch64_rejects_unsupported_loader_contract_without_mutation[entrypoint_cave]",
+        "test_elf64_aarch64_rejects_unsupported_loader_contract_without_mutation[second_page_alias]",
+        "test_elf64_aarch64_rejects_unsupported_loader_contract_without_mutation[missing_cave]",
+        "test_elf64_aarch64_rejects_unsupported_loader_contract_without_mutation[relocatable]",
+        "test_elf64_aarch64_support_cell_is_dispatched",
+        "test_elf64_aarch64_candidate_must_fit_validated_text",
+    )
+    smoke_selectors = (
+        "test_public_elf64_aarch64_virtualization_preserves_unicorn_state",
+        "test_elf64_aarch64_probability_zero_is_full_image_noop",
+        "test_elf64_aarch64_partial_entry_write_rolls_back_both_sites",
+        "test_elf64_aarch64_rejects_failed_validation_and_restores_image",
+        "test_elf64_aarch64_validator_exception_restores_image",
+        "test_elf64_aarch64_rejects_unsupported_loader_contract_without_mutation",
+        "test_elf64_aarch64_support_cell_is_dispatched",
+        "test_elf64_aarch64_candidate_must_fit_validated_text",
+    )
+
+    expect(
+        job["runs-on"] == "ubuntu-24.04"
+        and job["timeout-minutes"] == _ELF_AARCH64_CODE_VIRTUALIZATION_TIMEOUT_MINUTES
+        and smoke["run"].startswith("python -W error -m pytest -q --no-cov --tb=short")
+        and "elf-aarch64-code-virtualization-emulator.xml" in smoke["run"]
+        and all(case in smoke["run"] for case in smoke_selectors)
+        and gate["if"] == "always()"
+        and "bad_results" in gate["run"]
+        and "len(cases) != len(required)" in gate["run"]
+        and all(case in gate["run"] for case in required_cases)
+        and upload["if"] == "always()"
+        and upload["with"]["path"] == "${{ runner.temp }}/elf-aarch64-code-virtualization-emulator.xml"
     )
 
 

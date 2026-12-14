@@ -1939,6 +1939,104 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  elf-aarch64-code-virtualization-emulator:
+    name: ELF AArch64 CodeVirtualization emulator evidence
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install system build dependencies
+        run: |
+          timeout 10m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 update
+          timeout 15m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 install -y \
+            build-essential clang lld pkg-config
+
+      - name: Install radare2
+        run: bash .github/scripts/install_radare2.sh
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --editable . pytest pytest-cov unicorn
+
+      - name: Run ELF AArch64 CodeVirtualization emulator cases
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/elf-aarch64-code-virtualization-emulator.xml" \
+            tests/integration/test_code_virtualization_elf_aarch64.py::test_public_elf64_aarch64_virtualization_preserves_unicorn_state \
+            tests/integration/test_code_virtualization_elf_aarch64.py::test_elf64_aarch64_probability_zero_is_full_image_noop \
+            tests/integration/test_code_virtualization_elf_aarch64.py::test_elf64_aarch64_partial_entry_write_rolls_back_both_sites \
+            tests/integration/test_code_virtualization_elf_aarch64.py::test_elf64_aarch64_rejects_failed_validation_and_restores_image \
+            tests/integration/test_code_virtualization_elf_aarch64.py::test_elf64_aarch64_validator_exception_restores_image \
+            tests/integration/test_code_virtualization_elf_aarch64.py::test_elf64_aarch64_rejects_unsupported_loader_contract_without_mutation \
+            tests/integration/test_code_virtualization_elf_aarch64.py::test_elf64_aarch64_support_cell_is_dispatched \
+            tests/integration/test_code_virtualization_elf_aarch64.py::test_elf64_aarch64_candidate_must_fit_validated_text
+
+      - name: Require complete ELF AArch64 CodeVirtualization emulator JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "elf-aarch64-code-virtualization-emulator.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"ELF AArch64 CodeVirtualization JUnit report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_public_elf64_aarch64_virtualization_preserves_unicorn_state",
+              "test_elf64_aarch64_probability_zero_is_full_image_noop",
+              "test_elf64_aarch64_partial_entry_write_rolls_back_both_sites",
+              "test_elf64_aarch64_rejects_failed_validation_and_restores_image",
+              "test_elf64_aarch64_validator_exception_restores_image",
+              "test_elf64_aarch64_rejects_unsupported_loader_contract_without_mutation[et_dyn]",
+              "test_elf64_aarch64_rejects_unsupported_loader_contract_without_mutation[relocation]",
+              "test_elf64_aarch64_rejects_unsupported_loader_contract_without_mutation[unwind]",
+              "test_elf64_aarch64_rejects_unsupported_loader_contract_without_mutation[incoming_cave_reference]",
+              "test_elf64_aarch64_rejects_unsupported_loader_contract_without_mutation[symbol_ownership]",
+              "test_elf64_aarch64_rejects_unsupported_loader_contract_without_mutation[missing_symbols]",
+              "test_elf64_aarch64_rejects_unsupported_loader_contract_without_mutation[entrypoint_cave]",
+              "test_elf64_aarch64_rejects_unsupported_loader_contract_without_mutation[second_page_alias]",
+              "test_elf64_aarch64_rejects_unsupported_loader_contract_without_mutation[missing_cave]",
+              "test_elf64_aarch64_rejects_unsupported_loader_contract_without_mutation[relocatable]",
+              "test_elf64_aarch64_support_cell_is_dispatched",
+              "test_elf64_aarch64_candidate_must_fit_validated_text",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "ELF AArch64 CodeVirtualization evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required ELF AArch64 CodeVirtualization cases")
+          PY
+
+      - name: Upload ELF AArch64 CodeVirtualization emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: elf-aarch64-code-virtualization-emulator-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/elf-aarch64-code-virtualization-emulator.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
   macho-arm64-block-reordering-native:
     name: Mach-O ARM64 BlockReordering native object evidence
     runs-on: macos-latest
