@@ -3610,6 +3610,34 @@ def test_support_matrix_records_bounded_elf_arm_and_aarch64_evidence() -> None:
         expect(cell["status"] == "evidenced" and evidence_fragment in " ".join(cell["evidence"]), cell)
 
 
+def test_support_matrix_records_all_elf_aarch64_function_outlining_gate_cases() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        item
+        for item in build_matrix(document)["cells"]
+        if (item["pass"], item["format"], item["architecture"]) == ("function-outlining", "ELF", "AArch64")
+    )
+
+    expect(
+        cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_function_outlining_elf_aarch64.py::"
+            "test_elf_aarch64_function_outlining_preserves_full_emulated_state",
+            "tests/integration/test_function_outlining_elf_aarch64.py::"
+            "test_elf_aarch64_function_outlining_rejects_non_et_exec_without_writes",
+            "tests/integration/test_function_outlining_elf_aarch64.py::"
+            "test_elf_aarch64_function_outlining_probability_zero_is_full_image_noop",
+            "tests/integration/test_function_outlining_elf_aarch64.py::"
+            "test_elf_aarch64_function_outlining_restores_partial_entry_write",
+            "tests/integration/test_function_outlining_elf_aarch64.py::"
+            "test_elf_aarch64_function_outlining_validator_rejection_restores_full_image",
+            "tests/integration/test_function_outlining_elf_aarch64.py::"
+            "test_elf_aarch64_function_outlining_validator_exception_restores_full_image",
+        ]
+    )
+
+
 def test_support_matrix_records_bounded_elf_aarch64_api_hashing_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(

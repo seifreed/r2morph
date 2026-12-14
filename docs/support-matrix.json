@@ -2894,7 +2894,12 @@
           "format": "ELF",
           "architecture": "AArch64",
           "evidence": [
-            "tests/integration/test_function_outlining_elf_aarch64.py::test_elf_aarch64_function_outlining_preserves_full_emulated_state"
+            "tests/integration/test_function_outlining_elf_aarch64.py::test_elf_aarch64_function_outlining_preserves_full_emulated_state",
+            "tests/integration/test_function_outlining_elf_aarch64.py::test_elf_aarch64_function_outlining_rejects_non_et_exec_without_writes",
+            "tests/integration/test_function_outlining_elf_aarch64.py::test_elf_aarch64_function_outlining_probability_zero_is_full_image_noop",
+            "tests/integration/test_function_outlining_elf_aarch64.py::test_elf_aarch64_function_outlining_restores_partial_entry_write",
+            "tests/integration/test_function_outlining_elf_aarch64.py::test_elf_aarch64_function_outlining_validator_rejection_restores_full_image",
+            "tests/integration/test_function_outlining_elf_aarch64.py::test_elf_aarch64_function_outlining_validator_exception_restores_full_image"
           ]
         },
         {
@@ -7748,7 +7753,12 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_function_outlining_elf_aarch64.py::test_elf_aarch64_function_outlining_preserves_full_emulated_state"
+          "tests/integration/test_function_outlining_elf_aarch64.py::test_elf_aarch64_function_outlining_preserves_full_emulated_state",
+          "tests/integration/test_function_outlining_elf_aarch64.py::test_elf_aarch64_function_outlining_rejects_non_et_exec_without_writes",
+          "tests/integration/test_function_outlining_elf_aarch64.py::test_elf_aarch64_function_outlining_probability_zero_is_full_image_noop",
+          "tests/integration/test_function_outlining_elf_aarch64.py::test_elf_aarch64_function_outlining_restores_partial_entry_write",
+          "tests/integration/test_function_outlining_elf_aarch64.py::test_elf_aarch64_function_outlining_validator_rejection_restores_full_image",
+          "tests/integration/test_function_outlining_elf_aarch64.py::test_elf_aarch64_function_outlining_validator_exception_restores_full_image"
         ]
       },
       {
