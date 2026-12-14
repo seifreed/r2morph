@@ -7,6 +7,7 @@ import shutil
 import struct
 import subprocess
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -116,6 +117,19 @@ def test_public_elf64_aarch64_virtualization_preserves_unicorn_state(tmp_path: P
 
 
 @pytest.mark.integration
+def test_elf64_aarch64_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    target = _build_fixture(tmp_path / "code_virtualization_elf_aarch64")
+    original = target.read_bytes()
+    with Binary(target, writable=True) as binary:
+        mutation_pass = CodeVirtualizationPass({"probability": 0.0, "max_functions": 1, "seed": 31})
+        result = mutation_pass.run(binary)
+        assert result["functions_virtualized"] == 0, result
+        binary.save()
+    assert not mutation_pass.get_records()
+    assert target.read_bytes() == original
+
+
+@pytest.mark.integration
 def test_elf64_aarch64_partial_entry_write_rolls_back_both_sites(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -158,6 +172,30 @@ def test_elf64_aarch64_rejects_failed_validation_and_restores_image(tmp_path: Pa
         mutation_pass.bind_runtime(validation_manager=RejectValidation(), session=session, checkpoint_per_mutation=True)
         assert mutation_pass.run(binary)["functions_virtualized"] == 0
         binary.save()
+    assert working.read_bytes() == original
+
+
+@pytest.mark.integration
+def test_elf64_aarch64_validator_exception_restores_image(tmp_path: Path) -> None:
+    source = _build_fixture(tmp_path / "source")
+    session = MorphSession(tmp_path / "session")
+    working = session.start(source)
+
+    def fail_validation(_binary: Any, _record: dict[str, Any]) -> None:
+        raise OSError("injected validation failure")
+
+    original = source.read_bytes()
+    with Binary(working, writable=True) as binary:
+        mutation_pass = CodeVirtualizationPass({"probability": 1.0, "seed": 31})
+        mutation_pass.bind_runtime(
+            validation_manager=SimpleNamespace(validate_mutation=fail_validation),
+            session=session,
+            checkpoint_per_mutation=True,
+        )
+        with pytest.raises(OSError, match="injected validation failure"):
+            mutation_pass.run(binary)
+        binary.save()
+    assert not mutation_pass.get_records()
     assert working.read_bytes() == original
 
 

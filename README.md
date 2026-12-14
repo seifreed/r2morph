@@ -405,6 +405,10 @@ a partial write. The expanded cases still need Linux native CI.
 Code virtualization now has a Linux ELF x86-64 PIE integration case that
 checks a real application function is virtualized, PLT thunks are skipped, and
 native output and exit status stay unchanged. It also needs a Linux CI run.
+The pinned ELF AArch64 Unicorn fixture also checks probability-zero identity
+and complete rollback, including removal of the pending mutation record, when
+validation raises. Native AArch64 execution and general ELF layouts remain
+unverified; this cell is still experimental.
 
 ### Other formats and architectures
 

@@ -1759,7 +1759,9 @@
             "tests/integration/test_code_virtualization_elf_aarch64.py::test_elf64_aarch64_partial_entry_write_rolls_back_both_sites",
             "tests/integration/test_code_virtualization_elf_aarch64.py::test_elf64_aarch64_rejects_failed_validation_and_restores_image",
             "tests/integration/test_code_virtualization_elf_aarch64.py::test_elf64_aarch64_rejects_unsupported_loader_contract_without_mutation",
-            "tests/integration/test_code_virtualization_elf_aarch64.py::test_elf64_aarch64_candidate_must_fit_validated_text"
+            "tests/integration/test_code_virtualization_elf_aarch64.py::test_elf64_aarch64_candidate_must_fit_validated_text",
+            "tests/integration/test_code_virtualization_elf_aarch64.py::test_elf64_aarch64_probability_zero_is_full_image_noop",
+            "tests/integration/test_code_virtualization_elf_aarch64.py::test_elf64_aarch64_validator_exception_restores_image"
           ]
         }
       ],
@@ -6849,7 +6851,9 @@
           "tests/integration/test_code_virtualization_elf_aarch64.py::test_elf64_aarch64_partial_entry_write_rolls_back_both_sites",
           "tests/integration/test_code_virtualization_elf_aarch64.py::test_elf64_aarch64_rejects_failed_validation_and_restores_image",
           "tests/integration/test_code_virtualization_elf_aarch64.py::test_elf64_aarch64_rejects_unsupported_loader_contract_without_mutation",
-          "tests/integration/test_code_virtualization_elf_aarch64.py::test_elf64_aarch64_candidate_must_fit_validated_text"
+          "tests/integration/test_code_virtualization_elf_aarch64.py::test_elf64_aarch64_candidate_must_fit_validated_text",
+          "tests/integration/test_code_virtualization_elf_aarch64.py::test_elf64_aarch64_probability_zero_is_full_image_noop",
+          "tests/integration/test_code_virtualization_elf_aarch64.py::test_elf64_aarch64_validator_exception_restores_image"
         ]
       },
       {
