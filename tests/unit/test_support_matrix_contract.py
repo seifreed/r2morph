@@ -39,7 +39,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 120, "preview": 24, "supported": 120}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 120, "preview": 22, "supported": 122}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -1395,6 +1395,42 @@ def test_support_matrix_records_pe_armnt_thumb_control_flow_flattening_evidence(
             "tests/integration/test_control_flow_flattening_pe_armnt_thumb.py::"
             "test_pe_armnt_thumb_control_flow_flattening_preserves_emulated_observables"
         ]
+    )
+
+
+def test_support_matrix_records_bounded_pe_x86_control_flow_flattening_as_supported() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cells = {
+        cell["architecture"]: cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"]) == ("control-flow-flattening", "PE")
+        and cell["architecture"] in {"x86", "x86-64"}
+    }
+    evidence = {
+        "x86": [
+            "tests/integration/test_nop_insertion_pe_real.py::test_control_flow_flattening_pe_x86_preserves_native_observables",
+            "tests/integration/test_nop_insertion_pe_real.py::test_control_flow_flattening_pe_probability_zero_is_full_image_noop[x86]",
+            "tests/integration/test_nop_insertion_pe_real.py::test_control_flow_flattening_pe_partial_write_restores_full_image[x86]",
+            "tests/integration/test_nop_insertion_pe_real.py::test_control_flow_flattening_pe_validation_rejection_restores_full_image[x86]",
+        ],
+        "x86-64": [
+            "tests/integration/test_nop_insertion_pe_real.py::test_control_flow_flattening_pe_x86_64_preserves_native_observables",
+            "tests/integration/test_nop_insertion_pe_real.py::test_control_flow_flattening_pe_probability_zero_is_full_image_noop[x86_64]",
+            "tests/integration/test_nop_insertion_pe_real.py::test_control_flow_flattening_pe_partial_write_restores_full_image[x86_64]",
+            "tests/integration/test_nop_insertion_pe_real.py::test_control_flow_flattening_pe_validation_rejection_restores_full_image[x86_64]",
+        ],
+    }
+    expect(
+        set(cells) == set(evidence)
+        and all(
+            ControlFlowFlatteningPass()
+            .get_support()
+            .supports("PE", "x86_64" if architecture == "x86-64" else architecture)
+            and cells[architecture]["support_status"] == "supported"
+            and cells[architecture]["status"] == "evidenced"
+            and cells[architecture]["evidence"] == expected
+            for architecture, expected in evidence.items()
+        )
     )
 
 
@@ -3720,6 +3756,8 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("block-reordering", "PE", "x86-64"),
             ("opaque-predicates", "PE", "x86"),
             ("opaque-predicates", "PE", "x86-64"),
+            ("control-flow-flattening", "PE", "x86"),
+            ("control-flow-flattening", "PE", "x86-64"),
             ("pattern-substitution", "PE", "AArch64"),
             ("pattern-substitution", "PE", "x86"),
             ("pattern-substitution", "PE", "x86-64"),

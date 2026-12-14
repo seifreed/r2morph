@@ -141,6 +141,7 @@ class SupportMatrix:
                 "api-hashing",
                 "import-obfuscation",
                 "self-modifying-code",
+                "control-flow-flattening",
             ),
             "windows/PE/x86_64": (
                 "nop",
@@ -161,6 +162,7 @@ class SupportMatrix:
                 "api-hashing",
                 "import-obfuscation",
                 "self-modifying-code",
+                "control-flow-flattening",
             ),
         }
     )
