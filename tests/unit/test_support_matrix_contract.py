@@ -40,7 +40,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 108, "preview": 9, "supported": 147}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 108, "preview": 8, "supported": 148}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -2613,7 +2613,7 @@ def test_support_matrix_records_pe_stack_strings_as_preview() -> None:
     )
 
 
-def test_support_matrix_records_pe_x86_stack_strings_as_preview() -> None:
+def test_support_matrix_records_bounded_pe_x86_stack_strings_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -2622,10 +2622,16 @@ def test_support_matrix_records_pe_x86_stack_strings_as_preview() -> None:
     )
     expect(
         cell["declared_support"]
-        and cell["support_status"] == "preview"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
-        == ["tests/integration/test_nop_insertion_pe_real.py::test_stack_strings_pe_x86_preserves_native_result"]
+        == [
+            "tests/integration/test_nop_insertion_pe_real.py::test_stack_strings_pe_x86_preserves_native_result",
+            "tests/integration/test_nop_insertion_pe_real.py::test_stack_strings_pe_x86_probability_zero_is_full_image_noop",
+            "tests/integration/test_nop_insertion_pe_real.py::test_stack_strings_pe_x86_partial_write_restores_full_image",
+            "tests/integration/test_nop_insertion_pe_real.py::test_stack_strings_pe_x86_validator_rejection_restores_full_image",
+            "tests/integration/test_nop_insertion_pe_real.py::test_stack_strings_pe_x86_validator_exception_restores_full_image",
+        ]
     )
 
 
@@ -4142,6 +4148,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("string-obfuscation", "PE", "x86"),
             ("string-obfuscation", "PE", "x86-64"),
             ("stack-strings", "PE", "ARM"),
+            ("stack-strings", "PE", "x86"),
             ("opaque-predicates", "PE", "AArch64"),
             ("data-flow-mutation", "PE", "AArch64"),
             ("anti-disassembly", "PE", "AArch64"),

@@ -58,9 +58,12 @@ including fixture-bounded profiles on other formats and architectures.
 Mach-O x86-64 `InstructionSubstitution` remains experimental pending its native
 Intel CI gate, which requires five exact JUnit cases for O0/O2 parity, rejected
 mutation rollback, probability-zero image identity, and partial-write rollback.
-PE x86 `StackStrings` remains preview pending five exact native Windows
-cases for output parity, probability-zero identity, partial-write rollback, and
-validator rejection or exception rollback.
+PE x86 `StackStrings` is bounded stable for its pinned PE32 fixture with one
+literal and a 512-byte code cave. Windows x64 WoW64 run
+[49246407793, job 151507750349](https://github.com/seifreed/r2morph/actions/runs/49246407793/job/151507750349)
+passed five exact cases for output parity, probability-zero identity,
+partial-write rollback, and validator rejection or exception rollback. Other
+PE32 layouts and runtime profiles are not claimed.
 Mutation probability uses the interval `[0, probability)`: probability zero is
 always a full no-op, including when the random draw is exactly zero.
 Windows PE AArch64 BlockReordering is supported for its pinned leaf-function

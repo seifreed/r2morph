@@ -3663,7 +3663,11 @@
           "format": "PE",
           "architecture": "x86",
           "evidence": [
-            "tests/integration/test_nop_insertion_pe_real.py::test_stack_strings_pe_x86_preserves_native_result"
+            "tests/integration/test_nop_insertion_pe_real.py::test_stack_strings_pe_x86_preserves_native_result",
+            "tests/integration/test_nop_insertion_pe_real.py::test_stack_strings_pe_x86_probability_zero_is_full_image_noop",
+            "tests/integration/test_nop_insertion_pe_real.py::test_stack_strings_pe_x86_partial_write_restores_full_image",
+            "tests/integration/test_nop_insertion_pe_real.py::test_stack_strings_pe_x86_validator_rejection_restores_full_image",
+            "tests/integration/test_nop_insertion_pe_real.py::test_stack_strings_pe_x86_validator_exception_restores_full_image"
           ]
         },
         {
@@ -3770,7 +3774,7 @@
         {
           "format": "PE",
           "architecture": "x86",
-          "support_status": "preview"
+          "support_status": "supported"
         },
         {
           "format": "ELF",
@@ -4862,8 +4866,8 @@
       "unclaimed_cells": 0,
       "target_support_status_counts": {
         "experimental": 108,
-        "preview": 9,
-        "supported": 147
+        "preview": 8,
+        "supported": 148
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -8492,10 +8496,14 @@
         "format": "PE",
         "architecture": "x86",
         "declared_support": true,
-        "support_status": "preview",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_nop_insertion_pe_real.py::test_stack_strings_pe_x86_preserves_native_result"
+          "tests/integration/test_nop_insertion_pe_real.py::test_stack_strings_pe_x86_preserves_native_result",
+          "tests/integration/test_nop_insertion_pe_real.py::test_stack_strings_pe_x86_probability_zero_is_full_image_noop",
+          "tests/integration/test_nop_insertion_pe_real.py::test_stack_strings_pe_x86_partial_write_restores_full_image",
+          "tests/integration/test_nop_insertion_pe_real.py::test_stack_strings_pe_x86_validator_rejection_restores_full_image",
+          "tests/integration/test_nop_insertion_pe_real.py::test_stack_strings_pe_x86_validator_exception_restores_full_image"
         ]
       },
       {
