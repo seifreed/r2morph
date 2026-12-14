@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -513,3 +514,38 @@ def test_public_pass_validator_rejection_restores_entry_and_cave(tmp_path: Path)
         expect(binary.read_bytes(cave_address, _VM_STUB_SIZE) == original_image[512 + 8 : 512 + 8 + _VM_STUB_SIZE])
         binary.save()
         expect(working_path.read_bytes() == original_image)
+
+
+@pytest.mark.integration
+def test_public_pass_probability_zero_is_a_full_image_noop(tmp_path: Path) -> None:
+    path = tmp_path / _FIXTURE.name
+    original_image = _fixed_image_copy(path)
+    with Binary(path, writable=True) as binary:
+        result = CodeVirtualizationPass(config={"probability": 0.0, "seed": 31}).apply(binary)
+        expect(result["functions_virtualized"] == 0)
+        binary.save()
+    expect(path.read_bytes() == original_image)
+
+
+@pytest.mark.integration
+def test_public_pass_validator_exception_restores_entry_and_cave(tmp_path: Path) -> None:
+    source_path = tmp_path / "source.exe"
+    original_image = _fixed_image_copy(source_path)
+    session = MorphSession(tmp_path / "session")
+    working_path = session.start(source_path)
+
+    def fail_validation(_binary: Any, _record: dict[str, Any]) -> None:
+        raise OSError("injected validation failure")
+
+    with Binary(working_path, writable=True) as binary:
+        mutation_pass = CodeVirtualizationPass(config={"probability": 1.0, "seed": 31})
+        mutation_pass.bind_runtime(
+            validation_manager=SimpleNamespace(validate_mutation=fail_validation),
+            session=session,
+            checkpoint_per_mutation=True,
+        )
+        with pytest.raises(OSError, match="injected validation failure"):
+            mutation_pass.apply(binary)
+        expect(not mutation_pass.get_records())
+        binary.save()
+    expect(working_path.read_bytes() == original_image)

@@ -3789,7 +3789,14 @@ class CodeVirtualizationPass(MutationPass):
                     "runtime_base": image_base,
                 },
             )
-            if self._validate_mutation_or_rollback(binary, record, checkpoint):
+            try:
+                rejected = self._validate_mutation_or_rollback(binary, record, checkpoint)
+            except Exception:
+                self._restore_pe_armnt_thumb_patch(binary, patch.entry_address, original, patch)
+                if self._records and self._records[-1] is record:
+                    self._records.pop()
+                raise
+            if rejected:
                 try:
                     entry_after_rollback = binary.read_bytes(patch.entry_address, len(original))
                     cave_after_rollback = binary.read_bytes(patch.cave_address, len(patch.cave_original))

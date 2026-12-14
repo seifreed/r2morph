@@ -2302,6 +2302,97 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  pe-armnt-thumb-code-virtualization-emulator:
+    name: PE ARMNT Thumb CodeVirtualization emulator evidence
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install system build dependencies
+        run: |
+          timeout 10m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 update
+          timeout 15m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 install -y \
+            build-essential clang lld pkg-config
+
+      - name: Install radare2
+        run: bash .github/scripts/install_radare2.sh
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --editable . pytest pytest-cov unicorn
+
+      - name: Run PE ARMNT Thumb CodeVirtualization emulator cases
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/pe-armnt-thumb-code-virtualization-emulator.xml" \
+            tests/integration/test_code_virtualization_pe_armnt_thumb.py::test_public_pass_virtualizes_only_complete_fixed_base_armnt_function \
+            tests/integration/test_code_virtualization_pe_armnt_thumb.py::test_public_pass_rejects_partial_function_and_relocatable_loader_without_mutation \
+            tests/integration/test_code_virtualization_pe_armnt_thumb.py::test_public_pass_rejects_referenced_thumb_cave_without_mutation \
+            tests/integration/test_code_virtualization_pe_armnt_thumb.py::test_public_pass_rejects_xref_into_overwritten_nop_without_mutation \
+            tests/integration/test_code_virtualization_pe_armnt_thumb.py::test_public_pass_rolls_back_cave_after_injected_trampoline_write_failure \
+            tests/integration/test_code_virtualization_pe_armnt_thumb.py::test_public_pass_rolls_back_both_sites_after_corrupt_post_install_readback \
+            tests/integration/test_code_virtualization_pe_armnt_thumb.py::test_public_pass_validator_rejection_restores_entry_and_cave \
+            tests/integration/test_code_virtualization_pe_armnt_thumb.py::test_public_pass_probability_zero_is_a_full_image_noop \
+            tests/integration/test_code_virtualization_pe_armnt_thumb.py::test_public_pass_validator_exception_restores_entry_and_cave
+
+      - name: Require complete PE ARMNT Thumb CodeVirtualization emulator JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "pe-armnt-thumb-code-virtualization-emulator.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"PE ARMNT Thumb CodeVirtualization JUnit report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_public_pass_virtualizes_only_complete_fixed_base_armnt_function",
+              "test_public_pass_rejects_partial_function_and_relocatable_loader_without_mutation",
+              "test_public_pass_rejects_referenced_thumb_cave_without_mutation",
+              "test_public_pass_rejects_xref_into_overwritten_nop_without_mutation",
+              "test_public_pass_rolls_back_cave_after_injected_trampoline_write_failure",
+              "test_public_pass_rolls_back_both_sites_after_corrupt_post_install_readback",
+              "test_public_pass_validator_rejection_restores_entry_and_cave",
+              "test_public_pass_probability_zero_is_a_full_image_noop",
+              "test_public_pass_validator_exception_restores_entry_and_cave",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "PE ARMNT Thumb CodeVirtualization evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required PE ARMNT Thumb CodeVirtualization cases")
+          PY
+
+      - name: Upload PE ARMNT Thumb CodeVirtualization emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pe-armnt-thumb-code-virtualization-emulator-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pe-armnt-thumb-code-virtualization-emulator.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
   elf-arm32-a32-short-jump-emulator:
     name: ELF ARM32 A32 ShortJumpPatching emulator evidence
     runs-on: ubuntu-latest
