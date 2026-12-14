@@ -3778,7 +3778,7 @@
         {
           "format": "PE",
           "architecture": "x86-64",
-          "support_status": "preview"
+          "support_status": "supported"
         },
         {
           "format": "PE",
@@ -4875,8 +4875,8 @@
       "unclaimed_cells": 0,
       "target_support_status_counts": {
         "experimental": 106,
-        "preview": 8,
-        "supported": 150
+        "preview": 7,
+        "supported": 151
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -8499,7 +8499,7 @@
         "format": "PE",
         "architecture": "x86-64",
         "declared_support": true,
-        "support_status": "preview",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_stack_strings_pe_x86_64_native.py::test_native_pe_x86_64_stack_strings_preserves_execution_and_removes_literal",

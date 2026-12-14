@@ -40,7 +40,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 106, "preview": 8, "supported": 150}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 106, "preview": 7, "supported": 151}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -2597,7 +2597,7 @@ def test_support_matrix_records_macho_arm32_thumb_short_jump_patching_as_experim
     )
 
 
-def test_support_matrix_records_pe_stack_strings_as_preview() -> None:
+def test_support_matrix_records_bounded_pe_x86_64_stack_strings_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -2606,7 +2606,7 @@ def test_support_matrix_records_pe_stack_strings_as_preview() -> None:
     )
     expect(
         cell["declared_support"]
-        and cell["support_status"] == "preview"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
@@ -4214,6 +4214,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("string-obfuscation", "PE", "x86-64"),
             ("stack-strings", "PE", "ARM"),
             ("stack-strings", "PE", "x86"),
+            ("stack-strings", "PE", "x86-64"),
             ("opaque-predicates", "PE", "AArch64"),
             ("data-flow-mutation", "PE", "AArch64"),
             ("anti-disassembly", "PE", "AArch64"),

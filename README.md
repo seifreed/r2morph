@@ -68,11 +68,12 @@ literal and a 512-byte code cave. Windows x64 WoW64 run
 passed five exact cases for output parity, probability-zero identity,
 partial-write rollback, and validator rejection or exception rollback. Other
 PE32 layouts and runtime profiles are not claimed.
-PE x86-64 `StackStrings` remains preview pending its native Windows gate. The
-pinned fixture now has five exact cases for execution parity, probability-zero
-image identity, partial-write rollback, and validator rejection or exception;
-the fixture is checksum-normalized before integrity checks. Other PE layouts
-are not claimed.
+PE x86-64 `StackStrings` is bounded stable for its pinned PE32+ fixture with
+one literal and a 512-byte code cave. Native Windows run
+[49257254703, job 151541976265](https://github.com/seifreed/r2morph/actions/runs/49257254703/job/151541976265)
+passed five exact cases for execution parity, probability-zero image identity,
+partial-write rollback, and validator rejection or exception. Other PE layouts
+and runtime profiles are not claimed.
 Mutation probability uses the interval `[0, probability)`: probability zero is
 always a full no-op, including when the random draw is exactly zero.
 Windows PE AArch64 BlockReordering is supported for its pinned leaf-function
