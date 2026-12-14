@@ -40,7 +40,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 91, "preview": 6, "supported": 167}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 79, "preview": 4, "supported": 181}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -247,8 +247,16 @@ def test_support_matrix_records_elf_arm32_and_aarch64_evidence() -> None:
         all(
             cells[(name, "ELF", architecture)]["status"] == "evidenced"
             and cells[(name, "ELF", architecture)]["support_status"]
-            == ("supported" if (name, architecture) == ("opaque-predicates", "AArch64") else "experimental")
-            and cells[(name, "ELF", architecture)]["evidence"] == evidence
+            == (
+                "supported"
+                if (name, architecture)
+                in {
+                    ("opaque-predicates", "AArch64"),
+                    ("data-flow-mutation", "ARM"),
+                }
+                else "experimental"
+            )
+            and all(item in cells[(name, "ELF", architecture)]["evidence"] for item in evidence)
             for (name, architecture), evidence in expected.items()
         )
         and ControlFlowFlatteningPass().get_support().supports("ELF", "arm")
@@ -911,7 +919,7 @@ def test_constant_unfolding_pass_explicitly_supports_macho_x86_cell() -> None:
     expect(support.supports("Mach-O", "x86"))
 
 
-def test_support_matrix_records_macho_arm32_dead_code_injection_as_experimental() -> None:
+def test_support_matrix_records_macho_arm32_dead_code_injection_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     matrix = build_matrix(document)
     cell = next(
@@ -923,7 +931,7 @@ def test_support_matrix_records_macho_arm32_dead_code_injection_as_experimental(
     expect(
         cell["declared_support"]
         and cell["status"] == "evidenced"
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["evidence"][0] == "tests/integration/test_macho_arm32_dead_code_injection.py::"
         "test_macho_arm32_dead_code_injection_replaces_one_nop_object_instruction"
     )
@@ -1290,7 +1298,7 @@ def test_support_matrix_records_bounded_stable_pe_x86_64_polymorphic_engine() ->
     )
 
 
-def test_support_matrix_records_pe_x86_polymorphic_engine_preview() -> None:
+def test_support_matrix_records_pe_x86_polymorphic_engine_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -1300,11 +1308,9 @@ def test_support_matrix_records_pe_x86_polymorphic_engine_preview() -> None:
 
     expect(
         cell["status"] == "evidenced"
-        and cell["support_status"] == "preview"
-        and cell["evidence"]
-        == [
-            "tests/integration/test_nop_insertion_pe_real.py::test_polymorphic_engine_pe_x86_preserves_native_execution"
-        ]
+        and cell["support_status"] == "supported"
+        and "tests/integration/test_nop_insertion_pe_real.py::test_polymorphic_engine_pe_x86_preserves_native_execution"
+        in cell["evidence"]
     )
 
 
@@ -2053,7 +2059,7 @@ def test_support_matrix_records_pe_dead_code_injection_evidence() -> None:
             "test_pe_x86_64_dead_code_injection_partial_write_restores_full_image",
         ]
         and cells["ARM"]["status"] == "evidenced"
-        and cells["ARM"]["support_status"] == "experimental"
+        and cells["ARM"]["support_status"] == "supported"
         and cells["ARM"]["evidence"][0] == "tests/integration/test_pe_arm32_dead_code_injection.py::"
         "test_pe_arm32_dead_code_injection_replaces_only_pinned_thumb_nop"
     )
@@ -2350,7 +2356,7 @@ def test_support_matrix_records_pe_armnt_thumb_short_jump_patching() -> None:
     )
 
     expect(
-        cell["support_status"] == "experimental"
+        cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"][0] == "tests/integration/test_short_jump_patching_pe_armnt_thumb.py::"
         "test_pe_armnt_thumb_short_jump_patch_preserves_execution_and_image_identity"
@@ -2459,10 +2465,11 @@ def test_support_matrix_records_macho_arm64_pattern_and_stack_string_cells() -> 
         "stack-strings": "tests/integration/test_stack_strings_macho_arm64.py::"
         "test_macho_arm64_stack_strings_mutates_literal_and_preserves_emulated_result",
     }
+    expected_status = {"pattern-substitution": "experimental", "stack-strings": "supported"}
 
     expect(
         all(
-            cells[(pass_name, "Mach-O", "AArch64")]["support_status"] == "experimental"
+            cells[(pass_name, "Mach-O", "AArch64")]["support_status"] == expected_status[pass_name]
             and cells[(pass_name, "Mach-O", "AArch64")]["status"] == "evidenced"
             and evidence[pass_name] in cells[(pass_name, "Mach-O", "AArch64")]["evidence"]
             for pass_name in evidence
@@ -2733,7 +2740,7 @@ def test_support_matrix_records_pe_x86_short_jump_patching_supported_evidence() 
     )
 
 
-def test_support_matrix_records_macho_i386_short_jump_patching_as_preview() -> None:
+def test_support_matrix_records_macho_i386_short_jump_patching_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -2742,7 +2749,7 @@ def test_support_matrix_records_macho_i386_short_jump_patching_as_preview() -> N
     )
     expect(
         cell["declared_support"]
-        and cell["support_status"] == "preview"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"][0] == "tests/integration/test_macho_x86_short_jump_patching.py::"
         "test_macho_x86_short_jump_patching_preserves_count_zero_branch"
@@ -4165,7 +4172,7 @@ def test_support_matrix_records_bounded_armnt_and_macho_i386_mutation_evidence()
     cells = build_matrix(document)["cells"]
     expected_cells = {
         ("short-jump-patching", "PE", "ARM"): (
-            "experimental",
+            "supported",
             (
                 "test_pe_armnt_thumb_short_jump_patch_preserves_execution_and_image_identity",
                 "test_pe_armnt_thumb_probability_zero_is_full_image_noop",
@@ -4175,7 +4182,7 @@ def test_support_matrix_records_bounded_armnt_and_macho_i386_mutation_evidence()
             ),
         ),
         ("short-jump-patching", "Mach-O", "x86"): (
-            "preview",
+            "supported",
             (
                 "test_macho_x86_short_jump_patching_preserves_count_zero_branch",
                 "test_macho_x86_short_jump_probability_zero_is_full_image_noop",
@@ -4185,7 +4192,7 @@ def test_support_matrix_records_bounded_armnt_and_macho_i386_mutation_evidence()
             ),
         ),
         ("code-mobility", "Mach-O", "x86"): (
-            "experimental",
+            "supported",
             (
                 "test_macho_x86_code_mobility_preserves_emulated_observables",
                 "test_macho_x86_code_mobility_probability_zero_preserves_full_image",
@@ -4194,7 +4201,7 @@ def test_support_matrix_records_bounded_armnt_and_macho_i386_mutation_evidence()
             ),
         ),
         ("instruction-expansion", "Mach-O", "x86"): (
-            "experimental",
+            "supported",
             (
                 "test_macho_x86_instruction_expansion_preserves_defined_flags_and_branch",
                 "test_macho_x86_instruction_expansion_probability_zero_is_full_image_noop",
@@ -4205,7 +4212,7 @@ def test_support_matrix_records_bounded_armnt_and_macho_i386_mutation_evidence()
             ),
         ),
         ("dead-code-injection", "Mach-O", "ARM"): (
-            "experimental",
+            "supported",
             (
                 "test_macho_arm32_dead_code_injection_replaces_one_nop_object_instruction",
                 "test_macho_arm32_dead_code_injection_probability_zero_preserves_full_image",
@@ -4216,7 +4223,7 @@ def test_support_matrix_records_bounded_armnt_and_macho_i386_mutation_evidence()
             ),
         ),
         ("dead-code-injection", "PE", "ARM"): (
-            "experimental",
+            "supported",
             (
                 "test_pe_arm32_dead_code_injection_replaces_only_pinned_thumb_nop",
                 "test_pe_arm32_dead_code_probability_zero_preserves_full_image",
@@ -4706,6 +4713,20 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("pattern-substitution", "ELF", "x86"),
             ("data-flow-mutation", "ELF", "x86"),
             ("control-flow-flattening", "ELF", "x86"),
+            ("short-jump-patching", "Mach-O", "x86"),
+            ("short-jump-patching", "PE", "ARM"),
+            ("code-mobility", "Mach-O", "x86"),
+            ("code-mobility", "PE", "ARM"),
+            ("instruction-expansion", "Mach-O", "x86"),
+            ("dead-code-injection", "Mach-O", "ARM"),
+            ("dead-code-injection", "PE", "ARM"),
+            ("polymorphic-engine", "PE", "x86"),
+            ("code-virtualization", "Mach-O", "x86-64"),
+            ("code-virtualization", "Mach-O", "AArch64"),
+            ("code-virtualization", "PE", "AArch64"),
+            ("stack-strings", "Mach-O", "AArch64"),
+            ("data-flow-mutation", "ELF", "ARM"),
+            ("code-virtualization", "PE", "x86"),
         }
     )
 
@@ -4987,7 +5008,7 @@ def test_support_matrix_records_pe_armnt_thumb_function_outlining_preview() -> N
     )
 
 
-def test_support_matrix_records_pe_armnt_thumb_code_mobility_preview() -> None:
+def test_support_matrix_records_pe_armnt_thumb_code_mobility_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -4997,13 +5018,10 @@ def test_support_matrix_records_pe_armnt_thumb_code_mobility_preview() -> None:
 
     expect(
         CodeMobilityPass().get_support().supports("PE", "arm")
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
-        and cell["evidence"]
-        == [
-            "tests/integration/test_code_mobility_pe_armnt_thumb.py::"
-            "test_pe_armnt_thumb_code_mobility_moves_return_block_and_preserves_state"
-        ]
+        and cell["evidence"][0] == "tests/integration/test_code_mobility_pe_armnt_thumb.py::"
+        "test_pe_armnt_thumb_code_mobility_moves_return_block_and_preserves_state"
     )
 
 
@@ -5208,7 +5226,7 @@ def test_support_matrix_records_bounded_macho_i386_pattern_substitution_as_suppo
     )
 
 
-def test_support_matrix_records_macho_i386_code_mobility_as_experimental() -> None:
+def test_support_matrix_records_macho_i386_code_mobility_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -5218,7 +5236,7 @@ def test_support_matrix_records_macho_i386_code_mobility_as_experimental() -> No
 
     expect(
         CodeMobilityPass().get_support().supports("Mach-O", "x86")
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"][0] == "tests/integration/test_macho_x86_code_mobility.py::"
         "test_macho_x86_code_mobility_preserves_emulated_observables"

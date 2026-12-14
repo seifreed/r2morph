@@ -530,6 +530,20 @@ def test_readiness_completes_compatibility_contract_without_claiming_parity() ->
             ("self-modifying-code", "ELF", "x86"),
             ("anti-disassembly", "ELF", "x86"),
             ("opaque-predicates", "ELF", "x86"),
+            ("short-jump-patching", "Mach-O", "x86"),
+            ("short-jump-patching", "PE", "ARM"),
+            ("code-mobility", "Mach-O", "x86"),
+            ("code-mobility", "PE", "ARM"),
+            ("instruction-expansion", "Mach-O", "x86"),
+            ("dead-code-injection", "Mach-O", "ARM"),
+            ("dead-code-injection", "PE", "ARM"),
+            ("polymorphic-engine", "PE", "x86"),
+            ("code-virtualization", "Mach-O", "x86-64"),
+            ("code-virtualization", "Mach-O", "AArch64"),
+            ("code-virtualization", "PE", "AArch64"),
+            ("stack-strings", "Mach-O", "AArch64"),
+            ("data-flow-mutation", "ELF", "ARM"),
+            ("code-virtualization", "PE", "x86"),
         }
     )
 

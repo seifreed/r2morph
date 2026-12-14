@@ -851,7 +851,7 @@
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "experimental"
+          "support_status": "supported"
         }
       ]
     },
@@ -1277,12 +1277,12 @@
         {
           "format": "PE",
           "architecture": "ARM",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
           "architecture": "ARM",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -1749,7 +1749,15 @@
           "evidence": [
             "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_proves_and_virtualizes_complete_ia32_function",
             "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rejects_relocatable_loader_targets",
-            "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rolls_back_both_sites_after_post_install_read_failure"
+            "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rolls_back_both_sites_after_post_install_read_failure",
+            "tests/integration/test_code_virtualization_x86_32_backend.py::test_fixed_image_cave_and_installation_on_supported_ia32_images[code_virtualization_pe_x86.exe]",
+            "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_pe_x86.exe]",
+            "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_probability_zero_is_full_image_noop",
+            "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rejects_relocatable_loader_targets[code_virtualization_pe_x86.exe]",
+            "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rejects_relocatable_or_referenced_cave_images[code_virtualization_pe_x86.exe]",
+            "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rolls_back_after_trampoline_write_failure[code_virtualization_pe_x86.exe]",
+            "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rolls_back_both_sites_after_post_install_read_failure[corrupt-code_virtualization_pe_x86.exe]",
+            "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rolls_back_both_sites_after_post_install_read_failure[raise-code_virtualization_pe_x86.exe]"
           ]
         },
         {
@@ -1867,12 +1875,12 @@
         {
           "format": "Mach-O",
           "architecture": "x86-64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "PE",
           "architecture": "x86",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -1887,12 +1895,12 @@
         {
           "format": "PE",
           "architecture": "AArch64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -2258,7 +2266,10 @@
             "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::test_elf_arm32_a32_data_flow_unrecoverable_rollback_is_fatal",
             "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::test_elf_arm32_a32_data_flow_validation_rejection_restores_full_image",
             "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::test_elf_arm32_a32_data_flow_validator_exception_restores_full_image",
-            "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::test_elf_arm32_a32_gate_rejects_other_targets_and_instruction_classes"
+            "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::test_elf_arm32_a32_gate_rejects_other_targets_and_instruction_classes",
+            "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::test_elf_arm32_a32_data_flow_second_fixture_preserves_abi",
+            "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::test_elf_arm32_a32_data_flow_second_fixture_probability_zero_is_full_image_noop",
+            "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::test_elf_arm32_a32_data_flow_second_fixture_partial_write_restores_full_image"
           ]
         }
       ],
@@ -2336,7 +2347,7 @@
         {
           "format": "ELF",
           "architecture": "ARM",
-          "support_status": "experimental"
+          "support_status": "supported"
         }
       ],
       "notes": [
@@ -2521,7 +2532,7 @@
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "preview"
+          "support_status": "supported"
         },
         {
           "format": "ELF",
@@ -2541,7 +2552,7 @@
         {
           "format": "PE",
           "architecture": "ARM",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -2841,7 +2852,15 @@
           "format": "PE",
           "architecture": "ARM",
           "evidence": [
-            "tests/integration/test_code_mobility_pe_armnt_thumb.py::test_pe_armnt_thumb_code_mobility_moves_return_block_and_preserves_state"
+            "tests/integration/test_code_mobility_pe_armnt_thumb.py::test_pe_armnt_thumb_code_mobility_moves_return_block_and_preserves_state",
+            "tests/integration/test_code_mobility_pe_armnt_thumb.py::test_thumb_branch_encoder_checks_alignment_and_signed_range",
+            "tests/integration/test_code_mobility_pe_armnt_thumb.py::test_pe_armnt_thumb_code_mobility_rejects_pc_relative_return_block_without_writes",
+            "tests/integration/test_code_mobility_pe_armnt_thumb.py::test_pe_armnt_thumb_code_mobility_rejects_dll_images_without_writes",
+            "tests/integration/test_code_mobility_pe_armnt_thumb.py::test_pe_armnt_thumb_code_mobility_probability_zero_is_full_image_noop",
+            "tests/integration/test_code_mobility_pe_armnt_thumb.py::test_pe_armnt_thumb_code_mobility_partial_write_restores_full_image",
+            "tests/integration/test_code_mobility_pe_armnt_thumb.py::test_pe_armnt_thumb_code_mobility_entry_partial_write_restores_cave_and_full_image",
+            "tests/integration/test_code_mobility_pe_armnt_thumb.py::test_pe_armnt_thumb_code_mobility_validation_rejection_restores_full_image",
+            "tests/integration/test_code_mobility_pe_armnt_thumb.py::test_pe_armnt_thumb_code_mobility_validation_exception_restores_full_image"
           ]
         },
         {
@@ -2912,7 +2931,7 @@
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "PE",
@@ -2927,7 +2946,7 @@
         {
           "format": "PE",
           "architecture": "ARM",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -3852,7 +3871,16 @@
           "architecture": "AArch64",
           "evidence": [
             "tests/integration/test_stack_strings_macho_arm64.py::test_macho_arm64_stack_strings_mutates_literal_and_preserves_emulated_result",
-            "tests/integration/test_stack_strings_macho_arm64.py::test_macho_arm64_unsupported_encodings_leave_image_unchanged"
+            "tests/integration/test_stack_strings_macho_arm64.py::test_macho_arm64_unsupported_encodings_leave_image_unchanged",
+            "tests/integration/test_stack_strings_macho_arm64.py::test_macho_arm64_stack_strings_mutates_literal_and_preserves_emulated_result[radare2-xrefs]",
+            "tests/integration/test_stack_strings_macho_arm64.py::test_macho_arm64_stack_strings_mutates_literal_and_preserves_emulated_result[instruction-fallback]",
+            "tests/integration/test_stack_strings_macho_arm64.py::test_macho_arm64_stack_strings_emulator_normalizes_rva_and_preferred_va_sections",
+            "tests/integration/test_stack_strings_macho_arm64.py::test_macho_arm64_unsupported_encodings_leave_image_unchanged[plain]",
+            "tests/integration/test_stack_strings_macho_arm64.py::test_macho_arm64_unsupported_encodings_leave_image_unchanged[xor-rolling]",
+            "tests/integration/test_stack_strings_macho_arm64.py::test_macho_arm64_stack_strings_probability_zero_is_a_full_image_noop",
+            "tests/integration/test_stack_strings_macho_arm64.py::test_macho_arm64_stack_strings_partial_write_restores_full_image",
+            "tests/integration/test_stack_strings_macho_arm64.py::test_macho_arm64_stack_strings_validator_rejection_restores_full_image",
+            "tests/integration/test_stack_strings_macho_arm64.py::test_macho_arm64_stack_strings_validator_exception_restores_full_image"
           ]
         },
         {
@@ -3948,7 +3976,7 @@
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "PE",
@@ -4416,7 +4444,11 @@
           "format": "PE",
           "architecture": "x86",
           "evidence": [
-            "tests/integration/test_nop_insertion_pe_real.py::test_polymorphic_engine_pe_x86_preserves_native_execution"
+            "tests/integration/test_nop_insertion_pe_real.py::test_polymorphic_engine_pe_x86_preserves_native_execution",
+            "tests/integration/test_polymorphic_engine_pe_x86_native.py::test_native_pe_x86_polymorphic_engine_preserves_execution",
+            "tests/integration/test_polymorphic_engine_pe_x86_native.py::test_native_pe_x86_polymorphic_engine_disabled_stages_are_full_image_noop",
+            "tests/integration/test_polymorphic_engine_pe_x86_native.py::test_native_pe_x86_polymorphic_engine_child_noop_keeps_image_unchanged",
+            "tests/integration/test_polymorphic_engine_pe_x86_native.py::test_native_pe_x86_polymorphic_engine_partial_write_failure_restores_full_image"
           ]
         },
         {
@@ -4499,7 +4531,7 @@
         {
           "format": "PE",
           "architecture": "x86",
-          "support_status": "preview"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -5017,9 +5049,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 91,
-        "preview": 6,
-        "supported": 167
+        "experimental": 79,
+        "preview": 4,
+        "supported": 181
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -6362,7 +6394,7 @@
         "format": "Mach-O",
         "architecture": "x86",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_instruction_expansion.py::test_macho_x86_instruction_expansion_preserves_defined_flags_and_branch",
@@ -6676,7 +6708,7 @@
         "format": "PE",
         "architecture": "ARM",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pe_arm32_dead_code_injection.py::test_pe_arm32_dead_code_injection_replaces_only_pinned_thumb_nop",
@@ -6733,7 +6765,7 @@
         "format": "Mach-O",
         "architecture": "ARM",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_arm32_dead_code_injection.py::test_macho_arm32_dead_code_injection_replaces_one_nop_object_instruction",
@@ -7131,12 +7163,20 @@
         "format": "PE",
         "architecture": "x86",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_proves_and_virtualizes_complete_ia32_function",
           "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rejects_relocatable_loader_targets",
-          "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rolls_back_both_sites_after_post_install_read_failure"
+          "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rolls_back_both_sites_after_post_install_read_failure",
+          "tests/integration/test_code_virtualization_x86_32_backend.py::test_fixed_image_cave_and_installation_on_supported_ia32_images[code_virtualization_pe_x86.exe]",
+          "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_pe_x86.exe]",
+          "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_probability_zero_is_full_image_noop",
+          "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rejects_relocatable_loader_targets[code_virtualization_pe_x86.exe]",
+          "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rejects_relocatable_or_referenced_cave_images[code_virtualization_pe_x86.exe]",
+          "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rolls_back_after_trampoline_write_failure[code_virtualization_pe_x86.exe]",
+          "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rolls_back_both_sites_after_post_install_read_failure[corrupt-code_virtualization_pe_x86.exe]",
+          "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rolls_back_both_sites_after_post_install_read_failure[raise-code_virtualization_pe_x86.exe]"
         ]
       },
       {
@@ -7144,7 +7184,7 @@
         "format": "PE",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_code_virtualization_aarch64_targets.py::test_generated_arm64_loader_candidate_installs_and_executes[PE]",
@@ -7178,7 +7218,7 @@
         "format": "Mach-O",
         "architecture": "x86-64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_code_virtualization_macho_x64_preview.py::test_fixed_image_macho_x64_preview_preserves_abi_observables_and_limits_writes",
@@ -7212,7 +7252,7 @@
         "format": "Mach-O",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_code_virtualization_aarch64_targets.py::test_generated_arm64_loader_candidate_installs_and_executes[Mach-O]",
@@ -7458,7 +7498,7 @@
         "format": "ELF",
         "architecture": "ARM",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::test_elf_arm32_a32_data_flow_mutates_only_supported_leaf_and_preserves_abi",
@@ -7467,7 +7507,10 @@
           "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::test_elf_arm32_a32_data_flow_unrecoverable_rollback_is_fatal",
           "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::test_elf_arm32_a32_data_flow_validation_rejection_restores_full_image",
           "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::test_elf_arm32_a32_data_flow_validator_exception_restores_full_image",
-          "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::test_elf_arm32_a32_gate_rejects_other_targets_and_instruction_classes"
+          "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::test_elf_arm32_a32_gate_rejects_other_targets_and_instruction_classes",
+          "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::test_elf_arm32_a32_data_flow_second_fixture_preserves_abi",
+          "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::test_elf_arm32_a32_data_flow_second_fixture_probability_zero_is_full_image_noop",
+          "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::test_elf_arm32_a32_data_flow_second_fixture_partial_write_restores_full_image"
         ]
       },
       {
@@ -7685,7 +7728,7 @@
         "format": "PE",
         "architecture": "ARM",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_short_jump_patching_pe_armnt_thumb.py::test_pe_armnt_thumb_short_jump_patch_preserves_execution_and_image_identity",
@@ -7718,7 +7761,7 @@
         "format": "Mach-O",
         "architecture": "x86",
         "declared_support": true,
-        "support_status": "preview",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_short_jump_patching.py::test_macho_x86_short_jump_patching_preserves_count_zero_branch",
@@ -8006,10 +8049,18 @@
         "format": "PE",
         "architecture": "ARM",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_code_mobility_pe_armnt_thumb.py::test_pe_armnt_thumb_code_mobility_moves_return_block_and_preserves_state"
+          "tests/integration/test_code_mobility_pe_armnt_thumb.py::test_pe_armnt_thumb_code_mobility_moves_return_block_and_preserves_state",
+          "tests/integration/test_code_mobility_pe_armnt_thumb.py::test_thumb_branch_encoder_checks_alignment_and_signed_range",
+          "tests/integration/test_code_mobility_pe_armnt_thumb.py::test_pe_armnt_thumb_code_mobility_rejects_pc_relative_return_block_without_writes",
+          "tests/integration/test_code_mobility_pe_armnt_thumb.py::test_pe_armnt_thumb_code_mobility_rejects_dll_images_without_writes",
+          "tests/integration/test_code_mobility_pe_armnt_thumb.py::test_pe_armnt_thumb_code_mobility_probability_zero_is_full_image_noop",
+          "tests/integration/test_code_mobility_pe_armnt_thumb.py::test_pe_armnt_thumb_code_mobility_partial_write_restores_full_image",
+          "tests/integration/test_code_mobility_pe_armnt_thumb.py::test_pe_armnt_thumb_code_mobility_entry_partial_write_restores_cave_and_full_image",
+          "tests/integration/test_code_mobility_pe_armnt_thumb.py::test_pe_armnt_thumb_code_mobility_validation_rejection_restores_full_image",
+          "tests/integration/test_code_mobility_pe_armnt_thumb.py::test_pe_armnt_thumb_code_mobility_validation_exception_restores_full_image"
         ]
       },
       {
@@ -8028,7 +8079,7 @@
         "format": "Mach-O",
         "architecture": "x86",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_code_mobility.py::test_macho_x86_code_mobility_preserves_emulated_observables",
@@ -8860,11 +8911,20 @@
         "format": "Mach-O",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_stack_strings_macho_arm64.py::test_macho_arm64_stack_strings_mutates_literal_and_preserves_emulated_result",
-          "tests/integration/test_stack_strings_macho_arm64.py::test_macho_arm64_unsupported_encodings_leave_image_unchanged"
+          "tests/integration/test_stack_strings_macho_arm64.py::test_macho_arm64_unsupported_encodings_leave_image_unchanged",
+          "tests/integration/test_stack_strings_macho_arm64.py::test_macho_arm64_stack_strings_mutates_literal_and_preserves_emulated_result[radare2-xrefs]",
+          "tests/integration/test_stack_strings_macho_arm64.py::test_macho_arm64_stack_strings_mutates_literal_and_preserves_emulated_result[instruction-fallback]",
+          "tests/integration/test_stack_strings_macho_arm64.py::test_macho_arm64_stack_strings_emulator_normalizes_rva_and_preferred_va_sections",
+          "tests/integration/test_stack_strings_macho_arm64.py::test_macho_arm64_unsupported_encodings_leave_image_unchanged[plain]",
+          "tests/integration/test_stack_strings_macho_arm64.py::test_macho_arm64_unsupported_encodings_leave_image_unchanged[xor-rolling]",
+          "tests/integration/test_stack_strings_macho_arm64.py::test_macho_arm64_stack_strings_probability_zero_is_a_full_image_noop",
+          "tests/integration/test_stack_strings_macho_arm64.py::test_macho_arm64_stack_strings_partial_write_restores_full_image",
+          "tests/integration/test_stack_strings_macho_arm64.py::test_macho_arm64_stack_strings_validator_rejection_restores_full_image",
+          "tests/integration/test_stack_strings_macho_arm64.py::test_macho_arm64_stack_strings_validator_exception_restores_full_image"
         ]
       },
       {
@@ -9253,10 +9313,14 @@
         "format": "PE",
         "architecture": "x86",
         "declared_support": true,
-        "support_status": "preview",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_nop_insertion_pe_real.py::test_polymorphic_engine_pe_x86_preserves_native_execution"
+          "tests/integration/test_nop_insertion_pe_real.py::test_polymorphic_engine_pe_x86_preserves_native_execution",
+          "tests/integration/test_polymorphic_engine_pe_x86_native.py::test_native_pe_x86_polymorphic_engine_preserves_execution",
+          "tests/integration/test_polymorphic_engine_pe_x86_native.py::test_native_pe_x86_polymorphic_engine_disabled_stages_are_full_image_noop",
+          "tests/integration/test_polymorphic_engine_pe_x86_native.py::test_native_pe_x86_polymorphic_engine_child_noop_keeps_image_unchanged",
+          "tests/integration/test_polymorphic_engine_pe_x86_native.py::test_native_pe_x86_polymorphic_engine_partial_write_failure_restores_full_image"
         ]
       },
       {
