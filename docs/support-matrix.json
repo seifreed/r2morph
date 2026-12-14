@@ -1410,7 +1410,7 @@
         {
           "format": "PE",
           "architecture": "AArch64",
-          "support_status": "preview"
+          "support_status": "supported"
         },
         {
           "format": "PE",
@@ -4833,8 +4833,8 @@
       "unclaimed_cells": 0,
       "target_support_status_counts": {
         "experimental": 116,
-        "preview": 11,
-        "supported": 137
+        "preview": 10,
+        "supported": 138
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -6580,7 +6580,7 @@
         "format": "PE",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "preview",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_control_flow_flattening_pe_arm64.py::test_pe_arm64_control_flow_flattening_preserves_function_semantics",

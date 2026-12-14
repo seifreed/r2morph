@@ -100,6 +100,7 @@ entry bytes. Native Windows ARM64 execution is not claimed.
 | Linux ARM64 · ELF AArch64 | `block-reordering` | Native Linux ARM64 run [49113565773](https://github.com/seifreed/r2morph/actions/runs/49113565773) passed execution parity, probability-zero image identity, partial-write rollback, and validator-rejection rollback for the tested four-block fixture. |
 | Linux ARM64 · ELF AArch64 | `substitute` | Native Linux ARM64 run [49116723548](https://github.com/seifreed/r2morph/actions/runs/49116723548) passed execution parity, probability-zero image identity, partial-write rollback, and validator-rejection rollback for the tested static fixture. |
 | Windows ARM64 · PE AArch64 | `block-reordering` | Windows ARM64 run [49175271390](https://github.com/seifreed/r2morph/actions/runs/49175271390) passed eight required cases for the pinned executable: native process-result parity, full-observable emulation across five inputs, probability-zero image identity, PC-relative data rejection, and write/validation rollback. Support is limited to the tested contiguous register-only leaf profile; other PE ARM64 layouts are unverified. |
+| Windows ARM64 · PE AArch64 (Unicorn) | `control-flow-flattening` | Windows Python 3.12 job [151410503100 in run 49217164060](https://github.com/seifreed/r2morph/actions/runs/49217164060/job/151410503100) passed five exact cases for the pinned NOP-sled fixture: semantic parity, full-image probability-zero no-op, partial-write rollback, validator rejection, and validator-exception rollback. This profile is emulated only; native Windows ARM64 execution and other PE layouts are not claimed. |
 | Windows ARM64 · PE AArch64 (Unicorn) | `pattern-substitution` | CI run [49186259811](https://github.com/seifreed/r2morph/actions/runs/49186259811) passed four cases for the pinned zero-move fixture: full-state parity over three inputs, full-image no-op, partial-write rollback, and validation-rejection rollback. This profile is emulated only; native Windows ARM64 execution and other patterns are unverified. |
 | Linux x86-64 · PE ARMNT Thumb (Unicorn) | `pattern-substitution` | CI run [49207056908](https://github.com/seifreed/r2morph/actions/runs/49207056908) passed five cases for one flag-neutral rewrite: modeled flag/result parity, rejection of a flag-setting variant, probability-zero identity, partial-write rollback, and validation-rejection rollback. Native Windows ARMNT execution and other Thumb rewrites are not claimed. |
 | Windows x86/x86-64 · PE | `opaque-predicates` | Native Windows run [49181327523](https://github.com/seifreed/r2morph/actions/runs/49181327523) passed process parity for the pinned fixture on both architectures, plus six required cases for full-image probability-zero no-op, partial-write rollback, and validation-rejection rollback. Other PE layouts and predicate patterns are unverified. |
@@ -411,10 +412,11 @@ structural or emulated; it does not establish support for every binary or
 native runtime parity. Check the exact pass/format/architecture cell in the
 [support matrix](docs/support-matrix.json) and the measured cases in the
 [compatibility corpus](docs/compatibility-corpus.md).
-PE AArch64 control-flow flattening remains preview. Its Windows Python 3.12
-Unicorn gate now requires semantic parity, probability-zero identity,
-partial-write rollback, validator rejection, and validator-exception rollback;
-native Windows ARM64 execution is not claimed.
+PE AArch64 control-flow flattening is bounded stable only for its pinned
+NOP-sled fixture under Unicorn. Its Windows Python 3.12 gate passed semantic
+parity, probability-zero identity, partial-write rollback, validator rejection,
+and validator-exception rollback; native Windows ARM64 execution and other PE
+layouts are not claimed.
 PE ARMNT Thumb DataFlowMutation remains experimental. Its Linux Python 3.12
 Unicorn gate now requires six cases for supported-leaf ABI parity, wrong-machine
 rejection, probability-zero identity, partial-write rollback, and validator

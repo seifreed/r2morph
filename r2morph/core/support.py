@@ -134,6 +134,7 @@ class SupportMatrix:
                 "string-obfuscation",
                 "block-reordering",
                 "code-mobility",
+                "control-flow-flattening",
             ),
             "windows/PE/arm32": ("nop", "pattern-substitution"),
             "windows/PE/x86": (
