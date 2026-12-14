@@ -40,7 +40,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 103, "preview": 7, "supported": 154}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 103, "preview": 6, "supported": 155}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -1108,7 +1108,7 @@ def test_support_matrix_records_macho_x86_64_polymorphic_engine_preview() -> Non
     )
 
 
-def test_support_matrix_records_pe_x86_64_polymorphic_engine_preview() -> None:
+def test_support_matrix_records_bounded_stable_pe_x86_64_polymorphic_engine() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -1118,11 +1118,17 @@ def test_support_matrix_records_pe_x86_64_polymorphic_engine_preview() -> None:
 
     expect(
         cell["status"] == "evidenced"
-        and cell["support_status"] == "preview"
+        and cell["support_status"] == "supported"
         and cell["evidence"]
         == [
-            "tests/integration/test_nop_insertion_pe_real.py::"
-            "test_polymorphic_engine_pe_x86_64_preserves_native_execution"
+            "tests/integration/test_polymorphic_engine_pe_x86_64_native.py::"
+            "test_native_pe_x86_64_polymorphic_engine_preserves_execution",
+            "tests/integration/test_polymorphic_engine_pe_x86_64_native.py::"
+            "test_native_pe_x86_64_polymorphic_engine_disabled_stages_are_full_image_noop",
+            "tests/integration/test_polymorphic_engine_pe_x86_64_native.py::"
+            "test_native_pe_x86_64_polymorphic_engine_child_rejection_keeps_image_unchanged",
+            "tests/integration/test_polymorphic_engine_pe_x86_64_native.py::"
+            "test_native_pe_x86_64_polymorphic_engine_partial_write_failure_restores_full_image",
         ]
     )
 
@@ -4166,6 +4172,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("nop", "ELF", "AArch64"),
             ("nop", "PE", "x86-64"),
             ("nop", "Mach-O", "x86-64"),
+            ("polymorphic-engine", "PE", "x86-64"),
             ("register", "ELF", "AArch64"),
             ("register", "ELF", "x86"),
             ("constant-unfolding", "ELF", "x86"),

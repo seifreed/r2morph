@@ -191,6 +191,7 @@ class SupportMatrix:
                 "import-obfuscation",
                 "self-modifying-code",
                 "control-flow-flattening",
+                "polymorphic-engine",
             ),
         }
     )
