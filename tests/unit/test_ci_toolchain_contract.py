@@ -36,6 +36,38 @@ _MACHO_X86_64_REGISTER_SUBSTITUTION_TIMEOUT_MINUTES = 10
 _PE_POLYMORPHIC_ENGINE_TIMEOUT_MINUTES = 10
 _MACHO_X86_64_INSTRUCTION_SUBSTITUTION_JOB_TIMEOUT_MINUTES = 20
 _WINDOWS_ARM64_PE_CASE_COUNT = 61
+_GITHUB_ACTIONS_WORKFLOW_FILE_LIMIT_BYTES = 500_000
+
+
+def test_github_actions_workflow_files_stay_below_size_limit() -> None:
+    workflow_files = sorted((_ROOT / ".github" / "workflows").glob("*.yml"))
+    oversized = {
+        path.relative_to(_ROOT).as_posix(): path.stat().st_size
+        for path in workflow_files
+        if path.stat().st_size > _GITHUB_ACTIONS_WORKFLOW_FILE_LIMIT_BYTES
+    }
+
+    expect(not oversized, f"GitHub Actions workflow files exceed 500 KB: {oversized}")
+
+
+def test_ci_uses_reusable_mutation_profile_emulator_evidence_workflow() -> None:
+    workflows_dir = _ROOT / ".github" / "workflows"
+    ci = yaml.safe_load((workflows_dir / "ci.yml").read_text(encoding="utf-8"))
+    reusable = yaml.safe_load((workflows_dir / "mutation-profile-emulator-evidence.yml").read_text(encoding="utf-8"))
+
+    caller = ci["jobs"]["mutation-profile-emulator-evidence"]
+    expect(
+        caller["uses"] == "./.github/workflows/mutation-profile-emulator-evidence.yml"
+        and reusable["on"]["workflow_call"] is None
+        and reusable["env"]["PYTHONUNBUFFERED"] == "1"
+        and {
+            "elf-aarch64-short-jump-emulator",
+            "elf-arm32-a32-short-jump-emulator",
+            "bounded-short-jump-and-mobility-emulator",
+            "bounded-deadcode-and-x86-expansion-emulator",
+        }
+        <= reusable["jobs"].keys()
+    )
 
 
 def test_ubuntu_ci_installs_clang_for_compiler_generated_corpus() -> None:
@@ -126,7 +158,9 @@ def test_elf_aarch64_import_obfuscation_requires_complete_emulator_junit_evidenc
 
 
 def test_elf_aarch64_short_jump_requires_complete_emulator_junit_evidence() -> None:
-    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    workflow = yaml.safe_load(
+        (_ROOT / ".github" / "workflows" / "mutation-profile-emulator-evidence.yml").read_text(encoding="utf-8")
+    )
     job = workflow["jobs"]["elf-aarch64-short-jump-emulator"]
     steps = job["steps"]
     smoke = next(step for step in steps if step["name"] == "Run ELF AArch64 ShortJumpPatching emulator cases")
@@ -199,7 +233,9 @@ def test_pe_armnt_instruction_expansion_requires_complete_emulator_junit_evidenc
 
 
 def test_bounded_short_jump_and_mobility_profiles_require_complete_junit_evidence() -> None:
-    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    workflow = yaml.safe_load(
+        (_ROOT / ".github" / "workflows" / "mutation-profile-emulator-evidence.yml").read_text(encoding="utf-8")
+    )
     job = workflow["jobs"]["bounded-short-jump-and-mobility-emulator"]
     steps = job["steps"]
     profiles = {
@@ -263,7 +299,9 @@ def test_bounded_short_jump_and_mobility_profiles_require_complete_junit_evidenc
 
 
 def test_bounded_dead_code_and_instruction_expansion_profiles_require_complete_junit_evidence() -> None:
-    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    workflow = yaml.safe_load(
+        (_ROOT / ".github" / "workflows" / "mutation-profile-emulator-evidence.yml").read_text(encoding="utf-8")
+    )
     job = workflow["jobs"]["bounded-deadcode-and-x86-expansion-emulator"]
     steps = job["steps"]
     profiles = {
