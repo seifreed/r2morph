@@ -40,7 +40,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 94, "preview": 6, "supported": 164}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 93, "preview": 6, "supported": 165}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -159,7 +159,19 @@ def test_support_matrix_records_elf_arm32_and_aarch64_evidence() -> None:
         ],
         ("data-flow-mutation", "ARM"): [
             "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::"
-            "test_elf_arm32_a32_data_flow_mutates_only_supported_leaf_and_preserves_abi"
+            "test_elf_arm32_a32_data_flow_mutates_only_supported_leaf_and_preserves_abi",
+            "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_data_flow_probability_zero_is_full_image_noop",
+            "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_data_flow_partial_write_restores_full_image",
+            "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_data_flow_unrecoverable_rollback_is_fatal",
+            "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_data_flow_validation_rejection_restores_full_image",
+            "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_data_flow_validator_exception_restores_full_image",
+            "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_gate_rejects_other_targets_and_instruction_classes",
         ],
         ("opaque-predicates", "AArch64"): [
             "tests/integration/test_opaque_predicates_elf_arm64.py::"
@@ -213,6 +225,36 @@ def test_support_matrix_records_bounded_pe_armnt_dataflow_as_supported() -> None
         and cell["support_status"] == "supported"
         and cell["evidence"] == evidence
         and DataFlowMutationPass().get_support().supports("PE", "arm")
+    )
+
+
+def test_support_matrix_records_bounded_pe_armnt_block_reordering_as_supported() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cells = {(cell["pass"], cell["format"], cell["architecture"]): cell for cell in build_matrix(document)["cells"]}
+    evidence = [
+        "tests/integration/test_block_reordering_pe_armnt_thumb.py::"
+        "test_pe_armnt_thumb_block_reordering_preserves_emulated_state",
+        "tests/integration/test_block_reordering_pe_armnt_thumb.py::"
+        "test_pe_armnt_thumb_block_reordering_rejects_pc_relative_instruction_without_writes",
+        "tests/integration/test_block_reordering_pe_armnt_thumb.py::"
+        "test_pe_armnt_thumb_block_reordering_rejects_other_pe_machines_without_writes",
+        "tests/integration/test_block_reordering_pe_armnt_thumb.py::"
+        "test_pe_armnt_thumb_block_reordering_probability_zero_is_full_image_noop",
+        "tests/integration/test_block_reordering_pe_armnt_thumb.py::"
+        "test_pe_armnt_thumb_block_reordering_partial_write_restores_full_image",
+        "tests/integration/test_block_reordering_pe_armnt_thumb.py::"
+        "test_pe_armnt_thumb_block_reordering_unrecoverable_partial_write_raises",
+        "tests/integration/test_block_reordering_pe_armnt_thumb.py::"
+        "test_pe_armnt_thumb_block_reordering_validation_rejection_restores_full_image",
+        "tests/integration/test_block_reordering_pe_armnt_thumb.py::"
+        "test_pe_armnt_thumb_block_reordering_validator_exception_restores_full_image",
+    ]
+    cell = cells[("block-reordering", "PE", "ARM")]
+    expect(
+        cell["status"] == "evidenced"
+        and cell["support_status"] == "supported"
+        and cell["evidence"] == evidence
+        and BlockReorderingPass().get_support().supports("PE", "arm")
     )
 
 
@@ -1602,8 +1644,9 @@ def test_support_matrix_records_pe_armnt_thumb_block_reordering() -> None:
     )
 
     expect(
-        cell["support_status"] == "experimental"
+        cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
+        and BlockReorderingPass().get_support().supports("PE", "arm")
         and cell["evidence"]
         == [
             "tests/integration/test_block_reordering_pe_armnt_thumb.py::"
@@ -4385,6 +4428,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("block-reordering", "ELF", "x86"),
             ("block-reordering", "ELF", "AArch64"),
             ("block-reordering", "ELF", "ARM"),
+            ("block-reordering", "PE", "ARM"),
             ("anti-disassembly", "ELF", "ARM"),
             ("import-obfuscation", "ELF", "ARM"),
             ("function-outlining", "ELF", "ARM"),

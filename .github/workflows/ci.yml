@@ -610,6 +610,116 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: Run ELF ARM32 A32 DataFlowMutation transactional cases
+        timeout-minutes: 5
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/elf-arm32-a32-data-flow.xml" \
+            tests/integration/test_data_flow_mutation_elf_arm32_a32.py
+
+      - name: Require complete ELF ARM32 A32 DataFlowMutation JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "elf-arm32-a32-data-flow.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"ELF ARM32 A32 DataFlowMutation report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          names = [case.attrib.get("name", "") for case in cases]
+          expected = {
+              "test_elf_arm32_a32_data_flow_mutates_only_supported_leaf_and_preserves_abi",
+              "test_elf_arm32_a32_data_flow_probability_zero_is_full_image_noop",
+              "test_elf_arm32_a32_data_flow_partial_write_restores_full_image",
+              "test_elf_arm32_a32_data_flow_unrecoverable_rollback_is_fatal",
+              "test_elf_arm32_a32_data_flow_validation_rejection_restores_full_image",
+              "test_elf_arm32_a32_data_flow_validator_exception_restores_full_image",
+              "test_elf_arm32_a32_gate_rejects_other_targets_and_instruction_classes",
+          }
+          bad = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          missing = sorted(expected - set(names))
+          duplicates = sorted(name for name in expected if names.count(name) != 1)
+          if bad or len(cases) != len(expected) or missing or duplicates:
+              print(
+                  "ELF ARM32 A32 DataFlowMutation evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, bad={len(bad)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required ELF ARM32 A32 DataFlowMutation cases")
+          PY
+
+      - name: Upload ELF ARM32 A32 DataFlowMutation evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: elf-arm32-a32-data-flow-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/elf-arm32-a32-data-flow.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Run Mach-O x86-64 CodeVirtualization bounded cases
+        timeout-minutes: 5
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/macho-x86-64-code-virtualization.xml" \
+            tests/integration/test_code_virtualization_macho_x64_preview.py
+
+      - name: Require complete Mach-O x86-64 CodeVirtualization JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "macho-x86-64-code-virtualization.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Mach-O x86-64 CodeVirtualization report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          names = [case.attrib.get("name", "") for case in cases]
+          expected = {
+              "test_fixed_image_macho_x64_preview_preserves_abi_observables_and_limits_writes",
+              "test_preview_rejects_pie_image_without_mutation",
+              "test_preview_normalizes_absolute_radare2_section_addresses",
+              "test_preview_rejects_truncated_load_commands_without_mutation",
+              "test_preview_rejects_unwind_section_without_mutation",
+              "test_failed_trampoline_write_restores_both_macho_write_sites",
+              "test_probability_zero_is_a_full_image_noop",
+              "test_failed_macho_cave_write_restores_full_image[partial_write]",
+              "test_failed_macho_cave_write_restores_full_image[readback_mismatch]",
+              "test_validator_rejection_restores_full_image",
+              "test_validator_exception_restores_full_image",
+          }
+          bad = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          missing = sorted(expected - set(names))
+          duplicates = sorted(name for name in expected if names.count(name) != 1)
+          if bad or len(cases) != len(expected) or missing or duplicates:
+              print(
+                  "Mach-O x86-64 CodeVirtualization evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, bad={len(bad)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required Mach-O x86-64 CodeVirtualization cases")
+          PY
+
+      - name: Upload Mach-O x86-64 CodeVirtualization evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: macho-x86-64-code-virtualization-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-x86-64-code-virtualization.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Run native ELF x86-64 BlockReordering evidence cases
         if: always()
         timeout-minutes: 5

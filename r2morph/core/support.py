@@ -155,6 +155,7 @@ class SupportMatrix:
                 "function-outlining",
             ),
             "windows/PE/arm32": (
+                "block-reordering",
                 "code-virtualization",
                 "data-flow-mutation",
                 "nop",

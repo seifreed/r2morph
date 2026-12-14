@@ -726,3 +726,51 @@ def test_x86_64_macho_block_reordering_has_an_isolated_native_junit_gate() -> No
         == "native-macho-x86-64-block-reordering-${{ github.run_id }}-${{ github.run_attempt }}"
         and upload["with"]["path"] == "${{ runner.temp }}/macho-x86-64-block-reordering-native.xml"
     )
+
+
+def test_arm32_data_flow_and_macho_code_virtualization_require_bounded_junit_evidence() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["integration-tests"]["steps"]
+    expected_cases = {
+        "ELF ARM32 A32 DataFlowMutation": (
+            "test_elf_arm32_a32_data_flow_mutates_only_supported_leaf_and_preserves_abi",
+            "test_elf_arm32_a32_data_flow_probability_zero_is_full_image_noop",
+            "test_elf_arm32_a32_data_flow_partial_write_restores_full_image",
+            "test_elf_arm32_a32_data_flow_unrecoverable_rollback_is_fatal",
+            "test_elf_arm32_a32_data_flow_validation_rejection_restores_full_image",
+            "test_elf_arm32_a32_data_flow_validator_exception_restores_full_image",
+            "test_elf_arm32_a32_gate_rejects_other_targets_and_instruction_classes",
+        ),
+        "Mach-O x86-64 CodeVirtualization": (
+            "test_fixed_image_macho_x64_preview_preserves_abi_observables_and_limits_writes",
+            "test_preview_rejects_pie_image_without_mutation",
+            "test_preview_normalizes_absolute_radare2_section_addresses",
+            "test_preview_rejects_truncated_load_commands_without_mutation",
+            "test_preview_rejects_unwind_section_without_mutation",
+            "test_failed_trampoline_write_restores_both_macho_write_sites",
+            "test_probability_zero_is_a_full_image_noop",
+            "test_failed_macho_cave_write_restores_full_image[partial_write]",
+            "test_failed_macho_cave_write_restores_full_image[readback_mismatch]",
+            "test_validator_rejection_restores_full_image",
+            "test_validator_exception_restores_full_image",
+        ),
+    }
+    run_step_names = {
+        "ELF ARM32 A32 DataFlowMutation": "Run ELF ARM32 A32 DataFlowMutation transactional cases",
+        "Mach-O x86-64 CodeVirtualization": "Run Mach-O x86-64 CodeVirtualization bounded cases",
+    }
+
+    for profile, cases in expected_cases.items():
+        run = next(step for step in steps if step.get("name") == run_step_names[profile])
+        gate = next(step for step in steps if step.get("name") == f"Require complete {profile} JUnit evidence")
+        upload = next(step for step in steps if step.get("name") == f"Upload {profile} evidence")
+        expect(
+            "--junitxml=" in run["run"]
+            and gate["if"] == "always()"
+            and "//failure" in gate["run"]
+            and "//error" in gate["run"]
+            and "//skipped" in gate["run"]
+            and "len(cases) != len(expected)" in gate["run"]
+            and all(f'"{case}"' in gate["run"] for case in cases)
+            and upload["if"] == "always()"
+        )

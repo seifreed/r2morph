@@ -7,6 +7,7 @@ import shutil
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -27,7 +28,9 @@ from unicorn.arm_const import (
 )
 
 from r2morph.core.binary import Binary
+from r2morph.mutations.base import MutationRollbackError
 from r2morph.mutations.data_flow_mutation import DataFlowMutationPass
+from r2morph.session import MorphSession
 from tests.utils.assertions import expect
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "elf_arm32_data_flow_a32"
@@ -86,6 +89,30 @@ def _open_fixture(path: Path) -> Iterator[Binary]:
             binary.r2.cmd(f"af @ {int(function['addr'])}")
         binary._functions_cache = None
         yield binary
+
+
+def _copy_fixture(tmp_path: Path) -> tuple[Path, bytes, int, int, list[tuple[Any, ...]]]:
+    target = tmp_path / _FIXTURE.name
+    original = _FIXTURE.read_bytes()
+    shutil.copyfile(_FIXTURE, target)
+    with _open_fixture(target) as binary:
+        function = next(function for function in binary.get_functions() if function["name"] == "entry0")
+        address, size = int(function["addr"]), int(function["size"])
+        code = binary.read_bytes(address, size)
+        inputs = (
+            (0, 0x00000000, {UC_ARM_REG_R4: 0x44444444, UC_ARM_REG_R8: 0x88888888}),
+            (1, 0x30000000, {UC_ARM_REG_R5: 0x55555555, UC_ARM_REG_R9: 0x99999999}),
+            (0xFFFFFFFF, 0x90000000, {UC_ARM_REG_R6: 0x66666666, UC_ARM_REG_R10: 0xAAAAAAAA}),
+        )
+    before = [_emulate_leaf(code, r0, state, nzcv) for r0, nzcv, state in inputs]
+    return target, original, address, size, before
+
+
+def _new_validation_session(tmp_path: Path, source: Path, name: str) -> tuple[MorphSession, Path, bytes]:
+    original = source.read_bytes()
+    session = MorphSession(tmp_path / name)
+    target = session.start(source)
+    return session, target, original
 
 
 @pytest.mark.integration
@@ -167,6 +194,185 @@ def test_elf_arm32_a32_data_flow_mutates_only_supported_leaf_and_preserves_abi(t
         and ("ELF", "arm") in support.target_cells,
     }
     expect(all(checks.values()), {"checks": checks, "result": result, "records": records})
+
+
+@pytest.mark.integration
+def test_elf_arm32_a32_data_flow_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    target, original, address, _size, before = _copy_fixture(tmp_path)
+    with _open_fixture(target) as binary:
+        mutation_pass = DataFlowMutationPass({"probability": 0.0, "seed": 20261207})
+        result = mutation_pass.apply(binary)
+
+    expect(result["mutations_applied"] == 0, f"probability=0 applied ELF ARM32/A32 mutations: {result!r}")
+    expect(not mutation_pass.get_records(), "probability=0 retained ELF ARM32/A32 mutation records")
+    expect(target.read_bytes() == original, "probability=0 changed the complete ELF ARM32/A32 image")
+    with _open_fixture(target) as restored:
+        function = next(function for function in restored.get_functions() if function["name"] == "entry0")
+        code = restored.read_bytes(int(function["addr"]), int(function["size"]))
+    inputs = (
+        (0, 0x00000000, {UC_ARM_REG_R4: 0x44444444, UC_ARM_REG_R8: 0x88888888}),
+        (1, 0x30000000, {UC_ARM_REG_R5: 0x55555555, UC_ARM_REG_R9: 0x99999999}),
+        (0xFFFFFFFF, 0x90000000, {UC_ARM_REG_R6: 0x66666666, UC_ARM_REG_R10: 0xAAAAAAAA}),
+    )
+    expect(
+        [_emulate_leaf(code, r0, state, nzcv) for r0, nzcv, state in inputs] == before,
+        f"probability=0 changed ELF ARM32/A32 observables at 0x{address:x}",
+    )
+
+
+@pytest.mark.integration
+def test_elf_arm32_a32_data_flow_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target, original, address, size, before = _copy_fixture(tmp_path)
+    partial_writes: list[tuple[int, bytes]] = []
+    with _open_fixture(target) as binary:
+        function = next(function for function in binary.get_functions() if function["name"] == "entry0")
+        monkeypatch.setattr(binary, "get_functions", lambda: [function])
+        real_write = binary.write_bytes
+
+        def partial_write(write_address: int, data: bytes) -> bool:
+            old = binary.read_bytes(write_address, len(data))
+            if not partial_writes and data != old:
+                first_changed = next(
+                    index for index, pair in enumerate(zip(old, data, strict=True)) if pair[0] != pair[1]
+                )
+                prefix_length = first_changed + 1
+                expect(prefix_length < len(data), "ELF ARM32/A32 DFM instruction has no partial-write range")
+                expect(real_write(write_address, data[:prefix_length]), "could not inject partial A32 write")
+                partial_writes.append((write_address, bytes(data)))
+                return False
+            return real_write(write_address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        mutation_pass = DataFlowMutationPass({"probability": 1.0, "seed": 20261207})
+        result = mutation_pass.apply(binary)
+
+    expect(partial_writes, "ELF ARM32/A32 DFM did not reach the injected partial write")
+    expect(result["mutations_applied"] == 0, f"partial-write mutation was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "partial-write rollback retained ELF ARM32/A32 DFM records")
+    expect(target.read_bytes() == original, "partial-write rollback changed the complete ELF ARM32/A32 image")
+    with _open_fixture(target) as restored:
+        function = next(function for function in restored.get_functions() if function["name"] == "entry0")
+        expect(
+            int(function["addr"]) == address and int(function["size"]) == size,
+            "partial-write rollback changed the target function",
+        )
+        code = restored.read_bytes(address, size)
+    inputs = (
+        (0, 0x00000000, {UC_ARM_REG_R4: 0x44444444, UC_ARM_REG_R8: 0x88888888}),
+        (1, 0x30000000, {UC_ARM_REG_R5: 0x55555555, UC_ARM_REG_R9: 0x99999999}),
+        (0xFFFFFFFF, 0x90000000, {UC_ARM_REG_R6: 0x66666666, UC_ARM_REG_R10: 0xAAAAAAAA}),
+    )
+    expect(
+        [_emulate_leaf(code, r0, state, nzcv) for r0, nzcv, state in inputs] == before,
+        "partial-write rollback changed ELF ARM32/A32 observables",
+    )
+
+
+@pytest.mark.integration
+def test_elf_arm32_a32_data_flow_unrecoverable_rollback_is_fatal(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target, original, _address, _size, _before = _copy_fixture(tmp_path)
+    partial_writes: list[tuple[int, bytes, bytes]] = []
+    with _open_fixture(target) as binary:
+        function = next(function for function in binary.get_functions() if function["name"] == "entry0")
+        monkeypatch.setattr(binary, "get_functions", lambda: [function])
+        real_write = binary.write_bytes
+
+        def partial_write(write_address: int, data: bytes) -> bool:
+            old = binary.read_bytes(write_address, len(data))
+            if not partial_writes and data != old:
+                first_changed = next(
+                    index for index, pair in enumerate(zip(old, data, strict=True)) if pair[0] != pair[1]
+                )
+                prefix_length = first_changed + 1
+                expect(prefix_length < len(data), "ELF ARM32/A32 DFM instruction has no rollback test range")
+                expect(real_write(write_address, data[:prefix_length]), "could not inject partial A32 write")
+                partial_writes.append((write_address, bytes(data), old))
+                return False
+            if partial_writes and write_address == partial_writes[0][0] and data == partial_writes[0][2]:
+                return False
+            return real_write(write_address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        mutation_pass = DataFlowMutationPass({"probability": 1.0, "seed": 20261207})
+        with pytest.raises(MutationRollbackError, match="Failed to restore data-flow mutation bytes"):
+            mutation_pass.apply(binary)
+
+    expect(partial_writes, "ELF ARM32/A32 DFM did not reach the injected partial write")
+    expect(not mutation_pass.get_records(), "unrecoverable rollback retained ELF ARM32/A32 mutation records")
+    expect(target.read_bytes() != original, "injected unrecoverable rollback unexpectedly restored the image")
+
+
+@pytest.mark.integration
+def test_elf_arm32_a32_data_flow_validation_rejection_restores_full_image(tmp_path: Path) -> None:
+    session, target, original = _new_validation_session(tmp_path, _FIXTURE, "elf-arm32-a32-data-flow-rejection")
+    with _open_fixture(target) as source:
+        function = next(function for function in source.get_functions() if function["name"] == "entry0")
+        address, size = int(function["addr"]), int(function["size"])
+        before = _emulate_leaf(source.read_bytes(address, size), 0x12345678, {}, 0xA0000000)
+
+    validations: list[dict[str, Any]] = []
+    mutation_pass = DataFlowMutationPass({"probability": 1.0, "seed": 20261207})
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validations.append(record) or SimpleNamespace(passed=False),
+        ),
+        session=session,
+        checkpoint_per_mutation=True,
+    )
+    with _open_fixture(target) as binary:
+        result = mutation_pass.apply(binary)
+
+    expect(validations, "ELF ARM32/A32 DFM did not reach validator rejection")
+    expect(result["mutations_applied"] == 0, f"validator-rejected mutation was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "validation rejection retained ELF ARM32/A32 DFM records")
+    expect(target.read_bytes() == original, "validation rejection changed the complete ELF ARM32/A32 image")
+    with _open_fixture(target) as restored:
+        function = next(function for function in restored.get_functions() if function["name"] == "entry0")
+        code = restored.read_bytes(address, int(function["size"]))
+    expect(_emulate_leaf(code, 0x12345678, {}, 0xA0000000) == before, "validation rejection changed ABI state")
+    expect(session.cleanup(), "ELF ARM32/A32 DFM validation-rejection session cleanup failed")
+
+
+@pytest.mark.integration
+def test_elf_arm32_a32_data_flow_validator_exception_restores_full_image(tmp_path: Path) -> None:
+    session, target, original = _new_validation_session(tmp_path, _FIXTURE, "elf-arm32-a32-data-flow-validator-error")
+    with _open_fixture(target) as source:
+        function = next(function for function in source.get_functions() if function["name"] == "entry0")
+        address, size = int(function["addr"]), int(function["size"])
+        before = _emulate_leaf(source.read_bytes(address, size), 0x87654321, {}, 0x50000000)
+
+    mutation_pass = DataFlowMutationPass({"probability": 1.0, "seed": 20261207})
+
+    def raise_validation_error(_binary: Any, _record: dict[str, Any]) -> Any:
+        raise ValueError("injected ELF ARM32/A32 validator exception")
+
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=raise_validation_error,
+        ),
+        session=session,
+        checkpoint_per_mutation=True,
+    )
+    with (
+        _open_fixture(target) as binary,
+        pytest.raises(RuntimeError, match="data-flow mutation validation failed") as error,
+    ):
+        mutation_pass.apply(binary)
+
+    expect(isinstance(error.value.__cause__, ValueError), "validator exception cause was not preserved")
+    expect(not mutation_pass.get_records(), "validator exception retained ELF ARM32/A32 mutation records")
+    expect(target.read_bytes() == original, "validator exception changed the complete ELF ARM32/A32 image")
+    with _open_fixture(target) as restored:
+        function = next(function for function in restored.get_functions() if function["name"] == "entry0")
+        code = restored.read_bytes(address, int(function["size"]))
+    expect(_emulate_leaf(code, 0x87654321, {}, 0x50000000) == before, "validator exception changed ABI state")
+    expect(session.cleanup(), "ELF ARM32/A32 DFM validator-exception session cleanup failed")
 
 
 def test_elf_arm32_a32_gate_rejects_other_targets_and_instruction_classes() -> None:

@@ -1040,7 +1040,7 @@
         {
           "format": "PE",
           "architecture": "ARM",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -1690,7 +1690,15 @@
           "evidence": [
             "tests/integration/test_code_virtualization_macho_x64_preview.py::test_fixed_image_macho_x64_preview_preserves_abi_observables_and_limits_writes",
             "tests/integration/test_code_virtualization_macho_x64_preview.py::test_preview_rejects_pie_image_without_mutation",
-            "tests/integration/test_code_virtualization_macho_x64_preview.py::test_preview_rejects_truncated_load_commands_without_mutation"
+            "tests/integration/test_code_virtualization_macho_x64_preview.py::test_preview_normalizes_absolute_radare2_section_addresses",
+            "tests/integration/test_code_virtualization_macho_x64_preview.py::test_preview_rejects_truncated_load_commands_without_mutation",
+            "tests/integration/test_code_virtualization_macho_x64_preview.py::test_preview_rejects_unwind_section_without_mutation",
+            "tests/integration/test_code_virtualization_macho_x64_preview.py::test_failed_trampoline_write_restores_both_macho_write_sites",
+            "tests/integration/test_code_virtualization_macho_x64_preview.py::test_probability_zero_is_a_full_image_noop",
+            "tests/integration/test_code_virtualization_macho_x64_preview.py::test_failed_macho_cave_write_restores_full_image[partial_write]",
+            "tests/integration/test_code_virtualization_macho_x64_preview.py::test_failed_macho_cave_write_restores_full_image[readback_mismatch]",
+            "tests/integration/test_code_virtualization_macho_x64_preview.py::test_validator_rejection_restores_full_image",
+            "tests/integration/test_code_virtualization_macho_x64_preview.py::test_validator_exception_restores_full_image"
           ]
         },
         {
@@ -2202,7 +2210,13 @@
           "format": "ELF",
           "architecture": "ARM",
           "evidence": [
-            "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::test_elf_arm32_a32_data_flow_mutates_only_supported_leaf_and_preserves_abi"
+            "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::test_elf_arm32_a32_data_flow_mutates_only_supported_leaf_and_preserves_abi",
+            "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::test_elf_arm32_a32_data_flow_probability_zero_is_full_image_noop",
+            "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::test_elf_arm32_a32_data_flow_partial_write_restores_full_image",
+            "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::test_elf_arm32_a32_data_flow_unrecoverable_rollback_is_fatal",
+            "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::test_elf_arm32_a32_data_flow_validation_rejection_restores_full_image",
+            "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::test_elf_arm32_a32_data_flow_validator_exception_restores_full_image",
+            "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::test_elf_arm32_a32_gate_rejects_other_targets_and_instruction_classes"
           ]
         }
       ],
@@ -4939,9 +4953,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 94,
+        "experimental": 93,
         "preview": 6,
-        "supported": 164
+        "supported": 165
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -6409,7 +6423,7 @@
         "format": "PE",
         "architecture": "ARM",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_block_reordering_pe_armnt_thumb.py::test_pe_armnt_thumb_block_reordering_preserves_emulated_state",
@@ -7063,7 +7077,15 @@
         "evidence": [
           "tests/integration/test_code_virtualization_macho_x64_preview.py::test_fixed_image_macho_x64_preview_preserves_abi_observables_and_limits_writes",
           "tests/integration/test_code_virtualization_macho_x64_preview.py::test_preview_rejects_pie_image_without_mutation",
-          "tests/integration/test_code_virtualization_macho_x64_preview.py::test_preview_rejects_truncated_load_commands_without_mutation"
+          "tests/integration/test_code_virtualization_macho_x64_preview.py::test_preview_normalizes_absolute_radare2_section_addresses",
+          "tests/integration/test_code_virtualization_macho_x64_preview.py::test_preview_rejects_truncated_load_commands_without_mutation",
+          "tests/integration/test_code_virtualization_macho_x64_preview.py::test_preview_rejects_unwind_section_without_mutation",
+          "tests/integration/test_code_virtualization_macho_x64_preview.py::test_failed_trampoline_write_restores_both_macho_write_sites",
+          "tests/integration/test_code_virtualization_macho_x64_preview.py::test_probability_zero_is_a_full_image_noop",
+          "tests/integration/test_code_virtualization_macho_x64_preview.py::test_failed_macho_cave_write_restores_full_image[partial_write]",
+          "tests/integration/test_code_virtualization_macho_x64_preview.py::test_failed_macho_cave_write_restores_full_image[readback_mismatch]",
+          "tests/integration/test_code_virtualization_macho_x64_preview.py::test_validator_rejection_restores_full_image",
+          "tests/integration/test_code_virtualization_macho_x64_preview.py::test_validator_exception_restores_full_image"
         ]
       },
       {
@@ -7333,7 +7355,13 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::test_elf_arm32_a32_data_flow_mutates_only_supported_leaf_and_preserves_abi"
+          "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::test_elf_arm32_a32_data_flow_mutates_only_supported_leaf_and_preserves_abi",
+          "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::test_elf_arm32_a32_data_flow_probability_zero_is_full_image_noop",
+          "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::test_elf_arm32_a32_data_flow_partial_write_restores_full_image",
+          "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::test_elf_arm32_a32_data_flow_unrecoverable_rollback_is_fatal",
+          "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::test_elf_arm32_a32_data_flow_validation_rejection_restores_full_image",
+          "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::test_elf_arm32_a32_data_flow_validator_exception_restores_full_image",
+          "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::test_elf_arm32_a32_gate_rejects_other_targets_and_instruction_classes"
         ]
       },
       {

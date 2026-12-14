@@ -6,6 +6,8 @@ import hashlib
 import shutil
 import struct
 from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
 
 import pytest
 
@@ -16,6 +18,8 @@ from r2morph.mutations.code_virtualization_inject import (
     macho_x64_fixed_image_runtime_bias,
     predict_blob_vaddr,
 )
+from r2morph.session import MorphSession
+from r2morph.validation.manager_models import ValidationOutcome
 from tests.utils.assertions import expect
 
 _FIXTURE = Path(__file__).parents[1] / "fixtures" / "code_virtualization_macho_x64"
@@ -239,3 +243,122 @@ def test_failed_trampoline_write_restores_both_macho_write_sites(
         expect(result["functions_virtualized"] == 0 and result["mutations_applied"] == 0)
         expect(write_count >= _EXPECTED_WRITE_SITES)
     expect(candidate.read_bytes() == before)
+
+
+@pytest.mark.integration
+def test_probability_zero_is_a_full_image_noop(tmp_path: Path) -> None:
+    candidate = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, candidate)
+    original = candidate.read_bytes()
+
+    with Binary(candidate, writable=True) as binary:
+        result = CodeVirtualizationPass(
+            config={"probability": 0.0, "max_functions": 1, "vm_nesting_depth": 1, "seed": 42}
+        ).run(binary)
+        binary.save()
+        expect(result["functions_virtualized"] == 0 and result["mutations_applied"] == 0)
+    expect(candidate.read_bytes() == original)
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("failure_mode", ["partial_write", "readback_mismatch"])
+def test_failed_macho_cave_write_restores_full_image(
+    failure_mode: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    candidate = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, candidate)
+    original = candidate.read_bytes()
+
+    with Binary(candidate, writable=True) as binary:
+        binary.analyze("aaa")
+        cave_address = predict_blob_vaddr(binary)
+        expect(cave_address is not None)
+        real_write = binary.write_bytes
+        real_read = binary.read_bytes
+        fault_injected = False
+        readback_fault_injected = False
+
+        def fail_cave_write(address: int, data: bytes) -> bool:
+            nonlocal fault_injected
+            if address == cave_address and data != real_read(address, len(data)) and not fault_injected:
+                fault_injected = True
+                if failure_mode == "partial_write":
+                    expect(real_write(address, data[:1]))
+                    return False
+            return real_write(address, data)
+
+        def fail_cave_readback(address: int, size: int) -> bytes:
+            nonlocal readback_fault_injected
+            if (
+                failure_mode == "readback_mismatch"
+                and fault_injected
+                and address == cave_address
+                and not readback_fault_injected
+            ):
+                readback_fault_injected = True
+                return b"\xcc" * size
+            return real_read(address, size)
+
+        monkeypatch.setattr(binary, "write_bytes", fail_cave_write)
+        monkeypatch.setattr(binary, "read_bytes", fail_cave_readback)
+        result = CodeVirtualizationPass(
+            config={"probability": 1.0, "max_functions": 1, "vm_nesting_depth": 1, "seed": 42}
+        ).run(binary)
+        binary.save()
+        expect(result["functions_virtualized"] == 0 and result["mutations_applied"] == 0)
+        expect(fault_injected)
+        if failure_mode == "readback_mismatch":
+            expect(readback_fault_injected)
+
+    expect(candidate.read_bytes() == original)
+
+
+@pytest.mark.integration
+def test_validator_rejection_restores_full_image(tmp_path: Path) -> None:
+    session = MorphSession(tmp_path / "session")
+    working = session.start(_FIXTURE)
+    original = working.read_bytes()
+
+    class RejectValidation:
+        def validate_mutation(self, _binary: Any, _record: dict[str, Any]) -> ValidationOutcome:
+            return ValidationOutcome(validator_type="test", passed=False, scope="mutation")
+
+    with Binary(working, writable=True) as binary:
+        mutation_pass = CodeVirtualizationPass(
+            config={"probability": 1.0, "max_functions": 1, "vm_nesting_depth": 1, "seed": 42}
+        )
+        mutation_pass.bind_runtime(
+            validation_manager=RejectValidation(),
+            session=session,
+            checkpoint_per_mutation=True,
+        )
+        result = mutation_pass.run(binary)
+        binary.save()
+        expect(result["functions_virtualized"] == 0 and result["mutations_applied"] == 0)
+        expect(not mutation_pass.get_records())
+    expect(working.read_bytes() == original)
+
+
+@pytest.mark.integration
+def test_validator_exception_restores_full_image(tmp_path: Path) -> None:
+    session = MorphSession(tmp_path / "session")
+    working = session.start(_FIXTURE)
+    original = working.read_bytes()
+
+    def fail_validation(_binary: Any, _record: dict[str, Any]) -> None:
+        raise OSError("injected validation failure")
+
+    with Binary(working, writable=True) as binary:
+        mutation_pass = CodeVirtualizationPass(
+            config={"probability": 1.0, "max_functions": 1, "vm_nesting_depth": 1, "seed": 42}
+        )
+        mutation_pass.bind_runtime(
+            validation_manager=SimpleNamespace(validate_mutation=fail_validation),
+            session=session,
+            checkpoint_per_mutation=True,
+        )
+        with pytest.raises(OSError, match="injected validation failure"):
+            mutation_pass.run(binary)
+        binary.save()
+        expect(not mutation_pass.get_records())
+    expect(working.read_bytes() == original)
