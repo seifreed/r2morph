@@ -33,6 +33,7 @@ class SupportMatrix:
                 "control-flow-flattening",
                 "code-virtualization",
                 "function-outlining",
+                "instruction-expansion",
                 "import-obfuscation",
                 "code-mobility",
                 "data-flow-mutation",
@@ -169,6 +170,7 @@ class SupportMatrix:
                 "short-jump-patching",
                 "code-virtualization",
                 "function-outlining",
+                "stack-strings",
             ),
             "windows/PE/arm32": (
                 "block-reordering",

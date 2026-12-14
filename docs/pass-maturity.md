@@ -71,6 +71,15 @@ The machine-readable format and evidence paths are in
 [`support-matrix.json`](support-matrix.json). A pass cannot be promoted by a
 single fixture or a static disassembly result alone.
 
+ELF ARM32/A32 InstructionExpansion is bounded stable only for the tested
+`mov r2, 0` rewrite in two pinned static fixtures. Linux CI run `49362807208`
+passed the first-fixture QEMU transaction gate and four independent-fixture
+Unicorn cases in job `151917961834`. Native ARM hardware and other rewrites are
+not claimed. PE AArch64 StackStrings is bounded stable only for one pinned
+PE32+ fixture and tested literal encoding under Unicorn; job `151917961854` in
+the same run passed six exact cases. Native Windows ARM64 execution and other
+PE layouts are not claimed.
+
 Recent fail-closed safeguards make ShortJumpPatching reject expanded NOP slack
 when any consumed byte has an incoming reference or reference metadata is
 unavailable; its scan is capped at 64 bytes. PolymorphicEngine now treats an

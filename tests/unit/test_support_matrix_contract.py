@@ -14,6 +14,7 @@ from r2morph.mutations.control_flow_flattening import ControlFlowFlatteningPass
 from r2morph.mutations.data_flow_mutation import DataFlowMutationPass
 from r2morph.mutations.function_outlining import FunctionOutliningPass
 from r2morph.mutations.import_obfuscation import ImportTableObfuscationPass
+from r2morph.mutations.instruction_expansion import InstructionExpansionPass
 from r2morph.mutations.opaque_predicates import OpaquePredicatePass
 from r2morph.mutations.pattern_substitution import PatternSubstitutionPass
 from r2morph.mutations.polymorphic_engine import PolymorphicEnginePass
@@ -42,7 +43,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 76, "preview": 4, "supported": 184}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 75, "preview": 3, "supported": 186}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -253,6 +254,7 @@ def test_support_matrix_records_elf_arm32_and_aarch64_evidence() -> None:
                 "supported"
                 if (name, architecture)
                 in {
+                    ("instruction-expansion", "ARM"),
                     ("opaque-predicates", "AArch64"),
                     ("data-flow-mutation", "ARM"),
                     ("control-flow-flattening", "ARM"),
@@ -2282,7 +2284,7 @@ def test_support_matrix_records_elf_arm64_stack_strings_as_experimental() -> Non
     )
 
 
-def test_support_matrix_records_pe_arm64_preview_cells() -> None:
+def test_support_matrix_records_bounded_pe_arm64_stack_strings_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cells = {(cell["pass"], cell["format"], cell["architecture"]): cell for cell in build_matrix(document)["cells"]}
     evidence = {
@@ -2292,7 +2294,7 @@ def test_support_matrix_records_pe_arm64_preview_cells() -> None:
 
     expect(
         all(
-            cells[(pass_name, "PE", "AArch64")]["support_status"] == "preview"
+            cells[(pass_name, "PE", "AArch64")]["support_status"] == "supported"
             and cells[(pass_name, "PE", "AArch64")]["status"] == "evidenced"
             and evidence[pass_name] in cells[(pass_name, "PE", "AArch64")]["evidence"]
             for pass_name in evidence
@@ -4681,6 +4683,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("substitute", "Mach-O", "AArch64"),
             ("instruction-expansion", "ELF", "x86"),
             ("instruction-expansion", "ELF", "AArch64"),
+            ("instruction-expansion", "ELF", "ARM"),
             ("dead-code-injection", "ELF", "AArch64"),
             ("dead-code-injection", "Mach-O", "x86-64"),
             ("register", "Mach-O", "AArch64"),
@@ -4692,6 +4695,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("api-hashing", "Mach-O", "AArch64"),
             ("string-obfuscation", "Mach-O", "AArch64"),
             ("string-obfuscation", "PE", "AArch64"),
+            ("stack-strings", "PE", "AArch64"),
             ("string-obfuscation", "PE", "x86"),
             ("string-obfuscation", "PE", "x86-64"),
             ("stack-strings", "PE", "ARM"),
@@ -5763,3 +5767,42 @@ def test_native_stability_campaign_cells_match_their_gated_maturity() -> None:
         cell = cells[key]
         expect(cell["declared_support"] and cell["status"] == "evidenced")
         expect(cell["support_status"] == status and cell["evidence"] == evidence)
+
+
+def test_new_bounded_profiles_have_exact_support_evidence() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cells = {(cell["pass"], cell["format"], cell["architecture"]): cell for cell in build_matrix(document)["cells"]}
+    expected = {
+        ("instruction-expansion", "ELF", "ARM"): (
+            "tests/integration/test_instruction_expansion_elf_arm32_a32_second_fixture.py::"
+            "test_elf_arm32_a32_instruction_expansion_second_fixture_preserves_state",
+            "tests/integration/test_instruction_expansion_elf_arm32_a32_second_fixture.py::"
+            "test_elf_arm32_a32_instruction_expansion_second_fixture_probability_zero_is_full_image_noop",
+            "tests/integration/test_instruction_expansion_elf_arm32_a32_second_fixture.py::"
+            "test_elf_arm32_a32_instruction_expansion_second_fixture_partial_write_restores_full_image",
+            "tests/integration/test_instruction_expansion_elf_arm32_a32_second_fixture.py::"
+            "test_elf_arm32_a32_instruction_expansion_second_fixture_validation_rejection_restores_full_image",
+        ),
+        ("stack-strings", "PE", "AArch64"): (
+            "tests/integration/test_stack_strings_pe_arm64.py::"
+            "test_pe_arm64_stack_strings_mutates_secret_and_preserves_emulated_result",
+            "tests/integration/test_stack_strings_pe_arm64.py::"
+            "test_pe_arm64_stack_strings_probability_zero_is_full_image_noop",
+            "tests/integration/test_stack_strings_pe_arm64.py::"
+            "test_pe_arm64_stack_strings_rejects_unsupported_reference_without_writes",
+            "tests/integration/test_stack_strings_pe_arm64.py::"
+            "test_pe_arm64_stack_strings_partial_write_restores_full_image",
+            "tests/integration/test_stack_strings_pe_arm64.py::"
+            "test_pe_arm64_stack_strings_validation_rejection_restores_full_image",
+            "tests/integration/test_stack_strings_pe_arm64.py::"
+            "test_pe_arm64_stack_strings_validation_exception_restores_full_image",
+        ),
+    }
+
+    for key, evidence in expected.items():
+        cell = cells[key]
+        expect(cell["declared_support"] and cell["status"] == "evidenced")
+        expect(cell["support_status"] == "supported")
+        expect(all(item in cell["evidence"] for item in evidence))
+    expect(InstructionExpansionPass().get_support().supports("ELF", "arm"))
+    expect(StackStringsPass().get_support().supports("PE", "arm64"))
