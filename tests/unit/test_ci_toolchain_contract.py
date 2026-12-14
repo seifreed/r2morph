@@ -199,6 +199,10 @@ def test_pe_arm64_stack_strings_preview_requires_exact_unicorn_junit_evidence() 
         "test_pe_arm64_stack_strings_partial_write_restores_full_image",
         "test_pe_arm64_stack_strings_validation_rejection_restores_full_image",
         "test_pe_arm64_stack_strings_validation_exception_restores_full_image",
+        "test_pe_arm64_stack_strings_second_fixture_preserves_emulated_result",
+        "test_pe_arm64_stack_strings_second_fixture_probability_zero_is_full_image_noop",
+        "test_pe_arm64_stack_strings_second_fixture_partial_write_restores_full_image",
+        "test_pe_arm64_stack_strings_second_fixture_validation_rejection_restores_full_image",
     )
 
     expect(

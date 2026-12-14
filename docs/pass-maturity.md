@@ -75,10 +75,10 @@ ELF ARM32/A32 InstructionExpansion is bounded stable only for the tested
 `mov r2, 0` rewrite in two pinned static fixtures. Linux CI run `49362807208`
 passed the first-fixture QEMU transaction gate and four independent-fixture
 Unicorn cases in job `151917961834`. Native ARM hardware and other rewrites are
-not claimed. PE AArch64 StackStrings is bounded stable only for one pinned
-PE32+ fixture and tested literal encoding under Unicorn; job `151917961854` in
-the same run passed six exact cases. Native Windows ARM64 execution and other
-PE layouts are not claimed.
+not claimed. PE AArch64 StackStrings remains preview until its independent
+second-fixture gate passes on `main`. The first pinned PE32+ fixture passed six
+exact cases in job `151917961854`; four independent-fixture cases pass locally.
+Native Windows ARM64 execution and other PE layouts are not claimed.
 
 Recent fail-closed safeguards make ShortJumpPatching reject expanded NOP slack
 when any consumed byte has an incoming reference or reference metadata is

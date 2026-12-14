@@ -1142,7 +1142,11 @@ jobs:
             tests/integration/test_stack_strings_pe_arm64.py::test_pe_arm64_stack_strings_rejects_unsupported_reference_without_writes \
             tests/integration/test_stack_strings_pe_arm64.py::test_pe_arm64_stack_strings_partial_write_restores_full_image \
             tests/integration/test_stack_strings_pe_arm64.py::test_pe_arm64_stack_strings_validation_rejection_restores_full_image \
-            tests/integration/test_stack_strings_pe_arm64.py::test_pe_arm64_stack_strings_validation_exception_restores_full_image
+            tests/integration/test_stack_strings_pe_arm64.py::test_pe_arm64_stack_strings_validation_exception_restores_full_image \
+            tests/integration/test_stack_strings_pe_arm64.py::test_pe_arm64_stack_strings_second_fixture_preserves_emulated_result \
+            tests/integration/test_stack_strings_pe_arm64.py::test_pe_arm64_stack_strings_second_fixture_probability_zero_is_full_image_noop \
+            tests/integration/test_stack_strings_pe_arm64.py::test_pe_arm64_stack_strings_second_fixture_partial_write_restores_full_image \
+            tests/integration/test_stack_strings_pe_arm64.py::test_pe_arm64_stack_strings_second_fixture_validation_rejection_restores_full_image
 
       - name: Require complete PE AArch64 StackStrings JUnit evidence
         if: always()
@@ -1167,6 +1171,10 @@ jobs:
               "test_pe_arm64_stack_strings_partial_write_restores_full_image",
               "test_pe_arm64_stack_strings_validation_rejection_restores_full_image",
               "test_pe_arm64_stack_strings_validation_exception_restores_full_image",
+              "test_pe_arm64_stack_strings_second_fixture_preserves_emulated_result",
+              "test_pe_arm64_stack_strings_second_fixture_probability_zero_is_full_image_noop",
+              "test_pe_arm64_stack_strings_second_fixture_partial_write_restores_full_image",
+              "test_pe_arm64_stack_strings_second_fixture_validation_rejection_restores_full_image",
           }
           missing = sorted(required - set(names))
           duplicates = sorted(name for name in required if names.count(name) != 1)

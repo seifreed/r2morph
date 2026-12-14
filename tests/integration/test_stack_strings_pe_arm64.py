@@ -27,6 +27,8 @@ from tests.utils.pe_arm64_addresses import pe_arm64_address, pe_arm64_va
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_arm64_stack_strings.exe"
 _FIXTURE_SHA256 = "1ede01533457b18f6eed79487f84fedfbe4f8ffd8dc8ded3dfff7174d4581f17"
+_SECOND_FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_arm64_stack_strings_second.exe"
+_SECOND_FIXTURE_SHA256 = "e1198930021c2fe609b08a44bc5a0349a19125dbce0891a66ab440774b3dbc39"
 _IMAGE_BASE_RVA = 0x1000
 _IMAGE_SIZE = 0x4000
 _IMAGE_BASE = 0x140000000
@@ -34,6 +36,7 @@ _ARM64_BITS = 64
 _STACK_BASE = 0x70000000
 _RETURN_SENTINEL = 0x8000
 _STRING = b"stack-string-pe-arm64"
+_SECOND_STRING = b"arm64-second-stack-literal"
 _TRANSACTIONAL_SITE_WRITES_BEFORE_FAILURE = 2
 _MINIMUM_PARTIAL_WRITE_BYTES = 2
 
@@ -185,11 +188,18 @@ def test_pe_arm64_stack_strings_mutates_secret_and_preserves_emulated_result(tmp
     expect(reopened.get("format") == "PE32+" and reopened.get("machine") == "ARM64")
 
 
-def _copy_pinned_fixture(tmp_path: Path) -> tuple[Path, bytes]:
-    source = _FIXTURE.read_bytes()
-    expect(hashlib.sha256(source).hexdigest() == _FIXTURE_SHA256, "PE ARM64 StackStrings fixture changed")
-    target = tmp_path / _FIXTURE.name
-    shutil.copyfile(_FIXTURE, target)
+def _copy_pinned_fixture(
+    tmp_path: Path,
+    source_path: Path = _FIXTURE,
+    expected_sha256: str = _FIXTURE_SHA256,
+) -> tuple[Path, bytes]:
+    source = source_path.read_bytes()
+    expect(
+        hashlib.sha256(source).hexdigest() == expected_sha256,
+        f"PE ARM64 StackStrings fixture changed: {source_path}",
+    )
+    target = tmp_path / source_path.name
+    shutil.copyfile(source_path, target)
     return target, source
 
 
@@ -325,3 +335,102 @@ def test_pe_arm64_stack_strings_validation_exception_restores_full_image(tmp_pat
     expect(result["strings_transformed"] == 0, result)
     expect(not mutation_pass.get_records(), "validator exception retained PE ARM64 mutation records")
     expect(target.read_bytes() == before, "validator exception changed the complete PE ARM64 image")
+
+
+@pytest.mark.integration
+def test_pe_arm64_stack_strings_second_fixture_preserves_emulated_result(tmp_path: Path) -> None:
+    target, before_bytes = _copy_pinned_fixture(tmp_path, _SECOND_FIXTURE, _SECOND_FIXTURE_SHA256)
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        sections = binary.get_sections()
+        text = next(section for section in sections if section.get("name") == ".text")
+        for address in (0x1000, 0x1018):
+            binary.r2.cmd(f"af @ {pe_arm64_address(address, int(text['vaddr']))}")
+        mutation_pass = StackStringsPass(
+            {"probability": 1.0, "seed": 13, "encoding": EncodingScheme.XOR_SINGLE, "interleave_junk": False}
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    after_bytes = target.read_bytes()
+    after = _run_image(after_bytes, sections)
+    expect(result["strings_transformed"] == 1, result)
+    expect(_SECOND_STRING not in after_bytes, "independent fixture retained its plaintext literal")
+    expect(after[0] == sum(_SECOND_STRING), f"independent fixture output changed: {after}")
+    expect(after[1:] == _run_image(before_bytes, sections)[1:], f"independent fixture ABI state changed: {after}")
+
+
+@pytest.mark.integration
+def test_pe_arm64_stack_strings_second_fixture_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    target, before = _copy_pinned_fixture(tmp_path, _SECOND_FIXTURE, _SECOND_FIXTURE_SHA256)
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = StackStringsPass(
+            {"probability": 0.0, "seed": 13, "encoding": EncodingScheme.XOR_SINGLE, "interleave_junk": False}
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["strings_transformed"] == 0, result)
+    expect(not mutation_pass.get_records(), "independent probability-zero run retained records")
+    expect(target.read_bytes() == before, "independent probability-zero run changed the image")
+
+
+@pytest.mark.integration
+def test_pe_arm64_stack_strings_second_fixture_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target, before = _copy_pinned_fixture(tmp_path, _SECOND_FIXTURE, _SECOND_FIXTURE_SHA256)
+    completed_writes = 0
+    injected = False
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = StackStringsPass(
+            {"probability": 1.0, "seed": 13, "encoding": EncodingScheme.XOR_SINGLE, "interleave_junk": False}
+        )
+        original_write = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            nonlocal completed_writes, injected
+            current = binary.read_bytes(address, len(data))
+            if not injected and data != current:
+                if completed_writes < _TRANSACTIONAL_SITE_WRITES_BEFORE_FAILURE:
+                    completed_writes += 1
+                    return original_write(address, data)
+                injected = True
+                expect(len(data) >= _MINIMUM_PARTIAL_WRITE_BYTES, "expected a multi-byte PE ARM64 stack write")
+                expect(original_write(address, data[: len(data) // 2]), "could not inject partial stack write")
+                return False
+            return original_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(completed_writes == _TRANSACTIONAL_SITE_WRITES_BEFORE_FAILURE and injected)
+    expect(result["strings_transformed"] == 0, result)
+    expect(not mutation_pass.get_records(), "independent rollback retained mutation records")
+    expect(target.read_bytes() == before, "independent rollback changed the complete image")
+
+
+@pytest.mark.integration
+def test_pe_arm64_stack_strings_second_fixture_validation_rejection_restores_full_image(tmp_path: Path) -> None:
+    target, before = _copy_pinned_fixture(tmp_path, _SECOND_FIXTURE, _SECOND_FIXTURE_SHA256)
+    validations: list[dict[str, Any]] = []
+    mutation_pass = StackStringsPass(
+        {"probability": 1.0, "seed": 13, "encoding": EncodingScheme.XOR_SINGLE, "interleave_junk": False}
+    )
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            validate_mutation=lambda _binary, record: validations.append(record) or SimpleNamespace(passed=False)
+        )
+    )
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validations, "validator did not inspect the independent rewrite")
+    expect(result["strings_transformed"] == 0, result)
+    expect(not mutation_pass.get_records(), "independent validator rejection retained mutation records")
+    expect(target.read_bytes() == before, "independent validator rejection changed the full image")

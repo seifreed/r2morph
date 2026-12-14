@@ -3888,7 +3888,11 @@
             "tests/integration/test_stack_strings_pe_arm64.py::test_pe_arm64_stack_strings_rejects_unsupported_reference_without_writes",
             "tests/integration/test_stack_strings_pe_arm64.py::test_pe_arm64_stack_strings_partial_write_restores_full_image",
             "tests/integration/test_stack_strings_pe_arm64.py::test_pe_arm64_stack_strings_validation_rejection_restores_full_image",
-            "tests/integration/test_stack_strings_pe_arm64.py::test_pe_arm64_stack_strings_validation_exception_restores_full_image"
+            "tests/integration/test_stack_strings_pe_arm64.py::test_pe_arm64_stack_strings_validation_exception_restores_full_image",
+            "tests/integration/test_stack_strings_pe_arm64.py::test_pe_arm64_stack_strings_second_fixture_preserves_emulated_result",
+            "tests/integration/test_stack_strings_pe_arm64.py::test_pe_arm64_stack_strings_second_fixture_probability_zero_is_full_image_noop",
+            "tests/integration/test_stack_strings_pe_arm64.py::test_pe_arm64_stack_strings_second_fixture_partial_write_restores_full_image",
+            "tests/integration/test_stack_strings_pe_arm64.py::test_pe_arm64_stack_strings_second_fixture_validation_rejection_restores_full_image"
           ]
         },
         {
@@ -3996,7 +4000,7 @@
         {
           "format": "PE",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "preview"
         },
         {
           "format": "Mach-O",
@@ -4023,7 +4027,7 @@
         "PE ARMNT Thumb support is limited to a direct literal reference in r0 followed by BL; XOR_SINGLE and ADD_SHIFT are the only accepted encodings.",
         "Mach-O ARMv7 A32 support accepts only fixed MH_PRELOAD images without relocations or dynamic-link commands and one LDR-literal r0 plus direct BL reference; XOR_SINGLE and ADD_SHIFT are supported.",
         "ELF ARM32/A32 is bounded stable only for fixed, relocation-free little-endian A32 literal-pool r0/BL calls in the pinned ET_EXEC fixture under Unicorn. Linux gate 49152733580 passed 17 required JUnit cases covering state parity, probability-zero identity, unsafe input rejection, and install/validation rollback. Native ARM execution is not claimed.",
-        "PE AArch64 is bounded stable only for its pinned PE32+ fixture and tested literal encoding under Unicorn. Linux CI run 49362807208 job 151917961854 passed six exact cases for output parity, probability-zero identity, unsupported-reference rejection, and install/validation rollback. Native Windows ARM64 execution and other PE layouts are not claimed."
+        "PE AArch64 StackStrings remains preview until its independent second-fixture gate passes on main. The first pinned PE32+ fixture passed six exact Unicorn cases in CI run 49362807208 job 151917961854; four independent-fixture cases pass locally, covering output parity, probability-zero identity, partial-write rollback, and validation rejection. Native Windows ARM64 execution and other PE layouts are not claimed."
       ]
     },
     {
@@ -5076,8 +5080,8 @@
       "unclaimed_cells": 0,
       "target_support_status_counts": {
         "experimental": 75,
-        "preview": 3,
-        "supported": 186
+        "preview": 4,
+        "supported": 185
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -8909,7 +8913,7 @@
         "format": "PE",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "supported",
+        "support_status": "preview",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_stack_strings_pe_arm64.py::test_pe_arm64_stack_strings_mutates_secret_and_preserves_emulated_result",
@@ -8917,7 +8921,11 @@
           "tests/integration/test_stack_strings_pe_arm64.py::test_pe_arm64_stack_strings_rejects_unsupported_reference_without_writes",
           "tests/integration/test_stack_strings_pe_arm64.py::test_pe_arm64_stack_strings_partial_write_restores_full_image",
           "tests/integration/test_stack_strings_pe_arm64.py::test_pe_arm64_stack_strings_validation_rejection_restores_full_image",
-          "tests/integration/test_stack_strings_pe_arm64.py::test_pe_arm64_stack_strings_validation_exception_restores_full_image"
+          "tests/integration/test_stack_strings_pe_arm64.py::test_pe_arm64_stack_strings_validation_exception_restores_full_image",
+          "tests/integration/test_stack_strings_pe_arm64.py::test_pe_arm64_stack_strings_second_fixture_preserves_emulated_result",
+          "tests/integration/test_stack_strings_pe_arm64.py::test_pe_arm64_stack_strings_second_fixture_probability_zero_is_full_image_noop",
+          "tests/integration/test_stack_strings_pe_arm64.py::test_pe_arm64_stack_strings_second_fixture_partial_write_restores_full_image",
+          "tests/integration/test_stack_strings_pe_arm64.py::test_pe_arm64_stack_strings_second_fixture_validation_rejection_restores_full_image"
         ]
       },
       {

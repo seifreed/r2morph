@@ -43,7 +43,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 75, "preview": 3, "supported": 186}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 75, "preview": 4, "supported": 185}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -2284,7 +2284,7 @@ def test_support_matrix_records_elf_arm64_stack_strings_as_experimental() -> Non
     )
 
 
-def test_support_matrix_records_bounded_pe_arm64_stack_strings_as_supported() -> None:
+def test_support_matrix_records_pe_arm64_preview_cells() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cells = {(cell["pass"], cell["format"], cell["architecture"]): cell for cell in build_matrix(document)["cells"]}
     evidence = {
@@ -2294,7 +2294,7 @@ def test_support_matrix_records_bounded_pe_arm64_stack_strings_as_supported() ->
 
     expect(
         all(
-            cells[(pass_name, "PE", "AArch64")]["support_status"] == "supported"
+            cells[(pass_name, "PE", "AArch64")]["support_status"] == "preview"
             and cells[(pass_name, "PE", "AArch64")]["status"] == "evidenced"
             and evidence[pass_name] in cells[(pass_name, "PE", "AArch64")]["evidence"]
             for pass_name in evidence
@@ -4695,7 +4695,6 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("api-hashing", "Mach-O", "AArch64"),
             ("string-obfuscation", "Mach-O", "AArch64"),
             ("string-obfuscation", "PE", "AArch64"),
-            ("stack-strings", "PE", "AArch64"),
             ("string-obfuscation", "PE", "x86"),
             ("string-obfuscation", "PE", "x86-64"),
             ("stack-strings", "PE", "ARM"),
@@ -5802,7 +5801,6 @@ def test_new_bounded_profiles_have_exact_support_evidence() -> None:
     for key, evidence in expected.items():
         cell = cells[key]
         expect(cell["declared_support"] and cell["status"] == "evidenced")
-        expect(cell["support_status"] == "supported")
+        expect(cell["support_status"] == ("supported" if key[0] == "instruction-expansion" else "preview"))
         expect(all(item in cell["evidence"] for item in evidence))
     expect(InstructionExpansionPass().get_support().supports("ELF", "arm"))
-    expect(StackStringsPass().get_support().supports("PE", "arm64"))
