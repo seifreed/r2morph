@@ -152,7 +152,13 @@ class SupportMatrix:
                 "short-jump-patching",
                 "function-outlining",
             ),
-            "windows/PE/arm32": ("data-flow-mutation", "nop", "pattern-substitution", "stack-strings"),
+            "windows/PE/arm32": (
+                "code-virtualization",
+                "data-flow-mutation",
+                "nop",
+                "pattern-substitution",
+                "stack-strings",
+            ),
             "windows/PE/x86": (
                 "nop",
                 "substitute",

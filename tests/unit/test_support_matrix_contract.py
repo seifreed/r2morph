@@ -40,7 +40,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 97, "preview": 6, "supported": 161}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 96, "preview": 6, "supported": 162}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -3777,7 +3777,7 @@ def test_support_matrix_limits_code_virtualization_to_verified_targets() -> None
     elf_x86_preview = [cell for cell in cells if cell["format"] == "ELF" and cell["architecture"] == "x86"]
     pe_x86_preview = [cell for cell in cells if cell["format"] == "PE" and cell["architecture"] == "x86"]
     macho_x86_preview = [cell for cell in cells if cell["format"] == "Mach-O" and cell["architecture"] == "x86"]
-    pe_arm_preview = [cell for cell in cells if cell["format"] == "PE" and cell["architecture"] == "ARM"]
+    pe_arm_bounded = [cell for cell in cells if cell["format"] == "PE" and cell["architecture"] == "ARM"]
     pe_arm64_preview = [cell for cell in cells if cell["format"] == "PE" and cell["architecture"] == "AArch64"]
     macho_arm64_preview = [cell for cell in cells if cell["format"] == "Mach-O" and cell["architecture"] == "AArch64"]
     macho_arm_preview = [cell for cell in cells if cell["format"] == "Mach-O" and cell["architecture"] == "ARM"]
@@ -3790,7 +3790,7 @@ def test_support_matrix_limits_code_virtualization_to_verified_targets() -> None
         *elf_x86_preview,
         *pe_x86_preview,
         *macho_x86_preview,
-        *pe_arm_preview,
+        *pe_arm_bounded,
         *pe_arm64_preview,
         *macho_arm64_preview,
         *macho_arm_preview,
@@ -3820,9 +3820,10 @@ def test_support_matrix_limits_code_virtualization_to_verified_targets() -> None
         and len(macho_x86_preview) == 1
         and macho_x86_preview[0]["status"] == "evidenced"
         and "test_code_virtualization_x86_32_backend.py" in " ".join(macho_x86_preview[0]["evidence"])
-        and len(pe_arm_preview) == 1
-        and pe_arm_preview[0]["status"] == "evidenced"
-        and "test_code_virtualization_pe_armnt_thumb.py" in " ".join(pe_arm_preview[0]["evidence"])
+        and len(pe_arm_bounded) == 1
+        and pe_arm_bounded[0]["status"] == "evidenced"
+        and pe_arm_bounded[0]["support_status"] == "supported"
+        and "test_code_virtualization_pe_armnt_thumb.py" in " ".join(pe_arm_bounded[0]["evidence"])
         and len(pe_arm64_preview) == 1
         and pe_arm64_preview[0]["status"] == "evidenced"
         and "test_code_virtualization_aarch64_targets.py" in " ".join(pe_arm64_preview[0]["evidence"])
@@ -3897,6 +3898,42 @@ def test_support_matrix_records_bounded_stable_elf_arm32_code_virtualization() -
             "test_elf_arm32_a32_partial_entry_write_restores_entry_and_vm_cave",
             "tests/integration/test_code_virtualization_elf_arm32_a32.py::"
             "test_elf_arm32_a32_rejects_unsafe_images_without_writes",
+        ]
+    )
+
+
+def test_support_matrix_records_bounded_stable_pe_armnt_code_virtualization() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("code-virtualization", "PE", "ARM")
+    )
+
+    expect(
+        cell["declared_support"]
+        and cell["status"] == "evidenced"
+        and cell["support_status"] == "supported"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_code_virtualization_pe_armnt_thumb.py::"
+            "test_public_pass_virtualizes_only_complete_fixed_base_armnt_function",
+            "tests/integration/test_code_virtualization_pe_armnt_thumb.py::"
+            "test_public_pass_rejects_partial_function_and_relocatable_loader_without_mutation",
+            "tests/integration/test_code_virtualization_pe_armnt_thumb.py::"
+            "test_public_pass_rejects_referenced_thumb_cave_without_mutation",
+            "tests/integration/test_code_virtualization_pe_armnt_thumb.py::"
+            "test_public_pass_rejects_xref_into_overwritten_nop_without_mutation",
+            "tests/integration/test_code_virtualization_pe_armnt_thumb.py::"
+            "test_public_pass_rolls_back_cave_after_injected_trampoline_write_failure",
+            "tests/integration/test_code_virtualization_pe_armnt_thumb.py::"
+            "test_public_pass_rolls_back_both_sites_after_corrupt_post_install_readback",
+            "tests/integration/test_code_virtualization_pe_armnt_thumb.py::"
+            "test_public_pass_validator_rejection_restores_entry_and_cave",
+            "tests/integration/test_code_virtualization_pe_armnt_thumb.py::"
+            "test_public_pass_probability_zero_is_a_full_image_noop",
+            "tests/integration/test_code_virtualization_pe_armnt_thumb.py::"
+            "test_public_pass_validator_exception_restores_entry_and_cave",
         ]
     )
 
@@ -4305,6 +4342,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("nop", "ELF", "ARM"),
             ("nop", "PE", "ARM"),
             ("data-flow-mutation", "PE", "ARM"),
+            ("code-virtualization", "PE", "ARM"),
             ("code-mobility", "PE", "x86"),
             ("code-mobility", "ELF", "ARM"),
             ("code-mobility", "ELF", "x86"),
