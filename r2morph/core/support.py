@@ -105,7 +105,12 @@ class SupportMatrix:
                 "string-obfuscation",
             ),
             "macos/Mach-O/x86": ("nop",),
-            "macos/Mach-O/x86_64": ("anti-disassembly", "block-reordering", "import-obfuscation"),
+            "macos/Mach-O/x86_64": (
+                "anti-disassembly",
+                "block-reordering",
+                "import-obfuscation",
+                "pattern-substitution",
+            ),
             "windows/PE/arm64": (
                 "nop",
                 "substitute",

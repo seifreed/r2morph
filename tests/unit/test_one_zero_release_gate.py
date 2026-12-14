@@ -394,6 +394,7 @@ def test_readiness_completes_compatibility_contract_without_claiming_parity() ->
             ("string-obfuscation", "ELF", "x86"),
             ("import-obfuscation", "Mach-O", "x86-64"),
             ("anti-disassembly", "Mach-O", "x86-64"),
+            ("pattern-substitution", "Mach-O", "x86-64"),
             ("substitute", "ELF", "x86"),
             ("substitute", "ELF", "AArch64"),
             ("control-flow-flattening", "ELF", "x86"),

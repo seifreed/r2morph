@@ -39,7 +39,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 121, "preview": 26, "supported": 117}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 121, "preview": 25, "supported": 118}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -1827,13 +1827,21 @@ def test_support_matrix_records_macho_pattern_substitution_evidence() -> None:
         if (cell["pass"], cell["format"], cell["architecture"]) == ("pattern-substitution", "Mach-O", "x86-64")
     )
 
-    expect(cell["declared_support"] and cell["support_status"] == "preview")
+    expect(cell["declared_support"] and cell["support_status"] == "supported")
     expect(
         cell["status"] == "evidenced"
         and cell["evidence"]
         == [
             "tests/integration/test_macho_x86_64_native.py::"
-            "test_macho_x86_64_pattern_substitution_preserves_native_observables"
+            "test_macho_x86_64_pattern_substitution_preserves_native_observables",
+            "tests/integration/test_macho_x86_64_native.py::"
+            "test_macho_x86_64_pattern_substitution_preserves_live_carry_and_outputs",
+            "tests/integration/test_macho_x86_64_native.py::"
+            "test_macho_x86_64_pattern_substitution_probability_zero_is_full_image_noop",
+            "tests/integration/test_macho_x86_64_native.py::"
+            "test_macho_x86_64_pattern_substitution_partial_write_restores_full_image",
+            "tests/integration/test_macho_x86_64_native.py::"
+            "test_macho_x86_64_pattern_substitution_validation_rejection_rolls_back_full_image",
         ]
     )
 
@@ -3683,6 +3691,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("string-obfuscation", "ELF", "x86"),
             ("import-obfuscation", "Mach-O", "x86-64"),
             ("anti-disassembly", "Mach-O", "x86-64"),
+            ("pattern-substitution", "Mach-O", "x86-64"),
             ("nop", "Mach-O", "AArch64"),
             ("nop", "Mach-O", "x86"),
             ("nop", "Mach-O", "ARM"),
