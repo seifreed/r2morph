@@ -521,13 +521,10 @@ errors, or skips. JUnit SHA-256:
 `481be59f3a2b84b80455208e61cd4f48089692f5049a850b35dafedf674bf1b2`. The full
 CI run remains in progress.
 
-Three additional target cells have independent-fixture evidence gates in CI but
-remain experimental until their exact gates pass on `main`: ELF ARM32/A32
-DeadCodeInjection uses a separately assembled static ELF fixture and QEMU plus
-Unicorn checks; PE AArch64 APIHashing uses a separately linked, hash-pinned
-PE32+ fixture and Unicorn checks; Mach-O x86-64 InstructionExpansion uses a
-hash-pinned relocatable object and Unicorn checks. These gates do not claim
-native ARM execution, native Windows ARM64 execution, or linked Mach-O image
-execution, respectively.
-
 ELF ARM32/A32 DeadCodeInjection is bounded stable only for its two pinned static fixtures under QEMU and Unicorn. Linux run [49377295637, job 151966201994](https://github.com/seifreed/r2morph/actions/runs/49377295637/job/151966201994) passed five independent-fixture cases for full-state and execution parity, probability-zero identity, referenced-padding rejection, and write/validation rollback; native ARM execution is not claimed. PE AArch64 APIHashing is bounded stable only for two hash-pinned PE32+ fixtures under Unicorn. Windows run [49377295637, job 151966202723](https://github.com/seifreed/r2morph/actions/runs/49377295637/job/151966202723) passed seven cases across both fixtures; native Windows ARM64 execution is not claimed. Mach-O x86-64 InstructionExpansion is bounded stable only for one pinned relocatable object under Unicorn. Linux run [49377295637, job 151966201994](https://github.com/seifreed/r2morph/actions/runs/49377295637/job/151966201994) passed six cases, including 192 defined-flag and branch states; linked images and native macOS execution are not claimed.
+
+ELF ARM32/A32 InstructionSubstitution and RegisterSubstitution now have an
+independent assembled fixture gate. It runs eight exact QEMU cases covering
+execution and state parity, probability-zero identity, partial-write rollback,
+and validator rejection. Both cells remain experimental until that gate passes
+on `main`; native ARM execution is not claimed.

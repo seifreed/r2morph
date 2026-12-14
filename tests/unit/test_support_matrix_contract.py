@@ -3770,6 +3770,46 @@ def test_support_matrix_records_elf_arm32_dead_code_injection_as_supported() -> 
     expect(cell["support_status"] == "supported" and required <= set(cell["evidence"]))
 
 
+def test_elf_arm32_instruction_substitution_second_fixture_remains_experimental_until_gate_passes() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("substitute", "ELF", "ARM")
+    )
+    required = {
+        "tests/integration/test_elf_arm32_substitutions_second_fixture.py::"
+        "test_elf_arm32_a32_substitution_second_fixture_preserves_execution_and_state[instruction-substitution]",
+        "tests/integration/test_elf_arm32_substitutions_second_fixture.py::"
+        "test_elf_arm32_a32_substitution_second_fixture_probability_zero_is_full_image_noop[instruction-substitution]",
+        "tests/integration/test_elf_arm32_substitutions_second_fixture.py::"
+        "test_elf_arm32_a32_substitution_second_fixture_partial_write_restores_image[instruction-substitution]",
+        "tests/integration/test_elf_arm32_substitutions_second_fixture.py::"
+        "test_elf_arm32_a32_substitution_second_fixture_validation_rejection_restores_image[instruction-substitution]",
+    }
+    expect(cell["support_status"] == "experimental" and required <= set(cell["evidence"]))
+
+
+def test_elf_arm32_register_substitution_second_fixture_remains_experimental_until_gate_passes() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("register", "ELF", "ARM")
+    )
+    required = {
+        "tests/integration/test_elf_arm32_substitutions_second_fixture.py::"
+        "test_elf_arm32_a32_substitution_second_fixture_preserves_execution_and_state[register-substitution]",
+        "tests/integration/test_elf_arm32_substitutions_second_fixture.py::"
+        "test_elf_arm32_a32_substitution_second_fixture_probability_zero_is_full_image_noop[register-substitution]",
+        "tests/integration/test_elf_arm32_substitutions_second_fixture.py::"
+        "test_elf_arm32_a32_substitution_second_fixture_partial_write_restores_image[register-substitution]",
+        "tests/integration/test_elf_arm32_substitutions_second_fixture.py::"
+        "test_elf_arm32_a32_substitution_second_fixture_validation_rejection_restores_image[register-substitution]",
+    }
+    expect(cell["support_status"] == "experimental" and required <= set(cell["evidence"]))
+
+
 def test_support_matrix_records_macho_x86_64_instruction_expansion_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(

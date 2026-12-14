@@ -9,6 +9,19 @@ from pathlib import Path
 from defusedxml import ElementTree
 
 _PROFILES = {
+    "elf-arm32-a32-substitutions-second-fixture": (
+        "ELF ARM32 A32 substitutions second fixture",
+        {
+            "test_elf_arm32_a32_substitution_second_fixture_preserves_execution_and_state[instruction-substitution]",
+            "test_elf_arm32_a32_substitution_second_fixture_preserves_execution_and_state[register-substitution]",
+            "test_elf_arm32_a32_substitution_second_fixture_probability_zero_is_full_image_noop[instruction-substitution]",
+            "test_elf_arm32_a32_substitution_second_fixture_probability_zero_is_full_image_noop[register-substitution]",
+            "test_elf_arm32_a32_substitution_second_fixture_partial_write_restores_image[instruction-substitution]",
+            "test_elf_arm32_a32_substitution_second_fixture_partial_write_restores_image[register-substitution]",
+            "test_elf_arm32_a32_substitution_second_fixture_validation_rejection_restores_image[instruction-substitution]",
+            "test_elf_arm32_a32_substitution_second_fixture_validation_rejection_restores_image[register-substitution]",
+        },
+    ),
     "elf-arm32-a32-dci-independent": (
         "independent ELF ARM32 A32 DCI",
         {

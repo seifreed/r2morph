@@ -278,7 +278,11 @@
             "tests/integration/test_elf_arm32_native.py::test_elf_arm32_leaf_profiles_probability_zero_preserves_full_image[instruction-substitution]",
             "tests/integration/test_elf_arm32_native.py::test_elf_arm32_leaf_profiles_partial_write_restores_full_image[instruction-substitution]",
             "tests/integration/test_elf_arm32_native.py::test_elf_arm32_leaf_profiles_validator_rejection_restores_full_image[instruction-substitution]",
-            "tests/integration/test_elf_arm32_native.py::test_elf_arm32_leaf_profiles_validator_exception_restores_full_image[instruction-substitution]"
+            "tests/integration/test_elf_arm32_native.py::test_elf_arm32_leaf_profiles_validator_exception_restores_full_image[instruction-substitution]",
+            "tests/integration/test_elf_arm32_substitutions_second_fixture.py::test_elf_arm32_a32_substitution_second_fixture_preserves_execution_and_state[instruction-substitution]",
+            "tests/integration/test_elf_arm32_substitutions_second_fixture.py::test_elf_arm32_a32_substitution_second_fixture_probability_zero_is_full_image_noop[instruction-substitution]",
+            "tests/integration/test_elf_arm32_substitutions_second_fixture.py::test_elf_arm32_a32_substitution_second_fixture_partial_write_restores_image[instruction-substitution]",
+            "tests/integration/test_elf_arm32_substitutions_second_fixture.py::test_elf_arm32_a32_substitution_second_fixture_validation_rejection_restores_image[instruction-substitution]"
           ]
         },
         {
@@ -478,7 +482,11 @@
             "tests/integration/test_elf_arm32_native.py::test_elf_arm32_leaf_profiles_probability_zero_preserves_full_image[register-substitution]",
             "tests/integration/test_elf_arm32_native.py::test_elf_arm32_leaf_profiles_partial_write_restores_full_image[register-substitution]",
             "tests/integration/test_elf_arm32_native.py::test_elf_arm32_leaf_profiles_validator_rejection_restores_full_image[register-substitution]",
-            "tests/integration/test_elf_arm32_native.py::test_elf_arm32_leaf_profiles_validator_exception_restores_full_image[register-substitution]"
+            "tests/integration/test_elf_arm32_native.py::test_elf_arm32_leaf_profiles_validator_exception_restores_full_image[register-substitution]",
+            "tests/integration/test_elf_arm32_substitutions_second_fixture.py::test_elf_arm32_a32_substitution_second_fixture_preserves_execution_and_state[register-substitution]",
+            "tests/integration/test_elf_arm32_substitutions_second_fixture.py::test_elf_arm32_a32_substitution_second_fixture_probability_zero_is_full_image_noop[register-substitution]",
+            "tests/integration/test_elf_arm32_substitutions_second_fixture.py::test_elf_arm32_a32_substitution_second_fixture_partial_write_restores_image[register-substitution]",
+            "tests/integration/test_elf_arm32_substitutions_second_fixture.py::test_elf_arm32_a32_substitution_second_fixture_validation_rejection_restores_image[register-substitution]"
           ]
         },
         {
@@ -6039,7 +6047,11 @@
           "tests/integration/test_elf_arm32_native.py::test_elf_arm32_leaf_profiles_probability_zero_preserves_full_image[instruction-substitution]",
           "tests/integration/test_elf_arm32_native.py::test_elf_arm32_leaf_profiles_partial_write_restores_full_image[instruction-substitution]",
           "tests/integration/test_elf_arm32_native.py::test_elf_arm32_leaf_profiles_validator_rejection_restores_full_image[instruction-substitution]",
-          "tests/integration/test_elf_arm32_native.py::test_elf_arm32_leaf_profiles_validator_exception_restores_full_image[instruction-substitution]"
+          "tests/integration/test_elf_arm32_native.py::test_elf_arm32_leaf_profiles_validator_exception_restores_full_image[instruction-substitution]",
+          "tests/integration/test_elf_arm32_substitutions_second_fixture.py::test_elf_arm32_a32_substitution_second_fixture_preserves_execution_and_state[instruction-substitution]",
+          "tests/integration/test_elf_arm32_substitutions_second_fixture.py::test_elf_arm32_a32_substitution_second_fixture_probability_zero_is_full_image_noop[instruction-substitution]",
+          "tests/integration/test_elf_arm32_substitutions_second_fixture.py::test_elf_arm32_a32_substitution_second_fixture_partial_write_restores_image[instruction-substitution]",
+          "tests/integration/test_elf_arm32_substitutions_second_fixture.py::test_elf_arm32_a32_substitution_second_fixture_validation_rejection_restores_image[instruction-substitution]"
         ]
       },
       {
@@ -6198,7 +6210,11 @@
           "tests/integration/test_elf_arm32_native.py::test_elf_arm32_leaf_profiles_probability_zero_preserves_full_image[register-substitution]",
           "tests/integration/test_elf_arm32_native.py::test_elf_arm32_leaf_profiles_partial_write_restores_full_image[register-substitution]",
           "tests/integration/test_elf_arm32_native.py::test_elf_arm32_leaf_profiles_validator_rejection_restores_full_image[register-substitution]",
-          "tests/integration/test_elf_arm32_native.py::test_elf_arm32_leaf_profiles_validator_exception_restores_full_image[register-substitution]"
+          "tests/integration/test_elf_arm32_native.py::test_elf_arm32_leaf_profiles_validator_exception_restores_full_image[register-substitution]",
+          "tests/integration/test_elf_arm32_substitutions_second_fixture.py::test_elf_arm32_a32_substitution_second_fixture_preserves_execution_and_state[register-substitution]",
+          "tests/integration/test_elf_arm32_substitutions_second_fixture.py::test_elf_arm32_a32_substitution_second_fixture_probability_zero_is_full_image_noop[register-substitution]",
+          "tests/integration/test_elf_arm32_substitutions_second_fixture.py::test_elf_arm32_a32_substitution_second_fixture_partial_write_restores_image[register-substitution]",
+          "tests/integration/test_elf_arm32_substitutions_second_fixture.py::test_elf_arm32_a32_substitution_second_fixture_validation_rejection_restores_image[register-substitution]"
         ]
       },
       {

@@ -62,6 +62,8 @@ _MACHO_X86_64_DATA_FLOW_CASE_TIMEOUT_MINUTES = 10
 _MACHO_X86_64_DATA_FLOW_ARTIFACT_RETENTION_DAYS = 7
 _WINDOWS_ARM64_PE_CASE_COUNT = 61
 _GITHUB_ACTIONS_WORKFLOW_FILE_LIMIT_BYTES = 500_000
+_ELF_ARM32_A32_SUBSTITUTIONS_TIMEOUT_MINUTES = 30
+_ELF_ARM32_A32_SUBSTITUTIONS_ARTIFACT_RETENTION_DAYS = 7
 
 
 def test_github_actions_workflow_files_stay_below_size_limit() -> None:
@@ -74,6 +76,37 @@ def test_github_actions_workflow_files_stay_below_size_limit() -> None:
     }
 
     expect(not oversized, f"GitHub Actions workflow files exceed 500 KB: {oversized}")
+
+
+def test_elf_arm32_substitution_second_fixture_has_exact_qemu_junit_gate() -> None:
+    workflow = yaml.safe_load(
+        (_ROOT / ".github" / "workflows" / "mutation-profile-emulator-evidence.yml").read_text(encoding="utf-8")
+    )
+    job = workflow["jobs"]["elf-arm32-a32-substitutions-second-fixture"]
+    steps = job["steps"]
+    toolchain = next(step for step in steps if step["name"] == "Install ARM32 execution toolchain")
+    smoke = next(step for step in steps if step["name"] == "Run independent ELF ARM32 A32 substitution cases")
+    gate = next(step for step in steps if step["name"] == "Require complete ELF ARM32 A32 substitution JUnit evidence")
+    upload = next(step for step in steps if step["name"] == "Upload ELF ARM32 A32 substitution evidence")
+    report = "elf-arm32-a32-substitutions-second-fixture.xml"
+
+    expect(job["runs-on"] == "ubuntu-24.04" and job["timeout-minutes"] == _ELF_ARM32_A32_SUBSTITUTIONS_TIMEOUT_MINUTES)
+    expect("gcc-arm-linux-gnueabihf" in toolchain["run"] and "qemu-user" in toolchain["run"])
+    expect(
+        "tests/integration/test_elf_arm32_substitutions_second_fixture.py" in smoke["run"]
+        and f'--junitxml="${{RUNNER_TEMP}}/{report}"' in smoke["run"]
+    )
+    expect(
+        gate["if"] == "always()"
+        and "scripts/validate_junit_evidence.py" in gate["run"]
+        and "--profile elf-arm32-a32-substitutions-second-fixture" in gate["run"]
+        and f'--report "${{RUNNER_TEMP}}/{report}"' in gate["run"]
+    )
+    expect(
+        upload["if"] == "always()"
+        and upload["with"]["path"] == f"${{{{ runner.temp }}}}/{report}"
+        and upload["with"]["retention-days"] == _ELF_ARM32_A32_SUBSTITUTIONS_ARTIFACT_RETENTION_DAYS
+    )
 
 
 def test_ci_uses_reusable_mutation_profile_emulator_evidence_workflow() -> None:

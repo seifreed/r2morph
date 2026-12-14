@@ -62,9 +62,12 @@ passed five exact cases for O0/O2 parity, rejected-mutation rollback,
 probability-zero image identity, and partial-write rollback. The rollback case
 confirms that the injected write changed bytes before the transaction restored
 the full image; other instructions are not claimed.
-ELF ARM32 `RegisterSubstitution` remains experimental. Its semantic check
-compares the return value, callee-saved registers, stack, SP/LR, and flags;
-caller-saved registers may change by design.
+ELF ARM32/A32 `InstructionSubstitution` and `RegisterSubstitution` remain
+experimental. Their independent assembly fixture gate checks execution and
+state parity, probability-zero no-op, partial-write rollback, and validator
+rejection under QEMU. Register substitution compares ABI-visible state because
+caller-saved registers may change by design. Native ARM execution is not
+claimed.
 ELF ARM32/A32 `DeadCodeInjection` is bounded stable for two pinned static
 fixtures under QEMU and Unicorn. Linux CI run
 [49377295637, job 151966201994](https://github.com/seifreed/r2morph/actions/runs/49377295637/job/151966201994)
