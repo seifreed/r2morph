@@ -155,6 +155,7 @@ class SupportMatrix:
                 "data-flow-mutation",
                 "short-jump-patching",
                 "constant-unfolding",
+                "code-mobility",
                 "api-hashing",
                 "import-obfuscation",
                 "self-modifying-code",

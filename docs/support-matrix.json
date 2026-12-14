@@ -2668,7 +2668,9 @@
           "format": "PE",
           "architecture": "x86",
           "evidence": [
-            "tests/integration/test_nop_insertion_pe_real.py::test_code_mobility_pe_x86_preserves_native_observables"
+            "tests/integration/test_nop_insertion_pe_real.py::test_code_mobility_pe_x86_preserves_native_observables",
+            "tests/integration/test_nop_insertion_pe_real.py::test_pe_x86_code_mobility_probability_zero_is_full_image_noop",
+            "tests/integration/test_nop_insertion_pe_real.py::test_pe_x86_code_mobility_partial_write_restores_full_image"
           ]
         },
         {
@@ -2757,7 +2759,7 @@
         {
           "format": "PE",
           "architecture": "x86",
-          "support_status": "preview"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -4844,8 +4846,8 @@
       "unclaimed_cells": 0,
       "target_support_status_counts": {
         "experimental": 111,
-        "preview": 10,
-        "supported": 143
+        "preview": 9,
+        "supported": 144
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -7664,10 +7666,12 @@
         "format": "PE",
         "architecture": "x86",
         "declared_support": true,
-        "support_status": "preview",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_nop_insertion_pe_real.py::test_code_mobility_pe_x86_preserves_native_observables"
+          "tests/integration/test_nop_insertion_pe_real.py::test_code_mobility_pe_x86_preserves_native_observables",
+          "tests/integration/test_nop_insertion_pe_real.py::test_pe_x86_code_mobility_probability_zero_is_full_image_noop",
+          "tests/integration/test_nop_insertion_pe_real.py::test_pe_x86_code_mobility_partial_write_restores_full_image"
         ]
       },
       {

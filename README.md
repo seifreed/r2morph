@@ -67,11 +67,11 @@ raises, it restores and verifies both the cave and entry bytes.
 PE AArch64 CodeMobility has a fixture-bounded Unicorn profile: zero probability
 is byte-identical, and validation rejection or failure restores the cave and
 entry bytes. Native Windows ARM64 execution is not claimed.
-PE x86 CodeMobility remains preview. Its pinned 32-bit fixture has a 512-byte
-NOP cave; the Windows gate requires native output parity, a byte-identical
-probability-zero run, and full-image rollback after a partial entry write.
-These cases do not establish support for arbitrary PE32 layouts or validator
-callbacks; promotion waits for this gate to pass.
+PE x86 CodeMobility is bounded stable only for its pinned PE32 fixture with a
+512-byte NOP cave. Windows run [49232922447, job 151462598816](https://github.com/seifreed/r2morph/actions/runs/49232922447/job/151462598816)
+passed three exact cases: native output parity, a byte-identical probability-zero
+run, and full-image rollback after a partial entry write. Arbitrary PE32 layouts
+and validator callbacks are not covered.
 
 ### Tier 1: Linux ELF x86-64
 

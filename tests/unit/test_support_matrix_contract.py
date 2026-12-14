@@ -40,7 +40,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 111, "preview": 10, "supported": 143}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 111, "preview": 9, "supported": 144}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -2944,7 +2944,7 @@ def test_support_matrix_records_bounded_pe_x86_64_code_mobility_as_supported() -
     )
 
 
-def test_support_matrix_records_pe_x86_code_mobility_as_preview() -> None:
+def test_support_matrix_records_bounded_pe_x86_code_mobility_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -2953,10 +2953,16 @@ def test_support_matrix_records_pe_x86_code_mobility_as_preview() -> None:
     )
     expect(
         cell["declared_support"]
-        and cell["support_status"] == "preview"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
-        == ["tests/integration/test_nop_insertion_pe_real.py::test_code_mobility_pe_x86_preserves_native_observables"]
+        == [
+            "tests/integration/test_nop_insertion_pe_real.py::test_code_mobility_pe_x86_preserves_native_observables",
+            "tests/integration/test_nop_insertion_pe_real.py::"
+            "test_pe_x86_code_mobility_probability_zero_is_full_image_noop",
+            "tests/integration/test_nop_insertion_pe_real.py::"
+            "test_pe_x86_code_mobility_partial_write_restores_full_image",
+        ]
     )
 
 
@@ -4025,6 +4031,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("nop", "ELF", "ARM"),
             ("nop", "PE", "ARM"),
             ("data-flow-mutation", "PE", "ARM"),
+            ("code-mobility", "PE", "x86"),
             ("string-obfuscation", "ELF", "ARM"),
             ("code-virtualization", "ELF", "AArch64"),
             ("code-virtualization", "ELF", "x86"),
