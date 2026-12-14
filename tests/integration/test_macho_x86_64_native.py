@@ -671,12 +671,17 @@ def test_macho_x86_64_instruction_substitution_partial_write_restores_full_image
             for instruction in binary.get_function_disasm(transform["addr"])
             if mutation_pass._get_equivalents(instruction, arch_family)[0] == "mov rax, 0"
         )
+        expect(
+            "xor rax, rax" in mutation_pass._get_equivalents(candidate, arch_family)[1],
+            "Mach-O substitution fixture lost its known multi-byte equivalent",
+        )
         real_write_bytes = binary.write_bytes
 
         def fail_first_write_partially(address: int, data: bytes) -> bool:
             current = binary.read_bytes(address, len(data))
-            if data != current and not write_attempts and len(data) > 1:
+            if address == candidate["addr"] and data != current and not write_attempts:
                 write_attempts.append((address, len(data)))
+                expect(len(data) > 1, "forced Mach-O substitution did not produce a multi-byte write")
                 expect(
                     real_write_bytes(address, data[:1]),
                     "could not inject a partial Mach-O substitution write",
@@ -690,6 +695,13 @@ def test_macho_x86_64_instruction_substitution_partial_write_restores_full_image
             return [(transform, [candidate])]
 
         monkeypatch.setattr(mutation_pass, "_select_candidates", select_single_candidate)
+        monkeypatch.setattr(
+            mutation_pass,
+            "_choose_equivalent",
+            lambda original_pattern, _equivalents, _mutation_count: (
+                "xor rax, rax" if original_pattern == "mov rax, 0" else None
+            ),
+        )
         monkeypatch.setattr(randomness, "chance", lambda _probability: True)
         result = mutation_pass.run(binary)
         binary.save()
