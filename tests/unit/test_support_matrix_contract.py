@@ -835,6 +835,53 @@ def test_support_matrix_records_bounded_macho_i386_register_and_dead_code_profil
         )
 
 
+def test_support_matrix_records_expanded_experimental_macho_i386_and_arm32_profiles() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cells = build_matrix(document)["cells"]
+    expected = {
+        ("block-reordering", "Mach-O", "ARM"): (
+            "test_block_reordering_macho_arm32.py",
+            [
+                "test_macho_arm32_block_reordering_preserves_emulated_state",
+                "test_macho_arm32_block_reordering_rejects_external_xrefs_without_writes",
+                "test_macho_arm32_block_reordering_rejects_unsupported_instructions_without_writes",
+                "test_macho_arm32_block_reordering_probability_zero_is_full_object_noop",
+                "test_macho_arm32_block_reordering_partial_write_restores_full_object",
+                "test_macho_arm32_block_reordering_validator_rejection_restores_full_object",
+            ],
+        ),
+        ("block-reordering", "Mach-O", "x86"): (
+            "test_macho_x86_block_reordering.py",
+            [
+                "test_macho_x86_block_reordering_preserves_emulated_observables",
+                "test_macho_x86_block_reordering_probability_zero_is_full_image_noop",
+                "test_macho_x86_block_reordering_partial_write_restores_full_image",
+                "test_macho_x86_block_reordering_validation_rejection_restores_full_image",
+            ],
+        ),
+        ("substitute", "Mach-O", "x86"): (
+            "test_macho_x86_instruction_substitution.py",
+            [
+                "test_macho_x86_instruction_substitution_mutates_one_object_instruction",
+                "test_macho_x86_instruction_substitution_probability_zero_preserves_full_object",
+                "test_macho_x86_instruction_substitution_rejects_unassemblable_candidate_without_writes",
+                "test_macho_x86_instruction_substitution_partial_write_restores_full_object",
+                "test_macho_x86_instruction_substitution_validator_rejection_restores_full_object",
+            ],
+        ),
+    }
+
+    for key, (filename, names) in expected.items():
+        cell = next(cell for cell in cells if (cell["pass"], cell["format"], cell["architecture"]) == key)
+        references = [f"tests/integration/{filename}::{name}" for name in names]
+        expect(
+            cell["declared_support"]
+            and cell["status"] == "evidenced"
+            and cell["support_status"] == "experimental"
+            and cell["evidence"] == references
+        )
+
+
 def test_support_matrix_records_macho_i386_instruction_substitution_as_experimental() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     matrix = build_matrix(document)
@@ -851,7 +898,15 @@ def test_support_matrix_records_macho_i386_instruction_substitution_as_experimen
         and cell["evidence"]
         == [
             "tests/integration/test_macho_x86_instruction_substitution.py::"
-            "test_macho_x86_instruction_substitution_mutates_one_object_instruction"
+            "test_macho_x86_instruction_substitution_mutates_one_object_instruction",
+            "tests/integration/test_macho_x86_instruction_substitution.py::"
+            "test_macho_x86_instruction_substitution_probability_zero_preserves_full_object",
+            "tests/integration/test_macho_x86_instruction_substitution.py::"
+            "test_macho_x86_instruction_substitution_rejects_unassemblable_candidate_without_writes",
+            "tests/integration/test_macho_x86_instruction_substitution.py::"
+            "test_macho_x86_instruction_substitution_partial_write_restores_full_object",
+            "tests/integration/test_macho_x86_instruction_substitution.py::"
+            "test_macho_x86_instruction_substitution_validator_rejection_restores_full_object",
         ]
     )
 
@@ -5114,7 +5169,13 @@ def test_support_matrix_records_macho_i386_block_reordering_as_experimental() ->
         and cell["evidence"]
         == [
             "tests/integration/test_macho_x86_block_reordering.py::"
-            "test_macho_x86_block_reordering_preserves_emulated_observables"
+            "test_macho_x86_block_reordering_preserves_emulated_observables",
+            "tests/integration/test_macho_x86_block_reordering.py::"
+            "test_macho_x86_block_reordering_probability_zero_is_full_image_noop",
+            "tests/integration/test_macho_x86_block_reordering.py::"
+            "test_macho_x86_block_reordering_partial_write_restores_full_image",
+            "tests/integration/test_macho_x86_block_reordering.py::"
+            "test_macho_x86_block_reordering_validation_rejection_restores_full_image",
         ]
     )
 
@@ -5644,7 +5705,17 @@ def test_support_matrix_records_macho_arm32_block_reordering_as_experimental() -
         and cell["evidence"]
         == [
             "tests/integration/test_block_reordering_macho_arm32.py::"
-            "test_macho_arm32_block_reordering_preserves_emulated_state"
+            "test_macho_arm32_block_reordering_preserves_emulated_state",
+            "tests/integration/test_block_reordering_macho_arm32.py::"
+            "test_macho_arm32_block_reordering_rejects_external_xrefs_without_writes",
+            "tests/integration/test_block_reordering_macho_arm32.py::"
+            "test_macho_arm32_block_reordering_rejects_unsupported_instructions_without_writes",
+            "tests/integration/test_block_reordering_macho_arm32.py::"
+            "test_macho_arm32_block_reordering_probability_zero_is_full_object_noop",
+            "tests/integration/test_block_reordering_macho_arm32.py::"
+            "test_macho_arm32_block_reordering_partial_write_restores_full_object",
+            "tests/integration/test_block_reordering_macho_arm32.py::"
+            "test_macho_arm32_block_reordering_validator_rejection_restores_full_object",
         ]
     )
 

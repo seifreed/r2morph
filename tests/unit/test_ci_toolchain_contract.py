@@ -781,6 +781,39 @@ def test_bounded_dead_code_and_instruction_expansion_profiles_require_complete_j
                 "test_pe_arm32_instruction_substitution_validator_rejection_restores_full_image",
             ),
         },
+        "Mach-O ARM32 BlockReordering": {
+            "file": "tests/integration/test_block_reordering_macho_arm32.py",
+            "report": "macho-arm32-block-reordering-emulator.xml",
+            "cases": (
+                "test_macho_arm32_block_reordering_preserves_emulated_state",
+                "test_macho_arm32_block_reordering_rejects_external_xrefs_without_writes",
+                "test_macho_arm32_block_reordering_rejects_unsupported_instructions_without_writes",
+                "test_macho_arm32_block_reordering_probability_zero_is_full_object_noop",
+                "test_macho_arm32_block_reordering_partial_write_restores_full_object",
+                "test_macho_arm32_block_reordering_validator_rejection_restores_full_object",
+            ),
+        },
+        "Mach-O x86 BlockReordering": {
+            "file": "tests/integration/test_macho_x86_block_reordering.py",
+            "report": "macho-x86-block-reordering-emulator.xml",
+            "cases": (
+                "test_macho_x86_block_reordering_preserves_emulated_observables",
+                "test_macho_x86_block_reordering_probability_zero_is_full_image_noop",
+                "test_macho_x86_block_reordering_partial_write_restores_full_image",
+                "test_macho_x86_block_reordering_validation_rejection_restores_full_image",
+            ),
+        },
+        "Mach-O x86 InstructionSubstitution": {
+            "file": "tests/integration/test_macho_x86_instruction_substitution.py",
+            "report": "macho-x86-instruction-substitution-emulator.xml",
+            "cases": (
+                "test_macho_x86_instruction_substitution_mutates_one_object_instruction",
+                "test_macho_x86_instruction_substitution_probability_zero_preserves_full_object",
+                "test_macho_x86_instruction_substitution_rejects_unassemblable_candidate_without_writes",
+                "test_macho_x86_instruction_substitution_partial_write_restores_full_object",
+                "test_macho_x86_instruction_substitution_validator_rejection_restores_full_object",
+            ),
+        },
         "PE ARMNT Thumb DeadCodeInjection": {
             "file": "tests/integration/test_pe_arm32_dead_code_injection.py",
             "report": "pe-armnt-thumb-dead-code-injection-emulator.xml",

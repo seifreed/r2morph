@@ -589,6 +589,12 @@ passed five exact cases for each profile, including parity, no-op or unsafe-inpu
 handling, and rollback. These results do not establish native Windows ARMNT or
 macOS i386 process execution, other rewrites, or arbitrary object layouts.
 
+Mach-O i386 `InstructionSubstitution` and `BlockReordering`, plus Mach-O
+ARM32/A32 `BlockReordering`, remain experimental pending their exact Linux
+emulator gates. The ARM32 reorder path now verifies writes and restores the
+original function after a partial write; its fixture covers one four-block A32
+leaf function. No native ARM or macOS process execution is claimed.
+
 ELF AArch64 OpaquePredicates is bounded stable for its pinned branch-over-RET
 fixture under Unicorn. Linux run [49240614689](https://github.com/seifreed/r2morph/actions/runs/49240614689)
 passed six exact cases for modeled-state parity, unsafe-sequence and interior-xref

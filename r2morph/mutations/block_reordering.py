@@ -1550,7 +1550,55 @@ def _reorder_macho_arm32_function(
     except _MachOArm32ReorderRejectedError as exc:
         logger.debug("Skipping Mach-O ARM32/A32 block reordering for %s: %s", func.get("name"), exc)
         return 0
-    return len(new_order) if binary.write_bytes(start, encoded) else 0
+    original_bytes = binary.read_bytes(start, budget)
+    if not isinstance(original_bytes, bytes) or len(original_bytes) != budget:
+        logger.warning(
+            "Skipping Mach-O ARM32/A32 block reordering for %s: could not read the full original function",
+            func.get("name"),
+        )
+        return 0
+    return _write_reordered_macho_arm32_function(binary, func, encoded, original_bytes, len(new_order))
+
+
+def _write_reordered_macho_arm32_function(
+    binary: Any,
+    func: dict[str, Any],
+    encoded: bytes,
+    original_bytes: bytes,
+    reordered_count: int,
+) -> int:
+    start = int(func["addr"])
+    try:
+        write_succeeded = bool(binary.write_bytes(start, encoded))
+        mutated_bytes = binary.read_bytes(start, len(original_bytes))
+    except Exception as exc:
+        if not _restore_failed_macho_arm32_write(binary, start, original_bytes):
+            raise MutationRollbackError(f"Mach-O ARM32/A32 block reordering could not restore 0x{start:x}") from exc
+        raise
+
+    if write_succeeded and mutated_bytes == encoded:
+        return reordered_count
+    if not _restore_failed_macho_arm32_write(binary, start, original_bytes):
+        raise MutationRollbackError(f"Mach-O ARM32/A32 block reordering could not restore 0x{start:x}")
+    logger.warning(
+        "Mach-O ARM32/A32 block reordering write was incomplete for %s and has been rolled back at 0x%x",
+        func.get("name"),
+        start,
+    )
+    return 0
+
+
+def _restore_failed_macho_arm32_write(binary: Any, start: int, original_bytes: bytes) -> bool:
+    try:
+        binary.write_bytes(start, original_bytes)
+    except Exception:
+        logger.exception("Mach-O ARM32/A32 block-reordering rollback write failed at 0x%x", start)
+    try:
+        restored_bytes = binary.read_bytes(start, len(original_bytes))
+        return isinstance(restored_bytes, bytes) and restored_bytes == original_bytes
+    except Exception:
+        logger.exception("Mach-O ARM32/A32 block-reordering rollback readback failed at 0x%x", start)
+        return False
 
 
 def _reorder_elf_arm32_function(  # noqa: PLR0911

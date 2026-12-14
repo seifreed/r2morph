@@ -419,6 +419,162 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Run Mach-O ARM32 BlockReordering emulator cases
+        timeout-minutes: 10
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/macho-arm32-block-reordering-emulator.xml" \
+            tests/integration/test_block_reordering_macho_arm32.py
+
+      - name: Require complete Mach-O ARM32 BlockReordering JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "macho-arm32-block-reordering-emulator.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Mach-O ARM32 BlockReordering report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_macho_arm32_block_reordering_preserves_emulated_state",
+              "test_macho_arm32_block_reordering_rejects_external_xrefs_without_writes",
+              "test_macho_arm32_block_reordering_rejects_unsupported_instructions_without_writes",
+              "test_macho_arm32_block_reordering_probability_zero_is_full_object_noop",
+              "test_macho_arm32_block_reordering_partial_write_restores_full_object",
+              "test_macho_arm32_block_reordering_validator_rejection_restores_full_object",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Mach-O ARM32 BlockReordering evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required Mach-O ARM32 BlockReordering cases")
+          PY
+
+      - name: Upload Mach-O ARM32 BlockReordering emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: macho-arm32-block-reordering-emulator-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-arm32-block-reordering-emulator.xml
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Run Mach-O x86 BlockReordering emulator cases
+        timeout-minutes: 10
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/macho-x86-block-reordering-emulator.xml" \
+            tests/integration/test_macho_x86_block_reordering.py
+
+      - name: Require complete Mach-O x86 BlockReordering JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "macho-x86-block-reordering-emulator.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Mach-O x86 BlockReordering report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_macho_x86_block_reordering_preserves_emulated_observables",
+              "test_macho_x86_block_reordering_probability_zero_is_full_image_noop",
+              "test_macho_x86_block_reordering_partial_write_restores_full_image",
+              "test_macho_x86_block_reordering_validation_rejection_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Mach-O x86 BlockReordering evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required Mach-O x86 BlockReordering cases")
+          PY
+
+      - name: Upload Mach-O x86 BlockReordering emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: macho-x86-block-reordering-emulator-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-x86-block-reordering-emulator.xml
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Run Mach-O x86 InstructionSubstitution emulator cases
+        timeout-minutes: 10
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/macho-x86-instruction-substitution-emulator.xml" \
+            tests/integration/test_macho_x86_instruction_substitution.py
+
+      - name: Require complete Mach-O x86 InstructionSubstitution JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "macho-x86-instruction-substitution-emulator.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Mach-O x86 InstructionSubstitution report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_macho_x86_instruction_substitution_mutates_one_object_instruction",
+              "test_macho_x86_instruction_substitution_probability_zero_preserves_full_object",
+              "test_macho_x86_instruction_substitution_rejects_unassemblable_candidate_without_writes",
+              "test_macho_x86_instruction_substitution_partial_write_restores_full_object",
+              "test_macho_x86_instruction_substitution_validator_rejection_restores_full_object",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Mach-O x86 InstructionSubstitution evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required Mach-O x86 InstructionSubstitution cases")
+          PY
+
+      - name: Upload Mach-O x86 InstructionSubstitution emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: macho-x86-instruction-substitution-emulator-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-x86-instruction-substitution-emulator.xml
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Run PE ARMNT Thumb DeadCodeInjection emulator cases
         timeout-minutes: 10
         run: |
