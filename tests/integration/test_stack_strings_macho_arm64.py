@@ -6,6 +6,7 @@ import hashlib
 import shutil
 import struct
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -171,7 +172,11 @@ def test_macho_arm64_stack_strings_emulator_normalizes_rva_and_preferred_va_sect
 
 
 @pytest.mark.integration
-@pytest.mark.parametrize("encoding", [EncodingScheme.PLAIN, EncodingScheme.XOR_ROLLING])
+@pytest.mark.parametrize(
+    "encoding",
+    [EncodingScheme.PLAIN, EncodingScheme.XOR_ROLLING],
+    ids=["plain", "xor-rolling"],
+)
 def test_macho_arm64_unsupported_encodings_leave_image_unchanged(tmp_path: Path, encoding: str) -> None:
     protected = tmp_path / f"stack_strings_macho_arm64_{encoding}"
     shutil.copy2(_FIXTURE, protected)
@@ -187,3 +192,116 @@ def test_macho_arm64_unsupported_encodings_leave_image_unchanged(tmp_path: Path,
 
     expect(result["strings_transformed"] == 0, f"unexpected mutation result: {result}")
     expect(protected.read_bytes() == original, f"unsupported {encoding} changed the Mach-O image")
+
+
+@pytest.mark.integration
+def test_macho_arm64_stack_strings_probability_zero_is_a_full_image_noop(tmp_path: Path) -> None:
+    protected = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, protected)
+    original = protected.read_bytes()
+
+    with Binary(protected, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = StackStringsPass(
+            {"probability": 0.0, "seed": 4, "encoding": EncodingScheme.XOR_SINGLE, "interleave_junk": False}
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["strings_transformed"] == 0 and result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "probability-zero run retained stack-string records")
+    expect(protected.read_bytes() == original, "probability-zero run changed the complete Mach-O image")
+
+
+@pytest.mark.integration
+def test_macho_arm64_stack_strings_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    protected = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, protected)
+    original = protected.read_bytes()
+    write = Binary.write_bytes
+    injected = False
+
+    def partial_write(binary: Binary, address: int, data: bytes) -> bool:
+        nonlocal injected
+        previous = binary.read_bytes(address, len(data))
+        difference = next(
+            (index for index, (old, new) in enumerate(zip(previous, data, strict=True)) if old != new),
+            None,
+        )
+        if not injected and difference is not None:
+            injected = True
+            partial = data[: difference + 1]
+            expect(write(binary, address, partial), "injected partial write did not modify the Mach-O image")
+            return False
+        return write(binary, address, data)
+
+    monkeypatch.setattr(Binary, "write_bytes", partial_write)
+    mutation_pass = StackStringsPass(
+        {"probability": 1.0, "seed": 4, "encoding": EncodingScheme.XOR_SINGLE, "interleave_junk": False}
+    )
+    with Binary(protected, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(injected, "stack-string rewrite did not reach the partial-write injection")
+    expect(result["strings_transformed"] == 0 and result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "partial-write rollback retained stack-string records")
+    expect(protected.read_bytes() == original, "partial-write rollback changed the complete Mach-O image")
+
+
+@pytest.mark.integration
+def test_macho_arm64_stack_strings_validator_rejection_restores_full_image(tmp_path: Path) -> None:
+    protected = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, protected)
+    original = protected.read_bytes()
+    validations: list[dict[str, Any]] = []
+
+    def reject_validation(_binary: Any, record: dict[str, Any]) -> SimpleNamespace:
+        validations.append(record)
+        return SimpleNamespace(passed=False)
+
+    mutation_pass = StackStringsPass(
+        {"probability": 1.0, "seed": 4, "encoding": EncodingScheme.XOR_SINGLE, "interleave_junk": False}
+    )
+    mutation_pass._validation_manager = SimpleNamespace(validate_mutation=reject_validation)
+    with Binary(protected, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(bool(validations), "validator did not inspect the Mach-O ARM64 stack-string mutation")
+    expect(result["strings_transformed"] == 0 and result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "validator rejection retained stack-string records")
+    expect(protected.read_bytes() == original, "validator rejection changed the complete Mach-O image")
+
+
+@pytest.mark.integration
+def test_macho_arm64_stack_strings_validator_exception_restores_full_image(tmp_path: Path) -> None:
+    protected = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, protected)
+    original = protected.read_bytes()
+    validations: list[dict[str, Any]] = []
+
+    def fail_validation(_binary: Any, record: dict[str, Any]) -> None:
+        validations.append(record)
+        raise OSError("injected validation failure")
+
+    mutation_pass = StackStringsPass(
+        {"probability": 1.0, "seed": 4, "encoding": EncodingScheme.XOR_SINGLE, "interleave_junk": False}
+    )
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(validate_mutation=fail_validation),
+        rollback_policy="fail-fast",
+    )
+    with Binary(protected, writable=True) as binary:
+        binary.analyze("aaa")
+        with pytest.raises(OSError, match="injected validation failure"):
+            mutation_pass.apply(binary)
+        binary.save()
+
+    expect(bool(validations), "validator did not inspect the Mach-O ARM64 stack-string mutation")
+    expect(not mutation_pass.get_records(), "validator exception retained stack-string records")
+    expect(protected.read_bytes() == original, "validator exception changed the complete Mach-O image")

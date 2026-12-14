@@ -28,6 +28,8 @@ _ELF_AARCH64_SHORT_JUMP_TIMEOUT_MINUTES = 30
 _PE_ARMNT_INSTRUCTION_EXPANSION_TIMEOUT_MINUTES = 30
 _PE_ARMNT_CODE_MOBILITY_TIMEOUT_MINUTES = 30
 _PE_ARMNT_CODE_MOBILITY_CASE_TIMEOUT_MINUTES = 10
+_MACHO_ARM64_STACK_STRINGS_JOB_TIMEOUT_MINUTES = 30
+_MACHO_ARM64_STACK_STRINGS_CASE_TIMEOUT_MINUTES = 10
 _BOUNDED_SHORT_JUMP_MOBILITY_TIMEOUT_MINUTES = 30
 _BOUNDED_DEAD_CODE_EXPANSION_TIMEOUT_MINUTES = 30
 _BOUNDED_ARM_EMULATOR_ARTIFACT_RETENTION_DAYS = 7
@@ -1840,6 +1842,43 @@ def test_linux_ci_requires_macho_arm32_a32_stack_strings_evidence() -> None:
         and "PREVIEW_SMOKE_OUTCOME" in require["run"]
         and upload["if"] == "always() && runner.os == 'Linux' && matrix.python-version == '3.12'"
         and upload["with"]["path"] == "${{ runner.temp }}/macho-arm32-a32-stack-strings-preview.xml"
+    )
+
+
+def test_macho_arm64_stack_strings_requires_complete_emulator_junit_evidence() -> None:
+    workflow = yaml.safe_load(
+        (_ROOT / ".github" / "workflows" / "mutation-profile-emulator-evidence.yml").read_text(encoding="utf-8")
+    )
+    job = workflow["jobs"]["macho-arm64-stack-strings-emulator"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run Mach-O ARM64 StackStrings emulator cases")
+    gate = next(step for step in steps if step["name"] == "Require complete Mach-O ARM64 StackStrings JUnit evidence")
+    upload = next(step for step in steps if step["name"] == "Upload Mach-O ARM64 StackStrings emulator evidence")
+    required_cases = (
+        "test_macho_arm64_stack_strings_mutates_literal_and_preserves_emulated_result[radare2-xrefs]",
+        "test_macho_arm64_stack_strings_mutates_literal_and_preserves_emulated_result[instruction-fallback]",
+        "test_macho_arm64_stack_strings_emulator_normalizes_rva_and_preferred_va_sections",
+        "test_macho_arm64_unsupported_encodings_leave_image_unchanged[plain]",
+        "test_macho_arm64_unsupported_encodings_leave_image_unchanged[xor-rolling]",
+        "test_macho_arm64_stack_strings_probability_zero_is_a_full_image_noop",
+        "test_macho_arm64_stack_strings_partial_write_restores_full_image",
+        "test_macho_arm64_stack_strings_validator_rejection_restores_full_image",
+        "test_macho_arm64_stack_strings_validator_exception_restores_full_image",
+    )
+
+    expect(
+        job["runs-on"] == "ubuntu-24.04"
+        and job["timeout-minutes"] == _MACHO_ARM64_STACK_STRINGS_JOB_TIMEOUT_MINUTES
+        and smoke["timeout-minutes"] == _MACHO_ARM64_STACK_STRINGS_CASE_TIMEOUT_MINUTES
+        and "tests/integration/test_stack_strings_macho_arm64.py" in smoke["run"]
+        and '--junitxml="${RUNNER_TEMP}/macho-arm64-stack-strings-emulator.xml"' in smoke["run"]
+        and gate["if"] == "always()"
+        and all(case in gate["run"] for case in required_cases)
+        and "len(cases) != len(required)" in gate["run"]
+        and all(token in gate["run"] for token in (".//failure", ".//error", ".//skipped", "duplicates"))
+        and upload["if"] == "always()"
+        and upload["with"]["path"] == "${{ runner.temp }}/macho-arm64-stack-strings-emulator.xml"
+        and upload["with"]["retention-days"] == _BOUNDED_ARM_EMULATOR_ARTIFACT_RETENTION_DAYS
     )
 
 

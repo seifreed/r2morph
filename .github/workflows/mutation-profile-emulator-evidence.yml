@@ -708,3 +708,81 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  macho-arm64-stack-strings-emulator:
+    name: Mach-O ARM64 StackStrings emulator evidence
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install radare2
+        run: bash .github/scripts/install_radare2.sh
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --editable . pytest pytest-cov unicorn lief
+
+      - name: Run Mach-O ARM64 StackStrings emulator cases
+        timeout-minutes: 10
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/macho-arm64-stack-strings-emulator.xml" \
+            tests/integration/test_stack_strings_macho_arm64.py
+
+      - name: Require complete Mach-O ARM64 StackStrings JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "macho-arm64-stack-strings-emulator.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Mach-O ARM64 StackStrings JUnit report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_macho_arm64_stack_strings_mutates_literal_and_preserves_emulated_result[radare2-xrefs]",
+              "test_macho_arm64_stack_strings_mutates_literal_and_preserves_emulated_result[instruction-fallback]",
+              "test_macho_arm64_stack_strings_emulator_normalizes_rva_and_preferred_va_sections",
+              "test_macho_arm64_unsupported_encodings_leave_image_unchanged[plain]",
+              "test_macho_arm64_unsupported_encodings_leave_image_unchanged[xor-rolling]",
+              "test_macho_arm64_stack_strings_probability_zero_is_a_full_image_noop",
+              "test_macho_arm64_stack_strings_partial_write_restores_full_image",
+              "test_macho_arm64_stack_strings_validator_rejection_restores_full_image",
+              "test_macho_arm64_stack_strings_validator_exception_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Mach-O ARM64 StackStrings evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required Mach-O ARM64 StackStrings cases")
+          PY
+
+      - name: Upload Mach-O ARM64 StackStrings emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: macho-arm64-stack-strings-emulator-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-arm64-stack-strings-emulator.xml
+          if-no-files-found: error
+          retention-days: 7
+
