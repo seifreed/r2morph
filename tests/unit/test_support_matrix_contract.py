@@ -3763,6 +3763,32 @@ def test_support_matrix_records_bounded_stable_elf_aarch64_code_virtualization()
     )
 
 
+def test_support_matrix_records_elf_arm32_code_virtualization_gate_cases() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("code-virtualization", "ELF", "ARM")
+    )
+
+    expect(
+        cell["declared_support"]
+        and cell["status"] == "evidenced"
+        and cell["support_status"] == "experimental"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_code_virtualization_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_vm_preview_preserves_leaf_semantics_under_unicorn",
+            "tests/integration/test_code_virtualization_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_probability_zero_is_full_image_noop",
+            "tests/integration/test_code_virtualization_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_partial_entry_write_restores_entry_and_vm_cave",
+            "tests/integration/test_code_virtualization_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_rejects_unsafe_images_without_writes",
+        ]
+    )
+
+
 def test_support_matrix_records_bounded_stable_elf_x86_code_virtualization() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(

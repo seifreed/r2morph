@@ -1753,7 +1753,10 @@
           "format": "ELF",
           "architecture": "ARM",
           "evidence": [
-            "tests/integration/test_code_virtualization_elf_arm32_a32.py::test_elf_arm32_a32_vm_preview_preserves_leaf_semantics_under_unicorn"
+            "tests/integration/test_code_virtualization_elf_arm32_a32.py::test_elf_arm32_a32_vm_preview_preserves_leaf_semantics_under_unicorn",
+            "tests/integration/test_code_virtualization_elf_arm32_a32.py::test_elf_arm32_a32_probability_zero_is_full_image_noop",
+            "tests/integration/test_code_virtualization_elf_arm32_a32.py::test_elf_arm32_a32_partial_entry_write_restores_entry_and_vm_cave",
+            "tests/integration/test_code_virtualization_elf_arm32_a32.py::test_elf_arm32_a32_rejects_unsafe_images_without_writes"
           ]
         },
         {
@@ -6895,7 +6898,10 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_code_virtualization_elf_arm32_a32.py::test_elf_arm32_a32_vm_preview_preserves_leaf_semantics_under_unicorn"
+          "tests/integration/test_code_virtualization_elf_arm32_a32.py::test_elf_arm32_a32_vm_preview_preserves_leaf_semantics_under_unicorn",
+          "tests/integration/test_code_virtualization_elf_arm32_a32.py::test_elf_arm32_a32_probability_zero_is_full_image_noop",
+          "tests/integration/test_code_virtualization_elf_arm32_a32.py::test_elf_arm32_a32_partial_entry_write_restores_entry_and_vm_cave",
+          "tests/integration/test_code_virtualization_elf_arm32_a32.py::test_elf_arm32_a32_rejects_unsafe_images_without_writes"
         ]
       },
       {

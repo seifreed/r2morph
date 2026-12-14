@@ -147,6 +147,20 @@ def test_elf_arm32_a32_vm_preview_preserves_leaf_semantics_under_unicorn(tmp_pat
 
 
 @pytest.mark.integration
+def test_elf_arm32_a32_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    target = _build_fixture(tmp_path / "code_virtualization_elf_arm32_a32")
+    original = target.read_bytes()
+    with Binary(target, writable=True) as binary:
+        _analyze(binary)
+        mutation_pass = CodeVirtualizationPass({"probability": 0.0, "max_functions": 1, "seed": 31})
+        result = mutation_pass.run(binary)
+        expect(result["functions_virtualized"] == 0, result)
+        expect(mutation_pass.get_records() == [])
+        binary.save()
+    expect(target.read_bytes() == original, "zero-probability ELF ARM32/A32 virtualization changed the image")
+
+
+@pytest.mark.integration
 def test_elf_arm32_a32_partial_entry_write_restores_entry_and_vm_cave(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
