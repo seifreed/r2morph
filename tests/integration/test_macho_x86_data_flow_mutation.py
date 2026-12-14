@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -25,6 +26,7 @@ _INITIAL_ESP_OFFSET = 0x800
 _INITIAL_EFLAGS = 0xCD5
 _OBSERVED_FLAGS = 0x8D5  # CF, PF, AF, ZF, SF, and OF are defined by the final ADD.
 _SEED = 20261203
+_INPUT_ECX = (0, 1, 0xFFFFFFFF)
 
 
 def _architecture(binary: Binary) -> tuple[Any, Any, Any, Any]:
@@ -53,6 +55,30 @@ def _execute_function(code: bytes, ecx: int) -> tuple[int, int, int]:
         emulator.reg_read(UC_X86_REG_ESP),
         emulator.reg_read(UC_X86_REG_EFLAGS) & _OBSERVED_FLAGS,
     )
+
+
+def _copy_fixture(tmp_path: Path) -> tuple[Path, bytes]:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    return target, target.read_bytes()
+
+
+def _select_entry(binary: Binary) -> tuple[dict[str, Any], list[dict[str, Any]], int]:
+    binary.analyze("aa")
+    text = next(section for section in binary.get_sections() if section["name"].endswith("__text"))
+    entry_address = int(text["vaddr"]) + _ENTRY_OFFSET
+    # A nonzero entry is required because the pass intentionally skips address zero.
+    binary.r2.cmd(f"af @ {entry_address}")
+    binary._functions_cache = None
+    return text, binary.get_functions(), entry_address
+
+
+def _new_pass(probability: float = 1.0) -> DataFlowMutationPass:
+    return DataFlowMutationPass({"probability": probability, "max_mutations_per_function": 5, "seed": _SEED})
+
+
+def _emulated_states(code: bytes) -> list[tuple[int, int, int]]:
+    return [_execute_function(code, ecx) for ecx in _INPUT_ECX]
 
 
 @pytest.mark.integration
@@ -112,3 +138,109 @@ def test_macho_x86_data_flow_mutation_preserves_emulated_observables(tmp_path: P
         all(checks.values()),
         {"checks": checks, "result": result, "records": records},
     )
+
+
+@pytest.mark.integration
+def test_macho_x86_data_flow_probability_zero_preserves_full_object(tmp_path: Path) -> None:
+    target, original = _copy_fixture(tmp_path)
+    mutation_pass = _new_pass(probability=0.0)
+    with Binary(target, writable=True) as binary:
+        text, _functions, _entry_address = _select_entry(binary)
+        code_before = original[text["paddr"] + _ENTRY_OFFSET : text["paddr"] + text["size"]]
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    code_after = target.read_bytes()[text["paddr"] + _ENTRY_OFFSET : text["paddr"] + text["size"]]
+    expect(result["mutations_applied"] == 0, f"probability=0 applied Mach-O data-flow changes: {result!r}")
+    expect(not mutation_pass.get_records(), "probability=0 retained Mach-O data-flow records")
+    expect(target.read_bytes() == original, "probability=0 changed the complete Mach-O object")
+    expect(_emulated_states(code_after) == _emulated_states(code_before), "probability=0 changed emulated state")
+
+
+@pytest.mark.integration
+def test_macho_x86_data_flow_rejects_unsupported_interrupt_without_writes(tmp_path: Path) -> None:
+    target, _fixture = _copy_fixture(tmp_path)
+
+    with Binary(target, writable=True) as binary:
+        _text, _functions, entry_address = _select_entry(binary)
+        expect(binary.write_bytes(entry_address, b"\xcc"), "could not inject an unsupported INT3 instruction")
+        binary.save()
+
+    unsupported_image = target.read_bytes()
+    mutation_pass = _new_pass()
+    with Binary(target, writable=True) as binary:
+        _text, functions, _entry_address = _select_entry(binary)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(functions, "INT3 fixture did not produce an analyzed function")
+    expect(result["mutations_applied"] == 0, f"function containing INT3 was mutated: {result!r}")
+    expect(not mutation_pass.get_records(), "unsupported-instruction rejection retained data-flow records")
+    expect(target.read_bytes() == unsupported_image, "unsupported-instruction rejection changed the full object")
+
+
+@pytest.mark.integration
+def test_macho_x86_data_flow_partial_write_restores_full_object(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target, original = _copy_fixture(tmp_path)
+    write_state: dict[str, Any] = {}
+    mutation_pass = _new_pass()
+
+    with Binary(target, writable=True) as binary:
+        text, functions, _entry_address = _select_entry(binary)
+        expect(len(functions) == 1, f"expected one analyzed entry function, found {len(functions)}")
+        original_code = original[text["paddr"] + _ENTRY_OFFSET : text["paddr"] + text["size"]]
+        original_write = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            if not write_state and binary.read_bytes(address, len(data)) != data:
+                before = binary.read_bytes(address, len(data))
+                expect(len(data) > 1, "Mach-O data-flow write is too small for partial-write validation")
+                partial_length = max(1, len(data) // 2)
+                expect(partial_length < len(data), "could not construct a short data-flow write")
+                write_state.update(address=address, original=before, partial_length=partial_length)
+                expect(
+                    original_write(address, data[:partial_length]),
+                    "could not inject partial Mach-O data-flow write",
+                )
+                return False
+            return original_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    mutated_code = target.read_bytes()[text["paddr"] + _ENTRY_OFFSET : text["paddr"] + text["size"]]
+    expect(write_state, "fixture did not reach a data-flow write")
+    expect(result["mutations_applied"] == 0, f"partial data-flow write was accepted: {result!r}")
+    expect(not mutation_pass.get_records(), "partial-write rollback retained data-flow records")
+    expect(target.read_bytes() == original, "partial-write rollback changed the complete Mach-O object")
+    expect(_emulated_states(mutated_code) == _emulated_states(original_code), "partial-write rollback changed state")
+
+
+@pytest.mark.integration
+def test_macho_x86_data_flow_validation_rejection_restores_full_object(tmp_path: Path) -> None:
+    target, original = _copy_fixture(tmp_path)
+    validations: list[dict[str, Any]] = []
+    mutation_pass = _new_pass()
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validations.append(record) or SimpleNamespace(passed=False),
+        ),
+    )
+
+    with Binary(target, writable=True) as binary:
+        text, functions, _entry_address = _select_entry(binary)
+        original_code = original[text["paddr"] + _ENTRY_OFFSET : text["paddr"] + text["size"]]
+        expect(len(functions) == 1, f"expected one analyzed entry function, found {len(functions)}")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    mutated_code = target.read_bytes()[text["paddr"] + _ENTRY_OFFSET : text["paddr"] + text["size"]]
+    expect(validations, "Mach-O x86 data-flow mutation did not reach validator rejection")
+    expect(result["mutations_applied"] == 0, f"validator-rejected substitution was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "validator rejection retained data-flow records")
+    expect(target.read_bytes() == original, "validator rejection changed the complete Mach-O object")
+    expect(_emulated_states(mutated_code) == _emulated_states(original_code), "validator rollback changed state")

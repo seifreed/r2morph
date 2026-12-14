@@ -54,6 +54,26 @@ _PROFILES = {
             "test_macho_arm32_instruction_expansion_validation_exception_restores_full_image",
         },
     ),
+    "macho-i386-constant-dataflow-opaque": (
+        "Mach-O i386 ConstantUnfolding, DataFlowMutation, and OpaquePredicates objects",
+        {
+            "test_macho_x86_constant_unfolding_mutates_one_object_instruction",
+            "test_macho_x86_constant_unfolding_probability_zero_is_full_image_noop",
+            "test_macho_x86_constant_unfolding_rejects_live_flag_rewrite_without_writes",
+            "test_macho_x86_constant_unfolding_partial_write_restores_full_image",
+            "test_macho_x86_constant_unfolding_validation_rejection_restores_full_image",
+            "test_macho_x86_data_flow_mutation_preserves_emulated_observables",
+            "test_macho_x86_data_flow_probability_zero_preserves_full_object",
+            "test_macho_x86_data_flow_rejects_unsupported_interrupt_without_writes",
+            "test_macho_x86_data_flow_partial_write_restores_full_object",
+            "test_macho_x86_data_flow_validation_rejection_restores_full_object",
+            "test_macho_x86_opaque_predicates_preserve_emulated_observables",
+            "test_macho_x86_opaque_predicates_probability_zero_is_full_object_noop",
+            "test_macho_x86_opaque_predicates_rejects_missing_executable_cave_without_writes",
+            "test_macho_x86_opaque_predicates_partial_write_restores_full_object",
+            "test_macho_x86_opaque_predicates_validator_rejection_restores_full_object",
+        },
+    ),
     "pe-arm64-api-hashing-two-fixture": (
         "PE ARM64 APIHashing across two fixtures",
         {

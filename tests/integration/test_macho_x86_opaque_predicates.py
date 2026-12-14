@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -25,6 +26,7 @@ _INITIAL_EFLAGS = 0xCD5
 _OBSERVED_FLAGS = 0x8D5  # CF, PF, AF, ZF, SF, and OF are defined by the final ADD.
 _SEED = 20261204
 _CAVE_WINDOW_SIZE = 64
+_FUNCTION_CODE_SIZE = 24
 _NEAR_JUMP_OPCODE = 0xE9
 _ZERO_PATH_RESULT = 207
 _NONZERO_PATH_RESULT = 107
@@ -130,3 +132,153 @@ def test_macho_x86_opaque_predicates_preserve_emulated_observables(tmp_path: Pat
             "cave_bytes": cave_bytes.hex(),
         },
     )
+
+
+@pytest.mark.integration
+def test_macho_x86_opaque_predicates_probability_zero_is_full_object_noop(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    write_attempts: list[tuple[int, bytes]] = []
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        text = next(section for section in binary.get_sections() if section["name"].endswith("__text"))
+        binary.r2.cmd(f"af @ {text['vaddr']}")
+        binary._functions_cache = None
+        real_write = binary.write_bytes
+
+        def track_write(address: int, data: bytes) -> bool:
+            write_attempts.append((address, bytes(data)))
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", track_write)
+        mutation_pass = OpaquePredicatePass({"probability": 0.0, "max_predicates_per_function": 1, "seed": _SEED})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "probability-zero run retained opaque-predicate records")
+    expect(not write_attempts, f"probability-zero run attempted writes: {write_attempts!r}")
+    expect(target.read_bytes() == original, "probability-zero run changed the complete Mach-O object")
+
+
+@pytest.mark.integration
+def test_macho_x86_opaque_predicates_rejects_missing_executable_cave_without_writes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    content = bytearray(_FIXTURE.read_bytes())
+    with Binary(_FIXTURE) as source:
+        source.analyze("aaa")
+        text = next(section for section in source.get_sections() if section["name"].endswith("__text"))
+    cave_file_offset = int(text["paddr"]) + _FUNCTION_CODE_SIZE
+    content[cave_file_offset : int(text["paddr"]) + int(text["size"])] = bytes(
+        [0xCC] * (int(text["size"]) - _FUNCTION_CODE_SIZE)
+    )
+    target.write_bytes(content)
+    unsafe_input = target.read_bytes()
+    write_attempts: list[tuple[int, bytes]] = []
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        binary.r2.cmd(f"af @ {text['vaddr']}")
+        binary._functions_cache = None
+        real_write = binary.write_bytes
+
+        def track_write(address: int, data: bytes) -> bool:
+            write_attempts.append((address, bytes(data)))
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", track_write)
+        mutation_pass = OpaquePredicatePass({"probability": 1.0, "max_predicates_per_function": 1, "seed": _SEED})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "missing-cave rejection retained opaque-predicate records")
+    expect(not write_attempts, f"missing-cave rejection attempted writes: {write_attempts!r}")
+    expect(target.read_bytes() == unsafe_input, "missing-cave rejection changed the Mach-O object")
+
+
+@pytest.mark.integration
+def test_macho_x86_opaque_predicates_partial_write_restores_full_object(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original_image = target.read_bytes()
+    first_forward_write: list[int] = []
+    partial_write: list[int] = []
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        text = next(section for section in binary.get_sections() if section["name"].endswith("__text"))
+        text_start = int(text["vaddr"])
+        original_text = binary.read_bytes(text_start, int(text["size"]))
+        binary.r2.cmd(f"af @ {text_start}")
+        binary._functions_cache = None
+        real_write = binary.write_bytes
+
+        def inject_partial_write(address: int, data: bytes) -> bool:
+            offset = address - text_start
+            original_bytes = original_text[offset : offset + len(data)]
+            current = binary.read_bytes(address, len(data))
+            if data not in (current, original_bytes):
+                if not first_forward_write:
+                    first_forward_write.append(address)
+                    return real_write(address, data)
+                partial_write.append(address)
+                expect(len(data) > 1, "expected a multi-byte opaque-predicate patch")
+                expect(real_write(address, data[:1]), "could not inject a partial opaque-predicate write")
+                return False
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", inject_partial_write)
+        mutation_pass = OpaquePredicatePass({"probability": 1.0, "max_predicates_per_function": 1, "seed": _SEED})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(first_forward_write and partial_write, "fixture did not reach both transaction write ranges")
+    expect(result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "partial-write rollback retained opaque-predicate records")
+    expect(target.read_bytes() == original_image, "partial-write rollback changed the complete Mach-O object")
+    original_code = original_image[int(text["paddr"]) : int(text["paddr"]) + int(text["size"])]
+    restored_code = target.read_bytes()[int(text["paddr"]) : int(text["paddr"]) + int(text["size"])]
+    expect(_execute_function(restored_code, 0) == _execute_function(original_code, 0))
+    expect(_execute_function(restored_code, 1) == _execute_function(original_code, 1))
+
+
+@pytest.mark.integration
+def test_macho_x86_opaque_predicates_validator_rejection_restores_full_object(tmp_path: Path) -> None:
+    original = _FIXTURE.read_bytes()
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    validation_calls: list[dict[str, Any]] = []
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        text = next(section for section in binary.get_sections() if section["name"].endswith("__text"))
+        binary.r2.cmd(f"af @ {text['vaddr']}")
+        binary._functions_cache = None
+        mutation_pass = OpaquePredicatePass({"probability": 1.0, "max_predicates_per_function": 1, "seed": _SEED})
+        mutation_pass.bind_runtime(
+            validation_manager=SimpleNamespace(
+                capture_structural_baseline=lambda *_args: {},
+                validate_mutation=lambda _binary, record: validation_calls.append(record)
+                or SimpleNamespace(passed=False),
+            )
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validation_calls, "opaque predicate did not reach the rejecting validator")
+    expect(
+        all(record["original_bytes"] != record["mutated_bytes"] for record in validation_calls),
+        "validator did not inspect changed entry bytes",
+    )
+    expect(result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "validator rejection retained opaque-predicate records")
+    expect(target.read_bytes() == original, "validator rejection changed the complete Mach-O object")
