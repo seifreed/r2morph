@@ -2386,6 +2386,12 @@ def test_pe_armnt_block_reordering_emulator_installs_and_requires_lief() -> None
     )
 
 
+def test_property_validation_uses_pinned_ubuntu_runner() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+
+    expect(workflow["jobs"]["property-validation"]["runs-on"] == "ubuntu-24.04")
+
+
 def test_pe_arm64_code_mobility_transactional_gate_uses_bash_and_exact_cases() -> None:
     workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
     steps = workflow["jobs"]["cross-platform-tests"]["steps"]
