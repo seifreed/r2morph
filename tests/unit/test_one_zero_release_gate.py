@@ -420,6 +420,8 @@ def test_readiness_completes_compatibility_contract_without_claiming_parity() ->
             ("api-hashing", "Mach-O", "AArch64"),
             ("string-obfuscation", "Mach-O", "AArch64"),
             ("string-obfuscation", "PE", "AArch64"),
+            ("string-obfuscation", "PE", "x86"),
+            ("string-obfuscation", "PE", "x86-64"),
             ("opaque-predicates", "PE", "AArch64"),
             ("opaque-predicates", "PE", "x86"),
             ("opaque-predicates", "PE", "x86-64"),
