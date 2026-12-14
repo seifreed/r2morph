@@ -2086,7 +2086,7 @@ def test_macho_x86_64_instruction_substitution_has_complete_native_evidence_gate
         and 'shutil.which("clang") is None' in host["run"]
         and "radare2-x64-6.2.6.pkg" in radare2["run"]
         and "3552c95c3f0408588ca4711045044c26f380832e54d20f60db863a9ed6d4f6fd" in radare2["run"]
-        and "pip install --editable . pytest" in dependencies["run"]
+        and "pip install --editable . pytest pytest-cov" in dependencies["run"]
         and all(case in smoke["run"] for case in required_cases)
         and '--junitxml="${RUNNER_TEMP}/macho-x86-64-instruction-substitution-native.xml"' in smoke["run"]
         and gate["if"] == "always()"
