@@ -3774,6 +3774,7 @@ jobs:
         id: pe-code-mobility-arm64
         if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
         timeout-minutes: 5
+        shell: bash
         run: >-
           python -W error -m pytest -q --no-cov --tb=short
           --junitxml="$RUNNER_TEMP/windows-pe-code-mobility-arm64.xml"
@@ -3965,7 +3966,7 @@ jobs:
 
       - name: Run native PE x86-64 CodeMobility transactional cases
         id: pe-code-mobility-x86-64-transactional
-        if: runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'
+        if: always() && runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'
         timeout-minutes: 5
         continue-on-error: true
         shell: bash
@@ -4116,7 +4117,7 @@ jobs:
 
       - name: Run native PE x86-64 FunctionOutlining transactional cases
         id: pe-function-outlining-x86-64-transactional
-        if: runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'
+        if: always() && runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'
         timeout-minutes: 5
         continue-on-error: true
         shell: bash

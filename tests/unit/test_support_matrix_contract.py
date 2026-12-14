@@ -39,7 +39,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 120, "preview": 22, "supported": 122}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 120, "preview": 15, "supported": 129}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -1349,11 +1349,17 @@ def test_support_matrix_records_bounded_macho_x86_64_control_flow_flattening_evi
 
     expect(
         cell["status"] == "evidenced"
-        and cell["support_status"] == "preview"
+        and cell["support_status"] == "supported"
         and cell["evidence"]
         == [
             "tests/integration/test_macho_x86_64_native.py::"
-            "test_macho_x86_64_control_flow_flattening_preserves_native_observables"
+            "test_macho_x86_64_control_flow_flattening_preserves_native_observables",
+            "tests/integration/test_macho_x86_64_native.py::"
+            "test_macho_x86_64_control_flow_flattening_probability_zero_is_full_image_noop",
+            "tests/integration/test_macho_x86_64_native.py::"
+            "test_macho_x86_64_control_flow_flattening_partial_write_restores_full_image",
+            "tests/integration/test_macho_x86_64_native.py::"
+            "test_macho_x86_64_control_flow_flattening_validation_rejection_rolls_back_full_image",
         ]
     )
 
@@ -1722,7 +1728,7 @@ def test_support_matrix_records_elf_arm64_data_flow_mutation_as_experimental() -
     )
 
 
-def test_support_matrix_records_pe_arm64_data_flow_mutation_preview() -> None:
+def test_support_matrix_records_bounded_pe_arm64_data_flow_mutation_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -1732,12 +1738,15 @@ def test_support_matrix_records_pe_arm64_data_flow_mutation_preview() -> None:
 
     expect(
         DataFlowMutationPass().get_support().supports("PE", "arm64")
-        and cell["support_status"] == "preview"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
             "tests/integration/test_data_flow_mutation_pe_arm64.py::"
-            "test_pe_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics"
+            "test_pe_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics",
+            "tests/integration/test_data_flow_mutation_pe_arm64.py::test_pe_arm64_data_flow_probability_zero_is_full_image_noop",
+            "tests/integration/test_data_flow_mutation_pe_arm64.py::test_pe_arm64_data_flow_partial_write_restores_full_image",
+            "tests/integration/test_data_flow_mutation_pe_arm64.py::test_pe_arm64_data_flow_validation_rejection_restores_full_image",
         ]
     )
 
@@ -2288,7 +2297,7 @@ def test_support_matrix_records_macho_i386_stack_strings_as_experimental() -> No
     )
 
 
-def test_support_matrix_records_macho_short_jump_patching_as_preview() -> None:
+def test_support_matrix_records_macho_short_jump_patching_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -2297,10 +2306,18 @@ def test_support_matrix_records_macho_short_jump_patching_as_preview() -> None:
     )
     expect(
         cell["declared_support"]
-        and cell["support_status"] == "preview"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
-        == ["tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_short_jump_patching_preserves_flags"]
+        == [
+            "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_short_jump_patching_preserves_flags",
+            "tests/integration/test_macho_x86_64_native.py::"
+            "test_macho_x86_64_short_jump_patching_probability_zero_is_full_image_noop",
+            "tests/integration/test_macho_x86_64_native.py::"
+            "test_macho_x86_64_short_jump_patching_partial_write_restores_full_image",
+            "tests/integration/test_macho_x86_64_native.py::"
+            "test_macho_x86_64_short_jump_patching_validation_rejection_restores_full_image",
+        ]
     )
 
 
@@ -2815,7 +2832,7 @@ def test_support_matrix_records_macho_x86_64_code_mobility_as_preview() -> None:
     )
 
 
-def test_support_matrix_records_pe_x86_function_outlining_as_preview() -> None:
+def test_support_matrix_records_bounded_pe_x86_function_outlining_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -2824,12 +2841,16 @@ def test_support_matrix_records_pe_x86_function_outlining_as_preview() -> None:
     )
     expect(
         cell["declared_support"]
-        and cell["support_status"] == "preview"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
             "tests/integration/test_nop_insertion_pe_real.py::"
-            "test_function_outlining_pe_x86_preserves_native_observables"
+            "test_function_outlining_pe_x86_preserves_native_observables",
+            "tests/integration/test_nop_insertion_pe_real.py::test_pe_x86_function_outlining_probability_zero_is_byte_noop",
+            "tests/integration/test_nop_insertion_pe_real.py::test_pe_x86_function_outlining_partial_write_restores_full_image",
+            "tests/integration/test_nop_insertion_pe_real.py::test_pe_x86_function_outlining_validation_rejection_restores_full_image",
+            "tests/integration/test_nop_insertion_pe_real.py::test_pe_x86_function_outlining_validation_exception_restores_full_image",
         ]
     )
 
@@ -2907,7 +2928,7 @@ def test_support_matrix_records_bounded_pe_x86_64_opaque_predicates_as_supported
     )
 
 
-def test_support_matrix_records_macho_x86_64_opaque_predicates_as_preview() -> None:
+def test_support_matrix_records_macho_x86_64_opaque_predicates_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -2916,12 +2937,18 @@ def test_support_matrix_records_macho_x86_64_opaque_predicates_as_preview() -> N
     )
     expect(
         cell["declared_support"]
-        and cell["support_status"] == "preview"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
             "tests/integration/test_macho_x86_64_native.py::"
-            "test_macho_x86_64_opaque_predicates_preserves_native_observables"
+            "test_macho_x86_64_opaque_predicates_preserves_native_observables",
+            "tests/integration/test_macho_x86_64_native.py::"
+            "test_macho_x86_64_opaque_predicates_probability_zero_is_full_image_noop",
+            "tests/integration/test_macho_x86_64_native.py::"
+            "test_macho_x86_64_opaque_predicates_partial_write_restores_full_image",
+            "tests/integration/test_macho_x86_64_native.py::"
+            "test_macho_x86_64_opaque_predicates_validation_rejection_restores_full_image",
         ]
     )
 
@@ -2945,7 +2972,7 @@ def test_support_matrix_records_macho_i386_opaque_predicates_as_experimental() -
     )
 
 
-def test_support_matrix_records_pe_x86_data_flow_mutation_as_preview() -> None:
+def test_support_matrix_records_bounded_pe_x86_data_flow_mutation_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -2954,12 +2981,16 @@ def test_support_matrix_records_pe_x86_data_flow_mutation_as_preview() -> None:
     )
     expect(
         cell["declared_support"]
-        and cell["support_status"] == "preview"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
             "tests/integration/test_nop_insertion_pe_real.py::"
-            "test_data_flow_mutation_pe_x86_preserves_native_observables"
+            "test_data_flow_mutation_pe_x86_preserves_native_observables",
+            "tests/integration/test_data_flow_mutation_pe_x86_transactions.py::test_pe_x86_data_flow_mutates_dead_register_and_preserves_native_output",
+            "tests/integration/test_data_flow_mutation_pe_x86_transactions.py::test_pe_x86_data_flow_probability_zero_is_full_image_noop",
+            "tests/integration/test_data_flow_mutation_pe_x86_transactions.py::test_pe_x86_data_flow_partial_write_restores_full_image",
+            "tests/integration/test_data_flow_mutation_pe_x86_transactions.py::test_pe_x86_data_flow_validation_rejection_restores_full_image",
         ]
     )
 
@@ -3727,6 +3758,10 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("string-obfuscation", "ELF", "x86"),
             ("import-obfuscation", "Mach-O", "x86-64"),
             ("anti-disassembly", "Mach-O", "x86-64"),
+            ("control-flow-flattening", "Mach-O", "x86-64"),
+            ("opaque-predicates", "Mach-O", "x86-64"),
+            ("short-jump-patching", "Mach-O", "x86-64"),
+            ("function-outlining", "Mach-O", "x86-64"),
             ("pattern-substitution", "Mach-O", "x86-64"),
             ("pattern-substitution", "Mach-O", "x86"),
             ("control-flow-flattening", "Mach-O", "x86"),
@@ -3749,6 +3784,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("string-obfuscation", "PE", "x86"),
             ("string-obfuscation", "PE", "x86-64"),
             ("opaque-predicates", "PE", "AArch64"),
+            ("data-flow-mutation", "PE", "AArch64"),
             ("anti-disassembly", "PE", "AArch64"),
             ("register", "PE", "AArch64"),
             ("instruction-expansion", "PE", "AArch64"),
@@ -3756,6 +3792,8 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("block-reordering", "PE", "x86-64"),
             ("opaque-predicates", "PE", "x86"),
             ("opaque-predicates", "PE", "x86-64"),
+            ("data-flow-mutation", "PE", "x86"),
+            ("function-outlining", "PE", "x86"),
             ("control-flow-flattening", "PE", "x86"),
             ("control-flow-flattening", "PE", "x86-64"),
             ("pattern-substitution", "PE", "AArch64"),
@@ -4150,7 +4188,7 @@ def test_support_matrix_records_macho_arm64_block_reordering_preview() -> None:
     )
 
 
-def test_support_matrix_records_macho_function_outlining_as_preview_evidence() -> None:
+def test_support_matrix_records_bounded_macho_x86_64_function_outlining_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     entry = next(item for item in document["passes"] if item["name"] == "function-outlining")
     cell = next(
@@ -4161,12 +4199,20 @@ def test_support_matrix_records_macho_function_outlining_as_preview_evidence() -
 
     expect(
         "Mach-O" in entry["formats"]
-        and cell["support_status"] == "preview"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
             "tests/integration/test_macho_x86_64_native.py::"
-            "test_macho_x86_64_function_outlining_preserves_native_observables"
+            "test_macho_x86_64_function_outlining_preserves_native_observables",
+            "tests/integration/test_macho_x86_64_native.py::"
+            "test_macho_x86_64_function_outlining_probability_zero_is_full_image_noop",
+            "tests/integration/test_macho_x86_64_native.py::"
+            "test_macho_x86_64_function_outlining_partial_write_restores_full_image",
+            "tests/integration/test_macho_x86_64_native.py::"
+            "test_macho_x86_64_function_outlining_validation_rejection_restores_full_image",
+            "tests/integration/test_macho_x86_64_native.py::"
+            "test_macho_x86_64_function_outlining_validation_exception_restores_full_image",
         ]
     )
 

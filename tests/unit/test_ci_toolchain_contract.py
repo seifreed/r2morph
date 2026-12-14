@@ -1039,7 +1039,7 @@ def test_native_windows_pe_x86_64_code_mobility_requires_complete_transactional_
     )
 
     expect(
-        smoke["if"] == "runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'"
+        smoke["if"] == "always() && runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'"
         and smoke["continue-on-error"] is True
         and '--junitxml="$RUNNER_TEMP/windows-pe-code-mobility-x86-64-transactional.xml"' in smoke["run"]
         and all(case in smoke["run"] for case in required_cases)
@@ -1071,7 +1071,7 @@ def test_native_windows_pe_x86_64_function_outlining_requires_complete_transacti
     )
 
     expect(
-        smoke["if"] == "runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'"
+        smoke["if"] == "always() && runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'"
         and smoke["continue-on-error"] is True
         and '--junitxml="$RUNNER_TEMP/windows-pe-function-outlining-x86-64-transactional.xml"' in smoke["run"]
         and all(case in smoke["run"] for case in required_cases)
@@ -1909,4 +1909,27 @@ def test_bounded_elf_arm32_and_pe_armnt_profiles_have_exact_emulator_gate() -> N
         )
         and upload["if"] == "always()"
         and upload["with"]["path"] == "${{ runner.temp }}/arm32-pe-armnt-bounded-emulator.xml"
+    )
+
+
+def test_pe_arm64_code_mobility_transactional_gate_uses_bash_and_exact_cases() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["cross-platform-tests"]["steps"]
+    run = next(step for step in steps if step.get("id") == "pe-code-mobility-arm64")
+    gate = next(step for step in steps if step["name"] == "Require complete PE ARM64 CodeMobility JUnit evidence")
+    required_cases = (
+        "test_pe_arm64_code_mobility_preserves_emulated_state",
+        "test_pe_arm64_code_mobility_probability_zero_is_full_image_noop",
+        "test_pe_arm64_code_mobility_partial_write_restores_full_image",
+        "test_pe_arm64_code_mobility_validation_rejection_restores_full_image",
+        "test_pe_arm64_code_mobility_validation_exception_restores_full_image",
+    )
+
+    expect(
+        run["shell"] == "bash"
+        and run["if"] == "always() && runner.os == 'Windows' && matrix.python-version == '3.12'"
+        and all(case in run["run"] for case in required_cases)
+        and gate["if"] == run["if"]
+        and all(case in gate["run"] for case in required_cases)
+        and 'Path(os.environ["RUNNER_TEMP"]) / "windows-pe-code-mobility-arm64.xml"' in gate["run"]
     )
