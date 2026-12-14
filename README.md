@@ -55,11 +55,13 @@ JSON reports expose target-specific Python pass maturity under
 continues to describe the five stable CLI options. The Python API list mirrors
 every `supported` pass/target cell in the [support matrix](docs/support-matrix.json),
 including fixture-bounded profiles on other formats and architectures.
-Mach-O x86-64 `InstructionSubstitution` remains experimental pending its native
-Intel CI gate, which requires five exact JUnit cases for O0/O2 parity, rejected
-mutation rollback, probability-zero image identity, and partial-write rollback.
-The rollback case confirms that the injected partial write changed bytes before
-the transaction restores the full image.
+Mach-O x86-64 `InstructionSubstitution` is bounded stable only for its pinned
+native fixture. Intel run
+[49253936750, job 151531112042](https://github.com/seifreed/r2morph/actions/runs/49253936750/job/151531112042)
+passed five exact cases for O0/O2 parity, rejected-mutation rollback,
+probability-zero image identity, and partial-write rollback. The rollback case
+confirms that the injected write changed bytes before the transaction restored
+the full image; other instructions are not claimed.
 PE x86 `StackStrings` is bounded stable for its pinned PE32 fixture with one
 literal and a 512-byte code cave. Windows x64 WoW64 run
 [49246407793, job 151507750349](https://github.com/seifreed/r2morph/actions/runs/49246407793/job/151507750349)
