@@ -717,17 +717,14 @@ on Python 3.15.2; the full unit suite passed locally (6,241 passed, 7 skipped).
 Exact-main CI run [`47685956455`](https://github.com/seifreed/r2morph/actions/runs/47685956455)
 passed all 24 jobs on source `c00c7dc3`.
 
-## Mach-O i386 ControlFlowFlattening object/emulation experiment — 2026-12-06
+## Mach-O i386 ControlFlowFlattening object/emulation bounded stable — 2026-12-14
 
-The hash-pinned fixture makes one real CFF mutation by transforming flag-dead
-NOP padding through the public pass. It checks writes remain within the
-function, object integrity, radare2 reopen, and equal EAX, ESP, and defined
-flags under Unicorn. This is object-only/emulated evidence, not native i386
-execution or general CFF coverage. The focused integration passed locally on
-Python 3.15.2; the full unit suite passed locally (6,240 passed, 7 skipped).
-Exact-main CI run [`47685956455`](https://github.com/seifreed/r2morph/actions/runs/47685956455)
-passed all 24 jobs. It adds one
-experimental support cell without closing cross-platform parity.
+Resolved for the pinned i386 Mach-O object profile. CI run
+[`49195792079`](https://github.com/seifreed/r2morph/actions/runs/49195792079)
+passed four required cases: function-bounded mutation and Unicorn state parity,
+byte-identical probability-zero behavior, partial-write rollback, and
+validation-rejection rollback. This profile does not claim native i386
+execution, executable-image support, or general CFF coverage.
 
 ## Mach-O i386 CodeMobility object/emulation experiment — 2026-12-06
 
@@ -823,16 +820,15 @@ never creates nested regions from being counted as positive evidence. Focused
 local checks pass; the existing published resistance campaign is unchanged,
 and the human review and overall resistance gates remain open.
 
-## Mach-O i386 PatternSubstitution object/emulation preview — 2026-12-06
+## Mach-O i386 PatternSubstitution object/emulation bounded stable — 2026-12-14
 
-The hash-pinned i386 Mach-O object replaces `and eax, 0` (`83e000`) with
-`sub eax, eax` plus one NOP (`29c090`). The focused test exercises the actual
-pass with seed 0, verifies only those three bytes change, checks the unchanged
-header and file size, reopens the object with radare2, and compares registers,
-stack pointer, and defined flags under Unicorn for five distinct EAX inputs.
-This is bounded object/emulation evidence, not native i386 execution or
-executable-image support. Focused local checks passed; exact-main CI is pending.
-The cell adds one evidence point and does not close cross-platform parity.
+Resolved for the hash-pinned i386 Mach-O object and one exact `and eax, 0` to
+`sub eax, eax` plus NOP rewrite. CI run
+[`49195792079`](https://github.com/seifreed/r2morph/actions/runs/49195792079)
+passed four required cases, including modeled flag parity, byte-identical
+probability-zero behavior, partial-write rollback, and validation-rejection
+rollback. This profile does not claim native i386 execution, executable-image
+support, or other substitution rules.
 
 ## Mach-O i386 AntiDisassembly object-only experiment — 2026-12-06
 

@@ -1284,7 +1284,10 @@
           "format": "Mach-O",
           "architecture": "x86",
           "evidence": [
-            "tests/integration/test_macho_x86_control_flow_flattening.py::test_macho_x86_control_flow_flattening_preserves_emulated_observables"
+            "tests/integration/test_macho_x86_control_flow_flattening.py::test_macho_x86_control_flow_flattening_preserves_emulated_observables",
+            "tests/integration/test_macho_x86_control_flow_flattening.py::test_macho_x86_control_flow_flattening_probability_zero_is_full_image_noop",
+            "tests/integration/test_macho_x86_control_flow_flattening.py::test_macho_x86_control_flow_flattening_partial_write_restores_full_image",
+            "tests/integration/test_macho_x86_control_flow_flattening.py::test_macho_x86_control_flow_flattening_validation_rejection_rolls_back_full_image"
           ]
         },
         {
@@ -1379,7 +1382,7 @@
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -3965,7 +3968,10 @@
           "format": "Mach-O",
           "architecture": "x86",
           "evidence": [
-            "tests/integration/test_macho_x86_pattern_substitution.py::test_macho_x86_pattern_substitution_mutates_one_object_instruction"
+            "tests/integration/test_macho_x86_pattern_substitution.py::test_macho_x86_pattern_substitution_mutates_one_object_instruction",
+            "tests/integration/test_macho_x86_pattern_substitution.py::test_macho_x86_pattern_substitution_probability_zero_is_full_image_noop",
+            "tests/integration/test_macho_x86_pattern_substitution.py::test_macho_x86_pattern_substitution_partial_write_restores_full_image",
+            "tests/integration/test_macho_x86_pattern_substitution.py::test_macho_x86_pattern_substitution_validation_rejection_rolls_back_full_image"
           ]
         },
         {
@@ -4056,7 +4062,7 @@
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "preview"
+          "support_status": "supported"
         },
         {
           "format": "ELF",
@@ -4738,9 +4744,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 121,
-        "preview": 25,
-        "supported": 118
+        "experimental": 120,
+        "preview": 24,
+        "supported": 120
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -6508,10 +6514,13 @@
         "format": "Mach-O",
         "architecture": "x86",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_macho_x86_control_flow_flattening.py::test_macho_x86_control_flow_flattening_preserves_emulated_observables"
+          "tests/integration/test_macho_x86_control_flow_flattening.py::test_macho_x86_control_flow_flattening_preserves_emulated_observables",
+          "tests/integration/test_macho_x86_control_flow_flattening.py::test_macho_x86_control_flow_flattening_probability_zero_is_full_image_noop",
+          "tests/integration/test_macho_x86_control_flow_flattening.py::test_macho_x86_control_flow_flattening_partial_write_restores_full_image",
+          "tests/integration/test_macho_x86_control_flow_flattening.py::test_macho_x86_control_flow_flattening_validation_rejection_rolls_back_full_image"
         ]
       },
       {
@@ -8607,10 +8616,13 @@
         "format": "Mach-O",
         "architecture": "x86",
         "declared_support": true,
-        "support_status": "preview",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_macho_x86_pattern_substitution.py::test_macho_x86_pattern_substitution_mutates_one_object_instruction"
+          "tests/integration/test_macho_x86_pattern_substitution.py::test_macho_x86_pattern_substitution_mutates_one_object_instruction",
+          "tests/integration/test_macho_x86_pattern_substitution.py::test_macho_x86_pattern_substitution_probability_zero_is_full_image_noop",
+          "tests/integration/test_macho_x86_pattern_substitution.py::test_macho_x86_pattern_substitution_partial_write_restores_full_image",
+          "tests/integration/test_macho_x86_pattern_substitution.py::test_macho_x86_pattern_substitution_validation_rejection_rolls_back_full_image"
         ]
       },
       {

@@ -39,7 +39,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 121, "preview": 25, "supported": 118}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 120, "preview": 24, "supported": 120}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -3692,6 +3692,8 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("import-obfuscation", "Mach-O", "x86-64"),
             ("anti-disassembly", "Mach-O", "x86-64"),
             ("pattern-substitution", "Mach-O", "x86-64"),
+            ("pattern-substitution", "Mach-O", "x86"),
+            ("control-flow-flattening", "Mach-O", "x86"),
             ("nop", "Mach-O", "AArch64"),
             ("nop", "Mach-O", "x86"),
             ("nop", "Mach-O", "ARM"),
@@ -4157,7 +4159,7 @@ def test_support_matrix_records_macho_i386_function_outlining_as_experimental() 
     )
 
 
-def test_support_matrix_records_macho_i386_control_flow_flattening_as_experimental() -> None:
+def test_support_matrix_records_bounded_macho_i386_control_flow_flattening_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -4167,12 +4169,44 @@ def test_support_matrix_records_macho_i386_control_flow_flattening_as_experiment
 
     expect(
         ControlFlowFlatteningPass().get_support().supports("Mach-O", "x86")
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
             "tests/integration/test_macho_x86_control_flow_flattening.py::"
-            "test_macho_x86_control_flow_flattening_preserves_emulated_observables"
+            "test_macho_x86_control_flow_flattening_preserves_emulated_observables",
+            "tests/integration/test_macho_x86_control_flow_flattening.py::"
+            "test_macho_x86_control_flow_flattening_probability_zero_is_full_image_noop",
+            "tests/integration/test_macho_x86_control_flow_flattening.py::"
+            "test_macho_x86_control_flow_flattening_partial_write_restores_full_image",
+            "tests/integration/test_macho_x86_control_flow_flattening.py::"
+            "test_macho_x86_control_flow_flattening_validation_rejection_rolls_back_full_image",
+        ]
+    )
+
+
+def test_support_matrix_records_bounded_macho_i386_pattern_substitution_as_supported() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("pattern-substitution", "Mach-O", "x86")
+    )
+
+    expect(
+        cell["declared_support"]
+        and cell["support_status"] == "supported"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_macho_x86_pattern_substitution.py::"
+            "test_macho_x86_pattern_substitution_mutates_one_object_instruction",
+            "tests/integration/test_macho_x86_pattern_substitution.py::"
+            "test_macho_x86_pattern_substitution_probability_zero_is_full_image_noop",
+            "tests/integration/test_macho_x86_pattern_substitution.py::"
+            "test_macho_x86_pattern_substitution_partial_write_restores_full_image",
+            "tests/integration/test_macho_x86_pattern_substitution.py::"
+            "test_macho_x86_pattern_substitution_validation_rejection_rolls_back_full_image",
         ]
     )
 
