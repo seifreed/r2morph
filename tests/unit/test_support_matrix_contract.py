@@ -1877,7 +1877,15 @@ def test_support_matrix_records_elf_arm64_data_flow_mutation_as_experimental() -
         and cell["evidence"]
         == [
             "tests/integration/test_data_flow_mutation_elf_arm64.py::"
-            "test_elf_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics"
+            "test_elf_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics",
+            "tests/integration/test_data_flow_mutation_elf_arm64.py::"
+            "test_elf_arm64_data_flow_probability_zero_is_full_image_noop",
+            "tests/integration/test_data_flow_mutation_elf_arm64.py::"
+            "test_elf_arm64_data_flow_partial_write_restores_full_image",
+            "tests/integration/test_data_flow_mutation_elf_arm64.py::"
+            "test_elf_arm64_data_flow_validation_rejection_restores_full_image",
+            "tests/integration/test_data_flow_mutation_elf_arm64.py::"
+            "test_elf_arm64_data_flow_validator_exception_restores_full_image",
         ]
     )
 

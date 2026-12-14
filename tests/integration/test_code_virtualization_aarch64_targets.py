@@ -37,6 +37,7 @@ from r2morph.mutations.code_virtualization_aarch64_target import (
     predict_cave,
     validate_target_image,
 )
+from tests.utils.llvm import find_llvm_tool
 from r2morph.mutations.code_virtualization_aarch64 import build_vm_blob
 from r2morph.core.binary import Binary
 from r2morph.mutations.code_virtualization import CodeVirtualizationPass
@@ -254,8 +255,8 @@ def test_pe_arm64_rejects_analyzer_address_bias_not_proven_by_image_base(
 @pytest.fixture(scope="module")
 def arm64_images(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
     clang = shutil.which("clang")
-    macho_linker = _find_llvm_tool("ld64.lld")
-    pe_linker = _find_llvm_tool("lld-link")
+    macho_linker = find_llvm_tool("ld64.lld")
+    pe_linker = find_llvm_tool("lld-link")
     r2 = shutil.which("r2")
     missing = [
         name
@@ -298,16 +299,6 @@ def arm64_images(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
     for command in commands:
         subprocess.run(command, check=True, capture_output=True, text=True)  # noqa: S603
     return {"Mach-O": macho, "PE": pe}
-
-
-def _find_llvm_tool(name: str) -> str | None:
-    executable = shutil.which(name)
-    if executable is not None:
-        return executable
-    return next(
-        (versioned for major in range(50, 9, -1) if (versioned := shutil.which(f"{name}-{major}")) is not None),
-        None,
-    )
 
 
 def _emulate(text: bytes, entry_offset: int, base: int = _ENTRY) -> tuple[int, int, int, int, int]:
