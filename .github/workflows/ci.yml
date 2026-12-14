@@ -3674,6 +3674,7 @@ jobs:
             git build-essential clang gcc-aarch64-linux-gnu gcc-arm-linux-gnueabihf qemu-user pkg-config wget cmake
 
       - name: Install system dependencies (macOS)
+        id: macos_system_dependencies
         if: runner.os == 'macOS'
         run: |
           if ! command -v pkg-config >/dev/null; then
@@ -3687,6 +3688,7 @@ jobs:
           echo "DYLD_LIBRARY_PATH=$(brew --prefix keystone)/lib${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}" >> "$GITHUB_ENV"
 
       - name: Install radare2 (Linux/macOS)
+        id: install_radare2_unix
         if: runner.os != 'Windows'
         run: bash .github/scripts/install_radare2.sh
 
@@ -3707,6 +3709,7 @@ jobs:
           & (Join-Path $bin "r2.bat") -v
 
       - name: Install Python dependencies
+        id: install_python_dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
@@ -7065,7 +7068,12 @@ jobs:
           if-no-files-found: ignore
 
       - name: Verify native macOS x86-64 host for NOP evidence
-        if: matrix.os == 'macos-15-intel' && matrix.python-version == '3.12'
+        id: verify_native_macho_x86_64
+        if: >-
+          always() && matrix.os == 'macos-15-intel' && matrix.python-version == '3.12' &&
+          steps.macos_system_dependencies.outcome == 'success' &&
+          steps.install_radare2_unix.outcome == 'success' &&
+          steps.install_python_dependencies.outcome == 'success'
         run: |
           python - <<'PY'
           import platform
@@ -7076,7 +7084,9 @@ jobs:
           PY
 
       - name: Run native x86-64 Mach-O NOP cases
-        if: matrix.os == 'macos-15-intel' && matrix.python-version == '3.12'
+        if: >-
+          always() && matrix.os == 'macos-15-intel' && matrix.python-version == '3.12' &&
+          steps.verify_native_macho_x86_64.outcome == 'success'
         timeout-minutes: 10
         run: >-
           python -W error -m pytest -q --no-cov --tb=short
@@ -7089,7 +7099,9 @@ jobs:
           tests/integration/test_mutations_x86_compiled_binary.py::test_x86_nop_insertion_restores_failed_instruction_readback
 
       - name: Require complete native x86-64 Mach-O NOP JUnit evidence
-        if: always() && matrix.os == 'macos-15-intel' && matrix.python-version == '3.12'
+        if: >-
+          always() && matrix.os == 'macos-15-intel' && matrix.python-version == '3.12' &&
+          steps.verify_native_macho_x86_64.outcome == 'success'
         run: |
           python - <<'PY'
           import os
@@ -7126,7 +7138,9 @@ jobs:
           PY
 
       - name: Upload native x86-64 Mach-O NOP evidence
-        if: always() && matrix.os == 'macos-15-intel' && matrix.python-version == '3.12'
+        if: >-
+          always() && matrix.os == 'macos-15-intel' && matrix.python-version == '3.12' &&
+          steps.verify_native_macho_x86_64.outcome == 'success'
         uses: actions/upload-artifact@v7
         with:
           name: native-macho-x86-64-nop-${{ github.run_id }}-${{ github.run_attempt }}

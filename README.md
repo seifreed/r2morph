@@ -298,6 +298,7 @@ with MorphEngine() as engine:
 ```
 
 Pass maturity is tracked for each exact pass/format/architecture combination.
+The Python support report mirrors those target-specific cells from the support matrix.
 Linux ELF x86-64 remains the official target; other cells can be promoted
 individually when their own runtime, safety, and compatibility evidence meets
 the contract.

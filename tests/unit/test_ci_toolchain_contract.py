@@ -14,7 +14,7 @@ _EXPECTED_ANGR_OPTIONAL_EXTRA_COUNT = 3
 _WINDOWS_TEST_REPORT_RETENTION_DAYS = 5
 _NATIVE_PE_SMOKE_STEP_TIMEOUT_MINUTES = 5
 _NATIVE_PE_API_HASHING_JOB_TIMEOUT_MINUTES = 30
-_WINDOWS_RADARE2_INSTALLER_COUNT = 3
+_WINDOWS_RADARE2_INSTALLER_COUNT = 4
 _ELF_AARCH64_IMPORT_OBFUSCATION_TIMEOUT_MINUTES = 30
 _ELF_AARCH64_IMPORT_OBFUSCATION_ARTIFACT_RETENTION_DAYS = 7
 _ELF_AARCH64_FUNCTION_OUTLINING_TIMEOUT_MINUTES = 30
@@ -283,13 +283,22 @@ def test_native_macho_x86_64_nop_requires_complete_junit_evidence() -> None:
         "test_x86_nop_insertion_restores_partial_write",
         "test_x86_nop_insertion_restores_failed_instruction_readback",
     )
-    native_condition = "matrix.os == 'macos-15-intel' && matrix.python-version == '3.12'"
-    gate_condition = "always() && matrix.os == 'macos-15-intel' && matrix.python-version == '3.12'"
+    host_condition = (
+        "always() && matrix.os == 'macos-15-intel' && matrix.python-version == '3.12' && "
+        "steps.macos_system_dependencies.outcome == 'success' && "
+        "steps.install_radare2_unix.outcome == 'success' && "
+        "steps.install_python_dependencies.outcome == 'success'"
+    )
+    gate_condition = (
+        "always() && matrix.os == 'macos-15-intel' && matrix.python-version == '3.12' && "
+        "steps.verify_native_macho_x86_64.outcome == 'success'"
+    )
 
     expect(
-        host["if"] == native_condition
+        host["id"] == "verify_native_macho_x86_64"
+        and host["if"] == host_condition
         and 'platform.machine().lower() not in {"x86_64", "amd64"}' in host["run"]
-        and smoke["if"] == native_condition
+        and smoke["if"] == gate_condition
         and smoke["timeout-minutes"] == _MACHO_X86_64_NOP_STEP_TIMEOUT_MINUTES
         and '--junitxml="${RUNNER_TEMP}/macho-x86-64-nop-native.xml"' in smoke["run"]
         and all(case in smoke["run"] for case in required_cases)
