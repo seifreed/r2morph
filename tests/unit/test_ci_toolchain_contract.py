@@ -807,6 +807,18 @@ def test_bounded_dead_code_and_instruction_expansion_profiles_require_complete_j
                 "test_pe_armnt_constant_unfolding_validation_rejection_restores_full_image",
             ),
         },
+        "PE ARMNT Thumb FunctionOutlining": {
+            "file": "tests/integration/test_function_outlining_pe_armnt_thumb.py",
+            "report": "pe-armnt-thumb-function-outlining-emulator.xml",
+            "cases": (
+                "test_pe_armnt_thumb_function_outlining_preserves_emulated_state",
+                "test_pe_armnt_thumb_function_outlining_rejects_pc_relative_instructions_without_writes",
+                "test_pe_armnt_thumb_function_outlining_probability_zero_is_full_image_noop",
+                "test_pe_armnt_thumb_function_outlining_partial_write_restores_full_image",
+                "test_pe_armnt_thumb_function_outlining_validator_rejection_restores_full_image",
+                "test_pe_armnt_thumb_function_outlining_validator_exception_restores_full_image",
+            ),
+        },
         "PE ARMNT Thumb ControlFlowFlattening": {
             "file": "tests/integration/test_control_flow_flattening_pe_armnt_thumb.py",
             "report": "pe-armnt-thumb-control-flow-flattening-emulator.xml",

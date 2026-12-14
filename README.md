@@ -121,6 +121,7 @@ raises, it restores and verifies both the cave and entry bytes.
 PE AArch64 CodeMobility has a fixture-bounded Unicorn profile: zero probability
 is byte-identical, and validation rejection or failure restores the cave and
 entry bytes. Native Windows ARM64 execution is not claimed.
+PE ARMNT Thumb FunctionOutlining remains experimental pending its exact CI gate. Its pinned PE32 fixture checks state parity, rejection of PC-relative instructions, probability-zero image identity, partial-write rollback, and validator rejection or exception rollback under Unicorn. Native Windows ARM execution is not claimed.
 PE ARMNT Thumb CodeMobility is bounded stable for its pinned PE32 fixture under
 Unicorn. The exact gate checks state parity, probability-zero image identity,
 unsafe-layout rejection, and cave/entry rollback; native Windows ARM execution

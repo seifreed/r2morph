@@ -5405,7 +5405,7 @@ def test_support_matrix_records_pe_arm64_function_outlining_as_bounded_stable() 
     )
 
 
-def test_support_matrix_records_pe_armnt_thumb_function_outlining_preview() -> None:
+def test_support_matrix_records_pe_armnt_thumb_function_outlining_experimental_evidence() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -5419,7 +5419,17 @@ def test_support_matrix_records_pe_armnt_thumb_function_outlining_preview() -> N
         and cell["evidence"]
         == [
             "tests/integration/test_function_outlining_pe_armnt_thumb.py::"
-            "test_pe_armnt_thumb_function_outlining_preserves_emulated_state"
+            "test_pe_armnt_thumb_function_outlining_preserves_emulated_state",
+            "tests/integration/test_function_outlining_pe_armnt_thumb.py::"
+            "test_pe_armnt_thumb_function_outlining_rejects_pc_relative_instructions_without_writes",
+            "tests/integration/test_function_outlining_pe_armnt_thumb.py::"
+            "test_pe_armnt_thumb_function_outlining_probability_zero_is_full_image_noop",
+            "tests/integration/test_function_outlining_pe_armnt_thumb.py::"
+            "test_pe_armnt_thumb_function_outlining_partial_write_restores_full_image",
+            "tests/integration/test_function_outlining_pe_armnt_thumb.py::"
+            "test_pe_armnt_thumb_function_outlining_validator_rejection_restores_full_image",
+            "tests/integration/test_function_outlining_pe_armnt_thumb.py::"
+            "test_pe_armnt_thumb_function_outlining_validator_exception_restores_full_image",
         ]
     )
 

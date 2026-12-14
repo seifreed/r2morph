@@ -1966,6 +1966,9 @@ class FunctionOutliningPass(MutationPass):
             cave_bytes = bytes(binary.read_bytes(cave_address, cave_size))
             if len(cave_bytes) != cave_size:
                 return None
+            validation_baseline = {}
+            if self._validation_manager is not None:
+                validation_baseline = self._validation_manager.capture_structural_baseline(binary, function_address)
             if not self._write_architecture_transaction(
                 binary,
                 [
@@ -1978,7 +1981,7 @@ class FunctionOutliningPass(MutationPass):
             raise
         except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
             return None
-        self._record_mutation(
+        record = self._record_mutation(
             function_address=function_address,
             start_address=first,
             end_address=first + _PE_ARMNT_INSTRUCTION_SIZE - 1,
@@ -1987,7 +1990,14 @@ class FunctionOutliningPass(MutationPass):
             original_disasm=disasm,
             mutated_disasm=f"b 0x{cave_address:x} (outlined Thumb instruction)",
             mutation_kind="function_outlining",
+            metadata={"structural_baseline": validation_baseline},
         )
+        touched = [
+            (cave_address, cave_bytes, "PE ARMNT cave"),
+            (first, original, "PE ARMNT entry"),
+        ]
+        if not self._validate_relocation(binary, record, touched):
+            return None
         self._relocated_ranges.append((first, first + _PE_ARMNT_INSTRUCTION_SIZE))
         cave = caves[allocated_index]
         caves[allocated_index] = CodeCave(
