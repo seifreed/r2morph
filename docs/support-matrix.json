@@ -446,7 +446,7 @@
         {
           "format": "PE",
           "architecture": "ARM",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -668,7 +668,7 @@
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "experimental"
+          "support_status": "supported"
         }
       ]
     },
@@ -1335,7 +1335,7 @@
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "experimental"
+          "support_status": "supported"
         }
       ]
     },
@@ -5129,9 +5129,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 67,
+        "experimental": 64,
         "preview": 3,
-        "supported": 194
+        "supported": 197
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -6128,7 +6128,7 @@
         "format": "PE",
         "architecture": "ARM",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pe_arm32_instruction_substitution_thumb.py::test_pe_arm32_instruction_substitution_replaces_only_thumb_nop",
@@ -6326,7 +6326,7 @@
         "format": "Mach-O",
         "architecture": "x86",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_register_substitution.py::test_macho_x86_register_substitution_mutates_one_object_instruction",
@@ -6864,7 +6864,7 @@
         "format": "Mach-O",
         "architecture": "x86",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_dead_code_injection.py::test_macho_x86_dead_code_injection_replaces_only_object_padding",

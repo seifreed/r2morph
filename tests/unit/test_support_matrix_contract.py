@@ -43,7 +43,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 67, "preview": 3, "supported": 194}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 64, "preview": 3, "supported": 197}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -775,7 +775,7 @@ def test_support_matrix_records_bounded_pe_x86_64_register_substitution_as_suppo
     )
 
 
-def test_support_matrix_records_pe_arm32_thumb_instruction_substitution_as_experimental() -> None:
+def test_support_matrix_records_bounded_pe_arm32_thumb_instruction_substitution_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     matrix = build_matrix(document)
     cell = next(
@@ -787,7 +787,7 @@ def test_support_matrix_records_pe_arm32_thumb_instruction_substitution_as_exper
     expect(
         cell["declared_support"]
         and cell["status"] == "evidenced"
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["evidence"]
         == [
             "tests/integration/test_pe_arm32_instruction_substitution_thumb.py::"
@@ -804,7 +804,7 @@ def test_support_matrix_records_pe_arm32_thumb_instruction_substitution_as_exper
     )
 
 
-def test_support_matrix_records_expanded_experimental_macho_i386_evidence() -> None:
+def test_support_matrix_records_bounded_macho_i386_register_and_dead_code_profiles() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cells = build_matrix(document)["cells"]
     expected = {
@@ -830,7 +830,7 @@ def test_support_matrix_records_expanded_experimental_macho_i386_evidence() -> N
         expect(
             cell["declared_support"]
             and cell["status"] == "evidenced"
-            and cell["support_status"] == "experimental"
+            and cell["support_status"] == "supported"
             and cell["evidence"] == references
         )
 
@@ -4793,6 +4793,9 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("register", "ELF", "AArch64"),
             ("register", "ELF", "x86"),
             ("register", "ELF", "ARM"),
+            ("register", "Mach-O", "x86"),
+            ("dead-code-injection", "Mach-O", "x86"),
+            ("substitute", "PE", "ARM"),
             ("register", "Mach-O", "ARM"),
             ("constant-unfolding", "ELF", "x86"),
             ("constant-unfolding", "ELF", "AArch64"),

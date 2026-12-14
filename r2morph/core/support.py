@@ -138,12 +138,15 @@ class SupportMatrix:
             ),
             "macos/Mach-O/x86": (
                 "nop",
+                "dead-code-injection",
                 "control-flow-flattening",
                 "pattern-substitution",
                 "anti-disassembly",
                 "code-mobility",
                 "instruction-expansion",
+                "register",
                 "short-jump-patching",
+                "substitute",
             ),
             "macos/Mach-O/x86_64": (
                 "anti-disassembly",
@@ -196,6 +199,7 @@ class SupportMatrix:
                 "short-jump-patching",
                 "code-mobility",
                 "opaque-predicates",
+                "substitute",
             ),
             "windows/PE/x86": (
                 "nop",
