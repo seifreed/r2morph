@@ -62,6 +62,56 @@ def _build_x86_64_macho(tmp_path: Path) -> Path:
     return binary
 
 
+def _build_x86_64_macho_for_pattern_substitution(tmp_path: Path) -> Path:
+    clang = shutil.which("clang")
+    if clang is None:
+        raise FileNotFoundError("clang is required for the native Mach-O integration test")
+    source = tmp_path / "macho_x86_64_pattern_substitution.c"
+    source.write_text(
+        "#include <stdio.h>\n"
+        "__attribute__((noinline)) unsigned long transform(unsigned long value, unsigned char *carry_out) {\n"
+        "  unsigned long result;\n"
+        "  unsigned char carry;\n"
+        "  __asm__ volatile(\n"
+        '    "mov %[value], %%r8\\n\\t"\n'
+        '    "add $1, %%r8\\n\\t"\n'
+        '    "setc %[carry]\\n\\t"\n'
+        '    "mov %%r8, %[result]"\n'
+        '    : [carry] "=&q"(carry), [result] "=&r"(result)\n'
+        '    : [value] "r"(value)\n'
+        '    : "r8", "cc");\n'
+        "  *carry_out = carry;\n"
+        "  return result;\n"
+        "}\n"
+        "int main(void) {\n"
+        "  unsigned long values[] = {0, 1, 0x7fffffffffffffffUL, 0xfffffffffffffffeUL, 0xffffffffffffffffUL};\n"
+        "  for (unsigned index = 0; index < sizeof(values) / sizeof(values[0]); ++index) {\n"
+        "    unsigned char carry;\n"
+        "    unsigned long result = transform(values[index], &carry);\n"
+        '    printf("%016lx:%016lx:%u\\n", values[index], result, carry);\n'
+        "  }\n"
+        "  return 0;\n"
+        "}\n",
+        encoding="ascii",
+    )
+    binary = tmp_path / "macho_x86_64_pattern_substitution"
+    run_command(
+        [clang, "-arch", "x86_64", "-O0", "-fno-inline", "-o", binary, source],
+        check=True,
+        text=True,
+        timeout=30,
+    )
+    return binary
+
+
+def _macho_x86_64_pattern_substitution_target(binary: Binary) -> dict[str, object]:
+    return next(
+        function
+        for function in binary.get_functions()
+        if str(function.get("name", "")).rsplit(".", maxsplit=1)[-1].lstrip("_") == "transform"
+    )
+
+
 def _build_x86_64_macho_for_block_reordering(tmp_path: Path) -> Path:
     clang = shutil.which("clang")
     if clang is None:
@@ -713,10 +763,7 @@ def test_macho_x86_64_register_substitution_preserves_native_observables(tmp_pat
 
 @pytest.mark.integration
 def test_macho_x86_64_pattern_substitution_preserves_native_observables(tmp_path: Path) -> None:
-    if platform.system() != "Darwin":
-        pytest.skip("x86-64 Mach-O execution requires macOS")
-    if platform.machine().lower() not in {"x86_64", "amd64"}:
-        pytest.skip("native x86-64 Mach-O execution requires an Intel macOS host")
+    _require_x86_64_macho_native()
 
     original = _build_x86_64_macho(tmp_path)
     protected = tmp_path / "macho_x86_64_pattern_substituted"
@@ -731,6 +778,157 @@ def test_macho_x86_64_pattern_substitution_preserves_native_observables(tmp_path
     original_result = _execute_x86_64_macho(original)
     substituted_result = _execute_x86_64_macho(protected)
     expect(result["mutations_applied"] > 0 and original_result == substituted_result == (0, "hello\n", ""))
+
+
+@pytest.mark.integration
+def test_macho_x86_64_pattern_substitution_preserves_live_carry_and_outputs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _require_x86_64_macho_native()
+
+    original_path = _build_x86_64_macho_for_pattern_substitution(tmp_path)
+    protected_path = tmp_path / "macho_x86_64_pattern_substitution_mutated"
+    shutil.copy2(original_path, protected_path)
+    original_image = protected_path.read_bytes()
+    original_result = _execute_x86_64_macho(original_path)
+    expected_output = (
+        "0000000000000000:0000000000000001:0\n"
+        "0000000000000001:0000000000000002:0\n"
+        "7fffffffffffffff:8000000000000000:0\n"
+        "fffffffffffffffe:ffffffffffffffff:0\n"
+        "ffffffffffffffff:0000000000000000:1\n"
+    )
+    expect(original_result == (0, expected_output, ""), f"unexpected original Mach-O observables: {original_result!r}")
+
+    with Binary(protected_path, writable=True) as binary:
+        binary.analyze("aa")
+        target = _macho_x86_64_pattern_substitution_target(binary)
+        function_address = int(target.get("offset", target["addr"]))
+        instructions = binary.get_function_disasm(function_address)
+        carry_sensitive_add = next(
+            int(instruction.get("offset", instruction["addr"]))
+            for instruction in instructions
+            if instruction.get("disasm", "").lower().replace(" ", "") == "addr8,1"
+        )
+        monkeypatch.setattr(binary, "get_functions", lambda: [target])
+        mutation_pass = PatternSubstitutionPass(
+            {"probability": 1.0, "max_substitutions_per_function": 20, "seed": 1337}
+        )
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+        binary.save()
+
+    expect(result["mutations_applied"] > 0, f"Mach-O pattern substitution made no safe changes: {result!r}")
+    expect(records and all(record.start_address != carry_sensitive_add for record in records))
+    mutated_result = _execute_x86_64_macho(protected_path)
+    expect(
+        mutated_result == original_result,
+        f"Mach-O pattern substitution changed carry-sensitive outputs: {original_result!r} != {mutated_result!r}",
+    )
+    expect(protected_path.read_bytes() != original_image, "Mach-O pattern substitution changed no image bytes")
+
+
+@pytest.mark.integration
+def test_macho_x86_64_pattern_substitution_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    _require_x86_64_macho_native()
+
+    binary_path = _build_x86_64_macho_for_pattern_substitution(tmp_path)
+    original_image = binary_path.read_bytes()
+    original_result = _execute_x86_64_macho(binary_path)
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        mutation_pass = PatternSubstitutionPass(
+            {"probability": 0.0, "max_substitutions_per_function": 20, "seed": 1337}
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, f"probability=0 changed Mach-O pattern substitutions: {result!r}")
+    expect(not mutation_pass.get_records(), "probability=0 retained Mach-O pattern substitution records")
+    expect(binary_path.read_bytes() == original_image, "probability=0 changed the complete Mach-O image")
+    expect(_execute_x86_64_macho(binary_path) == original_result, "probability=0 changed Mach-O observables")
+
+
+@pytest.mark.integration
+def test_macho_x86_64_pattern_substitution_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _require_x86_64_macho_native()
+
+    binary_path = _build_x86_64_macho_for_pattern_substitution(tmp_path)
+    original_image = binary_path.read_bytes()
+    original_result = _execute_x86_64_macho(binary_path)
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        target = _macho_x86_64_pattern_substitution_target(binary)
+        monkeypatch.setattr(binary, "get_functions", lambda: [target])
+        real_write_bytes = binary.write_bytes
+        partial_writes: list[tuple[int, int]] = []
+        partial_original: bytes | None = None
+
+        def partial_write(address: int, data: bytes) -> bool:
+            nonlocal partial_original
+            current = binary.read_bytes(address, len(data))
+            if data == current:
+                return real_write_bytes(address, data)
+            if not partial_writes:
+                partial_writes.append((address, len(data)))
+                partial_original = current
+                expect(len(data) > 1, "fixture did not reach a multi-byte PatternSubstitution write")
+                expect(real_write_bytes(address, data[:1]), "could not inject the partial PatternSubstitution write")
+                return False
+            if address == partial_writes[0][0] and data == partial_original:
+                return real_write_bytes(address, data)
+            return False
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        mutation_pass = PatternSubstitutionPass(
+            {"probability": 1.0, "max_substitutions_per_function": 20, "seed": 1337}
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(partial_writes, "fixture did not attempt a PatternSubstitution write")
+    expect(result["mutations_applied"] == 0, f"partial PatternSubstitution write was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "partial PatternSubstitution write retained mutation records")
+    expect(binary_path.read_bytes() == original_image, "partial write changed the full Mach-O image")
+    expect(_execute_x86_64_macho(binary_path) == original_result, "partial-write rollback changed Mach-O output")
+
+
+@pytest.mark.integration
+def test_macho_x86_64_pattern_substitution_validation_rejection_rolls_back_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _require_x86_64_macho_native()
+
+    original_path = _build_x86_64_macho_for_pattern_substitution(tmp_path)
+    original_image = original_path.read_bytes()
+    original_result = _execute_x86_64_macho(original_path)
+    session = MorphSession(tmp_path / "macho-x86-64-pattern-substitution-validation-rollback")
+    working_path = session.start(original_path)
+    validation_calls: list[dict[str, object]] = []
+    mutation_pass = PatternSubstitutionPass({"probability": 1.0, "max_substitutions_per_function": 20, "seed": 1337})
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validation_calls.append(record) or SimpleNamespace(passed=False),
+        ),
+        session=session,
+        checkpoint_per_mutation=True,
+    )
+
+    with Binary(working_path, writable=True) as binary:
+        binary.analyze("aa")
+        target = _macho_x86_64_pattern_substitution_target(binary)
+        monkeypatch.setattr(binary, "get_functions", lambda: [target])
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validation_calls, "Mach-O PatternSubstitution did not reach validator rejection")
+    expect(result["mutations_applied"] == 0, f"rejected PatternSubstitution was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "validator rejection retained PatternSubstitution records")
+    expect(working_path.read_bytes() == original_image, "validator rejection changed the full Mach-O image")
+    expect(_execute_x86_64_macho(working_path) == original_result, "validator rejection changed Mach-O output")
 
 
 @pytest.mark.integration
