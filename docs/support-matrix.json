@@ -1819,7 +1819,7 @@
         {
           "format": "ELF",
           "architecture": "x86",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "ELF",
@@ -1829,7 +1829,7 @@
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "support_status": "experimental"
+          "support_status": "supported"
         }
       ],
       "notes": [
@@ -4843,9 +4843,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 113,
+        "experimental": 111,
         "preview": 10,
-        "supported": 141
+        "supported": 143
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -6832,7 +6832,7 @@
         "format": "ELF",
         "architecture": "x86",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_proves_and_virtualizes_complete_ia32_function",
@@ -6848,7 +6848,7 @@
         "format": "ELF",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_code_virtualization_elf_aarch64.py::test_public_elf64_aarch64_virtualization_preserves_unicorn_state",

@@ -40,7 +40,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 113, "preview": 10, "supported": 141}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 111, "preview": 10, "supported": 143}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -3615,6 +3615,7 @@ def test_support_matrix_limits_code_virtualization_to_verified_targets() -> None
         and "test_code_virtualization_macho_x64_preview.py" in " ".join(macho_preview[0]["evidence"])
         and len(elf_x86_preview) == 1
         and elf_x86_preview[0]["status"] == "evidenced"
+        and elf_x86_preview[0]["support_status"] == "supported"
         and "test_code_virtualization_x86_32_backend.py" in " ".join(elf_x86_preview[0]["evidence"])
         and len(pe_x86_preview) == 1
         and pe_x86_preview[0]["status"] == "evidenced"
@@ -3639,8 +3640,71 @@ def test_support_matrix_limits_code_virtualization_to_verified_targets() -> None
         and "test_code_virtualization_elf_arm32_a32.py" in " ".join(elf_arm_preview[0]["evidence"])
         and len(elf_arm64_preview) == 1
         and elf_arm64_preview[0]["status"] == "evidenced"
+        and elf_arm64_preview[0]["support_status"] == "supported"
         and "test_code_virtualization_elf_aarch64.py" in " ".join(elf_arm64_preview[0]["evidence"])
         and all(cell["status"] == "not-supported" and cell["evidence"] == [] for cell in unsupported)
+    )
+
+
+def test_support_matrix_records_bounded_stable_elf_aarch64_code_virtualization() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("code-virtualization", "ELF", "AArch64")
+    )
+
+    expect(
+        cell["declared_support"]
+        and cell["status"] == "evidenced"
+        and cell["support_status"] == "supported"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_code_virtualization_elf_aarch64.py::"
+            "test_public_elf64_aarch64_virtualization_preserves_unicorn_state",
+            "tests/integration/test_code_virtualization_elf_aarch64.py::"
+            "test_elf64_aarch64_partial_entry_write_rolls_back_both_sites",
+            "tests/integration/test_code_virtualization_elf_aarch64.py::"
+            "test_elf64_aarch64_rejects_failed_validation_and_restores_image",
+            "tests/integration/test_code_virtualization_elf_aarch64.py::"
+            "test_elf64_aarch64_rejects_unsupported_loader_contract_without_mutation",
+            "tests/integration/test_code_virtualization_elf_aarch64.py::"
+            "test_elf64_aarch64_candidate_must_fit_validated_text",
+            "tests/integration/test_code_virtualization_elf_aarch64.py::"
+            "test_elf64_aarch64_probability_zero_is_full_image_noop",
+            "tests/integration/test_code_virtualization_elf_aarch64.py::"
+            "test_elf64_aarch64_validator_exception_restores_image",
+        ]
+    )
+
+
+def test_support_matrix_records_bounded_stable_elf_x86_code_virtualization() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("code-virtualization", "ELF", "x86")
+    )
+
+    expect(
+        cell["declared_support"]
+        and cell["status"] == "evidenced"
+        and cell["support_status"] == "supported"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_code_virtualization_x86_32_backend.py::"
+            "test_public_pass_proves_and_virtualizes_complete_ia32_function",
+            "tests/integration/test_code_virtualization_x86_32_backend.py::"
+            "test_public_pass_rejects_elf_interpreter_loader_without_writes",
+            "tests/integration/test_code_virtualization_x86_32_backend.py::"
+            "test_public_pass_rejects_elf_text_alias_without_writes",
+            "tests/integration/test_code_virtualization_x86_32_backend.py::"
+            "test_public_pass_rejects_elf_page_rounded_text_alias_without_writes",
+            "tests/integration/test_code_virtualization_x86_32_backend.py::"
+            "test_public_pass_rejects_malformed_elf_load_alignment_without_writes",
+            "tests/integration/test_code_virtualization_x86_32_backend.py::"
+            "test_public_pass_rolls_back_both_sites_after_post_install_read_failure",
+        ]
     )
 
 
@@ -3962,6 +4026,8 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("nop", "PE", "ARM"),
             ("data-flow-mutation", "PE", "ARM"),
             ("string-obfuscation", "ELF", "ARM"),
+            ("code-virtualization", "ELF", "AArch64"),
+            ("code-virtualization", "ELF", "x86"),
             ("string-obfuscation", "ELF", "x86"),
             ("import-obfuscation", "Mach-O", "x86-64"),
             ("api-hashing", "Mach-O", "x86-64"),
