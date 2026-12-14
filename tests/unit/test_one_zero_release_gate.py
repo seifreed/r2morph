@@ -405,6 +405,7 @@ def test_readiness_completes_compatibility_contract_without_claiming_parity() ->
             ("pattern-substitution", "Mach-O", "x86"),
             ("control-flow-flattening", "Mach-O", "x86"),
             ("control-flow-flattening", "PE", "AArch64"),
+            ("function-outlining", "ELF", "AArch64"),
             ("control-flow-flattening", "PE", "x86"),
             ("control-flow-flattening", "PE", "x86-64"),
             ("substitute", "ELF", "x86"),

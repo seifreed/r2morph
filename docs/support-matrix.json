@@ -2980,7 +2980,7 @@
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "ELF",
@@ -4837,9 +4837,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 115,
+        "experimental": 114,
         "preview": 10,
-        "supported": 139
+        "supported": 140
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -7760,7 +7760,7 @@
         "format": "ELF",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_function_outlining_elf_aarch64.py::test_elf_aarch64_function_outlining_preserves_full_emulated_state",

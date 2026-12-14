@@ -40,7 +40,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 115, "preview": 10, "supported": 139}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 114, "preview": 10, "supported": 140}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -3641,7 +3641,9 @@ def test_support_matrix_records_all_elf_aarch64_function_outlining_gate_cases() 
     )
 
     expect(
-        cell["status"] == "evidenced"
+        FunctionOutliningPass().get_support().supports("ELF", "arm64")
+        and cell["support_status"] == "supported"
+        and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
             "tests/integration/test_function_outlining_elf_aarch64.py::"
@@ -4003,6 +4005,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("import-obfuscation", "ELF", "x86"),
             ("block-reordering", "Mach-O", "x86-64"),
             ("block-reordering", "Mach-O", "AArch64"),
+            ("function-outlining", "ELF", "AArch64"),
             ("block-reordering", "PE", "AArch64"),
             ("short-jump-patching", "ELF", "x86"),
             ("dead-code-injection", "ELF", "x86"),

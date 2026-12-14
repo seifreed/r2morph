@@ -45,6 +45,7 @@ class SupportMatrix:
                 "instruction-expansion",
                 "block-reordering",
                 "dead-code-injection",
+                "function-outlining",
                 "anti-disassembly",
                 "constant-unfolding",
                 "api-hashing",
