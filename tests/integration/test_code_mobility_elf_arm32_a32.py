@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import shutil
+import struct
 from pathlib import Path
 from typing import Any
 
@@ -23,6 +24,10 @@ _STACK_BASE = 0x200000
 _STACK_SIZE = 0x1000
 _FUNCTION_SIZE = 12
 _CAVE_OFFSET = _FUNCTION_SIZE + 4  # reserve the ELF $d mapping word at the zero-run boundary
+_ELF32_PROGRAM_HEADER_SIZE = 32
+_ELF32_SECTION_HEADER_SIZE = 40
+_ELF32_PT_LOAD = 1
+_ELF32_SHT_REL = 9
 
 
 def _build_elf_arm32(tmp_path: Path, source_path: Path = _SOURCE) -> Path:
@@ -40,6 +45,62 @@ def _build_elf_arm32(tmp_path: Path, source_path: Path = _SOURCE) -> Path:
     run_command([clang, "--target=arm-linux-gnueabi", "-c", source_path, "-o", obj], check=True, text=True)
     run_command([linker, "-m", "armelf", "--no-eh-frame-hdr", "-T", script, obj, "-o", binary], check=True, text=True)
     return binary
+
+
+def _append_program_headers(image: bytes, headers: tuple[tuple[int, ...], ...]) -> bytes:
+    phoff = struct.unpack_from("<I", image, 28)[0]
+    entry_size, count = struct.unpack_from("<HH", image, 42)
+    expect(entry_size == _ELF32_PROGRAM_HEADER_SIZE and count > 0)
+    existing = [image[phoff + index * entry_size : phoff + (index + 1) * entry_size] for index in range(count)]
+    expect(all(len(header) == entry_size for header in existing))
+    table_offset = len(image)
+    appended = b"".join(existing) + b"".join(struct.pack("<IIIIIIII", *header) for header in headers)
+    modified = bytearray(image + appended)
+    struct.pack_into("<I", modified, 28, table_offset)
+    struct.pack_into("<H", modified, 44, count + len(headers))
+    return bytes(modified)
+
+
+def _set_section_type(image: bytes, section_name: bytes, section_type: int) -> bytes:
+    modified = bytearray(image)
+    section_offset = struct.unpack_from("<I", modified, 32)[0]
+    entry_size, count, string_index = struct.unpack_from("<HHH", modified, 46)
+    expect(entry_size == _ELF32_SECTION_HEADER_SIZE and string_index < count)
+    string_header = section_offset + string_index * entry_size
+    string_offset, string_size = struct.unpack_from("<II", modified, string_header + 16)
+    names = modified[string_offset : string_offset + string_size]
+    for index in range(count):
+        header = section_offset + index * entry_size
+        name_offset = struct.unpack_from("<I", modified, header)[0]
+        if names[name_offset:].split(b"\0", 1)[0] == section_name:
+            struct.pack_into("<I", modified, header + 4, section_type)
+            return bytes(modified)
+    raise AssertionError(f"missing ELF section {section_name!r}")
+
+
+def _section_header_offset(image: bytes, section_name: bytes) -> int:
+    section_offset = struct.unpack_from("<I", image, 32)[0]
+    entry_size, count, string_index = struct.unpack_from("<HHH", image, 46)
+    string_header = section_offset + string_index * entry_size
+    string_offset, string_size = struct.unpack_from("<II", image, string_header + 16)
+    names = image[string_offset : string_offset + string_size]
+    for index in range(count):
+        header = section_offset + index * entry_size
+        name_offset = struct.unpack_from("<I", image, header)[0]
+        if names[name_offset:].split(b"\0", 1)[0] == section_name:
+            return header
+    raise AssertionError(f"missing ELF section {section_name!r}")
+
+
+def _assert_unsupported_image_is_unchanged(tmp_path: Path, image: bytes) -> None:
+    target = tmp_path / "unsupported.elf"
+    target.write_bytes(image)
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        result = CodeMobilityPass({"probability": 1.0, "max_blocks": 1, "seed": 31}).apply(binary)
+        expect(result["blocks_moved"] == 0, result)
+        binary.save()
+    expect(target.read_bytes() == image, "unsupported ELF ARM input was modified")
 
 
 def _emulate(text: bytes, entry_offset: int, value: int, cpsr: int) -> tuple[Any, ...]:
@@ -229,3 +290,70 @@ def test_elf_arm32_a32_unrecoverable_cave_rollback_aborts_pipeline_without_savin
     expect(cave_write_attempted and rollback_attempted, "rollback failure path was not exercised")
     expect(not save_calls and not output.exists(), "engine saved output after an unrecoverable mutation rollback")
     expect(target.read_bytes() == original, "failed mutation modified the original input")
+
+
+@pytest.mark.integration
+def test_elf_arm32_a32_probability_zero_is_byte_identical(tmp_path: Path) -> None:
+    target = tmp_path / "probability_zero.elf"
+    shutil.copyfile(_build_elf_arm32(tmp_path), target)
+    original = target.read_bytes()
+    with Binary(target, writable=True) as binary:
+        _analyze(binary)
+        mutation = CodeMobilityPass({"probability": 0.0, "max_blocks": 1, "seed": 0})
+        result = mutation.apply(binary)
+        binary.save()
+    expect(result["blocks_moved"] == 0 and mutation.get_records() == [], result)
+    expect(target.read_bytes() == original, "probability-zero ELF ARM CodeMobility changed the image")
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    "program_type",
+    (
+        pytest.param(2, id="pt_dynamic"),
+        pytest.param(3, id="pt_interp"),
+        pytest.param(0x6474E550, id="pt_gnu_eh_frame"),
+        pytest.param(0x70000001, id="pt_arm_exidx"),
+    ),
+)
+def test_elf_arm32_a32_rejects_unsupported_program_headers_without_writes(program_type: int, tmp_path: Path) -> None:
+    source = _build_elf_arm32(tmp_path)
+    original = _append_program_headers(source.read_bytes(), ((program_type, 0, 0, 0, 0, 0, 0, 1),))
+    _assert_unsupported_image_is_unchanged(tmp_path, original)
+
+
+@pytest.mark.integration
+def test_elf_arm32_a32_rejects_relocation_section_without_writes(tmp_path: Path) -> None:
+    image = _set_section_type(_build_elf_arm32(tmp_path).read_bytes(), b".comment", _ELF32_SHT_REL)
+    _assert_unsupported_image_is_unchanged(tmp_path, image)
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    "alignment_case",
+    (pytest.param("non_power_of_two", id="non_power_of_two"), pytest.param("incongruent", id="incongruent")),
+)
+def test_elf_arm32_a32_rejects_malformed_load_alignment_without_writes(alignment_case: str, tmp_path: Path) -> None:
+    image = bytearray(_build_elf_arm32(tmp_path).read_bytes())
+    phoff = struct.unpack_from("<I", image, 28)[0]
+    entry_size = struct.unpack_from("<H", image, 42)[0]
+    load_header = next(
+        phoff + index * entry_size
+        for index in range(struct.unpack_from("<H", image, 44)[0])
+        if struct.unpack_from("<I", image, phoff + index * entry_size)[0] == _ELF32_PT_LOAD
+    )
+    if alignment_case == "non_power_of_two":
+        struct.pack_into("<I", image, load_header + 28, 3)
+    else:
+        struct.pack_into("<I", image, load_header + 28, 0x1000)
+        struct.pack_into("<I", image, load_header + 8, 1)
+    _assert_unsupported_image_is_unchanged(tmp_path, bytes(image))
+
+
+@pytest.mark.integration
+def test_elf_arm32_a32_rejects_page_aliased_load_without_writes(tmp_path: Path) -> None:
+    image = _build_elf_arm32(tmp_path).read_bytes()
+    text_offset = struct.unpack_from("<I", image, _section_header_offset(image, b".text") + 16)[0]
+    alias = (_ELF32_PT_LOAD, text_offset, 0x1000, 0x1000, 4, 4, 4, 1)
+    aliased_image = _append_program_headers(image, (alias,))
+    _assert_unsupported_image_is_unchanged(tmp_path, aliased_image)

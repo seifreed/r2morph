@@ -3408,6 +3408,38 @@ def test_support_matrix_records_elf_x86_code_mobility_as_experimental() -> None:
     )
 
 
+def test_support_matrix_records_elf_arm32_a32_code_mobility_as_experimental() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("code-mobility", "ELF", "ARM")
+    )
+    evidence = [
+        "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_code_mobility_preserves_machine_state",
+        "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_et_dyn_without_writes",
+        "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_unrecoverable_cave_rollback_aborts_pipeline_without_saving",
+        "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_does_not_use_symbol_owned_zero_cave_without_xrefs",
+        "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rolls_back_partial_trampoline_write",
+        "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_probability_zero_is_byte_identical",
+        "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_unsupported_program_headers_without_writes[pt_dynamic]",
+        "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_unsupported_program_headers_without_writes[pt_interp]",
+        "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_unsupported_program_headers_without_writes[pt_gnu_eh_frame]",
+        "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_unsupported_program_headers_without_writes[pt_arm_exidx]",
+        "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_relocation_section_without_writes",
+        "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_malformed_load_alignment_without_writes[non_power_of_two]",
+        "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_malformed_load_alignment_without_writes[incongruent]",
+        "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_page_aliased_load_without_writes",
+    ]
+
+    expect(
+        CodeMobilityPass().get_support().supports("ELF", "arm")
+        and cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"] == evidence
+    )
+
+
 def test_support_matrix_records_elf_x86_function_outlining_as_experimental() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(

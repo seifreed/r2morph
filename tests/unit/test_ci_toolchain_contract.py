@@ -21,9 +21,11 @@ _ELF_AARCH64_FUNCTION_OUTLINING_TIMEOUT_MINUTES = 30
 _ELF_AARCH64_FUNCTION_OUTLINING_ARTIFACT_RETENTION_DAYS = 7
 _ELF_AARCH64_CODE_VIRTUALIZATION_TIMEOUT_MINUTES = 30
 _ELF_X86_32_CODE_VIRTUALIZATION_TIMEOUT_MINUTES = 30
+_ELF_ARM32_A32_CODE_MOBILITY_TIMEOUT_MINUTES = 30
 _PE_ARMNT_DATA_FLOW_REPORT_RETENTION_DAYS = 7
 _PE_CODE_MOBILITY_X86_ARTIFACT_RETENTION_DAYS = 7
 _MACHO_X86_64_NOP_STEP_TIMEOUT_MINUTES = 10
+_MACHO_X86_64_INSTRUCTION_SUBSTITUTION_JOB_TIMEOUT_MINUTES = 20
 _WINDOWS_ARM64_PE_CASE_COUNT = 61
 
 
@@ -1652,6 +1654,48 @@ def test_elf_x86_32_code_virtualization_requires_complete_emulator_junit_evidenc
     )
 
 
+def test_elf_arm32_a32_code_mobility_requires_complete_emulator_junit_evidence() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    job = workflow["jobs"]["elf-arm32-a32-code-mobility-emulator"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run ELF ARM32 A32 CodeMobility emulator cases")
+    gate = next(
+        step for step in steps if step["name"] == "Require complete ELF ARM32 A32 CodeMobility emulator JUnit evidence"
+    )
+    upload = next(step for step in steps if step["name"] == "Upload ELF ARM32 A32 CodeMobility emulator evidence")
+    cases = (
+        "test_elf_arm32_a32_code_mobility_preserves_machine_state",
+        "test_elf_arm32_a32_does_not_use_symbol_owned_zero_cave_without_xrefs",
+        "test_elf_arm32_a32_rejects_et_dyn_without_writes",
+        "test_elf_arm32_a32_rolls_back_partial_trampoline_write",
+        "test_elf_arm32_a32_unrecoverable_cave_rollback_aborts_pipeline_without_saving",
+        "test_elf_arm32_a32_probability_zero_is_byte_identical",
+        "test_elf_arm32_a32_rejects_unsupported_program_headers_without_writes[pt_dynamic]",
+        "test_elf_arm32_a32_rejects_unsupported_program_headers_without_writes[pt_interp]",
+        "test_elf_arm32_a32_rejects_unsupported_program_headers_without_writes[pt_gnu_eh_frame]",
+        "test_elf_arm32_a32_rejects_unsupported_program_headers_without_writes[pt_arm_exidx]",
+        "test_elf_arm32_a32_rejects_relocation_section_without_writes",
+        "test_elf_arm32_a32_rejects_malformed_load_alignment_without_writes[non_power_of_two]",
+        "test_elf_arm32_a32_rejects_malformed_load_alignment_without_writes[incongruent]",
+        "test_elf_arm32_a32_rejects_page_aliased_load_without_writes",
+    )
+
+    expect(
+        job["runs-on"] == "ubuntu-24.04"
+        and job["timeout-minutes"] == _ELF_ARM32_A32_CODE_MOBILITY_TIMEOUT_MINUTES
+        and smoke["run"].startswith("python -W error -m pytest -q --no-cov --tb=short")
+        and "elf-arm32-a32-code-mobility-emulator.xml" in smoke["run"]
+        and all(case in smoke["run"] for case in cases)
+        and gate["if"] == "always()"
+        and "bad_results" in gate["run"]
+        and "len(cases) != len(required)" in gate["run"]
+        and "duplicates" in gate["run"]
+        and all(case in gate["run"] for case in cases)
+        and upload["if"] == "always()"
+        and upload["with"]["path"] == "${{ runner.temp }}/elf-arm32-a32-code-mobility-emulator.xml"
+    )
+
+
 def test_macos_ci_exposes_native_keystone_shared_library() -> None:
     workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
     steps = workflow["jobs"]["cross-platform-tests"]["steps"]
@@ -2008,8 +2052,11 @@ def test_macho_x86_64_api_hashing_has_complete_native_evidence_gate() -> None:
 
 def test_macho_x86_64_instruction_substitution_has_complete_native_evidence_gate() -> None:
     workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
-    job = workflow["jobs"]["macho-x86-64-block-reordering-native"]
+    job = workflow["jobs"]["macho-x86-64-instruction-substitution-native"]
     steps = job["steps"]
+    host = next(step for step in steps if step["name"] == "Verify native macOS x86-64 host and clang")
+    radare2 = next(step for step in steps if step["name"] == "Install pinned radare2 release package")
+    dependencies = next(step for step in steps if step["name"] == "Install runtime and test dependencies")
     smoke = next(step for step in steps if step["name"] == "Run native x86-64 Mach-O InstructionSubstitution cases")
     gate = next(
         step
@@ -2026,9 +2073,20 @@ def test_macho_x86_64_instruction_substitution_has_complete_native_evidence_gate
         "test_macho_x86_64_instruction_substitution_probability_zero_is_full_image_noop",
         "test_macho_x86_64_instruction_substitution_partial_write_restores_full_image",
     )
+    matrix_steps = workflow["jobs"]["cross-platform-tests"]["steps"]
+    cross_platform_test_step = next(
+        step for step in matrix_steps if step["name"] == "Run cross-platform package smoke tests"
+    )
 
     expect(
         job["runs-on"] == "macos-15-intel"
+        and job["timeout-minutes"] == _MACHO_X86_64_INSTRUCTION_SUBSTITUTION_JOB_TIMEOUT_MINUTES
+        and any(step["name"] == "Set up Python 3.12" and step["with"]["python-version"] == "3.12" for step in steps)
+        and 'platform.machine().lower() not in {"x86_64", "amd64"}' in host["run"]
+        and 'shutil.which("clang") is None' in host["run"]
+        and "radare2-x64-6.2.6.pkg" in radare2["run"]
+        and "3552c95c3f0408588ca4711045044c26f380832e54d20f60db863a9ed6d4f6fd" in radare2["run"]
+        and "pip install --editable . pytest" in dependencies["run"]
         and all(case in smoke["run"] for case in required_cases)
         and '--junitxml="${RUNNER_TEMP}/macho-x86-64-instruction-substitution-native.xml"' in smoke["run"]
         and gate["if"] == "always()"
@@ -2037,6 +2095,8 @@ def test_macho_x86_64_instruction_substitution_has_complete_native_evidence_gate
         and "len(cases) != len(required)" in gate["run"]
         and upload["if"] == "always()"
         and upload["with"]["path"] == "${{ runner.temp }}/macho-x86-64-instruction-substitution-native.xml"
+        and "not test_macho_x86_64_instruction_substitution_" in cross_platform_test_step["run"]
+        and not any(step["name"] == "Run native x86-64 Mach-O InstructionSubstitution cases" for step in matrix_steps)
     )
 
 

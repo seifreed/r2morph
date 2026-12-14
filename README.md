@@ -75,6 +75,11 @@ PE x86 CodeMobility is bounded stable only for its pinned PE32 fixture with a
 passed three exact cases: native output parity, a byte-identical probability-zero
 run, and full-image rollback after a partial entry write. Arbitrary PE32 layouts
 and validator callbacks are not covered.
+ELF ARM32/A32 CodeMobility remains experimental and is limited to the pinned
+static `ET_EXEC` leaf, `add r0, r0, #7; eor r1, r1, r2; bx lr`, under Unicorn.
+Its 14-case CI gate is configured but has not passed yet. The evidence covers
+state parity, no-op behavior, explicit loader/layout rejection, and write rollback;
+it does not claim native ARM execution or support for general ARM32 binaries.
 
 ### Tier 1: Linux ELF x86-64
 

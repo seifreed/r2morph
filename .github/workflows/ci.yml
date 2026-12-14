@@ -1221,62 +1221,6 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      - name: Run native x86-64 Mach-O InstructionSubstitution cases
-        timeout-minutes: 10
-        run: >-
-          python -W error -m pytest -q --no-cov --tb=short
-          --junitxml="${RUNNER_TEMP}/macho-x86-64-instruction-substitution-native.xml"
-          'tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_instruction_substitution_preserves_native_observables[O0]'
-          'tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_instruction_substitution_preserves_native_observables[O2]'
-          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_instruction_substitution_rolls_back_rejected_mutations
-          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_instruction_substitution_probability_zero_is_full_image_noop
-          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_instruction_substitution_partial_write_restores_full_image
-
-      - name: Require complete native x86-64 Mach-O InstructionSubstitution JUnit evidence
-        if: always()
-        run: |
-          python - <<'PY'
-          import os
-          import sys
-          import xml.etree.ElementTree as ET
-          from pathlib import Path
-
-          report_path = Path(os.environ["RUNNER_TEMP"]) / "macho-x86-64-instruction-substitution-native.xml"
-          if not report_path.is_file():
-              raise SystemExit(f"Native Mach-O InstructionSubstitution report is missing: {report_path}")
-          report = ET.parse(report_path).getroot()
-          cases = report.findall(".//testcase")
-          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
-          required = {
-              "test_macho_x86_64_instruction_substitution_preserves_native_observables[O0]",
-              "test_macho_x86_64_instruction_substitution_preserves_native_observables[O2]",
-              "test_macho_x86_64_instruction_substitution_rolls_back_rejected_mutations",
-              "test_macho_x86_64_instruction_substitution_probability_zero_is_full_image_noop",
-              "test_macho_x86_64_instruction_substitution_partial_write_restores_full_image",
-          }
-          names = [case.attrib.get("name", "") for case in cases]
-          missing = sorted(required - set(names))
-          duplicates = sorted(name for name in required if names.count(name) != 1)
-          if bad_results or len(cases) != len(required) or missing or duplicates:
-              print(
-                  "Native Mach-O InstructionSubstitution evidence is incomplete: "
-                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
-                  f"bad_results={len(bad_results)}",
-                  file=sys.stderr,
-              )
-              raise SystemExit(1)
-          print(f"Validated {len(cases)} required native Mach-O InstructionSubstitution cases")
-          PY
-
-      - name: Upload native x86-64 Mach-O InstructionSubstitution evidence
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: native-macho-x86-64-instruction-substitution-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/macho-x86-64-instruction-substitution-native.xml
-          if-no-files-found: ignore
-          retention-days: 7
-
       - name: Run Mach-O i386 PatternSubstitution object cases
         timeout-minutes: 10
         run: >-
@@ -3123,6 +3067,107 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  elf-arm32-a32-code-mobility-emulator:
+    name: ELF ARM32 A32 CodeMobility emulator evidence
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install system build dependencies
+        run: |
+          timeout 10m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 update
+          timeout 15m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 install -y \
+            build-essential clang lld pkg-config
+
+      - name: Install radare2
+        run: bash .github/scripts/install_radare2.sh
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --editable . pytest pytest-cov unicorn
+
+      - name: Run ELF ARM32 A32 CodeMobility emulator cases
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/elf-arm32-a32-code-mobility-emulator.xml" \
+            tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_code_mobility_preserves_machine_state \
+            tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_does_not_use_symbol_owned_zero_cave_without_xrefs \
+            tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_et_dyn_without_writes \
+            tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rolls_back_partial_trampoline_write \
+            tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_unrecoverable_cave_rollback_aborts_pipeline_without_saving \
+            tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_probability_zero_is_byte_identical \
+            'tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_unsupported_program_headers_without_writes[pt_dynamic]' \
+            'tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_unsupported_program_headers_without_writes[pt_interp]' \
+            'tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_unsupported_program_headers_without_writes[pt_gnu_eh_frame]' \
+            'tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_unsupported_program_headers_without_writes[pt_arm_exidx]' \
+            tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_relocation_section_without_writes \
+            'tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_malformed_load_alignment_without_writes[non_power_of_two]' \
+            'tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_malformed_load_alignment_without_writes[incongruent]' \
+            tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_rejects_page_aliased_load_without_writes
+
+      - name: Require complete ELF ARM32 A32 CodeMobility emulator JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "elf-arm32-a32-code-mobility-emulator.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"ELF ARM32 A32 CodeMobility JUnit report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_elf_arm32_a32_code_mobility_preserves_machine_state",
+              "test_elf_arm32_a32_does_not_use_symbol_owned_zero_cave_without_xrefs",
+              "test_elf_arm32_a32_rejects_et_dyn_without_writes",
+              "test_elf_arm32_a32_rolls_back_partial_trampoline_write",
+              "test_elf_arm32_a32_unrecoverable_cave_rollback_aborts_pipeline_without_saving",
+              "test_elf_arm32_a32_probability_zero_is_byte_identical",
+              "test_elf_arm32_a32_rejects_unsupported_program_headers_without_writes[pt_dynamic]",
+              "test_elf_arm32_a32_rejects_unsupported_program_headers_without_writes[pt_interp]",
+              "test_elf_arm32_a32_rejects_unsupported_program_headers_without_writes[pt_gnu_eh_frame]",
+              "test_elf_arm32_a32_rejects_unsupported_program_headers_without_writes[pt_arm_exidx]",
+              "test_elf_arm32_a32_rejects_relocation_section_without_writes",
+              "test_elf_arm32_a32_rejects_malformed_load_alignment_without_writes[non_power_of_two]",
+              "test_elf_arm32_a32_rejects_malformed_load_alignment_without_writes[incongruent]",
+              "test_elf_arm32_a32_rejects_page_aliased_load_without_writes",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "ELF ARM32 A32 CodeMobility evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required ELF ARM32 A32 CodeMobility cases")
+          PY
+
+      - name: Upload ELF ARM32 A32 CodeMobility emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: elf-arm32-a32-code-mobility-emulator-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/elf-arm32-a32-code-mobility-emulator.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
   product-smoke-tests:
     name: Product Smoke Tests (Stable Mutations)
     runs-on: ubuntu-latest
@@ -3157,6 +3202,106 @@ jobs:
             -m "stable" --no-cov --tb=short \
             --junitxml="$RUNNER_TEMP/stable-product-smoke.xml"
           python scripts/check_critical_skips.py "$RUNNER_TEMP/stable-product-smoke.xml"
+
+  macho-x86-64-instruction-substitution-native:
+    name: Native macOS Intel Mach-O x86-64 InstructionSubstitution
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Verify native macOS x86-64 host and clang
+        run: |
+          python - <<'PY'
+          import platform
+          import shutil
+
+          if platform.system() != "Darwin" or platform.machine().lower() not in {"x86_64", "amd64"}:
+              raise SystemExit(f"Expected a native macOS x86-64 runner, got {platform.system()} {platform.machine()}")
+          if shutil.which("clang") is None:
+              raise SystemExit("clang is required to build the Mach-O x86-64 test fixture")
+          print(f"Native host: {platform.system()} {platform.machine()}")
+          PY
+
+      - name: Install pinned radare2 release package
+        timeout-minutes: 5
+        run: |
+          package="${RUNNER_TEMP}/radare2-x64-6.2.6.pkg"
+          curl --fail --location --retry 3 --retry-all-errors --max-time 120 \
+            "https://github.com/radareorg/radare2/releases/download/6.2.6/radare2-x64-6.2.6.pkg" \
+            --output "$package"
+          printf '%s  %s\n' \
+            "3552c95c3f0408588ca4711045044c26f380832e54d20f60db863a9ed6d4f6fd" "$package" \
+            | shasum -a 256 --check
+          sudo installer -pkg "$package" -target /
+          r2 -v
+
+      - name: Install runtime and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --editable . pytest
+
+      - name: Run native x86-64 Mach-O InstructionSubstitution cases
+        timeout-minutes: 10
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="${RUNNER_TEMP}/macho-x86-64-instruction-substitution-native.xml"
+          'tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_instruction_substitution_preserves_native_observables[O0]'
+          'tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_instruction_substitution_preserves_native_observables[O2]'
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_instruction_substitution_rolls_back_rejected_mutations
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_instruction_substitution_probability_zero_is_full_image_noop
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_instruction_substitution_partial_write_restores_full_image
+
+      - name: Require complete native x86-64 Mach-O InstructionSubstitution JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "macho-x86-64-instruction-substitution-native.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Native Mach-O InstructionSubstitution report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_macho_x86_64_instruction_substitution_preserves_native_observables[O0]",
+              "test_macho_x86_64_instruction_substitution_preserves_native_observables[O2]",
+              "test_macho_x86_64_instruction_substitution_rolls_back_rejected_mutations",
+              "test_macho_x86_64_instruction_substitution_probability_zero_is_full_image_noop",
+              "test_macho_x86_64_instruction_substitution_partial_write_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Native Mach-O InstructionSubstitution evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required native Mach-O InstructionSubstitution cases")
+          PY
+
+      - name: Upload native x86-64 Mach-O InstructionSubstitution evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-macho-x86-64-instruction-substitution-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-x86-64-instruction-substitution-native.xml
+          if-no-files-found: ignore
+          retention-days: 7
 
   cross-platform-tests:
     name: Tests (${{ matrix.os }}, Python ${{ matrix.python-version }})
@@ -6753,7 +6898,14 @@ jobs:
           )
           if native_macho_target:
               subprocess.run(
-                  [*pytest_command, *native_macho_target, "--no-cov", "--tb=short"],
+                  [
+                      *pytest_command,
+                      *native_macho_target,
+                      "-k",
+                      "not test_macho_x86_64_instruction_substitution_",
+                      "--no-cov",
+                      "--tb=short",
+                  ],
                   cwd=wheel_root,
                   timeout=120,
                   check=True,
