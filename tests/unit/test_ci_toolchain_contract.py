@@ -28,7 +28,12 @@ def test_ubuntu_ci_installs_clang_for_compiler_generated_corpus() -> None:
     )[0]
 
     required_tools = {"build-essential", "clang", "gcc-arm-linux-gnueabihf", "gcc-aarch64-linux-gnu"}
-    expect(required_tools <= set(ubuntu_setup.split()))
+    expect(
+        required_tools <= set(ubuntu_setup.split())
+        and "packages.microsoft.com" in ubuntu_setup
+        and 'sudo mv "$source" "$source.disabled-for-ci"' in ubuntu_setup
+        and "apt-get -o Acquire::Retries=3" in ubuntu_setup
+    )
 
 
 def test_ci_radare2_installers_pin_verified_release_626() -> None:
