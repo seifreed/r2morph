@@ -22,6 +22,7 @@ from tests.utils.pe_addressing import pe_rva, pe_section_address, pe_section_fil
 
 _NOP_RUN = bytes.fromhex("00bf00bf00bf")
 _BRANCH_OVER_DEAD_CODE = bytes.fromhex("01e0e446e446")
+_VALID_SUFFIX_REWRITE = bytes.fromhex("00e0e446")
 _INPUTS = (0, 1, 0x12345678, 0xFFFFFFFF)
 
 
@@ -71,7 +72,9 @@ def test_pe_armnt_thumb_control_flow_flattening_preserves_emulated_observables(t
 
 
 @pytest.mark.integration
-def test_pe_armnt_thumb_control_flow_flattening_rejects_non_nop_prefix_without_writes(tmp_path: Path) -> None:
+def test_pe_armnt_thumb_control_flow_flattening_rejects_non_nop_prefix_and_mutates_only_valid_suffix(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     target = tmp_path / _FIXTURE.name
     shutil.copyfile(_FIXTURE, target)
     with Binary(target, writable=True) as binary:
@@ -85,17 +88,60 @@ def test_pe_armnt_thumb_control_flow_flattening_rejects_non_nop_prefix_without_w
         binary.save()
 
     before = target.read_bytes()
+    write_attempts: list[tuple[int, bytes]] = []
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
         text = next(section for section in binary.get_sections() if section.get("name") == ".text")
-        prefix_offset = pe_section_file_offset(text, _PREDICATE_RVA, _IMAGE_BASE)
-        mutation_pass = ControlFlowFlatteningPass({"probability": 1.0, "seed": 31})
-        mutation_pass.apply(binary)
-        after = binary.read_bytes(pe_section_address(text, _PREDICATE_RVA, _IMAGE_BASE), len(_NOP_RUN))
+        mutation_pass = _configured_pass(probability=1.0)
+        candidate_address = pe_section_address(text, _PREDICATE_RVA, _IMAGE_BASE)
+        suffix_address = candidate_address + 2
+        suffix_file_offset = pe_section_file_offset(text, _PREDICATE_RVA + 2, _IMAGE_BASE)
+        sections = binary.get_sections()
+        before_states = _observable_states(before, sections)
+        owner = [
+            function
+            for function in binary.get_functions()
+            if int(function["addr"]) <= candidate_address < int(function["addr"]) + int(function["size"])
+        ]
+        expect(len(owner) == 1, f"expected one function for the pinned Thumb candidate, got {owner!r}")
+        candidates = mutation_pass._select_candidates(binary, owner)
+        expect(len(candidates) == 1, f"pinned Thumb function was not selected: {candidates!r}")
+        monkeypatch.setattr(mutation_pass, "_select_candidates", lambda _binary, _functions: candidates)
+        real_write = binary.write_bytes
+
+        def track_write(address: int, data: bytes) -> bool:
+            write_attempts.append((address, bytes(data)))
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", track_write)
+        result = mutation_pass.apply(binary)
+        records = [record.to_dict() for record in mutation_pass.get_records()]
+        mutated_text = binary.read_bytes(int(text["vaddr"]), int(text["size"]))
+        mutated_image = before[: int(text["paddr"])] + mutated_text + before[int(text["paddr"]) + int(text["size"]) :]
+        after_states = _observable_states(mutated_image, sections)
         binary.save()
 
-    before_prefix = before[prefix_offset : prefix_offset + len(_NOP_RUN)]
-    expect(before_prefix[:2] == bytes.fromhex("0720") and after[:2] == before_prefix[:2])
+    changed_offsets = {
+        index for index, (old, new) in enumerate(zip(before, target.read_bytes(), strict=True)) if old != new
+    }
+    text_start_rva = pe_rva(int(text["vaddr"]), _IMAGE_BASE)
+    predicate_offset = _PREDICATE_RVA - text_start_rva
+    expect(result["mutations_applied"] == 1 and len(records) == 1, result)
+    expect(mutated_text[predicate_offset : predicate_offset + 6] == bytes.fromhex("0720") + _VALID_SUFFIX_REWRITE)
+    expect(before_states == after_states, "safe suffix rewrite changed PE ARMNT Thumb observables")
+    expected_changed_offsets = {
+        suffix_file_offset + index
+        for index, (old, new) in enumerate(
+            zip(
+                before[suffix_file_offset : suffix_file_offset + len(_VALID_SUFFIX_REWRITE)],
+                _VALID_SUFFIX_REWRITE,
+                strict=True,
+            )
+        )
+        if old != new
+    }
+    expect(changed_offsets == expected_changed_offsets, changed_offsets)
+    expect(write_attempts == [(suffix_address, _VALID_SUFFIX_REWRITE)], write_attempts)
 
 
 @pytest.mark.integration

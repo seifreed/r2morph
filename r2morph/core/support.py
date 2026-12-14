@@ -201,6 +201,7 @@ class SupportMatrix:
                 "dead-code-injection",
                 "nop",
                 "pattern-substitution",
+                "register",
                 "stack-strings",
                 "short-jump-patching",
                 "code-mobility",

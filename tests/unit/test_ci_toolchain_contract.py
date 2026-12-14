@@ -797,7 +797,7 @@ def test_bounded_dead_code_and_instruction_expansion_profiles_require_complete_j
             "report": "pe-armnt-thumb-control-flow-flattening-emulator.xml",
             "cases": (
                 "test_pe_armnt_thumb_control_flow_flattening_preserves_emulated_observables",
-                "test_pe_armnt_thumb_control_flow_flattening_rejects_non_nop_prefix_without_writes",
+                "test_pe_armnt_thumb_control_flow_flattening_rejects_non_nop_prefix_and_mutates_only_valid_suffix",
                 "test_pe_armnt_thumb_control_flow_flattening_probability_zero_is_full_image_noop",
                 "test_pe_armnt_thumb_control_flow_flattening_partial_write_restores_full_image",
                 "test_pe_armnt_thumb_control_flow_flattening_validator_rejection_restores_full_image",

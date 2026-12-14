@@ -43,7 +43,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 57, "preview": 3, "supported": 204}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 56, "preview": 3, "supported": 205}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -677,7 +677,7 @@ def test_support_matrix_records_bounded_pe_arm64_register_substitution_as_suppor
     )
 
 
-def test_support_matrix_records_pe_arm32_thumb_register_substitution_as_experimental() -> None:
+def test_support_matrix_records_bounded_pe_armnt_thumb_register_substitution_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     matrix = build_matrix(document)
     cell = next(
@@ -689,7 +689,7 @@ def test_support_matrix_records_pe_arm32_thumb_register_substitution_as_experime
     expect(
         cell["declared_support"]
         and cell["status"] == "evidenced"
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["evidence"]
         == [
             "tests/integration/test_pe_arm32_register_substitution_thumb.py::"
@@ -714,7 +714,7 @@ def test_support_matrix_records_expanded_pe_armnt_thumb_evidence() -> None:
             "test_control_flow_flattening_pe_armnt_thumb.py",
             [
                 "test_pe_armnt_thumb_control_flow_flattening_preserves_emulated_observables",
-                "test_pe_armnt_thumb_control_flow_flattening_rejects_non_nop_prefix_without_writes",
+                "test_pe_armnt_thumb_control_flow_flattening_rejects_non_nop_prefix_and_mutates_only_valid_suffix",
                 "test_pe_armnt_thumb_control_flow_flattening_probability_zero_is_full_image_noop",
                 "test_pe_armnt_thumb_control_flow_flattening_partial_write_restores_full_image",
                 "test_pe_armnt_thumb_control_flow_flattening_validator_rejection_restores_full_image",
@@ -1836,7 +1836,7 @@ def test_support_matrix_records_pe_armnt_thumb_control_flow_flattening_evidence(
             "tests/integration/test_control_flow_flattening_pe_armnt_thumb.py::"
             "test_pe_armnt_thumb_control_flow_flattening_preserves_emulated_observables",
             "tests/integration/test_control_flow_flattening_pe_armnt_thumb.py::"
-            "test_pe_armnt_thumb_control_flow_flattening_rejects_non_nop_prefix_without_writes",
+            "test_pe_armnt_thumb_control_flow_flattening_rejects_non_nop_prefix_and_mutates_only_valid_suffix",
             "tests/integration/test_control_flow_flattening_pe_armnt_thumb.py::"
             "test_pe_armnt_thumb_control_flow_flattening_probability_zero_is_full_image_noop",
             "tests/integration/test_control_flow_flattening_pe_armnt_thumb.py::"
@@ -4936,6 +4936,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("register", "ELF", "AArch64"),
             ("register", "ELF", "x86"),
             ("register", "ELF", "ARM"),
+            ("register", "PE", "ARM"),
             ("register", "Mach-O", "x86"),
             ("dead-code-injection", "Mach-O", "x86"),
             ("substitute", "PE", "ARM"),

@@ -671,7 +671,7 @@
         {
           "format": "PE",
           "architecture": "ARM",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -1458,7 +1458,7 @@
           "architecture": "ARM",
           "evidence": [
             "tests/integration/test_control_flow_flattening_pe_armnt_thumb.py::test_pe_armnt_thumb_control_flow_flattening_preserves_emulated_observables",
-            "tests/integration/test_control_flow_flattening_pe_armnt_thumb.py::test_pe_armnt_thumb_control_flow_flattening_rejects_non_nop_prefix_without_writes",
+            "tests/integration/test_control_flow_flattening_pe_armnt_thumb.py::test_pe_armnt_thumb_control_flow_flattening_rejects_non_nop_prefix_and_mutates_only_valid_suffix",
             "tests/integration/test_control_flow_flattening_pe_armnt_thumb.py::test_pe_armnt_thumb_control_flow_flattening_probability_zero_is_full_image_noop",
             "tests/integration/test_control_flow_flattening_pe_armnt_thumb.py::test_pe_armnt_thumb_control_flow_flattening_partial_write_restores_full_image",
             "tests/integration/test_control_flow_flattening_pe_armnt_thumb.py::test_pe_armnt_thumb_control_flow_flattening_validator_rejection_restores_full_image"
@@ -5166,9 +5166,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 57,
+        "experimental": 56,
         "preview": 3,
-        "supported": 204
+        "supported": 205
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -6341,7 +6341,7 @@
         "format": "PE",
         "architecture": "ARM",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pe_arm32_register_substitution_thumb.py::test_pe_arm32_register_substitution_renames_only_local_thumb_register",
@@ -7066,7 +7066,7 @@
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_control_flow_flattening_pe_armnt_thumb.py::test_pe_armnt_thumb_control_flow_flattening_preserves_emulated_observables",
-          "tests/integration/test_control_flow_flattening_pe_armnt_thumb.py::test_pe_armnt_thumb_control_flow_flattening_rejects_non_nop_prefix_without_writes",
+          "tests/integration/test_control_flow_flattening_pe_armnt_thumb.py::test_pe_armnt_thumb_control_flow_flattening_rejects_non_nop_prefix_and_mutates_only_valid_suffix",
           "tests/integration/test_control_flow_flattening_pe_armnt_thumb.py::test_pe_armnt_thumb_control_flow_flattening_probability_zero_is_full_image_noop",
           "tests/integration/test_control_flow_flattening_pe_armnt_thumb.py::test_pe_armnt_thumb_control_flow_flattening_partial_write_restores_full_image",
           "tests/integration/test_control_flow_flattening_pe_armnt_thumb.py::test_pe_armnt_thumb_control_flow_flattening_validator_rejection_restores_full_image"
