@@ -182,9 +182,13 @@ def test_pe_armnt_thumb_anti_disassembly_rejects_xref_into_decoy_without_writes(
         monkeypatch.setattr(binary, "write_bytes", capture_write)
         monkeypatch.setattr("r2morph.mutations.anti_disassembly.random.random", lambda: 0.0)
         original_cmdj = binary.r2.cmdj
+        xref_queries: list[str] = []
 
         def cmdj_with_decoy_xref(command: str, *args: Any, **kwargs: Any) -> Any:
-            if command in {f"axtj @ {_NOP_RVA + 2}", f"axtj @ {_NOP_RVA + 4}"}:
+            if command.startswith("axtj @ "):
+                xref_queries.append(command)
+                # radare2 reports PE addresses differently across versions; every
+                # candidate's second instruction is modeled as referenced here.
                 return [{"from": _NOP_RVA}]
             return original_cmdj(command, *args, **kwargs)
 
@@ -194,6 +198,10 @@ def test_pe_armnt_thumb_anti_disassembly_rejects_xref_into_decoy_without_writes(
         records = mutation_pass.get_records()
         binary.save()
 
+    expect(
+        bool(xref_queries),
+        "anti-disassembly did not inspect candidate xrefs",
+    )
     expect(result["total_injections"] == 0, f"referenced decoy unexpectedly changed: {result!r}")
     expect(not records, "xref rejection retained anti-disassembly records")
     expect(not writes, f"xref rejection attempted writes: {writes!r}")
