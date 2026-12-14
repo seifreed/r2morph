@@ -3190,6 +3190,65 @@ jobs:
             --junitxml="$RUNNER_TEMP/windows-pe-data-flow-mutation-x86.xml" \
             tests/integration/test_nop_insertion_pe_real.py::test_data_flow_mutation_pe_x86_preserves_native_observables
 
+      - name: Run native PE x86 DataFlowMutation transactional cases
+        id: pe-data-flow-mutation-x86-transactional
+        if: always() && runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'
+        timeout-minutes: 5
+        continue-on-error: true
+        shell: bash
+        run: |
+          python -W error -m pytest -s -vv --no-cov --tb=short -o faulthandler_timeout=60 \
+            --junitxml="$RUNNER_TEMP/windows-pe-data-flow-mutation-x86-transactional.xml" \
+            tests/integration/test_data_flow_mutation_pe_x86_transactions.py::test_pe_x86_data_flow_mutates_dead_register_and_preserves_native_output \
+            tests/integration/test_data_flow_mutation_pe_x86_transactions.py::test_pe_x86_data_flow_probability_zero_is_full_image_noop \
+            tests/integration/test_data_flow_mutation_pe_x86_transactions.py::test_pe_x86_data_flow_partial_write_restores_full_image \
+            tests/integration/test_data_flow_mutation_pe_x86_transactions.py::test_pe_x86_data_flow_validation_rejection_restores_full_image
+
+      - name: Require native PE x86 DataFlowMutation transactional JUnit evidence
+        if: always() && runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "windows-pe-data-flow-mutation-x86-transactional.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Native PE x86 DataFlowMutation JUnit report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_pe_x86_data_flow_mutates_dead_register_and_preserves_native_output",
+              "test_pe_x86_data_flow_probability_zero_is_full_image_noop",
+              "test_pe_x86_data_flow_partial_write_restores_full_image",
+              "test_pe_x86_data_flow_validation_rejection_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Native PE x86 DataFlowMutation evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required native PE x86 DataFlowMutation cases")
+          PY
+
+      - name: Upload native PE x86 DataFlowMutation transactional evidence
+        if: always() && runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-pe-data-flow-mutation-x86-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/windows-pe-data-flow-mutation-x86-transactional.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Run PE ARM64 DataFlowMutation Unicorn smoke
         id: pe-data-flow-mutation-arm64
         if: always() && runner.os == 'Windows' && matrix.python-version == '3.12' && steps.pe-stackstrings-x86.outcome == 'success'
