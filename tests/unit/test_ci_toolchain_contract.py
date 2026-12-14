@@ -31,6 +31,9 @@ _PE_ARMNT_CODE_MOBILITY_CASE_TIMEOUT_MINUTES = 10
 _ELF_ARM32_A32_SECOND_FIXTURE_TIMEOUT_MINUTES = 30
 _ELF_ARM32_A32_SECOND_FIXTURE_CASE_TIMEOUT_MINUTES = 10
 _ELF_ARM32_A32_SECOND_FIXTURE_ARTIFACT_RETENTION_DAYS = 7
+_ELF_ARM32_A32_CFF_SECOND_FIXTURE_TIMEOUT_MINUTES = 30
+_ELF_ARM32_A32_CFF_SECOND_FIXTURE_CASE_TIMEOUT_MINUTES = 10
+_ELF_ARM32_A32_CFF_SECOND_FIXTURE_ARTIFACT_RETENTION_DAYS = 7
 _MACHO_ARM64_STACK_STRINGS_JOB_TIMEOUT_MINUTES = 30
 _MACHO_ARM64_STACK_STRINGS_CASE_TIMEOUT_MINUTES = 10
 _BOUNDED_SHORT_JUMP_MOBILITY_TIMEOUT_MINUTES = 30
@@ -44,6 +47,9 @@ _PE_POLYMORPHIC_ENGINE_TIMEOUT_MINUTES = 10
 _PE_X86_CODE_VIRTUALIZATION_TIMEOUT_MINUTES = 30
 _PE_X86_CODE_VIRTUALIZATION_CASE_TIMEOUT_MINUTES = 10
 _PE_X86_CODE_VIRTUALIZATION_ARTIFACT_RETENTION_DAYS = 7
+_PE_ARMNT_OPAQUE_PREDICATES_JOB_TIMEOUT_MINUTES = 30
+_PE_ARMNT_OPAQUE_PREDICATES_CASE_TIMEOUT_MINUTES = 10
+_PE_ARMNT_OPAQUE_PREDICATES_ARTIFACT_RETENTION_DAYS = 7
 _MACHO_X86_64_INSTRUCTION_SUBSTITUTION_JOB_TIMEOUT_MINUTES = 20
 _WINDOWS_ARM64_PE_CASE_COUNT = 61
 _GITHUB_ACTIONS_WORKFLOW_FILE_LIMIT_BYTES = 500_000
@@ -78,6 +84,7 @@ def test_ci_uses_reusable_mutation_profile_emulator_evidence_workflow() -> None:
             "bounded-deadcode-and-x86-expansion-emulator",
             "elf-arm32-a32-data-flow-second-fixture",
             "pe-x86-code-virtualization-emulator",
+            "pe-armnt-thumb-opaque-predicates",
         }
         <= reusable["jobs"].keys()
     )
@@ -120,6 +127,48 @@ def test_pe_x86_code_virtualization_requires_exact_unicorn_junit_evidence() -> N
         and upload["with"]["if-no-files-found"] == "error"
         and upload["with"]["retention-days"] == _PE_X86_CODE_VIRTUALIZATION_ARTIFACT_RETENTION_DAYS
         and upload["with"]["path"] == "${{ runner.temp }}/pe-x86-code-virtualization-emulator.xml"
+    )
+
+
+def test_pe_armnt_thumb_opaque_predicates_require_exact_unicorn_junit_evidence() -> None:
+    workflow_path = _ROOT / ".github" / "workflows" / "mutation-profile-emulator-evidence.yml"
+    workflow = yaml.safe_load(workflow_path.read_text(encoding="utf-8"))
+    job = workflow["jobs"]["pe-armnt-thumb-opaque-predicates"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run PE ARMNT Thumb OpaquePredicates Unicorn cases")
+    gate = next(
+        step for step in steps if step["name"] == "Require complete PE ARMNT Thumb OpaquePredicates JUnit evidence"
+    )
+    upload = next(step for step in steps if step["name"] == "Upload PE ARMNT Thumb OpaquePredicates emulator evidence")
+    required_cases = (
+        "test_pe_armnt_thumb_opaque_predicate_preserves_emulated_observables",
+        "test_pe_armnt_thumb_opaque_predicate_rejects_non_nop_prefix_without_writes",
+        "test_pe_armnt_thumb_opaque_predicate_probability_zero_is_full_image_noop",
+        "test_pe_armnt_thumb_opaque_predicate_partial_write_restores_full_image",
+        "test_pe_armnt_thumb_opaque_predicate_validation_rejection_restores_full_image",
+        "test_pe_armnt_thumb_opaque_predicate_validation_exception_restores_full_image",
+        "test_thumb_conditional_branch_encoder_checks_condition_alignment_and_range",
+        "test_pe_armnt_thumb_candidate_with_relocation_is_rejected",
+    )
+
+    expect(
+        job["runs-on"] == "ubuntu-24.04"
+        and job["timeout-minutes"] == _PE_ARMNT_OPAQUE_PREDICATES_JOB_TIMEOUT_MINUTES
+        and smoke["timeout-minutes"] == _PE_ARMNT_OPAQUE_PREDICATES_CASE_TIMEOUT_MINUTES
+        and "unicorn" in " ".join(step.get("run", "") for step in steps)
+        and "tests/integration/test_pe_armnt_thumb_opaque_predicates.py" in smoke["run"]
+        and all(case in smoke["run"] for case in required_cases)
+        and '--junitxml="${RUNNER_TEMP}/pe-armnt-thumb-opaque-predicates.xml"' in smoke["run"]
+    )
+    expect(
+        gate["if"] == "always()"
+        and all(case in gate["run"] for case in required_cases)
+        and all(token in gate["run"] for token in (".//failure", ".//error", ".//skipped", "duplicates"))
+        and "len(cases) != len(required)" in gate["run"]
+        and upload["if"] == "always()"
+        and upload["with"]["if-no-files-found"] == "error"
+        and upload["with"]["retention-days"] == _PE_ARMNT_OPAQUE_PREDICATES_ARTIFACT_RETENTION_DAYS
+        and upload["with"]["path"] == "${{ runner.temp }}/pe-armnt-thumb-opaque-predicates.xml"
     )
 
 
@@ -227,6 +276,55 @@ def test_elf_arm32_data_flow_second_fixture_has_exact_junit_gate() -> None:
         upload["if"] == "always()"
         and upload["with"]["if-no-files-found"] == "error"
         and upload["with"]["retention-days"] == _ELF_ARM32_A32_SECOND_FIXTURE_ARTIFACT_RETENTION_DAYS
+    )
+
+
+def test_elf_arm32_control_flow_flattening_second_fixture_has_exact_junit_gate() -> None:
+    workflow_path = _ROOT / ".github" / "workflows" / "mutation-profile-emulator-evidence.yml"
+    workflow = yaml.safe_load(workflow_path.read_text(encoding="utf-8"))
+    job = workflow["jobs"]["elf-arm32-a32-control-flow-flattening-second-fixture"]
+    steps = job["steps"]
+    install = next(step for step in steps if step["name"] == "Install A32 fixture toolchain")
+    run = next(step for step in steps if step["name"] == "Run independent ELF ARM32 A32 ControlFlowFlattening cases")
+    gate = next(
+        step
+        for step in steps
+        if step["name"] == "Require complete independent ELF ARM32 A32 ControlFlowFlattening JUnit evidence"
+    )
+    upload = next(
+        step for step in steps if step["name"] == "Upload independent ELF ARM32 A32 ControlFlowFlattening evidence"
+    )
+    cases = (
+        "test_elf_arm32_a32_control_flow_flattening_second_fixture_preserves_emulated_state",
+        "test_elf_arm32_a32_control_flow_flattening_second_fixture_probability_zero_is_full_image_noop",
+        "test_elf_arm32_a32_control_flow_flattening_second_fixture_partial_write_restores_full_image",
+        "test_elf_arm32_a32_control_flow_flattening_second_fixture_validation_rejection_restores_full_image",
+    )
+    main_ci = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    existing_gate = next(
+        step
+        for step in main_ci["jobs"]["integration-tests"]["steps"]
+        if step["name"] == "Run ELF ARM32 A32 ControlFlowFlattening transactional cases"
+    )
+
+    expect(
+        job["runs-on"] == "ubuntu-24.04"
+        and job["timeout-minutes"] == _ELF_ARM32_A32_CFF_SECOND_FIXTURE_TIMEOUT_MINUTES
+        and run["timeout-minutes"] == _ELF_ARM32_A32_CFF_SECOND_FIXTURE_CASE_TIMEOUT_MINUTES
+        and "clang lld" in install["run"]
+        and "test_control_flow_flattening_elf_arm32_a32.py" in run["run"]
+        and '-k "not second_fixture"' in existing_gate["run"]
+    )
+    expect(
+        gate["if"] == "always()"
+        and all(case in gate["run"] for case in cases)
+        and "len(cases) != len(required)" in gate["run"]
+        and "bad = report.findall" in gate["run"]
+    )
+    expect(
+        upload["if"] == "always()"
+        and upload["with"]["if-no-files-found"] == "error"
+        and upload["with"]["retention-days"] == _ELF_ARM32_A32_CFF_SECOND_FIXTURE_ARTIFACT_RETENTION_DAYS
     )
 
 

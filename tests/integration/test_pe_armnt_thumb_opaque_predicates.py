@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -223,6 +224,110 @@ def test_pe_armnt_thumb_opaque_predicate_rejects_non_nop_prefix_without_writes(t
         and target.read_bytes() == unsupported_image,
         {"result": result, "records": mutation_pass.get_records()},
     )
+
+
+@pytest.mark.integration
+def test_pe_armnt_thumb_opaque_predicate_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    before = target.read_bytes()
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = OpaquePredicatePass({"probability": 0.0, "max_predicates_per_function": 1, "seed": 20261207})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "probability-zero run retained PE ARMNT predicate records")
+    expect(target.read_bytes() == before, "probability-zero run changed the complete PE ARMNT image")
+
+
+@pytest.mark.integration
+def test_pe_armnt_thumb_opaque_predicate_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    before = target.read_bytes()
+    injected = False
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = OpaquePredicatePass({"probability": 1.0, "max_predicates_per_function": 1, "seed": 20261207})
+        original_write = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            nonlocal injected
+            if not injected:
+                expect(data == _MUTATED_PREDICATE, f"unexpected predicate write: {data.hex()}")
+                injected = True
+                expect(original_write(address, data[:2]), "could not inject partial predicate write")
+                return False
+            return original_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(injected, "PE ARMNT predicate did not reach the partial-write injection")
+    expect(result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "partial-write rollback retained PE ARMNT predicate records")
+    expect(target.read_bytes() == before, "partial-write rollback changed the complete PE ARMNT image")
+
+
+@pytest.mark.integration
+def test_pe_armnt_thumb_opaque_predicate_validation_rejection_restores_full_image(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    before = target.read_bytes()
+    validations: list[dict[str, Any]] = []
+
+    mutation_pass = OpaquePredicatePass({"probability": 1.0, "max_predicates_per_function": 1, "seed": 20261207})
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validations.append(record) or SimpleNamespace(passed=False),
+        )
+    )
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validations, "validator did not inspect the PE ARMNT predicate")
+    expect(result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "validator rejection retained PE ARMNT predicate records")
+    expect(target.read_bytes() == before, "validator rejection changed the complete PE ARMNT image")
+
+
+@pytest.mark.integration
+def test_pe_armnt_thumb_opaque_predicate_validation_exception_restores_full_image(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    before = target.read_bytes()
+    validations: list[dict[str, Any]] = []
+
+    def raise_validation(_binary: Any, record: dict[str, Any]) -> Any:
+        validations.append(record)
+        raise RuntimeError("injected PE ARMNT validation error")
+
+    mutation_pass = OpaquePredicatePass({"probability": 1.0, "max_predicates_per_function": 1, "seed": 20261207})
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=raise_validation,
+        )
+    )
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        with pytest.raises(RuntimeError, match="injected PE ARMNT validation error"):
+            mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validations, "validator did not raise for the PE ARMNT predicate")
+    expect(not mutation_pass.get_records(), "validator exception retained PE ARMNT predicate records")
+    expect(target.read_bytes() == before, "validator exception changed the complete PE ARMNT image")
 
 
 def test_thumb_conditional_branch_encoder_checks_condition_alignment_and_range() -> None:

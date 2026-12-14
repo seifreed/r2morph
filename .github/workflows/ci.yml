@@ -725,6 +725,7 @@ jobs:
         timeout-minutes: 5
         run: |
           python -W error -m pytest -q --no-cov --tb=short \
+            -k "not second_fixture" \
             --junitxml="${RUNNER_TEMP}/elf-arm32-a32-control-flow-flattening.xml" \
             tests/integration/test_control_flow_flattening_elf_arm32_a32.py
 
