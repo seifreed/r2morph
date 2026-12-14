@@ -1784,6 +1784,9 @@ class FunctionOutliningPass(MutationPass):
         cave_bytes = binary.read_bytes(cave_address, needed)
         if len(cave_bytes) != needed:
             return None
+        validation_baseline = {}
+        if self._validation_manager is not None:
+            validation_baseline = self._validation_manager.capture_structural_baseline(binary, function_address)
         replacement = entry_branch + _PE_ARM64_NOP * (size // _PE_ARM64_INSTRUCTION_SIZE - 1)
         try:
             if not self._write_architecture_transaction(
@@ -1798,7 +1801,7 @@ class FunctionOutliningPass(MutationPass):
             raise
         except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
             return None
-        self._record_mutation(
+        record = self._record_mutation(
             function_address=function_address,
             start_address=first,
             end_address=end - 1,
@@ -1807,7 +1810,14 @@ class FunctionOutliningPass(MutationPass):
             original_disasm=disasm,
             mutated_disasm=f"b 0x{cave_address:x} (outlined ARM64 chunk)",
             mutation_kind="function_outlining",
+            metadata={"structural_baseline": validation_baseline},
         )
+        touched = [
+            (cave_address, bytes(cave_bytes), "ARM64 cave"),
+            (first, original, "ARM64 entry"),
+        ]
+        if not self._validate_relocation(binary, record, touched):
+            return None
         self._relocated_ranges.append((first, end))
         cave = caves[allocated_index]
         caves[allocated_index] = CodeCave(cave_address + needed, cave.size - needed, cave.section, cave.is_executable)

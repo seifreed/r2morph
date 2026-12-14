@@ -17,6 +17,8 @@ _NATIVE_PE_API_HASHING_JOB_TIMEOUT_MINUTES = 30
 _WINDOWS_RADARE2_INSTALLER_COUNT = 3
 _ELF_AARCH64_IMPORT_OBFUSCATION_TIMEOUT_MINUTES = 30
 _ELF_AARCH64_IMPORT_OBFUSCATION_ARTIFACT_RETENTION_DAYS = 7
+_ELF_AARCH64_FUNCTION_OUTLINING_TIMEOUT_MINUTES = 30
+_ELF_AARCH64_FUNCTION_OUTLINING_ARTIFACT_RETENTION_DAYS = 7
 _MACHO_X86_64_NOP_STEP_TIMEOUT_MINUTES = 10
 _WINDOWS_ARM64_PE_CASE_COUNT = 61
 
@@ -105,6 +107,40 @@ def test_elf_aarch64_import_obfuscation_requires_complete_emulator_junit_evidenc
         and upload["if"] == "always()"
         and upload["with"]["path"] == "${{ runner.temp }}/elf-aarch64-import-obfuscation-emulator.xml"
         and upload["with"]["retention-days"] == _ELF_AARCH64_IMPORT_OBFUSCATION_ARTIFACT_RETENTION_DAYS
+    )
+
+
+def test_elf_aarch64_function_outlining_requires_complete_emulator_junit_evidence() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    job = workflow["jobs"]["elf-aarch64-function-outlining-emulator"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run ELF AArch64 FunctionOutlining emulator cases")
+    gate = next(
+        step
+        for step in steps
+        if step["name"] == "Require complete ELF AArch64 FunctionOutlining emulator JUnit evidence"
+    )
+    upload = next(step for step in steps if step["name"] == "Upload ELF AArch64 FunctionOutlining emulator evidence")
+    required_cases = (
+        "test_elf_aarch64_function_outlining_preserves_full_emulated_state",
+        "test_elf_aarch64_function_outlining_rejects_non_et_exec_without_writes",
+        "test_elf_aarch64_function_outlining_probability_zero_is_full_image_noop",
+        "test_elf_aarch64_function_outlining_restores_partial_entry_write",
+        "test_elf_aarch64_function_outlining_validator_rejection_restores_full_image",
+        "test_elf_aarch64_function_outlining_validator_exception_restores_full_image",
+    )
+
+    expect(
+        job["runs-on"] == "ubuntu-24.04"
+        and job["timeout-minutes"] == _ELF_AARCH64_FUNCTION_OUTLINING_TIMEOUT_MINUTES
+        and all(case in smoke["run"] for case in required_cases)
+        and '--junitxml="${RUNNER_TEMP}/elf-aarch64-function-outlining-emulator.xml"' in smoke["run"]
+        and gate["if"] == "always()"
+        and all(case in gate["run"] for case in required_cases)
+        and all(token in gate["run"] for token in (".//failure", ".//error", ".//skipped", "duplicates"))
+        and upload["if"] == "always()"
+        and upload["with"]["path"] == "${{ runner.temp }}/elf-aarch64-function-outlining-emulator.xml"
+        and upload["with"]["retention-days"] == _ELF_AARCH64_FUNCTION_OUTLINING_ARTIFACT_RETENTION_DAYS
     )
 
 

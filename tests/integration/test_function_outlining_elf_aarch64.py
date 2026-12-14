@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -143,6 +144,19 @@ def test_elf_aarch64_function_outlining_rejects_non_et_exec_without_writes(tmp_p
 
 
 @pytest.mark.integration
+def test_elf_aarch64_function_outlining_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    target = _build_fixture(tmp_path / "function_outlining_elf_aarch64")
+    original = target.read_bytes()
+    with Binary(target, writable=True) as binary:
+        _analyze(binary)
+        result = FunctionOutliningPass({"probability": 0.0, "seed": 20261207}).apply(binary)
+        binary.save()
+
+    expect(result["chunks_relocated"] == 0, result)
+    expect(target.read_bytes() == original, "probability-zero ELF AArch64 outlining changed the image")
+
+
+@pytest.mark.integration
 def test_elf_aarch64_function_outlining_restores_partial_entry_write(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -171,3 +185,52 @@ def test_elf_aarch64_function_outlining_restores_partial_entry_write(
 
     expect(failed and result["chunks_relocated"] == 0, result)
     expect(target.read_bytes() == original_file, "a partial entry write left ELF code or a cave modified")
+
+
+@pytest.mark.integration
+def test_elf_aarch64_function_outlining_validator_rejection_restores_full_image(tmp_path: Path) -> None:
+    target = _build_fixture(tmp_path / "function_outlining_elf_aarch64")
+    original = target.read_bytes()
+    mutation_pass = FunctionOutliningPass({"probability": 1.0, "max_functions": 1, "seed": 20261207})
+    validations: list[dict[str, Any]] = []
+
+    def reject_validation(_binary: Any, record: dict[str, Any]) -> Any:
+        validations.append(record)
+        return SimpleNamespace(passed=False)
+
+    mutation_pass._validation_manager = SimpleNamespace(
+        capture_structural_baseline=lambda _binary, _address: {},
+        validate_mutation=reject_validation,
+    )
+    with Binary(target, writable=True) as binary:
+        _analyze(binary)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validations, "validator did not inspect the ELF AArch64 outlining record")
+    expect(result["chunks_relocated"] == 0, result)
+    expect(not mutation_pass.get_records(), "validator rejection retained outlining records")
+    expect(target.read_bytes() == original, "validator rejection did not restore the full image")
+
+
+@pytest.mark.integration
+def test_elf_aarch64_function_outlining_validator_exception_restores_full_image(tmp_path: Path) -> None:
+    target = _build_fixture(tmp_path / "function_outlining_elf_aarch64")
+    original = target.read_bytes()
+    mutation_pass = FunctionOutliningPass({"probability": 1.0, "max_functions": 1, "seed": 20261207})
+
+    def fail_validation(_binary: Any, _record: dict[str, Any]) -> Any:
+        raise OSError("injected validation failure")
+
+    mutation_pass._validation_manager = SimpleNamespace(
+        capture_structural_baseline=lambda _binary, _address: {},
+        validate_mutation=fail_validation,
+    )
+    with Binary(target, writable=True) as binary:
+        _analyze(binary)
+        with pytest.raises(OSError, match="injected validation failure"):
+            mutation_pass.apply(binary)
+        binary.save()
+
+    expect(not mutation_pass.get_records(), "validator exception retained outlining records")
+    expect(target.read_bytes() == original, "validator exception did not restore the full image")
