@@ -1,0 +1,83 @@
+"""Require an exact, failure-free JUnit test case set."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+from defusedxml import ElementTree
+
+_PROFILES = {
+    "elf-arm32-a32-dci-independent": (
+        "independent ELF ARM32 A32 DCI",
+        {
+            "test_elf_arm32_a32_dci_second_fixture_preserves_full_compute_state",
+            "test_elf_arm32_a32_dci_second_fixture_probability_zero_is_full_image_noop",
+            "test_elf_arm32_a32_dci_second_fixture_rejects_referenced_padding_without_writes",
+            "test_elf_arm32_a32_dci_second_fixture_partial_write_restores_image",
+            "test_elf_arm32_a32_dci_second_fixture_validator_rejection_restores_image",
+        },
+    ),
+    "macho-x86-64-instruction-expansion": (
+        "Mach-O x86-64 InstructionExpansion object",
+        {
+            "test_macho_x86_64_instruction_expansion_preserves_defined_flags_and_branch",
+            "test_macho_x86_64_instruction_expansion_probability_zero_is_full_image_noop",
+            "test_macho_x86_64_instruction_expansion_rejects_unsafe_candidate_without_writes",
+            "test_macho_x86_64_instruction_expansion_partial_write_restores_full_image",
+            "test_macho_x86_64_instruction_expansion_validation_rejection_restores_full_image",
+            "test_macho_x86_64_instruction_expansion_validation_exception_restores_full_image",
+        },
+    ),
+    "pe-arm64-api-hashing-two-fixture": (
+        "PE ARM64 APIHashing across two fixtures",
+        {
+            "test_pe_arm64_api_hashing_mutation_preserves_observable_state",
+            "test_pe_arm64_api_hashing_rejects_unguarded_cave_without_writes",
+            "test_pe_arm64_api_hashing_second_fixture_preserves_emulated_state",
+            "test_pe_arm64_api_hashing_second_fixture_empty_api_list_is_full_image_noop",
+            "test_pe_arm64_api_hashing_second_fixture_rejects_unguarded_cave_without_writes",
+            "test_pe_arm64_api_hashing_second_fixture_validator_rejection_restores_full_image",
+            "test_pe_arm64_api_hashing_second_fixture_partial_write_restores_full_image",
+        },
+    ),
+}
+
+
+def validate(report_path: Path, expected: set[str], label: str) -> None:
+    if not report_path.is_file():
+        raise ValueError(f"{label} report is missing: {report_path}")
+
+    report = ElementTree.parse(report_path).getroot()
+    cases = report.findall(".//testcase")
+    names = [case.attrib.get("name", "") for case in cases]
+    failures = report.findall(".//failure") + report.findall(".//error")
+    skipped = report.findall(".//skipped")
+    missing = sorted(expected - set(names))
+    duplicates = sorted(name for name in expected if names.count(name) != 1)
+    if failures or skipped or len(cases) != len(expected) or missing or duplicates:
+        raise ValueError(
+            f"{label} evidence is incomplete: cases={names!r}, missing={missing!r}, "
+            f"duplicates={duplicates!r}, failures={len(failures)}, skipped={len(skipped)}"
+        )
+
+    print(f"Validated {len(cases)} {label} cases")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--report", type=Path, required=True)
+    parser.add_argument("--profile", choices=sorted(_PROFILES), required=True)
+    args = parser.parse_args()
+    label, expected = _PROFILES[args.profile]
+    try:
+        validate(args.report, expected, label)
+    except (OSError, ElementTree.ParseError, ValueError) as error:
+        print(error, file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
