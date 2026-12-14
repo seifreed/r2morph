@@ -682,9 +682,17 @@ def test_macho_x86_64_instruction_substitution_partial_write_restores_full_image
             if address == candidate["addr"] and data != current and not write_attempts:
                 write_attempts.append((address, len(data)))
                 expect(len(data) > 1, "forced Mach-O substitution did not produce a multi-byte write")
+                partial_size = next(
+                    index + 1 for index, (new, old) in enumerate(zip(data, current, strict=True)) if new != old
+                )
+                expect(partial_size < len(data), "Mach-O substitution has no shorter differing write prefix")
                 expect(
-                    real_write_bytes(address, data[:1]),
+                    real_write_bytes(address, data[:partial_size]),
                     "could not inject a partial Mach-O substitution write",
+                )
+                expect(
+                    binary.read_bytes(address, len(data)) != current,
+                    "partial Mach-O substitution write did not change the candidate bytes",
                 )
                 return False
             return real_write_bytes(address, data)
