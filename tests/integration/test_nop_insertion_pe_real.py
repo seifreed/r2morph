@@ -1815,12 +1815,7 @@ def test_opaque_predicates_pe_validation_rejection_restores_full_image(tmp_path:
     expect(binary_path.read_bytes() == original_image, f"PE {architecture} validation rejection changed the image")
 
 
-def _assert_control_flow_flattening_pe_preserves_native_observables(
-    compiler: str,
-    runtime: str | None,
-    tmp_path: Path,
-    architecture: str,
-) -> None:
+def _build_control_flow_flattening_pe_fixture(compiler: str, tmp_path: Path, architecture: str) -> Path:
     source = tmp_path / f"control_flow_flattening_{architecture}.c"
     source.write_text(
         "#include <stdio.h>\n"
@@ -1843,6 +1838,16 @@ def _assert_control_flow_flattening_pe_preserves_native_observables(
     )
     binary_path = tmp_path / f"control_flow_flattening_{architecture}.exe"
     run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
+    return binary_path
+
+
+def _assert_control_flow_flattening_pe_preserves_native_observables(
+    compiler: str,
+    runtime: str | None,
+    tmp_path: Path,
+    architecture: str,
+) -> None:
+    binary_path = _build_control_flow_flattening_pe_fixture(compiler, tmp_path, architecture)
     original = _run_pe(binary_path, runtime)
     expect(original.returncode == 0, f"generated PE {architecture} fixture failed: {original!r}")
 
@@ -1887,6 +1892,144 @@ def test_control_flow_flattening_pe_x86_preserves_native_observables(tmp_path: P
 def test_control_flow_flattening_pe_x86_64_preserves_native_observables(tmp_path: Path) -> None:
     compiler, runtime = _pe_toolchain()
     _assert_control_flow_flattening_pe_preserves_native_observables(compiler, runtime, tmp_path, "x86_64")
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("architecture", ["x86", "x86_64"])
+def test_control_flow_flattening_pe_probability_zero_is_full_image_noop(tmp_path: Path, architecture: str) -> None:
+    compiler, runtime = _pe_x86_toolchain() if architecture == "x86" else _pe_toolchain()
+    binary_path = _build_control_flow_flattening_pe_fixture(compiler, tmp_path, architecture)
+    original_image = binary_path.read_bytes()
+    original = _run_pe(binary_path, runtime)
+    expect(original.returncode == 0, f"generated PE {architecture} fixture failed: {original!r}")
+    original_observables = _pe_execution_observables(original, runtime)
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation = ControlFlowFlatteningPass(
+            {
+                "probability": 0.0,
+                "seed": 20261205,
+                "min_blocks_required": 3,
+                "max_functions_to_flatten": 128,
+                "opaque_density": 4,
+            }
+        )
+        result = mutation.apply(binary)
+        records = mutation.get_records()
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, f"PE {architecture} probability-zero CFF applied mutations: {result!r}")
+    expect(not records, f"PE {architecture} probability-zero CFF retained mutation records")
+    expect(binary_path.read_bytes() == original_image, f"PE {architecture} probability-zero CFF changed the full image")
+    expect(
+        _pe_execution_observables(_run_pe(binary_path, runtime), runtime) == original_observables,
+        f"PE {architecture} probability-zero CFF changed observables",
+    )
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("architecture", ["x86", "x86_64"])
+def test_control_flow_flattening_pe_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, architecture: str
+) -> None:
+    compiler, runtime = _pe_x86_toolchain() if architecture == "x86" else _pe_toolchain()
+    binary_path = _build_control_flow_flattening_pe_fixture(compiler, tmp_path, architecture)
+    original_image = binary_path.read_bytes()
+    original = _run_pe(binary_path, runtime)
+    expect(original.returncode == 0, f"generated PE {architecture} fixture failed: {original!r}")
+    original_observables = _pe_execution_observables(original, runtime)
+    attempted: list[tuple[int, int]] = []
+    partial_original: bytes | None = None
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        real_write_bytes = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            nonlocal partial_original
+            current = binary.read_bytes(address, len(data))
+            if data == current:
+                return real_write_bytes(address, data)
+            if not attempted:
+                attempted.append((address, len(data)))
+                partial_original = current
+                expect(len(data) > 1, "fixture did not reach a multi-byte PE CFF write")
+                expect(real_write_bytes(address, data[:1]), "could not inject the partial PE CFF write")
+                return False
+            if (address, len(data)) == attempted[0] and data == partial_original:
+                return real_write_bytes(address, data)
+            return False
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        mutation = ControlFlowFlatteningPass(
+            {
+                "probability": 1.0,
+                "seed": 20261205,
+                "min_blocks_required": 3,
+                "max_functions_to_flatten": 128,
+                "opaque_density": 4,
+            }
+        )
+        result = mutation.apply(binary)
+        records = mutation.get_records()
+        binary.save()
+
+    expect(attempted, f"PE {architecture} CFF did not attempt a write")
+    expect(result["mutations_applied"] == 0, f"PE {architecture} partial CFF write was counted: {result!r}")
+    expect(not records, f"PE {architecture} partial CFF write retained mutation records")
+    expect(binary_path.read_bytes() == original_image, f"PE {architecture} partial CFF write changed the full image")
+    expect(
+        _pe_execution_observables(_run_pe(binary_path, runtime), runtime) == original_observables,
+        f"PE {architecture} partial CFF rollback changed observables",
+    )
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("architecture", ["x86", "x86_64"])
+def test_control_flow_flattening_pe_validation_rejection_restores_full_image(tmp_path: Path, architecture: str) -> None:
+    compiler, runtime = _pe_x86_toolchain() if architecture == "x86" else _pe_toolchain()
+    source_path = _build_control_flow_flattening_pe_fixture(compiler, tmp_path, architecture)
+    original_image = source_path.read_bytes()
+    original = _run_pe(source_path, runtime)
+    expect(original.returncode == 0, f"generated PE {architecture} fixture failed: {original!r}")
+    original_observables = _pe_execution_observables(original, runtime)
+    session = MorphSession(tmp_path / f"pe-{architecture}-cff-validation-rollback")
+    working_path = session.start(source_path)
+    validation_calls: list[dict[str, Any]] = []
+    mutation = ControlFlowFlatteningPass(
+        {
+            "probability": 1.0,
+            "seed": 20261205,
+            "min_blocks_required": 3,
+            "max_functions_to_flatten": 128,
+            "opaque_density": 4,
+        }
+    )
+    mutation.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validation_calls.append(record) or SimpleNamespace(passed=False),
+        ),
+        session=session,
+        checkpoint_per_mutation=True,
+    )
+
+    with Binary(working_path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation.apply(binary)
+        records = mutation.get_records()
+        binary.save()
+
+    expect(validation_calls, f"PE {architecture} CFF did not reach validator rejection")
+    expect(result["mutations_applied"] == 0, f"PE {architecture} rejected CFF mutation was counted: {result!r}")
+    expect(not records, f"PE {architecture} CFF validation rejection retained records")
+    expect(working_path.read_bytes() == original_image, f"PE {architecture} CFF validation rejection changed image")
+    expect(
+        _pe_execution_observables(_run_pe(working_path, runtime), runtime) == original_observables,
+        f"PE {architecture} CFF validation rollback changed output",
+    )
+    expect(session.cleanup(), f"PE {architecture} CFF validation session cleanup failed")
 
 
 def test_data_flow_mutation_pe_x86_preserves_native_observables(tmp_path: Path) -> None:
