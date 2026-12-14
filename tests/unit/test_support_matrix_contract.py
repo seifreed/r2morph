@@ -37,7 +37,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 121, "preview": 33, "supported": 110}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 121, "preview": 31, "supported": 112}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -2754,7 +2754,7 @@ def test_support_matrix_records_bounded_pe_x86_64_function_outlining_as_supporte
     )
 
 
-def test_support_matrix_records_pe_x86_opaque_predicates_as_preview() -> None:
+def test_support_matrix_records_bounded_pe_x86_opaque_predicates_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -2763,7 +2763,7 @@ def test_support_matrix_records_pe_x86_opaque_predicates_as_preview() -> None:
     )
     expect(
         cell["declared_support"]
-        and cell["support_status"] == "preview"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
@@ -2779,7 +2779,7 @@ def test_support_matrix_records_pe_x86_opaque_predicates_as_preview() -> None:
     )
 
 
-def test_support_matrix_records_pe_x86_64_opaque_predicates_as_preview() -> None:
+def test_support_matrix_records_bounded_pe_x86_64_opaque_predicates_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -2788,7 +2788,7 @@ def test_support_matrix_records_pe_x86_64_opaque_predicates_as_preview() -> None
     )
     expect(
         cell["declared_support"]
-        and cell["support_status"] == "preview"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
@@ -3650,6 +3650,8 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("instruction-expansion", "PE", "AArch64"),
             ("dead-code-injection", "PE", "AArch64"),
             ("block-reordering", "PE", "x86-64"),
+            ("opaque-predicates", "PE", "x86"),
+            ("opaque-predicates", "PE", "x86-64"),
             ("substitute", "PE", "x86"),
             ("substitute", "PE", "x86-64"),
             ("register", "PE", "x86"),

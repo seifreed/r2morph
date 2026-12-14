@@ -95,6 +95,7 @@ metadata. Incomplete writes are restored and verified.
 | Linux ARM64 · ELF AArch64 | `block-reordering` | Native Linux ARM64 run [49113565773](https://github.com/seifreed/r2morph/actions/runs/49113565773) passed execution parity, probability-zero image identity, partial-write rollback, and validator-rejection rollback for the tested four-block fixture. |
 | Linux ARM64 · ELF AArch64 | `substitute` | Native Linux ARM64 run [49116723548](https://github.com/seifreed/r2morph/actions/runs/49116723548) passed execution parity, probability-zero image identity, partial-write rollback, and validator-rejection rollback for the tested static fixture. |
 | Windows ARM64 · PE AArch64 | `block-reordering` | Windows ARM64 run [49175271390](https://github.com/seifreed/r2morph/actions/runs/49175271390) passed eight required cases for the pinned executable: native process-result parity, full-observable emulation across five inputs, probability-zero image identity, PC-relative data rejection, and write/validation rollback. Support is limited to the tested contiguous register-only leaf profile; other PE ARM64 layouts are unverified. |
+| Windows x86/x86-64 · PE | `opaque-predicates` | Native Windows run [49181327523](https://github.com/seifreed/r2morph/actions/runs/49181327523) passed process parity for the pinned fixture on both architectures, plus six required cases for full-image probability-zero no-op, partial-write rollback, and validation-rejection rollback. Other PE layouts and predicate patterns are unverified. |
 | Linux x86-64 · ELF x86-32 | `block-reordering` | Native Linux gate [49108353571](https://github.com/seifreed/r2morph/actions/runs/49108353571) passed execution parity, probability-zero image identity, partial-write rollback, and validator-rejection rollback for the tested i386 fixture. |
 | Linux x86-64 · ELF x86-32 | `string-obfuscation` | Native Linux run [49160982139](https://github.com/seifreed/r2morph/actions/runs/49160982139) passed output/exit parity, full-image probability-zero no-op, referenced-string rejection, and partial-write rollback for one unreferenced `.rodata` string in a static i386 fixture. Other layouts, active strings, and native 32-bit hosts are not covered. |
 | macOS Intel · Mach-O x86-64 | `block-reordering` | Native run [49133405026](https://github.com/seifreed/r2morph/actions/runs/49133405026) passed four cases for the pinned `branchy` fixture: output parity, byte-identical no-op, partial-write rollback, and validator-rejection rollback. Other Mach-O functions and control-flow profiles are not covered. |
@@ -354,8 +355,8 @@ the DataFlowMutation, BlockReordering, and AntiDisassembly fixtures.
 BlockReordering and AntiDisassembly have exact gates for execution parity,
 probability-zero image identity, partial-write rollback, and validator-rejection
 rollback. AntiDisassembly is stable only for its tested code-cave fixture.
-OpaquePredicates is stable only for its tested cave fixture; the full x86-32
-pass matrix remains experimental.
+ELF x86-32 OpaquePredicates is stable only for its tested cave fixture; the
+rest of the x86-32 pass matrix remains experimental.
 ELF x86-64 block reordering now has an exact Linux native gate: the positive
 case requires a real block move and compares process output across nine inputs,
 while the zero-probability case must leave the image byte-identical. ELF AArch64
