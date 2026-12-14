@@ -20,6 +20,7 @@ _ELF_AARCH64_IMPORT_OBFUSCATION_ARTIFACT_RETENTION_DAYS = 7
 _ELF_AARCH64_FUNCTION_OUTLINING_TIMEOUT_MINUTES = 30
 _ELF_AARCH64_FUNCTION_OUTLINING_ARTIFACT_RETENTION_DAYS = 7
 _ELF_AARCH64_CODE_VIRTUALIZATION_TIMEOUT_MINUTES = 30
+_ELF_X86_32_CODE_VIRTUALIZATION_TIMEOUT_MINUTES = 30
 _PE_ARMNT_DATA_FLOW_REPORT_RETENTION_DAYS = 7
 _MACHO_X86_64_NOP_STEP_TIMEOUT_MINUTES = 10
 _WINDOWS_ARM64_PE_CASE_COUNT = 61
@@ -1570,6 +1571,51 @@ def test_elf_aarch64_code_virtualization_requires_complete_emulator_junit_eviden
         and all(case in gate["run"] for case in required_cases)
         and upload["if"] == "always()"
         and upload["with"]["path"] == "${{ runner.temp }}/elf-aarch64-code-virtualization-emulator.xml"
+    )
+
+
+def test_elf_x86_32_code_virtualization_requires_complete_emulator_junit_evidence() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    job = workflow["jobs"]["elf-x86-32-code-virtualization-emulator"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run ELF x86-32 CodeVirtualization emulator cases")
+    gate = next(
+        step
+        for step in steps
+        if step["name"] == "Require complete ELF x86-32 CodeVirtualization emulator JUnit evidence"
+    )
+    upload = next(step for step in steps if step["name"] == "Upload ELF x86-32 CodeVirtualization emulator evidence")
+    selectors = (
+        "test_mov_eax_vm_executes_with_abi_and_flags_preserved",
+        "test_bytecode_rejects_empty_or_out_of_range_operations",
+        "test_fixed_image_cave_and_installation_on_supported_ia32_images[code_virtualization_elf_x86_32]",
+        "test_public_pass_proves_and_virtualizes_complete_ia32_function[code_virtualization_elf_x86_32]",
+        "test_public_pass_rejects_relocatable_or_referenced_cave_images[code_virtualization_elf_x86_32]",
+        "test_public_pass_rejects_relocatable_loader_targets[code_virtualization_elf_x86_32]",
+        "test_public_pass_rejects_elf_interpreter_loader_without_writes",
+        "test_public_pass_rejects_elf_text_alias_without_writes[4]",
+        "test_public_pass_rejects_elf_text_alias_without_writes[5]",
+        "test_public_pass_rejects_elf_page_rounded_text_alias_without_writes",
+        "test_public_pass_rejects_malformed_elf_load_alignment_without_writes[non_power_of_two]",
+        "test_public_pass_rejects_malformed_elf_load_alignment_without_writes[incongruent]",
+        "test_public_pass_rolls_back_after_trampoline_write_failure[code_virtualization_elf_x86_32]",
+        "test_public_pass_rolls_back_both_sites_after_post_install_read_failure[corrupt-code_virtualization_elf_x86_32]",
+        "test_public_pass_rolls_back_both_sites_after_post_install_read_failure[raise-code_virtualization_elf_x86_32]",
+    )
+
+    expect(
+        job["runs-on"] == "ubuntu-24.04"
+        and job["timeout-minutes"] == _ELF_X86_32_CODE_VIRTUALIZATION_TIMEOUT_MINUTES
+        and smoke["run"].startswith("python -W error -m pytest -q --no-cov --tb=short")
+        and "elf-x86-32-code-virtualization-emulator.xml" in smoke["run"]
+        and all(selector in smoke["run"] for selector in selectors)
+        and gate["if"] == "always()"
+        and "bad_results" in gate["run"]
+        and "len(cases) != len(required)" in gate["run"]
+        and "duplicates" in gate["run"]
+        and all(selector in gate["run"] for selector in selectors)
+        and upload["if"] == "always()"
+        and upload["with"]["path"] == "${{ runner.temp }}/elf-x86-32-code-virtualization-emulator.xml"
     )
 
 
