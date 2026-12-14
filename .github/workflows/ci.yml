@@ -2213,6 +2213,91 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  elf-arm32-a32-short-jump-emulator:
+    name: ELF ARM32 A32 ShortJumpPatching emulator evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install system build dependencies
+        run: |
+          timeout 10m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 update
+          timeout 15m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 install -y \
+            build-essential clang lld pkg-config
+
+      - name: Install radare2
+        run: bash .github/scripts/install_radare2.sh
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --editable . pytest pytest-cov unicorn
+
+      - name: Run ELF ARM32 A32 ShortJumpPatching emulator cases
+        timeout-minutes: 10
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/elf-arm32-a32-short-jump-emulator.xml" \
+            tests/integration/test_short_jump_patching_elf_arm32_a32.py
+
+      - name: Require complete ELF ARM32 A32 ShortJumpPatching JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "elf-arm32-a32-short-jump-emulator.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"ELF ARM32 A32 ShortJumpPatching JUnit report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_elf_arm32_a32_short_jump_patch_preserves_condition_and_state",
+              "test_elf_arm32_unsafe_image_contract_is_rejected_without_writes[relocatable]",
+              "test_elf_arm32_unsafe_image_contract_is_rejected_without_writes[dynamic_segment]",
+              "test_elf_arm32_unsafe_image_contract_is_rejected_without_writes[relocation]",
+              "test_elf_arm32_unsafe_image_contract_is_rejected_without_writes[unwind_segment]",
+              "test_elf_arm32_non_nop_slack_is_rejected_without_writes",
+              "test_elf_arm32_partial_write_is_restored",
+              "test_elf_arm32_probability_zero_is_full_image_noop",
+              "test_elf_arm32_validator_rejection_restores_full_image",
+              "test_elf_arm32_validator_exception_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "ELF ARM32 A32 ShortJumpPatching evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required ELF ARM32 A32 ShortJumpPatching cases")
+          PY
+
+      - name: Upload ELF ARM32 A32 ShortJumpPatching emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: elf-arm32-a32-short-jump-emulator-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/elf-arm32-a32-short-jump-emulator.xml
+          if-no-files-found: error
+          retention-days: 7
+
   macho-arm64-block-reordering-native:
     name: Mach-O ARM64 BlockReordering native object evidence
     runs-on: macos-latest

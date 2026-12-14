@@ -5,6 +5,7 @@ from __future__ import annotations
 import shutil
 import struct
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -208,3 +209,77 @@ def test_elf_arm32_partial_write_is_restored(tmp_path: Path, monkeypatch: pytest
         result = ShortJumpPatchingPass({"probability": 1.0, "seed": 20261207}).apply(binary)
         binary.save()
     expect(failed and result["total_patched"] == 0 and target.read_bytes() == before, result)
+
+
+@pytest.mark.integration
+def test_elf_arm32_probability_zero_is_full_image_noop(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    target = _build_fixture(tmp_path / "zero_probability_elf_arm32_a32")
+    original_image = target.read_bytes()
+    mutation = ShortJumpPatchingPass({"probability": 0.0, "seed": 20261207})
+
+    with Binary(target, writable=True) as binary:
+        _analyze(binary)
+        write_bytes = binary.write_bytes
+        writes: list[tuple[int, bytes]] = []
+
+        def capture_write(address: int, data: bytes) -> bool:
+            writes.append((address, data))
+            return write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", capture_write)
+        result = mutation.apply(binary)
+        binary.save()
+
+    expect(result["total_patched"] == 0, result)
+    expect(not mutation.get_records(), "probability=0 retained ELF ARM32 short-jump records")
+    expect(not writes, f"probability=0 attempted binary writes: {writes!r}")
+    expect(target.read_bytes() == original_image, "probability=0 changed the complete ELF ARM32 image")
+
+
+@pytest.mark.integration
+def test_elf_arm32_validator_rejection_restores_full_image(tmp_path: Path) -> None:
+    target = _build_fixture(tmp_path / "validator_rejection_elf_arm32_a32")
+    original_image = target.read_bytes()
+    mutation = ShortJumpPatchingPass({"probability": 1.0, "seed": 20261207})
+    validations: list[dict[str, Any]] = []
+
+    with Binary(target, writable=True) as binary:
+        _analyze(binary)
+        mutation.bind_runtime(
+            validation_manager=SimpleNamespace(
+                capture_structural_baseline=lambda *_args: {},
+                validate_mutation=lambda _binary, record: validations.append(record) or SimpleNamespace(passed=False),
+            )
+        )
+        result = mutation.apply(binary)
+        binary.save()
+
+    expect(validations, "ELF ARM32 short-jump patch did not reach validator rejection")
+    expect(result["total_patched"] == 0, result)
+    expect(not mutation.get_records(), "validator rejection retained ELF ARM32 short-jump records")
+    expect(target.read_bytes() == original_image, "validator rejection changed the full ELF ARM32 image")
+
+
+@pytest.mark.integration
+def test_elf_arm32_validator_exception_restores_full_image(tmp_path: Path) -> None:
+    target = _build_fixture(tmp_path / "validator_exception_elf_arm32_a32")
+    original_image = target.read_bytes()
+    mutation = ShortJumpPatchingPass({"probability": 1.0, "seed": 20261207})
+
+    def fail_validation(*_args: Any) -> Any:
+        raise RuntimeError("injected ELF ARM32 validator failure")
+
+    with Binary(target, writable=True) as binary:
+        _analyze(binary)
+        mutation.bind_runtime(
+            validation_manager=SimpleNamespace(
+                capture_structural_baseline=lambda *_args: {},
+                validate_mutation=fail_validation,
+            )
+        )
+        with pytest.raises(RuntimeError, match="injected ELF ARM32 validator failure"):
+            mutation.apply(binary)
+        binary.save()
+
+    expect(not mutation.get_records(), "validator exception rollback retained ELF ARM32 short-jump records")
+    expect(target.read_bytes() == original_image, "validator exception changed the full ELF ARM32 image")
