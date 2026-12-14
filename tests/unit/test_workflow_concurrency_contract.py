@@ -762,17 +762,66 @@ def test_bounded_cross_format_profiles_require_junit_evidence() -> None:
             "test_elf_arm32_a32_control_flow_flattening_validation_rejection_restores_full_image",
             "test_elf_arm32_a32_control_flow_flattening_validator_exception_restores_full_image",
         ),
+        "ELF ARM32 Register and Instruction Mutation": (
+            "test_elf_arm32_instruction_substitution_preserves_emulated_exit_code",
+            "test_elf_arm32_register_substitution_preserves_emulated_exit_code",
+            "test_elf_arm32_instruction_expansion_preserves_emulated_exit_code",
+            "test_elf_arm32_dead_code_injection_preserves_emulated_exit_code",
+            "test_elf_arm32_leaf_profiles_probability_zero_preserves_full_image",
+            "test_elf_arm32_leaf_profiles_partial_write_restores_full_image",
+            "test_elf_arm32_leaf_profiles_validator_rejection_restores_full_image",
+            "test_elf_arm32_leaf_profiles_validator_exception_restores_full_image",
+        ),
     }
     run_step_names = {
         "ELF ARM32 A32 DataFlowMutation": "Run ELF ARM32 A32 DataFlowMutation transactional cases",
         "Mach-O x86-64 CodeVirtualization": "Run Mach-O x86-64 CodeVirtualization bounded cases",
         "ELF ARM32 A32 ControlFlowFlattening": "Run ELF ARM32 A32 ControlFlowFlattening transactional cases",
+        "ELF ARM32 Register and Instruction Mutation": (
+            "Run ELF ARM32 register and instruction mutation transaction cases"
+        ),
+    }
+    gate_step_names = {
+        "ELF ARM32 A32 DataFlowMutation": "Require complete ELF ARM32 A32 DataFlowMutation JUnit evidence",
+        "Mach-O x86-64 CodeVirtualization": "Require complete Mach-O x86-64 CodeVirtualization JUnit evidence",
+        "ELF ARM32 A32 ControlFlowFlattening": "Require complete ELF ARM32 A32 ControlFlowFlattening JUnit evidence",
+        "ELF ARM32 Register and Instruction Mutation": (
+            "Require complete ELF ARM32 register and instruction mutation JUnit evidence"
+        ),
+    }
+    upload_step_names = {
+        "ELF ARM32 A32 DataFlowMutation": "Upload ELF ARM32 A32 DataFlowMutation evidence",
+        "Mach-O x86-64 CodeVirtualization": "Upload Mach-O x86-64 CodeVirtualization evidence",
+        "ELF ARM32 A32 ControlFlowFlattening": "Upload ELF ARM32 A32 ControlFlowFlattening evidence",
+        "ELF ARM32 Register and Instruction Mutation": "Upload ELF ARM32 register and instruction mutation evidence",
+    }
+    run_markers = {
+        "ELF ARM32 A32 DataFlowMutation": ("tests/integration/test_data_flow_mutation_elf_arm32_a32.py",),
+        "Mach-O x86-64 CodeVirtualization": ("tests/integration/test_code_virtualization_macho_x64_preview.py",),
+        "ELF ARM32 A32 ControlFlowFlattening": ("tests/integration/test_control_flow_flattening_elf_arm32_a32.py",),
+        "ELF ARM32 Register and Instruction Mutation": (
+            "tests/integration/test_elf_arm32_native.py",
+            *expected_cases["ELF ARM32 Register and Instruction Mutation"],
+        ),
     }
 
     for profile, cases in expected_cases.items():
         run = next(step for step in steps if step.get("name") == run_step_names[profile])
-        gate = next(step for step in steps if step.get("name") == f"Require complete {profile} JUnit evidence")
-        upload = next(step for step in steps if step.get("name") == f"Upload {profile} evidence")
+        gate = next(step for step in steps if step.get("name") == gate_step_names[profile])
+        upload = next(step for step in steps if step.get("name") == upload_step_names[profile])
+        if profile == "ELF ARM32 Register and Instruction Mutation":
+            expected_gate_markers = (
+                'f"test_elf_arm32_leaf_profiles_probability_zero_preserves_full_image[{profile}]"',
+                'f"test_elf_arm32_leaf_profiles_partial_write_restores_full_image[{profile}]"',
+                'f"test_elf_arm32_leaf_profiles_validator_rejection_restores_full_image[{profile}]"',
+                'f"test_elf_arm32_leaf_profiles_validator_exception_restores_full_image[{profile}]"',
+                '"instruction-substitution"',
+                '"register-substitution"',
+                '"instruction-expansion"',
+                '"dead-code-injection"',
+            )
+        else:
+            expected_gate_markers = tuple(f'"{case}"' for case in cases)
         expect(
             "--junitxml=" in run["run"]
             and gate["if"] == "always()"
@@ -780,6 +829,7 @@ def test_bounded_cross_format_profiles_require_junit_evidence() -> None:
             and "//error" in gate["run"]
             and "//skipped" in gate["run"]
             and "len(cases) != len(expected)" in gate["run"]
-            and all(f'"{case}"' in gate["run"] for case in cases)
+            and all(marker in gate["run"] for marker in expected_gate_markers)
+            and all(marker in run["run"] for marker in run_markers[profile])
             and upload["if"] == "always()"
         )

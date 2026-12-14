@@ -490,16 +490,21 @@ native runtime parity. Check the exact pass/format/architecture cell in the
 [support matrix](docs/support-matrix.json) and the measured cases in the
 [compatibility corpus](docs/compatibility-corpus.md).
 
-Three bounded experimental profiles now have required Linux CI gates. ELF
-ARM32/A32 `DataFlowMutation` checks its pinned leaf-register rewrite, no-op
-identity, write and validation rollback, and unsupported instruction classes.
-ELF ARM32/A32 `ControlFlowFlattening` compares full modeled state across eight
-inputs and all 16 NZCV combinations, and checks no-op identity and rollback.
-Mach-O x86-64 `CodeVirtualization` checks its fixed-image fixture, write bounds,
-loader/layout rejection, no-op identity, and rollback paths under Unicorn. The
-gates require all six, seven, and eleven cases respectively to pass without
-skips. These profiles remain experimental until exact-main CI evidence passes;
-they do not claim general binary compatibility or native ARM/Mach-O execution.
+Seven bounded experimental profiles now have required Linux CI gates. ELF
+ARM32/A32 `DataFlowMutation` checks a leaf-register rewrite, no-op identity,
+write and validation rollback, and unsupported instruction classes.
+`ControlFlowFlattening` compares full modeled state across eight inputs and all
+16 NZCV combinations, then checks no-op identity and rollback. Mach-O x86-64
+`CodeVirtualization` checks its fixed-image fixture, write bounds, loader/layout
+rejection, no-op identity, and rollback under Unicorn. ELF ARM32/A32
+`Substitution`, `RegisterSubstitution`, `InstructionExpansion`, and
+`DeadCodeInjection` each compare full modeled state and QEMU execution parity
+in the positive case, plus no-op identity, partial-write rollback, and
+validator rollback. The required
+gate sets contain 7, 6, 11, and 5 cases per ELF ARM32 pass respectively. All
+seven cells remain experimental until exact-main CI evidence passes; the tests
+do not claim general binary compatibility or native ARM hardware/Mach-O
+execution.
 
 ELF AArch64 OpaquePredicates is bounded stable for its pinned branch-over-RET
 fixture under Unicorn. Linux run [49240614689](https://github.com/seifreed/r2morph/actions/runs/49240614689)

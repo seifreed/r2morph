@@ -7,8 +7,18 @@ import shutil
 import stat
 import struct
 from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
 
 import pytest
+import unicorn
+from unicorn import arm_const
+from unicorn.arm_const import (
+    UC_ARM_REG_CPSR,
+    UC_ARM_REG_LR,
+    UC_ARM_REG_R0,
+    UC_ARM_REG_SP,
+)
 
 from r2morph.core.binary import Binary
 from r2morph.mutations.constant_unfolding import ConstantUnfoldingPass
@@ -18,6 +28,7 @@ from r2morph.mutations.instruction_substitution import InstructionSubstitutionPa
 from r2morph.mutations.nop_insertion import NopInsertionPass
 from r2morph.mutations.register_substitution import RegisterSubstitutionPass
 from r2morph.mutations.string_obfuscation import StringObfuscationPass
+from r2morph.session import MorphSession
 from tests.utils.assertions import expect
 from tests.utils.process import run_command
 
@@ -227,6 +238,140 @@ def _build_arm32_expansion_elf(tmp_path: Path, complex_fixture: bool = False) ->
     return binary_path
 
 
+def _build_arm32_dead_code_elf(tmp_path: Path) -> Path:
+    compiler = shutil.which("arm-linux-gnueabihf-gcc")
+    if compiler is None:
+        raise RuntimeError("arm-linux-gnueabihf-gcc is required for the ELF ARM32 dead-code fixture")
+    source = tmp_path / "arm32_dead_code.S"
+    source.write_text(
+        ".text\n"
+        ".global _start\n"
+        ".type _start,%function\n"
+        "_start:\n"
+        "    bl compute\n"
+        "    mov r7, #1\n"
+        "    svc #0\n"
+        ".type compute,%function\n"
+        "compute:\n"
+        "    mov r1, #41\n" + "    nop\n" * 12 + "    add r0, r1, #1\n"
+        "    bx lr\n"
+        ".size compute, .-compute\n",
+        encoding="ascii",
+    )
+    binary_path = tmp_path / "arm32_dead_code"
+    run_command(
+        [compiler, "-marm", "-nostdlib", "-static", "-Wl,-e,_start", "-x", "assembler", "-o", binary_path, source],
+        check=True,
+        text=True,
+    )
+    return binary_path
+
+
+_ARM32_STATE_PAGE_SIZE = 0x1000
+_ARM32_STATE_STACK = 0x700000
+_ARM32_STATE_REGISTERS = tuple(getattr(arm_const, f"UC_ARM_REG_R{index}") for index in range(13))
+_ARM32_PROFILE_NAMES = (
+    "instruction-substitution",
+    "register-substitution",
+    "instruction-expansion",
+    "dead-code-injection",
+)
+
+
+def _arm32_profile_fixture(profile: str, tmp_path: Path) -> Path:
+    if profile in {"instruction-substitution", "register-substitution"}:
+        return _build_arm32_elf(tmp_path)
+    if profile == "instruction-expansion":
+        return _build_arm32_expansion_elf(tmp_path)
+    if profile == "dead-code-injection":
+        return _build_arm32_dead_code_elf(tmp_path)
+    raise AssertionError(f"unknown ELF ARM32 profile: {profile}")
+
+
+def _arm32_profile_pass(profile: str, *, probability: float = 1.0) -> Any:
+    seed = {
+        "instruction-substitution": 1337,
+        "register-substitution": 1337,
+        "instruction-expansion": 20260923,
+        "dead-code-injection": 1338,
+    }[profile]
+    if profile == "instruction-substitution":
+        return InstructionSubstitutionPass(
+            config={"max_substitutions_per_function": 2, "probability": probability, "seed": seed}
+        )
+    if profile == "register-substitution":
+        return RegisterSubstitutionPass(
+            config={"max_substitutions_per_function": 1, "probability": probability, "seed": seed}
+        )
+    if profile == "instruction-expansion":
+        return InstructionExpansionPass(
+            config={"max_expansions_per_function": 1, "probability": probability, "seed": seed}
+        )
+    if profile == "dead-code-injection":
+        return DeadCodeInjectionPass(
+            {
+                "max_injections_per_function": 1,
+                "probability": probability,
+                "min_padding_size": 16,
+                "code_complexity": "medium",
+                "seed": seed,
+            }
+        )
+    raise AssertionError(f"unknown ELF ARM32 profile: {profile}")
+
+
+def _arm32_compute_state(code: bytes, address: int, r0_value: int, nzcv: int) -> tuple[Any, ...]:
+    page = address & ~(_ARM32_STATE_PAGE_SIZE - 1)
+    emulator: Any = unicorn.Uc(  # type: ignore[attr-defined, no-untyped-call]
+        unicorn.UC_ARCH_ARM,
+        unicorn.UC_MODE_ARM | unicorn.UC_MODE_LITTLE_ENDIAN,
+    )
+    emulator.mem_map(page, 4 * _ARM32_STATE_PAGE_SIZE)
+    emulator.mem_write(address, code)
+    emulator.mem_map(_ARM32_STATE_STACK, _ARM32_STATE_PAGE_SIZE)
+    stack_before = bytes(range(256)) * (_ARM32_STATE_PAGE_SIZE // 256)
+    emulator.mem_write(_ARM32_STATE_STACK, stack_before)
+    stop = page + 3 * _ARM32_STATE_PAGE_SIZE
+    emulator.reg_write(UC_ARM_REG_CPSR, (nzcv & 0xF0000000) | 0x10)
+    for index, register in enumerate(_ARM32_STATE_REGISTERS):
+        emulator.reg_write(register, (0x11111111 * (index + 1)) & 0xFFFFFFFF)
+    emulator.reg_write(UC_ARM_REG_R0, r0_value & 0xFFFFFFFF)
+    emulator.reg_write(UC_ARM_REG_SP, _ARM32_STATE_STACK + 0x800)
+    emulator.reg_write(UC_ARM_REG_LR, stop)
+    emulator.emu_start(address, stop, count=512)
+    return (
+        *(emulator.reg_read(register) for register in _ARM32_STATE_REGISTERS),
+        emulator.reg_read(UC_ARM_REG_SP),
+        emulator.reg_read(UC_ARM_REG_LR),
+        emulator.reg_read(UC_ARM_REG_CPSR) & 0xF0000030,
+        bytes(emulator.mem_read(_ARM32_STATE_STACK, _ARM32_STATE_PAGE_SIZE)),
+    )
+
+
+def _arm32_compute_states(path: Path) -> list[tuple[Any, ...]]:
+    with Binary(path) as binary:
+        binary.analyze("aaa")
+        function = next(
+            function for function in binary.get_functions() if str(function.get("name", "")).endswith("compute")
+        )
+        address, size = int(function["addr"]), int(function["size"])
+        code = binary.read_bytes(address, size)
+    return [
+        _arm32_compute_state(code, address, r0, nzcv)
+        for r0 in (0, 1, 0x12345678, 0xFFFFFFFF)
+        for nzcv in (0x00000000, 0x30000000, 0x90000000, 0xF0000000)
+    ]
+
+
+def _arm32_compute_address(path: Path) -> int:
+    with Binary(path) as binary:
+        binary.analyze("aaa")
+        function = next(
+            function for function in binary.get_functions() if str(function.get("name", "")).endswith("compute")
+        )
+    return int(function["addr"])
+
+
 def _build_arm32_string_elf(tmp_path: Path) -> Path:
     compiler = shutil.which("arm-linux-gnueabihf-gcc")
     if compiler is None:
@@ -293,6 +438,7 @@ def test_elf_arm32_instruction_substitution_preserves_emulated_exit_code(tmp_pat
         raise RuntimeError("qemu-arm is required for the ELF ARM32 differential fixture")
 
     binary_path = _build_arm32_elf(tmp_path)
+    original_states = _arm32_compute_states(binary_path)
     original = run_command(["qemu-arm", binary_path], text=True, timeout=30)
 
     with Binary(binary_path, writable=True) as binary:
@@ -301,9 +447,13 @@ def test_elf_arm32_instruction_substitution_preserves_emulated_exit_code(tmp_pat
             config={"max_substitutions_per_function": 2, "probability": 1.0, "seed": 1337}
         )
         result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
 
     mutated = run_command(["qemu-arm", binary_path], text=True, timeout=30)
+    mutated_states = _arm32_compute_states(binary_path)
     expect(result["mutations_applied"] > 0)
+    expect(any(record.function_address == _arm32_compute_address(binary_path) for record in records))
+    expect(mutated_states == original_states, "ELF ARM32 instruction substitution changed full compute state")
     expect(
         (original.returncode, original.stdout, original.stderr)
         == (mutated.returncode, mutated.stdout, mutated.stderr)
@@ -560,16 +710,22 @@ def test_elf_arm32_register_substitution_preserves_emulated_exit_code(tmp_path: 
         raise RuntimeError("qemu-arm is required for the ELF ARM32 differential fixture")
 
     binary_path = _build_arm32_elf(tmp_path)
+    original_states = _arm32_compute_states(binary_path)
     original = run_command(["qemu-arm", binary_path], text=True, timeout=30)
 
     with Binary(binary_path, writable=True) as binary:
         binary.analyze()
-        result = RegisterSubstitutionPass(
+        mutation_pass = RegisterSubstitutionPass(
             config={"max_substitutions_per_function": 1, "probability": 1.0, "seed": 1337}
-        ).apply(binary)
+        )
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
 
     mutated = run_command(["qemu-arm", binary_path], text=True, timeout=30)
+    mutated_states = _arm32_compute_states(binary_path)
     expect(result["mutations_applied"] > 0)
+    expect(any(record.function_address == _arm32_compute_address(binary_path) for record in records))
+    expect(mutated_states == original_states, "ELF ARM32 register substitution changed full compute state")
     expect(
         (original.returncode, original.stdout, original.stderr)
         == (mutated.returncode, mutated.stdout, mutated.stderr)
@@ -668,16 +824,22 @@ def test_elf_arm32_instruction_expansion_preserves_emulated_exit_code(tmp_path: 
         raise RuntimeError("qemu-arm is required for the ELF ARM32 differential fixture")
 
     binary_path = _build_arm32_expansion_elf(tmp_path)
+    original_states = _arm32_compute_states(binary_path)
     original = run_command(["qemu-arm", binary_path], text=True, timeout=30)
 
     with Binary(binary_path, writable=True) as binary:
         binary.analyze()
-        result = InstructionExpansionPass(
+        mutation_pass = InstructionExpansionPass(
             config={"max_expansions_per_function": 1, "probability": 1.0, "seed": 20260923}
-        ).apply(binary)
+        )
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
 
     mutated = run_command(["qemu-arm", binary_path], text=True, timeout=30)
+    mutated_states = _arm32_compute_states(binary_path)
     expect(result["mutations_applied"] > 0)
+    expect(any(record.function_address == _arm32_compute_address(binary_path) for record in records))
+    expect(mutated_states == original_states, "ELF ARM32 instruction expansion changed full compute state")
     expect(
         (original.returncode, original.stdout, original.stderr)
         == (mutated.returncode, mutated.stdout, mutated.stderr)
@@ -692,36 +854,13 @@ def test_elf_arm32_dead_code_injection_preserves_emulated_exit_code(tmp_path: Pa
     if shutil.which("qemu-arm") is None:
         raise RuntimeError("qemu-arm is required for the ELF ARM32 differential fixture")
 
-    compiler = shutil.which("arm-linux-gnueabihf-gcc")
-    if compiler is None:
-        raise RuntimeError("arm-linux-gnueabihf-gcc is required for the ELF ARM32 dead-code fixture")
-    source = tmp_path / "arm32_dead_code.S"
-    source.write_text(
-        ".text\n"
-        ".global _start\n"
-        ".type _start,%function\n"
-        "_start:\n"
-        "    bl compute\n"
-        "    mov r7, #1\n"
-        "    svc #0\n"
-        ".type compute,%function\n"
-        "compute:\n"
-        "    mov r1, #41\n" + "    nop\n" * 12 + "    add r0, r1, #1\n"
-        "    bx lr\n"
-        ".size compute, .-compute\n",
-        encoding="ascii",
-    )
-    binary_path = tmp_path / "arm32_dead_code"
-    run_command(
-        [compiler, "-marm", "-nostdlib", "-static", "-Wl,-e,_start", "-x", "assembler", "-o", binary_path, source],
-        check=True,
-        text=True,
-    )
+    binary_path = _build_arm32_dead_code_elf(tmp_path)
+    original_states = _arm32_compute_states(binary_path)
     original = run_command(["qemu-arm", binary_path], text=True, timeout=30)
 
     with Binary(binary_path, writable=True) as binary:
         binary.analyze()
-        result = DeadCodeInjectionPass(
+        mutation_pass = DeadCodeInjectionPass(
             {
                 "max_injections_per_function": 1,
                 "probability": 1.0,
@@ -729,9 +868,14 @@ def test_elf_arm32_dead_code_injection_preserves_emulated_exit_code(tmp_path: Pa
                 "code_complexity": "medium",
                 "seed": 1338,
             }
-        ).apply(binary)
+        )
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
 
     mutated = run_command(["qemu-arm", binary_path], text=True, timeout=30)
+    mutated_states = _arm32_compute_states(binary_path)
+    expect(any(record.function_address == _arm32_compute_address(binary_path) for record in records))
+    expect(mutated_states == original_states, "ELF ARM32 dead-code injection changed full compute state")
     expect(
         result["mutations_applied"] > 0
         and (original.returncode, original.stdout, original.stderr)
@@ -739,3 +883,144 @@ def test_elf_arm32_dead_code_injection_preserves_emulated_exit_code(tmp_path: Pa
         == (42, "", ""),
         f"ELF ARM32 dead-code injection changed emulated execution: {result=}, {original=}, {mutated=}",
     )
+
+
+@pytest.mark.parametrize("profile", _ARM32_PROFILE_NAMES)
+def test_elf_arm32_leaf_profiles_probability_zero_preserves_full_image(profile: str, tmp_path: Path) -> None:
+    _require_arm32_qemu_runner()
+    binary_path = _arm32_profile_fixture(profile, tmp_path)
+    original_image = binary_path.read_bytes()
+    original_states = _arm32_compute_states(binary_path)
+    mutation_pass = _arm32_profile_pass(profile, probability=0.0)
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, f"probability=0 applied {profile}: {result!r}")
+    expect(not mutation_pass.get_records(), f"probability=0 retained {profile} records")
+    expect(binary_path.read_bytes() == original_image, f"probability=0 changed the complete {profile} ELF image")
+    expect(_arm32_compute_states(binary_path) == original_states, f"probability=0 changed {profile} ABI state")
+
+
+@pytest.mark.parametrize("profile", _ARM32_PROFILE_NAMES)
+def test_elf_arm32_leaf_profiles_partial_write_restores_full_image(
+    profile: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _require_arm32_qemu_runner()
+    binary_path = _arm32_profile_fixture(profile, tmp_path)
+    original_image = binary_path.read_bytes()
+    original_states = _arm32_compute_states(binary_path)
+    mutation_pass = _arm32_profile_pass(profile)
+    failed_write: list[tuple[int, bytes, bytes]] = []
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        real_write = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            old = binary.read_bytes(address, len(data))
+            if not failed_write and data != old:
+                expect(len(data) > 1, f"{profile} candidate is too small for a partial-write test")
+                corrupted_prefix = bytearray(data[:1])
+                if corrupted_prefix == old[:1]:
+                    corrupted_prefix[0] ^= 0xFF
+                expect(
+                    bytes(corrupted_prefix) != old[:1],
+                    f"could not construct a changed partial {profile} prefix",
+                )
+                expect(
+                    real_write(address, bytes(corrupted_prefix)),
+                    f"could not inject partial {profile} write",
+                )
+                partial_image = binary.read_bytes(address, len(corrupted_prefix))
+                expect(
+                    partial_image != old[: len(corrupted_prefix)],
+                    f"injected partial {profile} write did not change the original bytes",
+                )
+                failed_write.append((address, bytes(data), partial_image))
+                return False
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(failed_write, f"{profile} did not reach the injected partial write")
+    expect(result["mutations_applied"] == 0, f"partial {profile} write was counted: {result!r}")
+    expect(not mutation_pass.get_records(), f"partial {profile} write retained mutation records")
+    expect(binary_path.read_bytes() == original_image, f"partial {profile} write changed the full ELF image")
+    expect(_arm32_compute_states(binary_path) == original_states, f"partial {profile} rollback changed ABI state")
+
+
+@pytest.mark.parametrize("profile", _ARM32_PROFILE_NAMES)
+def test_elf_arm32_leaf_profiles_validator_rejection_restores_full_image(profile: str, tmp_path: Path) -> None:
+    _require_arm32_qemu_runner()
+    source_path = _arm32_profile_fixture(profile, tmp_path)
+    original_image = source_path.read_bytes()
+    original_states = _arm32_compute_states(source_path)
+    session = MorphSession(tmp_path / f"{profile}-validator-rejection")
+    target_path = session.start(source_path)
+    validations: list[dict[str, Any]] = []
+    mutation_pass = _arm32_profile_pass(profile)
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validations.append(record) or SimpleNamespace(passed=False),
+        ),
+        session=session,
+        checkpoint_per_mutation=True,
+    )
+
+    with Binary(target_path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validations, f"{profile} did not reach validator rejection")
+    expect(result["mutations_applied"] == 0, f"validator-rejected {profile} mutation was counted: {result!r}")
+    expect(not mutation_pass.get_records(), f"validator rejection retained {profile} records")
+    expect(target_path.read_bytes() == original_image, f"validator rejection changed the full {profile} image")
+    expect(_arm32_compute_states(target_path) == original_states, f"validator rejection changed {profile} ABI state")
+    expect(session.cleanup(), f"{profile} validator-rejection session cleanup failed")
+
+
+@pytest.mark.parametrize("profile", _ARM32_PROFILE_NAMES)
+def test_elf_arm32_leaf_profiles_validator_exception_restores_full_image(profile: str, tmp_path: Path) -> None:
+    _require_arm32_qemu_runner()
+    source_path = _arm32_profile_fixture(profile, tmp_path)
+    original_image = source_path.read_bytes()
+    original_states = _arm32_compute_states(source_path)
+    session = MorphSession(tmp_path / f"{profile}-validator-exception")
+    target_path = session.start(source_path)
+    mutation_pass = _arm32_profile_pass(profile)
+
+    def raise_validation_error(_binary: Any, _record: dict[str, Any]) -> Any:
+        raise ValueError(f"injected {profile} validator exception")
+
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=raise_validation_error,
+        ),
+        session=session,
+        checkpoint_per_mutation=True,
+    )
+    raised: Exception | None = None
+    result: dict[str, Any] | None = None
+    with Binary(target_path, writable=True) as binary:
+        binary.analyze("aaa")
+        try:
+            result = mutation_pass.apply(binary)
+        except Exception as error:
+            raised = error
+        binary.save()
+
+    expect(raised is not None, f"{profile} swallowed a validator exception")
+    expect(not mutation_pass.get_records(), f"validator exception retained {profile} records")
+    if result is not None:
+        expect(result["mutations_applied"] == 0, f"validator exception counted {profile} mutations: {result!r}")
+    expect(target_path.read_bytes() == original_image, f"validator exception changed the full {profile} image")
+    expect(_arm32_compute_states(target_path) == original_states, f"validator exception changed {profile} ABI state")
+    expect(session.cleanup(), f"{profile} validator-exception session cleanup failed")

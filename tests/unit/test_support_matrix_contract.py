@@ -183,6 +183,51 @@ def test_support_matrix_records_elf_arm32_and_aarch64_evidence() -> None:
             "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::"
             "test_elf_arm32_a32_gate_rejects_other_targets_and_instruction_classes",
         ],
+        ("substitute", "ARM"): [
+            "tests/integration/test_elf_arm32_native.py::"
+            "test_elf_arm32_instruction_substitution_preserves_emulated_exit_code",
+            "tests/integration/test_elf_arm32_native.py::"
+            "test_elf_arm32_leaf_profiles_probability_zero_preserves_full_image[instruction-substitution]",
+            "tests/integration/test_elf_arm32_native.py::"
+            "test_elf_arm32_leaf_profiles_partial_write_restores_full_image[instruction-substitution]",
+            "tests/integration/test_elf_arm32_native.py::"
+            "test_elf_arm32_leaf_profiles_validator_rejection_restores_full_image[instruction-substitution]",
+            "tests/integration/test_elf_arm32_native.py::"
+            "test_elf_arm32_leaf_profiles_validator_exception_restores_full_image[instruction-substitution]",
+        ],
+        ("register", "ARM"): [
+            "tests/integration/test_elf_arm32_native.py::test_elf_arm32_register_substitution_preserves_emulated_exit_code",
+            "tests/integration/test_elf_arm32_native.py::"
+            "test_elf_arm32_leaf_profiles_probability_zero_preserves_full_image[register-substitution]",
+            "tests/integration/test_elf_arm32_native.py::"
+            "test_elf_arm32_leaf_profiles_partial_write_restores_full_image[register-substitution]",
+            "tests/integration/test_elf_arm32_native.py::"
+            "test_elf_arm32_leaf_profiles_validator_rejection_restores_full_image[register-substitution]",
+            "tests/integration/test_elf_arm32_native.py::"
+            "test_elf_arm32_leaf_profiles_validator_exception_restores_full_image[register-substitution]",
+        ],
+        ("instruction-expansion", "ARM"): [
+            "tests/integration/test_elf_arm32_native.py::test_elf_arm32_instruction_expansion_preserves_emulated_exit_code",
+            "tests/integration/test_elf_arm32_native.py::"
+            "test_elf_arm32_leaf_profiles_probability_zero_preserves_full_image[instruction-expansion]",
+            "tests/integration/test_elf_arm32_native.py::"
+            "test_elf_arm32_leaf_profiles_partial_write_restores_full_image[instruction-expansion]",
+            "tests/integration/test_elf_arm32_native.py::"
+            "test_elf_arm32_leaf_profiles_validator_rejection_restores_full_image[instruction-expansion]",
+            "tests/integration/test_elf_arm32_native.py::"
+            "test_elf_arm32_leaf_profiles_validator_exception_restores_full_image[instruction-expansion]",
+        ],
+        ("dead-code-injection", "ARM"): [
+            "tests/integration/test_elf_arm32_native.py::test_elf_arm32_dead_code_injection_preserves_emulated_exit_code",
+            "tests/integration/test_elf_arm32_native.py::"
+            "test_elf_arm32_leaf_profiles_probability_zero_preserves_full_image[dead-code-injection]",
+            "tests/integration/test_elf_arm32_native.py::"
+            "test_elf_arm32_leaf_profiles_partial_write_restores_full_image[dead-code-injection]",
+            "tests/integration/test_elf_arm32_native.py::"
+            "test_elf_arm32_leaf_profiles_validator_rejection_restores_full_image[dead-code-injection]",
+            "tests/integration/test_elf_arm32_native.py::"
+            "test_elf_arm32_leaf_profiles_validator_exception_restores_full_image[dead-code-injection]",
+        ],
         ("opaque-predicates", "AArch64"): [
             "tests/integration/test_opaque_predicates_elf_arm64.py::"
             "test_elf_arm64_opaque_predicate_preserves_emulated_state_and_bounds_writes",

@@ -772,6 +772,78 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: Run ELF ARM32 register and instruction mutation transaction cases
+        timeout-minutes: 10
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="${RUNNER_TEMP}/elf-arm32-register-instruction-transactions.xml"
+          tests/integration/test_elf_arm32_native.py::test_elf_arm32_instruction_substitution_preserves_emulated_exit_code
+          tests/integration/test_elf_arm32_native.py::test_elf_arm32_register_substitution_preserves_emulated_exit_code
+          tests/integration/test_elf_arm32_native.py::test_elf_arm32_instruction_expansion_preserves_emulated_exit_code
+          tests/integration/test_elf_arm32_native.py::test_elf_arm32_dead_code_injection_preserves_emulated_exit_code
+          tests/integration/test_elf_arm32_native.py::test_elf_arm32_leaf_profiles_probability_zero_preserves_full_image
+          tests/integration/test_elf_arm32_native.py::test_elf_arm32_leaf_profiles_partial_write_restores_full_image
+          tests/integration/test_elf_arm32_native.py::test_elf_arm32_leaf_profiles_validator_rejection_restores_full_image
+          tests/integration/test_elf_arm32_native.py::test_elf_arm32_leaf_profiles_validator_exception_restores_full_image
+
+      - name: Require complete ELF ARM32 register and instruction mutation JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "elf-arm32-register-instruction-transactions.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"ELF ARM32 register/instruction report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          names = [case.attrib.get("name", "") for case in cases]
+          profiles = (
+              "instruction-substitution",
+              "register-substitution",
+              "instruction-expansion",
+              "dead-code-injection",
+          )
+          expected = {
+              "test_elf_arm32_instruction_substitution_preserves_emulated_exit_code",
+              "test_elf_arm32_register_substitution_preserves_emulated_exit_code",
+              "test_elf_arm32_instruction_expansion_preserves_emulated_exit_code",
+              "test_elf_arm32_dead_code_injection_preserves_emulated_exit_code",
+          }
+          for profile in profiles:
+              expected.update(
+                  {
+                      f"test_elf_arm32_leaf_profiles_probability_zero_preserves_full_image[{profile}]",
+                      f"test_elf_arm32_leaf_profiles_partial_write_restores_full_image[{profile}]",
+                      f"test_elf_arm32_leaf_profiles_validator_rejection_restores_full_image[{profile}]",
+                      f"test_elf_arm32_leaf_profiles_validator_exception_restores_full_image[{profile}]",
+                  }
+              )
+          bad = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          missing = sorted(expected - set(names))
+          duplicates = sorted(name for name in expected if names.count(name) != 1)
+          if bad or len(cases) != len(expected) or missing or duplicates:
+              print(
+                  "ELF ARM32 register/instruction mutation evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, bad={len(bad)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required ELF ARM32 register/instruction mutation cases")
+          PY
+
+      - name: Upload ELF ARM32 register and instruction mutation evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: elf-arm32-register-instruction-transactions-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/elf-arm32-register-instruction-transactions.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Run native ELF x86-64 BlockReordering evidence cases
         if: always()
         timeout-minutes: 5
