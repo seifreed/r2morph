@@ -32,10 +32,41 @@ from r2morph.mutations.base import MutationRollbackError
 from r2morph.mutations.data_flow_mutation import DataFlowMutationPass
 from r2morph.session import MorphSession
 from tests.utils.assertions import expect
+from tests.utils.process import run_command
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "elf_arm32_data_flow_a32"
 _FIXTURE_SOURCE = _FIXTURE.with_suffix(".s")
 _FIXTURE_SHA256 = "76ed07111e0b2d7bfae1619c8e73e412e82115a9ac706c8c11ce12197abf9115"
+_SECOND_FIXTURE_ASSEMBLY = """\
+.syntax unified
+.arm
+.text
+.p2align 2
+.globl _start
+.type _start,%function
+_start:
+    bl df_second_safe_leaf
+    mov r7, #1
+    svc #0
+.size _start, .-_start
+
+.p2align 2
+.globl df_second_safe_leaf
+.type df_second_safe_leaf,%function
+df_second_safe_leaf:
+    mov r2, r0
+    mov r0, r0
+    bx lr
+.size df_second_safe_leaf, .-df_second_safe_leaf
+"""
+_SECOND_FIXTURE_SEED = 20261208
+_SECOND_FIXTURE_MAX_MUTATIONS = 1
+_SECOND_FIXTURE_INPUTS = (
+    (0, 0x00000000, {UC_ARM_REG_R4: 0x41414141, UC_ARM_REG_R8: 0x81818181}),
+    (7, 0x30000000, {UC_ARM_REG_R5: 0x52525252, UC_ARM_REG_R9: 0x92929292}),
+    (0xFFFFFFFF, 0x90000000, {UC_ARM_REG_R6: 0x63636363, UC_ARM_REG_R10: 0xA3A3A3A3}),
+    (0x7FFFFFFF, 0xF0000000, {UC_ARM_REG_R7: 0x74747474, UC_ARM_REG_R11: 0xB4B4B4B4}),
+)
 _ARCHITECTURE = ("arm", 32, "ELF32", "ARM", "little")
 _PAGE_SIZE = 0x1000
 _CODE_BASE = 0x100000
@@ -105,6 +136,56 @@ def _copy_fixture(tmp_path: Path) -> tuple[Path, bytes, int, int, list[tuple[Any
             (0xFFFFFFFF, 0x90000000, {UC_ARM_REG_R6: 0x66666666, UC_ARM_REG_R10: 0xAAAAAAAA}),
         )
     before = [_emulate_leaf(code, r0, state, nzcv) for r0, nzcv, state in inputs]
+    return target, original, address, size, before
+
+
+def _build_second_fixture(tmp_path: Path) -> Path:
+    """Build an independent A32 ELF with a distinct safe MOV destination."""
+    clang, linker = shutil.which("clang"), shutil.which("ld.lld")
+    if clang is None or linker is None:
+        pytest.skip("independent ELF ARM32/A32 fixture requires clang and ld.lld")
+    source = tmp_path / "elf_arm32_data_flow_second.s"
+    object_file = tmp_path / "elf_arm32_data_flow_second.o"
+    image = tmp_path / "elf_arm32_data_flow_second"
+    source.write_text(_SECOND_FIXTURE_ASSEMBLY, encoding="ascii")
+    run_command(
+        [clang, "--target=armv7-linux-gnueabihf", "-c", str(source), "-o", str(object_file)],
+        check=True,
+        text=True,
+    )
+    run_command(
+        [
+            linker,
+            "-m",
+            "armelf_linux_eabi",
+            "--image-base=0",
+            "--entry=_start",
+            "-Ttext=0x2000",
+            str(object_file),
+            "-o",
+            str(image),
+        ],
+        check=True,
+        text=True,
+    )
+    return image
+
+
+def _copy_second_fixture(tmp_path: Path) -> tuple[Path, bytes, int, int, list[tuple[Any, ...]]]:
+    source = _build_second_fixture(tmp_path)
+    target = tmp_path / f"working-{source.name}"
+    original = source.read_bytes()
+    shutil.copyfile(source, target)
+    with _open_fixture(target) as binary:
+        expect(_architecture(binary) == _ARCHITECTURE, "second fixture is not little-endian ELF32 ARM")
+        function = next(
+            function
+            for function in binary.get_functions()
+            if str(function["name"]).removeprefix("sym.") == "df_second_safe_leaf"
+        )
+        address, size = int(function["addr"]), int(function["size"])
+        code = binary.read_bytes(address, size)
+    before = [_emulate_leaf(code, r0, state, nzcv) for r0, nzcv, state in _SECOND_FIXTURE_INPUTS]
     return target, original, address, size, before
 
 
@@ -392,3 +473,102 @@ def test_elf_arm32_a32_gate_rejects_other_targets_and_instruction_classes() -> N
     expect(supported({"disasm": "ldr r1, [r0]", "size": 4}))
     expect(supported({"disasm": "beq 0x20", "size": 4}))
     expect(supported({"disasm": "mov r1, r0", "size": 2}))
+
+
+@pytest.mark.integration
+def test_elf_arm32_a32_data_flow_second_fixture_preserves_abi(tmp_path: Path) -> None:
+    target, _original, address, size, before = _copy_second_fixture(tmp_path)
+    with _open_fixture(target) as binary:
+        mutation_pass = DataFlowMutationPass(
+            {
+                "probability": 1.0,
+                "max_mutations_per_function": _SECOND_FIXTURE_MAX_MUTATIONS,
+                "seed": _SECOND_FIXTURE_SEED,
+            }
+        )
+        result = mutation_pass.apply(binary)
+        mutated_code = binary.read_bytes(address, size)
+        records = [record.to_dict() for record in mutation_pass.get_records()]
+        binary.save()
+
+    after = [_emulate_leaf(mutated_code, r0, state, nzcv) for r0, nzcv, state in _SECOND_FIXTURE_INPUTS]
+    expect(result["mutations_applied"] == 1, f"second A32 fixture applied no DFM mutation: {result!r}")
+    expect(
+        len(records) == 1
+        and records[0]["function_address"] == address
+        and records[0]["original_disasm"] == "mov r2, r0"
+        and records[0]["mutated_disasm"] == "mov r1, r0"
+        and records[0]["metadata"]["original_register"] == "r2"
+        and records[0]["metadata"]["substitute_register"] == "r1",
+        f"second A32 fixture did not use its independent MOV candidate: {records!r}",
+    )
+    expect(before == after, "second ELF ARM32/A32 fixture changed AAPCS observable state")
+
+
+@pytest.mark.integration
+def test_elf_arm32_a32_data_flow_second_fixture_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    target, original, address, size, before = _copy_second_fixture(tmp_path)
+    with _open_fixture(target) as binary:
+        mutation_pass = DataFlowMutationPass({"probability": 0.0, "seed": _SECOND_FIXTURE_SEED})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, f"second A32 fixture mutated at probability=0: {result!r}")
+    expect(not mutation_pass.get_records(), "second A32 fixture retained probability-zero records")
+    expect(target.read_bytes() == original, "second A32 fixture probability=0 changed the complete ELF image")
+    with _open_fixture(target) as restored:
+        function = next(
+            function
+            for function in restored.get_functions()
+            if str(function["name"]).removeprefix("sym.") == "df_second_safe_leaf"
+        )
+        code = restored.read_bytes(int(function["addr"]), int(function["size"]))
+    after = [_emulate_leaf(code, r0, state, nzcv) for r0, nzcv, state in _SECOND_FIXTURE_INPUTS]
+    expect(address > 0 and size > 0 and before == after, "second fixture probability=0 changed ABI state")
+
+
+@pytest.mark.integration
+def test_elf_arm32_a32_data_flow_second_fixture_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target, original, address, size, before = _copy_second_fixture(tmp_path)
+    partial_writes: list[tuple[int, bytes]] = []
+    with _open_fixture(target) as binary:
+        function = next(
+            function
+            for function in binary.get_functions()
+            if str(function["name"]).removeprefix("sym.") == "df_second_safe_leaf"
+        )
+        monkeypatch.setattr(binary, "get_functions", lambda: [function])
+        real_write = binary.write_bytes
+
+        def partial_write(write_address: int, data: bytes) -> bool:
+            old = binary.read_bytes(write_address, len(data))
+            if not partial_writes and data != old:
+                changed = next(index for index, pair in enumerate(zip(old, data, strict=True)) if pair[0] != pair[1])
+                prefix_size = changed + 1
+                expect(prefix_size < len(data), "second A32 fixture has no partial-write range")
+                expect(real_write(write_address, data[:prefix_size]), "could not inject second-fixture partial write")
+                partial_writes.append((write_address, bytes(data)))
+                return False
+            return real_write(write_address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        mutation_pass = DataFlowMutationPass({"probability": 1.0, "seed": _SECOND_FIXTURE_SEED})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(partial_writes, "second A32 fixture did not reach the injected partial write")
+    expect(result["mutations_applied"] == 0, f"second-fixture partial write was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "second-fixture partial-write rollback retained records")
+    expect(target.read_bytes() == original, "second-fixture partial-write rollback changed the full ELF image")
+    with _open_fixture(target) as restored:
+        function = next(
+            function
+            for function in restored.get_functions()
+            if str(function["name"]).removeprefix("sym.") == "df_second_safe_leaf"
+        )
+        expect(int(function["addr"]) == address and int(function["size"]) == size)
+        code = restored.read_bytes(address, size)
+    after = [_emulate_leaf(code, r0, state, nzcv) for r0, nzcv, state in _SECOND_FIXTURE_INPUTS]
+    expect(before == after, "second-fixture partial-write rollback changed AAPCS observable state")

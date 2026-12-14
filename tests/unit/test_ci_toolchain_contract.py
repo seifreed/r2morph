@@ -28,6 +28,9 @@ _ELF_AARCH64_SHORT_JUMP_TIMEOUT_MINUTES = 30
 _PE_ARMNT_INSTRUCTION_EXPANSION_TIMEOUT_MINUTES = 30
 _PE_ARMNT_CODE_MOBILITY_TIMEOUT_MINUTES = 30
 _PE_ARMNT_CODE_MOBILITY_CASE_TIMEOUT_MINUTES = 10
+_ELF_ARM32_A32_SECOND_FIXTURE_TIMEOUT_MINUTES = 30
+_ELF_ARM32_A32_SECOND_FIXTURE_CASE_TIMEOUT_MINUTES = 10
+_ELF_ARM32_A32_SECOND_FIXTURE_ARTIFACT_RETENTION_DAYS = 7
 _MACHO_ARM64_STACK_STRINGS_JOB_TIMEOUT_MINUTES = 30
 _MACHO_ARM64_STACK_STRINGS_CASE_TIMEOUT_MINUTES = 10
 _BOUNDED_SHORT_JUMP_MOBILITY_TIMEOUT_MINUTES = 30
@@ -70,6 +73,7 @@ def test_ci_uses_reusable_mutation_profile_emulator_evidence_workflow() -> None:
             "elf-arm32-a32-short-jump-emulator",
             "bounded-short-jump-and-mobility-emulator",
             "bounded-deadcode-and-x86-expansion-emulator",
+            "elf-arm32-a32-data-flow-second-fixture",
         }
         <= reusable["jobs"].keys()
     )
@@ -131,6 +135,47 @@ def test_new_bounded_profiles_have_exact_transactional_gates() -> None:
         and polymorphic_gate["shell"] == "pwsh"
         and "SelectNodes('//failure | //error | //skipped')" in polymorphic_gate["run"]
         and all(case in polymorphic_gate["run"] for case in polymorphic_cases)
+    )
+
+
+def test_elf_arm32_data_flow_second_fixture_has_exact_junit_gate() -> None:
+    workflow_path = _ROOT / ".github" / "workflows" / "mutation-profile-emulator-evidence.yml"
+    workflow = yaml.safe_load(workflow_path.read_text(encoding="utf-8"))
+    job = workflow["jobs"]["elf-arm32-a32-data-flow-second-fixture"]
+    steps = job["steps"]
+    install = next(step for step in steps if step["name"] == "Install A32 fixture toolchain")
+    run = next(step for step in steps if step["name"] == "Run independent ELF ARM32 A32 DataFlowMutation cases")
+    gate = next(
+        step
+        for step in steps
+        if step["name"] == "Require complete independent ELF ARM32 A32 DataFlowMutation JUnit evidence"
+    )
+    upload = next(
+        step for step in steps if step["name"] == "Upload independent ELF ARM32 A32 DataFlowMutation evidence"
+    )
+    cases = (
+        "test_elf_arm32_a32_data_flow_second_fixture_preserves_abi",
+        "test_elf_arm32_a32_data_flow_second_fixture_probability_zero_is_full_image_noop",
+        "test_elf_arm32_a32_data_flow_second_fixture_partial_write_restores_full_image",
+    )
+
+    expect(
+        job["runs-on"] == "ubuntu-24.04"
+        and job["timeout-minutes"] == _ELF_ARM32_A32_SECOND_FIXTURE_TIMEOUT_MINUTES
+        and run["timeout-minutes"] == _ELF_ARM32_A32_SECOND_FIXTURE_CASE_TIMEOUT_MINUTES
+        and "clang lld" in install["run"]
+        and "test_data_flow_mutation_elf_arm32_a32.py" in run["run"]
+    )
+    expect(
+        gate["if"] == "always()"
+        and all(case in gate["run"] for case in cases)
+        and "len(cases) != len(required)" in gate["run"]
+        and "bad = report.findall" in gate["run"]
+    )
+    expect(
+        upload["if"] == "always()"
+        and upload["with"]["if-no-files-found"] == "error"
+        and upload["with"]["retention-days"] == _ELF_ARM32_A32_SECOND_FIXTURE_ARTIFACT_RETENTION_DAYS
     )
 
 
