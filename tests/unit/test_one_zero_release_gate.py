@@ -418,6 +418,7 @@ def test_readiness_completes_compatibility_contract_without_claiming_parity() ->
             ("pattern-substitution", "ELF", "x86"),
             ("register", "ELF", "AArch64"),
             ("register", "ELF", "x86"),
+            ("register", "Mach-O", "x86-64"),
             ("function-outlining", "ELF", "x86"),
             ("constant-unfolding", "ELF", "x86"),
             ("constant-unfolding", "ELF", "AArch64"),

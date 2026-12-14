@@ -62,6 +62,12 @@ passed five exact cases for O0/O2 parity, rejected-mutation rollback,
 probability-zero image identity, and partial-write rollback. The rollback case
 confirms that the injected write changed bytes before the transaction restored
 the full image; other instructions are not claimed.
+Mach-O x86-64 `RegisterSubstitution` is bounded stable for its pinned native
+fixture. Intel run
+[49286434414, job 151642522722](https://github.com/seifreed/r2morph/actions/runs/49286434414/job/151642522722)
+passed five cases for execution parity, unsafe-candidate no-op, probability-zero
+image identity, partial-write rollback, and validation-rejection rollback.
+Other instruction patterns are not claimed.
 PE x86 `StackStrings` is bounded stable for its pinned PE32 fixture with one
 literal and a 512-byte code cave. Windows x64 WoW64 run
 [49246407793, job 151507750349](https://github.com/seifreed/r2morph/actions/runs/49246407793/job/151507750349)
@@ -160,6 +166,7 @@ execution and other functions are not claimed.
 | macOS Intel · Mach-O x86-64 | `short-jump-patching` | CI run [49204472563](https://github.com/seifreed/r2morph/actions/runs/49204472563) passed native flag/output parity, probability-zero no-op, partial-write rollback, and validation-rejection rollback on the pinned fixture. |
 | macOS Intel · Mach-O x86-64 | `function-outlining` | CI run [49204472563](https://github.com/seifreed/r2morph/actions/runs/49204472563) passed native output parity, probability-zero no-op, partial-write rollback, and validation rejection/exception rollback on the pinned fixture. |
 | macOS Intel · Mach-O x86-64 | `nop` | CI run [49268999374, job 151583787423](https://github.com/seifreed/r2morph/actions/runs/49268999374/job/151583787423) passed six native cases: execution parity, byte-identical no-op, validator rejection and exception rollback, partial-write rollback, and failed-readback rollback. Support is bounded to the tested native x86-64 Mach-O fixture. |
+| macOS Intel · Mach-O x86-64 | `register-substitution` | CI run [49286434414, job 151642522722](https://github.com/seifreed/r2morph/actions/runs/49286434414/job/151642522722) passed five native cases for the pinned fixture: execution parity, unsafe-candidate no-op, probability-zero image identity, partial-write rollback, and validation-rejection rollback. Other instruction patterns are not claimed. |
 | macOS ARM64 · Mach-O AArch64 | `import-obfuscation` | CI run [49204472563](https://github.com/seifreed/r2morph/actions/runs/49204472563) passed one native imported-call rewrite, unsafe-cave rejection, probability-zero no-op, stub/call-site rollback, and validation rejection/exception on the pinned fixture. |
 | Windows x86 · PE | `data-flow-mutation` | CI run [49204472563](https://github.com/seifreed/r2morph/actions/runs/49204472563) passed native output parity, probability-zero no-op, partial-write rollback, and validation-rejection rollback on the pinned fixture. |
 | Windows x86 · PE | `function-outlining` | CI run [49204472563](https://github.com/seifreed/r2morph/actions/runs/49204472563) passed native output parity, probability-zero no-op, partial-write rollback, and validation rejection/exception rollback on the pinned fixture. |

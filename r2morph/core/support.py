@@ -127,6 +127,7 @@ class SupportMatrix:
                 "function-outlining",
                 "opaque-predicates",
                 "pattern-substitution",
+                "register",
                 "short-jump-patching",
                 "nop",
                 "substitute",

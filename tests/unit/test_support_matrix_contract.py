@@ -40,7 +40,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 103, "preview": 6, "supported": 155}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 102, "preview": 6, "supported": 156}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -4152,6 +4152,33 @@ def test_support_matrix_records_bounded_stable_macho_x86_64_substitution() -> No
     )
 
 
+def test_support_matrix_records_bounded_macho_x86_64_register_substitution_as_supported() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("register", "Mach-O", "x86-64")
+    )
+
+    expect(
+        cell["status"] == "evidenced"
+        and cell["support_status"] == "supported"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_macho_x86_64_native.py::"
+            "test_macho_x86_64_register_substitution_preserves_native_observables",
+            "tests/integration/test_macho_x86_64_native.py::"
+            "test_macho_x86_64_register_substitution_without_candidates_leaves_image_unchanged",
+            "tests/integration/test_macho_x86_64_native.py::"
+            "test_macho_x86_64_register_substitution_probability_zero_is_full_image_noop",
+            "tests/integration/test_macho_x86_64_native.py::"
+            "test_macho_x86_64_register_substitution_partial_write_restores_full_image",
+            "tests/integration/test_macho_x86_64_native.py::"
+            "test_macho_x86_64_register_substitution_validation_rejection_restores_full_image",
+        ]
+    )
+
+
 def test_support_matrix_limits_non_official_stable_status_to_verified_cells() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cells = build_matrix(document)["cells"]
@@ -4241,6 +4268,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("data-flow-mutation", "PE", "AArch64"),
             ("anti-disassembly", "PE", "AArch64"),
             ("register", "PE", "AArch64"),
+            ("register", "Mach-O", "x86-64"),
             ("instruction-expansion", "PE", "AArch64"),
             ("dead-code-injection", "PE", "AArch64"),
             ("block-reordering", "PE", "x86-64"),
