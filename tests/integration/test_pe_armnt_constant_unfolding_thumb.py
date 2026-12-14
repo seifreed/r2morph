@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -25,7 +26,17 @@ _EXECUTED_INSTRUCTION_COUNT = 8  # Stop before nop and bx lr; this is not a nati
 _INSTRUCTION_OFFSET = 0
 _ORIGINAL_INSTRUCTION = bytes.fromhex("0021")
 _REWRITTEN_INSTRUCTION = bytes.fromhex("4940")
-_INITIAL_FLAG_SETS = (0x00000000, 0x10000000, 0x20000000, 0x30000000)
+_INITIAL_FLAG_SETS = tuple(flags << 28 for flags in range(16))
+
+
+def _configured_pass(probability: float = 1.0) -> ConstantUnfoldingPass:
+    return ConstantUnfoldingPass(
+        {
+            "probability": probability,
+            "max_unfolds_per_function": 1,
+            "seed": 0,
+        }
+    )
 
 
 @pytest.mark.parametrize(
@@ -81,13 +92,7 @@ def test_pe_armnt_constant_unfolding_preserves_thumb_register_and_flags(tmp_path
         functions = binary.get_functions()
         function = next(function for function in functions if int(function["addr"]) == entry)
         original_code = binary.read_bytes(entry, _FUNCTION_SIZE)
-        mutation_pass = ConstantUnfoldingPass(
-            {
-                "probability": 1.0,
-                "max_unfolds_per_function": 1,
-                "seed": 0,
-            }
-        )
+        mutation_pass = _configured_pass()
         result = mutation_pass.apply(binary)
         records = [record.to_dict() for record in mutation_pass.get_records()]
         mutated_code = binary.read_bytes(entry, _FUNCTION_SIZE)
@@ -144,3 +149,117 @@ def test_pe_armnt_constant_unfolding_preserves_thumb_register_and_flags(tmp_path
         all(checks.values()),
         checks | {"actual changed offsets": sorted(changed_offsets), "expected offsets": sorted(expected_offsets)},
     )
+
+
+@pytest.mark.integration
+def test_pe_armnt_constant_unfolding_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        result = _configured_pass(probability=0.0).apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, result)
+    expect(target.read_bytes() == original, "probability zero changed the complete PE ARMNT image")
+
+
+@pytest.mark.integration
+def test_pe_armnt_constant_unfolding_rejects_unsupported_candidate_without_writes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        text = next(section for section in binary.get_sections() if section.get("name") == ".text")
+        entry = int(text["vaddr"])
+        expect(binary.write_bytes(entry, bytes.fromhex("0121")), "could not build unsupported Thumb candidate")
+        original = target.read_bytes()
+        writes: list[tuple[int, bytes]] = []
+        write_bytes = binary.write_bytes
+
+        def capture_write(address: int, data: bytes) -> bool:
+            writes.append((address, bytes(data)))
+            return write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", capture_write)
+        mutation_pass = _configured_pass()
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "unsupported Thumb constant retained a mutation record")
+    expect(not writes, f"unsupported Thumb constant attempted writes: {writes!r}")
+    expect(target.read_bytes() == original, "unsupported Thumb constant changed the complete PE image")
+
+
+@pytest.mark.integration
+def test_pe_armnt_constant_unfolding_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original_image = target.read_bytes()
+    partial_writes: list[tuple[int, bytes]] = []
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        text = next(section for section in binary.get_sections() if section.get("name") == ".text")
+        address = int(text["vaddr"]) + _INSTRUCTION_OFFSET
+        original_instruction = binary.read_bytes(address, len(_ORIGINAL_INSTRUCTION))
+        real_write = binary.write_bytes
+
+        def fail_after_partial_write(write_address: int, data: bytes) -> bool:
+            if not partial_writes and write_address == address and data != original_instruction:
+                partial_writes.append((write_address, bytes(data[:1])))
+                expect(real_write(write_address, data[:1]), "could not inject partial Thumb write")
+                return False
+            return real_write(write_address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", fail_after_partial_write)
+        mutation_pass = _configured_pass()
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(partial_writes and len(partial_writes[0][1]) == 1, "fixture did not reach a partial Thumb write")
+    expect(result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "partial-write rollback retained a constant-unfold record")
+    expect(target.read_bytes() == original_image, "partial-write rollback changed the complete PE image")
+
+
+@pytest.mark.integration
+def test_pe_armnt_constant_unfolding_validation_rejection_restores_full_image(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original_image = target.read_bytes()
+    validations: list[dict[str, Any]] = []
+    validation_images: list[bytes] = []
+    mutation_pass = _configured_pass()
+
+    def reject_mutation(binary: Binary, record: dict[str, Any]) -> SimpleNamespace:
+        validations.append(record)
+        validation_images.append(binary.read_bytes(int(record["start_address"]), len(_ORIGINAL_INSTRUCTION)))
+        return SimpleNamespace(passed=False)
+
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=reject_mutation,
+        )
+    )
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validations, "validator did not inspect the PE ARMNT constant unfold")
+    expect(validation_images == [_REWRITTEN_INSTRUCTION], validation_images)
+    expect(validations[0]["original_bytes"] == _ORIGINAL_INSTRUCTION.hex(), validations)
+    expect(validations[0]["mutated_bytes"] == _REWRITTEN_INSTRUCTION.hex(), validations)
+    expect(result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "validator rejection retained a constant-unfold record")
+    expect(target.read_bytes() == original_image, "validator rejection changed the complete PE ARMNT image")

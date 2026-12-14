@@ -105,6 +105,7 @@ one literal and a 512-byte code cave. Native Windows run
 passed five exact cases for execution parity, probability-zero image identity,
 partial-write rollback, and validator rejection or exception. Other PE layouts
 and runtime profiles are not claimed.
+PE ARMNT Thumb ConstantUnfolding remains experimental while its exact CI gate is pending. Its pinned fixture now checks all 16 initial NZCV combinations, probability-zero image identity, unsupported candidates, partial-write rollback, and validator rejection.
 Mutation probability uses the interval `[0, probability)`: probability zero is
 always a full no-op, including when the random draw is exactly zero.
 Windows PE AArch64 BlockReordering is supported for its pinned leaf-function

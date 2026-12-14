@@ -471,6 +471,62 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Run PE ARMNT Thumb ConstantUnfolding emulator cases
+        timeout-minutes: 10
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/pe-armnt-thumb-constant-unfolding-emulator.xml" \
+            tests/integration/test_pe_armnt_constant_unfolding_thumb.py
+
+      - name: Require complete PE ARMNT Thumb ConstantUnfolding JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "pe-armnt-thumb-constant-unfolding-emulator.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"PE ARMNT Thumb ConstantUnfolding report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_thumb_zero_unfold_keeps_other_architecture_forms[arch_info0]",
+              "test_thumb_zero_unfold_keeps_other_architecture_forms[arch_info1]",
+              "test_thumb_zero_unfold_keeps_other_architecture_forms[arch_info2]",
+              "test_thumb_zero_unfold_does_not_target_high_registers",
+              "test_pe_armnt_constant_unfolding_preserves_thumb_register_and_flags",
+              "test_pe_armnt_constant_unfolding_probability_zero_is_full_image_noop",
+              "test_pe_armnt_constant_unfolding_rejects_unsupported_candidate_without_writes",
+              "test_pe_armnt_constant_unfolding_partial_write_restores_full_image",
+              "test_pe_armnt_constant_unfolding_validation_rejection_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "PE ARMNT Thumb ConstantUnfolding evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required PE ARMNT Thumb ConstantUnfolding cases")
+          PY
+
+      - name: Upload PE ARMNT Thumb ConstantUnfolding emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pe-armnt-thumb-constant-unfolding-emulator-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pe-armnt-thumb-constant-unfolding-emulator.xml
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Run PE ARMNT Thumb ControlFlowFlattening emulator cases
         timeout-minutes: 10
         run: |

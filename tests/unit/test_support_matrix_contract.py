@@ -706,6 +706,35 @@ def test_support_matrix_records_bounded_pe_armnt_thumb_register_substitution_as_
     )
 
 
+def test_support_matrix_records_pe_armnt_thumb_constant_unfolding_evidence_as_experimental() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    matrix = build_matrix(document)
+    cell = next(
+        cell
+        for cell in matrix["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("constant-unfolding", "PE", "ARM")
+    )
+
+    expect(
+        cell["declared_support"]
+        and cell["status"] == "evidenced"
+        and cell["support_status"] == "experimental"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_pe_armnt_constant_unfolding_thumb.py::"
+            "test_pe_armnt_constant_unfolding_preserves_thumb_register_and_flags",
+            "tests/integration/test_pe_armnt_constant_unfolding_thumb.py::"
+            "test_pe_armnt_constant_unfolding_probability_zero_is_full_image_noop",
+            "tests/integration/test_pe_armnt_constant_unfolding_thumb.py::"
+            "test_pe_armnt_constant_unfolding_rejects_unsupported_candidate_without_writes",
+            "tests/integration/test_pe_armnt_constant_unfolding_thumb.py::"
+            "test_pe_armnt_constant_unfolding_partial_write_restores_full_image",
+            "tests/integration/test_pe_armnt_constant_unfolding_thumb.py::"
+            "test_pe_armnt_constant_unfolding_validation_rejection_restores_full_image",
+        ]
+    )
+
+
 def test_support_matrix_records_expanded_pe_armnt_thumb_evidence() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cells = build_matrix(document)["cells"]

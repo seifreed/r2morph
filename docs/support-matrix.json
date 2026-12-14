@@ -2787,7 +2787,11 @@
           "format": "PE",
           "architecture": "ARM",
           "evidence": [
-            "tests/integration/test_pe_armnt_constant_unfolding_thumb.py::test_pe_armnt_constant_unfolding_preserves_thumb_register_and_flags"
+            "tests/integration/test_pe_armnt_constant_unfolding_thumb.py::test_pe_armnt_constant_unfolding_preserves_thumb_register_and_flags",
+            "tests/integration/test_pe_armnt_constant_unfolding_thumb.py::test_pe_armnt_constant_unfolding_probability_zero_is_full_image_noop",
+            "tests/integration/test_pe_armnt_constant_unfolding_thumb.py::test_pe_armnt_constant_unfolding_rejects_unsupported_candidate_without_writes",
+            "tests/integration/test_pe_armnt_constant_unfolding_thumb.py::test_pe_armnt_constant_unfolding_partial_write_restores_full_image",
+            "tests/integration/test_pe_armnt_constant_unfolding_thumb.py::test_pe_armnt_constant_unfolding_validation_rejection_restores_full_image"
           ]
         }
       ],
@@ -8106,7 +8110,11 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_pe_armnt_constant_unfolding_thumb.py::test_pe_armnt_constant_unfolding_preserves_thumb_register_and_flags"
+          "tests/integration/test_pe_armnt_constant_unfolding_thumb.py::test_pe_armnt_constant_unfolding_preserves_thumb_register_and_flags",
+          "tests/integration/test_pe_armnt_constant_unfolding_thumb.py::test_pe_armnt_constant_unfolding_probability_zero_is_full_image_noop",
+          "tests/integration/test_pe_armnt_constant_unfolding_thumb.py::test_pe_armnt_constant_unfolding_rejects_unsupported_candidate_without_writes",
+          "tests/integration/test_pe_armnt_constant_unfolding_thumb.py::test_pe_armnt_constant_unfolding_partial_write_restores_full_image",
+          "tests/integration/test_pe_armnt_constant_unfolding_thumb.py::test_pe_armnt_constant_unfolding_validation_rejection_restores_full_image"
         ]
       },
       {

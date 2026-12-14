@@ -792,6 +792,21 @@ def test_bounded_dead_code_and_instruction_expansion_profiles_require_complete_j
                 "test_pe_arm32_register_substitution_validator_rejection_restores_full_image",
             ),
         },
+        "PE ARMNT Thumb ConstantUnfolding": {
+            "file": "tests/integration/test_pe_armnt_constant_unfolding_thumb.py",
+            "report": "pe-armnt-thumb-constant-unfolding-emulator.xml",
+            "cases": (
+                "test_thumb_zero_unfold_keeps_other_architecture_forms[arch_info0]",
+                "test_thumb_zero_unfold_keeps_other_architecture_forms[arch_info1]",
+                "test_thumb_zero_unfold_keeps_other_architecture_forms[arch_info2]",
+                "test_thumb_zero_unfold_does_not_target_high_registers",
+                "test_pe_armnt_constant_unfolding_preserves_thumb_register_and_flags",
+                "test_pe_armnt_constant_unfolding_probability_zero_is_full_image_noop",
+                "test_pe_armnt_constant_unfolding_rejects_unsupported_candidate_without_writes",
+                "test_pe_armnt_constant_unfolding_partial_write_restores_full_image",
+                "test_pe_armnt_constant_unfolding_validation_rejection_restores_full_image",
+            ),
+        },
         "PE ARMNT Thumb ControlFlowFlattening": {
             "file": "tests/integration/test_control_flow_flattening_pe_armnt_thumb.py",
             "report": "pe-armnt-thumb-control-flow-flattening-emulator.xml",
