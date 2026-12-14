@@ -1322,6 +1322,139 @@ def test_pattern_substitution_pe_x86_64_preserves_native_observables(tmp_path: P
     )
 
 
+def _build_pe_pattern_substitution_fixture(tmp_path: Path, architecture: str) -> tuple[Path, str | None]:
+    compiler, runtime = _pe_toolchain() if architecture == "x86-64" else _pe_x86_toolchain()
+    source = tmp_path / f"pattern_substitution_{architecture.replace('-', '_')}.c"
+    if architecture == "x86-64":
+        source.write_text(
+            "#include <stdio.h>\n"
+            "__attribute__((noinline)) int transform(int value) {\n"
+            "  volatile int result = value + 1;\n"
+            '  __asm__ volatile("mov %%r8, %%r9\\n" ::: "r9");\n'
+            "  return result;\n"
+            "}\n"
+            'int main(void) { printf("%d\\n", transform(41)); return 0; }\n',
+            encoding="ascii",
+        )
+        binary_path = tmp_path / "pattern_substitution_x86_64.exe"
+    else:
+        source.write_text(
+            "__attribute__((noinline)) int transform(int value) {\n"
+            '  __asm__ volatile("andl $0, %0" : "+r"(value) : : "cc");\n'
+            "  return value + 42;\n"
+            "}\n"
+            "int main(void) { return transform(41) != 42; }\n",
+            encoding="ascii",
+        )
+        binary_path = tmp_path / "pattern_substitution_x86.exe"
+    run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
+    return binary_path, runtime
+
+
+@pytest.mark.parametrize("architecture", ("x86", "x86-64"), ids=("x86", "x86_64"))
+def test_pattern_substitution_pe_probability_zero_is_full_image_noop(tmp_path: Path, architecture: str) -> None:
+    binary_path, runtime = _build_pe_pattern_substitution_fixture(tmp_path, architecture)
+    original_image = binary_path.read_bytes()
+    original = _run_pe(binary_path, runtime)
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = PatternSubstitutionPass({"probability": 0.0, "seed": 1337})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    after = _run_pe(binary_path, runtime)
+    expect(
+        result["mutations_applied"] == 0 and not mutation_pass.get_records(),
+        f"PE {architecture} zero probability mutated: {result!r}",
+    )
+    expect(binary_path.read_bytes() == original_image, f"PE {architecture} zero probability changed the full image")
+    expect(
+        _pe_execution_observables(after, runtime) == _pe_execution_observables(original, runtime),
+        f"PE {architecture} zero probability changed native observables",
+    )
+
+
+@pytest.mark.parametrize("architecture", ("x86", "x86-64"), ids=("x86", "x86_64"))
+def test_pattern_substitution_pe_partial_write_restores_full_image(
+    tmp_path: Path, architecture: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    binary_path, runtime = _build_pe_pattern_substitution_fixture(tmp_path, architecture)
+    original_image = binary_path.read_bytes()
+    original = _run_pe(binary_path, runtime)
+    attempted_addresses: set[int] = set()
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        write_bytes = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            if address not in attempted_addresses:
+                attempted_addresses.add(address)
+                expect(write_bytes(address, data[: max(1, len(data) // 2)]))
+                return False
+            return bool(write_bytes(address, data))
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        mutation_pass = PatternSubstitutionPass({"probability": 1.0, "max_substitutions_per_function": 1, "seed": 0})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    after = _run_pe(binary_path, runtime)
+    expect(attempted_addresses, f"PE {architecture} PatternSubstitution did not attempt a write")
+    expect(
+        result["mutations_applied"] == 0,
+        f"partial PE {architecture} PatternSubstitution was counted: {result!r}",
+    )
+    expect(not mutation_pass.get_records(), f"partial PE {architecture} PatternSubstitution retained records")
+    expect(binary_path.read_bytes() == original_image, f"partial PE {architecture} write changed the full image")
+    expect(
+        _pe_execution_observables(after, runtime) == _pe_execution_observables(original, runtime),
+        f"partial PE {architecture} write changed native observables",
+    )
+
+
+@pytest.mark.parametrize("architecture", ("x86", "x86-64"), ids=("x86", "x86_64"))
+def test_pattern_substitution_pe_validation_rejection_restores_full_image(
+    tmp_path: Path, architecture: str
+) -> None:
+    original_path, runtime = _build_pe_pattern_substitution_fixture(tmp_path, architecture)
+    original_image = original_path.read_bytes()
+    original = _run_pe(original_path, runtime)
+    session = MorphSession(tmp_path / f"pe-{architecture}-pattern-substitution-validation-rollback")
+    working_path = session.start(original_path)
+    validation_calls: list[dict[str, Any]] = []
+    mutation_pass = PatternSubstitutionPass({"probability": 1.0, "max_substitutions_per_function": 1, "seed": 0})
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validation_calls.append(record)
+            or SimpleNamespace(passed=False),
+        ),
+        session=session,
+        checkpoint_per_mutation=True,
+    )
+
+    with Binary(working_path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    rejected = _run_pe(working_path, runtime)
+    expect(
+        result["mutations_applied"] == 0,
+        f"rejected PE {architecture} PatternSubstitution was counted: {result!r}",
+    )
+    expect(validation_calls, f"PE {architecture} PatternSubstitution did not reach validation")
+    expect(not mutation_pass.get_records(), f"rejected PE {architecture} PatternSubstitution retained records")
+    expect(working_path.read_bytes() == original_image, f"rejected PE {architecture} mutation changed the full image")
+    expect(
+        _pe_execution_observables(rejected, runtime) == _pe_execution_observables(original, runtime),
+        f"rejected PE {architecture} mutation changed native observables",
+    )
+    expect(session.cleanup(), f"PE {architecture} PatternSubstitution rollback session cleanup failed")
+
+
 def test_data_flow_mutation_pe_x86_64_preserves_native_observables(tmp_path: Path) -> None:
     compiler, runtime = _pe_toolchain()
     source = tmp_path / "data_flow_mutation.c"
