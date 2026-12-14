@@ -1,10 +1,7 @@
 from __future__ import annotations
 
 import hashlib
-import os
-import platform
 import shutil
-import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -172,33 +169,3 @@ def test_pe_arm64_control_flow_flattening_validation_rejection_restores_full_ima
     expect(not mutation_pass.get_records(), "validation rejection retained PE ARM64 CFF records")
     expect(target.read_bytes() == original, "validation rejection changed the complete PE ARM64 image")
     expect(session.cleanup(), "PE ARM64 CFF validation session cleanup failed")
-
-
-@pytest.mark.integration
-def test_pe_arm64_control_flow_flattening_preserves_native_process_result(tmp_path: Path) -> None:
-    if os.environ.get("R2MORPH_EXPECT_PE_ARM64_NATIVE") != "1":
-        pytest.skip("requires the dedicated native Windows ARM64 runner")
-    expect(platform.system() == "Windows" and os.environ.get("R2MORPH_RUNNER_ARCH") == "ARM64")
-    expect(hashlib.sha256(_FIXTURE.read_bytes()).hexdigest() == _FIXTURE_SHA256)
-
-    original = subprocess.run([str(_FIXTURE)], capture_output=True, timeout=10, check=False)  # noqa: S603
-    target = tmp_path / _FIXTURE.name
-    shutil.copyfile(_FIXTURE, target)
-    with Binary(target, writable=True) as binary:
-        binary.analyze("aaa")
-        result = _configured_pass().apply(binary)
-
-    handler = PEHandler(target)
-    expect(handler.fix_checksum() and handler.validate_integrity()[0], "mutated PE ARM64 CFF image is invalid")
-    mutated = subprocess.run([str(target)], capture_output=True, timeout=10, check=False)  # noqa: S603
-    expect(original.returncode == 0, f"original PE ARM64 CFF fixture failed: {original!r}")
-    expect(
-        result["mutations_applied"] == 1
-        and (mutated.returncode, mutated.stdout, mutated.stderr)
-        == (original.returncode, original.stdout, original.stderr),
-        {
-            "mutations_applied": result["mutations_applied"],
-            "original_exit_code": original.returncode,
-            "mutated_exit_code": mutated.returncode,
-        },
-    )

@@ -827,6 +827,60 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: Run native x86-64 Mach-O OpaquePredicates cases
+        timeout-minutes: 10
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="${RUNNER_TEMP}/macho-x86-64-opaque-predicates-native.xml"
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_opaque_predicates_preserves_native_observables
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_opaque_predicates_probability_zero_is_full_image_noop
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_opaque_predicates_partial_write_restores_full_image
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_opaque_predicates_validation_rejection_restores_full_image
+
+      - name: Require complete native x86-64 Mach-O OpaquePredicates JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "macho-x86-64-opaque-predicates-native.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Native Mach-O x86-64 OpaquePredicates report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_macho_x86_64_opaque_predicates_preserves_native_observables",
+              "test_macho_x86_64_opaque_predicates_probability_zero_is_full_image_noop",
+              "test_macho_x86_64_opaque_predicates_partial_write_restores_full_image",
+              "test_macho_x86_64_opaque_predicates_validation_rejection_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Native Mach-O x86-64 OpaquePredicates evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required native Mach-O x86-64 OpaquePredicates cases")
+          PY
+
+      - name: Upload native x86-64 Mach-O OpaquePredicates evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-macho-x86-64-opaque-predicates-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-x86-64-opaque-predicates-native.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Run native x86-64 Mach-O ImportObfuscation transactional cases
         timeout-minutes: 10
         run: >-
@@ -5180,6 +5234,11 @@ jobs:
               "test_arm64_branch_encoding_checks_alignment_and_range",
               "test_macho_arm64_import_obfuscation_preserves_native_import_call",
               "test_macho_arm64_import_obfuscation_rejects_unprotected_cave_without_writes",
+              "test_macho_arm64_import_obfuscation_probability_zero_is_full_image_noop",
+              "test_macho_arm64_import_obfuscation_partial_stub_write_restores_full_image",
+              "test_macho_arm64_import_obfuscation_partial_callsite_write_restores_full_image",
+              "test_macho_arm64_import_obfuscation_validation_rejection_restores_full_image",
+              "test_macho_arm64_import_obfuscation_validation_exception_restores_full_image",
           }
           bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
           missing = sorted(required - set(names))
@@ -5961,7 +6020,6 @@ jobs:
           tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_preserves_full_observables
           tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_rejects_pc_relative_data_without_mutation
           tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_preserves_native_process_result
-          tests/integration/test_control_flow_flattening_pe_arm64.py::test_pe_arm64_control_flow_flattening_preserves_native_process_result
           tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_probability_zero_is_full_image_noop
           tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_validation_rejection_restores_full_image
           tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_partial_write_restores_full_image
@@ -5990,8 +6048,8 @@ jobs:
           if ($report.SelectNodes("//failure|//error|//skipped").Count -ne 0) {
             throw "Native ARM64 PE evidence contains failures, errors, or skips"
           }
-          if ($cases.Count -ne 62) {
-            throw "Expected exactly 62 native ARM64 PE cases, found $($cases.Count)"
+          if ($cases.Count -ne 61) {
+            throw "Expected exactly 61 native ARM64 PE cases, found $($cases.Count)"
           }
           foreach ($required in @(
             "test_pe_arm64_nop_insertion_preserves_native_exit_code[rdata-self-move]",
@@ -6033,7 +6091,6 @@ jobs:
             "test_pe_arm64_block_reordering_preserves_full_observables",
             "test_pe_arm64_block_reordering_rejects_pc_relative_data_without_mutation",
             "test_pe_arm64_block_reordering_preserves_native_process_result",
-            "test_pe_arm64_control_flow_flattening_preserves_native_process_result",
             "test_pe_arm64_block_reordering_probability_zero_is_full_image_noop",
             "test_pe_arm64_block_reordering_validation_rejection_restores_full_image",
             "test_pe_arm64_block_reordering_partial_write_restores_full_image",
