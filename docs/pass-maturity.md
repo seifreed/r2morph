@@ -532,3 +532,10 @@ passed five exact cases covering all 16 NZCV states, probability-zero identity,
 partial-write rollback, and validator rejection and exception rollback. Other
 instruction patterns, linked images, and native ARM execution remain outside
 the support claim.
+
+Mach-O ARM32/A32 RegisterSubstitution remains experimental pending its exact
+Linux gate. Its candidate profile is one pinned object and the `mov r2, r2` to
+`mov r1, r1` rewrite. Five required cases cover full-state parity over all 16
+NZCV values, probability-zero identity, partial-write rollback, and validator
+rejection and exception rollback. Other register patterns, linked images, and
+native ARM execution remain outside the support claim.

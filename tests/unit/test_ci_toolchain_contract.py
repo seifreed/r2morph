@@ -737,6 +737,17 @@ def test_bounded_dead_code_and_instruction_expansion_profiles_require_complete_j
                 "test_macho_arm32_instruction_substitution_validation_exception_restores_full_image",
             ),
         },
+        "Mach-O ARM32 RegisterSubstitution": {
+            "file": "tests/integration/test_macho_arm32_register_substitution.py",
+            "report": "macho-arm32-register-substitution-emulator.xml",
+            "cases": (
+                "test_macho_arm32_register_substitution_mutates_one_object_instruction",
+                "test_macho_arm32_register_substitution_probability_zero_preserves_full_image",
+                "test_macho_arm32_register_substitution_partial_write_restores_full_image",
+                "test_macho_arm32_register_substitution_validation_rejection_restores_full_image",
+                "test_macho_arm32_register_substitution_validation_exception_restores_full_image",
+            ),
+        },
         "PE ARMNT Thumb DeadCodeInjection": {
             "file": "tests/integration/test_pe_arm32_dead_code_injection.py",
             "report": "pe-armnt-thumb-dead-code-injection-emulator.xml",

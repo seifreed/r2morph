@@ -276,6 +276,22 @@ class RegisterSubstitutionPass(MutationPass):
             raise MutationRollbackError(f"Failed to restore partial register substitution at 0x{address:x}") from cause
         del self._records[record_count:]
 
+    def _apply_with_group_rollback(
+        self,
+        binary: Any,
+        function: dict[str, Any],
+        prepared: _PreparedSubstitution,
+        originals: list[tuple[int, bytes]],
+        record_count: int,
+    ) -> bool:
+        try:
+            return self._apply_instruction_substitution(binary, function, prepared)
+        except (ValueError, OSError, BrokenPipeError, RuntimeError):
+            raise
+        except Exception:
+            self._restore_substitution(binary, originals, record_count)
+            raise
+
     def apply(self, binary: Any) -> dict[str, Any]:
         """
         Apply register substitution mutations to the binary.
@@ -341,10 +357,12 @@ class RegisterSubstitutionPass(MutationPass):
                     insn = prepared_instruction[0]
                     address = insn.get("addr", 0)
                     try:
-                        applied = self._apply_instruction_substitution(
+                        applied = self._apply_with_group_rollback(
                             binary,
                             func,
                             prepared_instruction,
+                            originals,
+                            record_count,
                         )
                     except (ValueError, OSError, BrokenPipeError, RuntimeError) as error:
                         logger.debug(f"Failed to substitute at 0x{address:x}: {error}")
