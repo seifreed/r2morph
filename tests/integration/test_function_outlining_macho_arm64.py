@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -162,3 +163,107 @@ def test_macho_arm64_function_outlining_rejects_referenced_cave_without_writes(
         binary.save()
     expect(result["chunks_relocated"] == 0)
     expect(target.read_bytes() == before, "referenced Mach-O AArch64 cave was modified")
+
+
+@pytest.mark.integration
+def test_macho_arm64_function_outlining_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    before = target.read_bytes()
+
+    with Binary(target, writable=True) as binary:
+        _prepare(binary)
+        mutation_pass = FunctionOutliningPass({"probability": 0.0, "max_functions": 1, "seed": 20261207})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["chunks_relocated"] == 0, result)
+    expect(not mutation_pass.get_records(), "probability-zero Mach-O AArch64 outlining retained records")
+    expect(target.read_bytes() == before, "probability-zero Mach-O AArch64 outlining changed the full image")
+
+
+@pytest.mark.integration
+def test_macho_arm64_function_outlining_restores_partial_entry_write(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original_file = target.read_bytes()
+
+    with Binary(target, writable=True) as binary:
+        _prepare(binary)
+        write_bytes = binary.write_bytes
+        partial_write = False
+        entry_preimages = {
+            address: binary.read_bytes(address, _OUTLINED_SIZE)
+            for address in (_OUTLINED_ADDRESS, _OUTLINED_ADDRESS + 8)
+        }
+
+        def partial_entry_write(address: int, data: bytes) -> bool:
+            nonlocal partial_write
+            if address in entry_preimages and data != entry_preimages[address]:
+                partial_write = True
+                expect(write_bytes(address, data[:1]))
+                return False
+            return write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_entry_write)
+        mutation_pass = FunctionOutliningPass({"probability": 1.0, "max_functions": 1, "seed": 20261207})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(partial_write and result["chunks_relocated"] == 0, result)
+    expect(not mutation_pass.get_records(), "partial-write rollback retained Mach-O AArch64 records")
+    expect(target.read_bytes() == original_file, "partial entry write changed code or the complete cave image")
+
+
+@pytest.mark.integration
+def test_macho_arm64_function_outlining_validator_rejection_restores_full_image(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    mutation_pass = FunctionOutliningPass({"probability": 1.0, "max_functions": 1, "seed": 20261207})
+    validations: list[dict[str, Any]] = []
+
+    def reject_validation(_binary: Any, record: dict[str, Any]) -> Any:
+        validations.append(record)
+        return SimpleNamespace(passed=False)
+
+    mutation_pass._validation_manager = SimpleNamespace(
+        capture_structural_baseline=lambda _binary, _address: {},
+        validate_mutation=reject_validation,
+    )
+    with Binary(target, writable=True) as binary:
+        _prepare(binary)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validations, "validator did not inspect the Mach-O AArch64 outlining record")
+    expect(result["chunks_relocated"] == 0, result)
+    expect(not mutation_pass.get_records(), "validator rejection retained Mach-O AArch64 outlining records")
+    expect(target.read_bytes() == original, "validator rejection did not restore the full Mach-O image")
+
+
+@pytest.mark.integration
+def test_macho_arm64_function_outlining_validator_exception_restores_full_image(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    mutation_pass = FunctionOutliningPass({"probability": 1.0, "max_functions": 1, "seed": 20261207})
+
+    def fail_validation(_binary: Any, _record: dict[str, Any]) -> Any:
+        raise OSError("injected validation failure")
+
+    mutation_pass._validation_manager = SimpleNamespace(
+        capture_structural_baseline=lambda _binary, _address: {},
+        validate_mutation=fail_validation,
+    )
+    with Binary(target, writable=True) as binary:
+        _prepare(binary)
+        with pytest.raises(OSError, match="injected validation failure"):
+            mutation_pass.apply(binary)
+        binary.save()
+
+    expect(not mutation_pass.get_records(), "validator exception retained Mach-O AArch64 outlining records")
+    expect(target.read_bytes() == original, "validator exception did not restore the full Mach-O image")

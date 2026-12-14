@@ -1111,11 +1111,16 @@ def test_macho_x86_64_register_substitution_partial_write_restores_full_image(
     with Binary(protected, writable=True) as binary:
         binary.analyze("aa")
         mutation_pass = RegisterSubstitutionPass({"probability": 1.0, "max_substitutions_per_function": 3})
-        function, instructions, selected, prepared = _macho_x86_64_register_substitution_plan(
-            binary,
-            mutation_pass,
-            require_partial_write=True,
-        )
+        random_state = randomness.getstate()
+        randomness.seed(0)
+        try:
+            function, instructions, selected, prepared = _macho_x86_64_register_substitution_plan(
+                binary,
+                mutation_pass,
+                require_partial_write=True,
+            )
+        finally:
+            randomness.setstate(random_state)
         first_instruction = prepared[0][0]
         first_address = int(first_instruction["addr"])
         real_write_bytes = binary.write_bytes

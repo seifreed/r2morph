@@ -1939,6 +1939,93 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: Run cross-format FunctionOutlining emulator cases
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/function-outlining-cross-format-emulator.xml" \
+            tests/integration/test_macho_x86_function_outlining.py::test_macho_x86_function_outlining_preserves_emulated_observables \
+            tests/integration/test_macho_x86_function_outlining.py::test_macho_x86_function_outlining_probability_zero_is_full_image_noop \
+            tests/integration/test_macho_x86_function_outlining.py::test_macho_x86_function_outlining_partial_write_restores_full_image \
+            tests/integration/test_macho_x86_function_outlining.py::test_macho_x86_function_outlining_validation_rejection_restores_full_image \
+            tests/integration/test_macho_x86_function_outlining.py::test_macho_x86_function_outlining_validation_exception_restores_full_image \
+            tests/integration/test_function_outlining_pe_arm64.py::test_pe_arm64_function_outlining_preserves_emulated_state \
+            tests/integration/test_function_outlining_pe_arm64.py::test_pe_arm64_function_outlining_rejects_relocations_without_writes \
+            tests/integration/test_function_outlining_pe_arm64.py::test_pe_arm64_function_outlining_probability_zero_is_full_image_noop \
+            tests/integration/test_function_outlining_pe_arm64.py::test_pe_arm64_function_outlining_partial_write_restores_full_image \
+            tests/integration/test_function_outlining_pe_arm64.py::test_pe_arm64_function_outlining_validator_rejection_restores_full_image \
+            tests/integration/test_function_outlining_pe_arm64.py::test_pe_arm64_function_outlining_validator_exception_restores_full_image \
+            tests/integration/test_function_outlining_pe_arm64.py::test_pe_arm64_function_outlining_rejects_unwind_sections_without_writes \
+            tests/integration/test_function_outlining_pe_arm64.py::test_pe_arm64_function_outlining_rejects_interior_xrefs_without_writes \
+            tests/integration/test_function_outlining_macho_arm64.py::test_macho_arm64_function_outlining_preserves_emulated_state \
+            tests/integration/test_function_outlining_macho_arm64.py::test_macho_arm64_function_outlining_rejects_relocations_without_writes \
+            tests/integration/test_function_outlining_macho_arm64.py::test_macho_arm64_function_outlining_rejects_unwind_sections_without_writes \
+            tests/integration/test_function_outlining_macho_arm64.py::test_macho_arm64_function_outlining_rejects_referenced_cave_without_writes \
+            tests/integration/test_function_outlining_macho_arm64.py::test_macho_arm64_function_outlining_probability_zero_is_full_image_noop \
+            tests/integration/test_function_outlining_macho_arm64.py::test_macho_arm64_function_outlining_restores_partial_entry_write \
+            tests/integration/test_function_outlining_macho_arm64.py::test_macho_arm64_function_outlining_validator_rejection_restores_full_image \
+            tests/integration/test_function_outlining_macho_arm64.py::test_macho_arm64_function_outlining_validator_exception_restores_full_image
+
+      - name: Require complete cross-format FunctionOutlining emulator JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "function-outlining-cross-format-emulator.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Cross-format FunctionOutlining JUnit report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_macho_x86_function_outlining_preserves_emulated_observables",
+              "test_macho_x86_function_outlining_probability_zero_is_full_image_noop",
+              "test_macho_x86_function_outlining_partial_write_restores_full_image",
+              "test_macho_x86_function_outlining_validation_rejection_restores_full_image",
+              "test_macho_x86_function_outlining_validation_exception_restores_full_image",
+              "test_pe_arm64_function_outlining_preserves_emulated_state",
+              "test_pe_arm64_function_outlining_rejects_relocations_without_writes",
+              "test_pe_arm64_function_outlining_probability_zero_is_full_image_noop",
+              "test_pe_arm64_function_outlining_partial_write_restores_full_image",
+              "test_pe_arm64_function_outlining_validator_rejection_restores_full_image",
+              "test_pe_arm64_function_outlining_validator_exception_restores_full_image",
+              "test_pe_arm64_function_outlining_rejects_unwind_sections_without_writes",
+              "test_pe_arm64_function_outlining_rejects_interior_xrefs_without_writes",
+              "test_macho_arm64_function_outlining_preserves_emulated_state",
+              "test_macho_arm64_function_outlining_rejects_relocations_without_writes",
+              "test_macho_arm64_function_outlining_rejects_unwind_sections_without_writes",
+              "test_macho_arm64_function_outlining_rejects_referenced_cave_without_writes",
+              "test_macho_arm64_function_outlining_probability_zero_is_full_image_noop",
+              "test_macho_arm64_function_outlining_restores_partial_entry_write",
+              "test_macho_arm64_function_outlining_validator_rejection_restores_full_image",
+              "test_macho_arm64_function_outlining_validator_exception_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Cross-format FunctionOutlining emulator evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required cross-format FunctionOutlining emulator cases")
+          PY
+
+      - name: Upload cross-format FunctionOutlining emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: function-outlining-cross-format-emulator-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/function-outlining-cross-format-emulator.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
   elf-aarch64-code-virtualization-emulator:
     name: ELF AArch64 CodeVirtualization emulator evidence
     runs-on: ubuntu-24.04

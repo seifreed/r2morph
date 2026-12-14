@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -110,10 +111,144 @@ def test_pe_arm64_function_outlining_rejects_relocations_without_writes(
     monkeypatch.setattr(FunctionOutliningPass, "_pe_arm64_has_no_relocations", staticmethod(lambda _binary: False))
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
+        writes: list[tuple[int, bytes]] = []
+        write_bytes = binary.write_bytes
+
+        def track_writes(address: int, data: bytes) -> bool:
+            writes.append((address, bytes(data)))
+            return write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", track_writes)
         result = FunctionOutliningPass({"probability": 1.0, "seed": 20261207}).apply(binary)
         binary.save()
     expect(result["chunks_relocated"] == 0)
+    expect(not writes, f"unsafe relocated PE ARM64 input attempted writes: {writes!r}")
     expect(target.read_bytes() == before, "relocated PE ARM64 image was modified")
+
+
+@pytest.mark.integration
+def test_pe_arm64_function_outlining_probability_zero_is_full_image_noop(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        writes: list[tuple[int, bytes]] = []
+        write_bytes = binary.write_bytes
+
+        def track_writes(address: int, data: bytes) -> bool:
+            writes.append((address, bytes(data)))
+            return write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", track_writes)
+        mutation_pass = FunctionOutliningPass({"probability": 0.0, "seed": 20261207})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["chunks_relocated"] == 0, result)
+    expect(not mutation_pass.get_records(), "probability-zero outlining retained mutation records")
+    expect(not writes, f"probability-zero outlining attempted writes: {writes!r}")
+    expect(target.read_bytes() == original, "probability-zero outlining changed the complete PE ARM64 image")
+
+
+@pytest.mark.integration
+def test_pe_arm64_function_outlining_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        write_bytes = binary.write_bytes
+        pending_rollbacks: dict[int, bytes] = {}
+        partial_failures: list[tuple[int, bytes]] = []
+
+        def inject_partial_write_failure(address: int, payload: bytes) -> bool:
+            rollback = pending_rollbacks.get(address)
+            if rollback is not None and payload == rollback:
+                pending_rollbacks.pop(address)
+                return write_bytes(address, payload)
+
+            before = binary.read_bytes(address, len(payload))
+            if payload == before:
+                return write_bytes(address, payload)
+            first_change = next(
+                (index for index, pair in enumerate(zip(before, payload, strict=True)) if pair[0] != pair[1]), None
+            )
+            expect(first_change is not None, "failure injection found no changed PE ARM64 byte")
+            prefix_length = first_change + 1
+            expect(write_bytes(address, payload[:prefix_length]), "could not inject partial PE ARM64 write")
+            expect(
+                binary.read_bytes(address, prefix_length) == payload[:prefix_length],
+                "failure injection did not leave the intended partial PE ARM64 bytes",
+            )
+            pending_rollbacks[address] = before
+            partial_failures.append((address, bytes(payload)))
+            return False
+
+        monkeypatch.setattr(binary, "write_bytes", inject_partial_write_failure)
+        mutation_pass = FunctionOutliningPass({"probability": 1.0, "max_functions": 1, "seed": 20261207})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(bool(partial_failures), "FunctionOutlining did not reach a changed PE ARM64 write")
+    expect(result["chunks_relocated"] == 0, f"FunctionOutlining accepted a rejected partial write: {result!r}")
+    expect(not mutation_pass.get_records(), "partial-write failure retained FunctionOutlining records")
+    expect(not pending_rollbacks, f"partial-write rollback was not completed: {pending_rollbacks!r}")
+    expect(target.read_bytes() == original, "partial FunctionOutlining write changed the on-disk PE ARM64 image")
+
+
+@pytest.mark.integration
+def test_pe_arm64_function_outlining_validator_rejection_restores_full_image(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    validations: list[dict[str, Any]] = []
+    mutation_pass = FunctionOutliningPass({"probability": 1.0, "max_functions": 1, "seed": 20261207})
+    mutation_pass._validation_manager = SimpleNamespace(
+        capture_structural_baseline=lambda *_args: {},
+        validate_mutation=lambda _binary, record: validations.append(record) or SimpleNamespace(passed=False),
+    )
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(bool(validations), "validator did not inspect the PE ARM64 FunctionOutlining record")
+    expect(result["chunks_relocated"] == 0, result)
+    expect(not mutation_pass.get_records(), "validator rejection retained FunctionOutlining records")
+    expect(target.read_bytes() == original, "validator rejection changed the on-disk PE ARM64 image")
+
+
+@pytest.mark.integration
+def test_pe_arm64_function_outlining_validator_exception_restores_full_image(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    validations: list[dict[str, Any]] = []
+
+    def raise_validation_error(_binary: Any, record: dict[str, Any]) -> Any:
+        validations.append(record)
+        raise RuntimeError("injected PE ARM64 FunctionOutlining validation failure")
+
+    mutation_pass = FunctionOutliningPass({"probability": 1.0, "max_functions": 1, "seed": 20261207})
+    mutation_pass._validation_manager = SimpleNamespace(
+        capture_structural_baseline=lambda *_args: {},
+        validate_mutation=raise_validation_error,
+    )
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        with pytest.raises(RuntimeError, match="injected PE ARM64 FunctionOutlining validation failure"):
+            mutation_pass.apply(binary)
+        binary.save()
+
+    expect(bool(validations), "PE ARM64 FunctionOutlining did not reach the raising validator")
+    expect(not mutation_pass.get_records(), "validator exception retained FunctionOutlining records")
+    expect(target.read_bytes() == original, "validator exception changed the on-disk PE ARM64 image")
 
 
 @pytest.mark.integration

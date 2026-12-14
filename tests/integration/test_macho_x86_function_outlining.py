@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -50,6 +51,21 @@ def _execute_section(code: bytes, entry_offset: int) -> tuple[int, int, int, int
         emulator.reg_read(UC_X86_REG_ESP),
         emulator.reg_read(UC_X86_REG_EFLAGS) & _OBSERVED_FLAGS,
     )
+
+
+def _copy_pinned_fixture(tmp_path: Path) -> Path:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    expect(hashlib.sha256(target.read_bytes()).hexdigest() == _FIXTURE_SHA256, "Mach-O i386 fixture hash changed")
+    return target
+
+
+def _prepare_function_outlining(binary: Binary) -> dict[str, Any]:
+    binary.analyze("aaa")
+    text = next(section for section in binary.get_sections() if section["name"].endswith("__text"))
+    binary.r2.cmd(f"af @ {_ENTRY_ADDRESS}")
+    binary._functions_cache = None
+    return text
 
 
 @pytest.mark.integration
@@ -104,3 +120,141 @@ def test_macho_x86_function_outlining_preserves_emulated_observables(tmp_path: P
         and _execute_section(reopened_section, _ENTRY_ADDRESS)[:2] == (12, 4),
     }
     expect(all(checks.values()), {"checks": checks, "result": result, "records": records})
+
+
+@pytest.mark.integration
+def test_macho_x86_function_outlining_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    target = _copy_pinned_fixture(tmp_path)
+    original = target.read_bytes()
+    mutation_pass = FunctionOutliningPass(
+        {"probability": 0.0, "max_functions": 1, "min_chunks": 2, "max_chunks": 2, "seed": 20261206}
+    )
+
+    with Binary(target, writable=True) as binary:
+        text = _prepare_function_outlining(binary)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    mutated = target.read_bytes()
+    original_section = original[text["paddr"] : text["paddr"] + text["size"]]
+    mutated_section = mutated[text["paddr"] : text["paddr"] + text["size"]]
+    expect(result["functions_outlined"] == 0 and result["chunks_relocated"] == 0, result)
+    expect(not mutation_pass.get_records(), "probability-zero Mach-O i386 outlining retained mutation records")
+    expect(mutated == original, "probability-zero Mach-O i386 outlining changed the complete object")
+    expect(
+        _execute_section(original_section, _ENTRY_ADDRESS) == _execute_section(mutated_section, _ENTRY_ADDRESS),
+        "probability-zero Mach-O i386 outlining changed emulated observables",
+    )
+
+
+@pytest.mark.integration
+def test_macho_x86_function_outlining_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = _copy_pinned_fixture(tmp_path)
+    original = target.read_bytes()
+    partial_write_attempted = False
+    mutation_pass = FunctionOutliningPass(
+        {"probability": 1.0, "max_functions": 1, "min_chunks": 2, "max_chunks": 2, "seed": 20261206}
+    )
+
+    with Binary(target, writable=True) as binary:
+        text = _prepare_function_outlining(binary)
+        write_bytes = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            nonlocal partial_write_attempted
+            previous = binary.read_bytes(address, len(data))
+            if not partial_write_attempted and data != previous:
+                partial_write_attempted = True
+                expect(len(data) > 1, f"Mach-O i386 outlining write is too short to split: {data!r}")
+                expect(write_bytes(address, data[: max(1, len(data) // 2)]))
+                return False
+            return write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    mutated = target.read_bytes()
+    original_section = original[text["paddr"] : text["paddr"] + text["size"]]
+    mutated_section = mutated[text["paddr"] : text["paddr"] + text["size"]]
+    expect(partial_write_attempted, "Mach-O i386 outlining did not attempt a changed write")
+    expect(result["functions_outlined"] == 0 and result["chunks_relocated"] == 0, result)
+    expect(not mutation_pass.get_records(), "partial-write rollback retained Mach-O i386 outlining records")
+    expect(mutated == original, "partial-write rollback changed the complete Mach-O i386 object")
+    expect(
+        _execute_section(original_section, _ENTRY_ADDRESS) == _execute_section(mutated_section, _ENTRY_ADDRESS),
+        "partial-write rollback changed Mach-O i386 outlining observables",
+    )
+
+
+@pytest.mark.integration
+def test_macho_x86_function_outlining_validation_rejection_restores_full_image(tmp_path: Path) -> None:
+    target = _copy_pinned_fixture(tmp_path)
+    original = target.read_bytes()
+    validation_calls: list[dict[str, object]] = []
+    mutation_pass = FunctionOutliningPass(
+        {"probability": 1.0, "max_functions": 1, "min_chunks": 2, "max_chunks": 2, "seed": 20261206}
+    )
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validation_calls.append(record) or SimpleNamespace(passed=False),
+        ),
+    )
+
+    with Binary(target, writable=True) as binary:
+        text = _prepare_function_outlining(binary)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    mutated = target.read_bytes()
+    original_section = original[text["paddr"] : text["paddr"] + text["size"]]
+    mutated_section = mutated[text["paddr"] : text["paddr"] + text["size"]]
+    expect(validation_calls, "Mach-O i386 outlining did not reach validator rejection")
+    expect(result["functions_outlined"] == 0 and result["chunks_relocated"] == 0, result)
+    expect(not mutation_pass.get_records(), "validation rejection retained Mach-O i386 outlining records")
+    expect(mutated == original, "validation rejection changed the complete Mach-O i386 object")
+    expect(
+        _execute_section(original_section, _ENTRY_ADDRESS) == _execute_section(mutated_section, _ENTRY_ADDRESS),
+        "validation rejection changed Mach-O i386 outlining observables",
+    )
+
+
+@pytest.mark.integration
+def test_macho_x86_function_outlining_validation_exception_restores_full_image(tmp_path: Path) -> None:
+    target = _copy_pinned_fixture(tmp_path)
+    original = target.read_bytes()
+    validation_calls: list[dict[str, object]] = []
+
+    def raise_validation(_binary: Binary, record: dict[str, object]) -> SimpleNamespace:
+        validation_calls.append(record)
+        raise RuntimeError("forced Mach-O i386 FunctionOutlining validation failure")
+
+    mutation_pass = FunctionOutliningPass(
+        {"probability": 1.0, "max_functions": 1, "min_chunks": 2, "max_chunks": 2, "seed": 20261206}
+    )
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=raise_validation,
+        ),
+    )
+
+    with Binary(target, writable=True) as binary:
+        text = _prepare_function_outlining(binary)
+        with pytest.raises(RuntimeError, match="forced Mach-O i386 FunctionOutlining validation failure"):
+            mutation_pass.apply(binary)
+        binary.save()
+
+    mutated = target.read_bytes()
+    original_section = original[text["paddr"] : text["paddr"] + text["size"]]
+    mutated_section = mutated[text["paddr"] : text["paddr"] + text["size"]]
+    expect(validation_calls, "Mach-O i386 outlining did not reach validation exception")
+    expect(not mutation_pass.get_records(), "validation exception retained Mach-O i386 outlining records")
+    expect(mutated == original, "validation exception changed the complete Mach-O i386 object")
+    expect(
+        _execute_section(original_section, _ENTRY_ADDRESS) == _execute_section(mutated_section, _ENTRY_ADDRESS),
+        "validation exception changed Mach-O i386 outlining observables",
+    )

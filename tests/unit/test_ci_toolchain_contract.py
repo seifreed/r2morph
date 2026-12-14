@@ -19,6 +19,7 @@ _ELF_AARCH64_IMPORT_OBFUSCATION_TIMEOUT_MINUTES = 30
 _ELF_AARCH64_IMPORT_OBFUSCATION_ARTIFACT_RETENTION_DAYS = 7
 _ELF_AARCH64_FUNCTION_OUTLINING_TIMEOUT_MINUTES = 30
 _ELF_AARCH64_FUNCTION_OUTLINING_ARTIFACT_RETENTION_DAYS = 7
+_CROSS_FORMAT_FUNCTION_OUTLINING_ARTIFACT_RETENTION_DAYS = 7
 _ELF_AARCH64_CODE_VIRTUALIZATION_TIMEOUT_MINUTES = 30
 _ELF_X86_32_CODE_VIRTUALIZATION_TIMEOUT_MINUTES = 30
 _ELF_ARM32_A32_CODE_MOBILITY_TIMEOUT_MINUTES = 30
@@ -150,6 +151,53 @@ def test_elf_aarch64_function_outlining_requires_complete_emulator_junit_evidenc
         and upload["if"] == "always()"
         and upload["with"]["path"] == "${{ runner.temp }}/elf-aarch64-function-outlining-emulator.xml"
         and upload["with"]["retention-days"] == _ELF_AARCH64_FUNCTION_OUTLINING_ARTIFACT_RETENTION_DAYS
+    )
+
+
+def test_cross_format_function_outlining_requires_complete_emulator_junit_evidence() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    job = workflow["jobs"]["elf-aarch64-function-outlining-emulator"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run cross-format FunctionOutlining emulator cases")
+    gate = next(
+        step
+        for step in steps
+        if step["name"] == "Require complete cross-format FunctionOutlining emulator JUnit evidence"
+    )
+    upload = next(step for step in steps if step["name"] == "Upload cross-format FunctionOutlining emulator evidence")
+    required_cases = (
+        "test_macho_x86_function_outlining_preserves_emulated_observables",
+        "test_macho_x86_function_outlining_probability_zero_is_full_image_noop",
+        "test_macho_x86_function_outlining_partial_write_restores_full_image",
+        "test_macho_x86_function_outlining_validation_rejection_restores_full_image",
+        "test_macho_x86_function_outlining_validation_exception_restores_full_image",
+        "test_pe_arm64_function_outlining_preserves_emulated_state",
+        "test_pe_arm64_function_outlining_rejects_relocations_without_writes",
+        "test_pe_arm64_function_outlining_probability_zero_is_full_image_noop",
+        "test_pe_arm64_function_outlining_partial_write_restores_full_image",
+        "test_pe_arm64_function_outlining_validator_rejection_restores_full_image",
+        "test_pe_arm64_function_outlining_validator_exception_restores_full_image",
+        "test_pe_arm64_function_outlining_rejects_unwind_sections_without_writes",
+        "test_pe_arm64_function_outlining_rejects_interior_xrefs_without_writes",
+        "test_macho_arm64_function_outlining_preserves_emulated_state",
+        "test_macho_arm64_function_outlining_rejects_relocations_without_writes",
+        "test_macho_arm64_function_outlining_rejects_unwind_sections_without_writes",
+        "test_macho_arm64_function_outlining_rejects_referenced_cave_without_writes",
+        "test_macho_arm64_function_outlining_probability_zero_is_full_image_noop",
+        "test_macho_arm64_function_outlining_restores_partial_entry_write",
+        "test_macho_arm64_function_outlining_validator_rejection_restores_full_image",
+        "test_macho_arm64_function_outlining_validator_exception_restores_full_image",
+    )
+
+    expect(
+        all(case in smoke["run"] for case in required_cases)
+        and '--junitxml="${RUNNER_TEMP}/function-outlining-cross-format-emulator.xml"' in smoke["run"]
+        and gate["if"] == "always()"
+        and all(case in gate["run"] for case in required_cases)
+        and all(token in gate["run"] for token in (".//failure", ".//error", ".//skipped", "duplicates"))
+        and upload["if"] == "always()"
+        and upload["with"]["path"] == "${{ runner.temp }}/function-outlining-cross-format-emulator.xml"
+        and upload["with"]["retention-days"] == _CROSS_FORMAT_FUNCTION_OUTLINING_ARTIFACT_RETENTION_DAYS
     )
 
 
