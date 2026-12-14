@@ -62,6 +62,9 @@ passed five exact cases for O0/O2 parity, rejected-mutation rollback,
 probability-zero image identity, and partial-write rollback. The rollback case
 confirms that the injected write changed bytes before the transaction restored
 the full image; other instructions are not claimed.
+ELF ARM32 `RegisterSubstitution` remains experimental. Its semantic check
+compares the return value, callee-saved registers, stack, SP/LR, and flags;
+caller-saved registers may change by design.
 Mach-O x86-64 `RegisterSubstitution` is bounded stable for its pinned native
 fixture. Intel run
 [49286434414, job 151642522722](https://github.com/seifreed/r2morph/actions/runs/49286434414/job/151642522722)

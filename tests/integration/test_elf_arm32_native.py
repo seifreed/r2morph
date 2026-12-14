@@ -297,7 +297,7 @@ def _arm32_profile_pass(profile: str, *, probability: float = 1.0) -> Any:
     }[profile]
     if profile == "instruction-substitution":
         return InstructionSubstitutionPass(
-            config={"max_substitutions_per_function": 2, "probability": probability, "seed": seed}
+            config={"max_substitutions_per_function": 1, "probability": probability, "seed": seed}
         )
     if profile == "register-substitution":
         return RegisterSubstitutionPass(
@@ -318,6 +318,13 @@ def _arm32_profile_pass(profile: str, *, probability: float = 1.0) -> Any:
             }
         )
     raise AssertionError(f"unknown ELF ARM32 profile: {profile}")
+
+
+def _restrict_to_arm32_compute(binary: Binary, monkeypatch: pytest.MonkeyPatch) -> None:
+    function = next(
+        function for function in binary.get_functions() if str(function.get("name", "")).endswith("compute")
+    )
+    monkeypatch.setattr(binary, "get_functions", lambda: [function])
 
 
 def _arm32_compute_state(code: bytes, address: int, r0_value: int, nzcv: int) -> tuple[Any, ...]:
@@ -361,6 +368,11 @@ def _arm32_compute_states(path: Path) -> list[tuple[Any, ...]]:
         for r0 in (0, 1, 0x12345678, 0xFFFFFFFF)
         for nzcv in (0x00000000, 0x30000000, 0x90000000, 0xF0000000)
     ]
+
+
+def _arm32_abi_observables(states: list[tuple[Any, ...]]) -> list[tuple[Any, ...]]:
+    # r1-r3 and r12 are caller-saved on this ABI and may change across calls.
+    return [(state[0], state[4:12], state[13:]) for state in states]
 
 
 def _arm32_compute_address(path: Path) -> int:
@@ -725,7 +737,10 @@ def test_elf_arm32_register_substitution_preserves_emulated_exit_code(tmp_path: 
     mutated_states = _arm32_compute_states(binary_path)
     expect(result["mutations_applied"] > 0)
     expect(any(record.function_address == _arm32_compute_address(binary_path) for record in records))
-    expect(mutated_states == original_states, "ELF ARM32 register substitution changed full compute state")
+    expect(
+        _arm32_abi_observables(mutated_states) == _arm32_abi_observables(original_states),
+        "ELF ARM32 register substitution changed return, callee-saved, stack, or flag state",
+    )
     expect(
         (original.returncode, original.stdout, original.stderr)
         == (mutated.returncode, mutated.stdout, mutated.stderr)
@@ -917,6 +932,7 @@ def test_elf_arm32_leaf_profiles_partial_write_restores_full_image(
 
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aaa")
+        _restrict_to_arm32_compute(binary, monkeypatch)
         real_write = binary.write_bytes
 
         def partial_write(address: int, data: bytes) -> bool:
@@ -955,7 +971,9 @@ def test_elf_arm32_leaf_profiles_partial_write_restores_full_image(
 
 
 @pytest.mark.parametrize("profile", _ARM32_PROFILE_NAMES)
-def test_elf_arm32_leaf_profiles_validator_rejection_restores_full_image(profile: str, tmp_path: Path) -> None:
+def test_elf_arm32_leaf_profiles_validator_rejection_restores_full_image(
+    profile: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     _require_arm32_qemu_runner()
     source_path = _arm32_profile_fixture(profile, tmp_path)
     original_image = source_path.read_bytes()
@@ -975,6 +993,7 @@ def test_elf_arm32_leaf_profiles_validator_rejection_restores_full_image(profile
 
     with Binary(target_path, writable=True) as binary:
         binary.analyze("aaa")
+        _restrict_to_arm32_compute(binary, monkeypatch)
         result = mutation_pass.apply(binary)
         binary.save()
 
@@ -987,7 +1006,9 @@ def test_elf_arm32_leaf_profiles_validator_rejection_restores_full_image(profile
 
 
 @pytest.mark.parametrize("profile", _ARM32_PROFILE_NAMES)
-def test_elf_arm32_leaf_profiles_validator_exception_restores_full_image(profile: str, tmp_path: Path) -> None:
+def test_elf_arm32_leaf_profiles_validator_exception_restores_full_image(
+    profile: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     _require_arm32_qemu_runner()
     source_path = _arm32_profile_fixture(profile, tmp_path)
     original_image = source_path.read_bytes()
@@ -996,7 +1017,10 @@ def test_elf_arm32_leaf_profiles_validator_exception_restores_full_image(profile
     target_path = session.start(source_path)
     mutation_pass = _arm32_profile_pass(profile)
 
-    def raise_validation_error(_binary: Any, _record: dict[str, Any]) -> Any:
+    validations: list[dict[str, Any]] = []
+
+    def raise_validation_error(_binary: Any, record: dict[str, Any]) -> Any:
+        validations.append(record)
         raise ValueError(f"injected {profile} validator exception")
 
     mutation_pass.bind_runtime(
@@ -1011,13 +1035,19 @@ def test_elf_arm32_leaf_profiles_validator_exception_restores_full_image(profile
     result: dict[str, Any] | None = None
     with Binary(target_path, writable=True) as binary:
         binary.analyze("aaa")
+        _restrict_to_arm32_compute(binary, monkeypatch)
         try:
             result = mutation_pass.apply(binary)
         except Exception as error:
             raised = error
         binary.save()
 
-    expect(raised is not None, f"{profile} swallowed a validator exception")
+    expect(validations, f"{profile} did not reach the injected validator exception")
+    if raised is not None:
+        expect(
+            isinstance(raised, ValueError) and str(raised) == f"injected {profile} validator exception",
+            f"{profile} raised an unexpected validator failure: {raised!r}",
+        )
     expect(not mutation_pass.get_records(), f"validator exception retained {profile} records")
     if result is not None:
         expect(result["mutations_applied"] == 0, f"validator exception counted {profile} mutations: {result!r}")

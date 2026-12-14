@@ -255,6 +255,7 @@ class InstructionSubstitutionPass(MutationPass):
         }
         if use_padding:
             metadata["nop_fill_size"] = original_size - new_size
+        record_count = len(self._records)
         record = self._record_mutation(
             function_address=function["addr"],
             start_address=address,
@@ -266,7 +267,23 @@ class InstructionSubstitutionPass(MutationPass):
             mutation_kind="instruction_substitution",
             metadata=metadata,
         )
-        if not self._validate_substitution(binary, record, checkpoint):
+        try:
+            validated = self._validate_substitution(binary, record, checkpoint)
+        except Exception:
+            try:
+                if checkpoint is not None and self._session is not None:
+                    self._session.rollback_to(checkpoint)
+                    binary.reload()
+                else:
+                    self._restore_failed_write(binary, address, original_bytes)
+                    binary.reload()
+                del self._records[record_count:]
+            except Exception as rollback_error:
+                raise MutationRollbackError(
+                    f"Failed to restore instruction substitution after validator failure at 0x{address:x}"
+                ) from rollback_error
+            raise
+        if not validated:
             return False
         suffix = " (+ NOPs)" if use_padding else ""
         logger.debug(

@@ -7,6 +7,7 @@ Expands single instructions into multiple equivalent instructions.
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
 from typing import Any
 
 import r2morph.core.randomness as random
@@ -29,6 +30,14 @@ _ARM_THUMB_BITS = 16
 
 class _InstructionExpansionRollbackError(RuntimeError):
     """A failed rollback must escape the pass's best-effort assembly handler."""
+
+
+@dataclass(frozen=True)
+class _ExpansionRollbackContext:
+    address: int
+    original_bytes: bytes
+    checkpoint: str | None
+    record_count: int
 
 
 def _get_architecture_family(arch_info: dict[str, Any]) -> str:
@@ -127,8 +136,47 @@ class InstructionExpansionPass(MutationPass):
             raise _InstructionExpansionRollbackError(
                 f"Failed to restore original instruction bytes at 0x{address:x}"
             ) from error
-        if not restored:
+        if not restored or binary.read_bytes(address, len(original_bytes)) != original_bytes:
             raise _InstructionExpansionRollbackError(f"Failed to restore original instruction bytes at 0x{address:x}")
+
+    def _rollback_expansion(
+        self,
+        binary: Any,
+        context: _ExpansionRollbackContext,
+        *,
+        fail_fast: bool,
+    ) -> None:
+        try:
+            if context.checkpoint is not None and self._session is not None:
+                self._session.rollback_to(context.checkpoint)
+            else:
+                self._restore_original_bytes(binary, context.address, context.original_bytes)
+            binary.reload()
+            del self._records[context.record_count :]
+        except Exception as error:
+            raise _InstructionExpansionRollbackError(
+                f"Failed to roll back instruction expansion at 0x{context.address:x}"
+            ) from error
+        if fail_fast and self._rollback_policy == "fail-fast":
+            raise RuntimeError("Mutation-level validation failed")
+
+    def _validate_expansion(
+        self,
+        binary: Any,
+        record: Any,
+        context: _ExpansionRollbackContext,
+    ) -> bool:
+        if self._validation_manager is None:
+            return True
+        try:
+            outcome = self._validation_manager.validate_mutation(binary, record.to_dict())
+        except Exception:
+            self._rollback_expansion(binary, context, fail_fast=False)
+            raise
+        if not outcome.passed:
+            self._rollback_expansion(binary, context, fail_fast=True)
+            return False
+        return True
 
     @staticmethod
     def _get_instructions(binary: Any, function: dict[str, Any]) -> list[dict[str, Any]]:
@@ -205,6 +253,8 @@ class InstructionExpansionPass(MutationPass):
             )
             return None
         mutated_bytes = binary.read_bytes(address, original_size)
+        record_count = len(self._records)
+        context = _ExpansionRollbackContext(address, original_bytes, checkpoint, record_count)
         record = self._record_mutation(
             function_address=function["addr"],
             start_address=address,
@@ -219,11 +269,8 @@ class InstructionExpansionPass(MutationPass):
                 "structural_baseline": baseline,
             },
         )
-        if self._validation_manager is not None:
-            outcome = self._validation_manager.validate_mutation(binary, record.to_dict())
-            if not outcome.passed and checkpoint is not None:
-                self._rollback_mutation(binary, checkpoint)
-                return None
+        if not self._validate_expansion(binary, record, context):
+            return None
         logger.info(
             f"Expanded '{original_disasm}' -> '{replacement}' at 0x{address:x} "
             f"({original_size} -> {len(new_bytes)} bytes)"
