@@ -63,6 +63,7 @@ class SupportMatrix:
                 "instruction-expansion",
                 "block-reordering",
                 "dead-code-injection",
+                "function-outlining",
                 "control-flow-flattening",
                 "opaque-predicates",
                 "code-virtualization",

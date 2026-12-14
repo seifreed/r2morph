@@ -40,7 +40,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 104, "preview": 7, "supported": 153}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 103, "preview": 7, "supported": 154}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -3504,7 +3504,7 @@ def test_support_matrix_records_elf_arm32_a32_code_mobility_as_supported() -> No
     )
 
 
-def test_support_matrix_records_elf_x86_function_outlining_as_experimental() -> None:
+def test_support_matrix_records_bounded_stable_elf_x86_function_outlining() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -3514,10 +3514,16 @@ def test_support_matrix_records_elf_x86_function_outlining_as_experimental() -> 
 
     expect(
         cell["declared_support"]
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
-        == ["tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_function_outlining_preserves_execution"]
+        == [
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_function_outlining_preserves_execution",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_function_outlining_probability_zero_is_full_image_noop",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_function_outlining_partial_write_restores_full_image",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_function_outlining_validation_rejection_restores_full_image",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_function_outlining_validation_exception_restores_full_image",
+        ]
     )
 
 
@@ -4175,6 +4181,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("anti-disassembly", "ELF", "ARM"),
             ("import-obfuscation", "ELF", "ARM"),
             ("function-outlining", "ELF", "ARM"),
+            ("function-outlining", "ELF", "x86"),
             ("pattern-substitution", "ELF", "ARM"),
             ("self-modifying-code", "ELF", "ARM"),
             ("stack-strings", "ELF", "ARM"),
