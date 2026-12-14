@@ -62,6 +62,10 @@ def _build_fixture(tmp_path: Path) -> tuple[Path, str | None]:
     )
     binary_path = tmp_path / "stack_strings_x64.exe"
     run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
+    handler = PEHandler(binary_path)
+    expect(handler.fix_checksum(), "could not normalize PE fixture checksum")
+    valid, issues = handler.validate_integrity()
+    expect(valid, f"compiled PE fixture failed integrity validation: {issues!r}")
     return binary_path, runtime
 
 

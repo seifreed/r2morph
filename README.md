@@ -71,7 +71,8 @@ PE32 layouts and runtime profiles are not claimed.
 PE x86-64 `StackStrings` remains preview pending its native Windows gate. The
 pinned fixture now has five exact cases for execution parity, probability-zero
 image identity, partial-write rollback, and validator rejection or exception;
-other PE layouts are not claimed.
+the fixture is checksum-normalized before integrity checks. Other PE layouts
+are not claimed.
 Mutation probability uses the interval `[0, probability)`: probability zero is
 always a full no-op, including when the random draw is exactly zero.
 Windows PE AArch64 BlockReordering is supported for its pinned leaf-function
