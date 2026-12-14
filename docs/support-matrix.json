@@ -914,7 +914,12 @@
           "format": "Mach-O",
           "architecture": "AArch64",
           "evidence": [
-            "tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_block_reordering_mutates_real_function_and_preserves_full_state"
+            "tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_block_reordering_mutates_real_function_and_preserves_full_state",
+            "tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_block_reordering_probability_zero_is_full_image_noop",
+            "tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_block_reordering_restores_partial_write_failure",
+            "tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_block_reordering_preserves_native_linked_behavior",
+            "tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_unsafe_objects_are_rejected_byte_invariant",
+            "tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_rejects_non_object_header_without_writing"
           ]
         },
         {
@@ -1017,7 +1022,7 @@
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "PE",
@@ -4832,9 +4837,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 116,
+        "experimental": 115,
         "preview": 10,
-        "supported": 138
+        "supported": 139
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -6332,10 +6337,15 @@
         "format": "Mach-O",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_block_reordering_mutates_real_function_and_preserves_full_state"
+          "tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_block_reordering_mutates_real_function_and_preserves_full_state",
+          "tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_block_reordering_probability_zero_is_full_image_noop",
+          "tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_block_reordering_restores_partial_write_failure",
+          "tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_block_reordering_preserves_native_linked_behavior",
+          "tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_unsafe_objects_are_rejected_byte_invariant",
+          "tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_rejects_non_object_header_without_writing"
         ]
       },
       {

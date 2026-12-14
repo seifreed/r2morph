@@ -469,6 +469,7 @@ def test_readiness_completes_compatibility_contract_without_claiming_parity() ->
             ("self-modifying-code", "ELF", "ARM"),
             ("stack-strings", "ELF", "ARM"),
             ("block-reordering", "Mach-O", "x86-64"),
+            ("block-reordering", "Mach-O", "AArch64"),
             ("dead-code-injection", "ELF", "x86"),
             ("dead-code-injection", "ELF", "AArch64"),
             ("dead-code-injection", "PE", "x86-64"),

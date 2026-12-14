@@ -40,7 +40,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 116, "preview": 10, "supported": 138}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 115, "preview": 10, "supported": 139}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -4002,6 +4002,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("api-hashing", "ELF", "x86"),
             ("import-obfuscation", "ELF", "x86"),
             ("block-reordering", "Mach-O", "x86-64"),
+            ("block-reordering", "Mach-O", "AArch64"),
             ("block-reordering", "PE", "AArch64"),
             ("short-jump-patching", "ELF", "x86"),
             ("dead-code-injection", "ELF", "x86"),
@@ -4354,7 +4355,7 @@ def test_support_matrix_records_pe_arm64_block_reordering_supported() -> None:
     )
 
 
-def test_support_matrix_records_macho_arm64_block_reordering_preview() -> None:
+def test_support_matrix_records_macho_arm64_block_reordering_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -4363,12 +4364,22 @@ def test_support_matrix_records_macho_arm64_block_reordering_preview() -> None:
     )
     expect(
         cell["declared_support"]
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
             "tests/integration/test_block_reordering_macho_aarch64.py::"
-            "test_macho_aarch64_block_reordering_mutates_real_function_and_preserves_full_state"
+            "test_macho_aarch64_block_reordering_mutates_real_function_and_preserves_full_state",
+            "tests/integration/test_block_reordering_macho_aarch64.py::"
+            "test_macho_aarch64_block_reordering_probability_zero_is_full_image_noop",
+            "tests/integration/test_block_reordering_macho_aarch64.py::"
+            "test_macho_aarch64_block_reordering_restores_partial_write_failure",
+            "tests/integration/test_block_reordering_macho_aarch64.py::"
+            "test_macho_aarch64_block_reordering_preserves_native_linked_behavior",
+            "tests/integration/test_block_reordering_macho_aarch64.py::"
+            "test_macho_aarch64_unsafe_objects_are_rejected_byte_invariant",
+            "tests/integration/test_block_reordering_macho_aarch64.py::"
+            "test_macho_aarch64_rejects_non_object_header_without_writing",
         ]
     )
 

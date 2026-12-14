@@ -100,6 +100,7 @@ class SupportMatrix:
                 "substitute",
                 "register",
                 "instruction-expansion",
+                "block-reordering",
                 "dead-code-injection",
                 "anti-disassembly",
                 "data-flow-mutation",
