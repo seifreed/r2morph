@@ -39,7 +39,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 120, "preview": 14, "supported": 130}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 120, "preview": 13, "supported": 131}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -3825,6 +3825,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("instruction-expansion", "PE", "x86-64"),
             ("data-flow-mutation", "PE", "x86-64"),
             ("code-mobility", "PE", "x86-64"),
+            ("code-mobility", "PE", "AArch64"),
             ("function-outlining", "PE", "x86-64"),
             ("anti-disassembly", "PE", "x86"),
             ("anti-disassembly", "PE", "x86-64"),
@@ -4041,7 +4042,7 @@ def test_support_matrix_records_bounded_stable_pe_x86_64_block_reordering_eviden
     )
 
 
-def test_support_matrix_records_pe_arm64_code_mobility_preview() -> None:
+def test_support_matrix_records_bounded_pe_arm64_code_mobility_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -4049,9 +4050,15 @@ def test_support_matrix_records_pe_arm64_code_mobility_preview() -> None:
         if cell["pass"] == _CODE_MOBILITY_ID and cell["format"] == "PE" and cell["architecture"] == "AArch64"
     )
     expect(
-        cell["support_status"] == "preview"
+        cell["support_status"] == "supported"
         and cell["evidence"]
-        == ["tests/integration/test_code_mobility_pe_arm64.py::test_pe_arm64_code_mobility_preserves_emulated_state"]
+        == [
+            "tests/integration/test_code_mobility_pe_arm64.py::test_pe_arm64_code_mobility_preserves_emulated_state",
+            "tests/integration/test_code_mobility_pe_arm64.py::test_pe_arm64_code_mobility_probability_zero_is_full_image_noop",
+            "tests/integration/test_code_mobility_pe_arm64.py::test_pe_arm64_code_mobility_partial_write_restores_full_image",
+            "tests/integration/test_code_mobility_pe_arm64.py::test_pe_arm64_code_mobility_validation_rejection_restores_full_image",
+            "tests/integration/test_code_mobility_pe_arm64.py::test_pe_arm64_code_mobility_validation_exception_restores_full_image",
+        ]
     )
 
 

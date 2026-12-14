@@ -129,6 +129,7 @@ class SupportMatrix:
                 "constant-unfolding",
                 "string-obfuscation",
                 "block-reordering",
+                "code-mobility",
             ),
             "windows/PE/arm32": ("nop",),
             "windows/PE/x86": (

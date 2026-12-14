@@ -414,6 +414,7 @@ def test_readiness_completes_compatibility_contract_without_claiming_parity() ->
             ("constant-unfolding", "ELF", "x86"),
             ("constant-unfolding", "ELF", "AArch64"),
             ("constant-unfolding", "PE", "AArch64"),
+            ("code-mobility", "PE", "AArch64"),
             ("instruction-expansion", "PE", "AArch64"),
             ("dead-code-injection", "PE", "AArch64"),
             ("substitute", "PE", "AArch64"),
