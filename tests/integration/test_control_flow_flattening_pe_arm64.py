@@ -169,3 +169,32 @@ def test_pe_arm64_control_flow_flattening_validation_rejection_restores_full_ima
     expect(not mutation_pass.get_records(), "validation rejection retained PE ARM64 CFF records")
     expect(target.read_bytes() == original, "validation rejection changed the complete PE ARM64 image")
     expect(session.cleanup(), "PE ARM64 CFF validation session cleanup failed")
+
+
+@pytest.mark.integration
+def test_pe_arm64_control_flow_flattening_validator_exception_restores_full_image(tmp_path: Path) -> None:
+    original = _FIXTURE.read_bytes()
+    session = MorphSession(tmp_path / "pe-arm64-cff-validation-exception")
+    target = session.start(_FIXTURE)
+    mutation_pass = _configured_pass()
+
+    def fail_validation(_binary: Any, _record: dict[str, Any]) -> Any:
+        raise OSError("injected validation failure")
+
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=fail_validation,
+        ),
+        session=session,
+        checkpoint_per_mutation=True,
+    )
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        with pytest.raises(OSError, match="injected validation failure"):
+            mutation_pass.apply(binary)
+
+    expect(mutation_pass._validation_status == "failed", "validator exception status was not recorded")
+    expect(not mutation_pass.get_records(), "validator exception retained PE ARM64 CFF records")
+    expect(target.read_bytes() == original, "validator exception changed the complete PE ARM64 image")
+    expect(session.cleanup(), "PE ARM64 CFF validator-exception session cleanup failed")

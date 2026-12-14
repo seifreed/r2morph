@@ -2013,6 +2013,9 @@ def test_support_matrix_records_pe_arm64_bounded_preview_cells() -> None:
             and evidence[pass_name] in cells[(pass_name, "PE", "AArch64")]["evidence"]
             for pass_name in evidence
         )
+        and "tests/integration/test_control_flow_flattening_pe_arm64.py::"
+        "test_pe_arm64_control_flow_flattening_validator_exception_restores_full_image"
+        in cells[("control-flow-flattening", "PE", "AArch64")]["evidence"]
     )
 
 

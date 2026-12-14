@@ -3936,7 +3936,8 @@ jobs:
             tests/integration/test_control_flow_flattening_pe_arm64.py::test_pe_arm64_control_flow_flattening_preserves_function_semantics \
             tests/integration/test_control_flow_flattening_pe_arm64.py::test_pe_arm64_control_flow_flattening_probability_zero_preserves_full_image \
             tests/integration/test_control_flow_flattening_pe_arm64.py::test_pe_arm64_control_flow_flattening_partial_write_restores_full_image \
-            tests/integration/test_control_flow_flattening_pe_arm64.py::test_pe_arm64_control_flow_flattening_validation_rejection_restores_full_image
+            tests/integration/test_control_flow_flattening_pe_arm64.py::test_pe_arm64_control_flow_flattening_validation_rejection_restores_full_image \
+            tests/integration/test_control_flow_flattening_pe_arm64.py::test_pe_arm64_control_flow_flattening_validator_exception_restores_full_image
 
       - name: Require complete PE ARM64 ControlFlowFlattening JUnit evidence
         if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
@@ -3958,6 +3959,7 @@ jobs:
               "test_pe_arm64_control_flow_flattening_probability_zero_preserves_full_image",
               "test_pe_arm64_control_flow_flattening_partial_write_restores_full_image",
               "test_pe_arm64_control_flow_flattening_validation_rejection_restores_full_image",
+              "test_pe_arm64_control_flow_flattening_validator_exception_restores_full_image",
           }
           names = [case.attrib.get("name", "") for case in cases]
           bad_results = [

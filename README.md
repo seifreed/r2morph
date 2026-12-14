@@ -410,6 +410,10 @@ structural or emulated; it does not establish support for every binary or
 native runtime parity. Check the exact pass/format/architecture cell in the
 [support matrix](docs/support-matrix.json) and the measured cases in the
 [compatibility corpus](docs/compatibility-corpus.md).
+PE AArch64 control-flow flattening remains preview. Its Windows Python 3.12
+Unicorn gate now requires semantic parity, probability-zero identity,
+partial-write rollback, validator rejection, and validator-exception rollback;
+native Windows ARM64 execution is not claimed.
 PE AArch64 BlockReordering is supported only for its pinned contiguous leaf
 fixture and tested instruction profile. Its base-relocation safety check reads
 the PE directory directly, so it does not require optional LIEF; malformed or

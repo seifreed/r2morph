@@ -609,6 +609,32 @@ def test_pe_arm64_native_process_cases_run_only_on_native_windows_arm64() -> Non
     )
 
 
+def test_pe_arm64_control_flow_flattening_requires_validator_exception_rollback_case() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["cross-platform-tests"]["steps"]
+    smoke = next(
+        step for step in steps if step["name"] == "Run PE ARM64 ControlFlowFlattening transaction cases (Unicorn)"
+    )
+    gate = next(
+        step for step in steps if step["name"] == "Require complete PE ARM64 ControlFlowFlattening JUnit evidence"
+    )
+    upload = next(step for step in steps if step["name"] == "Upload PE ARM64 ControlFlowFlattening evidence")
+    case = "test_pe_arm64_control_flow_flattening_validator_exception_restores_full_image"
+
+    expect(
+        case in smoke["run"]
+        and smoke["if"] == "always() && runner.os == 'Windows' && matrix.python-version == '3.12'"
+        and case in gate["run"]
+        and gate["if"] == "always() && runner.os == 'Windows' && matrix.python-version == '3.12'"
+        and all(
+            token in gate["run"] for token in ('case.find("failure")', 'case.find("error")', 'case.find("skipped")')
+        )
+        and upload["if"]
+        == "always() && runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'"
+        and upload["with"]["path"] == "${{ runner.temp }}/windows-pe-control-flow-flattening-arm64.xml"
+    )
+
+
 def test_native_windows_pe_x86_64_instruction_substitution_requires_complete_junit_evidence() -> None:
     workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
     steps = workflow["jobs"]["cross-platform-tests"]["steps"]

@@ -1317,7 +1317,11 @@
           "format": "PE",
           "architecture": "AArch64",
           "evidence": [
-            "tests/integration/test_control_flow_flattening_pe_arm64.py::test_pe_arm64_control_flow_flattening_preserves_function_semantics"
+            "tests/integration/test_control_flow_flattening_pe_arm64.py::test_pe_arm64_control_flow_flattening_preserves_function_semantics",
+            "tests/integration/test_control_flow_flattening_pe_arm64.py::test_pe_arm64_control_flow_flattening_probability_zero_preserves_full_image",
+            "tests/integration/test_control_flow_flattening_pe_arm64.py::test_pe_arm64_control_flow_flattening_partial_write_restores_full_image",
+            "tests/integration/test_control_flow_flattening_pe_arm64.py::test_pe_arm64_control_flow_flattening_validation_rejection_restores_full_image",
+            "tests/integration/test_control_flow_flattening_pe_arm64.py::test_pe_arm64_control_flow_flattening_validator_exception_restores_full_image"
           ]
         },
         {
@@ -6559,7 +6563,11 @@
         "support_status": "preview",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_control_flow_flattening_pe_arm64.py::test_pe_arm64_control_flow_flattening_preserves_function_semantics"
+          "tests/integration/test_control_flow_flattening_pe_arm64.py::test_pe_arm64_control_flow_flattening_preserves_function_semantics",
+          "tests/integration/test_control_flow_flattening_pe_arm64.py::test_pe_arm64_control_flow_flattening_probability_zero_preserves_full_image",
+          "tests/integration/test_control_flow_flattening_pe_arm64.py::test_pe_arm64_control_flow_flattening_partial_write_restores_full_image",
+          "tests/integration/test_control_flow_flattening_pe_arm64.py::test_pe_arm64_control_flow_flattening_validation_rejection_restores_full_image",
+          "tests/integration/test_control_flow_flattening_pe_arm64.py::test_pe_arm64_control_flow_flattening_validator_exception_restores_full_image"
         ]
       },
       {
