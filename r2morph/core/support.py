@@ -103,7 +103,7 @@ class SupportMatrix:
                 "pattern-substitution",
                 "polymorphic-engine",
             ),
-            "macos/Mach-O/arm32": ("nop",),
+            "macos/Mach-O/arm32": ("code-virtualization", "nop"),
             "macos/Mach-O/arm64": (
                 "nop",
                 "substitute",

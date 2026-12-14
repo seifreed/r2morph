@@ -1739,6 +1739,8 @@
             "tests/integration/test_code_virtualization_macho_arm32_a32.py::test_partial_function_and_referenced_cave_fail_closed",
             "tests/integration/test_code_virtualization_macho_arm32_a32.py::test_install_write_failure_restores_entry_and_cave",
             "tests/integration/test_code_virtualization_macho_arm32_a32.py::test_public_preview_validator_rejection_restores_entry_and_cave",
+            "tests/integration/test_code_virtualization_macho_arm32_a32.py::test_probability_zero_is_a_full_image_noop",
+            "tests/integration/test_code_virtualization_macho_arm32_a32.py::test_validator_exception_restores_entry_and_cave",
             "tests/integration/test_code_virtualization_macho_arm32_a32.py::test_pie_loader_contract_is_rejected_without_writes",
             "tests/integration/test_code_virtualization_macho_arm32_a32.py::test_overlapping_segment_file_mappings_are_rejected_without_writes"
           ]
@@ -1828,7 +1830,7 @@
         {
           "format": "Mach-O",
           "architecture": "ARM",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "ELF",
@@ -4916,9 +4918,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 98,
+        "experimental": 97,
         "preview": 6,
-        "supported": 160
+        "supported": 161
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -7059,13 +7061,15 @@
         "format": "Mach-O",
         "architecture": "ARM",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_code_virtualization_macho_arm32_a32.py::test_public_preview_preserves_a32_leaf_semantics_under_unicorn",
           "tests/integration/test_code_virtualization_macho_arm32_a32.py::test_partial_function_and_referenced_cave_fail_closed",
           "tests/integration/test_code_virtualization_macho_arm32_a32.py::test_install_write_failure_restores_entry_and_cave",
           "tests/integration/test_code_virtualization_macho_arm32_a32.py::test_public_preview_validator_rejection_restores_entry_and_cave",
+          "tests/integration/test_code_virtualization_macho_arm32_a32.py::test_probability_zero_is_a_full_image_noop",
+          "tests/integration/test_code_virtualization_macho_arm32_a32.py::test_validator_exception_restores_entry_and_cave",
           "tests/integration/test_code_virtualization_macho_arm32_a32.py::test_pie_loader_contract_is_rejected_without_writes",
           "tests/integration/test_code_virtualization_macho_arm32_a32.py::test_overlapping_segment_file_mappings_are_rejected_without_writes"
         ]

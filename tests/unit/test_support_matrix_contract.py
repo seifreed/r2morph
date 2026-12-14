@@ -40,7 +40,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 98, "preview": 6, "supported": 160}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 97, "preview": 6, "supported": 161}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -270,6 +270,39 @@ def test_support_matrix_records_macho_arm32_nop_object_profile_as_supported() ->
             "test_macho_arm32_nop_insertion_validator_exception_restores_full_image",
             "tests/integration/test_macho_arm32_nop_insertion.py::"
             "test_macho_arm32_nop_insertion_restores_partial_instruction_write",
+        ]
+    )
+
+
+def test_support_matrix_records_macho_arm32_code_virtualization_as_supported() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("code-virtualization", "Mach-O", "ARM")
+    )
+
+    expect(
+        cell["status"] == "evidenced"
+        and cell["support_status"] == "supported"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_code_virtualization_macho_arm32_a32.py::"
+            "test_public_preview_preserves_a32_leaf_semantics_under_unicorn",
+            "tests/integration/test_code_virtualization_macho_arm32_a32.py::"
+            "test_partial_function_and_referenced_cave_fail_closed",
+            "tests/integration/test_code_virtualization_macho_arm32_a32.py::"
+            "test_install_write_failure_restores_entry_and_cave",
+            "tests/integration/test_code_virtualization_macho_arm32_a32.py::"
+            "test_public_preview_validator_rejection_restores_entry_and_cave",
+            "tests/integration/test_code_virtualization_macho_arm32_a32.py::"
+            "test_probability_zero_is_a_full_image_noop",
+            "tests/integration/test_code_virtualization_macho_arm32_a32.py::"
+            "test_validator_exception_restores_entry_and_cave",
+            "tests/integration/test_code_virtualization_macho_arm32_a32.py::"
+            "test_pie_loader_contract_is_rejected_without_writes",
+            "tests/integration/test_code_virtualization_macho_arm32_a32.py::"
+            "test_overlapping_segment_file_mappings_are_rejected_without_writes",
         ]
     )
 
@@ -4296,6 +4329,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("nop", "Mach-O", "AArch64"),
             ("nop", "Mach-O", "x86"),
             ("nop", "Mach-O", "ARM"),
+            ("code-virtualization", "Mach-O", "ARM"),
             ("substitute", "Mach-O", "AArch64"),
             ("instruction-expansion", "ELF", "x86"),
             ("instruction-expansion", "ELF", "AArch64"),
