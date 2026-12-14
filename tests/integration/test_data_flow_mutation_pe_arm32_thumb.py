@@ -298,11 +298,12 @@ def test_pe_armnt_thumb_data_flow_validator_exception_restores_full_image(tmp_pa
     )
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
-        result = mutation_pass.apply(binary)
+        with pytest.raises(RuntimeError, match="data-flow mutation validation failed") as failure:
+            mutation_pass.apply(binary)
         binary.save()
 
     expect(bool(validations), "validator did not inspect the ARMNT data-flow record")
-    expect(result["mutations_applied"] == 0, result)
+    expect(isinstance(failure.value.__cause__, OSError), "validator exception cause was not preserved")
     expect(not mutation_pass.get_records(), "validator exception retained ARMNT data-flow records")
     expect(target.read_bytes() == original, "validator exception changed the complete ARMNT image")
 

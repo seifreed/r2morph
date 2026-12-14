@@ -44,6 +44,10 @@ _MACHO_ARM32_A32_MACHINE = "v7"
 _ARM32_A32_INSTRUCTION_SIZE = 4
 
 
+class _DataFlowValidationError(RuntimeError):
+    """Keep validator failures visible to callers after rolling back a mutation."""
+
+
 def _is_pe_armnt_thumb_target(binary: Any, arch: str, binary_format: str) -> bool:
     return (
         arch == "arm32_thumb"
@@ -396,11 +400,11 @@ class DataFlowMutationPass(MutationPass):
         if self._validation_manager is not None:
             try:
                 outcome = self._validation_manager.validate_mutation(binary, record.to_dict())
-            except Exception:
+            except Exception as error:
                 if self._records and self._records[-1] is record:
                     self._records.pop()
                 self._restore_substitution(binary, address, original_bytes, checkpoint)
-                raise
+                raise _DataFlowValidationError("data-flow mutation validation failed") from error
             if not outcome.passed:
                 if self._records and self._records[-1] is record:
                     self._records.pop()
@@ -432,7 +436,7 @@ class DataFlowMutationPass(MutationPass):
         if not restored:
             raise MutationRollbackError(f"Failed to restore data-flow mutation bytes at 0x{address:x}")
 
-    def apply(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0912
+    def apply(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0912, PLR0915
         """
         Apply data flow-aware mutations to the binary.
 
@@ -503,6 +507,8 @@ class DataFlowMutationPass(MutationPass):
                         continue
                     func_mutations += 1
                     mutations_applied += 1
+                except _DataFlowValidationError:
+                    raise
                 except MutationRollbackError:
                     raise
                 except (ValueError, OSError, BrokenPipeError, RuntimeError) as error:

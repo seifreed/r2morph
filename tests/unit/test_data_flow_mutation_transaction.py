@@ -157,9 +157,10 @@ def test_validator_exception_restores_bytes_and_discards_record_without_checkpoi
     mutation_pass = DataFlowMutationPass()
     mutation_pass._validation_manager = _RaisingValidator()
 
-    with pytest.raises(ValueError, match="injected validator failure"):
+    with pytest.raises(RuntimeError, match="data-flow mutation validation failed") as error:
         _apply(binary, mutation_pass)
 
+    expect(isinstance(error.value.__cause__, ValueError), "validator failure cause was not preserved")
     expect(bytes(binary.memory) == _ORIGINAL, "validator exception left the binary mutated")
     expect(not mutation_pass._records, "validator exception left a mutation record")
 
