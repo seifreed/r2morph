@@ -1051,6 +1051,9 @@ def _build_pe_x86_stack_strings_fixture(tmp_path: Path) -> tuple[Path, str | Non
             if line.strip().startswith("DllCharacteristics :")
         )
         expect(dll_characteristics & 0x40, "PE x86 fixture must exercise ASLR relocation")
+    handler = PEHandler(binary_path)
+    expect(handler.fix_checksum(), "could not normalize the PE x86 fixture checksum")
+    expect(handler.validate_integrity()[0], "PE x86 StackStrings fixture is not initially valid")
     _assert_pe_info_command_completes(binary_path)
     _assert_r2pipe_pe_commands_complete(binary_path)
     return binary_path, runtime, literal
