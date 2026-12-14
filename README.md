@@ -159,6 +159,7 @@ execution and other functions are not claimed.
 | macOS Intel · Mach-O x86-64 | `opaque-predicates` | CI run [49204472563](https://github.com/seifreed/r2morph/actions/runs/49204472563) passed native output parity, probability-zero no-op, partial-write rollback, and validation-rejection rollback on the pinned fixture. |
 | macOS Intel · Mach-O x86-64 | `short-jump-patching` | CI run [49204472563](https://github.com/seifreed/r2morph/actions/runs/49204472563) passed native flag/output parity, probability-zero no-op, partial-write rollback, and validation-rejection rollback on the pinned fixture. |
 | macOS Intel · Mach-O x86-64 | `function-outlining` | CI run [49204472563](https://github.com/seifreed/r2morph/actions/runs/49204472563) passed native output parity, probability-zero no-op, partial-write rollback, and validation rejection/exception rollback on the pinned fixture. |
+| macOS Intel · Mach-O x86-64 | `nop` | CI run [49268999374, job 151583787423](https://github.com/seifreed/r2morph/actions/runs/49268999374/job/151583787423) passed six native cases: execution parity, byte-identical no-op, validator rejection and exception rollback, partial-write rollback, and failed-readback rollback. Support is bounded to the tested native x86-64 Mach-O fixture. |
 | macOS ARM64 · Mach-O AArch64 | `import-obfuscation` | CI run [49204472563](https://github.com/seifreed/r2morph/actions/runs/49204472563) passed one native imported-call rewrite, unsafe-cave rejection, probability-zero no-op, stub/call-site rollback, and validation rejection/exception on the pinned fixture. |
 | Windows x86 · PE | `data-flow-mutation` | CI run [49204472563](https://github.com/seifreed/r2morph/actions/runs/49204472563) passed native output parity, probability-zero no-op, partial-write rollback, and validation-rejection rollback on the pinned fixture. |
 | Windows x86 · PE | `function-outlining` | CI run [49204472563](https://github.com/seifreed/r2morph/actions/runs/49204472563) passed native output parity, probability-zero no-op, partial-write rollback, and validation rejection/exception rollback on the pinned fixture. |
@@ -503,10 +504,10 @@ failure handling. Broader import patterns remain unverified.
 Mach-O x86-64 APIHashing is bounded stable only for its pinned direct-import
 fixture; the [Intel APIHashing job in run 49215843010](https://github.com/seifreed/r2morph/actions/runs/49215843010/job/151406106345)
 passed five exact cases. Other imports and call-site layouts remain unverified.
-Mach-O x86-64 NOP insertion remains experimental pending the exact Intel gate;
-it now requires native parity, byte-identical no-op behavior, partial-write
-and failed-readback rollback, plus full-image rollback after validator rejection
-and exceptions.
+Mach-O x86-64 NOP insertion is bounded stable for its tested native fixture;
+its Intel gate checks native parity, byte-identical no-op behavior,
+partial-write and failed-readback rollback, and full-image rollback after
+validator rejection and exceptions. Other NOP profiles remain unverified.
 ELF ARM32/A32 AntiDisassembly, ImportObfuscation, and StackStrings are bounded
 stable only for their pinned static `ET_EXEC` fixtures under Unicorn. Their
 exact Linux gate results are listed above; no native ARM runtime, dynamic

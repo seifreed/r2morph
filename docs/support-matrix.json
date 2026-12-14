@@ -219,7 +219,7 @@
         {
           "format": "Mach-O",
           "architecture": "x86-64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "PE",
@@ -4876,9 +4876,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 105,
+        "experimental": 104,
         "preview": 7,
-        "supported": 152
+        "supported": 153
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -5711,7 +5711,7 @@
         "format": "Mach-O",
         "architecture": "x86-64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_mutations_x86_compiled_binary.py::test_x86_nop_insertion_preserves_native_exit_code",

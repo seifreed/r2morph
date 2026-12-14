@@ -127,6 +127,7 @@ class SupportMatrix:
                 "opaque-predicates",
                 "pattern-substitution",
                 "short-jump-patching",
+                "nop",
                 "substitute",
             ),
             "windows/PE/arm64": (
