@@ -2103,7 +2103,17 @@ def test_support_matrix_records_pe_armnt_thumb_data_flow_mutation() -> None:
         and cell["evidence"]
         == [
             "tests/integration/test_data_flow_mutation_pe_arm32_thumb.py::"
-            "test_pe_armnt_thumb_data_flow_mutates_only_supported_leaf_and_preserves_abi"
+            "test_pe_armnt_thumb_data_flow_mutates_only_supported_leaf_and_preserves_abi",
+            "tests/integration/test_data_flow_mutation_pe_arm32_thumb.py::"
+            "test_data_flow_mutation_rejects_non_armnt_pe_machine_unchanged",
+            "tests/integration/test_data_flow_mutation_pe_arm32_thumb.py::"
+            "test_pe_armnt_thumb_data_flow_probability_zero_is_full_image_noop",
+            "tests/integration/test_data_flow_mutation_pe_arm32_thumb.py::"
+            "test_pe_armnt_thumb_data_flow_partial_write_restores_full_image",
+            "tests/integration/test_data_flow_mutation_pe_arm32_thumb.py::"
+            "test_pe_armnt_thumb_data_flow_validator_rejection_restores_full_image",
+            "tests/integration/test_data_flow_mutation_pe_arm32_thumb.py::"
+            "test_pe_armnt_thumb_data_flow_validator_exception_restores_full_image",
         ]
     )
 

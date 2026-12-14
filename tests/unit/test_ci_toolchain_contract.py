@@ -19,6 +19,7 @@ _ELF_AARCH64_IMPORT_OBFUSCATION_TIMEOUT_MINUTES = 30
 _ELF_AARCH64_IMPORT_OBFUSCATION_ARTIFACT_RETENTION_DAYS = 7
 _ELF_AARCH64_FUNCTION_OUTLINING_TIMEOUT_MINUTES = 30
 _ELF_AARCH64_FUNCTION_OUTLINING_ARTIFACT_RETENTION_DAYS = 7
+_PE_ARMNT_DATA_FLOW_REPORT_RETENTION_DAYS = 7
 _MACHO_X86_64_NOP_STEP_TIMEOUT_MINUTES = 10
 _WINDOWS_ARM64_PE_CASE_COUNT = 61
 
@@ -1439,6 +1440,10 @@ def test_linux_ci_requires_pe_armnt_thumb_data_flow_preview_evidence() -> None:
     cases = (
         "test_pe_armnt_thumb_data_flow_mutates_only_supported_leaf_and_preserves_abi",
         "test_data_flow_mutation_rejects_non_armnt_pe_machine_unchanged",
+        "test_pe_armnt_thumb_data_flow_probability_zero_is_full_image_noop",
+        "test_pe_armnt_thumb_data_flow_partial_write_restores_full_image",
+        "test_pe_armnt_thumb_data_flow_validator_rejection_restores_full_image",
+        "test_pe_armnt_thumb_data_flow_validator_exception_restores_full_image",
         "tests/unit/test_data_flow_mutation_arm32.py",
     )
 
@@ -1453,8 +1458,11 @@ def test_linux_ci_requires_pe_armnt_thumb_data_flow_preview_evidence() -> None:
         and require["if"] == "always() && runner.os == 'Linux' && matrix.python-version == '3.12'"
         and require["env"]["PREVIEW_SMOKE_OUTCOME"] == "${{ steps.pe-armnt-thumb-data-flow-preview.outcome }}"
         and "PREVIEW_SMOKE_OUTCOME" in require["run"]
+        and all(case in require["run"] for case in cases[:-1])
+        and all(token in require["run"] for token in (".//failure", ".//error", ".//skipped", "duplicates"))
         and upload["if"] == "always() && runner.os == 'Linux' && matrix.python-version == '3.12'"
         and upload["with"]["path"] == "${{ runner.temp }}/pe-armnt-thumb-data-flow-preview.xml"
+        and upload["with"]["retention-days"] == _PE_ARMNT_DATA_FLOW_REPORT_RETENTION_DAYS
     )
 
 

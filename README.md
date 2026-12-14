@@ -414,6 +414,10 @@ PE AArch64 control-flow flattening remains preview. Its Windows Python 3.12
 Unicorn gate now requires semantic parity, probability-zero identity,
 partial-write rollback, validator rejection, and validator-exception rollback;
 native Windows ARM64 execution is not claimed.
+PE ARMNT Thumb DataFlowMutation remains experimental. Its Linux Python 3.12
+Unicorn gate now requires six cases for supported-leaf ABI parity, wrong-machine
+rejection, probability-zero identity, partial-write rollback, and validator
+rejection/exception rollback. Native Windows ARMNT execution is not claimed.
 PE AArch64 BlockReordering is supported only for its pinned contiguous leaf
 fixture and tested instruction profile. Its base-relocation safety check reads
 the PE directory directly, so it does not require optional LIEF; malformed or

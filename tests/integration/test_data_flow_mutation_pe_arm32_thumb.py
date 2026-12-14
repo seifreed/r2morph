@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -187,6 +188,123 @@ def test_data_flow_mutation_rejects_non_armnt_pe_machine_unchanged(tmp_path: Pat
         and target.read_bytes() == original
         and not mutation_pass.get_records()
     )
+
+
+@pytest.mark.integration
+def test_pe_armnt_thumb_data_flow_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = DataFlowMutationPass({"probability": 0.0, "seed": 0})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "probability-zero ARMNT data flow retained mutation records")
+    expect(target.read_bytes() == original, "probability-zero ARMNT data flow changed the full image")
+
+
+@pytest.mark.integration
+def test_pe_armnt_thumb_data_flow_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    injected_writes: list[tuple[int, int]] = []
+    failure_state: dict[str, Any] = {}
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        real_read = binary.read_bytes
+        real_write = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            current = real_read(address, len(data))
+            if address == failure_state.get("address") and data == failure_state.get("original"):
+                return real_write(address, data)
+            if data != current:
+                if failure_state:
+                    return False
+                expect(len(data) == _THUMB_INSTRUCTION_SIZE, f"unexpected Thumb rewrite width: {len(data)}")
+                if data[:1] == current[:1]:
+                    return False
+                failure_state.update(address=address, original=current)
+                injected_writes.append((address, len(data)))
+                expect(real_write(address, data[:1]), "could not inject partial ARMNT Thumb instruction write")
+                expect(
+                    real_read(address, 1) == data[:1] and data[:1] != current[:1],
+                    "failure injection did not leave changed Thumb bytes before rollback",
+                )
+                return False
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        mutation_pass = DataFlowMutationPass({"probability": 1.0, "max_mutations_per_function": 5, "seed": 0})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(bool(injected_writes), "ARMNT data flow did not reach a rewrite for partial-write injection")
+    expect(result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "partial-write rollback retained ARMNT data-flow records")
+    expect(target.read_bytes() == original, "partial-write rollback changed the complete ARMNT image")
+
+
+@pytest.mark.integration
+def test_pe_armnt_thumb_data_flow_validator_rejection_restores_full_image(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    validations: list[dict[str, Any]] = []
+
+    def reject_validation(_binary: Any, record: dict[str, Any]) -> Any:
+        validations.append(record)
+        return SimpleNamespace(passed=False)
+
+    mutation_pass = DataFlowMutationPass({"probability": 1.0, "max_mutations_per_function": 5, "seed": 0})
+    mutation_pass._validation_manager = SimpleNamespace(
+        capture_structural_baseline=lambda *_args: {},
+        validate_mutation=reject_validation,
+    )
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(bool(validations), "validator did not inspect the ARMNT data-flow record")
+    expect(result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "validator rejection retained ARMNT data-flow records")
+    expect(target.read_bytes() == original, "validator rejection changed the complete ARMNT image")
+
+
+@pytest.mark.integration
+def test_pe_armnt_thumb_data_flow_validator_exception_restores_full_image(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    mutation_pass = DataFlowMutationPass({"probability": 1.0, "max_mutations_per_function": 5, "seed": 0})
+    validations: list[dict[str, Any]] = []
+
+    def fail_validation(_binary: Any, record: dict[str, Any]) -> Any:
+        validations.append(record)
+        raise OSError("injected validation failure")
+
+    mutation_pass._validation_manager = SimpleNamespace(
+        capture_structural_baseline=lambda *_args: {},
+        validate_mutation=fail_validation,
+    )
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(bool(validations), "validator did not inspect the ARMNT data-flow record")
+    expect(result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "validator exception retained ARMNT data-flow records")
+    expect(target.read_bytes() == original, "validator exception changed the complete ARMNT image")
 
 
 def _read_function_bytes(path: Path, address: int, size: int) -> bytes:

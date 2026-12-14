@@ -5343,7 +5343,11 @@ jobs:
             --junitxml="${RUNNER_TEMP}/pe-armnt-thumb-data-flow-preview.xml" \
             tests/integration/test_data_flow_mutation_pe_arm32_thumb.py::test_pe_armnt_thumb_data_flow_mutates_only_supported_leaf_and_preserves_abi \
             tests/integration/test_data_flow_mutation_pe_arm32_thumb.py::test_data_flow_mutation_rejects_non_armnt_pe_machine_unchanged \
-            tests/unit/test_data_flow_mutation_arm32.py
+            tests/integration/test_data_flow_mutation_pe_arm32_thumb.py::test_pe_armnt_thumb_data_flow_probability_zero_is_full_image_noop \
+            tests/integration/test_data_flow_mutation_pe_arm32_thumb.py::test_pe_armnt_thumb_data_flow_partial_write_restores_full_image \
+            tests/integration/test_data_flow_mutation_pe_arm32_thumb.py::test_pe_armnt_thumb_data_flow_validator_rejection_restores_full_image \
+            tests/integration/test_data_flow_mutation_pe_arm32_thumb.py::test_pe_armnt_thumb_data_flow_validator_exception_restores_full_image
+          python -W error -m pytest -q --no-cov --tb=short tests/unit/test_data_flow_mutation_arm32.py
           python scripts/check_critical_skips.py "${RUNNER_TEMP}/pe-armnt-thumb-data-flow-preview.xml"
 
       - name: Require PE ARMNT Thumb DataFlowMutation preview evidence
@@ -5355,6 +5359,39 @@ jobs:
             echo "PE ARMNT Thumb DataFlowMutation preview evidence is $PREVIEW_SMOKE_OUTCOME"
             exit 1
           fi
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "pe-armnt-thumb-data-flow-preview.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"PE ARMNT Thumb DataFlowMutation JUnit report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_pe_armnt_thumb_data_flow_mutates_only_supported_leaf_and_preserves_abi",
+              "test_data_flow_mutation_rejects_non_armnt_pe_machine_unchanged",
+              "test_pe_armnt_thumb_data_flow_probability_zero_is_full_image_noop",
+              "test_pe_armnt_thumb_data_flow_partial_write_restores_full_image",
+              "test_pe_armnt_thumb_data_flow_validator_rejection_restores_full_image",
+              "test_pe_armnt_thumb_data_flow_validator_exception_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "PE ARMNT Thumb DataFlowMutation evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required PE ARMNT Thumb DataFlowMutation cases")
+          PY
 
       - name: Upload PE ARMNT Thumb DataFlowMutation preview evidence
         if: always() && runner.os == 'Linux' && matrix.python-version == '3.12'
@@ -5363,7 +5400,7 @@ jobs:
           name: pe-armnt-thumb-data-flow-preview-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/pe-armnt-thumb-data-flow-preview.xml
           if-no-files-found: ignore
-          retention-days: 5
+          retention-days: 7
 
       - name: Run PE ARMNT Thumb StackStrings preview smoke (Unicorn)
         id: pe-armnt-thumb-stack-strings-preview
