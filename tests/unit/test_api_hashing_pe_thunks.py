@@ -73,6 +73,104 @@ def test_find_imports_resolves_verified_pe_iat_jump_thunks(
     )
 
 
+def test_find_imports_resolves_pe_x86_iat_thunk_without_matching_function_symbol(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    thunk = 0x402000
+    iat_rva = 0x1000
+    iat_va = 0x401000
+
+    class _X86R2:
+        def cmdj(self, command: str):
+            if command == "ij":
+                return {"bin": {"bintype": "pe", "bits": "32"}}
+            if command == "iij":
+                return [{"name": "GetCurrentProcessId", "plt": iat_rva, "libname": "kernel32.dll"}]
+            if command == "aflj":
+                return [{"name": "sym._direct_call", "addr": 0x401100, "size": _X86_CALL_SIZE - 1}]
+            if command == "iSj":
+                return [{"vaddr": 0x401000, "size": 0x3000, "perm": "-r-x"}]
+            if command == f"pdj {_X86_CALL_SIZE - 1} @ 0x401100":
+                return [
+                    {
+                        "addr": 0x401100,
+                        "size": _X86_CALL_SIZE - 1,
+                        "opcode": "call 0x402000",
+                        "bytes": "e8fb0e0000",
+                    }
+                ]
+            if command == f"pdj 1 @ 0x{thunk:x}":
+                return [{"type": "mjmp", "ptr": iat_va}]
+            raise AssertionError(f"unexpected radare2 command: {command}")
+
+    class _X86Binary:
+        r2 = _X86R2()
+        path = "unused.exe"
+
+        @staticmethod
+        def read_bytes(address: int, size: int) -> bytes:
+            expect(address == thunk and size == _X86_CALL_SIZE)
+            return b"\xff\x25" + iat_va.to_bytes(4, "little")
+
+    monkeypatch.setattr(
+        "r2morph.mutations.api_hashing.read_pe_header",
+        lambda _path: {"image_base": 0x400000, "is_pe32_plus": False, "machine": 0x14C},
+    )
+
+    imports = APIHashingPass({"api_list": ["GetCurrentProcessId"]})._find_imports(_X86Binary())
+
+    expect(len(imports) == 1, repr(imports))
+    expect(imports[0]["address"] == thunk)
+    expect(imports[0]["xref_addresses"] == [thunk])
+    expect(imports[0]["pe_verified_call_sites"] == [0x401100])
+    expect(imports[0]["pe_fallback_verified"] is True)
+    expect(imports[0]["pe_fallback_is_iat"] is False)
+
+
+def test_find_imports_rejects_non_thunk_xref_as_pe_x86_import_thunk(monkeypatch: pytest.MonkeyPatch) -> None:
+    thunk = 0x402000
+    iat_rva = 0x1000
+    iat_va = 0x401000
+
+    class _X86R2:
+        def cmdj(self, command: str):  # noqa: PLR0911 - command fixture maps each mocked radare2 request.
+            if command == "ij":
+                return {"bin": {"bintype": "pe", "bits": "32"}}
+            if command == "iij":
+                return [{"name": "GetCurrentProcessId", "plt": iat_rva, "libname": "kernel32.dll"}]
+            if command == "aflj":
+                return []
+            if command == "iSj":
+                return [{"vaddr": 0x401000, "size": 0x3000, "perm": "-r-x"}]
+            if command in {f"axtj @ {iat_rva}", f"axtj @ {iat_va}"}:
+                return [{"from": thunk, "type": "DATA"}]
+            if command == f"pdj 1 @ 0x{thunk:x}":
+                return [{"type": "uop", "ptr": iat_va}]
+            if command == "pdj 1 @ 0x1000":
+                return []
+            raise AssertionError(f"unexpected radare2 command: {command}")
+
+    class _X86Binary:
+        r2 = _X86R2()
+        path = "unused.exe"
+
+        @staticmethod
+        def read_bytes(address: int, size: int) -> bytes:
+            expect(address == thunk and size == _X86_CALL_SIZE)
+            return b"\x90" * size
+
+    monkeypatch.setattr(
+        "r2morph.mutations.api_hashing.read_pe_header",
+        lambda _path: {"image_base": 0x400000, "is_pe32_plus": False, "machine": 0x14C},
+    )
+
+    imports = APIHashingPass({"api_list": ["GetCurrentProcessId"]})._find_imports(_X86Binary())
+
+    expect(len(imports) == 1)
+    expect(imports[0]["address"] == iat_rva)
+    expect(imports[0]["pe_fallback_verified"] is False)
+
+
 @pytest.mark.parametrize("iat_operand", [0x401000, 0xDEADBEEF])
 def test_find_imports_requires_pe_x86_direct_iat_operand_match(
     monkeypatch: pytest.MonkeyPatch, iat_operand: int

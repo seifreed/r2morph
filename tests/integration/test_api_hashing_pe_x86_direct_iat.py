@@ -35,9 +35,16 @@ def _run_pe(binary_path: Path, runtime: str | None) -> subprocess.CompletedProce
 
 def _build_api_hashing_pe_x86_direct_iat_fixture(
     tmp_path: Path,
+    *,
+    call_through_import_thunk: bool = False,
 ) -> tuple[Path, str | None, subprocess.CompletedProcess[Any]]:
     compiler, runtime = _pe_x86_toolchain()
-    source = tmp_path / "api_hashing_x86_direct_iat.c"
+    source = tmp_path / (
+        "api_hashing_x86_import_thunk.c" if call_through_import_thunk else "api_hashing_x86_direct_iat.c"
+    )
+    call_instruction = (
+        "call _GetCurrentProcessId@0" if call_through_import_thunk else "call *__imp__GetCurrentProcessId@0"
+    )
     source.write_text(
         "#include <windows.h>\n"
         "#include <stdio.h>\n"
@@ -45,7 +52,7 @@ def _build_api_hashing_pe_x86_direct_iat_fixture(
         '__asm__(".section .text$zz\\n.Lapi_hashing_cave:\\n'
         ' jmp 1f\\n.rept 4096\\n nop\\n.endr\\n1: ret\\n");\n'
         "__attribute__((naked, noinline)) static DWORD direct_getpid(void) {\n"
-        '    __asm__ volatile("call *__imp__GetCurrentProcessId@0\\n\\tret");\n'
+        f'    __asm__ volatile("{call_instruction}\\n\\tret");\n'
         "}\n"
         "static LONG CALLBACK report_access_violation(PEXCEPTION_POINTERS error) {\n"
         "    if (error != NULL && error->ExceptionRecord != NULL && "
@@ -101,7 +108,9 @@ def _build_api_hashing_pe_x86_direct_iat_fixture(
         "}\n",
         encoding="ascii",
     )
-    binary_path = tmp_path / "api_hashing_x86_direct_iat.exe"
+    binary_path = tmp_path / (
+        "api_hashing_x86_import_thunk.exe" if call_through_import_thunk else "api_hashing_x86_direct_iat.exe"
+    )
     run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
     original = _run_pe(binary_path, runtime)
     expect(
@@ -127,16 +136,49 @@ def _build_api_hashing_pe_x86_direct_iat_fixture(
 
 
 @pytest.mark.integration
+def test_api_hashing_pe_x86_resolves_unnamed_import_thunk(tmp_path: Path) -> None:
+    binary_path, runtime, original = _build_api_hashing_pe_x86_direct_iat_fixture(
+        tmp_path, call_through_import_thunk=True
+    )
+    api_hashing = APIHashingPass(config={"api_list": ["GetCurrentProcessId"], "arch": "x86"})
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        imports = api_hashing._find_imports(binary)
+        imported = next(item for item in imports if item["name"] == "GetCurrentProcessId")
+        result = api_hashing.apply(binary)
+        records = api_hashing.get_records()
+        binary.save()
+
+    handler = PEHandler(binary_path)
+    expect(handler.fix_checksum(), "failed to repair the PE checksum after API hashing")
+    expect(handler.validate_integrity()[0], "PE integrity validation failed after API hashing")
+    mutated = _run_pe(binary_path, runtime)
+    expect(
+        imported["pe_fallback_verified"] is True
+        and imported["pe_fallback_is_iat"] is False
+        and len(imported["pe_verified_call_sites"]) == 1
+        and imported["address"] == imported["xref_addresses"][0]
+        and result["imports_hashed"] == 1
+        and len(records) == 1
+        and (mutated.returncode, mutated.stdout) == (original.returncode, original.stdout) == (42, b""),
+        f"PE x86 unnamed import thunk was not resolved safely: imported={imported!r}, result={result!r}, "
+        f"records={records!r}, original={original.stderr!r}, mutated={mutated.stderr!r}",
+    )
+
+
+@pytest.mark.integration
 def test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution(tmp_path: Path) -> None:
     binary_path, runtime, original = _build_api_hashing_pe_x86_direct_iat_fixture(tmp_path)
     api_hashing = APIHashingPass(config={"api_list": ["GetCurrentProcessId"], "arch": "x86"})
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aaa")
         imported = next(item for item in api_hashing._find_imports(binary) if item["name"] == "GetCurrentProcessId")
+        imported_xrefs = APIHashingPass._find_import_xrefs(binary, imported)
         expect(
             imported.get("pe_fallback_verified") is True and imported.get("pe_fallback_is_iat") is True,
             f"fixture did not select the verified direct-IAT fallback: {imported!r}",
         )
+        expect(imported_xrefs[0], f"verified direct-IAT callsite lookup failed: {imported_xrefs!r}")
         result = api_hashing.apply(binary)
         binary.save()
 
@@ -144,7 +186,10 @@ def test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution(tmp_p
     expect(handler.fix_checksum(), "failed to repair the PE checksum after API hashing")
     expect(handler.validate_integrity()[0], "PE integrity validation failed after API hashing")
     mutated = _run_pe(binary_path, runtime)
-    expect(result["imports_hashed"] == 1, f"PE x86 API hashing did not patch GetCurrentProcessId: {result!r}")
+    expect(
+        result["imports_hashed"] == 1,
+        f"PE x86 API hashing did not patch GetCurrentProcessId: {result!r}",
+    )
 
     records = api_hashing.get_records()
     call_sites = [site for record in records for site in record.metadata["patched_call_sites"]]

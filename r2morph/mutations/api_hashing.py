@@ -57,6 +57,7 @@ _SIGNED_32_MIN = -(1 << 31)
 _SIGNED_32_MAX = (1 << 31) - 1
 _RELATIVE_CALL_SIZE = 5
 _INDIRECT_IAT_CALL_SIZE = 6
+_X86_RELATIVE_CALL_OPCODE = 0xE8
 _I386_BITS = 32
 _X86_64_BITS = 64
 _ARM64_NOP = 0xD503201F
@@ -276,6 +277,7 @@ class APIHashingPass(MutationPass):
                 xref_addresses = [addr]
                 pe_fallback_verified = None
                 pe_fallback_is_iat = False
+                pe_verified_call_sites: list[int] = []
                 if elf_aarch64:
                     # A symbol name alone is not enough: only accept one well-formed
                     # AArch64 JUMP_SLOT whose PLT and GOT slot are inside loaded sections.
@@ -297,8 +299,19 @@ class APIHashingPass(MutationPass):
                     elif machine == _PE_ARM64_MACHINE:
                         addr = self._resolve_pe_arm64_import_thunk(r2, iat_address) or iat_address
                     else:
-                        addr = self._resolve_pe_import_thunk(r2, name, iat_address, pe_header)
-                    if addr != iat_address:
+                        addr = self._resolve_pe_import_thunk(binary, name, iat_address, pe_header)
+                        if machine == _PE_I386_MACHINE and addr == iat_address:
+                            resolved = self._find_pe_x86_iat_jump_thunk(
+                                binary,
+                                {iat_address, int((pe_header or {}).get("image_base", 0)) + iat_address},
+                                image_base=int((pe_header or {}).get("image_base", 0)),
+                            )
+                            if resolved is not None:
+                                resolved_thunk, pe_verified_call_sites = resolved
+                                if resolved_thunk is not None:
+                                    addr = resolved_thunk
+                                    xref_addresses = [addr]
+                    if addr != iat_address and addr not in xref_addresses:
                         xref_addresses.insert(0, addr)
                     if machine == _PE_AMD64_MACHINE and addr == iat_address:
                         image_base = int((pe_header or {}).get("image_base", 0))
@@ -331,6 +344,8 @@ class APIHashingPass(MutationPass):
                     }
                     if binary_type == "pe":
                         imported["xref_addresses"] = xref_addresses
+                        if pe_verified_call_sites:
+                            imported["pe_verified_call_sites"] = pe_verified_call_sites
                         if pe_fallback_verified is not None:
                             imported["pe_fallback_verified"] = pe_fallback_verified
                             imported["pe_fallback_is_iat"] = pe_fallback_is_iat
@@ -1513,23 +1528,33 @@ class APIHashingPass(MutationPass):
             return None
 
     @staticmethod
-    def _resolve_pe_import_thunk(r2: Any, name: str, iat_address: int, pe_header: dict[str, Any] | None) -> int:
+    def _resolve_pe_import_thunk(binary: Any, name: str, iat_address: int, pe_header: dict[str, Any] | None) -> int:
+        r2 = getattr(binary, "r2", None)
+        if r2 is None:
+            return iat_address
         image_base = (pe_header or {}).get("image_base")
         iat_addresses = {iat_address}
         if image_base:
             iat_addresses.add(image_base + iat_address)
         if pe_header is not None and not pe_header.get("is_pe32_plus") and image_base:
-            functions = {
-                function.get("name"): function
-                for function in r2.cmdj("aflj") or []
-                if function.get("name") and function.get("addr")
-            }
-            thunk = functions.get(f"sym._{name}")
-            if thunk is None:
-                return iat_address
-            thunk_address = thunk["addr"]
-            instructions = r2.cmdj(f"pdj 1 @ 0x{thunk_address:x}") or []
-            return thunk_address if APIHashingPass._indirect_jump_target(instructions) in iat_addresses else iat_address
+            try:
+                functions = {
+                    function.get("name"): function
+                    for function in r2.cmdj("aflj") or []
+                    if isinstance(function, dict) and function.get("name") and function.get("addr")
+                }
+                thunk = functions.get(f"sym._{name}")
+                if thunk is not None:
+                    thunk_address = _parse_xref_target(thunk.get("addr"))
+                    instructions = r2.cmdj(f"pdj 1 @ 0x{thunk_address:x}") or [] if thunk_address else []
+                    if (
+                        isinstance(instructions, list)
+                        and APIHashingPass._indirect_jump_target(instructions) in iat_addresses
+                    ):
+                        return thunk_address
+            except (AttributeError, OSError, TypeError, ValueError, BrokenPipeError, RuntimeError):
+                pass
+            return iat_address
 
         for xref in r2.cmdj(f"axtj @ {iat_address}") or []:
             thunk_address = xref.get("from")
@@ -1543,6 +1568,146 @@ class APIHashingPass(MutationPass):
             if APIHashingPass._indirect_jump_target(instructions) in iat_addresses:
                 return thunk_address
         return iat_address
+
+    @staticmethod
+    def _find_pe_x86_iat_jump_thunk(
+        binary: Any, iat_addresses: set[int], *, image_base: int
+    ) -> tuple[int | None, list[int]] | None:
+        """Find a bounded x86 ``call -> jmp dword [IAT]`` chain without thunk symbols."""
+        r2 = getattr(binary, "r2", None)
+        if r2 is None or not iat_addresses:
+            return None
+        scan_inputs = APIHashingPass._pe_x86_scan_inputs(r2, image_base)
+        if scan_inputs is None:
+            return None
+        executable_ranges, functions = scan_inputs
+        scanned_bytes = 0
+        scanned_instructions = 0
+        direct_iat_call_sites: list[int] = []
+        for function in functions[:_PE_IAT_SCAN_MAX_FUNCTIONS]:
+            bounds = APIHashingPass._pe_scannable_function(function, executable_ranges, scanned_bytes)
+            if bounds is None:
+                continue
+            function_address, function_size = bounds
+            remaining_instructions = _PE_IAT_SCAN_MAX_INSTRUCTIONS - scanned_instructions
+            if remaining_instructions <= 0:
+                break
+            instruction_limit = min(function_size, remaining_instructions)
+            try:
+                instructions = r2.cmdj(f"pdj {instruction_limit} @ 0x{function_address:x}") or []
+            except (AttributeError, OSError, TypeError, ValueError, BrokenPipeError, RuntimeError):
+                continue
+            if not isinstance(instructions, list):
+                continue
+            scanned_bytes += function_size
+            scanned_instructions += len(instructions)
+            for instruction in instructions:
+                target = APIHashingPass._pe_x86_call_target(instruction, iat_addresses)
+                if target is None:
+                    continue
+                call_site, target_kind, target_address = target
+                if target_kind == "iat":
+                    direct_iat_call_sites.append(call_site)
+                elif (
+                    target_address is not None
+                    and APIHashingPass._pe_address_in_ranges(target_address, _INDIRECT_IAT_CALL_SIZE, executable_ranges)
+                    and APIHashingPass._pe_x86_verified_iat_jump(binary, r2, target_address, iat_addresses)
+                ):
+                    return target_address, [call_site]
+        return (None, direct_iat_call_sites) if direct_iat_call_sites else None
+
+    @staticmethod
+    def _pe_x86_scan_inputs(r2: Any, image_base: int) -> tuple[list[tuple[int, int]], list[Any]] | None:
+        try:
+            sections = r2.cmdj("iSj") or []
+            functions = r2.cmdj("aflj") or []
+        except (AttributeError, OSError, TypeError, ValueError, BrokenPipeError, RuntimeError):
+            return None
+        if not isinstance(sections, list) or not isinstance(functions, list):
+            return None
+        ranges = APIHashingPass._pe_executable_ranges(sections, image_base)
+        return (ranges, functions) if ranges else None
+
+    @staticmethod
+    def _pe_executable_ranges(sections: list[Any], image_base: int) -> list[tuple[int, int]]:
+        ranges = []
+        for section in sections:
+            if not isinstance(section, dict) or "x" not in str(section.get("perm", "")).lower():
+                continue
+            address = _parse_xref_target(section.get("vaddr"))
+            size = _parse_xref_target(section.get("size"))
+            if address is None or size is None or address < 0 or size <= 0:
+                continue
+            ranges.append((address, address + size))
+            if image_base:
+                ranges.append((image_base + address, image_base + address + size))
+        return ranges
+
+    @staticmethod
+    def _pe_scannable_function(
+        function: Any, executable_ranges: list[tuple[int, int]], scanned_bytes: int
+    ) -> tuple[int, int] | None:
+        if not isinstance(function, dict):
+            return None
+        address = _parse_xref_target(function.get("addr"))
+        size = _parse_xref_target(function.get("size"))
+        if (
+            address is None
+            or size is None
+            or size <= 0
+            or size > _PE_IAT_SCAN_MAX_FUNCTION_BYTES
+            or not APIHashingPass._pe_address_in_ranges(address, size, executable_ranges)
+            or scanned_bytes + size > _PE_IAT_SCAN_MAX_TOTAL_BYTES
+        ):
+            return None
+        return address, size
+
+    @staticmethod
+    def _pe_address_in_ranges(address: int, size: int, ranges: list[tuple[int, int]]) -> bool:
+        return any(start <= address and address + size <= end for start, end in ranges)
+
+    @staticmethod
+    def _pe_x86_call_target(instruction: Any, iat_addresses: set[int]) -> tuple[int, str, int | None] | None:
+        if not isinstance(instruction, dict) or not str(instruction.get("opcode", "")).lower().startswith("call"):
+            return None
+        call_site = _parse_xref_target(instruction.get("addr"))
+        if call_site is None:
+            return None
+        try:
+            encoded = bytes.fromhex(str(instruction.get("bytes", "")))
+        except ValueError:
+            return None
+        if (
+            len(encoded) == _INDIRECT_IAT_CALL_SIZE
+            and encoded[:2] == b"\xff\x15"
+            and int.from_bytes(encoded[2:], "little") in iat_addresses
+            and instruction.get("size") == _INDIRECT_IAT_CALL_SIZE
+        ):
+            return call_site, "iat", None
+        if (
+            len(encoded) != _RELATIVE_CALL_SIZE
+            or encoded[0] != _X86_RELATIVE_CALL_OPCODE
+            or instruction.get("size") != _RELATIVE_CALL_SIZE
+        ):
+            return None
+        target = call_site + _RELATIVE_CALL_SIZE + int.from_bytes(encoded[1:], "little", signed=True)
+        return call_site, "relative", target
+
+    @staticmethod
+    def _pe_x86_verified_iat_jump(binary: Any, r2: Any, address: int, iat_addresses: set[int]) -> bool:
+        try:
+            encoded = binary.read_bytes(address, _INDIRECT_IAT_CALL_SIZE)
+            instructions = r2.cmdj(f"pdj 1 @ 0x{address:x}") or []
+        except (AttributeError, OSError, TypeError, ValueError, BrokenPipeError, RuntimeError):
+            return False
+        return (
+            len(encoded) == _INDIRECT_IAT_CALL_SIZE
+            and encoded[:2] == b"\xff\x25"
+            and int.from_bytes(encoded[2:], "little") in iat_addresses
+            and isinstance(instructions, list)
+            and all(isinstance(item, dict) for item in instructions)
+            and APIHashingPass._indirect_jump_target(instructions) in iat_addresses
+        )
 
     @staticmethod
     def _has_verified_pe_iat_callsite(binary: Any, iat_addresses: set[int], *, is_x64: bool) -> bool:
@@ -2255,6 +2420,7 @@ class APIHashingPass(MutationPass):
                 lookup_diagnostics.get("xref_lookup") != "ok" and diagnostics.get("xref_lookup") == "failed"
             ):
                 lookup_diagnostics = diagnostics
+        xrefs.extend({"from": site, "type": "CALL"} for site in imported.get("pe_verified_call_sites", []))
         return list({xref.get("from"): xref for xref in xrefs}.values()), lookup_diagnostics
 
     @staticmethod
@@ -2276,14 +2442,14 @@ class APIHashingPass(MutationPass):
             return None, True
         call_site_rva = call_site - image_base if call_site >= image_base else call_site
         try:
-            relocation_data = binary.read_bytes(image_base + relocation_rva, relocation_size)
+            relocation_data = binary.read_bytes(relocation_rva, relocation_size)
             if len(relocation_data) != relocation_size:
                 raise ValueError("could not read the complete PE base-relocation directory")
             relocation = find_pe32_relocation_entry(relocation_data, relocation_rva, call_site_rva + 2)
             if relocation is None:
                 return None, True
             entry_rva, original_entry = relocation
-            entry_address = image_base + entry_rva
+            entry_address = entry_rva
             if binary.read_bytes(entry_address, 2) != original_entry:
                 raise ValueError("PE base-relocation entry changed during patching")
             patched_entry = disable_pe32_relocation_entry(original_entry)

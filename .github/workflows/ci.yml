@@ -6691,6 +6691,7 @@ jobs:
           python -W error -m pytest -s -vv --no-cov --tb=short -o faulthandler_timeout=60 \
             --junitxml="$RUNNER_TEMP/windows-pe-api-hashing-x86-transactional.xml" \
             tests/integration/test_api_hashing_pe_x86_direct_iat.py::test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution \
+            tests/integration/test_api_hashing_pe_x86_direct_iat.py::test_api_hashing_pe_x86_resolves_unnamed_import_thunk \
             tests/integration/test_api_hashing_pe_x86_direct_iat.py::test_api_hashing_pe_x86_unconfigured_import_is_full_image_noop \
             tests/integration/test_api_hashing_pe_x86_direct_iat.py::test_api_hashing_pe_x86_partial_stub_write_restores_full_image
 
@@ -6712,6 +6713,7 @@ jobs:
           bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
           required = {
               "test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution",
+              "test_api_hashing_pe_x86_resolves_unnamed_import_thunk",
               "test_api_hashing_pe_x86_unconfigured_import_is_full_image_noop",
               "test_api_hashing_pe_x86_partial_stub_write_restores_full_image",
           }
