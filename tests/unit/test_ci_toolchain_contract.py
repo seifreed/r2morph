@@ -64,6 +64,8 @@ _ELF_ARM32_API_HASHING_CASE_TIMEOUT_MINUTES = 10
 _ELF_ARM32_API_HASHING_JOB_TIMEOUT_MINUTES = 30
 _MACHO_ARM32_API_HASHING_CASE_TIMEOUT_MINUTES = 10
 _MACHO_ARM32_API_HASHING_JOB_TIMEOUT_MINUTES = 30
+_MACHO_I386_API_HASHING_CASE_TIMEOUT_MINUTES = 10
+_MACHO_I386_API_HASHING_JOB_TIMEOUT_MINUTES = 30
 _BOUNDED_SHORT_JUMP_MOBILITY_TIMEOUT_MINUTES = 30
 _BOUNDED_DEAD_CODE_EXPANSION_TIMEOUT_MINUTES = 30
 _BOUNDED_ARM_EMULATOR_ARTIFACT_RETENTION_DAYS = 7
@@ -4096,6 +4098,29 @@ def test_macho_arm32_api_hashing_has_an_exact_emulator_gate() -> None:
         and "--profile macho-arm32-api-hashing" in gate["run"]
         and upload["if"] == "always()"
         and upload["with"]["path"] == "${{ runner.temp }}/macho-arm32-api-hashing.xml"
+        and upload["with"]["if-no-files-found"] == "error"
+    )
+
+
+def test_macho_i386_api_hashing_has_an_exact_transaction_gate() -> None:
+    workflow = yaml.safe_load(
+        (_ROOT / ".github" / "workflows" / "mutation-profile-emulator-evidence.yml").read_text(encoding="utf-8")
+    )
+    job = workflow["jobs"]["macho-i386-api-hashing-emulator"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run exact Mach-O i386 APIHashing cases")
+    gate = next(step for step in steps if step["name"] == "Require exact Mach-O i386 APIHashing evidence")
+    upload = next(step for step in steps if step["name"] == "Upload Mach-O i386 APIHashing evidence")
+    expect(
+        job["runs-on"] == "ubuntu-24.04"
+        and job["timeout-minutes"] == _MACHO_I386_API_HASHING_JOB_TIMEOUT_MINUTES
+        and smoke["timeout-minutes"] == _MACHO_I386_API_HASHING_CASE_TIMEOUT_MINUTES
+        and "tests/integration/test_api_hashing_macho_i386.py" in smoke["run"]
+        and "tests/unit/test_api_hashing_macho_i386_transaction.py" in smoke["run"]
+        and gate["if"] == "always()"
+        and "--profile macho-i386-api-hashing" in gate["run"]
+        and upload["if"] == "always()"
+        and upload["with"]["path"] == "${{ runner.temp }}/macho-i386-api-hashing.xml"
         and upload["with"]["if-no-files-found"] == "error"
     )
 

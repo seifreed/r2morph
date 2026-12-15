@@ -400,6 +400,20 @@ _PROFILES = {
             "test_macho_arm32_api_hashing_validator_exception_restores_full_image",
         },
     ),
+    "macho-i386-api-hashing": (
+        "Mach-O i386 APIHashing",
+        {
+            "test_macho_i386_api_hashing_preserves_import_observables",
+            "test_macho_i386_api_hashing_rejects_non_call_import_reference_without_writes",
+            "test_macho_i386_apply_restores_cave_and_prior_call_after_partial_call_write[partial-false]",
+            "test_macho_i386_apply_restores_cave_and_prior_call_after_partial_call_write[partial-true]",
+            "test_macho_i386_apply_restores_cave_and_prior_call_after_partial_call_write[partial-raises]",
+            "test_macho_i386_apply_is_noop_when_no_import_call_xrefs_exist",
+            "test_macho_i386_apply_rolls_back_when_validation_rejects_or_raises[reject]",
+            "test_macho_i386_apply_rolls_back_when_validation_rejects_or_raises[raise]",
+            "test_macho_i386_apply_aborts_when_partial_write_rollback_cannot_be_verified",
+        },
+    ),
     "elf-arm32-a32-opaque-predicates": (
         "ELF ARM32 A32 OpaquePredicates",
         {

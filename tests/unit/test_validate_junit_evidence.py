@@ -309,6 +309,19 @@ def test_macho_arm32_api_hashing_profile_requires_all_thirteen_cases(tmp_path, c
     expect(capsys.readouterr().out == "Validated 13 Mach-O ARM32 A32 APIHashing cases\n")
 
 
+def test_macho_i386_api_hashing_profile_requires_all_nine_cases(tmp_path, capsys) -> None:
+    label, required_cases = _PROFILES["macho-i386-api-hashing"]
+    suite = ET.Element("testsuite")
+    for name in sorted(required_cases):
+        ET.SubElement(suite, "testcase", name=name)
+    report_path = tmp_path / "macho-i386-api-hashing.xml"
+    ET.ElementTree(suite).write(report_path, encoding="unicode")
+
+    validate(report_path, required_cases, label)
+
+    expect(capsys.readouterr().out == "Validated 9 Mach-O i386 APIHashing cases\n")
+
+
 def test_pe_arm64_self_modifying_code_profile_requires_all_ten_cases(tmp_path, capsys) -> None:
     label, required_cases = _PROFILES["pe-arm64-self-modifying-code"]
     suite = ET.Element("testsuite")

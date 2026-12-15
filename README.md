@@ -746,8 +746,12 @@ ELF ARM32/A32 APIHashing is bounded stable for its pinned static fixture under
 Unicorn. A new exact 13-case Linux transaction gate is pending; Clang builds
 the fixture and Unicorn models the PLT, so native loader resolution and ARM
 execution are not claimed.
-Mach-O ARM32/A32 `APIHashing` is bounded stable only for its pinned synthetic
-import-metadata fixture under Unicorn. [CI run 49474203480, job
+Mach-O i386 `APIHashing` remains experimental pending its exact nine-case
+Linux Unicorn and transaction gate for the pinned synthetic-import fixture. The
+gate checks call parity, rejection of non-call references, no-op behavior, and
+rollback after partial writes or validator failures. It does not prove dyld
+binding or native i386 execution. Mach-O ARM32/A32 `APIHashing` is bounded
+stable only for its pinned synthetic import-metadata fixture under Unicorn. [CI run 49474203480, job
 152302204089](https://github.com/seifreed/r2morph/actions/runs/49474203480/job/152302204089)
 passed 13 exact cases for call parity, metadata/address validation, no-op and
 unsafe-cave behavior, and transaction rollback. This does not prove dyld

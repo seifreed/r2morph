@@ -4231,7 +4231,23 @@ def test_support_matrix_records_macho_i386_api_hashing_as_experimental() -> None
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
-            "tests/integration/test_api_hashing_macho_i386.py::test_macho_i386_api_hashing_preserves_import_observables"
+            "tests/integration/test_api_hashing_macho_i386.py::test_macho_i386_api_hashing_preserves_import_observables",
+            "tests/integration/test_api_hashing_macho_i386.py::"
+            "test_macho_i386_api_hashing_rejects_non_call_import_reference_without_writes",
+            "tests/unit/test_api_hashing_macho_i386_transaction.py::"
+            "test_macho_i386_apply_restores_cave_and_prior_call_after_partial_call_write[partial-false]",
+            "tests/unit/test_api_hashing_macho_i386_transaction.py::"
+            "test_macho_i386_apply_restores_cave_and_prior_call_after_partial_call_write[partial-true]",
+            "tests/unit/test_api_hashing_macho_i386_transaction.py::"
+            "test_macho_i386_apply_restores_cave_and_prior_call_after_partial_call_write[partial-raises]",
+            "tests/unit/test_api_hashing_macho_i386_transaction.py::"
+            "test_macho_i386_apply_is_noop_when_no_import_call_xrefs_exist",
+            "tests/unit/test_api_hashing_macho_i386_transaction.py::"
+            "test_macho_i386_apply_rolls_back_when_validation_rejects_or_raises[reject]",
+            "tests/unit/test_api_hashing_macho_i386_transaction.py::"
+            "test_macho_i386_apply_rolls_back_when_validation_rejects_or_raises[raise]",
+            "tests/unit/test_api_hashing_macho_i386_transaction.py::"
+            "test_macho_i386_apply_aborts_when_partial_write_rollback_cannot_be_verified",
         ]
     )
 

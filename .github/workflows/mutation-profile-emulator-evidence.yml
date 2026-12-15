@@ -1758,6 +1758,52 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  macho-i386-api-hashing-emulator:
+    name: Mach-O i386 APIHashing exact transaction evidence
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install radare2
+        run: bash .github/scripts/install_radare2.sh
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --editable . pytest pytest-cov unicorn defusedxml
+
+      - name: Run exact Mach-O i386 APIHashing cases
+        timeout-minutes: 10
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="${RUNNER_TEMP}/macho-i386-api-hashing.xml"
+          tests/integration/test_api_hashing_macho_i386.py
+          tests/unit/test_api_hashing_macho_i386_transaction.py
+
+      - name: Require exact Mach-O i386 APIHashing evidence
+        if: always()
+        run: >-
+          python scripts/validate_junit_evidence.py
+          --report "${RUNNER_TEMP}/macho-i386-api-hashing.xml"
+          --profile macho-i386-api-hashing
+
+      - name: Upload Mach-O i386 APIHashing evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: macho-i386-api-hashing-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-i386-api-hashing.xml
+          if-no-files-found: error
+          retention-days: 7
+
   pe-arm64-self-modifying-code-emulator:
     name: PE AArch64 SelfModifyingCode emulator gate
     runs-on: ubuntu-24.04
