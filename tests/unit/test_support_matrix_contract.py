@@ -43,7 +43,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 47, "preview": 3, "supported": 214}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 46, "preview": 3, "supported": 215}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -2532,7 +2532,7 @@ def test_support_matrix_records_macho_stack_strings_as_preview() -> None:
     )
 
 
-def test_support_matrix_records_elf_arm64_stack_strings_as_experimental() -> None:
+def test_support_matrix_records_bounded_elf_arm64_stack_strings_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -2541,12 +2541,26 @@ def test_support_matrix_records_elf_arm64_stack_strings_as_experimental() -> Non
     )
     expect(
         StackStringsPass().get_support().supports("ELF", "arm64")
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
             "tests/integration/test_stack_strings_elf_arm64.py::"
-            "test_elf_arm64_stack_strings_preserves_exit_code_and_hides_string"
+            "test_elf_arm64_stack_strings_preserves_exit_code_and_hides_string[xor_single]",
+            "tests/integration/test_stack_strings_elf_arm64.py::"
+            "test_elf_arm64_stack_strings_preserves_exit_code_and_hides_string[add_shift]",
+            "tests/integration/test_stack_strings_elf_arm64.py::"
+            "test_elf_arm64_stack_strings_rejects_unencoded_modes_without_writes[plain]",
+            "tests/integration/test_stack_strings_elf_arm64.py::"
+            "test_elf_arm64_stack_strings_rejects_unencoded_modes_without_writes[xor_rolling]",
+            "tests/integration/test_stack_strings_elf_arm64.py::"
+            "test_elf_arm64_stack_strings_probability_zero_is_full_image_noop",
+            "tests/integration/test_stack_strings_elf_arm64.py::"
+            "test_elf_arm64_stack_strings_partial_write_restores_full_image",
+            "tests/integration/test_stack_strings_elf_arm64.py::"
+            "test_elf_arm64_stack_strings_validation_rejection_restores_full_image",
+            "tests/integration/test_stack_strings_elf_arm64.py::"
+            "test_elf_arm64_stack_strings_validation_exception_restores_full_image",
         ]
     )
 
@@ -5067,6 +5081,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("control-flow-flattening", "ELF", "AArch64"),
             ("constant-unfolding", "ELF", "ARM"),
             ("pattern-substitution", "ELF", "AArch64"),
+            ("stack-strings", "ELF", "AArch64"),
             ("constant-unfolding", "PE", "ARM"),
             ("control-flow-flattening", "PE", "ARM"),
             ("function-outlining", "PE", "ARM"),
