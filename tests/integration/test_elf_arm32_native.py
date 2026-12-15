@@ -1105,28 +1105,28 @@ def test_elf_arm32_leaf_profiles_partial_write_restores_full_image(
         binary.analyze("aaa")
         _restrict_to_arm32_compute(binary, monkeypatch)
         real_write = binary.write_bytes
-        choose_expansion = mutation_pass._choose_expansion
-
-        def choose_only_one_expansion(
-            instruction: dict[str, Any],
-            arch_family: str,
-            function_size: int,
-            *,
-            flags_live_after: bool = True,
-        ) -> list[tuple[str, ...]] | None:
-            nonlocal expansion_selected
-            if expansion_selected:
-                return None
-            expansion = choose_expansion(
-                instruction,
-                arch_family,
-                function_size,
-                flags_live_after=flags_live_after,
-            )
-            expansion_selected = expansion is not None
-            return expansion
-
         if profile == "instruction-expansion":
+            choose_expansion = mutation_pass._choose_expansion
+
+            def choose_only_one_expansion(
+                instruction: dict[str, Any],
+                arch_family: str,
+                function_size: int,
+                *,
+                flags_live_after: bool = True,
+            ) -> list[tuple[str, ...]] | None:
+                nonlocal expansion_selected
+                if expansion_selected:
+                    return None
+                expansion = choose_expansion(
+                    instruction,
+                    arch_family,
+                    function_size,
+                    flags_live_after=flags_live_after,
+                )
+                expansion_selected = expansion is not None
+                return expansion
+
             monkeypatch.setattr(mutation_pass, "_choose_expansion", choose_only_one_expansion)
 
         def partial_write(address: int, data: bytes) -> bool:
