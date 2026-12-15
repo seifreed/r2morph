@@ -424,7 +424,9 @@ other patterns or target formats.
 ELF x86-32 ControlFlowFlattening is stable for the tested NOP-sled fixture only.
 Native Linux run [49125265939](https://github.com/seifreed/r2morph/actions/runs/49125265939)
 passed execution parity, a full-image probability-zero no-op, partial-write
-rollback, and validation-rejection rollback. Other CFF profiles remain experimental.
+rollback, and validation-rejection rollback. This evidence covers only the ELF
+x86-32 NOP-sled fixture; see the maturity contract for the separately verified
+bounded profiles on other targets.
 Mach-O ARM64 CFF is bounded stable for its pinned native fixture. Apple Silicon
 CI run [49453328873](https://github.com/seifreed/r2morph/actions/runs/49453328873),
 job [152232000039](https://github.com/seifreed/r2morph/actions/runs/49453328873/job/152232000039),
