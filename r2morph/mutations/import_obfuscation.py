@@ -226,7 +226,7 @@ class ImportTableObfuscationPass(MutationPass):
         )
 
     @staticmethod
-    def _x86_relative_branch_target(address: int, instruction: bytes) -> int | None:
+    def _x86_relative_branch_target(address: int, instruction: bytes | bytearray) -> int | None:
         """Decode an x86 near JMP/CALL target when its complete rel32 is present."""
         if len(instruction) != _RELATIVE_CALL_SIZE_BYTES or instruction[0] not in {
             _X86_CALL_OPCODE,
@@ -280,7 +280,10 @@ class ImportTableObfuscationPass(MutationPass):
             try:
                 name = str(section.get("name", ""))
                 address = int(section.get("vaddr", 0))
-                section_size = int(section.get("size", section.get("vsize", 0)))
+                raw_section_size = section.get("size", section.get("vsize", 0))
+                if raw_section_size is None:
+                    continue
+                section_size = int(raw_section_size)
                 virtual_size = int(section.get("vsize", section_size))
                 permissions = str(section.get("perm", "")).lower()
             except (TypeError, ValueError):

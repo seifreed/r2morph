@@ -64,3 +64,24 @@ def test_xref_probe_distinguishes_no_references_from_unavailable_metadata() -> N
 
     expect(ImportTableObfuscationPass._has_incoming_reference(no_references, _SECTION_ADDRESS) is False)
     expect(ImportTableObfuscationPass._has_incoming_reference(unavailable, _SECTION_ADDRESS) is None)
+
+
+def test_executable_macho_text_sections_skip_null_sizes() -> None:
+    class _NullSizeBinary(_MachoBinary):
+        def get_sections(self) -> list[dict[str, Any]]:
+            section = super().get_sections()[0]
+            section["size"] = None
+            return [section]
+
+    sections = ImportTableObfuscationPass._executable_macho_text_sections(_NullSizeBinary())
+
+    expect(not sections, "null section sizes must not reach section reads")
+
+
+def test_x86_relative_branch_target_accepts_bytearray_input() -> None:
+    address = 0x1000
+    instruction = bytearray(b"\xe9" + (8).to_bytes(4, "little", signed=True))
+
+    target = ImportTableObfuscationPass._x86_relative_branch_target(address, instruction)
+
+    expect(target == address + 5 + 8, target)

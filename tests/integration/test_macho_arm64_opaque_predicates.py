@@ -191,9 +191,7 @@ def test_macho_arm64_opaque_predicates_probability_zero_is_full_image_noop(tmp_p
 
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
-        mutation_pass = OpaquePredicatePass(
-            {"probability": 0.0, "max_predicates_per_function": 1, "seed": 20261206}
-        )
+        mutation_pass = OpaquePredicatePass({"probability": 0.0, "max_predicates_per_function": 1, "seed": 20261206})
         result = mutation_pass.apply(binary)
         binary.save()
 
@@ -211,9 +209,7 @@ def test_macho_arm64_opaque_predicates_partial_write_restores_full_image(
     shutil.copyfile(_FIXTURE, target)
     write_state: dict[str, Any] = {}
     rollback_targets: dict[int, bytes] = {}
-    mutation_pass = OpaquePredicatePass(
-        {"probability": 1.0, "max_predicates_per_function": 1, "seed": 20261206}
-    )
+    mutation_pass = OpaquePredicatePass({"probability": 1.0, "max_predicates_per_function": 1, "seed": 20261206})
 
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
@@ -250,9 +246,7 @@ def test_macho_arm64_opaque_predicates_validation_rejection_restores_full_image(
     target = tmp_path / _FIXTURE.name
     shutil.copyfile(_FIXTURE, target)
     validations: list[dict[str, Any]] = []
-    mutation_pass = OpaquePredicatePass(
-        {"probability": 1.0, "max_predicates_per_function": 1, "seed": 20261206}
-    )
+    mutation_pass = OpaquePredicatePass({"probability": 1.0, "max_predicates_per_function": 1, "seed": 20261206})
     mutation_pass.bind_runtime(
         validation_manager=SimpleNamespace(
             capture_structural_baseline=lambda *_args: {},
@@ -276,9 +270,7 @@ def test_macho_arm64_opaque_predicates_validator_exception_restores_full_image(t
     expect(hashlib.sha256(original).hexdigest() == _FIXTURE_SHA256, "Mach-O ARM64 fixture digest changed")
     target = tmp_path / _FIXTURE.name
     shutil.copyfile(_FIXTURE, target)
-    mutation_pass = OpaquePredicatePass(
-        {"probability": 1.0, "max_predicates_per_function": 1, "seed": 20261206}
-    )
+    mutation_pass = OpaquePredicatePass({"probability": 1.0, "max_predicates_per_function": 1, "seed": 20261206})
 
     def fail_validation(_binary: Binary, _record: dict[str, Any]) -> Any:
         raise ValueError("injected Mach-O ARM64 opaque-predicate validator failure")
