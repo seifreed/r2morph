@@ -6029,6 +6029,23 @@ def test_native_stability_campaign_cells_match_their_gated_maturity() -> None:
                 "test_elf_x86_32_constant_unfolding_validator_rejection_restores_full_image",
             ],
         ),
+        ("constant-unfolding", "ELF", "ARM"): (
+            "experimental",
+            [
+                "tests/integration/test_elf_arm32_native.py::"
+                "test_elf_arm32_constant_unfolding_zero_preserves_emulated_exit_code",
+                "tests/integration/test_constant_unfolding_elf_arm32.py::"
+                "test_elf_arm32_constant_unfolding_preserves_full_state_for_all_nzcv",
+                "tests/integration/test_constant_unfolding_elf_arm32.py::"
+                "test_elf_arm32_constant_unfolding_probability_zero_is_full_image_noop",
+                "tests/integration/test_constant_unfolding_elf_arm32.py::"
+                "test_elf_arm32_constant_unfolding_partial_write_restores_full_image",
+                "tests/integration/test_constant_unfolding_elf_arm32.py::"
+                "test_elf_arm32_constant_unfolding_validation_rejection_restores_full_image",
+                "tests/integration/test_constant_unfolding_elf_arm32.py::"
+                "test_elf_arm32_constant_unfolding_validation_exception_restores_full_image",
+            ],
+        ),
         ("constant-unfolding", "Mach-O", "AArch64"): (
             "supported",
             [

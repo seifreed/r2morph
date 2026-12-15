@@ -2909,6 +2909,7 @@ jobs:
           pytest -W error -q --no-cov --tb=short \
             --junitxml=elf-arm-32-qemu-user.xml \
             tests/integration/test_elf_arm32_native.py \
+            tests/integration/test_constant_unfolding_elf_arm32.py \
             tests/integration/test_pattern_substitution_elf_arm32.py \
             tests/integration/test_stack_strings_elf_arm32.py \
             tests/integration/test_anti_disassembly_elf_arm32_a32.py \
@@ -2953,6 +2954,11 @@ jobs:
               "test_elf_arm32_nop_insertion_preserves_emulated_exit_code",
               "test_elf_arm32_register_substitution_preserves_emulated_exit_code",
               "test_elf_arm32_constant_unfolding_zero_preserves_emulated_exit_code",
+              "test_elf_arm32_constant_unfolding_preserves_full_state_for_all_nzcv",
+              "test_elf_arm32_constant_unfolding_probability_zero_is_full_image_noop",
+              "test_elf_arm32_constant_unfolding_partial_write_restores_full_image",
+              "test_elf_arm32_constant_unfolding_validation_rejection_restores_full_image",
+              "test_elf_arm32_constant_unfolding_validation_exception_restores_full_image",
               "test_elf_arm32_instruction_expansion_preserves_emulated_exit_code",
               "test_elf_arm32_a32_pattern_substitution_preserves_flags_and_execution",
               "test_elf_arm32_string_obfuscation_preserves_emulated_exit_code",
