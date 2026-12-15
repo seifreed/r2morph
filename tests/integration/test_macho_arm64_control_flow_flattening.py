@@ -17,6 +17,11 @@ from r2morph.validation.manager_models import ValidationOutcome
 from tests.utils.assertions import expect
 from tests.utils.process import run_command
 
+pytestmark = pytest.mark.skipif(
+    platform.system() != "Darwin" or platform.machine().lower() not in {"arm64", "aarch64"},
+    reason="native ARM64 Mach-O CFF tests require Apple Silicon macOS",
+)
+
 _TRANSFORM_ASSEMBLY = """\
 .text
 .globl _transform
@@ -67,9 +72,6 @@ def _execute(binary: Path) -> tuple[int, str, str]:
 
 @pytest.mark.integration
 def test_macho_arm64_cff_nop_sled_preserves_native_observables(tmp_path: Path) -> None:
-    if platform.system() != "Darwin" or platform.machine().lower() not in {"arm64", "aarch64"}:
-        pytest.skip("native ARM64 Mach-O execution requires an Apple Silicon macOS host")
-
     original = _build_macho(tmp_path)
     protected = tmp_path / "macho_arm64_cff_mutated"
     shutil.copy2(original, protected)
