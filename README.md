@@ -451,12 +451,12 @@ direct export resolution with five arguments, and forwarder fallback through a
 verified import thunk. The separate PE x86 profile below is narrower. Other
 format and architecture cells follow their individual support-matrix evidence
 and remain limited to the resolver paths described for each fixture.
-PE x86 API hashing is stable only for the verified direct-IAT fallback path
-covered by its native Windows case. A bounded fallback now also recognizes an
-unnamed `E8 rel32` call to an `FF 25 [IAT]` thunk after checking executable
-section bounds and raw instruction bytes. Its Windows native JUnit case is now
-required in the next CI run; this path and other resolver forms remain
-experimental until that exact gate passes.
+PE x86 API hashing is bounded stable for the verified direct-IAT fallback and
+one unnamed import-thunk path. Windows run [49662200259, job 152963822739](https://github.com/seifreed/r2morph/actions/runs/49662200259/job/152963822739)
+passed four exact native cases, including an unnamed `E8 rel32` call to an
+`FF 25 [IAT]` thunk with runtime parity, an unconfigured-import no-op, and
+partial-write rollback. The resolver checks executable section bounds and raw
+instruction bytes. Other resolver forms remain experimental.
 PE x86 and x86-64 self-modifying code are bounded stable for their tested fixed-image fixtures: native Windows runs `49081934069` and `49085261933` passed result parity, probability-zero byte identity, and full-image rollback after a partial write.
 The ELF AArch64 code-cave search ignores zero-sized section and mapping-symbol records, which describe metadata rather than occupied instructions.
 Mach-O i386 and ARM32 NOP insertion are stable for the tested object-code fixtures: 13 tests pass for byte/layout preservation, safe-form handling, emulated state, probability-zero behavior, validator rollback, and partial writes. This does not claim support for executable Mach-O images.

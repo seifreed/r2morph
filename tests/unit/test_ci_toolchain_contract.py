@@ -2364,12 +2364,13 @@ def test_native_windows_pe_x86_api_hashing_requires_complete_transactional_junit
     upload = next(step for step in steps if step["name"] == "Upload native PE x86 APIHashing transactional evidence")
     required_cases = (
         "test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution",
+        "test_api_hashing_pe_x86_resolves_unnamed_import_thunk",
         "test_api_hashing_pe_x86_unconfigured_import_is_full_image_noop",
         "test_api_hashing_pe_x86_partial_stub_write_restores_full_image",
     )
 
     expect(
-        smoke["if"] == "runner.os == 'Windows' && matrix.python-version == '3.12'"
+        smoke["if"] == "always() && runner.os == 'Windows' && matrix.python-version == '3.12'"
         and smoke["continue-on-error"] is True
         and '--junitxml="$RUNNER_TEMP/windows-pe-api-hashing-x86-transactional.xml"' in smoke["run"]
         and all(case in smoke["run"] for case in required_cases)
