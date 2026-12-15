@@ -4757,7 +4757,7 @@ def test_pass_maturity_keeps_preview_targets_out_of_parity_claims() -> None:
     contract = " ".join(_PASS_MATURITY.read_text(encoding="utf-8").split())
 
     expect(
-        "Preview PE, Mach-O, ARM, and AArch64 evidence does not imply parity" in contract
+        "Emulated and object-only PE, Mach-O, ARM, and AArch64 evidence does not imply" in contract
         and "`target_cells` is the canonical support contract" in contract
         and "must not be cross-multiplied" in contract
         and "preview coverage cannot look equivalent to the supported baseline" in contract

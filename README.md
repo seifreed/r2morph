@@ -65,11 +65,13 @@ passed five exact cases for O0/O2 parity, rejected-mutation rollback,
 probability-zero image identity, and partial-write rollback. The rollback case
 confirms that the injected write changed bytes before the transaction restored
 the full image; other instructions are not claimed.
-ELF ARM32/A32 `InstructionSubstitution` and `RegisterSubstitution` remain
-experimental. Their independent assembly fixture gate checks execution and
-state parity, probability-zero no-op, partial-write rollback, and validator
-rejection under QEMU. Register substitution compares ABI-visible state because
-caller-saved registers may change by design. Native ARM execution is not
+ELF ARM32/A32 `InstructionSubstitution` and `RegisterSubstitution` are
+supported for their independent assembly fixture profile. Linux run
+[49383873449, job 151993174493](https://github.com/seifreed/r2morph/actions/runs/49383873449/job/151993174493)
+passed eight exact QEMU cases covering execution and state parity,
+probability-zero identity, partial-write rollback, and validator rejection.
+Register substitution compares ABI-visible state because caller-saved registers
+may change by design. Native ARM execution and other rewrite rules are not
 claimed.
 ELF ARM32/A32 `DeadCodeInjection` is bounded stable for two pinned static
 fixtures under QEMU and Unicorn. Linux CI run
@@ -443,9 +445,9 @@ accepts all 22 pass IDs through `MorphEngine.add_mutation()`. For example:
 PE x86-64 API hashing is stable for the bounded executable resolver path: the
 native Windows gate passed eight cases, including all five hash algorithms,
 direct export resolution with five arguments, and forwarder fallback through a
-verified import thunk. The separate PE x86 profile below is narrower; other
-format and architecture combinations remain preview or experimental in the
-support matrix.
+verified import thunk. The separate PE x86 profile below is narrower. Other
+format and architecture cells follow their individual support-matrix evidence
+and remain limited to the resolver paths described for each fixture.
 PE x86 API hashing is stable only for the verified direct-IAT fallback path
 covered by its native Windows case; other resolver paths remain experimental.
 PE x86 and x86-64 self-modifying code are bounded stable for their tested fixed-image fixtures: native Windows runs `49081934069` and `49085261933` passed result parity, probability-zero byte identity, and full-image rollback after a partial write.
@@ -542,9 +544,13 @@ and validation-rejection rollback for opaque predicates, string obfuscation,
 and stack strings. Data-flow, opaque-predicate, string-obfuscation, and the
 relocation rollback cases passed in Linux CI; the complete compatibility-corpus
 gate remains required for promotion.
-Import obfuscation rejects code caves when reference metadata is missing; its
-PE ARMNT preview uses a guarded cave up to 512 bytes but writes only the stub
-and call-site bytes. ELF x86-64 mutation records preserve the actual original
+Import obfuscation rejects code caves when reference metadata is missing. Its
+PE ARMNT Thumb profile is supported for the pinned PE32 fixture: Linux CI run
+[49474203480, job 152302203959](https://github.com/seifreed/r2morph/actions/runs/49474203480/job/152302203959)
+passed ten exact Unicorn cases for call parity, guarded-cave rejection,
+probability-zero identity, rollback, machine validation, and malformed
+disassembly. The cave is guarded up to 512 bytes, but only the stub and call-site
+bytes are written. ELF x86-64 mutation records preserve the actual original
 cave bytes; a native import-redirection parity case is pending Linux CI.
 Short-jump patching expands into neighboring NOP bytes only when reference
 metadata proves the consumed bytes have no incoming branches; scans are capped
@@ -612,8 +618,10 @@ the DataFlowMutation, BlockReordering, and AntiDisassembly fixtures.
 BlockReordering and AntiDisassembly have exact gates for execution parity,
 probability-zero image identity, partial-write rollback, and validator-rejection
 rollback. AntiDisassembly is stable only for its tested code-cave fixture.
-ELF x86-32 OpaquePredicates is stable only for its tested cave fixture; the
-rest of the x86-32 pass matrix remains experimental.
+ELF x86-32 OpaquePredicates is supported only for its tested cave fixture.
+Other x86-32 pass cells are supported only within the profiles and evidence
+listed in the support matrix; ELF x86-32 PolymorphicEngine remains experimental
+pending its exact emulator gate.
 ELF x86-64 block reordering now has an exact Linux native gate: the positive
 case requires a real block move and compares process output across nine inputs,
 while the zero-probability case must leave the image byte-identical. ELF AArch64
@@ -629,17 +637,18 @@ checks a real application function is virtualized, PLT thunks are skipped, and
 native output and exit status stay unchanged. It also needs a Linux CI run.
 The pinned ELF AArch64 Unicorn fixture also checks probability-zero identity
 and complete rollback, including removal of the pending mutation record, when
-validation raises. A required Linux Python 3.12 gate now checks all 17 exact
-fixture cases, including loader rejection and rollback. Native AArch64 execution
-and general ELF layouts remain unverified; this cell is still experimental.
+validation raises. A required Linux Python 3.12 gate checks all 17 exact
+fixture cases, including loader rejection and rollback. The support cell is
+limited to this fixture profile; native AArch64 execution and general ELF
+layouts remain unverified.
 
 ### Other formats and architectures
 
-Other targets remain preview or experimental at a pass-specific level; PE,
-Mach-O, ELF x86, ELF ARM, and ELF AArch64 still have pass-specific preview or
-experimental support beyond the stable cells listed above. Some evidence is
-structural or emulated; it does not establish support for every binary or
-native runtime parity. Check the exact pass/format/architecture cell in the
+The remaining preview and experimental target cells are PolymorphicEngine
+profiles, listed near the end of this section. Other non-official cells are
+supported only within their documented fixture and evidence boundaries; some
+evidence is structural or emulated and does not establish support for every
+binary or native runtime parity. Check the exact pass/format/architecture cell in the
 [support matrix](docs/support-matrix.json) and the measured cases in the
 [compatibility corpus](docs/compatibility-corpus.md).
 ELF ARM32/A32 OpaquePredicates is bounded stable for its pinned static
@@ -715,9 +724,8 @@ are read back and restored after a partial write. These emulator/object
 profiles do not claim native macOS or ARM process execution or other CFGs.
 
 PE ARMNT Thumb `RegisterSubstitution`, `ControlFlowFlattening`, and
-`AntiDisassembly` remain experimental pending their exact Linux emulator
-gates. The tests cover the pinned Thumb fixtures only; they do not establish
-native Windows ARM execution or general PE ARMNT support.
+`AntiDisassembly` are supported for their pinned Thumb fixtures. The tests do
+not establish native Windows ARM execution or general PE ARMNT support.
 
 PE ARMNT Thumb `StringObfuscation` is bounded stable for one pinned PE32 fixture
 under Unicorn. [Linux run 49425239020, job
