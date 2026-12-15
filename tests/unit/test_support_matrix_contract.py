@@ -43,7 +43,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 50, "preview": 3, "supported": 211}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 49, "preview": 3, "supported": 212}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -5028,6 +5028,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
     expect(
         supported_non_official
         == {
+            ("constant-unfolding", "ELF", "ARM"),
             ("constant-unfolding", "PE", "ARM"),
             ("control-flow-flattening", "PE", "ARM"),
             ("function-outlining", "PE", "ARM"),
@@ -6114,7 +6115,7 @@ def test_native_stability_campaign_cells_match_their_gated_maturity() -> None:
             ],
         ),
         ("constant-unfolding", "ELF", "ARM"): (
-            "experimental",
+            "supported",
             [
                 "tests/integration/test_elf_arm32_native.py::"
                 "test_elf_arm32_constant_unfolding_zero_preserves_emulated_exit_code",
