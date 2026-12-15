@@ -863,6 +863,68 @@ def test_elf_arm32_instruction_expansion_preserves_emulated_exit_code(tmp_path: 
     )
 
 
+def test_elf_arm32_instruction_expansion_register_move_preserves_state_and_live_flags(tmp_path: Path) -> None:
+    _require_arm32_qemu_runner()
+    compiler = shutil.which("arm-linux-gnueabihf-gcc")
+    if compiler is None:
+        raise RuntimeError("arm-linux-gnueabihf-gcc is required for the ELF ARM32 expansion fixture")
+    source = tmp_path / "arm32_register_move_expansion.S"
+    source.write_text(
+        ".text\n"
+        ".global _start\n"
+        ".type _start,%function\n"
+        "_start:\n"
+        "    bl compute\n"
+        "    mov r7, #1\n"
+        "    svc #0\n"
+        ".type compute,%function\n"
+        "compute:\n"
+        "    mov r2, #53\n"
+        "    mov r3, #36\n"
+        "    cmp r2, #53\n"
+        "    mov r2, r3\n"
+        "    beq .Lflags_preserved\n"
+        "    mov r0, #99\n"
+        "    bx lr\n"
+        ".Lflags_preserved:\n"
+        "    mov r0, r2\n"
+        "    bx lr\n"
+        ".size compute, .-compute\n",
+        encoding="ascii",
+    )
+    binary_path = tmp_path / "arm32_register_move_expansion"
+    run_command(
+        [compiler, "-marm", "-nostdlib", "-static", "-Wl,-e,_start", "-x", "assembler", "-o", binary_path, source],
+        check=True,
+        text=True,
+    )
+    original_states = _arm32_compute_states(binary_path)
+    original = run_command(["qemu-arm", binary_path], text=True, timeout=30)
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = InstructionExpansionPass(
+            config={"max_expansions_per_function": 1, "probability": 1.0, "seed": 20261215}
+        )
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+
+    mutated_states = _arm32_compute_states(binary_path)
+    mutated = run_command(["qemu-arm", binary_path], text=True, timeout=30)
+    expect(result["mutations_applied"] == 1 and len(records) == 1, f"A32 register move did not expand: {result!r}")
+    expect(
+        records[0].original_disasm == "mov r2, r3" and records[0].mutated_disasm == "orr r2, r3, r3",
+        f"unexpected A32 register move expansion: {records[0].to_dict()!r}",
+    )
+    expect(mutated_states == original_states, "A32 register move expansion changed registers, NZCV, or stack")
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (mutated.returncode, mutated.stdout, mutated.stderr)
+        == (36, "", ""),
+        "A32 register move expansion changed QEMU execution or live NZCV behavior",
+    )
+
+
 def _build_arm32_add_sub_expansion_elf(tmp_path: Path, mnemonic: str, *, read_flags: bool) -> Path:
     compiler = shutil.which("arm-linux-gnueabihf-gcc")
     if compiler is None:

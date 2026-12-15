@@ -10,6 +10,7 @@ logger = logging.getLogger(__name__)
 
 _HEX_PREFIX_LENGTH = 2
 _MAX_BYTE_VALUE = 255
+_MIN_ORIGINAL_PARTS_FOR_SOURCE_REGISTER = 3
 _MAX_EXPANDABLE_FUNCTION_SIZE_BYTES = 1000
 _ARM_CONDITION_CODES = frozenset(
     {"eq", "ne", "cs", "hs", "cc", "lo", "mi", "pl", "vs", "vc", "hi", "ls", "ge", "lt", "gt", "le"}
@@ -25,6 +26,9 @@ EXPANSION_RULES: dict[str, dict[tuple[str, ...], list[list[tuple[str, ...]]]]] =
     "arm": {
         ("lsl", "reg", "same_reg", "#1"): [
             [("add", "reg", "reg", "reg")],
+        ],
+        ("mov", "reg", "distinct_a32_gpr"): [
+            [("orr", "reg", "source", "source")],
         ],
         ("add", "reg", "same_reg", "#1"): [
             [("adds", "reg", "reg", "#1")],
@@ -86,6 +90,11 @@ def _is_immediate_operand(operand: str) -> bool:
     return unsigned.lower().endswith("h") and all(char in "0123456789abcdefABCDEF" for char in unsigned[:-1])
 
 
+def _is_a32_gpr(operand: str) -> bool:
+    """Accept only A32 low general registers, excluding SP, LR, and PC."""
+    return re.fullmatch(r"r(?:[0-9]|1[0-2])", operand.lower()) is not None
+
+
 def _parse_supported_immediate(operand: str) -> int | None:
     try:
         return int(operand, 16) if operand.startswith("0x") else int(operand)
@@ -96,18 +105,18 @@ def _parse_supported_immediate(operand: str) -> int | None:
 def _second_operand_matches(pattern: str, operand: str, first_operand: str) -> bool:
     if pattern in {"reg", "same_reg"}:
         return _is_register_operand(operand) and (pattern == "reg" or operand.lower() == first_operand.lower())
+    if pattern == "distinct_a32_gpr":
+        return _is_a32_gpr(first_operand) and _is_a32_gpr(operand) and operand.lower() != first_operand.lower()
     normalized_pattern = pattern.removeprefix("#")
     normalized_operand = operand.removeprefix("#")
     if normalized_pattern in {"xzr", "0"}:
         return normalized_operand == "xzr" if normalized_pattern == "xzr" else normalized_operand in {"0", "0x0"}
-    if not _is_immediate_operand(normalized_operand):
-        return False
-    value = _parse_supported_immediate(normalized_operand)
+    value = _parse_supported_immediate(normalized_operand) if _is_immediate_operand(normalized_operand) else None
     if normalized_pattern == "small_imm":
         return value is not None and 0 <= value <= _MAX_BYTE_VALUE
     if normalized_pattern.isdigit() or normalized_pattern.startswith("-"):
         return value == int(normalized_pattern)
-    return True
+    return value is not None
 
 
 def _pattern_matches(pattern: tuple[str, ...], mnemonic: str, operands: list[str]) -> bool:
@@ -151,39 +160,41 @@ def match_expansion_pattern(
     return expansions
 
 
+def _read_register_operand(orig_parts: list[str], index: int) -> str | None:
+    if len(orig_parts) <= index:
+        return None
+    operand = orig_parts[index].strip(",").strip()
+    return operand or None
+
+
 def build_instruction_from_pattern(pattern: tuple[str, ...], orig_parts: list[str]) -> str | None:
     """Build a concrete instruction from a pattern and original instruction parts."""
     try:
         new_mnemonic = pattern[0]
+        target_register = _read_register_operand(orig_parts, 1)
+        source_register = (
+            _read_register_operand(orig_parts, 2)
+            if len(orig_parts) >= _MIN_ORIGINAL_PARTS_FOR_SOURCE_REGISTER
+            else None
+        )
+        size_specifiers = {"dword", "qword", "byte", "word", "ptr"}
+        if len(orig_parts) > 1 and (
+            not target_register or target_register in size_specifiers or target_register.startswith("[")
+        ):
+            return None
+
+        substitutions = {"reg": target_register, "source": source_register}
+        substitutions.update({str(value): str(value) for value in (0, 1, 2, 3, 4, 5, -1)})
         new_operands = []
-
-        target_register = None
-        if len(orig_parts) > 1:
-            candidate = orig_parts[1].strip(",").strip()
-            size_specifiers = {"dword", "qword", "byte", "word", "ptr"}
-            if candidate and candidate not in size_specifiers and not candidate.startswith("["):
-                target_register = candidate
-            else:
-                return None
-
         for param in pattern[1:]:
-            if param == "reg":
-                if target_register:
-                    new_operands.append(target_register)
-                else:
-                    return None
-            elif param in ["1", "2", "3", "4", "5", "-1"]:
-                new_operands.append(param)
-            elif param == "0":
-                new_operands.append("0")
-            else:
-                new_operands.append(param)
+            replacement = substitutions.get(param)
+            if replacement is None and param in {"reg", "source"}:
+                return None
+            new_operands.append(param if replacement is None else replacement)
 
-        if new_operands:
-            return f"{new_mnemonic} {', '.join(new_operands)}"
-        return new_mnemonic
-    except (ValueError, IndexError, KeyError) as e:
-        logger.debug(f"Failed to build instruction from pattern {pattern}: {e}")
+        return f"{new_mnemonic} {', '.join(new_operands)}" if new_operands else new_mnemonic
+    except (ValueError, IndexError, KeyError) as error:
+        logger.debug(f"Failed to build instruction from pattern {pattern}: {error}")
         return None
 
 

@@ -18,6 +18,7 @@ def test_instruction_expansion_helpers_cover_core_paths() -> None:
 
     invalid = build_instruction_from_pattern(("inc", "reg"), ["mov", "dword", "[rsp]", ",", "eax"])
     expect(not (invalid is not None))
+    expect(build_instruction_from_pattern(("inc", "reg"), ["inc", ""]) is None)
 
     size_increase = get_expansion_size_increase([("mov", "reg", "reg"), ("xor", "reg", "reg")])
     expect(not (size_increase < 0))
@@ -33,6 +34,19 @@ def test_arm_zero_expansion_does_not_match_nonzero_immediate() -> None:
 
 def test_arm_zero_expansion_matches_zero_immediate() -> None:
     expect(match_expansion_pattern({"disasm": "mov r2, 0"}, "arm"))
+
+
+def test_arm_register_move_expansion_uses_only_distinct_low_gprs() -> None:
+    expect(
+        match_expansion_pattern({"disasm": "mov r2, r3"}, "arm")
+        == [[("orr", "reg", "source", "source")]]
+    )
+    for disasm in ("mov r2, r2", "mov sp, r2", "mov r2, sp", "mov lr, r3", "mov r3, pc"):
+        expect(not match_expansion_pattern({"disasm": disasm}, "arm"), f"unsafe A32 move matched: {disasm}")
+    expect(
+        build_instruction_from_pattern(("orr", "reg", "source", "source"), ["mov", "r2,", "r3"])
+        == "orr r2, r3, r3"
+    )
 
 
 def test_arm64_three_operand_expansion_rejects_different_immediate() -> None:
