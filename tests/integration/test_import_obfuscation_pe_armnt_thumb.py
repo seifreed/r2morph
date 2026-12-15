@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -173,3 +174,157 @@ def test_pe_armnt_thumb_import_obfuscation_rejects_unguarded_cave_without_writes
     expect(result["imports_obfuscated"] == 0, result)
     expect(mutation_pass.get_records() == [], mutation_pass.get_records())
     expect(target.read_bytes() == before, "unguarded PE ARMNT cave rejection changed bytes")
+
+
+@pytest.mark.integration
+def test_pe_armnt_thumb_import_obfuscation_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    before = target.read_bytes()
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = ImportTableObfuscationPass({"probability": 0.0, "max_imports": 1, "seed": 20261207})
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+        binary.save()
+
+    expect(result["imports_obfuscated"] == 0 and not records, {"result": result, "records": records})
+    expect(target.read_bytes() == before, "probability-zero changed the full PE ARMNT image")
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("write_target", ("stub", "callsite"), ids=("stub", "callsite"))
+def test_pe_armnt_thumb_import_obfuscation_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, write_target: str
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    before = target.read_bytes()
+    failed_addresses: list[int] = []
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = ImportTableObfuscationPass({"probability": 1.0, "max_imports": 1, "seed": 20261207})
+        imported = next(item for item in mutation_pass._get_imports_pe(binary) if item["name"] == "GetTickCount")
+        call_xrefs = mutation_pass._find_call_xrefs(binary, imported["address"])
+        caves = mutation_pass._find_armnt_pe_caves(binary)
+        expect(len(call_xrefs) == 1 and len(caves) == 1, f"fixture lacks expected call/cave: {call_xrefs=}, {caves=}")
+        target_address = caves[0].address if write_target == "stub" else int(call_xrefs[0]["from"])
+        write_bytes = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            if address == target_address and not failed_addresses:
+                failed_addresses.append(address)
+                expect(write_bytes(address, data[:2]), f"could not inject partial {write_target} write")
+                return False
+            return write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+        binary.save()
+
+    expect(failed_addresses, f"PE ARMNT mutation did not attempt the injected {write_target} write")
+    expect(
+        result["imports_obfuscated"] == 0 and not records and target.read_bytes() == before,
+        f"partial {write_target} write changed the PE ARMNT image or retained a record",
+    )
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("validation_mode", ("reject", "raise"), ids=("reject", "raise"))
+def test_pe_armnt_thumb_import_obfuscation_validation_failure_restores_full_image(
+    tmp_path: Path, validation_mode: str
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    before = target.read_bytes()
+    validation_records: list[dict[str, Any]] = []
+    validation_error = RuntimeError("injected PE ARMNT validation failure")
+
+    def validate(_binary: Binary, record: dict[str, Any]) -> Any:
+        validation_records.append(record)
+        if validation_mode == "raise":
+            raise validation_error
+        return SimpleNamespace(passed=False)
+
+    mutation_pass = ImportTableObfuscationPass({"probability": 1.0, "max_imports": 1, "seed": 20261207})
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=validate,
+        ),
+    )
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        if validation_mode == "raise":
+            with pytest.raises(RuntimeError) as raised:
+                mutation_pass.apply(binary)
+            expect(raised.value is validation_error, "validation exception identity was not preserved")
+        else:
+            result = mutation_pass.apply(binary)
+            expect(result["imports_obfuscated"] == 0, result)
+        records = mutation_pass.get_records()
+        binary.save()
+
+    expect(len(validation_records) == 1 and not records, {"validation_records": validation_records, "records": records})
+    expect(target.read_bytes() == before, "validation failure changed the complete PE ARMNT image")
+
+
+@pytest.mark.integration
+def test_pe_armnt_thumb_import_obfuscation_rejects_mismatched_on_disk_machine(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    image = bytearray(_FIXTURE.read_bytes())
+    header = read_pe_header(_FIXTURE)
+    expect(header is not None, "fixture PE header could not be read")
+    image[int(header["pe_offset"]) + 4 : int(header["pe_offset"]) + 6] = (0x8664).to_bytes(2, "little")
+    target = tmp_path / _FIXTURE.name
+    target.write_bytes(image)
+    before = target.read_bytes()
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        monkeypatch.setattr(
+            binary,
+            "get_arch_info",
+            lambda: {"format": "PE32", "arch": "arm", "bits": 16, "endian": "little"},
+        )
+        result = ImportTableObfuscationPass({"probability": 1.0, "max_imports": 1}).apply(binary)
+        binary.save()
+
+    expect(result.get("skipped") and result.get("reason") == "unsupported architecture", result)
+    expect(target.read_bytes() == before, "mismatched PE ARMNT machine metadata changed the image")
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("metadata", ({"invalid": True}, [None]), ids=("object", "invalid-entry"))
+def test_pe_armnt_thumb_import_obfuscation_fails_closed_on_malformed_disassembly(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, metadata: Any
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    before = target.read_bytes()
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = ImportTableObfuscationPass({"probability": 1.0, "max_imports": 1, "seed": 20261207})
+        caves = mutation_pass._find_armnt_pe_caves(binary)
+        expect(len(caves) == 1, caves)
+        command = f"@ 0x{caves[0].address:x}"
+        cmdj = binary.r2.cmdj
+
+        def malformed_disassembly(query: str) -> Any:
+            if query.startswith("pdj ") and command in query:
+                return metadata
+            return cmdj(query)
+
+        monkeypatch.setattr(binary.r2, "cmdj", malformed_disassembly)
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+        binary.save()
+
+    expect(result["imports_obfuscated"] == 0 and not records, {"result": result, "records": records})
+    expect(target.read_bytes() == before, "malformed PE ARMNT disassembly authorized a cave write")

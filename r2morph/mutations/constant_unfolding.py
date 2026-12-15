@@ -13,6 +13,7 @@ Examples:
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 from typing import Any, ClassVar
 
 import r2morph.core.randomness as random
@@ -31,6 +32,17 @@ from r2morph.mutations.constant_unfolding_helpers import (
 )
 
 logger = logging.getLogger(__name__)
+
+_MACHO_HEADER_SIZE = 16
+_MACHO_BITS_32 = 32
+_MACHO_BITS_64 = 64
+_MACHO_MAGIC_32_LE = b"\xce\xfa\xed\xfe"
+_MACHO_MAGIC_64_LE = b"\xcf\xfa\xed\xfe"
+_MACHO_CPU_TYPE_ARM = 12
+_MACHO_CPU_SUBTYPE_ARM_V7 = 9
+_MACHO_CPU_TYPE_X86_64 = 0x01000007
+_MACHO_CPU_SUBTYPE_X86_64_ALL = 3
+_MACHO_CPU_SUBTYPE_X86_64_H = 8
 
 
 class ConstantUnfoldingPass(MutationPass):
@@ -204,6 +216,41 @@ class ConstantUnfoldingPass(MutationPass):
         """Assemble, write, validate, and record a single unfold. Returns True on success."""
         return apply_single_unfold(self, binary, mutation)
 
+    @staticmethod
+    def _macho_header_matches_architecture(binary: Any, arch_info: dict[str, Any]) -> bool:
+        """Require the Mach-O CPU header to agree with the reported bounded profile."""
+        if not str(arch_info.get("format", "")).upper().startswith("MACH"):
+            return True
+
+        arch = str(arch_info.get("arch", "")).lower()
+        bits = arch_info.get("bits")
+        if arch == "arm" and bits == _MACHO_BITS_32:
+            magic = _MACHO_MAGIC_32_LE
+            cpu_type = _MACHO_CPU_TYPE_ARM
+            cpu_subtypes = {_MACHO_CPU_SUBTYPE_ARM_V7}
+        elif arch in {"x86", "x86_64", "amd64"} and bits == _MACHO_BITS_64:
+            magic = _MACHO_MAGIC_64_LE
+            cpu_type = _MACHO_CPU_TYPE_X86_64
+            cpu_subtypes = {_MACHO_CPU_SUBTYPE_X86_64_ALL, _MACHO_CPU_SUBTYPE_X86_64_H}
+        else:
+            return True
+
+        if str(arch_info.get("endian", "")).lower() not in {"little", "le"}:
+            return False
+        try:
+            path = Path(binary.path)
+            with path.open("rb") as stream:
+                header = stream.read(_MACHO_HEADER_SIZE)
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return False
+
+        return (
+            len(header) == _MACHO_HEADER_SIZE
+            and header[:4] == magic
+            and int.from_bytes(header[4:8], "little", signed=True) == cpu_type
+            and int.from_bytes(header[8:12], "little", signed=True) & 0x00FFFFFF in cpu_subtypes
+        )
+
     def _try_unfold_instruction(
         self,
         binary: Any,
@@ -271,6 +318,19 @@ class ConstantUnfoldingPass(MutationPass):
         self._ensure_analyzed(binary)
 
         arch_info = binary.get_arch_info()
+        if not self._macho_header_matches_architecture(binary, arch_info):
+            logger.warning("Skipping constant unfolding because Mach-O CPU header does not match the architecture")
+            return {
+                "mutations_applied": 0,
+                "functions_mutated": 0,
+                "constants_unfolded": 0,
+                "total_functions": 0,
+                "size_increase": 0,
+                "max_sequence_length": self.max_sequence,
+                "size_limit": self.size_limit,
+                "skipped": True,
+                "reason": "Mach-O CPU header mismatch",
+            }
         arch = arch_info.get("arch", "unknown")
         bits = arch_info.get("bits", 64)
 

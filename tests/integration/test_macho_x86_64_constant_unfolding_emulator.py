@@ -354,3 +354,56 @@ def test_macho_x86_64_constant_unfolding_validation_exception_restores_full_obje
     expect(result["mutations_applied"] == 0, f"validator exception was counted as a mutation: {result!r}")
     expect(not mutation_pass.get_records(), "validator exception retained mutation records")
     expect(target.read_bytes() == original_image, "validator exception changed the full Mach-O x86-64 object")
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    ("header_offset", "header_value"),
+    ((4, 12), (8, 9)),
+    ids=("wrong-cpu-type", "wrong-cpu-subtype"),
+)
+def test_macho_x86_64_constant_unfolding_rejects_header_architecture_mismatch(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    header_offset: int,
+    header_value: int,
+) -> None:
+    target = _build_fixture(tmp_path)
+    original_image = target.read_bytes()
+    writes: list[tuple[int, bytes]] = []
+
+    with Binary(target, writable=True) as binary:
+        _text, _function = _prepare_function(binary)
+        expected_architecture = binary.get_arch_info()
+        original_write = binary.write_bytes
+
+        def capture_write(address: int, data: bytes) -> bool:
+            writes.append((address, bytes(data)))
+            return original_write(address, data)
+
+        corrupted_image = bytearray(original_image)
+        corrupted_image[header_offset : header_offset + 4] = header_value.to_bytes(4, "little")
+        target.write_bytes(corrupted_image)
+        monkeypatch.setattr(binary, "get_arch_info", lambda: expected_architecture)
+        monkeypatch.setattr(binary, "write_bytes", capture_write)
+        mutation_pass = _configured_pass()
+        result = mutation_pass.apply(binary)
+
+    expect(result["mutations_applied"] == 0 and result.get("reason") == "Mach-O CPU header mismatch", result)
+    expect(not mutation_pass.get_records(), "mismatched x86-64 CPU header retained mutation records")
+    expect(not writes, f"mismatched x86-64 CPU header attempted writes: {writes!r}")
+    expect(target.read_bytes() == bytes(corrupted_image), "header mismatch changed the Mach-O x86-64 object")
+
+
+@pytest.mark.integration
+def test_macho_x86_64_constant_unfolding_accepts_x86_64h_cpu_subtype(tmp_path: Path) -> None:
+    target = _build_fixture(tmp_path)
+    image = bytearray(target.read_bytes())
+    image[8:12] = (8).to_bytes(4, "little")
+    target.write_bytes(image)
+
+    architecture = {"arch": "x86", "bits": 64, "endian": "little", "format": "MACH064"}
+    expect(
+        ConstantUnfoldingPass._macho_header_matches_architecture(SimpleNamespace(path=target), architecture),
+        "x86_64h CPU subtype was rejected by the x86-64 profile header check",
+    )

@@ -721,10 +721,16 @@ ten-case Linux Unicorn gate for the pinned one-symbol, CBZ-plus-NOP object.
 The gate covers Thumb entry validation, unsafe slack and relocation rejection,
 probability-zero identity, and full-image rollback. Native ARM execution and
 other branch layouts are not claimed.
-PE AArch64 ImportObfuscation remains experimental pending its exact seven-case
-Linux Unicorn gate. It covers the pinned direct-call fixture, guarded-cave
+PE AArch64 ImportObfuscation remains experimental pending its expanded
+ten-case Linux Unicorn gate. The profile now also rejects PE machine mismatches
+and malformed cave disassembly before writing. It covers the pinned direct-call fixture, guarded-cave
 rejection, probability-zero identity, and full-image rollback after writes or
 validator failures. Native Windows ARM64 execution is not claimed.
+PE ARMNT Thumb ImportObfuscation now checks the on-disk machine and fails closed
+on malformed cave disassembly. Its ten-case Linux Unicorn transaction gate is
+pending; it checks call parity, guarded-cave rejection, probability-zero image
+identity, write and validation rollback, and malformed metadata. Native Windows
+ARM execution is not claimed.
 ELF ARM32/A32 PolymorphicEngine remains experimental pending its exact
 five-case Linux Unicorn gate for the pattern-only fixture profile. It checks
 state parity, disabled-profile identity, partial-write rollback, and validator
@@ -764,12 +770,17 @@ native Apple ARM execution is not claimed. Mach-O ARM32/A32 FunctionOutlining
 also fails closed when xref metadata is missing or malformed; its tests remain
 object-fixture emulation, not linked-image or native execution evidence.
 Mach-O i386 and ARM32/A32 FunctionOutlining, ARM32/A32 ConstantUnfolding, plus
-x86-64 ConstantUnfolding, remain experimental pending exact Linux gates. These
-use pinned relocatable objects and emulation; they do not establish linked-image
-or native ARM execution support.
+x86-64 ConstantUnfolding, remain experimental pending exact Linux gates. The
+ConstantUnfolding profiles now verify that on-disk CPU headers agree with
+disassembler metadata, including acceptance of the x86-64h subtype. These use
+pinned relocatable objects and emulation; they do not establish linked-image or
+native ARM execution support.
 Mach-O i386 StackStrings remains experimental pending its six-case Linux
-Unicorn gate. Mach-O x86-64 StackStrings remains preview pending a six-case
-native Intel macOS gate; local Rosetta results are not used as Intel CI evidence.
+Unicorn gate. Its target check now also requires a little-endian i386 object
+header. ELF x86-32 StackStrings likewise checks that the image is a fixed
+little-endian i386 executable rather than a PIE. Mach-O x86-64 StackStrings
+remains preview pending a six-case native Intel macOS gate; local Rosetta results
+are not used as Intel CI evidence.
 PE AArch64 control-flow flattening is bounded stable only for its pinned
 NOP-sled fixture under Unicorn. Its Windows Python 3.12 gate passed semantic
 parity, probability-zero identity, partial-write rollback, validator rejection,

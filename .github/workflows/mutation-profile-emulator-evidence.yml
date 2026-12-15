@@ -1515,6 +1515,9 @@ jobs:
           'tests/integration/test_import_obfuscation_pe_arm64.py::test_pe_arm64_import_obfuscation_partial_write_restores_full_image[callsite]'
           tests/integration/test_import_obfuscation_pe_arm64.py::test_pe_arm64_import_obfuscation_validation_rejection_restores_full_image
           tests/integration/test_import_obfuscation_pe_arm64.py::test_pe_arm64_import_obfuscation_validation_exception_restores_full_image
+          tests/integration/test_import_obfuscation_pe_arm64.py::test_pe_arm64_import_obfuscation_rejects_mismatched_on_disk_machine
+          'tests/integration/test_import_obfuscation_pe_arm64.py::test_pe_arm64_import_obfuscation_fails_closed_on_malformed_disassembly[object]'
+          'tests/integration/test_import_obfuscation_pe_arm64.py::test_pe_arm64_import_obfuscation_fails_closed_on_malformed_disassembly[invalid-entry]'
 
       - name: Require exact PE AArch64 ImportObfuscation evidence
         if: always()
@@ -1529,6 +1532,60 @@ jobs:
         with:
           name: pe-arm64-import-obfuscation-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/pe-arm64-import-obfuscation.xml
+          if-no-files-found: error
+          retention-days: 7
+
+  pe-armnt-thumb-import-obfuscation-emulator:
+    name: PE ARMNT Thumb ImportObfuscation emulator gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install radare2
+        run: bash .github/scripts/install_radare2.sh
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --editable . pytest pytest-cov unicorn defusedxml
+
+      - name: Run exact PE ARMNT Thumb ImportObfuscation cases
+        timeout-minutes: 10
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="${RUNNER_TEMP}/pe-armnt-thumb-import-obfuscation.xml"
+          tests/integration/test_import_obfuscation_pe_armnt_thumb.py::test_pe_armnt_thumb_import_obfuscation_preserves_emulated_call
+          tests/integration/test_import_obfuscation_pe_armnt_thumb.py::test_pe_armnt_thumb_import_obfuscation_rejects_unguarded_cave_without_writes
+          tests/integration/test_import_obfuscation_pe_armnt_thumb.py::test_pe_armnt_thumb_import_obfuscation_probability_zero_is_full_image_noop
+          'tests/integration/test_import_obfuscation_pe_armnt_thumb.py::test_pe_armnt_thumb_import_obfuscation_partial_write_restores_full_image[stub]'
+          'tests/integration/test_import_obfuscation_pe_armnt_thumb.py::test_pe_armnt_thumb_import_obfuscation_partial_write_restores_full_image[callsite]'
+          'tests/integration/test_import_obfuscation_pe_armnt_thumb.py::test_pe_armnt_thumb_import_obfuscation_validation_failure_restores_full_image[reject]'
+          'tests/integration/test_import_obfuscation_pe_armnt_thumb.py::test_pe_armnt_thumb_import_obfuscation_validation_failure_restores_full_image[raise]'
+          tests/integration/test_import_obfuscation_pe_armnt_thumb.py::test_pe_armnt_thumb_import_obfuscation_rejects_mismatched_on_disk_machine
+          'tests/integration/test_import_obfuscation_pe_armnt_thumb.py::test_pe_armnt_thumb_import_obfuscation_fails_closed_on_malformed_disassembly[object]'
+          'tests/integration/test_import_obfuscation_pe_armnt_thumb.py::test_pe_armnt_thumb_import_obfuscation_fails_closed_on_malformed_disassembly[invalid-entry]'
+
+      - name: Require exact PE ARMNT Thumb ImportObfuscation evidence
+        if: always()
+        run: >-
+          python scripts/validate_junit_evidence.py
+          --report "${RUNNER_TEMP}/pe-armnt-thumb-import-obfuscation.xml"
+          --profile pe-armnt-thumb-import-obfuscation
+
+      - name: Upload PE ARMNT Thumb ImportObfuscation evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pe-armnt-thumb-import-obfuscation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pe-armnt-thumb-import-obfuscation.xml
           if-no-files-found: error
           retention-days: 7
 

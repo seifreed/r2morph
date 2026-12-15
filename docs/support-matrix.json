@@ -2837,7 +2837,9 @@
             "tests/integration/test_macho_arm32_constant_unfolding.py::test_macho_arm32_constant_unfolding_probability_zero_is_full_object_noop",
             "tests/integration/test_macho_arm32_constant_unfolding.py::test_macho_arm32_constant_unfolding_partial_write_restores_full_object",
             "tests/integration/test_macho_arm32_constant_unfolding.py::test_macho_arm32_constant_unfolding_validation_rejection_restores_full_object",
-            "tests/integration/test_macho_arm32_constant_unfolding.py::test_macho_arm32_constant_unfolding_validation_exception_restores_full_object"
+            "tests/integration/test_macho_arm32_constant_unfolding.py::test_macho_arm32_constant_unfolding_validation_exception_restores_full_object",
+            "tests/integration/test_macho_arm32_constant_unfolding.py::test_macho_arm32_constant_unfolding_rejects_header_architecture_mismatch[wrong-cpu-type]",
+            "tests/integration/test_macho_arm32_constant_unfolding.py::test_macho_arm32_constant_unfolding_rejects_header_architecture_mismatch[wrong-cpu-subtype]"
           ]
         },
         {
@@ -2850,7 +2852,10 @@
             "tests/integration/test_macho_x86_64_constant_unfolding_emulator.py::test_macho_x86_64_constant_unfolding_rejects_live_flags_without_writes",
             "tests/integration/test_macho_x86_64_constant_unfolding_emulator.py::test_macho_x86_64_constant_unfolding_partial_write_restores_full_object",
             "tests/integration/test_macho_x86_64_constant_unfolding_emulator.py::test_macho_x86_64_constant_unfolding_validation_rejection_restores_full_object",
-            "tests/integration/test_macho_x86_64_constant_unfolding_emulator.py::test_macho_x86_64_constant_unfolding_validation_exception_restores_full_object"
+            "tests/integration/test_macho_x86_64_constant_unfolding_emulator.py::test_macho_x86_64_constant_unfolding_validation_exception_restores_full_object",
+            "tests/integration/test_macho_x86_64_constant_unfolding_emulator.py::test_macho_x86_64_constant_unfolding_rejects_header_architecture_mismatch[wrong-cpu-type]",
+            "tests/integration/test_macho_x86_64_constant_unfolding_emulator.py::test_macho_x86_64_constant_unfolding_rejects_header_architecture_mismatch[wrong-cpu-subtype]",
+            "tests/integration/test_macho_x86_64_constant_unfolding_emulator.py::test_macho_x86_64_constant_unfolding_accepts_x86_64h_cpu_subtype"
           ]
         },
         {
@@ -3776,7 +3781,10 @@
             "tests/integration/test_import_obfuscation_pe_arm64.py::test_pe_arm64_import_obfuscation_partial_write_restores_full_image[stub]",
             "tests/integration/test_import_obfuscation_pe_arm64.py::test_pe_arm64_import_obfuscation_partial_write_restores_full_image[callsite]",
             "tests/integration/test_import_obfuscation_pe_arm64.py::test_pe_arm64_import_obfuscation_validation_rejection_restores_full_image",
-            "tests/integration/test_import_obfuscation_pe_arm64.py::test_pe_arm64_import_obfuscation_validation_exception_restores_full_image"
+            "tests/integration/test_import_obfuscation_pe_arm64.py::test_pe_arm64_import_obfuscation_validation_exception_restores_full_image",
+            "tests/integration/test_import_obfuscation_pe_arm64.py::test_pe_arm64_import_obfuscation_rejects_mismatched_on_disk_machine",
+            "tests/integration/test_import_obfuscation_pe_arm64.py::test_pe_arm64_import_obfuscation_fails_closed_on_malformed_disassembly[object]",
+            "tests/integration/test_import_obfuscation_pe_arm64.py::test_pe_arm64_import_obfuscation_fails_closed_on_malformed_disassembly[invalid-entry]"
           ]
         },
         {
@@ -3790,7 +3798,16 @@
           "format": "PE",
           "architecture": "ARM",
           "evidence": [
-            "tests/integration/test_import_obfuscation_pe_armnt_thumb.py::test_pe_armnt_thumb_import_obfuscation_preserves_emulated_call"
+            "tests/integration/test_import_obfuscation_pe_armnt_thumb.py::test_pe_armnt_thumb_import_obfuscation_preserves_emulated_call",
+            "tests/integration/test_import_obfuscation_pe_armnt_thumb.py::test_pe_armnt_thumb_import_obfuscation_rejects_unguarded_cave_without_writes",
+            "tests/integration/test_import_obfuscation_pe_armnt_thumb.py::test_pe_armnt_thumb_import_obfuscation_probability_zero_is_full_image_noop",
+            "tests/integration/test_import_obfuscation_pe_armnt_thumb.py::test_pe_armnt_thumb_import_obfuscation_partial_write_restores_full_image[stub]",
+            "tests/integration/test_import_obfuscation_pe_armnt_thumb.py::test_pe_armnt_thumb_import_obfuscation_partial_write_restores_full_image[callsite]",
+            "tests/integration/test_import_obfuscation_pe_armnt_thumb.py::test_pe_armnt_thumb_import_obfuscation_validation_failure_restores_full_image[reject]",
+            "tests/integration/test_import_obfuscation_pe_armnt_thumb.py::test_pe_armnt_thumb_import_obfuscation_validation_failure_restores_full_image[raise]",
+            "tests/integration/test_import_obfuscation_pe_armnt_thumb.py::test_pe_armnt_thumb_import_obfuscation_rejects_mismatched_on_disk_machine",
+            "tests/integration/test_import_obfuscation_pe_armnt_thumb.py::test_pe_armnt_thumb_import_obfuscation_fails_closed_on_malformed_disassembly[object]",
+            "tests/integration/test_import_obfuscation_pe_armnt_thumb.py::test_pe_armnt_thumb_import_obfuscation_fails_closed_on_malformed_disassembly[invalid-entry]"
           ]
         },
         {
@@ -4196,7 +4213,11 @@
             "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_stack_strings_rejects_multiple_references_without_writes",
             "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_stack_strings_partial_write_restores_full_image",
             "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_stack_strings_validation_rejection_restores_full_image",
-            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_stack_strings_validator_exception_restores_full_image"
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_stack_strings_validator_exception_restores_full_image",
+            "tests/unit/test_stack_strings_target.py::test_stack_strings_accepts_elf_x86_32_fixed_executable_header",
+            "tests/unit/test_stack_strings_target.py::test_stack_strings_rejects_elf_x86_32_header_mismatch[pie]",
+            "tests/unit/test_stack_strings_target.py::test_stack_strings_rejects_elf_x86_32_header_mismatch[wrong-machine]",
+            "tests/unit/test_stack_strings_target.py::test_stack_strings_rejects_elf_x86_32_header_mismatch[big-endian]"
           ]
         },
         {
@@ -4208,7 +4229,11 @@
             "tests/integration/test_macho_x86_stack_strings.py::test_macho_x86_stack_strings_rejects_unsupported_reference_without_writes",
             "tests/integration/test_macho_x86_stack_strings.py::test_macho_x86_stack_strings_partial_write_restores_full_image",
             "tests/integration/test_macho_x86_stack_strings.py::test_macho_x86_stack_strings_validation_rejection_restores_full_image",
-            "tests/integration/test_macho_x86_stack_strings.py::test_macho_x86_stack_strings_validator_exception_restores_full_image"
+            "tests/integration/test_macho_x86_stack_strings.py::test_macho_x86_stack_strings_validator_exception_restores_full_image",
+            "tests/unit/test_stack_strings_target.py::test_stack_strings_accepts_macho_i386_object_header",
+            "tests/unit/test_stack_strings_target.py::test_stack_strings_rejects_macho_i386_header_mismatch[wrong-cpu-type]",
+            "tests/unit/test_stack_strings_target.py::test_stack_strings_rejects_macho_i386_header_mismatch[wrong-cpu-subtype]",
+            "tests/unit/test_stack_strings_target.py::test_stack_strings_rejects_macho_i386_header_mismatch[linked-image]"
           ]
         },
         {
@@ -8517,7 +8542,10 @@
           "tests/integration/test_macho_x86_64_constant_unfolding_emulator.py::test_macho_x86_64_constant_unfolding_rejects_live_flags_without_writes",
           "tests/integration/test_macho_x86_64_constant_unfolding_emulator.py::test_macho_x86_64_constant_unfolding_partial_write_restores_full_object",
           "tests/integration/test_macho_x86_64_constant_unfolding_emulator.py::test_macho_x86_64_constant_unfolding_validation_rejection_restores_full_object",
-          "tests/integration/test_macho_x86_64_constant_unfolding_emulator.py::test_macho_x86_64_constant_unfolding_validation_exception_restores_full_object"
+          "tests/integration/test_macho_x86_64_constant_unfolding_emulator.py::test_macho_x86_64_constant_unfolding_validation_exception_restores_full_object",
+          "tests/integration/test_macho_x86_64_constant_unfolding_emulator.py::test_macho_x86_64_constant_unfolding_rejects_header_architecture_mismatch[wrong-cpu-type]",
+          "tests/integration/test_macho_x86_64_constant_unfolding_emulator.py::test_macho_x86_64_constant_unfolding_rejects_header_architecture_mismatch[wrong-cpu-subtype]",
+          "tests/integration/test_macho_x86_64_constant_unfolding_emulator.py::test_macho_x86_64_constant_unfolding_accepts_x86_64h_cpu_subtype"
         ]
       },
       {
@@ -8561,7 +8589,9 @@
           "tests/integration/test_macho_arm32_constant_unfolding.py::test_macho_arm32_constant_unfolding_probability_zero_is_full_object_noop",
           "tests/integration/test_macho_arm32_constant_unfolding.py::test_macho_arm32_constant_unfolding_partial_write_restores_full_object",
           "tests/integration/test_macho_arm32_constant_unfolding.py::test_macho_arm32_constant_unfolding_validation_rejection_restores_full_object",
-          "tests/integration/test_macho_arm32_constant_unfolding.py::test_macho_arm32_constant_unfolding_validation_exception_restores_full_object"
+          "tests/integration/test_macho_arm32_constant_unfolding.py::test_macho_arm32_constant_unfolding_validation_exception_restores_full_object",
+          "tests/integration/test_macho_arm32_constant_unfolding.py::test_macho_arm32_constant_unfolding_rejects_header_architecture_mismatch[wrong-cpu-type]",
+          "tests/integration/test_macho_arm32_constant_unfolding.py::test_macho_arm32_constant_unfolding_rejects_header_architecture_mismatch[wrong-cpu-subtype]"
         ]
       },
       {
@@ -9242,7 +9272,10 @@
           "tests/integration/test_import_obfuscation_pe_arm64.py::test_pe_arm64_import_obfuscation_partial_write_restores_full_image[stub]",
           "tests/integration/test_import_obfuscation_pe_arm64.py::test_pe_arm64_import_obfuscation_partial_write_restores_full_image[callsite]",
           "tests/integration/test_import_obfuscation_pe_arm64.py::test_pe_arm64_import_obfuscation_validation_rejection_restores_full_image",
-          "tests/integration/test_import_obfuscation_pe_arm64.py::test_pe_arm64_import_obfuscation_validation_exception_restores_full_image"
+          "tests/integration/test_import_obfuscation_pe_arm64.py::test_pe_arm64_import_obfuscation_validation_exception_restores_full_image",
+          "tests/integration/test_import_obfuscation_pe_arm64.py::test_pe_arm64_import_obfuscation_rejects_mismatched_on_disk_machine",
+          "tests/integration/test_import_obfuscation_pe_arm64.py::test_pe_arm64_import_obfuscation_fails_closed_on_malformed_disassembly[object]",
+          "tests/integration/test_import_obfuscation_pe_arm64.py::test_pe_arm64_import_obfuscation_fails_closed_on_malformed_disassembly[invalid-entry]"
         ]
       },
       {
@@ -9253,7 +9286,16 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_import_obfuscation_pe_armnt_thumb.py::test_pe_armnt_thumb_import_obfuscation_preserves_emulated_call"
+          "tests/integration/test_import_obfuscation_pe_armnt_thumb.py::test_pe_armnt_thumb_import_obfuscation_preserves_emulated_call",
+          "tests/integration/test_import_obfuscation_pe_armnt_thumb.py::test_pe_armnt_thumb_import_obfuscation_rejects_unguarded_cave_without_writes",
+          "tests/integration/test_import_obfuscation_pe_armnt_thumb.py::test_pe_armnt_thumb_import_obfuscation_probability_zero_is_full_image_noop",
+          "tests/integration/test_import_obfuscation_pe_armnt_thumb.py::test_pe_armnt_thumb_import_obfuscation_partial_write_restores_full_image[stub]",
+          "tests/integration/test_import_obfuscation_pe_armnt_thumb.py::test_pe_armnt_thumb_import_obfuscation_partial_write_restores_full_image[callsite]",
+          "tests/integration/test_import_obfuscation_pe_armnt_thumb.py::test_pe_armnt_thumb_import_obfuscation_validation_failure_restores_full_image[reject]",
+          "tests/integration/test_import_obfuscation_pe_armnt_thumb.py::test_pe_armnt_thumb_import_obfuscation_validation_failure_restores_full_image[raise]",
+          "tests/integration/test_import_obfuscation_pe_armnt_thumb.py::test_pe_armnt_thumb_import_obfuscation_rejects_mismatched_on_disk_machine",
+          "tests/integration/test_import_obfuscation_pe_armnt_thumb.py::test_pe_armnt_thumb_import_obfuscation_fails_closed_on_malformed_disassembly[object]",
+          "tests/integration/test_import_obfuscation_pe_armnt_thumb.py::test_pe_armnt_thumb_import_obfuscation_fails_closed_on_malformed_disassembly[invalid-entry]"
         ]
       },
       {
@@ -9509,7 +9551,11 @@
           "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_stack_strings_rejects_multiple_references_without_writes",
           "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_stack_strings_partial_write_restores_full_image",
           "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_stack_strings_validation_rejection_restores_full_image",
-          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_stack_strings_validator_exception_restores_full_image"
+          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_stack_strings_validator_exception_restores_full_image",
+          "tests/unit/test_stack_strings_target.py::test_stack_strings_accepts_elf_x86_32_fixed_executable_header",
+          "tests/unit/test_stack_strings_target.py::test_stack_strings_rejects_elf_x86_32_header_mismatch[pie]",
+          "tests/unit/test_stack_strings_target.py::test_stack_strings_rejects_elf_x86_32_header_mismatch[wrong-machine]",
+          "tests/unit/test_stack_strings_target.py::test_stack_strings_rejects_elf_x86_32_header_mismatch[big-endian]"
         ]
       },
       {
@@ -9643,7 +9689,11 @@
           "tests/integration/test_macho_x86_stack_strings.py::test_macho_x86_stack_strings_rejects_unsupported_reference_without_writes",
           "tests/integration/test_macho_x86_stack_strings.py::test_macho_x86_stack_strings_partial_write_restores_full_image",
           "tests/integration/test_macho_x86_stack_strings.py::test_macho_x86_stack_strings_validation_rejection_restores_full_image",
-          "tests/integration/test_macho_x86_stack_strings.py::test_macho_x86_stack_strings_validator_exception_restores_full_image"
+          "tests/integration/test_macho_x86_stack_strings.py::test_macho_x86_stack_strings_validator_exception_restores_full_image",
+          "tests/unit/test_stack_strings_target.py::test_stack_strings_accepts_macho_i386_object_header",
+          "tests/unit/test_stack_strings_target.py::test_stack_strings_rejects_macho_i386_header_mismatch[wrong-cpu-type]",
+          "tests/unit/test_stack_strings_target.py::test_stack_strings_rejects_macho_i386_header_mismatch[wrong-cpu-subtype]",
+          "tests/unit/test_stack_strings_target.py::test_stack_strings_rejects_macho_i386_header_mismatch[linked-image]"
         ]
       },
       {

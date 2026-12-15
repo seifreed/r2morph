@@ -30,6 +30,7 @@ _SIGNED_32_MAX = (1 << 31) - 1
 _MIN_EXECUTABLE_CAVE_SIZE_BYTES = 8
 _X86_64_BITS = 64
 _X86_32_BITS = 32
+_PE_ARM64_MACHINE = 0xAA64
 _PE_ARMNT_MACHINE = 0x1C4
 _ARMNT_BITS = 16
 _ARMNT_INSTRUCTION_SIZE_BYTES = 2
@@ -386,10 +387,11 @@ class ImportTableObfuscationPass(MutationPass):
 
     @staticmethod
     def _is_arm64_pe(binary: Any) -> bool:
-        """Return whether the selected PE image is little-endian AArch64."""
+        """Require both disassembler metadata and the on-disk PE header to be ARM64."""
         try:
             arch_info = binary.get_arch_info()
-        except (AttributeError, RuntimeError, TypeError):
+            header = read_pe_header(Path(binary.path)) or {}
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
             return False
         if not isinstance(arch_info, dict):
             return False
@@ -398,6 +400,8 @@ class ImportTableObfuscationPass(MutationPass):
             and str(arch_info.get("machine", "")).upper() == "ARM64"
             and arch_info.get("bits") == _ARM64_BITS
             and str(arch_info.get("endian", "")).lower() in {"little", "le"}
+            and header.get("machine") == _PE_ARM64_MACHINE
+            and header.get("is_pe32_plus") is True
         )
 
     @staticmethod
@@ -414,6 +418,7 @@ class ImportTableObfuscationPass(MutationPass):
             and arch_info.get("bits") == _ARMNT_BITS
             and str(arch_info.get("endian", "")).lower() in {"little", "le"}
             and header.get("machine") == _PE_ARMNT_MACHINE
+            and header.get("is_pe32_plus") is False
         )
 
     def _is_arm64_target(self, binary: Any) -> bool:
@@ -1389,11 +1394,19 @@ class ImportTableObfuscationPass(MutationPass):
                     guard_instructions = binary.r2.cmdj(f"pdj 1 @ 0x{guard_address:x}") or []
                 except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
                     continue
+                valid_instructions = isinstance(instructions, list) and all(
+                    isinstance(item, dict) for item in instructions
+                )
+                valid_guard = isinstance(guard_instructions, list) and all(
+                    isinstance(item, dict) for item in guard_instructions
+                )
                 referenced = self._has_incoming_references(
                     binary, cave_address, cave_address + run_size, _ARM64_INSTRUCTION_SIZE_BYTES
                 )
                 if (
-                    len(instructions) == run_size // 4
+                    valid_instructions
+                    and valid_guard
+                    and len(instructions) == run_size // 4
                     and all(item.get("reloc") is False for item in instructions)
                     and len(guard_instructions) == 1
                     and guard_instructions[0].get("reloc") is False
@@ -1443,6 +1456,13 @@ class ImportTableObfuscationPass(MutationPass):
                     instructions = binary.r2.cmdj(f"pdj {run_size // 2} @ 0x{cave_address:x}") or []
                     guard_instructions = binary.r2.cmdj(f"pdj 1 @ 0x{guard_address:x}") or []
                 except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+                    continue
+                if (
+                    not isinstance(instructions, list)
+                    or not all(isinstance(item, dict) for item in instructions)
+                    or not isinstance(guard_instructions, list)
+                    or not all(isinstance(item, dict) for item in guard_instructions)
+                ):
                     continue
                 referenced = self._has_incoming_references(
                     binary, cave_address, cave_address + run_size, _ARMNT_INSTRUCTION_SIZE_BYTES
@@ -2203,6 +2223,23 @@ class ImportTableObfuscationPass(MutationPass):
         if binary_format not in ("ELF", "PE", "Mach-O"):
             logger.warning(f"Import obfuscation not supported for {binary_format}")
             return {"mutations_applied": 0, "skipped": True, "reason": "unsupported format"}
+
+        if binary_format == "PE":
+            try:
+                pe_header = read_pe_header(Path(binary.path)) or {}
+            except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+                pe_header = {}
+            machine = pe_header.get("machine")
+            reported_machine = str(arch_info.get("machine", "")).upper() if isinstance(arch_info, dict) else ""
+            reported_arch = str(arch_info.get("arch", "")).upper() if isinstance(arch_info, dict) else ""
+            reported_bits = arch_info.get("bits") if isinstance(arch_info, dict) else None
+            if (machine == _PE_ARM64_MACHINE or reported_machine == "ARM64") and not self._is_arm64_pe(binary):
+                logger.warning("Skipping PE ARM64 import obfuscation after architecture metadata mismatch")
+                return {"mutations_applied": 0, "skipped": True, "reason": "unsupported architecture"}
+            reported_armnt = reported_arch in {"ARM", "ARMNT"} and reported_bits == _ARMNT_BITS
+            if (machine == _PE_ARMNT_MACHINE or reported_armnt) and not self._is_armnt_pe(binary):
+                logger.warning("Skipping PE ARMNT import obfuscation after architecture metadata mismatch")
+                return {"mutations_applied": 0, "skipped": True, "reason": "unsupported architecture"}
 
         if binary_format == "Mach-O" and not (
             self._is_x86_64_macho(binary)

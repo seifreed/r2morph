@@ -7,6 +7,8 @@ from types import SimpleNamespace
 from typing import Any
 from unittest.mock import Mock, patch
 
+import pytest
+
 from r2morph.mutations.stack_strings import (
     StackStringsPass,
     _affected_instruction_mnemonics,
@@ -118,10 +120,44 @@ def test_stack_strings_accepts_radare2_x86_64_elf_metadata() -> None:
     expect(StackStringsPass._supports_apply_target(binary))
 
 
-def test_stack_strings_accepts_elf_x86_32_metadata() -> None:
-    binary = _ArchitectureBinary("ELF32", "x86", 32)
+def _elf32_x86_header(*, file_type: int = 2, machine: int = 3, data_encoding: int = 1) -> bytes:
+    header = bytearray(52)
+    header[:7] = b"\x7fELF\x01" + bytes([data_encoding, 1])
+    header[16:18] = file_type.to_bytes(2, "little")
+    header[18:20] = machine.to_bytes(2, "little")
+    return bytes(header)
+
+
+def _macho_i386_header(*, cpu_type: int = 7, cpu_subtype: int = 3, file_type: int = 1) -> bytes:
+    return (
+        b"\xce\xfa\xed\xfe"
+        + cpu_type.to_bytes(4, "little", signed=True)
+        + cpu_subtype.to_bytes(4, "little", signed=True)
+        + file_type.to_bytes(4, "little")
+    )
+
+
+def test_stack_strings_accepts_elf_x86_32_fixed_executable_header(tmp_path: Any) -> None:
+    path = tmp_path / "i386-executable"
+    path.write_bytes(_elf32_x86_header())
+    binary = SimpleNamespace(path=path, get_arch_info=lambda: {"format": "ELF32", "arch": "x86", "bits": 32})
 
     expect(StackStringsPass._supports_apply_target(binary))
+
+
+@pytest.mark.parametrize(
+    ("file_type", "machine", "data_encoding"),
+    ((3, 3, 1), (2, 40, 1), (2, 3, 2)),
+    ids=("pie", "wrong-machine", "big-endian"),
+)
+def test_stack_strings_rejects_elf_x86_32_header_mismatch(
+    tmp_path: Any, file_type: int, machine: int, data_encoding: int
+) -> None:
+    path = tmp_path / "mismatched-i386"
+    path.write_bytes(_elf32_x86_header(file_type=file_type, machine=machine, data_encoding=data_encoding))
+    binary = SimpleNamespace(path=path, get_arch_info=lambda: {"format": "ELF32", "arch": "x86", "bits": 32})
+
+    expect(not StackStringsPass._supports_apply_target(binary))
 
 
 def test_elf32_load_bias_rejects_truncated_program_headers(tmp_path: Any) -> None:
@@ -144,10 +180,27 @@ def test_stack_strings_accepts_radare2_x86_64_macho_metadata() -> None:
     expect(StackStringsPass._supports_apply_target(binary))
 
 
-def test_stack_strings_accepts_macho_x86_32_metadata() -> None:
-    binary = _ArchitectureBinary("MACH0", "x86", 32)
+def test_stack_strings_accepts_macho_i386_object_header(tmp_path: Any) -> None:
+    path = tmp_path / "i386-object"
+    path.write_bytes(_macho_i386_header())
+    binary = SimpleNamespace(path=path, get_arch_info=lambda: {"format": "MACH0", "arch": "x86", "bits": 32})
 
     expect(StackStringsPass._supports_apply_target(binary))
+
+
+@pytest.mark.parametrize(
+    ("cpu_type", "cpu_subtype", "file_type"),
+    ((12, 9, 1), (7, 8, 1), (7, 3, 2)),
+    ids=("wrong-cpu-type", "wrong-cpu-subtype", "linked-image"),
+)
+def test_stack_strings_rejects_macho_i386_header_mismatch(
+    tmp_path: Any, cpu_type: int, cpu_subtype: int, file_type: int
+) -> None:
+    path = tmp_path / "mismatched-i386-macho"
+    path.write_bytes(_macho_i386_header(cpu_type=cpu_type, cpu_subtype=cpu_subtype, file_type=file_type))
+    binary = SimpleNamespace(path=path, get_arch_info=lambda: {"format": "MACH0", "arch": "x86", "bits": 32})
+
+    expect(not StackStringsPass._supports_apply_target(binary))
 
 
 def test_stack_strings_accepts_pe_x86_64_target_metadata() -> None:

@@ -13,6 +13,7 @@ from unicorn import UC_ARCH_ARM64, UC_MODE_ARM, UC_PROT_ALL, arm64_const
 
 from r2morph.core.binary import Binary
 from r2morph.mutations.import_obfuscation import ImportTableObfuscationPass
+from r2morph.platform.pe_handler_parsing import read_pe_header
 from tests.utils.assertions import expect
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "api_hashing_pe_arm64.exe"
@@ -261,3 +262,60 @@ def test_pe_arm64_import_obfuscation_validation_exception_restores_full_image(tm
         and target.read_bytes() == before,
         "validator exception must propagate unchanged after restoring the full PE image",
     )
+
+
+@pytest.mark.integration
+def test_pe_arm64_import_obfuscation_rejects_mismatched_on_disk_machine(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    image = bytearray(_FIXTURE.read_bytes())
+    header = read_pe_header(_FIXTURE)
+    expect(header is not None, "fixture PE header could not be read")
+    image[int(header["pe_offset"]) + 4 : int(header["pe_offset"]) + 6] = (0x1C4).to_bytes(2, "little")
+    target = tmp_path / _FIXTURE.name
+    target.write_bytes(image)
+    before = target.read_bytes()
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        monkeypatch.setattr(
+            binary,
+            "get_arch_info",
+            lambda: {"format": "PE32+", "machine": "ARM64", "bits": 64, "endian": "little"},
+        )
+        result = ImportTableObfuscationPass({"probability": 1.0, "max_imports": 1}).apply(binary)
+        binary.save()
+
+    expect(result.get("skipped") and result.get("reason") == "unsupported architecture", result)
+    expect(target.read_bytes() == before, "mismatched PE machine metadata changed the ARM64 image")
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("metadata", [{"invalid": True}, [None]], ids=("object", "invalid-entry"))
+def test_pe_arm64_import_obfuscation_fails_closed_on_malformed_disassembly(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, metadata: Any
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    before = target.read_bytes()
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = ImportTableObfuscationPass({"probability": 1.0, "max_imports": 1})
+        caves = mutation_pass._find_arm64_pe_caves(binary)
+        expect(len(caves) == 1, caves)
+        cave_selector = f"@ 0x{caves[0].address:x}"
+        cmdj = binary.r2.cmdj
+
+        def malformed_disassembly(query: str) -> Any:
+            if query.startswith("pdj ") and cave_selector in query:
+                return metadata
+            return cmdj(query)
+
+        monkeypatch.setattr(binary.r2, "cmdj", malformed_disassembly)
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+        binary.save()
+
+    expect(result["imports_obfuscated"] == 0 and not records, {"result": result, "records": records})
+    expect(target.read_bytes() == before, "malformed PE ARM64 disassembly authorized a cave write")

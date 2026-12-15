@@ -94,6 +94,10 @@ _MACH0_MAGIC_64_BYTES = b"\xcf\xfa\xed\xfe"
 _MACH0_LOAD_COMMAND_HEADER_SIZE = 8
 _MACH0_FILETYPE_PRELOAD = 5
 _MACH0_CPU_TYPE_ARM = 12
+_MACH0_CPU_TYPE_I386 = 7
+_MACH0_CPU_SUBTYPE_I386_ALL = 3
+_MACH0_FILETYPE_OBJECT = 1
+_MACH0_I386_HEADER_SIZE = 16
 _MACH0_MAX_LOAD_COMMANDS = 4096
 _MACH0_LC_SEGMENT = 1
 _MACH0_LC_SEGMENT_64 = 0x19
@@ -148,8 +152,9 @@ _ELF32_PHDR_FIELDS_SIZE = 12
 _ELF32_PHDR_MIN_SIZE = 32
 _ELF32_HEADER_SIZE = 52
 _ELF32_SHDR_MIN_SIZE = 40
-_ELF32_WORD_SIZE_BYTES = 4
 _ELF32_ET_EXEC = 2
+_ELF32_EM_386 = 3
+_ELF32_WORD_SIZE_BYTES = 4
 _ELF32_MACHINE_ARM = 40
 _ELF32_PT_DYNAMIC = 2
 _ELF32_PT_INTERP = 3
@@ -463,6 +468,46 @@ def _elf_is_little_endian(binary: Any) -> bool:
         return len(header) == _ELF_ENDIAN_HEADER_SIZE and header[:4] == b"\x7fELF" and header[5] == 1
     except (AttributeError, OSError):
         return False
+
+
+def _elf_x86_32_is_fixed_executable(binary: Any) -> bool:
+    """Require an on-disk little-endian i386 ET_EXEC before x86-32 rewriting."""
+    try:
+        with binary.path.open("rb") as source:
+            header = source.read(_ELF32_HEADER_SIZE)
+    except (AttributeError, OSError, TypeError, ValueError):
+        return False
+
+    if (
+        len(header) != _ELF32_HEADER_SIZE
+        or header[:4] != b"\x7fELF"
+        or header[4] != 1  # ELFCLASS32
+        or header[5] != 1  # ELFDATA2LSB
+        or header[6] != 1  # EV_CURRENT
+    ):
+        return False
+
+    return (
+        int.from_bytes(header[16:18], "little") == _ELF32_ET_EXEC
+        and int.from_bytes(header[18:20], "little") == _ELF32_EM_386
+    )
+
+
+def _macho_i386_is_object(binary: Any) -> bool:
+    """Require an on-disk little-endian i386 MH_OBJECT for bounded Mach-O rewriting."""
+    try:
+        with binary.path.open("rb") as source:
+            header = source.read(_MACH0_I386_HEADER_SIZE)
+    except (AttributeError, OSError, TypeError, ValueError):
+        return False
+
+    return (
+        len(header) == _MACH0_I386_HEADER_SIZE
+        and header[:4] == _MACH0_MAGIC_32_BYTES
+        and int.from_bytes(header[4:8], "little", signed=True) == _MACH0_CPU_TYPE_I386
+        and int.from_bytes(header[8:12], "little", signed=True) & 0x00FFFFFF == _MACH0_CPU_SUBTYPE_I386_ALL
+        and int.from_bytes(header[12:16], "little") == _MACH0_FILETYPE_OBJECT
+    )
 
 
 def _elf32_load_bias(binary: Any) -> int | None:
@@ -1257,6 +1302,7 @@ class StackStringsPass(MutationPass):
             notes=(
                 "rewrites unique RIP-relative call arguments on ELF, Mach-O, and PE x86-64",
                 "supports ELF and PE x86 direct cdecl push/call references with caller stack cleanup",
+                "ELF x86-32 requires a little-endian i386 ET_EXEC; Mach-O i386 requires a little-endian i386 MH_OBJECT",
                 "supports plain and bytewise encoded stack construction",
                 "ELF AArch64 support is limited to direct x0 ADRP/ADD/BL references",
                 "ELF ARM32 support is limited to fixed, relocation-free little-endian A32 literal-pool r0/BL "
@@ -1343,9 +1389,19 @@ class StackStringsPass(MutationPass):
         architecture = str(arch_info.get("arch", "")).lower()
         bits = arch_info.get("bits")
         x86_64 = architecture in _X86_64_ARCHITECTURES or (architecture == "x86" and bits == _X86_64_BITS)
-        elf_x86 = binary_format.startswith("elf") and architecture == "x86" and bits == _X86_32_BITS
+        elf_x86 = (
+            binary_format.startswith("elf")
+            and architecture == "x86"
+            and bits == _X86_32_BITS
+            and _elf_x86_32_is_fixed_executable(binary)
+        )
         pe_x86 = binary_format == "pe32" and architecture == "x86" and bits == _X86_32_BITS
-        macho_x86 = binary_format == "mach0" and architecture == "x86" and bits == _X86_32_BITS
+        macho_x86 = (
+            binary_format == "mach0"
+            and architecture == "x86"
+            and bits == _X86_32_BITS
+            and _macho_i386_is_object(binary)
+        )
         x86_64_target = (binary_format.startswith(("elf", "pe")) or binary_format == "mach064") and x86_64
         elf_arm64 = (
             binary_format.startswith("elf")
@@ -1863,8 +1919,8 @@ class StackStringsPass(MutationPass):
                 "junk_interleaved": self.interleave_junk,
                 "transformation_status": "unsupported-target",
                 "transformation_reason": (
-                    "runtime rewriting supports ELF, Mach-O, and PE x86-64 plus direct caller-cleanup "
-                    "cdecl calls on ELF and PE x86 and bounded ELF A32, PE Thumb, and ELF/PE/Mach-O AArch64 calls"
+                    "runtime rewriting supports ELF, Mach-O, and PE x86-64; fixed ELF i386 ET_EXEC and Mach-O "
+                    "i386 MH_OBJECT cdecl calls; PE x86 cdecl calls; and bounded ARM32, Thumb, and AArch64 profiles"
                 ),
             }
 

@@ -244,7 +244,7 @@ def test_macho_arm32_thumb_short_jump_patching_profile_requires_all_twelve_cases
     expect(capsys.readouterr().out == "Validated 12 Mach-O ARM32 Thumb ShortJumpPatching cases\n")
 
 
-def test_pe_arm64_import_obfuscation_profile_requires_all_seven_cases(tmp_path, capsys) -> None:
+def test_pe_arm64_import_obfuscation_profile_requires_all_ten_cases(tmp_path, capsys) -> None:
     label, required_cases = _PROFILES["pe-arm64-import-obfuscation"]
     suite = ET.Element("testsuite")
     for name in sorted(required_cases):
@@ -254,7 +254,20 @@ def test_pe_arm64_import_obfuscation_profile_requires_all_seven_cases(tmp_path, 
 
     validate(report_path, required_cases, label)
 
-    expect(capsys.readouterr().out == "Validated 7 PE AArch64 ImportObfuscation cases\n")
+    expect(capsys.readouterr().out == "Validated 10 PE AArch64 ImportObfuscation cases\n")
+
+
+def test_pe_armnt_thumb_import_obfuscation_profile_requires_all_ten_cases(tmp_path, capsys) -> None:
+    label, required_cases = _PROFILES["pe-armnt-thumb-import-obfuscation"]
+    suite = ET.Element("testsuite")
+    for name in sorted(required_cases):
+        ET.SubElement(suite, "testcase", name=name)
+    report_path = tmp_path / "pe-armnt-thumb-import-obfuscation.xml"
+    ET.ElementTree(suite).write(report_path, encoding="unicode")
+
+    validate(report_path, required_cases, label)
+
+    expect(capsys.readouterr().out == "Validated 10 PE ARMNT Thumb ImportObfuscation cases\n")
 
 
 def test_elf_arm32_polymorphic_engine_profile_requires_all_five_cases(tmp_path, capsys) -> None:
@@ -327,8 +340,8 @@ def test_pe_armnt_thumb_self_modifying_code_profile_requires_all_31_cases(tmp_pa
     [
         ("macho-arm64-code-mobility", 7, "macho-arm64-code-mobility.xml"),
         ("macho-arm32-code-mobility", 8, "macho-arm32-code-mobility.xml"),
-        ("macho-arm32-constant-unfolding", 5, "macho-arm32-constant-unfolding.xml"),
-        ("macho-x86-64-constant-unfolding", 6, "macho-x86-64-constant-unfolding.xml"),
+        ("macho-arm32-constant-unfolding", 7, "macho-arm32-constant-unfolding.xml"),
+        ("macho-x86-64-constant-unfolding", 9, "macho-x86-64-constant-unfolding.xml"),
         ("macho-arm32-function-outlining", 9, "macho-arm32-function-outlining.xml"),
         ("macho-arm64-function-outlining", 8, "macho-arm64-function-outlining.xml"),
         ("macho-i386-function-outlining", 5, "macho-i386-function-outlining.xml"),

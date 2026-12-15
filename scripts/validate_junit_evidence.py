@@ -71,6 +71,24 @@ _PROFILES = {
             "test_pe_arm64_import_obfuscation_partial_write_restores_full_image[callsite]",
             "test_pe_arm64_import_obfuscation_validation_rejection_restores_full_image",
             "test_pe_arm64_import_obfuscation_validation_exception_restores_full_image",
+            "test_pe_arm64_import_obfuscation_rejects_mismatched_on_disk_machine",
+            "test_pe_arm64_import_obfuscation_fails_closed_on_malformed_disassembly[object]",
+            "test_pe_arm64_import_obfuscation_fails_closed_on_malformed_disassembly[invalid-entry]",
+        },
+    ),
+    "pe-armnt-thumb-import-obfuscation": (
+        "PE ARMNT Thumb ImportObfuscation",
+        {
+            "test_pe_armnt_thumb_import_obfuscation_preserves_emulated_call",
+            "test_pe_armnt_thumb_import_obfuscation_rejects_unguarded_cave_without_writes",
+            "test_pe_armnt_thumb_import_obfuscation_probability_zero_is_full_image_noop",
+            "test_pe_armnt_thumb_import_obfuscation_partial_write_restores_full_image[stub]",
+            "test_pe_armnt_thumb_import_obfuscation_partial_write_restores_full_image[callsite]",
+            "test_pe_armnt_thumb_import_obfuscation_validation_failure_restores_full_image[reject]",
+            "test_pe_armnt_thumb_import_obfuscation_validation_failure_restores_full_image[raise]",
+            "test_pe_armnt_thumb_import_obfuscation_rejects_mismatched_on_disk_machine",
+            "test_pe_armnt_thumb_import_obfuscation_fails_closed_on_malformed_disassembly[object]",
+            "test_pe_armnt_thumb_import_obfuscation_fails_closed_on_malformed_disassembly[invalid-entry]",
         },
     ),
     "pe-arm64-self-modifying-code": (
@@ -169,6 +187,8 @@ _PROFILES = {
             "test_macho_arm32_constant_unfolding_partial_write_restores_full_object",
             "test_macho_arm32_constant_unfolding_validation_rejection_restores_full_object",
             "test_macho_arm32_constant_unfolding_validation_exception_restores_full_object",
+            "test_macho_arm32_constant_unfolding_rejects_header_architecture_mismatch[wrong-cpu-type]",
+            "test_macho_arm32_constant_unfolding_rejects_header_architecture_mismatch[wrong-cpu-subtype]",
         },
     ),
     "macho-x86-64-constant-unfolding": (
@@ -180,6 +200,9 @@ _PROFILES = {
             "test_macho_x86_64_constant_unfolding_partial_write_restores_full_object",
             "test_macho_x86_64_constant_unfolding_validation_rejection_restores_full_object",
             "test_macho_x86_64_constant_unfolding_validation_exception_restores_full_object",
+            "test_macho_x86_64_constant_unfolding_rejects_header_architecture_mismatch[wrong-cpu-type]",
+            "test_macho_x86_64_constant_unfolding_rejects_header_architecture_mismatch[wrong-cpu-subtype]",
+            "test_macho_x86_64_constant_unfolding_accepts_x86_64h_cpu_subtype",
         },
     ),
     "macho-arm32-function-outlining": (

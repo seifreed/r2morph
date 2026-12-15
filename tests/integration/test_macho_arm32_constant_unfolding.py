@@ -288,3 +288,43 @@ def test_macho_arm32_constant_unfolding_validation_exception_restores_full_objec
     expect(result["mutations_applied"] == 0, f"validator exception was counted as a mutation: {result!r}")
     expect(not mutation_pass.get_records(), "validator exception retained mutation records")
     expect(target.read_bytes() == original_image, "validator exception changed the full Mach-O ARM32 object")
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    ("header_offset", "header_value"),
+    ((4, 7), (8, 3)),
+    ids=("wrong-cpu-type", "wrong-cpu-subtype"),
+)
+def test_macho_arm32_constant_unfolding_rejects_header_architecture_mismatch(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    header_offset: int,
+    header_value: int,
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original_image = target.read_bytes()
+    writes: list[tuple[int, bytes]] = []
+
+    with Binary(target, writable=True) as binary:
+        _prepare_function(binary)
+        expected_architecture = binary.get_arch_info()
+        original_write = binary.write_bytes
+
+        def capture_write(address: int, data: bytes) -> bool:
+            writes.append((address, bytes(data)))
+            return original_write(address, data)
+
+        corrupted_image = bytearray(original_image)
+        corrupted_image[header_offset : header_offset + 4] = header_value.to_bytes(4, "little")
+        target.write_bytes(corrupted_image)
+        monkeypatch.setattr(binary, "get_arch_info", lambda: expected_architecture)
+        monkeypatch.setattr(binary, "write_bytes", capture_write)
+        mutation_pass = _configured_pass()
+        result = mutation_pass.apply(binary)
+
+    expect(result["mutations_applied"] == 0 and result.get("reason") == "Mach-O CPU header mismatch", result)
+    expect(not mutation_pass.get_records(), "mismatched ARM32 CPU header retained mutation records")
+    expect(not writes, f"mismatched ARM32 CPU header attempted writes: {writes!r}")
+    expect(target.read_bytes() == bytes(corrupted_image), "header mismatch changed the Mach-O ARM32 object")
