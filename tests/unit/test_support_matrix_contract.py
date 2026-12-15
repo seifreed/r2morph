@@ -1844,7 +1844,15 @@ def test_support_matrix_records_native_macho_arm64_control_flow_flattening_evide
         and cell["evidence"]
         == [
             "tests/integration/test_macho_arm64_control_flow_flattening.py::"
-            "test_macho_arm64_cff_nop_sled_preserves_native_observables"
+            "test_macho_arm64_cff_nop_sled_preserves_native_observables",
+            "tests/integration/test_macho_arm64_control_flow_flattening.py::"
+            "test_macho_arm64_cff_probability_zero_is_full_image_noop",
+            "tests/integration/test_macho_arm64_control_flow_flattening.py::"
+            "test_macho_arm64_cff_partial_write_restores_full_image",
+            "tests/integration/test_macho_arm64_control_flow_flattening.py::"
+            "test_macho_arm64_cff_validation_rejection_restores_full_image",
+            "tests/integration/test_macho_arm64_control_flow_flattening.py::"
+            "test_macho_arm64_cff_validator_exception_restores_full_image",
         ]
     )
 

@@ -5,12 +5,15 @@ from __future__ import annotations
 import platform
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
 
 import pytest
 
 from r2morph.core.binary import Binary
 from r2morph.mutations.control_flow_flattening import ControlFlowFlatteningPass
 from r2morph.platform.codesign import CodeSigner
+from r2morph.validation.manager_models import ValidationOutcome
 from tests.utils.assertions import expect
 from tests.utils.process import run_command
 
@@ -132,3 +135,125 @@ def test_macho_arm64_cff_nop_sled_preserves_native_observables(tmp_path: Path) -
             "mutated": mutated_result,
         },
     )
+
+
+def _copy_native_fixture(tmp_path: Path) -> tuple[Path, bytes]:
+    original = _build_macho(tmp_path)
+    target = tmp_path / "macho_arm64_cff_transaction_fixture"
+    shutil.copy2(original, target)
+    return target, target.read_bytes()
+
+
+def _configured_pass(probability: float = 1.0) -> ControlFlowFlatteningPass:
+    return ControlFlowFlatteningPass(
+        {
+            "probability": probability,
+            "opaque_predicate_density": 1,
+            "max_functions_to_flatten": 32,
+            "seed": 20261206,
+        }
+    )
+
+
+@pytest.mark.integration
+def test_macho_arm64_cff_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    target, original = _copy_native_fixture(tmp_path)
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = _configured_pass(probability=0.0)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0 and result["jump_obfuscations"] == 0, result)
+    expect(not mutation_pass.get_records(), "probability-zero Mach-O ARM64 CFF retained records")
+    expect(target.read_bytes() == original, "probability-zero CFF changed the full Mach-O image")
+
+
+@pytest.mark.integration
+def test_macho_arm64_cff_partial_write_restores_full_image(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    target, original = _copy_native_fixture(tmp_path)
+    write_state: dict[str, int] = {}
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        real_read = binary.read_bytes
+        real_write = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            if not write_state and real_read(address, len(data)) != data:
+                original_bytes = real_read(address, len(data))
+                first_changed = next(
+                    index
+                    for index, (before, after) in enumerate(zip(original_bytes, data, strict=True))
+                    if before != after
+                )
+                partial_length = first_changed + 1
+                expect(partial_length < len(data), "Mach-O ARM64 CFF write has no partial-write range")
+                write_state.update(address=address, size=len(data))
+                expect(real_write(address, data[:partial_length]), "could not inject partial Mach-O ARM64 CFF write")
+                return False
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        mutation_pass = _configured_pass()
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(write_state.get("size", 0) > 1, "Mach-O ARM64 CFF did not reach injected partial write")
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(target.read_bytes() == original, "partial CFF write changed the full Mach-O image")
+
+
+@pytest.mark.integration
+def test_macho_arm64_cff_validation_rejection_restores_full_image(tmp_path: Path) -> None:
+    target, original = _copy_native_fixture(tmp_path)
+    validations: list[dict[str, Any]] = []
+
+    class RejectValidation:
+        @staticmethod
+        def capture_structural_baseline(*_args: Any) -> dict[str, Any]:
+            return {}
+
+        @staticmethod
+        def validate_mutation(_binary: Binary, record: dict[str, Any]) -> ValidationOutcome:
+            validations.append(record)
+            return ValidationOutcome(validator_type="test-rejection", passed=False, scope="mutation")
+
+    mutation_pass = _configured_pass()
+    mutation_pass.bind_runtime(validation_manager=RejectValidation())
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validations, "validator did not inspect the Mach-O ARM64 CFF mutation")
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(target.read_bytes() == original, "validation rejection changed the full Mach-O image")
+
+
+@pytest.mark.integration
+def test_macho_arm64_cff_validator_exception_restores_full_image(tmp_path: Path) -> None:
+    target, original = _copy_native_fixture(tmp_path)
+    validations: list[dict[str, Any]] = []
+
+    def fail_validation(_binary: Binary, record: dict[str, Any]) -> ValidationOutcome:
+        validations.append(record)
+        raise RuntimeError("injected Mach-O ARM64 CFF validation failure")
+
+    mutation_pass = _configured_pass()
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=fail_validation,
+        )
+    )
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        with pytest.raises(RuntimeError, match="injected Mach-O ARM64 CFF validation failure"):
+            mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validations, "validator was not called for the Mach-O ARM64 CFF mutation")
+    expect(not mutation_pass.get_records(), "validator exception retained Mach-O ARM64 CFF records")
+    expect(target.read_bytes() == original, "validation exception changed the full Mach-O image")

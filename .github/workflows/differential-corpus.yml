@@ -1589,6 +1589,10 @@ jobs:
             tests/integration/test_macho_x86_nop_insertion.py \
             tests/integration/test_macho_arm64_data_flow_mutation.py::test_macho_arm64_data_flow_mutation_preserves_native_observables \
             tests/integration/test_macho_arm64_control_flow_flattening.py::test_macho_arm64_cff_nop_sled_preserves_native_observables \
+            tests/integration/test_macho_arm64_control_flow_flattening.py::test_macho_arm64_cff_probability_zero_is_full_image_noop \
+            tests/integration/test_macho_arm64_control_flow_flattening.py::test_macho_arm64_cff_partial_write_restores_full_image \
+            tests/integration/test_macho_arm64_control_flow_flattening.py::test_macho_arm64_cff_validation_rejection_restores_full_image \
+            tests/integration/test_macho_arm64_control_flow_flattening.py::test_macho_arm64_cff_validator_exception_restores_full_image \
             tests/integration/test_pattern_substitution_macho_arm64.py::test_macho_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state \
             tests/integration/test_stack_strings_macho_arm64.py::test_macho_arm64_stack_strings_mutates_literal_and_preserves_emulated_result \
             tests/integration/test_anti_disassembly_macho_arm64.py::test_macho_arm64_anti_disassembly_preserves_full_state \
@@ -1654,6 +1658,10 @@ jobs:
               "test_macho_arm64_string_obfuscation_preserves_native_observables",
               "test_macho_arm64_dead_code_injection_preserves_native_observables",
               "test_macho_arm64_opaque_predicates_preserve_emulated_observables",
+              "test_macho_arm64_cff_probability_zero_is_full_image_noop",
+              "test_macho_arm64_cff_partial_write_restores_full_image",
+              "test_macho_arm64_cff_validation_rejection_restores_full_image",
+              "test_macho_arm64_cff_validator_exception_restores_full_image",
               "test_macho_arm32_string_obfuscation_mutates_unreferenced_object_data",
               "test_macho_arm32_instruction_expansion_mutates_one_object_instruction",
               "test_macho_arm32_instruction_substitution_mutates_one_object_instruction",

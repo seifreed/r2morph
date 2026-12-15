@@ -2776,6 +2776,28 @@ def test_native_arm64_macho_smoke_runs_api_hashing_evidence() -> None:
     )
 
 
+def test_native_macho_arm64_cff_gate_requires_transactional_cases() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["cross-platform-differential"]["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run native cross-platform differential smoke")
+    gate = next(step for step in steps if step["name"] == "Validate native cross-platform differential evidence")
+    required_cases = (
+        "test_macho_arm64_cff_nop_sled_preserves_native_observables",
+        "test_macho_arm64_cff_probability_zero_is_full_image_noop",
+        "test_macho_arm64_cff_partial_write_restores_full_image",
+        "test_macho_arm64_cff_validation_rejection_restores_full_image",
+        "test_macho_arm64_cff_validator_exception_restores_full_image",
+    )
+
+    expect(
+        "test_macho_arm64_control_flow_flattening.py" in smoke["run"]
+        and all(case in smoke["run"] for case in required_cases)
+        and all(case in gate["run"] for case in required_cases[1:])
+        and "cross-platform-differential.xml" in smoke["run"]
+        and 'suite.findall(".//skipped")' in gate["run"]
+    )
+
+
 def test_angr_optional_dependencies_skip_intel_macos_until_native_build_is_supported() -> None:
     requirements = (_ROOT / "requirements.txt").read_text(encoding="utf-8").splitlines()
     project = tomllib.loads((_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
