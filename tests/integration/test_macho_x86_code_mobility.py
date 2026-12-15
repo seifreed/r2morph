@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -251,3 +252,45 @@ def test_macho_x86_code_mobility_partial_entry_write_restores_full_object(
     expect(not mutation_pass.get_records(), "failed CodeMobility relocation retained a mutation record")
     expect(restored_ranges, "partial entry write rollback did not restore the full cave range")
     expect(target.read_bytes() == original_image, "partial entry write rollback changed the complete Mach-O object")
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("validation_mode", ("reject", "raise"), ids=("reject", "raise"))
+def test_macho_x86_code_mobility_validation_failure_restores_full_object(tmp_path: Path, validation_mode: str) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original_image = target.read_bytes()
+    baselines: list[int] = []
+    records: list[dict[str, Any]] = []
+
+    def capture_structural_baseline(_binary: Binary, address: int) -> dict[str, Any]:
+        baselines.append(address)
+        return {"address": address}
+
+    def validate_mutation(_binary: Binary, record: dict[str, Any]) -> SimpleNamespace:
+        records.append(record)
+        if validation_mode == "raise":
+            raise RuntimeError("injected validation failure")
+        return SimpleNamespace(passed=False)
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        binary.r2.cmd(f"af @ {_ENTRY_ADDRESS}")
+        binary._functions_cache = None
+        mutation_pass = CodeMobilityPass({"probability": 1.0, "max_blocks": 1, "seed": 20261206})
+        mutation_pass._validation_manager = SimpleNamespace(
+            capture_structural_baseline=capture_structural_baseline,
+            validate_mutation=validate_mutation,
+        )
+
+        if validation_mode == "raise":
+            with pytest.raises(RuntimeError, match="injected validation failure"):
+                mutation_pass.apply(binary)
+        else:
+            result = mutation_pass.apply(binary)
+            expect(result["blocks_moved"] == 0, result)
+
+    expect(len(baselines) == len(records) == 1, {"baselines": baselines, "records": records})
+    expect(records[0]["metadata"]["structural_baseline"] == {"address": _ENTRY_ADDRESS}, records[0])
+    expect(not mutation_pass.get_records(), "rejected Mach-O x86 relocation retained a mutation record")
+    expect(target.read_bytes() == original_image, "validation failure changed the complete Mach-O x86 object")

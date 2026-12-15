@@ -1092,7 +1092,45 @@ def test_support_matrix_records_macho_arm32_constant_unfolding_as_experimental()
         and cell["evidence"]
         == [
             "tests/integration/test_macho_arm32_constant_unfolding.py::"
-            "test_macho_arm32_constant_unfolding_mutates_one_object_instruction"
+            "test_macho_arm32_constant_unfolding_mutates_one_object_instruction",
+            "tests/integration/test_macho_arm32_constant_unfolding.py::"
+            "test_macho_arm32_constant_unfolding_probability_zero_is_full_object_noop",
+            "tests/integration/test_macho_arm32_constant_unfolding.py::"
+            "test_macho_arm32_constant_unfolding_partial_write_restores_full_object",
+            "tests/integration/test_macho_arm32_constant_unfolding.py::"
+            "test_macho_arm32_constant_unfolding_validation_rejection_restores_full_object",
+            "tests/integration/test_macho_arm32_constant_unfolding.py::"
+            "test_macho_arm32_constant_unfolding_validation_exception_restores_full_object",
+        ]
+    )
+
+
+def test_support_matrix_records_macho_x86_64_constant_unfolding_as_experimental() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("constant-unfolding", "Mach-O", "x86-64")
+    )
+    expect(
+        cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_macho_x86_64_constant_unfolding.py::"
+            "test_macho_x86_64_constant_unfolding_preserves_native_observables",
+            "tests/integration/test_macho_x86_64_constant_unfolding_emulator.py::"
+            "test_macho_x86_64_constant_unfolding_preserves_emulated_state",
+            "tests/integration/test_macho_x86_64_constant_unfolding_emulator.py::"
+            "test_macho_x86_64_constant_unfolding_probability_zero_is_full_object_noop",
+            "tests/integration/test_macho_x86_64_constant_unfolding_emulator.py::"
+            "test_macho_x86_64_constant_unfolding_rejects_live_flags_without_writes",
+            "tests/integration/test_macho_x86_64_constant_unfolding_emulator.py::"
+            "test_macho_x86_64_constant_unfolding_partial_write_restores_full_object",
+            "tests/integration/test_macho_x86_64_constant_unfolding_emulator.py::"
+            "test_macho_x86_64_constant_unfolding_validation_rejection_restores_full_object",
+            "tests/integration/test_macho_x86_64_constant_unfolding_emulator.py::"
+            "test_macho_x86_64_constant_unfolding_validation_exception_restores_full_object",
         ]
     )
 
@@ -2595,7 +2633,19 @@ def test_support_matrix_records_macho_stack_strings_as_preview() -> None:
         and cell["evidence"]
         == [
             "tests/integration/test_macho_x86_64_native.py::"
-            "test_macho_x86_64_stack_strings_preserves_native_observables"
+            "test_macho_x86_64_stack_strings_preserves_native_observables",
+            "tests/integration/test_macho_x86_64_stack_strings.py::"
+            "test_macho_x86_64_stack_strings_preserves_native_observables",
+            "tests/integration/test_macho_x86_64_stack_strings.py::"
+            "test_macho_x86_64_stack_strings_probability_zero_is_full_image_noop",
+            "tests/integration/test_macho_x86_64_stack_strings.py::"
+            "test_macho_x86_64_stack_strings_rejects_unsupported_reference_without_writes",
+            "tests/integration/test_macho_x86_64_stack_strings.py::"
+            "test_macho_x86_64_stack_strings_partial_write_restores_full_image",
+            "tests/integration/test_macho_x86_64_stack_strings.py::"
+            "test_macho_x86_64_stack_strings_validation_rejection_restores_full_image",
+            "tests/integration/test_macho_x86_64_stack_strings.py::"
+            "test_macho_x86_64_stack_strings_validator_exception_restores_full_image",
         ]
     )
 
@@ -3148,7 +3198,17 @@ def test_support_matrix_records_macho_i386_stack_strings_as_experimental() -> No
         and cell["evidence"]
         == [
             "tests/integration/test_macho_x86_stack_strings.py::"
-            "test_macho_x86_stack_strings_preserves_emulated_observables"
+            "test_macho_x86_stack_strings_preserves_emulated_observables",
+            "tests/integration/test_macho_x86_stack_strings.py::"
+            "test_macho_x86_stack_strings_probability_zero_is_full_image_noop",
+            "tests/integration/test_macho_x86_stack_strings.py::"
+            "test_macho_x86_stack_strings_rejects_unsupported_reference_without_writes",
+            "tests/integration/test_macho_x86_stack_strings.py::"
+            "test_macho_x86_stack_strings_partial_write_restores_full_image",
+            "tests/integration/test_macho_x86_stack_strings.py::"
+            "test_macho_x86_stack_strings_validation_rejection_restores_full_image",
+            "tests/integration/test_macho_x86_stack_strings.py::"
+            "test_macho_x86_stack_strings_validator_exception_restores_full_image",
         ]
     )
 
@@ -5743,7 +5803,19 @@ def test_support_matrix_records_macho_arm64_code_mobility_as_experimental() -> N
         and cell["evidence"]
         == [
             "tests/integration/test_code_mobility_macho_arm64.py::"
-            "test_macho_arm64_code_mobility_preserves_emulated_state"
+            "test_macho_arm64_code_mobility_preserves_emulated_state",
+            "tests/integration/test_code_mobility_macho_arm64.py::"
+            "test_macho_arm64_code_mobility_rejects_interior_xrefs_without_writes",
+            "tests/integration/test_code_mobility_macho_arm64.py::"
+            "test_macho_arm64_code_mobility_rejects_unwind_sections_without_writes",
+            "tests/integration/test_code_mobility_macho_arm64.py::"
+            "test_macho_arm64_code_mobility_probability_zero_preserves_full_object",
+            "tests/integration/test_code_mobility_macho_arm64.py::"
+            "test_macho_arm64_code_mobility_partial_entry_write_restores_full_object",
+            "tests/integration/test_code_mobility_macho_arm64.py::"
+            "test_macho_arm64_code_mobility_validation_failure_restores_full_object[reject]",
+            "tests/integration/test_code_mobility_macho_arm64.py::"
+            "test_macho_arm64_code_mobility_validation_failure_restores_full_object[raise]",
         ]
     )
 
@@ -5967,7 +6039,15 @@ def test_support_matrix_records_macho_i386_function_outlining_as_experimental() 
         and cell["evidence"]
         == [
             "tests/integration/test_macho_x86_function_outlining.py::"
-            "test_macho_x86_function_outlining_preserves_emulated_observables"
+            "test_macho_x86_function_outlining_preserves_emulated_observables",
+            "tests/integration/test_macho_x86_function_outlining.py::"
+            "test_macho_x86_function_outlining_probability_zero_is_full_image_noop",
+            "tests/integration/test_macho_x86_function_outlining.py::"
+            "test_macho_x86_function_outlining_partial_write_restores_full_image",
+            "tests/integration/test_macho_x86_function_outlining.py::"
+            "test_macho_x86_function_outlining_validation_rejection_restores_full_image",
+            "tests/integration/test_macho_x86_function_outlining.py::"
+            "test_macho_x86_function_outlining_validation_exception_restores_full_image",
         ]
         and any(
             (target["format"], target["architecture"], target["support_status"]) == ("Mach-O", "x86", "experimental")
@@ -6139,7 +6219,21 @@ def test_support_matrix_records_macho_arm32_code_mobility_as_experimental() -> N
         and cell["evidence"]
         == [
             "tests/integration/test_code_mobility_macho_arm32.py::"
-            "test_macho_arm32_code_mobility_preserves_emulated_state"
+            "test_macho_arm32_code_mobility_preserves_emulated_state",
+            "tests/integration/test_code_mobility_macho_arm32.py::"
+            "test_macho_arm32_code_mobility_rejections_are_byte_invariant[interior_xref]",
+            "tests/integration/test_code_mobility_macho_arm32.py::"
+            "test_macho_arm32_code_mobility_rejections_are_byte_invariant[unwind]",
+            "tests/integration/test_code_mobility_macho_arm32.py::"
+            "test_macho_arm32_code_mobility_rejections_are_byte_invariant[relocation]",
+            "tests/integration/test_code_mobility_macho_arm32.py::"
+            "test_macho_arm32_code_mobility_probability_zero_preserves_full_object",
+            "tests/integration/test_code_mobility_macho_arm32.py::"
+            "test_macho_arm32_code_mobility_partial_entry_write_restores_full_object",
+            "tests/integration/test_code_mobility_macho_arm32.py::"
+            "test_macho_arm32_code_mobility_validation_failure_restores_full_object[reject]",
+            "tests/integration/test_code_mobility_macho_arm32.py::"
+            "test_macho_arm32_code_mobility_validation_failure_restores_full_object[raise]",
         ]
     )
 
@@ -6179,7 +6273,17 @@ def test_support_matrix_records_macho_arm32_function_outlining_as_experimental()
         and cell["evidence"]
         == [
             "tests/integration/test_function_outlining_macho_arm32.py::"
-            "test_macho_arm32_function_outlining_preserves_emulated_state"
+            "test_macho_arm32_function_outlining_preserves_emulated_state",
+            "tests/integration/test_function_outlining_macho_arm32.py::"
+            "test_macho_arm32_function_outlining_rejects_referenced_cave_without_writes",
+            "tests/integration/test_function_outlining_macho_arm32.py::"
+            "test_macho_arm32_function_outlining_probability_zero_is_full_object_noop",
+            "tests/integration/test_function_outlining_macho_arm32.py::"
+            "test_macho_arm32_function_outlining_partial_write_restores_full_object",
+            "tests/integration/test_function_outlining_macho_arm32.py::"
+            "test_macho_arm32_function_outlining_validation_rejection_restores_full_object",
+            "tests/integration/test_function_outlining_macho_arm32.py::"
+            "test_macho_arm32_function_outlining_validation_exception_restores_full_object",
         ]
     )
 

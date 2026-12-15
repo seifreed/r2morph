@@ -696,18 +696,85 @@ def test_bounded_short_jump_and_mobility_profiles_require_complete_junit_evidenc
         smoke = next(step for step in steps if step["name"] == f"Run {profile} emulator cases")
         gate = next(step for step in steps if step["name"] == f"Require complete {profile} JUnit evidence")
         upload = next(step for step in steps if step["name"] == f"Upload {profile} emulator evidence")
+        if "profile" in evidence:
+            gate_contract = (
+                "scripts/validate_junit_evidence.py" in gate["run"]
+                and f"--profile {evidence['profile']}" in gate["run"]
+                and f"--report ${{RUNNER_TEMP}}/{evidence['report']}" in gate["run"]
+            )
+        else:
+            gate_contract = (
+                all(case in gate["run"] for case in evidence["cases"])
+                and "len(cases) != len(required)" in gate["run"]
+                and all(token in gate["run"] for token in (".//failure", ".//error", ".//skipped", "duplicates"))
+            )
         expect(
             evidence["file"] in smoke["run"]
             and f'--junitxml="${{RUNNER_TEMP}}/{evidence["report"]}"' in smoke["run"]
             and gate["if"] == "always()"
-            and all(case in gate["run"] for case in evidence["cases"])
-            and "len(cases) != len(required)" in gate["run"]
-            and all(token in gate["run"] for token in (".//failure", ".//error", ".//skipped", "duplicates"))
+            and gate_contract
             and upload["if"] == "always()"
             and upload["with"]["path"] == f"${{{{ runner.temp }}}}/{evidence['report']}"
             and upload["with"]["retention-days"] == _BOUNDED_ARM_EMULATOR_ARTIFACT_RETENTION_DAYS,
             profile,
         )
+
+
+def test_bounded_macho_maturity_matrix_runs_each_exact_profile_gate() -> None:
+    workflow = yaml.safe_load(
+        (_ROOT / ".github" / "workflows" / "mutation-profile-emulator-evidence.yml").read_text(encoding="utf-8")
+    )
+    job = workflow["jobs"]["bounded-macho-mutation-profiles"]
+    expected = {
+        "macho-arm32-code-mobility": "tests/integration/test_code_mobility_macho_arm32.py",
+        "macho-arm64-code-mobility": "tests/integration/test_code_mobility_macho_arm64.py",
+        "macho-arm32-constant-unfolding": "tests/integration/test_macho_arm32_constant_unfolding.py",
+        "macho-x86-64-constant-unfolding": "tests/integration/test_macho_x86_64_constant_unfolding_emulator.py",
+        "macho-arm32-function-outlining": "tests/integration/test_function_outlining_macho_arm32.py",
+        "macho-arm64-function-outlining": "tests/integration/test_function_outlining_macho_arm64.py",
+        "macho-i386-function-outlining": "tests/integration/test_macho_x86_function_outlining.py",
+        "macho-i386-stack-strings": "tests/integration/test_macho_x86_stack_strings.py",
+    }
+    matrix = job["strategy"]["matrix"]["include"]
+    expect(job["runs-on"] == "ubuntu-24.04" and job["timeout-minutes"] == _BOUNDED_SHORT_JUMP_MOBILITY_TIMEOUT_MINUTES)
+    expect({item["profile"]: item["module"] for item in matrix} == expected)
+    steps = job["steps"]
+    expect("clang lld" in " ".join(step.get("run", "") for step in steps))
+    expect("unicorn lief" in " ".join(step.get("run", "") for step in steps))
+    smoke = next(step for step in steps if step["name"] == "Run ${{ matrix.label }} cases")
+    gate = next(step for step in steps if step["name"] == "Require exact ${{ matrix.label }} evidence")
+    upload = next(step for step in steps if step["name"] == "Upload ${{ matrix.label }} evidence")
+    expect(
+        '"${{ matrix.module }}"' in smoke["run"]
+        and "--junitxml=" in smoke["run"]
+        and "${{ matrix.report }}" in smoke["run"]
+        and gate["if"] == "always()"
+        and '--profile "${{ matrix.profile }}"' in gate["run"]
+        and upload["if"] == "always()"
+        and "${{ matrix.profile }}" in upload["with"]["name"]
+        and "${{ matrix.report }}" in upload["with"]["path"]
+        and upload["with"]["retention-days"] == _BOUNDED_ARM_EMULATOR_ARTIFACT_RETENTION_DAYS
+    )
+
+
+def test_native_macho_x86_64_stack_strings_gate_is_host_specific_and_exact() -> None:
+    workflow = yaml.safe_load(
+        (_ROOT / ".github" / "workflows" / "macho-x86-64-native-evidence.yml").read_text(encoding="utf-8")
+    )
+    job = workflow["jobs"]["stack-strings"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run native x86-64 Mach-O StackStrings cases")
+    gate = next(step for step in steps if step["name"] == "Require complete native x86-64 Mach-O StackStrings evidence")
+    upload = next(step for step in steps if step["name"] == "Upload native x86-64 Mach-O StackStrings evidence")
+    expect(
+        job["runs-on"] == "macos-15-intel" and job["timeout-minutes"] == _BOUNDED_SHORT_JUMP_MOBILITY_TIMEOUT_MINUTES
+    )
+    expect("test_macho_x86_64_stack_strings" in smoke["run"])
+    expect("macho-x86-64-stack-strings-native.xml" in smoke["run"])
+    expect(gate["if"] == "always()" and "--profile macho-x86-64-stack-strings" in gate["run"])
+    expect(
+        upload["if"] == "always()" and upload["with"]["retention-days"] == _BOUNDED_ARM_EMULATOR_ARTIFACT_RETENTION_DAYS
+    )
 
 
 def test_bounded_dead_code_and_instruction_expansion_profiles_require_complete_junit_evidence() -> None:

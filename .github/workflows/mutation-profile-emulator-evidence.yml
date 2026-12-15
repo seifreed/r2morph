@@ -3034,3 +3034,89 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  bounded-macho-mutation-profiles:
+    name: ${{ matrix.label }} exact emulator evidence
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: Mach-O ARM32 CodeMobility
+            module: tests/integration/test_code_mobility_macho_arm32.py
+            profile: macho-arm32-code-mobility
+            report: macho-arm32-code-mobility.xml
+          - label: Mach-O AArch64 CodeMobility
+            module: tests/integration/test_code_mobility_macho_arm64.py
+            profile: macho-arm64-code-mobility
+            report: macho-arm64-code-mobility.xml
+          - label: Mach-O ARM32 ConstantUnfolding
+            module: tests/integration/test_macho_arm32_constant_unfolding.py
+            profile: macho-arm32-constant-unfolding
+            report: macho-arm32-constant-unfolding.xml
+          - label: Mach-O x86-64 ConstantUnfolding
+            module: tests/integration/test_macho_x86_64_constant_unfolding_emulator.py
+            profile: macho-x86-64-constant-unfolding
+            report: macho-x86-64-constant-unfolding.xml
+          - label: Mach-O ARM32 FunctionOutlining
+            module: tests/integration/test_function_outlining_macho_arm32.py
+            profile: macho-arm32-function-outlining
+            report: macho-arm32-function-outlining.xml
+          - label: Mach-O AArch64 FunctionOutlining
+            module: tests/integration/test_function_outlining_macho_arm64.py
+            profile: macho-arm64-function-outlining
+            report: macho-arm64-function-outlining.xml
+          - label: Mach-O i386 FunctionOutlining
+            module: tests/integration/test_macho_x86_function_outlining.py
+            profile: macho-i386-function-outlining
+            report: macho-i386-function-outlining.xml
+          - label: Mach-O i386 StackStrings
+            module: tests/integration/test_macho_x86_stack_strings.py
+            profile: macho-i386-stack-strings
+            report: macho-i386-stack-strings.xml
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install native fixture toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential clang lld pkg-config
+
+      - name: Install radare2
+        run: bash .github/scripts/install_radare2.sh
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --editable . pytest pytest-cov unicorn lief
+
+      - name: Run ${{ matrix.label }} cases
+        timeout-minutes: 10
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="${RUNNER_TEMP}/${{ matrix.report }}"
+          "${{ matrix.module }}"
+
+      - name: Require exact ${{ matrix.label }} evidence
+        if: always()
+        run: >-
+          python scripts/validate_junit_evidence.py
+          --report "${RUNNER_TEMP}/${{ matrix.report }}"
+          --profile "${{ matrix.profile }}"
+
+      - name: Upload ${{ matrix.label }} evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: bounded-macho-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/${{ matrix.report }}
+          if-no-files-found: error
+          retention-days: 7
+

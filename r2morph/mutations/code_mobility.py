@@ -534,6 +534,35 @@ class CodeMobilityPass(MutationPass):
             )
             raise rollback_error from failures[0]
 
+    def _validate_mobility_record(
+        self,
+        binary: Any,
+        record: Any,
+        touched: list[tuple[int, bytes, str]],
+        target: str,
+    ) -> bool:
+        """Validate a committed relocation and restore every write on failure."""
+        if self._validation_manager is None:
+            return True
+        try:
+            outcome = self._validation_manager.validate_mutation(binary, record.to_dict())
+        except Exception:
+            try:
+                self._restore_mobility_writes(binary, touched)
+            finally:
+                self._records.pop()
+            raise
+        if outcome.passed:
+            return True
+        try:
+            self._restore_mobility_writes(binary, touched)
+        finally:
+            self._records.pop()
+        if self._rollback_policy == "fail-fast":
+            raise RuntimeError("Mutation-level validation failed")
+        logger.debug("Validation rejected %s code-mobility block at 0x%x", target, touched[-1][0])
+        return False
+
     @classmethod
     def _write_mobility_transaction(
         cls,
@@ -744,6 +773,11 @@ class CodeMobilityPass(MutationPass):
                 (cave_addr, original_bytes + return_jmp, cave_original, "cave"),
                 (block.original_address, trampoline + nops, original_bytes, "entry"),
             ]
+            structural_baseline: dict[str, Any] = {}
+            if self._validation_manager is not None:
+                structural_baseline = self._validation_manager.capture_structural_baseline(
+                    binary, block.original_address
+                )
             if not self._write_mobility_transaction(binary, writes):
                 logger.warning(
                     "Code mobility write failed at 0x%x; relocation rolled back",
@@ -751,7 +785,7 @@ class CodeMobilityPass(MutationPass):
                 )
                 continue
 
-            self._record_mutation(
+            record = self._record_mutation(
                 function_address=block.original_address,
                 start_address=block.original_address,
                 end_address=block.original_address + block.size,
@@ -760,7 +794,15 @@ class CodeMobilityPass(MutationPass):
                 original_disasm=disasm_text,
                 mutated_disasm=f"jmp 0x{cave_addr:x} (relocated block)",
                 mutation_kind="code_mobility",
+                metadata={"cave_address": cave_addr, "structural_baseline": structural_baseline},
             )
+            if self._validation_manager is not None:
+                touched = [
+                    (cave_addr, cave_original, "cave"),
+                    (block.original_address, original_bytes, "entry"),
+                ]
+                if not self._validate_mobility_record(binary, record, touched, "code-mobility"):
+                    continue
             blocks_moved += 1
 
         total_size = sum(b.size for b in interleaved_blocks)
@@ -1680,7 +1722,9 @@ class CodeMobilityPass(MutationPass):
             caves.append(CodeCave(start + run_start, size - run_start, ".text", True))
         return caves
 
-    def _apply_macho_arm64_object(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, Any]:
+    def _apply_macho_arm64_object(  # noqa: PLR0912
+        self, binary: Any, functions: list[dict[str, Any]]
+    ) -> dict[str, Any]:
         """Move one terminal register-only block into a zero cave in Mach-O __text."""
         # shortcut: MH_OBJECT terminal blocks and zero caves only; relocations and unwind repair are unsupported.
         try:
@@ -1709,7 +1753,7 @@ class CodeMobilityPass(MutationPass):
             for function in functions
             if MINIMUM_FUNCTION_SIZE <= int(function.get("size", 0)) <= _ARM64_MAX_BLOCK_SIZE_BYTES
             for block in self._get_basic_blocks(binary, int(function.get("addr", 0)))
-            if self._can_move_block(block)[0]
+            if self._can_move_block(block)[0] and random.chance(self.probability)
         ]
         for block in candidates:
             address = int(block["addr"])
@@ -1735,6 +1779,9 @@ class CodeMobilityPass(MutationPass):
                 if branch is None:
                     continue
                 trampoline = branch + _ARM64_NOP * (size // _ARM64_INSTRUCTION_SIZE_BYTES - 1)
+                structural_baseline: dict[str, Any] = {}
+                if self._validation_manager is not None:
+                    structural_baseline = self._validation_manager.capture_structural_baseline(binary, address)
                 if not self._write_mobility_transaction(
                     binary,
                     [
@@ -1744,7 +1791,7 @@ class CodeMobilityPass(MutationPass):
                 ):
                     continue
                 disasm_text = "; ".join(str(instruction.get("disasm", "")) for instruction in instructions)
-                self._record_mutation(
+                record = self._record_mutation(
                     function_address=address,
                     start_address=address,
                     end_address=address + size - 1,
@@ -1753,8 +1800,15 @@ class CodeMobilityPass(MutationPass):
                     original_disasm=disasm_text,
                     mutated_disasm=f"b 0x{cave.address:x} (relocated terminal block)",
                     mutation_kind="code_mobility",
-                    metadata={"cave_address": cave.address, "architecture_mode": "AArch64"},
+                    metadata={
+                        "cave_address": cave.address,
+                        "architecture_mode": "AArch64",
+                        "structural_baseline": structural_baseline,
+                    },
                 )
+                touched = [(cave.address, bytes(cave_bytes), "cave"), (address, bytes(original), "entry")]
+                if not self._validate_mobility_record(binary, record, touched, "Mach-O AArch64"):
+                    return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
                 return {"blocks_moved": 1, "sections_created": 0, "avg_block_size": size}
         return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
 
@@ -1886,7 +1940,7 @@ class CodeMobilityPass(MutationPass):
         logger.debug("Validation rejected ELF AArch64 code-mobility block at 0x%x", touched[-1][0])
         return False
 
-    def _apply_elf_arm32(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, Any]:
+    def _apply_elf_arm32(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, Any]:  # noqa: PLR0912
         """Move one terminal register-only A32 block within a validated ELF32 .text."""
         # shortcut: static ET_EXEC only; reject relocations, unwind records, and dynamic loading.
         text = self._elf_arm32_text_range_if_safe(binary)
@@ -1948,6 +2002,9 @@ class CodeMobilityPass(MutationPass):
                 if branch is None:
                     continue
                 trampoline = branch + _ARM32_NOP * (size // _ARM32_INSTRUCTION_SIZE_BYTES - 1)
+                structural_baseline: dict[str, Any] = {}
+                if self._validation_manager is not None:
+                    structural_baseline = self._validation_manager.capture_structural_baseline(binary, address)
                 if not self._write_mobility_transaction(
                     binary,
                     [
@@ -1957,7 +2014,7 @@ class CodeMobilityPass(MutationPass):
                 ):
                     continue
                 disasm_text = "; ".join(str(instruction.get("disasm", "")) for instruction in instructions)
-                self._record_mutation(
+                record = self._record_mutation(
                     function_address=address,
                     start_address=address,
                     end_address=address + size - 1,
@@ -1966,8 +2023,15 @@ class CodeMobilityPass(MutationPass):
                     original_disasm=disasm_text,
                     mutated_disasm=f"b 0x{cave.address:x} (relocated terminal A32 block)",
                     mutation_kind="code_mobility",
-                    metadata={"cave_address": cave.address, "architecture_mode": "A32"},
+                    metadata={
+                        "cave_address": cave.address,
+                        "architecture_mode": "A32",
+                        "structural_baseline": structural_baseline,
+                    },
                 )
+                touched = [(cave.address, bytes(cave_bytes), "cave"), (address, bytes(original), "entry")]
+                if not self._validate_mobility_record(binary, record, touched, "Mach-O ARM32"):
+                    return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
                 return {"blocks_moved": 1, "sections_created": 0, "avg_block_size": size}
         return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
 
@@ -2088,7 +2152,9 @@ class CodeMobilityPass(MutationPass):
             caves.append(CodeCave(start + run_start, size - run_start, "__text", True))
         return caves
 
-    def _apply_macho_arm32_object(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, Any]:
+    def _apply_macho_arm32_object(  # noqa: PLR0912
+        self, binary: Any, functions: list[dict[str, Any]]
+    ) -> dict[str, Any]:
         """Move one terminal register-only A32 block into a zero cave in Mach-O __text."""
         # shortcut: MH_OBJECT terminal blocks and zero caves only; relocation and unwind repair are unsupported.
         try:
@@ -2117,7 +2183,7 @@ class CodeMobilityPass(MutationPass):
             for function in functions
             if MINIMUM_FUNCTION_SIZE <= int(function.get("size", 0)) <= _ARM32_MAX_BLOCK_SIZE_BYTES
             for block in self._get_basic_blocks(binary, int(function.get("addr", 0)))
-            if self._can_move_block(block)[0]
+            if self._can_move_block(block)[0] and random.chance(self.probability)
         ]
         for block in candidates:
             address = int(block["addr"])
@@ -2143,6 +2209,9 @@ class CodeMobilityPass(MutationPass):
                 if branch is None:
                     continue
                 trampoline = branch + _ARM32_NOP * (size // _ARM32_INSTRUCTION_SIZE_BYTES - 1)
+                structural_baseline: dict[str, Any] = {}
+                if self._validation_manager is not None:
+                    structural_baseline = self._validation_manager.capture_structural_baseline(binary, address)
                 if not self._write_mobility_transaction(
                     binary,
                     [
@@ -2152,7 +2221,7 @@ class CodeMobilityPass(MutationPass):
                 ):
                     continue
                 disasm_text = "; ".join(str(instruction.get("disasm", "")) for instruction in instructions)
-                self._record_mutation(
+                record = self._record_mutation(
                     function_address=address,
                     start_address=address,
                     end_address=address + size - 1,
@@ -2161,8 +2230,15 @@ class CodeMobilityPass(MutationPass):
                     original_disasm=disasm_text,
                     mutated_disasm=f"b 0x{cave.address:x} (relocated terminal A32 block)",
                     mutation_kind="code_mobility",
-                    metadata={"cave_address": cave.address, "architecture_mode": "A32"},
+                    metadata={
+                        "cave_address": cave.address,
+                        "architecture_mode": "A32",
+                        "structural_baseline": structural_baseline,
+                    },
                 )
+                touched = [(cave.address, bytes(cave_bytes), "cave"), (address, bytes(original), "entry")]
+                if not self._validate_mobility_record(binary, record, touched, "Mach-O ARM32"):
+                    return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
                 return {"blocks_moved": 1, "sections_created": 0, "avg_block_size": size}
         return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
 

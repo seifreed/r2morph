@@ -296,6 +296,36 @@ def test_pe_arm64_self_modifying_code_profile_requires_all_ten_cases(tmp_path, c
     expect(capsys.readouterr().out == "Validated 10 PE AArch64 SelfModifyingCode cases\n")
 
 
+@pytest.mark.parametrize(
+    ("profile", "case_count", "report_name"),
+    [
+        ("macho-arm64-code-mobility", 7, "macho-arm64-code-mobility.xml"),
+        ("macho-arm32-code-mobility", 8, "macho-arm32-code-mobility.xml"),
+        ("macho-arm32-constant-unfolding", 5, "macho-arm32-constant-unfolding.xml"),
+        ("macho-x86-64-constant-unfolding", 6, "macho-x86-64-constant-unfolding.xml"),
+        ("macho-arm32-function-outlining", 6, "macho-arm32-function-outlining.xml"),
+        ("macho-arm64-function-outlining", 8, "macho-arm64-function-outlining.xml"),
+        ("macho-i386-function-outlining", 5, "macho-i386-function-outlining.xml"),
+        ("macho-i386-stack-strings", 6, "macho-i386-stack-strings.xml"),
+        ("macho-x86-64-stack-strings", 6, "macho-x86-64-stack-strings.xml"),
+    ],
+)
+def test_new_macho_profiles_require_all_exact_cases(
+    tmp_path, capsys, profile: str, case_count: int, report_name: str
+) -> None:
+    label, required_cases = _PROFILES[profile]
+    expect(len(required_cases) == case_count)
+    suite = ET.Element("testsuite")
+    for name in sorted(required_cases):
+        ET.SubElement(suite, "testcase", name=name)
+    report_path = tmp_path / report_name
+    ET.ElementTree(suite).write(report_path, encoding="unicode")
+
+    validate(report_path, required_cases, label)
+
+    expect(capsys.readouterr().out == f"Validated {case_count} {label} cases\n")
+
+
 def test_macho_arm32_a32_mutation_profile_requires_all_forty_five_cases(tmp_path, capsys) -> None:
     label, required_cases = _PROFILES["macho-arm32-a32-mutations"]
     suite = ET.Element("testsuite")

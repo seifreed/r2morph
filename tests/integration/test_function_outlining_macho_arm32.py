@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -59,6 +60,14 @@ _REGISTERS = (
     UC_ARM_REG_SP,
     UC_ARM_REG_LR,
 )
+
+
+def _copy_pinned_fixture(tmp_path: Path) -> Path:
+    original = _FIXTURE.read_bytes()
+    expect(hashlib.sha256(original).hexdigest() == _FIXTURE_SHA256)
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    return target
 
 
 def _prepare(binary: Binary) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -155,3 +164,105 @@ def test_macho_arm32_function_outlining_rejects_referenced_cave_without_writes(
         binary.save()
     expect(result["chunks_relocated"] == 0)
     expect(target.read_bytes() == before, "referenced Mach-O A32 cave was modified")
+
+
+@pytest.mark.integration
+def test_macho_arm32_function_outlining_probability_zero_is_full_object_noop(tmp_path: Path) -> None:
+    target = _copy_pinned_fixture(tmp_path)
+    before = target.read_bytes()
+
+    with Binary(target, writable=True) as binary:
+        _prepare(binary)
+        mutation_pass = FunctionOutliningPass({"probability": 0.0, "max_functions": 1, "seed": 31})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["functions_outlined"] == result["chunks_relocated"] == 0, result)
+    expect(not mutation_pass.get_records(), "probability-zero Mach-O A32 outlining retained records")
+    expect(target.read_bytes() == before, "probability-zero Mach-O A32 outlining changed the whole object")
+
+
+@pytest.mark.integration
+def test_macho_arm32_function_outlining_partial_write_restores_full_object(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = _copy_pinned_fixture(tmp_path)
+    before = target.read_bytes()
+    partial_write_attempted = False
+
+    with Binary(target, writable=True) as binary:
+        _prepare(binary)
+        write_bytes = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            nonlocal partial_write_attempted
+            previous = binary.read_bytes(address, len(data))
+            if not partial_write_attempted and data != previous:
+                partial_write_attempted = True
+                expect(len(data) > 1, f"Mach-O A32 outlining write is too short to split: {data!r}")
+                expect(write_bytes(address, data[: max(1, len(data) // 2)]))
+                return False
+            return write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        mutation_pass = FunctionOutliningPass({"probability": 1.0, "max_functions": 1, "seed": 31})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(partial_write_attempted, "Mach-O A32 outlining did not attempt a changed write")
+    expect(result["functions_outlined"] == result["chunks_relocated"] == 0, result)
+    expect(not mutation_pass.get_records(), "partial-write rollback retained Mach-O A32 records")
+    expect(target.read_bytes() == before, "partial-write rollback changed the whole Mach-O A32 object")
+
+
+@pytest.mark.integration
+def test_macho_arm32_function_outlining_validation_rejection_restores_full_object(tmp_path: Path) -> None:
+    target = _copy_pinned_fixture(tmp_path)
+    before = target.read_bytes()
+    validation_calls: list[dict[str, object]] = []
+    mutation_pass = FunctionOutliningPass({"probability": 1.0, "max_functions": 1, "seed": 31})
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validation_calls.append(record) or SimpleNamespace(passed=False),
+        ),
+    )
+
+    with Binary(target, writable=True) as binary:
+        _prepare(binary)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validation_calls, "Mach-O A32 outlining did not reach validator rejection")
+    expect(result["functions_outlined"] == result["chunks_relocated"] == 0, result)
+    expect(not mutation_pass.get_records(), "validation rejection retained Mach-O A32 records")
+    expect(target.read_bytes() == before, "validation rejection changed the whole Mach-O A32 object")
+
+
+@pytest.mark.integration
+def test_macho_arm32_function_outlining_validation_exception_restores_full_object(tmp_path: Path) -> None:
+    target = _copy_pinned_fixture(tmp_path)
+    before = target.read_bytes()
+    validation_calls: list[dict[str, object]] = []
+
+    def raise_validation(_binary: Binary, record: dict[str, object]) -> SimpleNamespace:
+        validation_calls.append(record)
+        raise RuntimeError("forced Mach-O A32 FunctionOutlining validation failure")
+
+    mutation_pass = FunctionOutliningPass({"probability": 1.0, "max_functions": 1, "seed": 31})
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=raise_validation,
+        ),
+    )
+
+    with Binary(target, writable=True) as binary:
+        _prepare(binary)
+        with pytest.raises(RuntimeError, match="forced Mach-O A32 FunctionOutlining validation failure"):
+            mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validation_calls, "Mach-O A32 outlining did not reach validation exception")
+    expect(not mutation_pass.get_records(), "validation exception retained Mach-O A32 records")
+    expect(target.read_bytes() == before, "validation exception changed the whole Mach-O A32 object")

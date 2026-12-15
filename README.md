@@ -737,6 +737,17 @@ PE AArch64 SelfModifyingCode remains experimental pending its exact ten-case
 Linux Unicorn gate. The fixture checks preferred and rebased execution,
 probability-zero identity, unsafe-address rejection, write rollback, and
 validator rejection/exception rollback. Native Windows ARM64 is not claimed.
+Mach-O ARM32/A32 and AArch64 CodeMobility remain experimental pending exact
+Linux Unicorn gates. The object fixtures now check zero-probability identity,
+unsafe-layout rejection, partial-write rollback, and validator rollback; native
+ARM and dyld behavior are not claimed.
+Mach-O i386 and ARM32/A32 FunctionOutlining, ARM32/A32 ConstantUnfolding, plus
+x86-64 ConstantUnfolding, remain experimental pending exact Linux gates. These
+use pinned relocatable objects and emulation; they do not establish linked-image
+or native ARM execution support.
+Mach-O i386 StackStrings remains experimental pending its six-case Linux
+Unicorn gate. Mach-O x86-64 StackStrings remains preview pending a six-case
+native Intel macOS gate; local Rosetta results are not used as Intel CI evidence.
 PE AArch64 control-flow flattening is bounded stable only for its pinned
 NOP-sled fixture under Unicorn. Its Windows Python 3.12 gate passed semantic
 parity, probability-zero identity, partial-write rollback, validator rejection,

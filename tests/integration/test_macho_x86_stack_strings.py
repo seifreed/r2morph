@@ -5,7 +5,9 @@ from __future__ import annotations
 import hashlib
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 import unicorn
@@ -134,3 +136,184 @@ def test_macho_x86_stack_strings_preserves_emulated_observables(tmp_path: Path) 
         all(checks.values()),
         {"checks": checks, "result": result, "records": records, "observables": (baseline, transformed)},
     )
+
+
+@pytest.mark.integration
+def test_macho_x86_stack_strings_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    before = target.read_bytes()
+    mutation_pass = StackStringsPass(
+        {
+            "probability": 0.0,
+            "max_strings": 1,
+            "encoding": "xor_single",
+            "interleave_junk": False,
+            "seed": 20261206,
+        }
+    )
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aa")
+        text_section = _section(binary, "__text")
+        binary.r2.cmd(f"af @ {text_section['vaddr']}")
+        binary._functions_cache = None
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["strings_found"] >= 1 and result["strings_transformed"] == 0, result)
+    expect(not mutation_pass.get_records(), "probability-zero Mach-O i386 pass recorded a rewrite")
+    expect(target.read_bytes() == before, "probability-zero Mach-O i386 pass changed the full object")
+
+
+@pytest.mark.integration
+def test_macho_x86_stack_strings_rejects_unsupported_reference_without_writes(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    before = target.read_bytes()
+    mutation_pass = StackStringsPass(
+        {
+            "probability": 1.0,
+            "max_strings": 1,
+            "encoding": "xor_single",
+            "interleave_junk": False,
+            "seed": 20261206,
+        }
+    )
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aa")
+        text_section = _section(binary, "__text")
+        binary.r2.cmd(f"af @ {text_section['vaddr']}")
+        binary._functions_cache = None
+        with (
+            patch("r2morph.mutations.stack_strings._find_string_reference", return_value=None),
+            patch.object(binary, "write_bytes", wraps=binary.write_bytes) as write_bytes,
+        ):
+            result = mutation_pass.apply(binary)
+            binary.save()
+
+    expect(result["strings_found"] >= 1 and result["strings_transformed"] == 0, result)
+    expect(result["strings_skipped"] >= 1, result)
+    expect(not mutation_pass.get_records(), "unsupported Mach-O i386 reference emitted a record")
+    expect(write_bytes.call_count == 0, "unsupported Mach-O i386 reference attempted a write")
+    expect(target.read_bytes() == before, "unsupported Mach-O i386 reference changed the object")
+
+
+@pytest.mark.integration
+def test_macho_x86_stack_strings_partial_write_restores_full_image(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    before = target.read_bytes()
+    write_attempted = False
+    mutation_pass = StackStringsPass(
+        {
+            "probability": 1.0,
+            "max_strings": 1,
+            "encoding": "xor_single",
+            "interleave_junk": False,
+            "seed": 20261206,
+        }
+    )
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aa")
+        text_section = _section(binary, "__text")
+        binary.r2.cmd(f"af @ {text_section['vaddr']}")
+        binary._functions_cache = None
+        write_bytes = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            nonlocal write_attempted
+            previous = binary.read_bytes(address, len(data))
+            if not write_attempted and data != previous:
+                write_attempted = True
+                expect(len(data) > 1, f"Mach-O i386 write cannot be split safely: {data!r}")
+                expect(write_bytes(address, data[: max(1, len(data) // 2)]))
+                return False
+            return write_bytes(address, data)
+
+        binary.write_bytes = partial_write  # type: ignore[method-assign]
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(write_attempted, {"message": "Mach-O i386 pass did not attempt a changed write", "result": result})
+    expect(result["strings_transformed"] == 0, result)
+    expect(not mutation_pass.get_records(), "partial-write rollback retained a Mach-O i386 record")
+    expect(target.read_bytes() == before, "partial-write rollback changed the full Mach-O i386 object")
+
+
+@pytest.mark.integration
+def test_macho_x86_stack_strings_validation_rejection_restores_full_image(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    before = target.read_bytes()
+    validations: list[dict[str, Any]] = []
+    mutation_pass = StackStringsPass(
+        {
+            "probability": 1.0,
+            "max_strings": 1,
+            "encoding": "xor_single",
+            "interleave_junk": False,
+            "seed": 20261206,
+        }
+    )
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validations.append(record) or SimpleNamespace(passed=False),
+        )
+    )
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aa")
+        text_section = _section(binary, "__text")
+        binary.r2.cmd(f"af @ {text_section['vaddr']}")
+        binary._functions_cache = None
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validations, {"message": "Mach-O i386 rewrite bypassed configured validation", "result": result})
+    expect(result["strings_transformed"] == 0, result)
+    expect(not mutation_pass.get_records(), "validation rejection retained a Mach-O i386 record")
+    expect(target.read_bytes() == before, "validation rejection changed the full Mach-O i386 object")
+
+
+@pytest.mark.integration
+def test_macho_x86_stack_strings_validator_exception_restores_full_image(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    before = target.read_bytes()
+    validations: list[dict[str, Any]] = []
+
+    def fail_validation(_binary: Binary, record: dict[str, Any]) -> SimpleNamespace:
+        validations.append(record)
+        raise RuntimeError("injected Mach-O i386 StackStrings validation error")
+
+    mutation_pass = StackStringsPass(
+        {
+            "probability": 1.0,
+            "max_strings": 1,
+            "encoding": "xor_single",
+            "interleave_junk": False,
+            "seed": 20261206,
+        }
+    )
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=fail_validation,
+        )
+    )
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aa")
+        text_section = _section(binary, "__text")
+        binary.r2.cmd(f"af @ {text_section['vaddr']}")
+        binary._functions_cache = None
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validations and result["strings_transformed"] == 0, {"validations": validations, "result": result})
+    expect(not mutation_pass.get_records(), "validation exception retained a Mach-O i386 record")
+    expect(target.read_bytes() == before, "validation exception changed the full Mach-O i386 object")

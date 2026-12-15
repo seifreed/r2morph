@@ -117,6 +117,108 @@ _PROFILES = {
             "test_elf_arm64_code_mobility_validator_exception_restores_full_image",
         },
     ),
+    "macho-arm64-code-mobility": (
+        "Mach-O AArch64 CodeMobility",
+        {
+            "test_macho_arm64_code_mobility_preserves_emulated_state",
+            "test_macho_arm64_code_mobility_rejects_interior_xrefs_without_writes",
+            "test_macho_arm64_code_mobility_rejects_unwind_sections_without_writes",
+            "test_macho_arm64_code_mobility_probability_zero_preserves_full_object",
+            "test_macho_arm64_code_mobility_partial_entry_write_restores_full_object",
+            "test_macho_arm64_code_mobility_validation_failure_restores_full_object[reject]",
+            "test_macho_arm64_code_mobility_validation_failure_restores_full_object[raise]",
+        },
+    ),
+    "macho-arm32-code-mobility": (
+        "Mach-O ARM32 CodeMobility",
+        {
+            "test_macho_arm32_code_mobility_preserves_emulated_state",
+            "test_macho_arm32_code_mobility_rejections_are_byte_invariant[interior_xref]",
+            "test_macho_arm32_code_mobility_rejections_are_byte_invariant[unwind]",
+            "test_macho_arm32_code_mobility_rejections_are_byte_invariant[relocation]",
+            "test_macho_arm32_code_mobility_probability_zero_preserves_full_object",
+            "test_macho_arm32_code_mobility_partial_entry_write_restores_full_object",
+            "test_macho_arm32_code_mobility_validation_failure_restores_full_object[reject]",
+            "test_macho_arm32_code_mobility_validation_failure_restores_full_object[raise]",
+        },
+    ),
+    "macho-arm32-constant-unfolding": (
+        "Mach-O ARM32 ConstantUnfolding",
+        {
+            "test_macho_arm32_constant_unfolding_mutates_one_object_instruction",
+            "test_macho_arm32_constant_unfolding_probability_zero_is_full_object_noop",
+            "test_macho_arm32_constant_unfolding_partial_write_restores_full_object",
+            "test_macho_arm32_constant_unfolding_validation_rejection_restores_full_object",
+            "test_macho_arm32_constant_unfolding_validation_exception_restores_full_object",
+        },
+    ),
+    "macho-x86-64-constant-unfolding": (
+        "Mach-O x86-64 ConstantUnfolding",
+        {
+            "test_macho_x86_64_constant_unfolding_preserves_emulated_state",
+            "test_macho_x86_64_constant_unfolding_probability_zero_is_full_object_noop",
+            "test_macho_x86_64_constant_unfolding_rejects_live_flags_without_writes",
+            "test_macho_x86_64_constant_unfolding_partial_write_restores_full_object",
+            "test_macho_x86_64_constant_unfolding_validation_rejection_restores_full_object",
+            "test_macho_x86_64_constant_unfolding_validation_exception_restores_full_object",
+        },
+    ),
+    "macho-arm32-function-outlining": (
+        "Mach-O ARM32 FunctionOutlining",
+        {
+            "test_macho_arm32_function_outlining_preserves_emulated_state",
+            "test_macho_arm32_function_outlining_rejects_referenced_cave_without_writes",
+            "test_macho_arm32_function_outlining_probability_zero_is_full_object_noop",
+            "test_macho_arm32_function_outlining_partial_write_restores_full_object",
+            "test_macho_arm32_function_outlining_validation_rejection_restores_full_object",
+            "test_macho_arm32_function_outlining_validation_exception_restores_full_object",
+        },
+    ),
+    "macho-arm64-function-outlining": (
+        "Mach-O AArch64 FunctionOutlining",
+        {
+            "test_macho_arm64_function_outlining_preserves_emulated_state",
+            "test_macho_arm64_function_outlining_rejects_relocations_without_writes",
+            "test_macho_arm64_function_outlining_rejects_unwind_sections_without_writes",
+            "test_macho_arm64_function_outlining_rejects_referenced_cave_without_writes",
+            "test_macho_arm64_function_outlining_probability_zero_is_full_image_noop",
+            "test_macho_arm64_function_outlining_restores_partial_entry_write",
+            "test_macho_arm64_function_outlining_validator_rejection_restores_full_image",
+            "test_macho_arm64_function_outlining_validator_exception_restores_full_image",
+        },
+    ),
+    "macho-i386-function-outlining": (
+        "Mach-O i386 FunctionOutlining",
+        {
+            "test_macho_x86_function_outlining_preserves_emulated_observables",
+            "test_macho_x86_function_outlining_probability_zero_is_full_image_noop",
+            "test_macho_x86_function_outlining_partial_write_restores_full_image",
+            "test_macho_x86_function_outlining_validation_rejection_restores_full_image",
+            "test_macho_x86_function_outlining_validation_exception_restores_full_image",
+        },
+    ),
+    "macho-i386-stack-strings": (
+        "Mach-O i386 StackStrings",
+        {
+            "test_macho_x86_stack_strings_preserves_emulated_observables",
+            "test_macho_x86_stack_strings_probability_zero_is_full_image_noop",
+            "test_macho_x86_stack_strings_rejects_unsupported_reference_without_writes",
+            "test_macho_x86_stack_strings_partial_write_restores_full_image",
+            "test_macho_x86_stack_strings_validation_rejection_restores_full_image",
+            "test_macho_x86_stack_strings_validator_exception_restores_full_image",
+        },
+    ),
+    "macho-x86-64-stack-strings": (
+        "Mach-O x86-64 StackStrings",
+        {
+            "test_macho_x86_64_stack_strings_preserves_native_observables",
+            "test_macho_x86_64_stack_strings_probability_zero_is_full_image_noop",
+            "test_macho_x86_64_stack_strings_rejects_unsupported_reference_without_writes",
+            "test_macho_x86_64_stack_strings_partial_write_restores_full_image",
+            "test_macho_x86_64_stack_strings_validation_rejection_restores_full_image",
+            "test_macho_x86_64_stack_strings_validator_exception_restores_full_image",
+        },
+    ),
     "macho-arm64-control-flow-flattening": (
         "Mach-O ARM64 ControlFlowFlattening",
         {
