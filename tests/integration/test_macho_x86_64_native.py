@@ -1553,6 +1553,106 @@ def test_macho_x86_64_string_obfuscation_preserves_native_observables(tmp_path: 
 
 
 @pytest.mark.integration
+def test_macho_x86_64_string_obfuscation_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    _require_x86_64_macho_native()
+    binary_path = _build_x86_64_macho(tmp_path)
+    original_image = binary_path.read_bytes()
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        result = StringObfuscationPass({"probability": 0.0, "seed": 1337}).apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, f"probability-zero Mach-O StringObfuscation mutated: {result!r}")
+    expect(binary_path.read_bytes() == original_image, "probability-zero Mach-O StringObfuscation changed the image")
+
+
+@pytest.mark.integration
+def test_macho_x86_64_string_obfuscation_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _require_x86_64_macho_native()
+    binary_path = _build_x86_64_macho(tmp_path)
+    original_image = binary_path.read_bytes()
+    partial_writes: list[int] = []
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        write_bytes = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            current = binary.read_bytes(address, len(data))
+            if data != current and not partial_writes:
+                partial_writes.append(address)
+                expect(write_bytes(address, data[: max(1, len(data) // 2)]))
+                return False
+            return write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        result = StringObfuscationPass(
+            {"probability": 1.0, "encoding": "xor", "max_strings_per_section": 100, "seed": 1337}
+        ).apply(binary)
+        binary.save()
+
+    expect(partial_writes, "the Mach-O fixture produced no string write to interrupt")
+    expect(result["mutations_applied"] == 0, f"partial Mach-O StringObfuscation was counted: {result!r}")
+    expect(binary_path.read_bytes() == original_image, "partial Mach-O StringObfuscation write was not rolled back")
+
+
+@pytest.mark.integration
+def test_macho_x86_64_string_obfuscation_validation_rejection_restores_full_image(tmp_path: Path) -> None:
+    _require_x86_64_macho_native()
+    binary_path = _build_x86_64_macho(tmp_path)
+    original_image = binary_path.read_bytes()
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        mutation_pass = StringObfuscationPass(
+            {"probability": 1.0, "encoding": "xor", "max_strings_per_section": 100, "seed": 1337}
+        )
+        mutation_pass.bind_runtime(
+            validation_manager=SimpleNamespace(
+                capture_structural_baseline=lambda *_args: {},
+                validate_mutation=lambda *_args: SimpleNamespace(passed=False),
+            )
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, f"rejected Mach-O StringObfuscation was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "validator rejection retained Mach-O StringObfuscation records")
+    expect(binary_path.read_bytes() == original_image, "validator rejection changed the full Mach-O image")
+
+
+@pytest.mark.integration
+def test_macho_x86_64_string_obfuscation_validator_exception_restores_full_image(tmp_path: Path) -> None:
+    _require_x86_64_macho_native()
+    binary_path = _build_x86_64_macho(tmp_path)
+    original_image = binary_path.read_bytes()
+
+    def reject_by_exception(*_args: object) -> None:
+        raise RuntimeError("injected Mach-O x86-64 StringObfuscation validator failure")
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aa")
+        mutation_pass = StringObfuscationPass(
+            {"probability": 1.0, "encoding": "xor", "max_strings_per_section": 100, "seed": 1337}
+        )
+        mutation_pass.bind_runtime(
+            validation_manager=SimpleNamespace(
+                capture_structural_baseline=lambda *_args: {},
+                validate_mutation=reject_by_exception,
+            )
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, f"validator exception mutation was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "validator exception retained Mach-O StringObfuscation records")
+    expect(binary_path.read_bytes() == original_image, "validator exception changed the full Mach-O image")
+
+
+@pytest.mark.integration
 def test_macho_x86_64_stack_strings_preserves_native_observables(tmp_path: Path) -> None:
     if platform.system() != "Darwin":
         pytest.skip("x86-64 Mach-O execution requires macOS")
