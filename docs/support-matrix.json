@@ -4328,17 +4328,17 @@
         {
           "format": "PE",
           "architecture": "ARM",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
           "architecture": "ARM",
-          "support_status": "experimental"
+          "support_status": "supported"
         }
       ]
     },
@@ -5196,9 +5196,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 53,
+        "experimental": 50,
         "preview": 3,
-        "supported": 208
+        "supported": 211
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -9320,7 +9320,7 @@
         "format": "PE",
         "architecture": "ARM",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pe_arm64_string_obfuscation.py::test_pe_arm32_string_obfuscation_mutates_only_unreferenced_data",
@@ -9346,7 +9346,7 @@
         "format": "Mach-O",
         "architecture": "x86",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_32bit_string_obfuscation.py::test_macho_x86_string_obfuscation_mutates_unreferenced_object_data",
@@ -9375,7 +9375,7 @@
         "format": "Mach-O",
         "architecture": "ARM",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_32bit_string_obfuscation.py::test_macho_arm32_string_obfuscation_mutates_unreferenced_object_data",

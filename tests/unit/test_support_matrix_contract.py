@@ -43,7 +43,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 53, "preview": 3, "supported": 208}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 50, "preview": 3, "supported": 211}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -5146,6 +5146,9 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("control-flow-flattening", "ELF", "ARM"),
             ("opaque-predicates", "PE", "ARM"),
             ("data-flow-mutation", "Mach-O", "x86-64"),
+            ("string-obfuscation", "PE", "ARM"),
+            ("string-obfuscation", "Mach-O", "x86"),
+            ("string-obfuscation", "Mach-O", "ARM"),
         }
     )
 
@@ -5252,6 +5255,7 @@ def test_support_matrix_records_native_string_obfuscation_evidence() -> None:
             "tests/integration/test_pe_arm64_string_obfuscation.py::"
             "test_pe_arm32_string_obfuscation_validation_exception_restores_full_image",
         ]
+        and cells[("PE", "ARM")]["support_status"] == "supported"
         and cells[("Mach-O", "x86")]["evidence"]
         == [
             "tests/integration/test_macho_32bit_string_obfuscation.py::"
@@ -5265,6 +5269,7 @@ def test_support_matrix_records_native_string_obfuscation_evidence() -> None:
             "tests/integration/test_macho_32bit_string_obfuscation.py::"
             "test_macho_string_obfuscation_validation_exception_restores_full_object[x86]",
         ]
+        and cells[("Mach-O", "x86")]["support_status"] == "supported"
         and cells[("Mach-O", "ARM")]["evidence"]
         == [
             "tests/integration/test_macho_32bit_string_obfuscation.py::"
@@ -5278,6 +5283,7 @@ def test_support_matrix_records_native_string_obfuscation_evidence() -> None:
             "tests/integration/test_macho_32bit_string_obfuscation.py::"
             "test_macho_string_obfuscation_validation_exception_restores_full_object[arm32]",
         ]
+        and cells[("Mach-O", "ARM")]["support_status"] == "supported"
         and any(target.get("architecture") == "AArch64" for target in entry["target_cells"])
         and any(
             target.get("format") == "ELF" and target.get("architecture") == "ARM" for target in entry["target_cells"]
