@@ -39,11 +39,13 @@ _EXPECTED_ELF_ARM32_FUNCTION_OUTLINING_EVIDENCE = 8
 _EXPECTED_ELF_AARCH64_API_HASHING_EVIDENCE = 12
 _EXPECTED_ELF_ARM32_CONTROL_FLOW_FLATTENING_EVIDENCE = 10
 _EXPECTED_PE_ARMNT_OPAQUE_PREDICATES_EVIDENCE = 8
+_EXPECTED_MACHO_I386_IMPORT_OBFUSCATION_EVIDENCE = 13
+_EXPECTED_MACHO_ARM32_IMPORT_OBFUSCATION_EVIDENCE = 15
 _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 11, "preview": 1, "supported": 252}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 8, "preview": 1, "supported": 255}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -4809,7 +4811,7 @@ def test_support_matrix_limits_code_virtualization_to_verified_targets() -> None
     macho_x64_stable = [cell for cell in cells if cell["format"] == "Mach-O" and cell["architecture"] == "x86-64"]
     elf_x86_preview = [cell for cell in cells if cell["format"] == "ELF" and cell["architecture"] == "x86"]
     pe_x86_preview = [cell for cell in cells if cell["format"] == "PE" and cell["architecture"] == "x86"]
-    macho_i386_candidate = [cell for cell in cells if cell["format"] == "Mach-O" and cell["architecture"] == "x86"]
+    macho_i386_stable = [cell for cell in cells if cell["format"] == "Mach-O" and cell["architecture"] == "x86"]
     pe_arm_bounded = [cell for cell in cells if cell["format"] == "PE" and cell["architecture"] == "ARM"]
     pe_arm64_preview = [cell for cell in cells if cell["format"] == "PE" and cell["architecture"] == "AArch64"]
     macho_arm64_preview = [cell for cell in cells if cell["format"] == "Mach-O" and cell["architecture"] == "AArch64"]
@@ -4822,7 +4824,7 @@ def test_support_matrix_limits_code_virtualization_to_verified_targets() -> None
         *macho_x64_stable,
         *elf_x86_preview,
         *pe_x86_preview,
-        *macho_i386_candidate,
+        *macho_i386_stable,
         *pe_arm_bounded,
         *pe_arm64_preview,
         *macho_arm64_preview,
@@ -4852,10 +4854,17 @@ def test_support_matrix_limits_code_virtualization_to_verified_targets() -> None
         and len(pe_x86_preview) == 1
         and pe_x86_preview[0]["status"] == "evidenced"
         and "test_code_virtualization_x86_32_backend.py" in " ".join(pe_x86_preview[0]["evidence"])
-        and len(macho_i386_candidate) == 1
-        and macho_i386_candidate[0]["status"] == "evidenced"
-        and macho_i386_candidate[0]["support_status"] == "experimental"
-        and "test_code_virtualization_macho_i386_preview.py" in " ".join(macho_i386_candidate[0]["evidence"])
+        and len(macho_i386_stable) == 1
+        and macho_i386_stable[0]["status"] == "evidenced"
+        and macho_i386_stable[0]["support_status"] == "supported"
+        and any(
+            item.endswith("test_macho_i386_rejects_mismatched_cpu_header_without_writes[wrong-cpu-type]")
+            for item in macho_i386_stable[0]["evidence"]
+        )
+        and any(
+            item.endswith("test_macho_i386_rejects_mismatched_cpu_header_without_writes[unsupported-cpu-subtype]")
+            for item in macho_i386_stable[0]["evidence"]
+        )
         and len(pe_arm_bounded) == 1
         and pe_arm_bounded[0]["status"] == "evidenced"
         and pe_arm_bounded[0]["support_status"] == "supported"
@@ -5458,6 +5467,9 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
     expect(
         supported_non_official
         == {
+            ("code-virtualization", "Mach-O", "x86"),
+            ("import-obfuscation", "Mach-O", "x86"),
+            ("import-obfuscation", "Mach-O", "ARM"),
             ("pattern-substitution", "Mach-O", "AArch64"),
             ("control-flow-flattening", "Mach-O", "AArch64"),
             ("opaque-predicates", "ELF", "ARM"),
@@ -6400,7 +6412,7 @@ def test_support_matrix_records_macho_arm32_code_mobility_as_supported() -> None
     )
 
 
-def test_support_matrix_records_macho_i386_import_obfuscation_preview() -> None:
+def test_support_matrix_records_bounded_stable_macho_i386_import_obfuscation() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -6410,13 +6422,11 @@ def test_support_matrix_records_macho_i386_import_obfuscation_preview() -> None:
 
     expect(
         ImportTableObfuscationPass().get_support().supports("Mach-O", "x86")
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
-        and cell["evidence"]
-        == [
-            "tests/integration/test_import_obfuscation_macho_i386.py::"
-            "test_synthetic_macho_i386_import_obfuscation_preserves_emulated_call_without_dyld"
-        ]
+        and len(cell["evidence"]) == _EXPECTED_MACHO_I386_IMPORT_OBFUSCATION_EVIDENCE
+        and all("test_import_obfuscation_macho_i386.py::" in item for item in cell["evidence"])
+        and any("rejects_cpu_header_mismatch_without_writes[wrong-cpu-type]" in item for item in cell["evidence"])
     )
 
 
@@ -6598,7 +6608,7 @@ def test_support_matrix_records_pe_arm64_self_modifying_code_as_supported() -> N
     )
 
 
-def test_support_matrix_records_macho_arm32_import_obfuscation_as_experimental() -> None:
+def test_support_matrix_records_bounded_stable_macho_arm32_import_obfuscation() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -6608,13 +6618,11 @@ def test_support_matrix_records_macho_arm32_import_obfuscation_as_experimental()
 
     expect(
         ImportTableObfuscationPass().get_support().supports("Mach-O", "arm")
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
-        and cell["evidence"]
-        == [
-            "tests/integration/test_import_obfuscation_macho_arm32_a32.py::"
-            "test_synthetic_macho_armv7_a32_import_obfuscation_preserves_call_semantics"
-        ]
+        and len(cell["evidence"]) == _EXPECTED_MACHO_ARM32_IMPORT_OBFUSCATION_EVIDENCE
+        and all("test_import_obfuscation_macho_arm32_a32.py::" in item for item in cell["evidence"])
+        and any("test_arm32_import_call_is_verified_when_radare2_omits_xref" in item for item in cell["evidence"])
     )
 
 

@@ -1900,7 +1900,9 @@
             "tests/integration/test_code_virtualization_macho_i386_preview.py::test_macho_i386_rejects_pie_without_modification",
             "tests/integration/test_code_virtualization_macho_i386_preview.py::test_macho_i386_partial_write_restores_full_image",
             "tests/integration/test_code_virtualization_macho_i386_preview.py::test_macho_i386_validation_failure_restores_full_image[reject]",
-            "tests/integration/test_code_virtualization_macho_i386_preview.py::test_macho_i386_validation_failure_restores_full_image[raise]"
+            "tests/integration/test_code_virtualization_macho_i386_preview.py::test_macho_i386_validation_failure_restores_full_image[raise]",
+            "tests/integration/test_code_virtualization_macho_i386_preview.py::test_macho_i386_rejects_mismatched_cpu_header_without_writes[wrong-cpu-type]",
+            "tests/integration/test_code_virtualization_macho_i386_preview.py::test_macho_i386_rejects_mismatched_cpu_header_without_writes[unsupported-cpu-subtype]"
           ]
         },
         {
@@ -2019,7 +2021,7 @@
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "PE",
@@ -3810,7 +3812,19 @@
           "format": "Mach-O",
           "architecture": "x86",
           "evidence": [
-            "tests/integration/test_import_obfuscation_macho_i386.py::test_synthetic_macho_i386_import_obfuscation_preserves_emulated_call_without_dyld"
+            "tests/integration/test_import_obfuscation_macho_i386.py::test_synthetic_macho_i386_import_obfuscation_preserves_emulated_call_without_dyld",
+            "tests/integration/test_import_obfuscation_macho_i386.py::test_macho_i386_import_obfuscation_rejects_unguarded_cave_without_writes",
+            "tests/integration/test_import_obfuscation_macho_i386.py::test_macho_i386_import_obfuscation_probability_zero_is_full_image_noop",
+            "tests/integration/test_import_obfuscation_macho_i386.py::test_macho_i386_import_obfuscation_rejects_object_file_without_writes",
+            "tests/integration/test_import_obfuscation_macho_i386.py::test_macho_i386_import_obfuscation_rejects_cpu_header_mismatch_without_writes[wrong-cpu-type]",
+            "tests/integration/test_import_obfuscation_macho_i386.py::test_macho_i386_import_obfuscation_rejects_cpu_header_mismatch_without_writes[wrong-subtype]",
+            "tests/integration/test_import_obfuscation_macho_i386.py::test_macho_i386_import_obfuscation_fails_closed_when_xref_metadata_is_unavailable",
+            "tests/integration/test_import_obfuscation_macho_i386.py::test_macho_i386_import_obfuscation_fails_closed_on_malformed_disassembly[object]",
+            "tests/integration/test_import_obfuscation_macho_i386.py::test_macho_i386_import_obfuscation_fails_closed_on_malformed_disassembly[invalid-entry]",
+            "tests/integration/test_import_obfuscation_macho_i386.py::test_macho_i386_import_obfuscation_rolls_back_partial_writes[stub]",
+            "tests/integration/test_import_obfuscation_macho_i386.py::test_macho_i386_import_obfuscation_rolls_back_partial_writes[call]",
+            "tests/integration/test_import_obfuscation_macho_i386.py::test_macho_i386_import_obfuscation_validation_failure_rolls_back[reject]",
+            "tests/integration/test_import_obfuscation_macho_i386.py::test_macho_i386_import_obfuscation_validation_failure_rolls_back[raise]"
           ]
         },
         {
@@ -3833,7 +3847,21 @@
           "format": "Mach-O",
           "architecture": "ARM",
           "evidence": [
-            "tests/integration/test_import_obfuscation_macho_arm32_a32.py::test_synthetic_macho_armv7_a32_import_obfuscation_preserves_call_semantics"
+            "tests/integration/test_import_obfuscation_macho_arm32_a32.py::test_arm32_macho_executable_check_reads_header_from_file_not_r2_address_zero",
+            "tests/integration/test_import_obfuscation_macho_arm32_a32.py::test_synthetic_macho_armv7_a32_import_obfuscation_preserves_call_semantics",
+            "tests/integration/test_import_obfuscation_macho_arm32_a32.py::test_arm32_import_call_is_verified_when_radare2_omits_xref",
+            "tests/integration/test_import_obfuscation_macho_arm32_a32.py::test_macho_arm32_import_obfuscation_rejects_unguarded_cave_without_writes",
+            "tests/integration/test_import_obfuscation_macho_arm32_a32.py::test_macho_arm32_import_obfuscation_rejects_non_execute_mach_o_without_writes",
+            "tests/integration/test_import_obfuscation_macho_arm32_a32.py::test_macho_arm32_import_obfuscation_rejects_cpu_header_mismatch_without_writes[wrong-cpu-type]",
+            "tests/integration/test_import_obfuscation_macho_arm32_a32.py::test_macho_arm32_import_obfuscation_rejects_cpu_header_mismatch_without_writes[wrong-cpu-subtype]",
+            "tests/integration/test_import_obfuscation_macho_arm32_a32.py::test_macho_arm32_import_obfuscation_probability_zero_is_full_image_noop",
+            "tests/integration/test_import_obfuscation_macho_arm32_a32.py::test_macho_arm32_import_obfuscation_fails_closed_when_xref_metadata_is_unavailable",
+            "tests/integration/test_import_obfuscation_macho_arm32_a32.py::test_macho_arm32_import_obfuscation_fails_closed_on_malformed_disassembly[object]",
+            "tests/integration/test_import_obfuscation_macho_arm32_a32.py::test_macho_arm32_import_obfuscation_fails_closed_on_malformed_disassembly[invalid-entry]",
+            "tests/integration/test_import_obfuscation_macho_arm32_a32.py::test_macho_arm32_import_obfuscation_rolls_back_partial_writes[stub]",
+            "tests/integration/test_import_obfuscation_macho_arm32_a32.py::test_macho_arm32_import_obfuscation_rolls_back_partial_writes[call]",
+            "tests/integration/test_import_obfuscation_macho_arm32_a32.py::test_macho_arm32_import_obfuscation_validation_failure_rolls_back[reject]",
+            "tests/integration/test_import_obfuscation_macho_arm32_a32.py::test_macho_arm32_import_obfuscation_validation_failure_rolls_back[raise]"
           ]
         },
         {
@@ -3916,7 +3944,7 @@
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "PE",
@@ -3926,7 +3954,7 @@
         {
           "format": "Mach-O",
           "architecture": "ARM",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "ELF",
@@ -5604,9 +5632,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 11,
+        "experimental": 8,
         "preview": 1,
-        "supported": 252
+        "supported": 255
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -7915,7 +7943,7 @@
         "format": "Mach-O",
         "architecture": "x86",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_proves_and_virtualizes_complete_ia32_function",
@@ -7926,7 +7954,9 @@
           "tests/integration/test_code_virtualization_macho_i386_preview.py::test_macho_i386_rejects_pie_without_modification",
           "tests/integration/test_code_virtualization_macho_i386_preview.py::test_macho_i386_partial_write_restores_full_image",
           "tests/integration/test_code_virtualization_macho_i386_preview.py::test_macho_i386_validation_failure_restores_full_image[reject]",
-          "tests/integration/test_code_virtualization_macho_i386_preview.py::test_macho_i386_validation_failure_restores_full_image[raise]"
+          "tests/integration/test_code_virtualization_macho_i386_preview.py::test_macho_i386_validation_failure_restores_full_image[raise]",
+          "tests/integration/test_code_virtualization_macho_i386_preview.py::test_macho_i386_rejects_mismatched_cpu_header_without_writes[wrong-cpu-type]",
+          "tests/integration/test_code_virtualization_macho_i386_preview.py::test_macho_i386_rejects_mismatched_cpu_header_without_writes[unsupported-cpu-subtype]"
         ]
       },
       {
@@ -9428,10 +9458,22 @@
         "format": "Mach-O",
         "architecture": "x86",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_import_obfuscation_macho_i386.py::test_synthetic_macho_i386_import_obfuscation_preserves_emulated_call_without_dyld"
+          "tests/integration/test_import_obfuscation_macho_i386.py::test_synthetic_macho_i386_import_obfuscation_preserves_emulated_call_without_dyld",
+          "tests/integration/test_import_obfuscation_macho_i386.py::test_macho_i386_import_obfuscation_rejects_unguarded_cave_without_writes",
+          "tests/integration/test_import_obfuscation_macho_i386.py::test_macho_i386_import_obfuscation_probability_zero_is_full_image_noop",
+          "tests/integration/test_import_obfuscation_macho_i386.py::test_macho_i386_import_obfuscation_rejects_object_file_without_writes",
+          "tests/integration/test_import_obfuscation_macho_i386.py::test_macho_i386_import_obfuscation_rejects_cpu_header_mismatch_without_writes[wrong-cpu-type]",
+          "tests/integration/test_import_obfuscation_macho_i386.py::test_macho_i386_import_obfuscation_rejects_cpu_header_mismatch_without_writes[wrong-subtype]",
+          "tests/integration/test_import_obfuscation_macho_i386.py::test_macho_i386_import_obfuscation_fails_closed_when_xref_metadata_is_unavailable",
+          "tests/integration/test_import_obfuscation_macho_i386.py::test_macho_i386_import_obfuscation_fails_closed_on_malformed_disassembly[object]",
+          "tests/integration/test_import_obfuscation_macho_i386.py::test_macho_i386_import_obfuscation_fails_closed_on_malformed_disassembly[invalid-entry]",
+          "tests/integration/test_import_obfuscation_macho_i386.py::test_macho_i386_import_obfuscation_rolls_back_partial_writes[stub]",
+          "tests/integration/test_import_obfuscation_macho_i386.py::test_macho_i386_import_obfuscation_rolls_back_partial_writes[call]",
+          "tests/integration/test_import_obfuscation_macho_i386.py::test_macho_i386_import_obfuscation_validation_failure_rolls_back[reject]",
+          "tests/integration/test_import_obfuscation_macho_i386.py::test_macho_i386_import_obfuscation_validation_failure_rolls_back[raise]"
         ]
       },
       {
@@ -9456,10 +9498,24 @@
         "format": "Mach-O",
         "architecture": "ARM",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_import_obfuscation_macho_arm32_a32.py::test_synthetic_macho_armv7_a32_import_obfuscation_preserves_call_semantics"
+          "tests/integration/test_import_obfuscation_macho_arm32_a32.py::test_arm32_macho_executable_check_reads_header_from_file_not_r2_address_zero",
+          "tests/integration/test_import_obfuscation_macho_arm32_a32.py::test_synthetic_macho_armv7_a32_import_obfuscation_preserves_call_semantics",
+          "tests/integration/test_import_obfuscation_macho_arm32_a32.py::test_arm32_import_call_is_verified_when_radare2_omits_xref",
+          "tests/integration/test_import_obfuscation_macho_arm32_a32.py::test_macho_arm32_import_obfuscation_rejects_unguarded_cave_without_writes",
+          "tests/integration/test_import_obfuscation_macho_arm32_a32.py::test_macho_arm32_import_obfuscation_rejects_non_execute_mach_o_without_writes",
+          "tests/integration/test_import_obfuscation_macho_arm32_a32.py::test_macho_arm32_import_obfuscation_rejects_cpu_header_mismatch_without_writes[wrong-cpu-type]",
+          "tests/integration/test_import_obfuscation_macho_arm32_a32.py::test_macho_arm32_import_obfuscation_rejects_cpu_header_mismatch_without_writes[wrong-cpu-subtype]",
+          "tests/integration/test_import_obfuscation_macho_arm32_a32.py::test_macho_arm32_import_obfuscation_probability_zero_is_full_image_noop",
+          "tests/integration/test_import_obfuscation_macho_arm32_a32.py::test_macho_arm32_import_obfuscation_fails_closed_when_xref_metadata_is_unavailable",
+          "tests/integration/test_import_obfuscation_macho_arm32_a32.py::test_macho_arm32_import_obfuscation_fails_closed_on_malformed_disassembly[object]",
+          "tests/integration/test_import_obfuscation_macho_arm32_a32.py::test_macho_arm32_import_obfuscation_fails_closed_on_malformed_disassembly[invalid-entry]",
+          "tests/integration/test_import_obfuscation_macho_arm32_a32.py::test_macho_arm32_import_obfuscation_rolls_back_partial_writes[stub]",
+          "tests/integration/test_import_obfuscation_macho_arm32_a32.py::test_macho_arm32_import_obfuscation_rolls_back_partial_writes[call]",
+          "tests/integration/test_import_obfuscation_macho_arm32_a32.py::test_macho_arm32_import_obfuscation_validation_failure_rolls_back[reject]",
+          "tests/integration/test_import_obfuscation_macho_arm32_a32.py::test_macho_arm32_import_obfuscation_validation_failure_rolls_back[raise]"
         ]
       },
       {

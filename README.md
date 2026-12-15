@@ -123,9 +123,13 @@ Mach-O `SelfModifyingCode` restores and verifies the function and decryptor cave
 when enabled runtime validation rejects a mutation or raises. i386 Mach-O
 `ImportObfuscation` only accepts executable `MH_EXECUTE` files; incomplete
 ARM32 import metadata is treated as unverifiable and does not authorize a rewrite.
-Mach-O i386 and ARM32/A32 `ImportObfuscation` remain experimental pending their
-exact Linux fixture gates. Their emulated import hooks do not test dyld binding
-or native Apple ARM execution.
+Mach-O i386 and ARM32/A32 `ImportObfuscation` are bounded stable for their pinned
+synthetic import fixtures under Linux Unicorn. [CI run 49487099525, job
+152346891799](https://github.com/seifreed/r2morph/actions/runs/49487099525/job/152346891799)
+passed 13 exact i386 cases; [job
+152346891698](https://github.com/seifreed/r2morph/actions/runs/49487099525/job/152346891698)
+passed 15 exact ARM32/A32 cases. The emulated import hooks do not test dyld
+binding or native Apple ARM execution.
 Mach-O `SelfModifyingCode` is bounded stable for its four pinned x86-64, i386,
 AArch64, and ARM32 fixtures under Linux Unicorn. CI run
 [49479993773, job 152322568216](https://github.com/seifreed/r2morph/actions/runs/49479993773/job/152322568216)
@@ -383,6 +387,9 @@ Evidence note: the exact 45-case Mach-O ARM32/A32 profile steps passed in [Linux
 | Linux · PE AArch64 (Unicorn) | `stack-strings` | Bounded stable for two pinned PE32+ fixtures and their tested literal encodings. CI run [49367165612, job 151930173785](https://github.com/seifreed/r2morph/actions/runs/49367165612/job/151930173785) passed ten exact cases for output parity, probability-zero identity, unsupported-reference rejection, and rollback. Native Windows ARM64 execution and other PE layouts are not claimed. |
 | Linux · ELF ARM32/A32 (QEMU + Unicorn) | `instruction-expansion` | Bounded stable for two pinned static fixtures and the tested `mov r2, 0` rewrite. CI run [49362807208, job 151917961465](https://github.com/seifreed/r2morph/actions/runs/49362807208/job/151917961465) passed the first-fixture QEMU transaction gate; [job 151917961834](https://github.com/seifreed/r2morph/actions/runs/49362807208/job/151917961834) passed four exact independent-fixture Unicorn cases. Other rewrites and native ARM hardware execution are not claimed. |
 | Linux x86-64 · Mach-O i386 object (Unicorn) | `api-hashing` | Bounded stable for its pinned synthetic-import fixture. CI run [49479993773, job 152322568361](https://github.com/seifreed/r2morph/actions/runs/49479993773/job/152322568361) passed nine exact cases for import-call observables, non-call rejection, no-op behavior, write/validation rollback, and unverifiable-rollback handling. Dyld binding and native i386 execution are not claimed. |
+| Linux x86-64 · Mach-O i386 object (Unicorn) | `code-virtualization` | Bounded stable for its pinned fixture. CI run [49487099525, job 152346891632](https://github.com/seifreed/r2morph/actions/runs/49487099525/job/152346891632) passed eight exact cases for state parity, no-op behavior, unsafe-image and CPU/subtype rejection, and transaction rollback. Native execution and other image layouts are not claimed. |
+| Linux x86-64 · Mach-O i386 object (Unicorn) | `import-obfuscation` | Bounded stable for its pinned synthetic-import fixture. CI run [49487099525, job 152346891799](https://github.com/seifreed/r2morph/actions/runs/49487099525/job/152346891799) passed 13 exact cases for import-call behavior, unsafe-input rejection, no-op identity, and transaction rollback. Dyld binding and native i386 execution are not claimed. |
+| Linux x86-64 · Mach-O ARM32/A32 object (Unicorn) | `import-obfuscation` | Bounded stable for its pinned synthetic-import fixture. CI run [49487099525, job 152346891698](https://github.com/seifreed/r2morph/actions/runs/49487099525/job/152346891698) passed 15 exact cases for import-call behavior, metadata/xref validation, unsafe-input rejection, no-op identity, and transaction rollback. Dyld binding and native Apple ARM execution are not claimed. |
 | Linux x86-64 · Mach-O ARM32/A32 object (Unicorn) | `constant-unfolding` | Bounded stable for its pinned relocatable object. CI run [49479993773, job 152322568662](https://github.com/seifreed/r2morph/actions/runs/49479993773/job/152322568662) passed seven exact cases for the rewrite, no-op behavior, transaction rollback, and CPU type/subtype mismatch rejection. Linked images and native ARM execution are not claimed. |
 | Linux x86-64 · PE x86-64 (Unicorn) | `code-virtualization` | Bounded stable for the pinned fixed-base register-only fixture. CI run [49479993773, job 152322568666](https://github.com/seifreed/r2morph/actions/runs/49479993773/job/152322568666) passed nine exact cases for state parity, relocation/unwind and unsafe-cave rejection, no-op behavior, partial-write rollback, and validation rollback. Native Windows execution and other PE layouts are not claimed. |
 | Linux x86-64 · Mach-O ARM32/A32 object (Unicorn) | `function-outlining` | Bounded stable for its pinned relocatable object. CI run [49479993773, job 152322568809](https://github.com/seifreed/r2morph/actions/runs/49479993773/job/152322568809) passed nine exact cases for state parity, unsafe and unavailable-xref rejection, no-op behavior, and transaction rollback. Linked images and native ARM execution are not claimed. |
@@ -815,14 +822,12 @@ register-only fixture under Unicorn. CI run
 passed nine exact cases for state parity, relocation/unwind and unsafe-cave
 rejection, probability-zero identity, partial-write rollback, and validator
 rollback. Native Windows execution and other PE layouts are not claimed.
-The eight-case Linux Unicorn gate for the pinned Mach-O i386 CodeVirtualization
-fixture now includes wrong-CPU and unsupported-subtype rejection without writes.
-The earlier six-case gate passed in CI run
-[49479993773, job 152322568629](https://github.com/seifreed/r2morph/actions/runs/49479993773/job/152322568629).
-It covers ABI-state parity, no-op behavior, PIE rejection, partial-write
-rollback, and validation rollback. The cell remains experimental until the
-updated exact gate passes in CI. Native execution and other image layouts are
-not claimed.
+Mach-O i386 `CodeVirtualization` is bounded stable only for its pinned fixture
+under Linux Unicorn. [CI run 49487099525, job
+152346891632](https://github.com/seifreed/r2morph/actions/runs/49487099525/job/152346891632)
+passed eight exact cases for ABI-state parity, no-op behavior, PIE and mismatched
+CPU/subtype rejection without writes, partial-write rollback, and validation
+rollback. Native execution and other image layouts are not claimed.
 Mach-O ARM32/A32 ShortJumpPatching now verifies the on-disk CPU type and subtype
 before trusting disassembler metadata. Its 12-case gate is fixture-emulated;
 native Apple ARM execution is not claimed. Mach-O ARM32/A32 FunctionOutlining

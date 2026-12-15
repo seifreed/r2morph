@@ -383,6 +383,9 @@ def test_readiness_completes_compatibility_contract_without_claiming_parity() ->
         and len(matrix["cells"]) == _EXPECTED_SUPPORT_MATRIX_CELLS
         and supported_non_official
         == {
+            ("code-virtualization", "Mach-O", "x86"),
+            ("import-obfuscation", "Mach-O", "x86"),
+            ("import-obfuscation", "Mach-O", "ARM"),
             ("nop", "PE", "AArch64"),
             ("nop", "PE", "x86"),
             ("nop", "ELF", "x86"),
