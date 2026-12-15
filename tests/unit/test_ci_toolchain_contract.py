@@ -333,6 +333,7 @@ def test_elf_arm32_a32_instruction_expansion_second_fixture_requires_exact_unico
         "test_elf_arm32_a32_instruction_expansion_second_fixture_probability_zero_is_full_image_noop",
         "test_elf_arm32_a32_instruction_expansion_second_fixture_partial_write_restores_full_image",
         "test_elf_arm32_a32_instruction_expansion_second_fixture_validation_rejection_restores_full_image",
+        "test_elf_arm32_a32_instruction_expansion_mov_register_to_orr_preserves_state",
         "test_elf_arm32_a32_instruction_expansion_bic_matches_all_register_and_nzcv_states",
         "test_elf_arm32_a32_instruction_expansion_bic_probability_zero_is_full_image_noop",
         "test_elf_arm32_a32_instruction_expansion_bic_partial_write_restores_full_image",

@@ -165,6 +165,35 @@ def _new_pass(probability: float) -> InstructionExpansionPass:
     return InstructionExpansionPass({"max_expansions_per_function": 1, "probability": probability, "seed": 20261214})
 
 
+def test_elf_arm32_a32_instruction_expansion_mov_register_to_orr_preserves_state(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = _build_second_fixture(tmp_path)
+    monkeypatch.setattr(
+        "r2morph.mutations.instruction_expansion.random.choice",
+        lambda candidates: next(candidate for candidate in candidates if candidate[0][0] == "orr"),
+    )
+    with _open_binary(target) as binary:
+        function = _function(binary)
+        address, size = int(function["addr"]), int(function["size"])
+        original_code = binary.read_bytes(address, size)
+        mutation_pass = _new_pass(1.0)
+        instructions = mutation_pass._get_instructions(binary, function)
+        candidate = next(instruction for instruction in instructions if instruction.get("disasm") == "mov r3, r0")
+        monkeypatch.setattr(mutation_pass, "_get_instructions", lambda *_args: [candidate])
+        before = {(r0, nzcv): _emulate(original_code, 0, r0, nzcv) for r0 in _INPUTS for nzcv in range(16)}
+        result = mutation_pass.apply(binary)
+        updated_code = binary.read_bytes(address, size)
+        records = mutation_pass.get_records()
+        binary.save()
+
+    after = {(r0, nzcv): _emulate(updated_code, 0, r0, nzcv) for r0 in _INPUTS for nzcv in range(16)}
+    expect(result["mutations_applied"] == 1 and len(records) == 1, {"result": result, "records": records})
+    expect(records[0].original_disasm == "mov r3, r0", records[0].to_dict())
+    expect(records[0].mutated_disasm == "orr r3, r0, r0", records[0].to_dict())
+    expect(before == after, "ORR expansion changed full register, NZCV, stack, or return state")
+
+
 @pytest.mark.integration
 def test_elf_arm32_a32_instruction_expansion_second_fixture_preserves_state(tmp_path: Path) -> None:
     target = _build_second_fixture(tmp_path)
