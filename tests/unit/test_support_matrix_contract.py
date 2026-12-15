@@ -43,7 +43,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 35, "preview": 3, "supported": 226}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 34, "preview": 3, "supported": 227}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -4313,6 +4313,35 @@ def test_support_matrix_records_elf_arm32_a32_code_mobility_as_supported() -> No
     )
 
 
+def test_support_matrix_records_bounded_elf_aarch64_code_mobility_as_supported() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("code-mobility", "ELF", "AArch64")
+    )
+    evidence = [
+        "tests/integration/test_code_mobility_elf_arm64.py::test_elf_arm64_code_mobility_preserves_full_emulated_state",
+        "tests/integration/test_code_mobility_elf_arm64.py::"
+        "test_elf_arm64_code_mobility_rejects_non_executable_elf_without_writes",
+        "tests/integration/test_code_mobility_elf_arm64.py::"
+        "test_elf_arm64_code_mobility_probability_zero_is_full_image_noop",
+        "tests/integration/test_code_mobility_elf_arm64.py::"
+        "test_elf_arm64_code_mobility_rolls_back_partial_trampoline_write",
+        "tests/integration/test_code_mobility_elf_arm64.py::"
+        "test_elf_arm64_code_mobility_validation_rejection_restores_full_image",
+        "tests/integration/test_code_mobility_elf_arm64.py::"
+        "test_elf_arm64_code_mobility_validator_exception_restores_full_image",
+    ]
+
+    expect(
+        CodeMobilityPass().get_support().supports("ELF", "arm64")
+        and cell["support_status"] == "supported"
+        and cell["status"] == "evidenced"
+        and cell["evidence"] == evidence
+    )
+
+
 def test_support_matrix_records_bounded_stable_elf_x86_function_outlining() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
@@ -5145,6 +5174,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("pattern-substitution", "Mach-O", "AArch64"),
             ("control-flow-flattening", "Mach-O", "AArch64"),
             ("opaque-predicates", "ELF", "ARM"),
+            ("code-mobility", "ELF", "AArch64"),
             ("control-flow-flattening", "ELF", "AArch64"),
             ("constant-unfolding", "ELF", "ARM"),
             ("pattern-substitution", "ELF", "AArch64"),
