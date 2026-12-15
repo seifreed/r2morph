@@ -66,9 +66,10 @@ probability-zero image identity, and partial-write rollback. The rollback case
 confirms that the injected write changed bytes before the transaction restored
 the full image; other instructions are not claimed.
 ELF ARM32/A32 `InstructionSubstitution` and `RegisterSubstitution` are
-supported for their independent assembly fixture profile. Linux run
+bounded stable for two independent assembly fixture profiles. Linux runs
 [49383873449, job 151993174493](https://github.com/seifreed/r2morph/actions/runs/49383873449/job/151993174493)
-passed eight exact QEMU cases covering execution and state parity,
+and [49658708301, job 152951328840](https://github.com/seifreed/r2morph/actions/runs/49658708301/job/152951328840)
+passed eight exact QEMU cases each, covering execution and state parity,
 probability-zero identity, partial-write rollback, and validator rejection.
 Register substitution compares ABI-visible state because caller-saved registers
 may change by design. Native ARM execution and other rewrite rules are not
