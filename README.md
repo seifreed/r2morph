@@ -807,13 +807,14 @@ register-only fixture under Unicorn. CI run
 passed nine exact cases for state parity, relocation/unwind and unsafe-cave
 rejection, probability-zero identity, partial-write rollback, and validator
 rollback. Native Windows execution and other PE layouts are not claimed.
-The six-case Linux Unicorn gate for the pinned Mach-O i386 CodeVirtualization
-fixture passed in CI run
+The eight-case Linux Unicorn gate for the pinned Mach-O i386 CodeVirtualization
+fixture now includes wrong-CPU and unsupported-subtype rejection without writes.
+The earlier six-case gate passed in CI run
 [49479993773, job 152322568629](https://github.com/seifreed/r2morph/actions/runs/49479993773/job/152322568629).
 It covers ABI-state parity, no-op behavior, PIE rejection, partial-write
 rollback, and validation rollback. The cell remains experimental until the
-gate also checks rejection without writes for an incompatible Mach-O CPU header.
-Native execution and other image layouts are not claimed.
+updated exact gate passes in CI. Native execution and other image layouts are
+not claimed.
 Mach-O ARM32/A32 ShortJumpPatching now verifies the on-disk CPU type and subtype
 before trusting disassembler metadata. Its 12-case gate is fixture-emulated;
 native Apple ARM execution is not claimed. Mach-O ARM32/A32 FunctionOutlining

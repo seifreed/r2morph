@@ -20,6 +20,8 @@ _PE_RELOCS_STRIPPED = 0x0001
 _PE_DLL_DYNAMIC_BASE = 0x0040
 _MACHO_MAGIC = b"\xce\xfa\xed\xfe"
 _CPU_TYPE_I386 = 7
+_CPU_SUBTYPE_I386_ALL = 3
+_CPU_SUBTYPE_MASK = 0x00FFFFFF
 _MH_EXECUTE = 2
 _MH_PIE = 0x00200000
 _LC_SEGMENT = 1
@@ -168,9 +170,15 @@ def _macho_i386_text(binary: Any) -> tuple[int, bytes, int] | None:  # noqa: PLR
     image = binary.path.read_bytes()
     if len(image) < _MACHO_HEADER_SIZE or image[:4] != _MACHO_MAGIC:
         return None
-    _, cpu, _, filetype, ncmds, sizeofcmds, flags = struct.unpack_from("<IiiIIII", image)
+    _, cpu, cpu_subtype, filetype, ncmds, sizeofcmds, flags = struct.unpack_from("<IiiIIII", image)
     commands_end = _MACHO_HEADER_SIZE + sizeofcmds
-    if cpu != _CPU_TYPE_I386 or filetype != _MH_EXECUTE or flags & _MH_PIE or commands_end > len(image):
+    if (
+        cpu != _CPU_TYPE_I386
+        or cpu_subtype & _CPU_SUBTYPE_MASK != _CPU_SUBTYPE_I386_ALL
+        or filetype != _MH_EXECUTE
+        or flags & _MH_PIE
+        or commands_end > len(image)
+    ):
         return None
     cursor = _MACHO_HEADER_SIZE
     text: tuple[int, int, int] | None = None

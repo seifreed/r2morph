@@ -135,6 +135,33 @@ def test_macho_i386_rejects_pie_without_modification(tmp_path: Path) -> None:
 
 
 @pytest.mark.integration
+@pytest.mark.parametrize(
+    ("header_offset", "header_value"),
+    [(4, 0x01000007), (8, 0x7FFFFFFF)],
+    ids=("wrong-cpu-type", "unsupported-cpu-subtype"),
+)
+def test_macho_i386_rejects_mismatched_cpu_header_without_writes(
+    tmp_path: Path,
+    header_offset: int,
+    header_value: int,
+) -> None:
+    candidate = tmp_path / _FIXTURE.name
+    image = bytearray(_FIXTURE.read_bytes())
+    struct.pack_into("<i", image, header_offset, header_value)
+    candidate.write_bytes(image)
+    original = candidate.read_bytes()
+
+    with Binary(candidate, writable=True) as binary:
+        result = CodeVirtualizationPass(
+            config={"probability": 1.0, "max_functions": 1, "vm_nesting_depth": 1, "seed": 42}
+        ).run(binary)
+        binary.save()
+
+    expect(result["functions_virtualized"] == result["mutations_applied"] == 0, result)
+    expect(candidate.read_bytes() == original, "mismatched Mach-O CPU header was modified")
+
+
+@pytest.mark.integration
 def test_macho_i386_partial_write_restores_full_image(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     candidate = tmp_path / _FIXTURE.name
     shutil.copyfile(_FIXTURE, candidate)

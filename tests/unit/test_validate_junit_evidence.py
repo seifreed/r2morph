@@ -374,7 +374,7 @@ def test_pe_armnt_thumb_self_modifying_code_profile_requires_all_31_cases(tmp_pa
         ("macho-i386-stack-strings", 6, "macho-i386-stack-strings.xml"),
         ("macho-x86-64-stack-strings", 6, "macho-x86-64-stack-strings.xml"),
         ("pe-x86-64-code-virtualization", 9, "pe-x86-64-code-virtualization.xml"),
-        ("macho-i386-code-virtualization", 6, "macho-i386-code-virtualization.xml"),
+        ("macho-i386-code-virtualization", 8, "macho-i386-code-virtualization.xml"),
         ("pe-armnt-thumb-self-modifying-code", 31, "pe-armnt-thumb-self-modifying-code.xml"),
     ],
 )

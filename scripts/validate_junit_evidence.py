@@ -298,6 +298,8 @@ _PROFILES = {
             "test_macho_i386_partial_write_restores_full_image",
             "test_macho_i386_validation_failure_restores_full_image[reject]",
             "test_macho_i386_validation_failure_restores_full_image[raise]",
+            "test_macho_i386_rejects_mismatched_cpu_header_without_writes[wrong-cpu-type]",
+            "test_macho_i386_rejects_mismatched_cpu_header_without_writes[unsupported-cpu-subtype]",
         },
     ),
     "macho-arm64-control-flow-flattening": (
