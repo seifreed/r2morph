@@ -52,6 +52,16 @@ _PROFILES = {
             "test_macho_arm64_cff_validator_exception_restores_full_image",
         },
     ),
+    "macho-arm64-pattern-substitution": (
+        "Mach-O ARM64 PatternSubstitution",
+        {
+            "test_macho_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state",
+            "test_macho_arm64_pattern_substitution_probability_zero_is_full_image_noop",
+            "test_macho_arm64_pattern_substitution_partial_write_restores_full_image",
+            "test_macho_arm64_pattern_substitution_validation_rejection_restores_full_image",
+            "test_macho_arm64_pattern_substitution_validator_exception_restores_full_image",
+        },
+    ),
     "elf-arm32-constant-unfolding": (
         "ELF ARM32 A32 ConstantUnfolding",
         {

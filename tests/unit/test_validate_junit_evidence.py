@@ -140,6 +140,19 @@ def test_macho_arm64_control_flow_flattening_profile_requires_all_five_cases(tmp
     expect(capsys.readouterr().out == "Validated 5 Mach-O ARM64 ControlFlowFlattening cases\n")
 
 
+def test_macho_arm64_pattern_substitution_profile_requires_all_five_cases(tmp_path, capsys) -> None:
+    label, required_cases = _PROFILES["macho-arm64-pattern-substitution"]
+    suite = ET.Element("testsuite")
+    for name in sorted(required_cases):
+        ET.SubElement(suite, "testcase", name=name)
+    report_path = tmp_path / "macho-arm64-pattern-substitution.xml"
+    ET.ElementTree(suite).write(report_path, encoding="unicode")
+
+    validate(report_path, required_cases, label)
+
+    expect(capsys.readouterr().out == "Validated 5 Mach-O ARM64 PatternSubstitution cases\n")
+
+
 def test_macho_arm32_a32_mutation_profile_requires_all_forty_five_cases(tmp_path, capsys) -> None:
     label, required_cases = _PROFILES["macho-arm32-a32-mutations"]
     suite = ET.Element("testsuite")

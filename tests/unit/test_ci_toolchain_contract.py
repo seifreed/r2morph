@@ -38,6 +38,8 @@ _MACHO_ARM64_STACK_STRINGS_JOB_TIMEOUT_MINUTES = 30
 _MACHO_ARM64_STACK_STRINGS_CASE_TIMEOUT_MINUTES = 10
 _MACHO_ARM64_CFF_CASE_TIMEOUT_MINUTES = 10
 _MACHO_ARM64_CFF_JOB_TIMEOUT_MINUTES = 30
+_MACHO_ARM64_PATTERN_SUBSTITUTION_CASE_TIMEOUT_MINUTES = 10
+_MACHO_ARM64_PATTERN_SUBSTITUTION_JOB_TIMEOUT_MINUTES = 30
 _ELF_ARM32_A32_OPAQUE_PREDICATES_CASE_TIMEOUT_MINUTES = 10
 _ELF_ARM32_A32_OPAQUE_PREDICATES_JOB_TIMEOUT_MINUTES = 30
 _BOUNDED_SHORT_JUMP_MOBILITY_TIMEOUT_MINUTES = 30
@@ -2361,6 +2363,39 @@ def test_macho_arm64_control_flow_flattening_workflow_requires_exact_evidence() 
         and "--profile macho-arm64-control-flow-flattening" in gate["run"]
         and upload["if"] == "always()"
         and upload["with"]["path"] == "${{ runner.temp }}/macho-arm64-control-flow-flattening-native.xml"
+    )
+
+
+def test_macho_arm64_pattern_substitution_workflow_requires_exact_evidence() -> None:
+    workflow = yaml.safe_load(
+        (_ROOT / ".github" / "workflows" / "macho-arm64-pattern-substitution-evidence.yml").read_text(
+            encoding="utf-8"
+        )
+    )
+    job = workflow["jobs"]["native-pattern-substitution"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run exact Mach-O ARM64 PatternSubstitution cases")
+    gate = next(step for step in steps if step["name"] == "Require exact Mach-O ARM64 PatternSubstitution evidence")
+    upload = next(step for step in steps if step["name"] == "Upload Mach-O ARM64 PatternSubstitution evidence")
+    required_cases = (
+        "test_macho_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state",
+        "test_macho_arm64_pattern_substitution_probability_zero_is_full_image_noop",
+        "test_macho_arm64_pattern_substitution_partial_write_restores_full_image",
+        "test_macho_arm64_pattern_substitution_validation_rejection_restores_full_image",
+        "test_macho_arm64_pattern_substitution_validator_exception_restores_full_image",
+    )
+    expect(
+        workflow["on"]["push"]["branches"] == ["main"]
+        and "workflow_dispatch" in workflow["on"]
+        and job["runs-on"] == "macos-latest"
+        and job["timeout-minutes"] == _MACHO_ARM64_PATTERN_SUBSTITUTION_JOB_TIMEOUT_MINUTES
+        and smoke["timeout-minutes"] == _MACHO_ARM64_PATTERN_SUBSTITUTION_CASE_TIMEOUT_MINUTES
+        and all(case in smoke["run"] for case in required_cases)
+        and gate["if"] == "always()"
+        and "scripts/validate_junit_evidence.py" in gate["run"]
+        and "--profile macho-arm64-pattern-substitution" in gate["run"]
+        and upload["if"] == "always()"
+        and upload["with"]["path"] == "${{ runner.temp }}/macho-arm64-pattern-substitution-native.xml"
     )
 
 
