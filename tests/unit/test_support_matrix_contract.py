@@ -43,7 +43,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 38, "preview": 3, "supported": 223}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 37, "preview": 3, "supported": 224}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -1868,7 +1868,7 @@ def test_support_matrix_records_native_macho_arm64_control_flow_flattening_evide
     expect(
         ControlFlowFlatteningPass().get_support().supports("Mach-O", "arm64")
         and cell["status"] == "evidenced"
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["evidence"]
         == [
             "tests/integration/test_macho_arm64_control_flow_flattening.py::"
@@ -5078,6 +5078,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
     expect(
         supported_non_official
         == {
+            ("control-flow-flattening", "Mach-O", "AArch64"),
             ("control-flow-flattening", "ELF", "AArch64"),
             ("constant-unfolding", "ELF", "ARM"),
             ("pattern-substitution", "ELF", "AArch64"),

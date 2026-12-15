@@ -379,11 +379,12 @@ ELF x86-32 ControlFlowFlattening is stable for the tested NOP-sled fixture only.
 Native Linux run [49125265939](https://github.com/seifreed/r2morph/actions/runs/49125265939)
 passed execution parity, a full-image probability-zero no-op, partial-write
 rollback, and validation-rejection rollback. Other CFF profiles remain experimental.
-Mach-O ARM64 CFF remains experimental until its exact Apple Silicon CI gate
-passes. The gate requires five cases: native output parity, probability-zero
-image identity, partial-write rollback, validator rejection, and
-validator-exception rollback. This does not establish support for other Mach-O
-layouts or control-flow graphs.
+Mach-O ARM64 CFF is bounded stable for its pinned native fixture. Apple Silicon
+CI run [49453328873](https://github.com/seifreed/r2morph/actions/runs/49453328873),
+job [152232000039](https://github.com/seifreed/r2morph/actions/runs/49453328873/job/152232000039),
+passed five exact cases: native output parity, probability-zero image identity,
+partial-write rollback, validator rejection, and validator-exception rollback.
+This does not establish support for other Mach-O layouts or control-flow graphs.
 
 The CLI currently exposes the five options listed above. The Python engine
 accepts all 22 pass IDs through `MorphEngine.add_mutation()`. For example:
