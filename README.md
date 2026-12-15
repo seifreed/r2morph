@@ -554,6 +554,9 @@ probability-zero identity, rollback, machine validation, and malformed
 disassembly. The cave is guarded up to 512 bytes, but only the stub and call-site
 bytes are written. ELF x86-64 mutation records preserve the actual original
 cave bytes; a native import-redirection parity case is pending Linux CI.
+The Linux CI gate now requires native parity and rollback cases for ELF
+x86-64 API hashing and import redirection; the new gate is awaiting its first
+successful run.
 Short-jump patching expands into neighboring NOP bytes only when reference
 metadata proves the consumed bytes have no incoming branches; scans are capped
 at 64 bytes. The polymorphic engine now treats an unregistered configured

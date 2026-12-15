@@ -177,6 +177,10 @@ jobs:
         run: |
           python -W error -m pytest -q --no-cov --tb=short \
             --junitxml="${RUNNER_TEMP}/elf-api-import-transactional.xml" \
+            tests/integration/test_api_hashing_elf_x86_64.py::test_elf_x86_64_api_hashing_preserves_variadic_rax_argument \
+            tests/integration/test_api_hashing_elf_x86_64.py::test_elf_x86_64_api_hashing_restores_dispatcher_after_callsite_write_failure \
+            tests/integration/test_import_obfuscation_elf_x86_64.py::test_elf_x86_64_import_obfuscation_preserves_native_import_and_records_real_cave_bytes \
+            tests/integration/test_import_obfuscation_elf_x86_64.py::test_elf_x86_64_import_obfuscation_rolls_back_stub_when_call_patch_fails \
             tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_preserves_plt_observables_and_hash_marker \
             tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_empty_api_list_is_full_image_noop \
             'tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_partial_write_restores_full_image[stub]' \
@@ -219,6 +223,10 @@ jobs:
               + ET.parse(report_path).getroot().findall(".//skipped")
           )
           required = {
+              "test_elf_x86_64_api_hashing_preserves_variadic_rax_argument",
+              "test_elf_x86_64_api_hashing_restores_dispatcher_after_callsite_write_failure",
+              "test_elf_x86_64_import_obfuscation_preserves_native_import_and_records_real_cave_bytes",
+              "test_elf_x86_64_import_obfuscation_rolls_back_stub_when_call_patch_fails",
               "test_elf_aarch64_api_hashing_preserves_plt_observables_and_hash_marker",
               "test_elf_aarch64_api_hashing_empty_api_list_is_full_image_noop",
               "test_elf_aarch64_api_hashing_partial_write_restores_full_image[stub]",

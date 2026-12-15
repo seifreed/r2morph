@@ -22,6 +22,7 @@ _EXPECTED_WINDOWS_PE_X86_64_NOP_TIMEOUT_MINUTES = 10
 _EXPECTED_NATIVE_ELF_ARM64_TIMEOUT_MINUTES = 45
 _EXPECTED_NATIVE_ELF_X86_32_NOP_TIMEOUT_MINUTES = 30
 _EXPECTED_ELF_ARM32_API_HASHING_GATE_TIMEOUT_MINUTES = 5
+_EXPECTED_ELF_API_IMPORT_GATE_TIMEOUT_MINUTES = 10
 _EXPECTED_ELF_AARCH64_ANTI_DISASSEMBLY_GATE_TIMEOUT_MINUTES = 30
 _EXPECTED_ELF_AARCH64_ANTI_DISASSEMBLY_APT_COMMANDS = 2
 _EXPECTED_ADVERSARIAL_MAX_PARALLEL = 8
@@ -677,6 +678,33 @@ def test_elf_arm32_api_hashing_emulator_gate_requires_complete_evidence() -> Non
         and upload["with"]["name"]
         == "linux-elf-arm32-a32-api-hashing-emulator-${{ github.run_id }}-${{ github.run_attempt }}"
         and upload["with"]["path"] == "${{ runner.temp }}/elf-arm32-a32-api-hashing.xml"
+    )
+
+
+def test_elf_x86_64_api_and_import_obfuscation_require_native_evidence() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["integration-tests"]["steps"]
+    run = next(step for step in steps if step.get("name") == "Run ELF APIHashing and ImportObfuscation evidence cases")
+    gate = next(
+        step
+        for step in steps
+        if step.get("name") == "Require complete ELF APIHashing and ImportObfuscation JUnit evidence"
+    )
+    expected_cases = (
+        "test_elf_x86_64_api_hashing_preserves_variadic_rax_argument",
+        "test_elf_x86_64_api_hashing_restores_dispatcher_after_callsite_write_failure",
+        "test_elf_x86_64_import_obfuscation_preserves_native_import_and_records_real_cave_bytes",
+        "test_elf_x86_64_import_obfuscation_rolls_back_stub_when_call_patch_fails",
+    )
+    run_command = run["run"]
+    gate_command = gate["run"]
+
+    expect(
+        run["timeout-minutes"] == _EXPECTED_ELF_API_IMPORT_GATE_TIMEOUT_MINUTES
+        and all(case in run_command for case in expected_cases)
+        and all(f'"{case}"' in gate_command for case in expected_cases)
+        and 'findall(".//skipped")' in gate_command
+        and "len(cases) != len(required)" in gate_command
     )
 
 
