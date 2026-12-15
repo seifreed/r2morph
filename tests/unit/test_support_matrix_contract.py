@@ -6284,7 +6284,7 @@ def test_support_matrix_records_macho_arm32_polymorphic_engine_profile() -> None
     )
 
 
-def test_support_matrix_records_pe_arm64_self_modifying_code_preview() -> None:
+def test_support_matrix_records_pe_arm64_self_modifying_code_as_experimental() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -6299,7 +6299,25 @@ def test_support_matrix_records_pe_arm64_self_modifying_code_preview() -> None:
         and cell["evidence"]
         == [
             "tests/integration/test_self_modifying_code_pe_arm64.py::"
-            "test_pe_arm64_self_modifying_code_executes_equivalently_at_preferred_and_rebased_bases"
+            "test_pe_arm64_self_modifying_code_executes_equivalently_at_preferred_and_rebased_bases",
+            "tests/integration/test_self_modifying_code_pe_arm64.py::"
+            "test_pe_arm64_self_modifying_code_rejects_missing_imports_without_writes",
+            "tests/integration/test_self_modifying_code_pe_arm64.py::"
+            "test_pe_arm64_runtime_info_accepts_a_verified_radare2_rebased_address_domain",
+            "tests/integration/test_self_modifying_code_pe_arm64.py::"
+            "test_pe_arm64_self_modifying_code_probability_zero_is_full_image_noop",
+            "tests/integration/test_self_modifying_code_pe_arm64.py::"
+            "test_pe_arm64_self_modifying_code_rejects_unverified_analysis_base_without_writes",
+            "tests/integration/test_self_modifying_code_pe_arm64.py::"
+            "test_pe_arm64_self_modifying_code_partial_write_restores_full_image[decryptor cave]",
+            "tests/integration/test_self_modifying_code_pe_arm64.py::"
+            "test_pe_arm64_self_modifying_code_partial_write_restores_full_image[encrypted body]",
+            "tests/integration/test_self_modifying_code_pe_arm64.py::"
+            "test_pe_arm64_self_modifying_code_partial_write_restores_full_image[entry branch]",
+            "tests/integration/test_self_modifying_code_pe_arm64.py::"
+            "test_pe_arm64_self_modifying_code_validation_rejection_restores_full_image",
+            "tests/integration/test_self_modifying_code_pe_arm64.py::"
+            "test_pe_arm64_self_modifying_code_validation_exception_restores_full_image",
         ]
     )
 
@@ -6320,26 +6338,6 @@ def test_support_matrix_records_macho_arm32_import_obfuscation_as_experimental()
         == [
             "tests/integration/test_import_obfuscation_macho_arm32_a32.py::"
             "test_synthetic_macho_armv7_a32_import_obfuscation_preserves_call_semantics"
-        ]
-    )
-
-
-def test_support_matrix_records_macho_arm32_api_hash_dispatch_as_experimental() -> None:
-    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
-    cell = next(
-        cell
-        for cell in build_matrix(document)["cells"]
-        if (cell["pass"], cell["format"], cell["architecture"]) == ("api-hashing", "Mach-O", "ARM")
-    )
-
-    expect(
-        APIHashingPass().get_support().supports("Mach-O", "arm")
-        and cell["support_status"] == "experimental"
-        and cell["status"] == "evidenced"
-        and cell["evidence"]
-        == [
-            "tests/integration/test_api_hashing_macho_arm32_a32.py::"
-            "test_macho_arm32_a32_api_hash_dispatch_preserves_calls_and_selects_imports"
         ]
     )
 
@@ -6585,3 +6583,70 @@ def test_new_bounded_profiles_have_exact_support_evidence() -> None:
         expect(all(item in cell["evidence"] for item in evidence))
     expect(InstructionExpansionPass().get_support().supports("ELF", "arm"))
     expect(StackStringsPass().get_support().supports("PE", "arm64"))
+
+
+@pytest.mark.parametrize(
+    ("format_name", "module", "cell_architecture", "support_status", "cases"),
+    [
+        (
+            "ELF",
+            "test_api_hashing_elf_arm32_a32.py",
+            "ARM",
+            "supported",
+            (
+                "test_elf_arm32_a32_hash_dispatch_preserves_import_calls_and_arguments",
+                "test_elf_arm32_a32_empty_api_selection_is_a_full_image_noop",
+                "test_elf_arm32_a32_validation_failure_restores_dispatch_transaction[reject]",
+                "test_elf_arm32_a32_validation_failure_restores_dispatch_transaction[raise]",
+                "test_elf_arm32_rejects_non_jump_slot_imports_without_writes",
+                "test_elf_arm32_rejects_plt_entry_that_targets_a_different_got_slot",
+                "test_elf_arm32_rejects_position_independent_images_without_writes",
+                "test_elf_arm32_resolves_radare2_address_bias_from_text_mapping",
+                "test_elf_arm32_import_bounds_accepts_relative_and_preferred_radare2_addresses",
+                "test_elf_arm32_partial_write_rolls_back_or_aborts_save[False-cave]",
+                "test_elf_arm32_partial_write_rolls_back_or_aborts_save[False-callsite]",
+                "test_elf_arm32_partial_write_rolls_back_or_aborts_save[True-cave]",
+                "test_elf_arm32_partial_write_rolls_back_or_aborts_save[True-callsite]",
+            ),
+        ),
+        (
+            "Mach-O",
+            "test_api_hashing_macho_arm32_a32.py",
+            "ARM",
+            "experimental",
+            (
+                "test_macho_arm32_a32_api_hash_dispatch_preserves_calls_and_selects_imports",
+                "test_macho_arm32_api_hashing_ignores_non_executable_import_xrefs",
+                "test_macho_arm32_import_stub_accepts_radare2_address_domains",
+                "test_macho_arm32_api_hash_branch_target_accepts_radare2_address_domains",
+                "test_macho_arm32_api_hashing_failure_results_keep_architecture",
+                "test_macho_arm32_api_hashing_rejects_unguarded_cave_without_writes",
+                "test_macho_arm32_api_hashing_rejects_non_executable_macho_without_writes",
+                "test_macho_arm32_api_hashing_empty_api_list_is_full_image_noop",
+                "test_macho_arm32_api_hashing_partial_write_restores_full_image[dispatcher]",
+                "test_macho_arm32_api_hashing_partial_write_restores_full_image[first-call]",
+                "test_macho_arm32_api_hashing_partial_write_restores_full_image[second-call]",
+                "test_macho_arm32_api_hashing_validator_rejection_restores_full_image",
+                "test_macho_arm32_api_hashing_validator_exception_restores_full_image",
+            ),
+        ),
+    ],
+)
+def test_support_matrix_records_arm32_api_hashing_transaction_evidence(
+    format_name: str,
+    module: str,
+    cell_architecture: str,
+    support_status: str,
+    cases: tuple[str, ...],
+) -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        item
+        for item in build_matrix(document)["cells"]
+        if (item["pass"], item["format"], item["architecture"]) == ("api-hashing", format_name, cell_architecture)
+    )
+
+    expected = [f"tests/integration/{module}::{case}" for case in cases]
+    expect(cell["declared_support"] and cell["status"] == "evidenced")
+    expect(cell["support_status"] == support_status)
+    expect(cell["evidence"] == expected)

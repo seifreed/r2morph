@@ -5,6 +5,8 @@ from __future__ import annotations
 import hashlib
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
 
 import pytest
 import unicorn.arm64_const as arm64_regs
@@ -141,6 +143,27 @@ def _run_target(
     return emulator, calls, bytes(before_function) + after_function, state
 
 
+def _prepare_pe_arm64_fixture(binary: Binary) -> tuple[int, list[dict[str, int | str]], tuple[int, int, int, int]]:
+    binary.analyze("aaa")
+    image_info = binary.r2.cmdj("ij") or {}
+    analysis_base = int((image_info.get("bin") or {}).get("baddr", 0))
+    target_address = analysis_base + _TARGET_RVA
+    if not any(item["addr"] == target_address for item in binary.get_functions()):
+        # radare2 6.2.6 on Linux does not discover this unreachable leaf
+        # after the adjacent one-instruction entrypoint returns.
+        binary.r2.cmd(f"af- {analysis_base + _ENTRY_RVA:#x}")
+        binary.r2.cmd(f"af @ {target_address:#x}")
+        binary.analyze("aaa")
+    expect(
+        any(item["addr"] == target_address and item["size"] == _FUNCTION_SIZE for item in binary.get_functions()),
+        f"radare2 did not register the synthetic target at {target_address:#x}",
+    )
+    sections = [{**section, "vaddr": int(section["vaddr"]) - analysis_base} for section in binary.get_sections()]
+    imports = PEHandler(binary.path).get_arm64_self_modifying_code_imports()
+    expect(imports is not None, "expected the verified VirtualProtect/FlushInstructionCache imports")
+    return analysis_base, sections, imports
+
+
 @pytest.mark.integration
 def test_pe_arm64_self_modifying_code_executes_equivalently_at_preferred_and_rebased_bases(tmp_path: Path) -> None:
     original_bytes = _FIXTURE.read_bytes()
@@ -149,24 +172,8 @@ def test_pe_arm64_self_modifying_code_executes_equivalently_at_preferred_and_reb
     shutil.copy2(_FIXTURE, mutated)
 
     with Binary(mutated, writable=True) as binary:
-        binary.analyze("aaa")
-        analysis_base = int((binary.r2.cmdj("ij") or {}).get("bin", {}).get("baddr", 0))
+        analysis_base, sections, imports = _prepare_pe_arm64_fixture(binary)
         target_address = analysis_base + _TARGET_RVA
-        if not any(item["addr"] == target_address for item in binary.get_functions()):
-            # radare2 6.2.6 on Linux does not discover this unreachable leaf
-            # after the adjacent one-instruction entrypoint returns. Define
-            # the fixture's known function explicitly, clearing the entrypoint
-            # boundary first so `af` accepts the adjacent address.
-            binary.r2.cmd(f"af- {analysis_base + _ENTRY_RVA:#x}")
-            binary.r2.cmd(f"af @ {target_address:#x}")
-            binary.analyze("aaa")
-        expect(
-            any(item["addr"] == target_address and item["size"] == _FUNCTION_SIZE for item in binary.get_functions()),
-            f"radare2 did not register the synthetic target at {target_address:#x}",
-        )
-        sections = [{**section, "vaddr": int(section["vaddr"]) - analysis_base} for section in binary.get_sections()]
-        imports = PEHandler(binary.path).get_arm64_self_modifying_code_imports()
-        expect(imports is not None, "expected two verified KERNEL32 IAT imports")
         before = bytes(binary.read_bytes(target_address, _FUNCTION_SIZE))
         result = SelfModifyingCodePass({"probability": 1.0, "seed": 13, "max_functions": 1}).apply(binary)
         binary.save()
@@ -299,4 +306,158 @@ def test_pe_arm64_runtime_info_accepts_a_verified_radare2_rebased_address_domain
     expect(
         preferred_stub is not None and rebased_stub == preferred_stub,
         "rebasing changed the position-independent stub",
+    )
+
+
+@pytest.mark.integration
+def test_pe_arm64_self_modifying_code_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    mutated = tmp_path / _FIXTURE.name
+    shutil.copy2(_FIXTURE, mutated)
+    original_image = mutated.read_bytes()
+
+    with Binary(mutated, writable=True) as binary:
+        _prepare_pe_arm64_fixture(binary)
+        mutation_pass = SelfModifyingCodePass({"probability": 0.0, "seed": 13, "max_functions": 1})
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+        binary.save()
+
+    expect(
+        result["functions_encrypted"] == 0 and not records and mutated.read_bytes() == original_image,
+        "zero probability must not write bytes or create self-modifying-code records",
+    )
+
+
+@pytest.mark.integration
+def test_pe_arm64_self_modifying_code_rejects_unverified_analysis_base_without_writes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    mutated = tmp_path / _FIXTURE.name
+    shutil.copy2(_FIXTURE, mutated)
+    original_image = mutated.read_bytes()
+
+    with Binary(mutated, writable=True) as binary:
+        _prepare_pe_arm64_fixture(binary)
+        command_json = binary.r2.cmdj
+
+        def inconsistent_base(command: str) -> object:
+            result = command_json(command)
+            if command != "ij" or not isinstance(result, dict):
+                return result
+            altered = dict(result)
+            altered_bin = dict(altered.get("bin") or {})
+            altered_bin["baddr"] = int(altered_bin.get("baddr", 0)) + 0x100000
+            altered["bin"] = altered_bin
+            return altered
+
+        monkeypatch.setattr(binary.r2, "cmdj", inconsistent_base)
+        mutation_pass = SelfModifyingCodePass({"probability": 1.0, "seed": 13, "max_functions": 1})
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+        binary.save()
+
+    expect(
+        result["functions_encrypted"] == 0 and not records and mutated.read_bytes() == original_image,
+        "unverified PE/radare2 address bias must be rejected without modifying the image",
+    )
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("write_stage", ["decryptor cave", "encrypted body", "entry branch"])
+def test_pe_arm64_self_modifying_code_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, write_stage: str
+) -> None:
+    mutated = tmp_path / _FIXTURE.name
+    shutil.copy2(_FIXTURE, mutated)
+    original_image = mutated.read_bytes()
+    injected_addresses: list[int] = []
+
+    with Binary(mutated, writable=True) as binary:
+        analysis_base, _sections, _imports = _prepare_pe_arm64_fixture(binary)
+        function_address = analysis_base + _TARGET_RVA
+        stage_addresses = {
+            "decryptor cave": analysis_base + _CAVE_RVA,
+            "encrypted body": function_address + 4,
+            "entry branch": function_address,
+        }
+        failure_address = stage_addresses[write_stage]
+        write_bytes = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            if address == failure_address and not injected_addresses:
+                injected_addresses.append(address)
+                expect(len(data) > 1, f"expected multi-byte {write_stage} write")
+                partial_size = max(1, len(data) // 2)
+                expect(write_bytes(address, data[:partial_size]), f"could not inject partial {write_stage} write")
+                return False
+            return write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        mutation_pass = SelfModifyingCodePass({"probability": 1.0, "seed": 13, "max_functions": 1})
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+        binary.save()
+
+    expect(injected_addresses, f"PE ARM64 SMC did not attempt the injected {write_stage} write")
+    expect(
+        result["functions_encrypted"] == 0 and not records and mutated.read_bytes() == original_image,
+        f"partial {write_stage} write must restore the complete PE image and discard mutation records",
+    )
+
+
+@pytest.mark.integration
+def test_pe_arm64_self_modifying_code_validation_rejection_restores_full_image(tmp_path: Path) -> None:
+    mutated = tmp_path / _FIXTURE.name
+    shutil.copy2(_FIXTURE, mutated)
+    original_image = mutated.read_bytes()
+    validation_records: list[dict[str, Any]] = []
+
+    def reject_mutation(_binary: Binary, record: dict[str, Any]) -> SimpleNamespace:
+        validation_records.append(record)
+        return SimpleNamespace(passed=False)
+
+    with Binary(mutated, writable=True) as binary:
+        _prepare_pe_arm64_fixture(binary)
+        mutation_pass = SelfModifyingCodePass({"probability": 1.0, "seed": 13, "max_functions": 1})
+        mutation_pass.bind_runtime(validation_manager=SimpleNamespace(validate_mutation=reject_mutation))
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+        binary.save()
+
+    expect(
+        result["functions_encrypted"] == 0
+        and len(validation_records) == 1
+        and not records
+        and mutated.read_bytes() == original_image,
+        "validation rejection must restore the complete PE image and discard the provisional record",
+    )
+
+
+@pytest.mark.integration
+def test_pe_arm64_self_modifying_code_validation_exception_restores_full_image(tmp_path: Path) -> None:
+    mutated = tmp_path / _FIXTURE.name
+    shutil.copy2(_FIXTURE, mutated)
+    original_image = mutated.read_bytes()
+    validation_records: list[dict[str, Any]] = []
+    validation_error = RuntimeError("injected PE ARM64 validation failure")
+
+    def fail_validation(_binary: Binary, record: dict[str, Any]) -> None:
+        validation_records.append(record)
+        raise validation_error
+
+    with Binary(mutated, writable=True) as binary:
+        _prepare_pe_arm64_fixture(binary)
+        mutation_pass = SelfModifyingCodePass({"probability": 1.0, "seed": 13, "max_functions": 1})
+        mutation_pass.bind_runtime(validation_manager=SimpleNamespace(validate_mutation=fail_validation))
+        with pytest.raises(RuntimeError) as raised:
+            mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+        binary.save()
+
+    expect(
+        raised.value is validation_error
+        and len(validation_records) == 1
+        and not records
+        and mutated.read_bytes() == original_image,
+        "validation exception must propagate unchanged after restoring the complete PE image",
     )

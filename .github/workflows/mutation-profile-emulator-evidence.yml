@@ -1580,6 +1580,180 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  elf-arm32-api-hashing-emulator:
+    name: ELF ARM32 A32 APIHashing emulator gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install system build dependencies
+        run: |
+          timeout 10m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 update
+          timeout 15m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 install -y \
+            build-essential clang lld pkg-config
+
+      - name: Install radare2
+        run: bash .github/scripts/install_radare2.sh
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --editable . pytest pytest-cov unicorn defusedxml
+
+      - name: Run exact ELF ARM32 A32 APIHashing cases
+        timeout-minutes: 10
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="${RUNNER_TEMP}/elf-arm32-api-hashing.xml"
+          tests/integration/test_api_hashing_elf_arm32_a32.py::test_elf_arm32_a32_hash_dispatch_preserves_import_calls_and_arguments
+          tests/integration/test_api_hashing_elf_arm32_a32.py::test_elf_arm32_a32_empty_api_selection_is_a_full_image_noop
+          'tests/integration/test_api_hashing_elf_arm32_a32.py::test_elf_arm32_a32_validation_failure_restores_dispatch_transaction[reject]'
+          'tests/integration/test_api_hashing_elf_arm32_a32.py::test_elf_arm32_a32_validation_failure_restores_dispatch_transaction[raise]'
+          tests/integration/test_api_hashing_elf_arm32_a32.py::test_elf_arm32_rejects_non_jump_slot_imports_without_writes
+          tests/integration/test_api_hashing_elf_arm32_a32.py::test_elf_arm32_rejects_plt_entry_that_targets_a_different_got_slot
+          tests/integration/test_api_hashing_elf_arm32_a32.py::test_elf_arm32_rejects_position_independent_images_without_writes
+          tests/integration/test_api_hashing_elf_arm32_a32.py::test_elf_arm32_resolves_radare2_address_bias_from_text_mapping
+          tests/integration/test_api_hashing_elf_arm32_a32.py::test_elf_arm32_import_bounds_accepts_relative_and_preferred_radare2_addresses
+          'tests/integration/test_api_hashing_elf_arm32_a32.py::test_elf_arm32_partial_write_rolls_back_or_aborts_save[False-cave]'
+          'tests/integration/test_api_hashing_elf_arm32_a32.py::test_elf_arm32_partial_write_rolls_back_or_aborts_save[False-callsite]'
+          'tests/integration/test_api_hashing_elf_arm32_a32.py::test_elf_arm32_partial_write_rolls_back_or_aborts_save[True-cave]'
+          'tests/integration/test_api_hashing_elf_arm32_a32.py::test_elf_arm32_partial_write_rolls_back_or_aborts_save[True-callsite]'
+
+      - name: Require exact ELF ARM32 A32 APIHashing evidence
+        if: always()
+        run: >-
+          python scripts/validate_junit_evidence.py
+          --report "${RUNNER_TEMP}/elf-arm32-api-hashing.xml"
+          --profile elf-arm32-api-hashing
+
+      - name: Upload ELF ARM32 A32 APIHashing evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: elf-arm32-api-hashing-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/elf-arm32-api-hashing.xml
+          if-no-files-found: error
+          retention-days: 7
+
+  macho-arm32-api-hashing-emulator:
+    name: Mach-O ARM32 A32 APIHashing emulator gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install radare2
+        run: bash .github/scripts/install_radare2.sh
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --editable . pytest pytest-cov unicorn defusedxml
+
+      - name: Run exact Mach-O ARM32 A32 APIHashing cases
+        timeout-minutes: 10
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="${RUNNER_TEMP}/macho-arm32-api-hashing.xml"
+          tests/integration/test_api_hashing_macho_arm32_a32.py::test_macho_arm32_a32_api_hash_dispatch_preserves_calls_and_selects_imports
+          tests/integration/test_api_hashing_macho_arm32_a32.py::test_macho_arm32_api_hashing_ignores_non_executable_import_xrefs
+          tests/integration/test_api_hashing_macho_arm32_a32.py::test_macho_arm32_import_stub_accepts_radare2_address_domains
+          tests/integration/test_api_hashing_macho_arm32_a32.py::test_macho_arm32_api_hash_branch_target_accepts_radare2_address_domains
+          tests/integration/test_api_hashing_macho_arm32_a32.py::test_macho_arm32_api_hashing_failure_results_keep_architecture
+          tests/integration/test_api_hashing_macho_arm32_a32.py::test_macho_arm32_api_hashing_rejects_unguarded_cave_without_writes
+          tests/integration/test_api_hashing_macho_arm32_a32.py::test_macho_arm32_api_hashing_rejects_non_executable_macho_without_writes
+          tests/integration/test_api_hashing_macho_arm32_a32.py::test_macho_arm32_api_hashing_empty_api_list_is_full_image_noop
+          'tests/integration/test_api_hashing_macho_arm32_a32.py::test_macho_arm32_api_hashing_partial_write_restores_full_image[dispatcher]'
+          'tests/integration/test_api_hashing_macho_arm32_a32.py::test_macho_arm32_api_hashing_partial_write_restores_full_image[first-call]'
+          'tests/integration/test_api_hashing_macho_arm32_a32.py::test_macho_arm32_api_hashing_partial_write_restores_full_image[second-call]'
+          tests/integration/test_api_hashing_macho_arm32_a32.py::test_macho_arm32_api_hashing_validator_rejection_restores_full_image
+          tests/integration/test_api_hashing_macho_arm32_a32.py::test_macho_arm32_api_hashing_validator_exception_restores_full_image
+
+      - name: Require exact Mach-O ARM32 A32 APIHashing evidence
+        if: always()
+        run: >-
+          python scripts/validate_junit_evidence.py
+          --report "${RUNNER_TEMP}/macho-arm32-api-hashing.xml"
+          --profile macho-arm32-api-hashing
+
+      - name: Upload Mach-O ARM32 A32 APIHashing evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: macho-arm32-api-hashing-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-arm32-api-hashing.xml
+          if-no-files-found: error
+          retention-days: 7
+
+  pe-arm64-self-modifying-code-emulator:
+    name: PE AArch64 SelfModifyingCode emulator gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install radare2
+        run: bash .github/scripts/install_radare2.sh
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --editable . pytest pytest-cov unicorn defusedxml lief
+
+      - name: Run exact PE AArch64 SelfModifyingCode cases
+        timeout-minutes: 10
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="${RUNNER_TEMP}/pe-arm64-self-modifying-code.xml"
+          tests/integration/test_self_modifying_code_pe_arm64.py::test_pe_arm64_self_modifying_code_executes_equivalently_at_preferred_and_rebased_bases
+          tests/integration/test_self_modifying_code_pe_arm64.py::test_pe_arm64_self_modifying_code_rejects_missing_imports_without_writes
+          tests/integration/test_self_modifying_code_pe_arm64.py::test_pe_arm64_runtime_info_accepts_a_verified_radare2_rebased_address_domain
+          tests/integration/test_self_modifying_code_pe_arm64.py::test_pe_arm64_self_modifying_code_probability_zero_is_full_image_noop
+          tests/integration/test_self_modifying_code_pe_arm64.py::test_pe_arm64_self_modifying_code_rejects_unverified_analysis_base_without_writes
+          'tests/integration/test_self_modifying_code_pe_arm64.py::test_pe_arm64_self_modifying_code_partial_write_restores_full_image[decryptor cave]'
+          'tests/integration/test_self_modifying_code_pe_arm64.py::test_pe_arm64_self_modifying_code_partial_write_restores_full_image[encrypted body]'
+          'tests/integration/test_self_modifying_code_pe_arm64.py::test_pe_arm64_self_modifying_code_partial_write_restores_full_image[entry branch]'
+          tests/integration/test_self_modifying_code_pe_arm64.py::test_pe_arm64_self_modifying_code_validation_rejection_restores_full_image
+          tests/integration/test_self_modifying_code_pe_arm64.py::test_pe_arm64_self_modifying_code_validation_exception_restores_full_image
+
+      - name: Require exact PE AArch64 SelfModifyingCode evidence
+        if: always()
+        run: >-
+          python scripts/validate_junit_evidence.py
+          --report "${RUNNER_TEMP}/pe-arm64-self-modifying-code.xml"
+          --profile pe-arm64-self-modifying-code
+
+      - name: Upload PE AArch64 SelfModifyingCode evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pe-arm64-self-modifying-code-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pe-arm64-self-modifying-code.xml
+          if-no-files-found: error
+          retention-days: 7
+
   elf-aarch64-pattern-substitution-emulator:
     name: ELF AArch64 PatternSubstitution emulator evidence
     runs-on: ubuntu-24.04

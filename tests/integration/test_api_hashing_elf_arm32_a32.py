@@ -262,6 +262,57 @@ def test_elf_arm32_a32_hash_dispatch_preserves_import_calls_and_arguments(tmp_pa
 
 
 @pytest.mark.integration
+def test_elf_arm32_a32_empty_api_selection_is_a_full_image_noop(tmp_path: Path) -> None:
+    path = _build_fixture(tmp_path)
+    original_image = path.read_bytes()
+    before = _emulate(path)
+
+    with Binary(path, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation = APIHashingPass({"api_list": []})
+        result = mutation.apply(binary)
+        binary.save()
+
+    expect(path.read_bytes() == original_image, "empty API selection changed the ELF image")
+    expect(result["imports_hashed"] == 0, f"empty API selection unexpectedly hashed imports: {result!r}")
+    expect(mutation.get_records() == [], "empty API selection produced mutation records")
+    expect(_emulate(path) == before, "empty API selection changed emulated A32 behavior")
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("validator_behavior", ["reject", "raise"])
+def test_elf_arm32_a32_validation_failure_restores_dispatch_transaction(
+    tmp_path: Path, validator_behavior: str
+) -> None:
+    path = _build_fixture(tmp_path)
+    original_image = path.read_bytes()
+    before = _emulate(path)
+    validated_records: list[dict[str, Any]] = []
+
+    def validate(_binary: Any, record: dict[str, Any]) -> Any:
+        validated_records.append(record)
+        if validator_behavior == "raise":
+            raise RuntimeError("synthetic API dispatch validator failure")
+        return SimpleNamespace(passed=False)
+
+    with Binary(path, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation = APIHashingPass({"api_list": ["puts", "write"]})
+        mutation.bind_runtime(validation_manager=SimpleNamespace(validate_mutation=validate))
+        if validator_behavior == "raise":
+            with pytest.raises(RuntimeError, match="synthetic API dispatch validator failure"):
+                mutation.apply(binary)
+        else:
+            result = mutation.apply(binary)
+            expect(result["imports_hashed"] == 0, f"rejected dispatch was reported as applied: {result!r}")
+        expect(mutation.get_records() == [], "failed API dispatch left mutation records")
+
+    expect(len(validated_records) == 1, f"expected one whole-dispatch validation: {validated_records!r}")
+    expect(path.read_bytes() == original_image, "validation failure changed the complete ELF image")
+    expect(_emulate(path) == before, "validation failure changed emulated A32 behavior")
+
+
+@pytest.mark.integration
 def test_elf_arm32_rejects_non_jump_slot_imports_without_writes(tmp_path: Path) -> None:
     path = _build_fixture(tmp_path)
     with Binary(path) as binary:

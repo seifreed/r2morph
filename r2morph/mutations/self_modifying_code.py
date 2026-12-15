@@ -627,6 +627,34 @@ class SelfModifyingCodePass(MutationPass):
         return True
 
     @classmethod
+    def _rollback_pe_arm64_mutation(
+        cls,
+        binary: Any,
+        function_address: int,
+        original_function: bytes,
+        cave_address: int,
+        original_cave: bytes,
+    ) -> None:
+        """Restore a validated PE ARM64 mutation and verify both changed ranges."""
+        try:
+            current_function = binary.read_bytes(function_address, len(original_function))
+            current_cave = binary.read_bytes(cave_address, len(original_cave))
+        except Exception as error:
+            raise MutationRollbackError(
+                "Self-modifying-code validation rollback could not read complete PE ARM64 ranges"
+            ) from error
+        if len(current_function) != len(original_function) or len(current_cave) != len(original_cave):
+            raise MutationRollbackError(
+                "Self-modifying-code validation rollback could not read complete PE ARM64 ranges"
+            )
+        writes = (
+            (function_address, original_function, current_function, "PE ARM64 function"),
+            (cave_address, original_cave, current_cave, "PE ARM64 decryptor cave"),
+        )
+        if not cls._install_transactional_writes(binary, writes):
+            raise MutationRollbackError("Self-modifying-code validation rollback did not restore PE ARM64 bytes")
+
+    @classmethod
     def _build_xor_decrypt_stub_macho_arm32(  # noqa: PLR0913
         cls,
         cave_addr: int,
@@ -3920,6 +3948,16 @@ class SelfModifyingCodePass(MutationPass):
             if stub_bytes is None:
                 continue
 
+            original_cave = b""
+            if pe_arm64:
+                try:
+                    original_cave = binary.read_bytes(cave_addr, len(stub_bytes))
+                except Exception as error:
+                    logger.debug("Could not snapshot PE ARM64 decryptor cave at 0x%x: %s", cave_addr, error)
+                    continue
+                if len(original_cave) != len(stub_bytes):
+                    continue
+
             jmp_bytes = (
                 self._write_transformation_pe_armnt(
                     binary,
@@ -3968,7 +4006,8 @@ class SelfModifyingCodePass(MutationPass):
                 continue
 
             # Record the mutation
-            self._record_mutation(
+            record_index = len(self._records)
+            record = self._record_mutation(
                 function_address=func_addr,
                 start_address=func_addr,
                 end_address=func_addr + func_size - 1,
@@ -3984,6 +4023,24 @@ class SelfModifyingCodePass(MutationPass):
                     "encryption_scheme": EncryptionScheme.XOR_KEY.value,
                 },
             )
+
+            if pe_arm64 and self._validation_manager is not None:
+                try:
+                    outcome = self._validation_manager.validate_mutation(binary, record.to_dict())
+                except Exception as validation_error:
+                    try:
+                        self._rollback_pe_arm64_mutation(binary, func_addr, original_bytes, cave_addr, original_cave)
+                    except Exception as rollback_error:
+                        del self._records[record_index:]
+                        raise rollback_error from validation_error
+                    del self._records[record_index:]
+                    raise
+                if not outcome.passed:
+                    try:
+                        self._rollback_pe_arm64_mutation(binary, func_addr, original_bytes, cave_addr, original_cave)
+                    finally:
+                        del self._records[record_index:]
+                    continue
 
             encrypted_count += 1
             total_size += func_size

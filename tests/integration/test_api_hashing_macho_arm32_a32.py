@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -397,3 +398,104 @@ def test_macho_arm32_api_hashing_rejects_non_executable_macho_without_writes(tmp
         result = APIHashingPass({"api_list": ["puts", "write"]}).apply(binary)
         binary.save()
     expect(target.read_bytes() == before and result["imports_hashed"] == 0)
+
+
+@pytest.mark.integration
+def test_macho_arm32_api_hashing_empty_api_list_is_full_image_noop(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    before = target.read_bytes()
+    mutation = APIHashingPass({"api_list": []})
+    write_calls: list[tuple[int, bytes]] = []
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        original_write = binary.write_bytes
+
+        def unexpected_write(address: int, data: bytes) -> bool:
+            write_calls.append((address, data))
+            return original_write(address, data)
+
+        binary.write_bytes = unexpected_write  # type: ignore[method-assign]
+        result = mutation.apply(binary)
+        binary.save()
+
+    expect(result["imports_hashed"] == 0, f"empty API list hashed imports: {result!r}")
+    expect(not write_calls, f"empty API list attempted writes: {write_calls!r}")
+    expect(not mutation.get_records(), "empty API list retained mutation records")
+    expect(target.read_bytes() == before, "empty API list changed the full Mach-O image")
+
+
+@pytest.mark.parametrize("fail_write_number", (1, 2, 3), ids=("dispatcher", "first-call", "second-call"))
+@pytest.mark.integration
+def test_macho_arm32_api_hashing_partial_write_restores_full_image(tmp_path: Path, fail_write_number: int) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    before = target.read_bytes()
+    mutation = APIHashingPass({"api_list": ["puts", "write"]})
+    write_calls: list[tuple[int, bytes]] = []
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        original_write = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            write_calls.append((address, data))
+            if len(write_calls) == fail_write_number:
+                # Simulate a writer that modifies a prefix before reporting failure.
+                expect(len(data) > 1, "expected a multi-byte transactional write")
+                original_write(address, data[: len(data) // 2])
+                return False
+            return original_write(address, data)
+
+        binary.write_bytes = partial_write  # type: ignore[method-assign]
+        result = mutation.apply(binary)
+        binary.save()
+
+    expect(len(write_calls) >= fail_write_number, f"failure injection was not reached: {len(write_calls)} writes")
+    expect(result["imports_hashed"] == 0, f"partial API-hashing write was counted: {result!r}")
+    expect(not mutation.get_records(), "partial API-hashing write retained mutation records")
+    expect(target.read_bytes() == before, "partial API-hashing write did not restore the full Mach-O image")
+
+
+@pytest.mark.integration
+def test_macho_arm32_api_hashing_validator_rejection_restores_full_image(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    before = target.read_bytes()
+    mutation = APIHashingPass({"api_list": ["puts", "write"]})
+    validations: list[dict[str, Any]] = []
+    mutation._validation_manager = SimpleNamespace(
+        validate_mutation=lambda _binary, record: (validations.append(record) or SimpleNamespace(passed=False))
+    )
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation.apply(binary)
+        binary.save()
+
+    expect(len(validations) == 1, f"validator did not inspect exactly one transaction: {validations!r}")
+    expect(result["imports_hashed"] == 0, f"validator-rejected API hashing was counted: {result!r}")
+    expect(not mutation.get_records(), "validator rejection retained API-hashing records")
+    expect(target.read_bytes() == before, "validator rejection did not restore the full Mach-O image")
+
+
+@pytest.mark.integration
+def test_macho_arm32_api_hashing_validator_exception_restores_full_image(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    before = target.read_bytes()
+    mutation = APIHashingPass({"api_list": ["puts", "write"]})
+
+    def fail_validation(_binary: Binary, _record: dict[str, Any]) -> Any:
+        raise OSError("injected validation failure")
+
+    mutation._validation_manager = SimpleNamespace(validate_mutation=fail_validation)
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        with pytest.raises(OSError, match="injected validation failure"):
+            mutation.apply(binary)
+        binary.save()
+
+    expect(not mutation.get_records(), "validator exception retained API-hashing records")
+    expect(target.read_bytes() == before, "validator exception did not restore the full Mach-O image")

@@ -56,8 +56,14 @@ _MACHO_ARM32_SHORT_JUMP_CASE_TIMEOUT_MINUTES = 10
 _MACHO_ARM32_SHORT_JUMP_JOB_TIMEOUT_MINUTES = 30
 _PE_ARM64_IMPORT_OBFUSCATION_CASE_TIMEOUT_MINUTES = 10
 _PE_ARM64_IMPORT_OBFUSCATION_JOB_TIMEOUT_MINUTES = 30
+_PE_ARM64_SELF_MODIFYING_CASE_TIMEOUT_MINUTES = 10
+_PE_ARM64_SELF_MODIFYING_JOB_TIMEOUT_MINUTES = 30
 _ELF_ARM32_POLYMORPHIC_ENGINE_CASE_TIMEOUT_MINUTES = 10
 _ELF_ARM32_POLYMORPHIC_ENGINE_JOB_TIMEOUT_MINUTES = 30
+_ELF_ARM32_API_HASHING_CASE_TIMEOUT_MINUTES = 10
+_ELF_ARM32_API_HASHING_JOB_TIMEOUT_MINUTES = 30
+_MACHO_ARM32_API_HASHING_CASE_TIMEOUT_MINUTES = 10
+_MACHO_ARM32_API_HASHING_JOB_TIMEOUT_MINUTES = 30
 _BOUNDED_SHORT_JUMP_MOBILITY_TIMEOUT_MINUTES = 30
 _BOUNDED_DEAD_CODE_EXPANSION_TIMEOUT_MINUTES = 30
 _BOUNDED_ARM_EMULATOR_ARTIFACT_RETENTION_DAYS = 7
@@ -3946,5 +3952,118 @@ def test_elf_arm32_polymorphic_engine_has_an_exact_emulator_gate() -> None:
         and "--profile elf-arm32-polymorphic-engine" in gate["run"]
         and upload["if"] == "always()"
         and upload["with"]["path"] == "${{ runner.temp }}/elf-arm32-polymorphic-engine.xml"
+        and upload["with"]["if-no-files-found"] == "error"
+    )
+
+
+def test_elf_arm32_api_hashing_has_an_exact_emulator_gate() -> None:
+    workflow = yaml.safe_load(
+        (_ROOT / ".github" / "workflows" / "mutation-profile-emulator-evidence.yml").read_text(encoding="utf-8")
+    )
+    job = workflow["jobs"]["elf-arm32-api-hashing-emulator"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run exact ELF ARM32 A32 APIHashing cases")
+    gate = next(step for step in steps if step["name"] == "Require exact ELF ARM32 A32 APIHashing evidence")
+    upload = next(step for step in steps if step["name"] == "Upload ELF ARM32 A32 APIHashing evidence")
+    required_cases = (
+        "test_elf_arm32_a32_hash_dispatch_preserves_import_calls_and_arguments",
+        "test_elf_arm32_a32_empty_api_selection_is_a_full_image_noop",
+        "test_elf_arm32_a32_validation_failure_restores_dispatch_transaction[reject]",
+        "test_elf_arm32_a32_validation_failure_restores_dispatch_transaction[raise]",
+        "test_elf_arm32_rejects_non_jump_slot_imports_without_writes",
+        "test_elf_arm32_rejects_plt_entry_that_targets_a_different_got_slot",
+        "test_elf_arm32_rejects_position_independent_images_without_writes",
+        "test_elf_arm32_resolves_radare2_address_bias_from_text_mapping",
+        "test_elf_arm32_import_bounds_accepts_relative_and_preferred_radare2_addresses",
+        "test_elf_arm32_partial_write_rolls_back_or_aborts_save[False-cave]",
+        "test_elf_arm32_partial_write_rolls_back_or_aborts_save[False-callsite]",
+        "test_elf_arm32_partial_write_rolls_back_or_aborts_save[True-cave]",
+        "test_elf_arm32_partial_write_rolls_back_or_aborts_save[True-callsite]",
+    )
+
+    expect(
+        job["runs-on"] == "ubuntu-24.04"
+        and job["timeout-minutes"] == _ELF_ARM32_API_HASHING_JOB_TIMEOUT_MINUTES
+        and smoke["timeout-minutes"] == _ELF_ARM32_API_HASHING_CASE_TIMEOUT_MINUTES
+        and "clang lld" in " ".join(step.get("run", "") for step in steps)
+        and all(case in smoke["run"] for case in required_cases)
+        and gate["if"] == "always()"
+        and "--profile elf-arm32-api-hashing" in gate["run"]
+        and upload["if"] == "always()"
+        and upload["with"]["path"] == "${{ runner.temp }}/elf-arm32-api-hashing.xml"
+        and upload["with"]["if-no-files-found"] == "error"
+    )
+
+
+def test_macho_arm32_api_hashing_has_an_exact_emulator_gate() -> None:
+    workflow = yaml.safe_load(
+        (_ROOT / ".github" / "workflows" / "mutation-profile-emulator-evidence.yml").read_text(encoding="utf-8")
+    )
+    job = workflow["jobs"]["macho-arm32-api-hashing-emulator"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run exact Mach-O ARM32 A32 APIHashing cases")
+    gate = next(step for step in steps if step["name"] == "Require exact Mach-O ARM32 A32 APIHashing evidence")
+    upload = next(step for step in steps if step["name"] == "Upload Mach-O ARM32 A32 APIHashing evidence")
+    required_cases = (
+        "test_macho_arm32_a32_api_hash_dispatch_preserves_calls_and_selects_imports",
+        "test_macho_arm32_api_hashing_ignores_non_executable_import_xrefs",
+        "test_macho_arm32_import_stub_accepts_radare2_address_domains",
+        "test_macho_arm32_api_hash_branch_target_accepts_radare2_address_domains",
+        "test_macho_arm32_api_hashing_failure_results_keep_architecture",
+        "test_macho_arm32_api_hashing_rejects_unguarded_cave_without_writes",
+        "test_macho_arm32_api_hashing_rejects_non_executable_macho_without_writes",
+        "test_macho_arm32_api_hashing_empty_api_list_is_full_image_noop",
+        "test_macho_arm32_api_hashing_partial_write_restores_full_image[dispatcher]",
+        "test_macho_arm32_api_hashing_partial_write_restores_full_image[first-call]",
+        "test_macho_arm32_api_hashing_partial_write_restores_full_image[second-call]",
+        "test_macho_arm32_api_hashing_validator_rejection_restores_full_image",
+        "test_macho_arm32_api_hashing_validator_exception_restores_full_image",
+    )
+
+    expect(
+        job["runs-on"] == "ubuntu-24.04"
+        and job["timeout-minutes"] == _MACHO_ARM32_API_HASHING_JOB_TIMEOUT_MINUTES
+        and smoke["timeout-minutes"] == _MACHO_ARM32_API_HASHING_CASE_TIMEOUT_MINUTES
+        and all(case in smoke["run"] for case in required_cases)
+        and gate["if"] == "always()"
+        and "--profile macho-arm32-api-hashing" in gate["run"]
+        and upload["if"] == "always()"
+        and upload["with"]["path"] == "${{ runner.temp }}/macho-arm32-api-hashing.xml"
+        and upload["with"]["if-no-files-found"] == "error"
+    )
+
+
+def test_pe_arm64_self_modifying_code_has_an_exact_emulator_gate() -> None:
+    workflow = yaml.safe_load(
+        (_ROOT / ".github" / "workflows" / "mutation-profile-emulator-evidence.yml").read_text(encoding="utf-8")
+    )
+    job = workflow["jobs"]["pe-arm64-self-modifying-code-emulator"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run exact PE AArch64 SelfModifyingCode cases")
+    gate = next(step for step in steps if step["name"] == "Require exact PE AArch64 SelfModifyingCode evidence")
+    upload = next(step for step in steps if step["name"] == "Upload PE AArch64 SelfModifyingCode evidence")
+    required_cases = (
+        "test_pe_arm64_self_modifying_code_executes_equivalently_at_preferred_and_rebased_bases",
+        "test_pe_arm64_self_modifying_code_rejects_missing_imports_without_writes",
+        "test_pe_arm64_runtime_info_accepts_a_verified_radare2_rebased_address_domain",
+        "test_pe_arm64_self_modifying_code_probability_zero_is_full_image_noop",
+        "test_pe_arm64_self_modifying_code_rejects_unverified_analysis_base_without_writes",
+        "test_pe_arm64_self_modifying_code_partial_write_restores_full_image[decryptor cave]",
+        "test_pe_arm64_self_modifying_code_partial_write_restores_full_image[encrypted body]",
+        "test_pe_arm64_self_modifying_code_partial_write_restores_full_image[entry branch]",
+        "test_pe_arm64_self_modifying_code_validation_rejection_restores_full_image",
+        "test_pe_arm64_self_modifying_code_validation_exception_restores_full_image",
+    )
+
+    expect(
+        job["runs-on"] == "ubuntu-24.04"
+        and job["timeout-minutes"] == _PE_ARM64_SELF_MODIFYING_JOB_TIMEOUT_MINUTES
+        and smoke["timeout-minutes"] == _PE_ARM64_SELF_MODIFYING_CASE_TIMEOUT_MINUTES
+        and "lief" in " ".join(step.get("run", "") for step in steps)
+        and all(case in smoke["run"] for case in required_cases)
+        and gate["if"] == "always()"
+        and "--profile pe-arm64-self-modifying-code" in gate["run"]
+        and upload["if"] == "always()"
+        and upload["with"]["path"] == "${{ runner.temp }}/pe-arm64-self-modifying-code.xml"
         and upload["with"]["if-no-files-found"] == "error"
     )

@@ -726,6 +726,17 @@ five-case Linux Unicorn gate for the pattern-only fixture profile. It checks
 state parity, disabled-profile identity, partial-write rollback, and validator
 rejection or exception rollback; the default multi-stage engine profile and
 native ARM execution are not claimed.
+ELF ARM32/A32 APIHashing is bounded stable for its pinned static fixture under
+Unicorn. A new exact 13-case Linux transaction gate is pending; Clang builds
+the fixture and Unicorn models the PLT, so native loader resolution and ARM
+execution are not claimed.
+Mach-O ARM32/A32 APIHashing remains experimental pending its exact 13-case
+Linux Unicorn gate. It uses synthetic import metadata and does not prove dyld
+binding or native ARM execution.
+PE AArch64 SelfModifyingCode remains experimental pending its exact ten-case
+Linux Unicorn gate. The fixture checks preferred and rebased execution,
+probability-zero identity, unsafe-address rejection, write rollback, and
+validator rejection/exception rollback. Native Windows ARM64 is not claimed.
 PE AArch64 control-flow flattening is bounded stable only for its pinned
 NOP-sled fixture under Unicorn. Its Windows Python 3.12 gate passed semantic
 parity, probability-zero identity, partial-write rollback, validator rejection,
