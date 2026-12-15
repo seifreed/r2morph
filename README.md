@@ -572,9 +572,10 @@ parity, probability-zero image identity, and full-image rollback after a partial
 write. The profile requires single-threaded initialization and excludes PIE or
 dynamically linked images.
 Pattern substitution has bounded Linux x86-64 native cases for MOV-to-LEA,
-AND-to-SUB flag preservation, and ADD-to-LEA output parity. A required Linux
-CI gate runs those cases, a live-flags fixture, and five write/rollback failure
-cases for exact JUnit evidence.
+AND-to-SUB flag preservation, and ADD-to-LEA output parity. Linux CI run
+[49516679335](https://github.com/seifreed/r2morph/actions/runs/49516679335)
+passed those cases, a live-flags fixture, and five write/rollback cases with
+exact JUnit evidence.
 Flag-changing replacements such as ADD-to-LEA require flags to be proven dead;
 when flags may be read, only modeled flag-compatible replacements are allowed.
 Junk generation stops after bounded retries when no encodable gadget fits, so
