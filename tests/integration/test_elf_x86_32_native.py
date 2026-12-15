@@ -8,6 +8,7 @@ import shutil
 import struct
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 from unittest.mock import patch
 
 import pytest
@@ -517,12 +518,65 @@ def _build_x86_32_elf(
         "    ret\n"
         ".size _function_outlining_cave, .-_function_outlining_cave\n"
     )
+    test_or_observables_source = (
+        ".text\n"
+        ".globl _start\n"
+        ".type _start,@function\n"
+        "_start:\n"
+        "    movl $.Ltest_inputs, %esi\n"
+        "    movl (%esi), %ecx\n"
+        "    call compute\n"
+        "    cmpl $0x44, %edx\n"
+        "    jne fail\n"
+        "    cmpl $0, %eax\n"
+        "    jne fail\n"
+        "    movl 4(%esi), %ecx\n"
+        "    call compute\n"
+        "    cmpl $0, %edx\n"
+        "    jne fail\n"
+        "    cmpl $1, %eax\n"
+        "    jne fail\n"
+        "    movl 8(%esi), %ecx\n"
+        "    call compute\n"
+        "    cmpl $0x84, %edx\n"
+        "    jne fail\n"
+        "    cmpl $0x80000000, %eax\n"
+        "    jne fail\n"
+        "    movl 12(%esi), %ecx\n"
+        "    call compute\n"
+        "    cmpl $0x84, %edx\n"
+        "    jne fail\n"
+        "    cmpl $-1, %eax\n"
+        "    jne fail\n"
+        "    movl $42, %ebx\n"
+        "    jmp exit\n"
+        "fail:\n"
+        "    movl $99, %ebx\n"
+        "exit:\n"
+        "    pushl $1\n"
+        "    popl %eax\n"
+        "    int $0x80\n"
+        ".size _start, .-_start\n"
+        ".type compute,@function\n"
+        "compute:\n"
+        "    testl %ecx, %ecx\n"
+        "    pushfl\n"
+        "    popl %edx\n"
+        "    andl $0x8c5, %edx\n"
+        "    movl %ecx, %eax\n"
+        "    ret\n"
+        ".size compute, .-compute\n"
+        ".section .rodata\n"
+        ".Ltest_inputs:\n"
+        "    .long 0, 1, 0x80000000, 0xffffffff\n"
+    )
     fixture_source = {
         "api_hashing": api_hashing_source,
         "anti_disassembly": anti_disassembly_source,
         "code_mobility": code_mobility_source,
         "control_flow_flattening": control_flow_flattening_source,
         "function_outlining": function_outlining_source,
+        "instruction_substitution_test_or": test_or_observables_source,
         "data_flow": data_flow_source,
         "opaque_predicates": opaque_predicates_source,
         "pattern": pattern_source,
@@ -856,7 +910,7 @@ def test_elf_x86_32_function_outlining_validation_rejection_restores_full_image(
     binary_path = _build_x86_32_elf(tmp_path, fixture="function_outlining")
     original_image = binary_path.read_bytes()
     original_exit_code = _execute_elf_x86_32_exit_code(binary_path)
-    validation_calls: list[dict[str, object]] = []
+    validation_calls: list[dict[str, Any]] = []
     mutation_pass = FunctionOutliningPass(config={"probability": 1.0, "max_functions": 1, "seed": 20261203})
     mutation_pass.bind_runtime(
         validation_manager=SimpleNamespace(
@@ -1778,6 +1832,185 @@ def _emulate_elf32_exit_code(binary_path: Path) -> int:
     if not exit_codes:
         raise RuntimeError("ELF32 execution did not reach sys_exit")
     return exit_codes[0]
+
+
+def _build_test_or_substitution_fixture(tmp_path: Path) -> Path:
+    return _build_x86_32_elf(tmp_path, fixture="instruction_substitution_test_or")
+
+
+def _new_test_or_substitution_pass(probability: float = 1.0) -> InstructionSubstitutionPass:
+    return InstructionSubstitutionPass(
+        {
+            "max_substitutions_per_function": 1,
+            "probability": probability,
+            "force_different": True,
+            "strict_size": True,
+            "seed": 20261215,
+        }
+    )
+
+
+def _find_test_or_candidate(binary: Binary) -> tuple[int, bytes]:
+    function = next(
+        function for function in binary.get_functions() if str(function.get("name", "")).endswith("compute")
+    )
+    for instruction in binary.get_function_disasm(int(function["addr"])):
+        tokens = str(instruction.get("disasm", "")).lower().split()
+        operands = [operand.strip(",") for operand in tokens[1:]]
+        if tokens and tokens[0].removesuffix("l") == "test" and operands == ["ecx", "ecx"]:
+            address, size = int(instruction["addr"]), int(instruction["size"])
+            return address, binary.read_bytes(address, size)
+    raise AssertionError("fixed ELF32 fixture did not expose its test ecx, ecx rule")
+
+
+def _expect_test_or_substitution_record(mutation_pass: InstructionSubstitutionPass) -> None:
+    records = mutation_pass.get_records()
+    expect(len(records) == 1, f"expected one exact test/or substitution, got {records!r}")
+    record = records[0]
+    expect(
+        " ".join(record.original_disasm.lower().replace("testl", "test").split()) == "test ecx, ecx"
+        and record.metadata["equivalence_replacement_pattern"] == "or ecx, ecx"
+        and len(bytes.fromhex(record.original_bytes)) == len(bytes.fromhex(record.mutated_bytes)),
+        f"substitution escaped the bounded TEST/OR rule or changed its width: {record.to_dict()!r}",
+    )
+
+
+def test_elf_x86_32_instruction_substitution_test_or_preserves_native_flags_and_results(tmp_path: Path) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
+
+    binary_path = _build_test_or_substitution_fixture(tmp_path)
+    original_image = binary_path.read_bytes()
+    original = run_command([binary_path], text=True, timeout=30)
+    mutation_pass = _new_test_or_substitution_pass()
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    mutated = run_command([binary_path], text=True, timeout=30)
+    expect(result["mutations_applied"] == 1, f"fixed TEST/OR rule was not applied: {result!r}")
+    _expect_test_or_substitution_record(mutation_pass)
+    expect(
+        original_image != binary_path.read_bytes(), "fixed TEST/OR substitution did not alter the ELF32 image"
+    )
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (mutated.returncode, mutated.stdout, mutated.stderr)
+        == (42, "", ""),
+        "TEST/OR substitution changed result or CF/PF/ZF/SF/OF for boundary inputs 0, 1, INT_MIN, and -1",
+    )
+
+
+def test_elf_x86_32_instruction_substitution_test_or_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
+
+    binary_path = _build_test_or_substitution_fixture(tmp_path)
+    original_image = binary_path.read_bytes()
+    original = run_command([binary_path], text=True, timeout=30)
+    mutation_pass = _new_test_or_substitution_pass(probability=0.0)
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    unchanged = run_command([binary_path], text=True, timeout=30)
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), f"probability=0 mutated: {result!r}")
+    expect(binary_path.read_bytes() == original_image, "probability=0 changed the fixed ELF32 fixture")
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (unchanged.returncode, unchanged.stdout, unchanged.stderr)
+        == (42, "", ""),
+        "probability=0 changed fixed TEST/OR fixture execution",
+    )
+
+
+def test_elf_x86_32_instruction_substitution_test_or_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
+
+    binary_path = _build_test_or_substitution_fixture(tmp_path)
+    original_image = binary_path.read_bytes()
+    original = run_command([binary_path], text=True, timeout=30)
+    mutation_pass = _new_test_or_substitution_pass()
+    partial_write_seen = False
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        target_address, target_bytes = _find_test_or_candidate(binary)
+        real_write = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            nonlocal partial_write_seen
+            if address == target_address and data != target_bytes and not partial_write_seen:
+                partial_write_seen = True
+                expect(len(data) > 1, "fixed TEST/OR candidate is too short for partial-write injection")
+                expect(data == bytes.fromhex("09c9"), f"partial write was not the exact OR replacement: {data.hex()}")
+                expect(real_write(address, data[:1]), "could not inject partial TEST/OR write")
+                return False
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    restored = run_command([binary_path], text=True, timeout=30)
+    expect(partial_write_seen, "fixed TEST/OR rule did not reach partial-write injection")
+    expect(
+        result["mutations_applied"] == 0 and not mutation_pass.get_records(),
+        f"partial write was retained: {result!r}",
+    )
+    expect(binary_path.read_bytes() == original_image, "partial-write rollback changed the fixed ELF32 image")
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (restored.returncode, restored.stdout, restored.stderr)
+        == (42, "", ""),
+        "partial-write rollback changed fixed TEST/OR fixture execution",
+    )
+
+
+def test_elf_x86_32_instruction_substitution_test_or_validation_rejection_restores_full_image(
+    tmp_path: Path,
+) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
+
+    binary_path = _build_test_or_substitution_fixture(tmp_path)
+    original_image = binary_path.read_bytes()
+    original = run_command([binary_path], text=True, timeout=30)
+    validation_calls: list[dict[str, object]] = []
+    mutation_pass = _new_test_or_substitution_pass()
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validation_calls.append(record)
+            or SimpleNamespace(passed=False),
+        )
+    )
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    rejected = run_command([binary_path], text=True, timeout=30)
+    expect(bool(validation_calls), "fixed TEST/OR substitution did not reach validation")
+    expect(
+        validation_calls[0]["metadata"]["equivalence_replacement_pattern"] == "or ecx, ecx",
+        f"validation reached an unrelated substitution rule: {validation_calls[0]!r}",
+    )
+    expect(
+        result["mutations_applied"] == 0 and not mutation_pass.get_records(),
+        f"rejected edit was retained: {result!r}",
+    )
+    expect(binary_path.read_bytes() == original_image, "validator rejection changed the fixed ELF32 image")
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (rejected.returncode, rejected.stdout, rejected.stderr)
+        == (42, "", ""),
+        "validator rollback changed fixed TEST/OR fixture execution",
+    )
 
 
 def test_elf_x86_32_block_reordering_preserves_execution(tmp_path: Path) -> None:

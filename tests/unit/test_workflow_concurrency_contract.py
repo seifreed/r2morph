@@ -615,6 +615,43 @@ def test_native_linux_elf_x86_32_nop_smoke_requires_i386_junit_evidence() -> Non
     )
 
 
+def test_native_linux_elf_x86_32_instruction_substitution_gates_exact_rule_evidence() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    job = workflow["jobs"]["elf-x86-32-nop-native"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step.get("name") == "Run native ELF x86-32 InstructionSubstitution cases")
+    gate = next(
+        step
+        for step in steps
+        if step.get("name") == "Require complete native ELF x86-32 InstructionSubstitution JUnit evidence"
+    )
+    upload = next(
+        step for step in steps if step.get("name") == "Upload native ELF x86-32 InstructionSubstitution evidence"
+    )
+    exact_cases = (
+        "test_elf_x86_32_instruction_substitution_test_or_preserves_native_flags_and_results",
+        "test_elf_x86_32_instruction_substitution_test_or_probability_zero_is_full_image_noop",
+        "test_elf_x86_32_instruction_substitution_test_or_partial_write_restores_full_image",
+        "test_elf_x86_32_instruction_substitution_test_or_validation_rejection_restores_full_image",
+    )
+
+    expect(
+        job["runs-on"] == "ubuntu-24.04"
+        and job.get("continue-on-error") is not True
+        and job.get("if") is None
+        and smoke["env"]["R2MORPH_REQUIRE_NATIVE_ELF_X86_32"] == "1"
+        and all(case in smoke["run"] for case in exact_cases)
+        and gate["if"] == "always()"
+        and all(
+            marker in gate["run"]
+            for marker in (".//failure", ".//error", ".//skipped", "len(cases) != len(required)")
+        )
+        and all(case in gate["run"] for case in exact_cases)
+        and upload["if"] == "always()"
+        and upload["with"]["path"] == "${{ runner.temp }}/elf-x86-32-instruction-substitution-native.xml"
+    )
+
+
 def test_fuzz_supersedes_obsolete_push_campaigns() -> None:
     workflow = (_ROOT / ".github" / "workflows" / "fuzz.yml").read_text(encoding="utf-8")
 

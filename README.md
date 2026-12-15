@@ -567,10 +567,13 @@ resulting page permissions after decryption.
 ELF x86-32 self-modifying code is bounded stable for its tested fixed-image
 fixture: native Linux x86-64 run `49087787656` passed execution parity, a
 probability-zero full-image no-op, and full-image rollback after a partial write.
-ELF x86-32 instruction substitution is bounded stable for its tested i386
-fixture: native Linux x86-64 run `49091213026` passed execution parity,
-probability-zero full-image identity, and rollback after a partial write.
-Other substitution rules remain experimental.
+ELF x86-32 instruction substitution has a bounded `test ecx, ecx` →
+`or ecx, ecx` profile. Its native Linux x86-64 gate checks result and
+CF/PF/ZF/SF/OF parity for zero, one, the sign-bit boundary, and all-one inputs,
+plus probability-zero identity and full-image rollback after partial writes or
+validation rejection. The new four-case native gate is pending its first CI
+result. Other equivalence groups remain experimental; this does not establish
+support for the full x86-32 substitution catalog.
 ELF AArch64 self-modifying code is bounded stable for its pinned static
 ET_EXEC fixture: native Linux ARM64 run `49094627048` passed execution/syscall
 parity, probability-zero image identity, and full-image rollback after a partial
