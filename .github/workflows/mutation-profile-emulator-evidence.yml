@@ -1426,6 +1426,160 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  macho-arm32-thumb-short-jump-patching-emulator:
+    name: Mach-O ARM32 Thumb ShortJumpPatching emulator gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install radare2
+        run: bash .github/scripts/install_radare2.sh
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --editable . pytest pytest-cov unicorn defusedxml
+
+      - name: Run exact Mach-O ARM32 Thumb ShortJumpPatching cases
+        timeout-minutes: 10
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="${RUNNER_TEMP}/macho-arm32-thumb-short-jump-patching.xml"
+          tests/integration/test_short_jump_patching_macho_arm32_thumb.py::test_macho_arm32_thumb_short_jump_patch_preserves_execution_and_mode
+          tests/integration/test_short_jump_patching_macho_arm32_thumb.py::test_macho_arm32_thumb_short_jump_rejects_bad_slack_and_missing_thumb_marker
+          tests/integration/test_short_jump_patching_macho_arm32_thumb.py::test_macho_arm32_thumb_short_jump_rejects_relocated_sections_without_writes
+          tests/integration/test_short_jump_patching_macho_arm32_thumb.py::test_macho_arm32_thumb_parser_rejects_commands_outside_declared_size
+          tests/integration/test_short_jump_patching_macho_arm32_thumb.py::test_macho_arm32_thumb_only_processes_thumb_marked_function_entries
+          tests/integration/test_short_jump_patching_macho_arm32_thumb.py::test_macho_arm32_thumb_probability_zero_is_full_image_noop
+          tests/integration/test_short_jump_patching_macho_arm32_thumb.py::test_macho_arm32_thumb_rejects_bad_slack_without_writes_and_records
+          tests/integration/test_short_jump_patching_macho_arm32_thumb.py::test_macho_arm32_thumb_partial_write_restores_full_image_and_records
+          tests/integration/test_short_jump_patching_macho_arm32_thumb.py::test_macho_arm32_thumb_validator_rejection_restores_full_image_and_records
+          tests/integration/test_short_jump_patching_macho_arm32_thumb.py::test_macho_arm32_thumb_validator_exception_restores_full_image_and_records
+
+      - name: Require exact Mach-O ARM32 Thumb ShortJumpPatching evidence
+        if: always()
+        run: >-
+          python scripts/validate_junit_evidence.py
+          --report "${RUNNER_TEMP}/macho-arm32-thumb-short-jump-patching.xml"
+          --profile macho-arm32-thumb-short-jump-patching
+
+      - name: Upload Mach-O ARM32 Thumb ShortJumpPatching evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: macho-arm32-thumb-short-jump-patching-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-arm32-thumb-short-jump-patching.xml
+          if-no-files-found: error
+          retention-days: 7
+
+  pe-arm64-import-obfuscation-emulator:
+    name: PE AArch64 ImportObfuscation emulator gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install radare2
+        run: bash .github/scripts/install_radare2.sh
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --editable . pytest pytest-cov unicorn defusedxml
+
+      - name: Run exact PE AArch64 ImportObfuscation cases
+        timeout-minutes: 10
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="${RUNNER_TEMP}/pe-arm64-import-obfuscation.xml"
+          tests/integration/test_import_obfuscation_pe_arm64.py::test_pe_arm64_import_obfuscation_preserves_emulated_state
+          tests/integration/test_import_obfuscation_pe_arm64.py::test_pe_arm64_import_obfuscation_rejects_unguarded_cave_without_writes
+          tests/integration/test_import_obfuscation_pe_arm64.py::test_pe_arm64_import_obfuscation_probability_zero_is_full_image_noop
+          'tests/integration/test_import_obfuscation_pe_arm64.py::test_pe_arm64_import_obfuscation_partial_write_restores_full_image[stub]'
+          'tests/integration/test_import_obfuscation_pe_arm64.py::test_pe_arm64_import_obfuscation_partial_write_restores_full_image[callsite]'
+          tests/integration/test_import_obfuscation_pe_arm64.py::test_pe_arm64_import_obfuscation_validation_rejection_restores_full_image
+          tests/integration/test_import_obfuscation_pe_arm64.py::test_pe_arm64_import_obfuscation_validation_exception_restores_full_image
+
+      - name: Require exact PE AArch64 ImportObfuscation evidence
+        if: always()
+        run: >-
+          python scripts/validate_junit_evidence.py
+          --report "${RUNNER_TEMP}/pe-arm64-import-obfuscation.xml"
+          --profile pe-arm64-import-obfuscation
+
+      - name: Upload PE AArch64 ImportObfuscation evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pe-arm64-import-obfuscation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pe-arm64-import-obfuscation.xml
+          if-no-files-found: error
+          retention-days: 7
+
+  elf-arm32-polymorphic-engine-emulator:
+    name: ELF ARM32 A32 PolymorphicEngine emulator gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install radare2
+        run: bash .github/scripts/install_radare2.sh
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --editable . pytest pytest-cov unicorn defusedxml
+
+      - name: Run exact ELF ARM32 A32 PolymorphicEngine cases
+        timeout-minutes: 10
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="${RUNNER_TEMP}/elf-arm32-polymorphic-engine.xml"
+          tests/integration/test_polymorphic_engine_elf_arm32.py::test_elf_arm32_polymorphic_engine_pattern_profile_preserves_a32_observables
+          tests/integration/test_polymorphic_engine_elf_arm32.py::test_elf_arm32_polymorphic_engine_disabled_profile_is_a_full_file_noop
+          tests/integration/test_polymorphic_engine_elf_arm32.py::test_elf_arm32_polymorphic_engine_restores_partial_write_failure
+          tests/integration/test_polymorphic_engine_elf_arm32.py::test_elf_arm32_polymorphic_engine_validator_rejection_restores_full_image
+          tests/integration/test_polymorphic_engine_elf_arm32.py::test_elf_arm32_polymorphic_engine_validator_exception_restores_full_image
+
+      - name: Require exact ELF ARM32 A32 PolymorphicEngine evidence
+        if: always()
+        run: >-
+          python scripts/validate_junit_evidence.py
+          --report "${RUNNER_TEMP}/elf-arm32-polymorphic-engine.xml"
+          --profile elf-arm32-polymorphic-engine
+
+      - name: Upload ELF ARM32 A32 PolymorphicEngine evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: elf-arm32-polymorphic-engine-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/elf-arm32-polymorphic-engine.xml
+          if-no-files-found: error
+          retention-days: 7
+
   elf-aarch64-pattern-substitution-emulator:
     name: ELF AArch64 PatternSubstitution emulator evidence
     runs-on: ubuntu-24.04

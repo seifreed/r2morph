@@ -44,6 +44,33 @@ _PROFILES = {
             "test_macho_arm64_short_jump_patching_validator_exception_restores_full_image",
         },
     ),
+    "macho-arm32-thumb-short-jump-patching": (
+        "Mach-O ARM32 Thumb ShortJumpPatching",
+        {
+            "test_macho_arm32_thumb_short_jump_patch_preserves_execution_and_mode",
+            "test_macho_arm32_thumb_short_jump_rejects_bad_slack_and_missing_thumb_marker",
+            "test_macho_arm32_thumb_short_jump_rejects_relocated_sections_without_writes",
+            "test_macho_arm32_thumb_parser_rejects_commands_outside_declared_size",
+            "test_macho_arm32_thumb_only_processes_thumb_marked_function_entries",
+            "test_macho_arm32_thumb_probability_zero_is_full_image_noop",
+            "test_macho_arm32_thumb_rejects_bad_slack_without_writes_and_records",
+            "test_macho_arm32_thumb_partial_write_restores_full_image_and_records",
+            "test_macho_arm32_thumb_validator_rejection_restores_full_image_and_records",
+            "test_macho_arm32_thumb_validator_exception_restores_full_image_and_records",
+        },
+    ),
+    "pe-arm64-import-obfuscation": (
+        "PE AArch64 ImportObfuscation",
+        {
+            "test_pe_arm64_import_obfuscation_preserves_emulated_state",
+            "test_pe_arm64_import_obfuscation_rejects_unguarded_cave_without_writes",
+            "test_pe_arm64_import_obfuscation_probability_zero_is_full_image_noop",
+            "test_pe_arm64_import_obfuscation_partial_write_restores_full_image[stub]",
+            "test_pe_arm64_import_obfuscation_partial_write_restores_full_image[callsite]",
+            "test_pe_arm64_import_obfuscation_validation_rejection_restores_full_image",
+            "test_pe_arm64_import_obfuscation_validation_exception_restores_full_image",
+        },
+    ),
     "elf-aarch64-pattern-substitution": (
         "ELF AArch64 PatternSubstitution",
         {
@@ -127,6 +154,16 @@ _PROFILES = {
             "test_elf_arm32_constant_unfolding_partial_write_restores_full_image",
             "test_elf_arm32_constant_unfolding_validation_rejection_restores_full_image",
             "test_elf_arm32_constant_unfolding_validation_exception_restores_full_image",
+        },
+    ),
+    "elf-arm32-polymorphic-engine": (
+        "ELF ARM32 A32 PolymorphicEngine",
+        {
+            "test_elf_arm32_polymorphic_engine_pattern_profile_preserves_a32_observables",
+            "test_elf_arm32_polymorphic_engine_disabled_profile_is_a_full_file_noop",
+            "test_elf_arm32_polymorphic_engine_restores_partial_write_failure",
+            "test_elf_arm32_polymorphic_engine_validator_rejection_restores_full_image",
+            "test_elf_arm32_polymorphic_engine_validator_exception_restores_full_image",
         },
     ),
     "elf-arm32-a32-opaque-predicates": (

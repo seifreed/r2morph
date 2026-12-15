@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -37,6 +38,7 @@ _CODE_ADDRESS = 0x1000
 _STOP_ADDRESS = 0x2000
 _PAGE_SIZE = 0x1000
 _EXPECTED_RETURN = 45
+_MIN_ROLLBACK_WRITE_ATTEMPTS = 2
 _ENGINE_CONFIG = {
     "seed": 20261206,
     "force_different": True,
@@ -50,6 +52,10 @@ _ENGINE_CONFIG = {
     "enable_string_obfuscation": False,
     "enable_mobility": False,
     "enable_outlining": False,
+}
+_NO_MUTATION_ENGINE_CONFIG = {
+    **_ENGINE_CONFIG,
+    "enable_pattern_substitution": False,
 }
 _FLAGS = tuple(value << 28 for value in range(16))
 _GPRS = (
@@ -107,3 +113,96 @@ def test_elf_arm32_polymorphic_engine_pattern_profile_preserves_a32_observables(
     expect(len(records) == 1 and records[0]["original_disasm"] == "mov r4, 0")
     expect(before_code[:4] == bytes.fromhex("0040a0e3") and after_code[:4] == bytes.fromhex("044024e0"))
     expect(after == before and all(state[0] == _EXPECTED_RETURN and state[4] == 0 for state in after))
+
+
+@pytest.mark.integration
+def test_elf_arm32_polymorphic_engine_disabled_profile_is_a_full_file_noop(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original_image = target.read_bytes()
+
+    with Binary(target, writable=True) as binary:
+        mutation_pass = PolymorphicEnginePass(_NO_MUTATION_ENGINE_CONFIG)
+        result = mutation_pass.apply(binary)
+
+    expect(target.read_bytes() == original_image)
+    expect(result["mutations_applied"] == 0, result)
+    expect(mutation_pass.get_records() == [])
+
+
+@pytest.mark.integration
+def test_elf_arm32_polymorphic_engine_restores_partial_write_failure(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original_image = target.read_bytes()
+    write_attempts = 0
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aa")
+        original_write_bytes = binary.write_bytes
+
+        def partial_write_once(address: int, data: bytes) -> bool:
+            nonlocal write_attempts
+            write_attempts += 1
+            if write_attempts == 1:
+                # Simulate a short write to the four-byte A32 instruction. The
+                # next write is the pass's own rollback and must succeed.
+                original_write_bytes(address, data[:2])
+                return False
+            return original_write_bytes(address, data)
+
+        binary.write_bytes = partial_write_once  # type: ignore[method-assign]
+        mutation_pass = PolymorphicEnginePass(_ENGINE_CONFIG)
+        result = mutation_pass.apply(binary)
+
+    expect(write_attempts >= _MIN_ROLLBACK_WRITE_ATTEMPTS, write_attempts)
+    expect(target.read_bytes() == original_image, "partial A32 write changed fixture bytes")
+    expect(result["mutations_applied"] == 0, result)
+    expect(mutation_pass.get_records() == [])
+
+
+@pytest.mark.integration
+def test_elf_arm32_polymorphic_engine_validator_rejection_restores_full_image(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original_image = target.read_bytes()
+    validated_records: list[dict[str, Any]] = []
+
+    with Binary(target, writable=True) as binary:
+        mutation_pass = PolymorphicEnginePass(_ENGINE_CONFIG)
+        pattern_pass = mutation_pass.engine.mutations["PatternSubstitution"]
+        pattern_pass._validation_manager = SimpleNamespace(
+            validate_mutation=lambda _binary, record: (
+                validated_records.append(record) or SimpleNamespace(passed=False)
+            )
+        )
+        result = mutation_pass.apply(binary)
+
+    expect(len(validated_records) == 1, validated_records)
+    expect(target.read_bytes() == original_image, "rejected A32 edit changed fixture bytes")
+    expect(result["mutations_applied"] == 0, result)
+    expect(mutation_pass.get_records() == [])
+
+
+@pytest.mark.integration
+def test_elf_arm32_polymorphic_engine_validator_exception_restores_full_image(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original_image = target.read_bytes()
+    validated_records: list[dict[str, Any]] = []
+
+    with Binary(target, writable=True) as binary:
+        mutation_pass = PolymorphicEnginePass(_ENGINE_CONFIG)
+        pattern_pass = mutation_pass.engine.mutations["PatternSubstitution"]
+
+        def fail_validation(_binary: Any, record: dict[str, Any]) -> Any:
+            validated_records.append(record)
+            raise RuntimeError("synthetic validator failure")
+
+        pattern_pass._validation_manager = SimpleNamespace(validate_mutation=fail_validation)
+        with pytest.raises(RuntimeError, match="synthetic validator failure"):
+            mutation_pass.apply(binary)
+
+    expect(len(validated_records) == 1, validated_records)
+    expect(target.read_bytes() == original_image, "validator exception changed fixture bytes")
+    expect(mutation_pass.get_records() == [])

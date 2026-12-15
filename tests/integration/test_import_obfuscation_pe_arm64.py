@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -135,3 +136,128 @@ def test_pe_arm64_import_obfuscation_rejects_unguarded_cave_without_writes(tmp_p
     expect(result["imports_obfuscated"] == 0, result)
     expect(mutation_pass.get_records() == [], mutation_pass.get_records())
     expect(target.read_bytes() == before, "unguarded PE AArch64 cave rejection changed bytes")
+
+
+@pytest.mark.integration
+def test_pe_arm64_import_obfuscation_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    before = target.read_bytes()
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = ImportTableObfuscationPass({"probability": 0.0, "max_imports": 1, "seed": 20261207})
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+        binary.save()
+
+    expect(
+        result["imports_obfuscated"] == 0 and not records and target.read_bytes() == before,
+        "zero probability must not write bytes or create import-obfuscation records",
+    )
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("write_target", ["stub", "callsite"])
+def test_pe_arm64_import_obfuscation_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, write_target: str
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    before = target.read_bytes()
+    failed_addresses: list[int] = []
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = ImportTableObfuscationPass({"probability": 1.0, "max_imports": 1, "seed": 20261207})
+        imported = next(item for item in mutation_pass._get_imports_pe(binary) if item["name"] == "GetTickCount")
+        call_xrefs = mutation_pass._find_call_xrefs(binary, imported["address"])
+        caves = mutation_pass._find_arm64_pe_caves(binary)
+        expect(len(call_xrefs) == 1 and caves, f"fixture lacks expected import/cave: {call_xrefs=}, {caves=}")
+        target_address = caves[0].address if write_target == "stub" else int(call_xrefs[0]["from"])
+        write_bytes = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            if address == target_address and not failed_addresses:
+                failed_addresses.append(address)
+                expect(write_bytes(address, data[:2]), f"could not inject partial {write_target} write")
+                return False
+            return write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+        binary.save()
+
+    expect(failed_addresses, f"PE AArch64 mutation did not attempt the injected {write_target} write")
+    expect(
+        result["imports_obfuscated"] == 0 and not records and target.read_bytes() == before,
+        f"partial {write_target} write must restore the complete PE image and discard mutation records",
+    )
+
+
+@pytest.mark.integration
+def test_pe_arm64_import_obfuscation_validation_rejection_restores_full_image(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    before = target.read_bytes()
+    validation_records: list[dict[str, Any]] = []
+    mutation_pass = ImportTableObfuscationPass({"probability": 1.0, "max_imports": 1, "seed": 20261207})
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: (
+                validation_records.append(record) or SimpleNamespace(passed=False)
+            ),
+        )
+    )
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+        binary.save()
+
+    expect(
+        result["imports_obfuscated"] == 0
+        and not records
+        and len(validation_records) == 1
+        and target.read_bytes() == before,
+        "validator rejection must restore the full PE image and discard its provisional record",
+    )
+
+
+@pytest.mark.integration
+def test_pe_arm64_import_obfuscation_validation_exception_restores_full_image(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    before = target.read_bytes()
+    validation_records: list[dict[str, Any]] = []
+    validation_error = RuntimeError("injected PE AArch64 validation failure")
+
+    def fail_validation(_binary: Binary, record: dict[str, Any]) -> object:
+        validation_records.append(record)
+        raise validation_error
+
+    mutation_pass = ImportTableObfuscationPass({"probability": 1.0, "max_imports": 1, "seed": 20261207})
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=fail_validation,
+        )
+    )
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        with pytest.raises(RuntimeError) as raised:
+            mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+        binary.save()
+
+    expect(
+        raised.value is validation_error
+        and len(validation_records) == 1
+        and not records
+        and target.read_bytes() == before,
+        "validator exception must propagate unchanged after restoring the full PE image",
+    )

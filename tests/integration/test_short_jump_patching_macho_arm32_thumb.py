@@ -6,6 +6,7 @@ import hashlib
 import shutil
 import struct
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import unicorn
@@ -261,3 +262,179 @@ def test_macho_arm32_thumb_only_processes_thumb_marked_function_entries() -> Non
 
     expect(processed == [0x200], "non-Thumb function was included in Thumb-mode mutation")
     expect(result["total_functions"] == 1, f"Unexpected function set: {result!r}")
+
+
+@pytest.mark.integration
+def test_macho_arm32_thumb_probability_zero_is_full_image_noop(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    target = tmp_path / "probability-zero.o"
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    writes: list[tuple[int, bytes]] = []
+    mutation_pass = ShortJumpPatchingPass({"probability": 0.0, "seed": 20261207})
+
+    with Binary(target, writable=True) as binary:
+        expect(ShortJumpPatchingPass._macho_arm32_thumb_functions(binary) == [_ENTRY])
+        original_write = binary.write_bytes
+
+        def capture_write(address: int, data: bytes) -> bool:
+            writes.append((address, data))
+            return original_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", capture_write)
+        expect(ShortJumpPatchingPass._macho_arm32_thumb_functions(binary) == [_ENTRY])
+        result = mutation_pass.apply(binary)
+        mode_after = str(binary.r2.cmd("e asm.bits")).strip()
+        binary.save()
+
+    expect(result["total_patched"] == 0, f"probability=0 patched the Mach-O ARM32 Thumb object: {result!r}")
+    expect(not mutation_pass.get_records(), "probability=0 retained Mach-O ARM32 Thumb mutation records")
+    expect(not writes, f"probability=0 attempted Mach-O ARM32 Thumb writes: {writes!r}")
+    expect(target.read_bytes() == original, "probability=0 changed the full Mach-O ARM32 Thumb object")
+    expect(mode_after == "32", f"temporary radare2 Thumb mode was not restored: {mode_after!r}")
+
+
+@pytest.mark.integration
+def test_macho_arm32_thumb_rejects_bad_slack_without_writes_and_records(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / "bad-slack-no-writes.o"
+    shutil.copyfile(_FIXTURE, target)
+    with Binary(target, writable=True) as binary:
+        section = next(item for item in binary.get_sections() if str(item["name"]).endswith("__text"))
+        text_start = int(section["vaddr"])
+        expect(ShortJumpPatchingPass._macho_arm32_thumb_functions(binary) == [_ENTRY])
+        expect(binary.write_bytes(text_start + 8, bytes.fromhex("0020")))
+        binary.save()
+    before = target.read_bytes()
+    writes: list[tuple[int, bytes]] = []
+    mutation_pass = ShortJumpPatchingPass({"probability": 1.0, "seed": 20261207})
+
+    with Binary(target, writable=True) as binary:
+        section = next(item for item in binary.get_sections() if str(item["name"]).endswith("__text"))
+        expect(ShortJumpPatchingPass._macho_arm32_thumb_functions(binary) == [_ENTRY])
+        expect(
+            binary.read_bytes(int(section["vaddr"]) + _BRANCH, 2) == _ORIGINAL_PATCH[:2],
+            "bad-slack fixture lost its Thumb branch candidate",
+        )
+        original_write = binary.write_bytes
+
+        def capture_write(address: int, data: bytes) -> bool:
+            writes.append((address, data))
+            return original_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", capture_write)
+        expect(ShortJumpPatchingPass._macho_arm32_thumb_functions(binary) == [_ENTRY])
+        result = mutation_pass.apply(binary)
+        mode_after = str(binary.r2.cmd("e asm.bits")).strip()
+        binary.save()
+
+    expect(result["total_patched"] == 0, f"unsafe-slack branch was patched: {result!r}")
+    expect(not mutation_pass.get_records(), "bad-slack rejection retained Mach-O ARM32 Thumb records")
+    expect(not writes, f"bad-slack rejection attempted writes: {writes!r}")
+    expect(target.read_bytes() == before, "bad-slack rejection changed the full Mach-O ARM32 Thumb object")
+    expect(mode_after == "32", f"temporary radare2 Thumb mode was not restored: {mode_after!r}")
+
+
+@pytest.mark.integration
+def test_macho_arm32_thumb_partial_write_restores_full_image_and_records(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / "partial-write.o"
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    partial_addresses: set[int] = set()
+    mutation_pass = ShortJumpPatchingPass({"probability": 1.0, "seed": 20261207})
+
+    with Binary(target, writable=True) as binary:
+        expect(ShortJumpPatchingPass._macho_arm32_thumb_functions(binary) == [_ENTRY])
+        section = next(item for item in binary.get_sections() if str(item["name"]).endswith("__text"))
+        text_start = int(section["vaddr"])
+        branch_address = text_start + _BRANCH
+        original_patch = binary.read_bytes(branch_address, _PATCH_SIZE)
+        expect(original_patch == _ORIGINAL_PATCH, "fixture branch bytes differ from the pinned Thumb patch")
+        original_write = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            if address == branch_address and data != original_patch:
+                partial_addresses.add(address)
+                expect(data == _MUTATED_PATCH, "ShortJumpPatching produced unexpected Thumb replacement bytes")
+                expect(data[:2] != original_patch[:2], "injected partial write would not alter the fixture")
+                expect(original_write(address, data[:2]), "could not inject the partial Thumb patch write")
+                return False
+            return original_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        result = mutation_pass.apply(binary)
+        mode_after = str(binary.r2.cmd("e asm.bits")).strip()
+        binary.save()
+
+    expect(partial_addresses == {branch_address}, "fixture did not reach the injected partial Thumb write")
+    expect(result["total_patched"] == 0, f"partial Thumb patch was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "partial-write rollback retained Mach-O ARM32 Thumb records")
+    expect(target.read_bytes() == original, "partial Thumb patch did not restore the full object")
+    expect(mode_after == "32", f"temporary radare2 Thumb mode was not restored: {mode_after!r}")
+
+
+@pytest.mark.integration
+def test_macho_arm32_thumb_validator_rejection_restores_full_image_and_records(tmp_path: Path) -> None:
+    target = tmp_path / "validator-rejection.o"
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    validations: list[dict[str, object]] = []
+    mutation_pass = ShortJumpPatchingPass({"probability": 1.0, "seed": 20261207})
+
+    class RejectValidation:
+        @staticmethod
+        def capture_structural_baseline(*_args: object) -> dict[str, object]:
+            return {}
+
+        @staticmethod
+        def validate_mutation(_binary: Binary, record: dict[str, object]) -> SimpleNamespace:
+            validations.append(record)
+            return SimpleNamespace(passed=False)
+
+    with Binary(target, writable=True) as binary:
+        expect(ShortJumpPatchingPass._macho_arm32_thumb_functions(binary) == [_ENTRY])
+        mutation_pass.bind_runtime(validation_manager=RejectValidation())
+        result = mutation_pass.apply(binary)
+        mode_after = str(binary.r2.cmd("e asm.bits")).strip()
+        binary.save()
+
+    expect(len(validations) == 1, "validator did not inspect the single Mach-O ARM32 Thumb mutation")
+    expect(validations[0]["start_address"] == _BRANCH, validations)
+    expect(result["total_patched"] == 0, f"validator-rejected Thumb mutation was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "validator rejection retained Mach-O ARM32 Thumb records")
+    expect(target.read_bytes() == original, "validator rejection changed the full Mach-O ARM32 Thumb object")
+    expect(mode_after == "32", f"temporary radare2 Thumb mode was not restored: {mode_after!r}")
+
+
+@pytest.mark.integration
+def test_macho_arm32_thumb_validator_exception_restores_full_image_and_records(tmp_path: Path) -> None:
+    target = tmp_path / "validator-exception.o"
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    validations: list[dict[str, object]] = []
+    mutation_pass = ShortJumpPatchingPass({"probability": 1.0, "seed": 20261207})
+
+    def fail_validation(_binary: Binary, record: dict[str, object]) -> SimpleNamespace:
+        validations.append(record)
+        raise RuntimeError("injected Mach-O ARM32 Thumb validation failure")
+
+    with Binary(target, writable=True) as binary:
+        expect(ShortJumpPatchingPass._macho_arm32_thumb_functions(binary) == [_ENTRY])
+        mutation_pass.bind_runtime(
+            validation_manager=SimpleNamespace(
+                capture_structural_baseline=lambda *_args: {},
+                validate_mutation=fail_validation,
+            )
+        )
+        with pytest.raises(RuntimeError, match="injected Mach-O ARM32 Thumb validation failure"):
+            mutation_pass.apply(binary)
+        mode_after = str(binary.r2.cmd("e asm.bits")).strip()
+        binary.save()
+
+    expect(len(validations) == 1, "validator exception did not abort after one Thumb mutation")
+    expect(validations[0]["start_address"] == _BRANCH, validations)
+    expect(not mutation_pass.get_records(), "validator exception retained Mach-O ARM32 Thumb records")
+    expect(target.read_bytes() == original, "validator exception changed the full Mach-O ARM32 Thumb object")
+    expect(mode_after == "32", f"temporary radare2 Thumb mode was not restored: {mode_after!r}")

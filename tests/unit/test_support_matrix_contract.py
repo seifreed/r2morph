@@ -1444,7 +1444,19 @@ def test_support_matrix_records_pe_arm64_import_obfuscation_as_experimental() ->
         and cell["evidence"]
         == [
             "tests/integration/test_import_obfuscation_pe_arm64.py::"
-            "test_pe_arm64_import_obfuscation_preserves_emulated_state"
+            "test_pe_arm64_import_obfuscation_preserves_emulated_state",
+            "tests/integration/test_import_obfuscation_pe_arm64.py::"
+            "test_pe_arm64_import_obfuscation_rejects_unguarded_cave_without_writes",
+            "tests/integration/test_import_obfuscation_pe_arm64.py::"
+            "test_pe_arm64_import_obfuscation_probability_zero_is_full_image_noop",
+            "tests/integration/test_import_obfuscation_pe_arm64.py::"
+            "test_pe_arm64_import_obfuscation_partial_write_restores_full_image[stub]",
+            "tests/integration/test_import_obfuscation_pe_arm64.py::"
+            "test_pe_arm64_import_obfuscation_partial_write_restores_full_image[callsite]",
+            "tests/integration/test_import_obfuscation_pe_arm64.py::"
+            "test_pe_arm64_import_obfuscation_validation_rejection_restores_full_image",
+            "tests/integration/test_import_obfuscation_pe_arm64.py::"
+            "test_pe_arm64_import_obfuscation_validation_exception_restores_full_image",
         ]
     )
 
@@ -1463,6 +1475,33 @@ def test_support_matrix_records_bounded_elf_x86_32_polymorphic_engine_evidence()
         and cell["support_status"] == "experimental"
         and cell["evidence"]
         == ["tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_polymorphic_engine_preserves_execution"]
+    )
+
+
+def test_support_matrix_records_elf_arm32_polymorphic_engine_as_experimental() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("polymorphic-engine", "ELF", "ARM")
+    )
+
+    expect(
+        cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_polymorphic_engine_elf_arm32.py::"
+            "test_elf_arm32_polymorphic_engine_pattern_profile_preserves_a32_observables",
+            "tests/integration/test_polymorphic_engine_elf_arm32.py::"
+            "test_elf_arm32_polymorphic_engine_disabled_profile_is_a_full_file_noop",
+            "tests/integration/test_polymorphic_engine_elf_arm32.py::"
+            "test_elf_arm32_polymorphic_engine_restores_partial_write_failure",
+            "tests/integration/test_polymorphic_engine_elf_arm32.py::"
+            "test_elf_arm32_polymorphic_engine_validator_rejection_restores_full_image",
+            "tests/integration/test_polymorphic_engine_elf_arm32.py::"
+            "test_elf_arm32_polymorphic_engine_validator_exception_restores_full_image",
+        ]
     )
 
 
@@ -3264,7 +3303,25 @@ def test_support_matrix_records_macho_arm32_thumb_short_jump_patching_as_experim
         and cell["evidence"]
         == [
             "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::"
-            "test_macho_arm32_thumb_short_jump_patch_preserves_execution_and_mode"
+            "test_macho_arm32_thumb_short_jump_patch_preserves_execution_and_mode",
+            "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::"
+            "test_macho_arm32_thumb_short_jump_rejects_bad_slack_and_missing_thumb_marker",
+            "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::"
+            "test_macho_arm32_thumb_short_jump_rejects_relocated_sections_without_writes",
+            "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::"
+            "test_macho_arm32_thumb_parser_rejects_commands_outside_declared_size",
+            "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::"
+            "test_macho_arm32_thumb_only_processes_thumb_marked_function_entries",
+            "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::"
+            "test_macho_arm32_thumb_probability_zero_is_full_image_noop",
+            "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::"
+            "test_macho_arm32_thumb_rejects_bad_slack_without_writes_and_records",
+            "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::"
+            "test_macho_arm32_thumb_partial_write_restores_full_image_and_records",
+            "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::"
+            "test_macho_arm32_thumb_validator_rejection_restores_full_image_and_records",
+            "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::"
+            "test_macho_arm32_thumb_validator_exception_restores_full_image_and_records",
         ]
     )
 

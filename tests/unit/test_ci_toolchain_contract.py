@@ -52,6 +52,12 @@ _ELF_X86_32_STACK_STRINGS_CASE_TIMEOUT_MINUTES = 10
 _ELF_X86_32_STACK_STRINGS_JOB_TIMEOUT_MINUTES = 30
 _MACHO_ARM64_SHORT_JUMP_CASE_TIMEOUT_MINUTES = 10
 _MACHO_ARM64_SHORT_JUMP_JOB_TIMEOUT_MINUTES = 30
+_MACHO_ARM32_SHORT_JUMP_CASE_TIMEOUT_MINUTES = 10
+_MACHO_ARM32_SHORT_JUMP_JOB_TIMEOUT_MINUTES = 30
+_PE_ARM64_IMPORT_OBFUSCATION_CASE_TIMEOUT_MINUTES = 10
+_PE_ARM64_IMPORT_OBFUSCATION_JOB_TIMEOUT_MINUTES = 30
+_ELF_ARM32_POLYMORPHIC_ENGINE_CASE_TIMEOUT_MINUTES = 10
+_ELF_ARM32_POLYMORPHIC_ENGINE_JOB_TIMEOUT_MINUTES = 30
 _BOUNDED_SHORT_JUMP_MOBILITY_TIMEOUT_MINUTES = 30
 _BOUNDED_DEAD_CODE_EXPANSION_TIMEOUT_MINUTES = 30
 _BOUNDED_ARM_EMULATOR_ARTIFACT_RETENTION_DAYS = 7
@@ -3843,5 +3849,102 @@ def test_pe_armnt_thumb_api_hashing_gate_requires_exact_transaction_evidence() -
         and "--profile pe-armnt-thumb-api-hashing" in gate["run"]
         and upload["if"] == "always()"
         and upload["with"]["path"] == "${{ runner.temp }}/pe-armnt-thumb-api-hashing.xml"
+        and upload["with"]["if-no-files-found"] == "error"
+    )
+
+
+def test_macho_arm32_thumb_short_jump_patching_has_an_exact_emulator_gate() -> None:
+    workflow = yaml.safe_load(
+        (_ROOT / ".github" / "workflows" / "mutation-profile-emulator-evidence.yml").read_text(encoding="utf-8")
+    )
+    job = workflow["jobs"]["macho-arm32-thumb-short-jump-patching-emulator"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run exact Mach-O ARM32 Thumb ShortJumpPatching cases")
+    gate = next(step for step in steps if step["name"] == "Require exact Mach-O ARM32 Thumb ShortJumpPatching evidence")
+    upload = next(step for step in steps if step["name"] == "Upload Mach-O ARM32 Thumb ShortJumpPatching evidence")
+    required_cases = (
+        "test_macho_arm32_thumb_short_jump_patch_preserves_execution_and_mode",
+        "test_macho_arm32_thumb_short_jump_rejects_bad_slack_and_missing_thumb_marker",
+        "test_macho_arm32_thumb_short_jump_rejects_relocated_sections_without_writes",
+        "test_macho_arm32_thumb_parser_rejects_commands_outside_declared_size",
+        "test_macho_arm32_thumb_only_processes_thumb_marked_function_entries",
+        "test_macho_arm32_thumb_probability_zero_is_full_image_noop",
+        "test_macho_arm32_thumb_rejects_bad_slack_without_writes_and_records",
+        "test_macho_arm32_thumb_partial_write_restores_full_image_and_records",
+        "test_macho_arm32_thumb_validator_rejection_restores_full_image_and_records",
+        "test_macho_arm32_thumb_validator_exception_restores_full_image_and_records",
+    )
+
+    expect(
+        job["runs-on"] == "ubuntu-24.04"
+        and job["timeout-minutes"] == _MACHO_ARM32_SHORT_JUMP_JOB_TIMEOUT_MINUTES
+        and smoke["timeout-minutes"] == _MACHO_ARM32_SHORT_JUMP_CASE_TIMEOUT_MINUTES
+        and all(case in smoke["run"] for case in required_cases)
+        and gate["if"] == "always()"
+        and "--profile macho-arm32-thumb-short-jump-patching" in gate["run"]
+        and upload["if"] == "always()"
+        and upload["with"]["path"] == "${{ runner.temp }}/macho-arm32-thumb-short-jump-patching.xml"
+        and upload["with"]["if-no-files-found"] == "error"
+    )
+
+
+def test_pe_arm64_import_obfuscation_has_an_exact_emulator_gate() -> None:
+    workflow = yaml.safe_load(
+        (_ROOT / ".github" / "workflows" / "mutation-profile-emulator-evidence.yml").read_text(encoding="utf-8")
+    )
+    job = workflow["jobs"]["pe-arm64-import-obfuscation-emulator"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run exact PE AArch64 ImportObfuscation cases")
+    gate = next(step for step in steps if step["name"] == "Require exact PE AArch64 ImportObfuscation evidence")
+    upload = next(step for step in steps if step["name"] == "Upload PE AArch64 ImportObfuscation evidence")
+    required_cases = (
+        "test_pe_arm64_import_obfuscation_preserves_emulated_state",
+        "test_pe_arm64_import_obfuscation_rejects_unguarded_cave_without_writes",
+        "test_pe_arm64_import_obfuscation_probability_zero_is_full_image_noop",
+        "test_pe_arm64_import_obfuscation_partial_write_restores_full_image[stub]",
+        "test_pe_arm64_import_obfuscation_partial_write_restores_full_image[callsite]",
+        "test_pe_arm64_import_obfuscation_validation_rejection_restores_full_image",
+        "test_pe_arm64_import_obfuscation_validation_exception_restores_full_image",
+    )
+
+    expect(
+        job["runs-on"] == "ubuntu-24.04"
+        and job["timeout-minutes"] == _PE_ARM64_IMPORT_OBFUSCATION_JOB_TIMEOUT_MINUTES
+        and smoke["timeout-minutes"] == _PE_ARM64_IMPORT_OBFUSCATION_CASE_TIMEOUT_MINUTES
+        and all(case in smoke["run"] for case in required_cases)
+        and gate["if"] == "always()"
+        and "--profile pe-arm64-import-obfuscation" in gate["run"]
+        and upload["if"] == "always()"
+        and upload["with"]["path"] == "${{ runner.temp }}/pe-arm64-import-obfuscation.xml"
+        and upload["with"]["if-no-files-found"] == "error"
+    )
+
+
+def test_elf_arm32_polymorphic_engine_has_an_exact_emulator_gate() -> None:
+    workflow = yaml.safe_load(
+        (_ROOT / ".github" / "workflows" / "mutation-profile-emulator-evidence.yml").read_text(encoding="utf-8")
+    )
+    job = workflow["jobs"]["elf-arm32-polymorphic-engine-emulator"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run exact ELF ARM32 A32 PolymorphicEngine cases")
+    gate = next(step for step in steps if step["name"] == "Require exact ELF ARM32 A32 PolymorphicEngine evidence")
+    upload = next(step for step in steps if step["name"] == "Upload ELF ARM32 A32 PolymorphicEngine evidence")
+    required_cases = (
+        "test_elf_arm32_polymorphic_engine_pattern_profile_preserves_a32_observables",
+        "test_elf_arm32_polymorphic_engine_disabled_profile_is_a_full_file_noop",
+        "test_elf_arm32_polymorphic_engine_restores_partial_write_failure",
+        "test_elf_arm32_polymorphic_engine_validator_rejection_restores_full_image",
+        "test_elf_arm32_polymorphic_engine_validator_exception_restores_full_image",
+    )
+
+    expect(
+        job["runs-on"] == "ubuntu-24.04"
+        and job["timeout-minutes"] == _ELF_ARM32_POLYMORPHIC_ENGINE_JOB_TIMEOUT_MINUTES
+        and smoke["timeout-minutes"] == _ELF_ARM32_POLYMORPHIC_ENGINE_CASE_TIMEOUT_MINUTES
+        and all(case in smoke["run"] for case in required_cases)
+        and gate["if"] == "always()"
+        and "--profile elf-arm32-polymorphic-engine" in gate["run"]
+        and upload["if"] == "always()"
+        and upload["with"]["path"] == "${{ runner.temp }}/elf-arm32-polymorphic-engine.xml"
         and upload["with"]["if-no-files-found"] == "error"
     )

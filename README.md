@@ -712,6 +712,20 @@ six-case Linux Unicorn gate. The pinned object fixture checks branch-state
 parity, probability-zero image identity, rejection when no NOP slack exists,
 and full-image rollback after partial writes or validator failures. Native
 Apple Silicon execution and other Mach-O layouts are not claimed.
+Mach-O ARM32 Thumb ShortJumpPatching remains experimental pending its exact
+ten-case Linux Unicorn gate for the pinned one-symbol, CBZ-plus-NOP object.
+The gate covers Thumb entry validation, unsafe slack and relocation rejection,
+probability-zero identity, and full-image rollback. Native ARM execution and
+other branch layouts are not claimed.
+PE AArch64 ImportObfuscation remains experimental pending its exact seven-case
+Linux Unicorn gate. It covers the pinned direct-call fixture, guarded-cave
+rejection, probability-zero identity, and full-image rollback after writes or
+validator failures. Native Windows ARM64 execution is not claimed.
+ELF ARM32/A32 PolymorphicEngine remains experimental pending its exact
+five-case Linux Unicorn gate for the pattern-only fixture profile. It checks
+state parity, disabled-profile identity, partial-write rollback, and validator
+rejection or exception rollback; the default multi-stage engine profile and
+native ARM execution are not claimed.
 PE AArch64 control-flow flattening is bounded stable only for its pinned
 NOP-sled fixture under Unicorn. Its Windows Python 3.12 gate passed semantic
 parity, probability-zero identity, partial-write rollback, validator rejection,
