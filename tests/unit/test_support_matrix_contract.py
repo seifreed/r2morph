@@ -4471,6 +4471,8 @@ def test_support_matrix_records_bounded_pe_x86_64_api_hashing_as_supported() -> 
             "tests/integration/test_api_hashing_pe_x86_direct_iat.py::"
             "test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution",
             "tests/integration/test_api_hashing_pe_x86_direct_iat.py::"
+            "test_api_hashing_pe_x86_resolves_unnamed_import_thunk",
+            "tests/integration/test_api_hashing_pe_x86_direct_iat.py::"
             "test_api_hashing_pe_x86_unconfigured_import_is_full_image_noop",
             "tests/integration/test_api_hashing_pe_x86_direct_iat.py::"
             "test_api_hashing_pe_x86_partial_stub_write_restores_full_image",
