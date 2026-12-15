@@ -111,3 +111,101 @@ jobs:
           path: ${{ runner.temp }}/macho-x86-64-data-flow-native.xml
           if-no-files-found: error
           retention-days: 7
+
+  string-obfuscation:
+    name: Native macOS Intel Mach-O x86-64 StringObfuscation
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Verify native macOS x86-64 host
+        run: |
+          python - <<'PY'
+          import platform
+          if platform.system() != "Darwin" or platform.machine().lower() not in {"x86_64", "amd64"}:
+              raise SystemExit(f"Expected a native macOS x86-64 runner, got {platform.system()} {platform.machine()}")
+          print(f"Native host: {platform.system()} {platform.machine()}")
+          PY
+
+      - name: Install pinned radare2 release package
+        timeout-minutes: 5
+        run: |
+          package="${RUNNER_TEMP}/radare2-x64-6.2.6.pkg"
+          curl --fail --location --retry 3 --retry-all-errors --max-time 120 \
+            "https://github.com/radareorg/radare2/releases/download/6.2.6/radare2-x64-6.2.6.pkg" \
+            --output "$package"
+          printf '%s  %s\n' \
+            "3552c95c3f0408588ca4711045044c26f380832e54d20f60db863a9ed6d4f6fd" "$package" \
+            | shasum -a 256 --check
+          sudo installer -pkg "$package" -target /
+          r2 -v
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          python -m pip install --editable . pytest
+
+      - name: Run native x86-64 Mach-O StringObfuscation cases
+        timeout-minutes: 10
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="${RUNNER_TEMP}/macho-x86-64-string-obfuscation-native.xml"
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_string_obfuscation_preserves_native_observables
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_string_obfuscation_probability_zero_is_full_image_noop
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_string_obfuscation_partial_write_restores_full_image
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_string_obfuscation_validation_rejection_restores_full_image
+          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_string_obfuscation_validator_exception_restores_full_image
+
+      - name: Require complete native x86-64 Mach-O StringObfuscation JUnit evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "macho-x86-64-string-obfuscation-native.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Native Mach-O x86-64 StringObfuscation report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          bad_results = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_macho_x86_64_string_obfuscation_preserves_native_observables",
+              "test_macho_x86_64_string_obfuscation_probability_zero_is_full_image_noop",
+              "test_macho_x86_64_string_obfuscation_partial_write_restores_full_image",
+              "test_macho_x86_64_string_obfuscation_validation_rejection_restores_full_image",
+              "test_macho_x86_64_string_obfuscation_validator_exception_restores_full_image",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad_results or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Native Mach-O x86-64 StringObfuscation evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, "
+                  f"bad_results={len(bad_results)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} required native Mach-O x86-64 StringObfuscation cases")
+          PY
+
+      - name: Upload native x86-64 Mach-O StringObfuscation evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-macho-x86-64-string-obfuscation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-x86-64-string-obfuscation-native.xml
+          if-no-files-found: error
+          retention-days: 7

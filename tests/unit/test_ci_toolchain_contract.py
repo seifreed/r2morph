@@ -3305,8 +3305,10 @@ def test_native_elf_arm64_string_obfuscation_has_exact_case_gate() -> None:
 
 
 def test_native_macho_x86_64_string_obfuscation_has_exact_case_gate() -> None:
-    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
-    job = workflow["jobs"]["cross-platform-tests"]
+    workflow = yaml.safe_load(
+        (_ROOT / ".github" / "workflows" / "macho-x86-64-native-evidence.yml").read_text(encoding="utf-8")
+    )
+    job = workflow["jobs"]["string-obfuscation"]
     steps = job["steps"]
     smoke = next(step for step in steps if step["name"] == "Run native x86-64 Mach-O StringObfuscation cases")
     gate = next(
@@ -3324,14 +3326,14 @@ def test_native_macho_x86_64_string_obfuscation_has_exact_case_gate() -> None:
     )
 
     expect(
-        all(case in smoke["run"] for case in required_cases)
-        and "macos-15-intel" in smoke["if"]
-        and "matrix.python-version == '3.12'" in smoke["if"]
-        and gate["if"] == smoke["if"]
+        job["runs-on"] == "macos-15-intel"
+        and all(case in smoke["run"] for case in required_cases)
+        and gate["if"] == "always()"
         and all(case in gate["run"] for case in required_cases)
         and all(token in gate["run"] for token in (".//failure", ".//error", ".//skipped", "duplicates"))
-        and upload["if"] == smoke["if"]
+        and upload["if"] == "always()"
         and upload["with"]["path"] == "${{ runner.temp }}/macho-x86-64-string-obfuscation-native.xml"
+        and upload["with"]["if-no-files-found"] == "error"
     )
 
 
