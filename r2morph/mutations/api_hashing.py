@@ -1548,7 +1548,8 @@ class APIHashingPass(MutationPass):
                     thunk_address = _parse_xref_target(thunk.get("addr"))
                     instructions = r2.cmdj(f"pdj 1 @ 0x{thunk_address:x}") or [] if thunk_address else []
                     if (
-                        isinstance(instructions, list)
+                        thunk_address is not None
+                        and isinstance(instructions, list)
                         and APIHashingPass._indirect_jump_target(instructions) in iat_addresses
                     ):
                         return thunk_address
