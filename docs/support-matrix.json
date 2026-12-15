@@ -3911,7 +3911,7 @@
         {
           "format": "PE",
           "architecture": "AArch64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -4212,7 +4212,7 @@
         {
           "format": "Mach-O",
           "architecture": "x86-64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "PE",
@@ -4222,17 +4222,17 @@
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
           "architecture": "ARM",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "ELF",
@@ -5604,9 +5604,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 23,
+        "experimental": 18,
         "preview": 1,
-        "supported": 240
+        "supported": 245
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -9371,7 +9371,7 @@
         "format": "PE",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_import_obfuscation_pe_arm64.py::test_pe_arm64_import_obfuscation_preserves_emulated_state",
@@ -9595,7 +9595,7 @@
         "format": "Mach-O",
         "architecture": "x86-64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_self_modifying_code_macho_x86_64.py::test_macho_x86_64_decrypt_stub_normalizes_radare2_address_domains",
@@ -9621,7 +9621,7 @@
         "format": "Mach-O",
         "architecture": "x86",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_self_modifying_code_macho_i386.py::test_synthetic_macho_i386_preview_preserves_semantics_and_models_mprotect",
@@ -9648,7 +9648,7 @@
         "format": "Mach-O",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_self_modifying_code_macho_arm64.py::test_macho_arm64_rva_normalization_accepts_relative_and_preferred_addresses[1260]",
@@ -9684,7 +9684,7 @@
         "format": "Mach-O",
         "architecture": "ARM",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_self_modifying_code_macho_arm32.py::test_macho_arm32_runtime_bias_resolves_both_radare2_address_domains[1056-4096]",

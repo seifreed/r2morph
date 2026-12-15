@@ -43,7 +43,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 23, "preview": 1, "supported": 240}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 18, "preview": 1, "supported": 245}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -1488,7 +1488,7 @@ def test_support_matrix_records_bounded_macho_arm64_import_obfuscation_as_suppor
     )
 
 
-def test_support_matrix_records_pe_arm64_import_obfuscation_as_experimental() -> None:
+def test_support_matrix_records_bounded_stable_pe_arm64_import_obfuscation() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -1496,7 +1496,7 @@ def test_support_matrix_records_pe_arm64_import_obfuscation_as_experimental() ->
         if (cell["pass"], cell["format"], cell["architecture"]) == ("import-obfuscation", "PE", "AArch64")
     )
     expect(
-        cell["support_status"] == "experimental"
+        cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and set(
             [
@@ -1832,7 +1832,7 @@ def test_support_matrix_records_macho_x86_64_self_modifying_code_emulation() -> 
 
     expect(
         SelfModifyingCodePass().get_support().supports("Mach-O", "x86_64")
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and "tests/integration/test_self_modifying_code_macho_x86_64.py::"
         "test_macho_x86_64_fixed_image_self_modification_preserves_execution_and_rejects_unsafe_images"
@@ -1851,7 +1851,7 @@ def test_support_matrix_records_macho_i386_self_modifying_code_emulation() -> No
 
     expect(
         SelfModifyingCodePass().get_support().supports("Mach-O", "x86")
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and "tests/integration/test_self_modifying_code_macho_i386.py::"
         "test_synthetic_macho_i386_preview_preserves_semantics_and_models_mprotect" in cell["evidence"]
@@ -1869,7 +1869,7 @@ def test_support_matrix_records_macho_arm64_self_modifying_code_emulation() -> N
 
     expect(
         SelfModifyingCodePass().get_support().supports("Mach-O", "arm64")
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and "tests/integration/test_self_modifying_code_macho_arm64.py::"
         "test_macho_arm64_fixed_image_self_modification_preserves_execution_and_register_state" in cell["evidence"]
@@ -1877,7 +1877,7 @@ def test_support_matrix_records_macho_arm64_self_modifying_code_emulation() -> N
     )
 
 
-def test_support_matrix_records_synthetic_macho_arm32_self_modifying_preview() -> None:
+def test_support_matrix_records_bounded_stable_macho_arm32_self_modifying_code() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -1887,7 +1887,7 @@ def test_support_matrix_records_synthetic_macho_arm32_self_modifying_preview() -
 
     expect(
         SelfModifyingCodePass().get_support().supports("Mach-O", "arm")
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and "tests/integration/test_self_modifying_code_macho_arm32.py::"
         "test_synthetic_macho_arm32_preview_decrypts_leaf_with_explicit_import_hooks" in cell["evidence"]
@@ -5460,7 +5460,12 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("self-modifying-code", "PE", "AArch64"),
             ("code-mobility", "Mach-O", "ARM"),
             ("import-obfuscation", "PE", "ARM"),
+            ("import-obfuscation", "PE", "AArch64"),
             ("function-outlining", "Mach-O", "x86"),
+            ("self-modifying-code", "Mach-O", "x86-64"),
+            ("self-modifying-code", "Mach-O", "x86"),
+            ("self-modifying-code", "Mach-O", "AArch64"),
+            ("self-modifying-code", "Mach-O", "ARM"),
             ("api-hashing", "PE", "ARM"),
             ("api-hashing", "Mach-O", "ARM"),
             ("stack-strings", "Mach-O", "x86"),

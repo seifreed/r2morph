@@ -121,10 +121,13 @@ Mach-O `SelfModifyingCode` restores and verifies the function and decryptor cave
 when enabled runtime validation rejects a mutation or raises. i386 Mach-O
 `ImportObfuscation` only accepts executable `MH_EXECUTE` files; incomplete
 ARM32 import metadata is treated as unverifiable and does not authorize a rewrite.
-The four Mach-O `SelfModifyingCode` target profiles remain experimental until
-their exact Linux Unicorn gate passes. It exercises runtime behavior, unsafe
-input rejection, probability-zero no-ops, validation rollback, and full-file
-restoration after partial writes at each of the three mutation stages.
+Mach-O `SelfModifyingCode` is bounded stable for its four pinned x86-64, i386,
+AArch64, and ARM32 fixtures under Linux Unicorn. CI run
+[49479993773, job 152322568216](https://github.com/seifreed/r2morph/actions/runs/49479993773/job/152322568216)
+passed 85 exact cases covering runtime behavior, unsafe-input rejection,
+probability-zero no-ops, validation rollback, and full-file restoration after
+partial writes at each of the three mutation stages. Native macOS execution and
+other image layouts are not claimed.
 Windows PE AArch64 BlockReordering is supported for its pinned leaf-function
 profile: direct in-range branches, register-only instructions, and no unwind
 metadata. Incomplete writes are restored and verified.
@@ -730,12 +733,14 @@ passed 12 exact cases covering Thumb entry validation, unsafe slack and
 relocation rejection, CPU-header mismatch, probability-zero identity, and
 full-image rollback. Native ARM execution and other branch layouts are not
 claimed.
-PE AArch64 ImportObfuscation remains experimental pending its expanded
-ten-case Linux Unicorn gate. The profile rejects PE machine mismatches and
-malformed cave disassembly before writing. It covers the pinned direct-call
-fixture, guarded-cave rejection, probability-zero identity, and full-image
-rollback after writes or validator failures. Native Windows ARM64 execution is
-not claimed.
+PE AArch64 ImportObfuscation is bounded stable for its pinned PE32+ fixture
+under Linux Unicorn. CI run
+[49479993773, job 152322568065](https://github.com/seifreed/r2morph/actions/runs/49479993773/job/152322568065)
+passed ten exact cases. The profile rejects PE machine mismatches and malformed
+cave disassembly before writing, and the gate covers the direct-call fixture,
+guarded-cave rejection, probability-zero identity, and full-image rollback
+after writes or validator failures. Native Windows ARM64 execution is not
+claimed.
 PE ARMNT Thumb ImportObfuscation is bounded stable for its pinned PE32 fixture
 under Unicorn. [CI run 49474203480, job 152302203959](https://github.com/seifreed/r2morph/actions/runs/49474203480/job/152302203959)
 passed ten exact cases for call parity, guarded-cave rejection, probability-zero
