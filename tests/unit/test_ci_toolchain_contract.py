@@ -66,6 +66,8 @@ _MACHO_ARM32_API_HASHING_CASE_TIMEOUT_MINUTES = 10
 _MACHO_ARM32_API_HASHING_JOB_TIMEOUT_MINUTES = 30
 _MACHO_I386_API_HASHING_CASE_TIMEOUT_MINUTES = 10
 _MACHO_I386_API_HASHING_JOB_TIMEOUT_MINUTES = 30
+_MACHO_SELF_MODIFYING_CODE_CASE_TIMEOUT_MINUTES = 10
+_MACHO_SELF_MODIFYING_CODE_JOB_TIMEOUT_MINUTES = 30
 _BOUNDED_SHORT_JUMP_MOBILITY_TIMEOUT_MINUTES = 30
 _BOUNDED_DEAD_CODE_EXPANSION_TIMEOUT_MINUTES = 30
 _BOUNDED_ARM_EMULATOR_ARTIFACT_RETENTION_DAYS = 7
@@ -4121,6 +4123,36 @@ def test_macho_i386_api_hashing_has_an_exact_transaction_gate() -> None:
         and "--profile macho-i386-api-hashing" in gate["run"]
         and upload["if"] == "always()"
         and upload["with"]["path"] == "${{ runner.temp }}/macho-i386-api-hashing.xml"
+        and upload["with"]["if-no-files-found"] == "error"
+    )
+
+
+def test_macho_self_modifying_code_has_an_exact_transaction_gate() -> None:
+    workflow = yaml.safe_load(
+        (_ROOT / ".github" / "workflows" / "mutation-profile-emulator-evidence.yml").read_text(encoding="utf-8")
+    )
+    job = workflow["jobs"]["macho-self-modifying-code-emulator"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run exact Mach-O SelfModifyingCode cases")
+    gate = next(step for step in steps if step["name"] == "Require exact Mach-O SelfModifyingCode evidence")
+    upload = next(step for step in steps if step["name"] == "Upload Mach-O SelfModifyingCode evidence")
+    required_modules = (
+        "tests/integration/test_self_modifying_code_macho_x86_64.py",
+        "tests/integration/test_self_modifying_code_macho_i386.py",
+        "tests/integration/test_self_modifying_code_macho_arm64.py",
+        "tests/integration/test_self_modifying_code_macho_arm32.py",
+        "tests/integration/test_self_modifying_code_macho_transaction.py",
+    )
+
+    expect(
+        job["runs-on"] == "ubuntu-24.04"
+        and job["timeout-minutes"] == _MACHO_SELF_MODIFYING_CODE_JOB_TIMEOUT_MINUTES
+        and smoke["timeout-minutes"] == _MACHO_SELF_MODIFYING_CODE_CASE_TIMEOUT_MINUTES
+        and all(module in smoke["run"] for module in required_modules)
+        and gate["if"] == "always()"
+        and "--profile macho-self-modifying-code" in gate["run"]
+        and upload["if"] == "always()"
+        and upload["with"]["path"] == "${{ runner.temp }}/macho-self-modifying-code.xml"
         and upload["with"]["if-no-files-found"] == "error"
     )
 

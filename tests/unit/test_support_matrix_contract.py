@@ -70,6 +70,21 @@ _EXPECTED_TOTAL_MATURITY_FIELD_GAPS = 0
 _EXPECTED_TOTAL_MATURITY_BLOCKERS = 0
 
 
+def _macho_self_modifying_transaction_evidence(fixture: str) -> set[str]:
+    transaction_file = "tests/integration/test_self_modifying_code_macho_transaction.py::"
+    evidence = {
+        transaction_file + f"test_macho_probability_zero_is_a_full_file_noop[{fixture}]",
+        transaction_file + f"test_macho_validation_rejection_restores_full_file_and_discards_record[{fixture}]",
+        transaction_file + f"test_macho_validation_exception_restores_full_file_and_propagates[{fixture}]",
+    }
+    evidence.update(
+        transaction_file + f"test_macho_partial_write_restores_full_file[{outcome}-{write}-{fixture}]"
+        for outcome in ("partial-false", "partial-true", "partial-raises")
+        for write in (1, 2, 3)
+    )
+    return evidence
+
+
 def test_support_matrix_has_one_cell_per_declared_combination() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     matrix = build_matrix(document)
@@ -1819,11 +1834,10 @@ def test_support_matrix_records_macho_x86_64_self_modifying_code_emulation() -> 
         SelfModifyingCodePass().get_support().supports("Mach-O", "x86_64")
         and cell["support_status"] == "experimental"
         and cell["status"] == "evidenced"
-        and cell["evidence"]
-        == [
-            "tests/integration/test_self_modifying_code_macho_x86_64.py::"
-            "test_macho_x86_64_fixed_image_self_modification_preserves_execution_and_rejects_unsafe_images"
-        ]
+        and "tests/integration/test_self_modifying_code_macho_x86_64.py::"
+        "test_macho_x86_64_fixed_image_self_modification_preserves_execution_and_rejects_unsafe_images"
+        in cell["evidence"]
+        and _macho_self_modifying_transaction_evidence("self_modifying_code_macho_x86_64") <= set(cell["evidence"])
     )
 
 
@@ -1839,11 +1853,27 @@ def test_support_matrix_records_macho_i386_self_modifying_code_emulation() -> No
         SelfModifyingCodePass().get_support().supports("Mach-O", "x86")
         and cell["support_status"] == "experimental"
         and cell["status"] == "evidenced"
-        and cell["evidence"]
-        == [
-            "tests/integration/test_self_modifying_code_macho_i386.py::"
-            "test_synthetic_macho_i386_preview_preserves_semantics_and_models_mprotect"
-        ]
+        and "tests/integration/test_self_modifying_code_macho_i386.py::"
+        "test_synthetic_macho_i386_preview_preserves_semantics_and_models_mprotect" in cell["evidence"]
+        and _macho_self_modifying_transaction_evidence("self_modifying_code_macho_i386") <= set(cell["evidence"])
+    )
+
+
+def test_support_matrix_records_macho_arm64_self_modifying_code_emulation() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("self-modifying-code", "Mach-O", "AArch64")
+    )
+
+    expect(
+        SelfModifyingCodePass().get_support().supports("Mach-O", "arm64")
+        and cell["support_status"] == "experimental"
+        and cell["status"] == "evidenced"
+        and "tests/integration/test_self_modifying_code_macho_arm64.py::"
+        "test_macho_arm64_fixed_image_self_modification_preserves_execution_and_register_state" in cell["evidence"]
+        and _macho_self_modifying_transaction_evidence("self_modifying_code_macho_arm64") <= set(cell["evidence"])
     )
 
 
@@ -1859,11 +1889,9 @@ def test_support_matrix_records_synthetic_macho_arm32_self_modifying_preview() -
         SelfModifyingCodePass().get_support().supports("Mach-O", "arm")
         and cell["support_status"] == "experimental"
         and cell["status"] == "evidenced"
-        and cell["evidence"]
-        == [
-            "tests/integration/test_self_modifying_code_macho_arm32.py::"
-            "test_synthetic_macho_arm32_preview_decrypts_leaf_with_explicit_import_hooks"
-        ]
+        and "tests/integration/test_self_modifying_code_macho_arm32.py::"
+        "test_synthetic_macho_arm32_preview_decrypts_leaf_with_explicit_import_hooks" in cell["evidence"]
+        and _macho_self_modifying_transaction_evidence("self_modifying_code_macho_arm32") <= set(cell["evidence"])
     )
 
 

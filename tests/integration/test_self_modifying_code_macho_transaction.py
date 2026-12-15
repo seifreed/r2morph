@@ -20,6 +20,7 @@ _MACHO_FIXTURES = (
     "self_modifying_code_macho_arm64",
     "self_modifying_code_macho_arm32",
 )
+_PARTIAL_WRITE_OUTCOMES = ("partial-false", "partial-true", "partial-raises")
 
 
 @pytest.mark.parametrize("fixture_name", _MACHO_FIXTURES)
@@ -80,3 +81,50 @@ def test_macho_validation_exception_restores_full_file_and_propagates(tmp_path: 
         expect(not mutation.get_records())
 
     expect(target.read_bytes() == before)
+
+
+@pytest.mark.parametrize("fixture_name", _MACHO_FIXTURES)
+@pytest.mark.parametrize("failing_write", (1, 2, 3))
+@pytest.mark.parametrize("outcome", _PARTIAL_WRITE_OUTCOMES)
+def test_macho_partial_write_restores_full_file(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    fixture_name: str,
+    failing_write: int,
+    outcome: str,
+) -> None:
+    source = _FIXTURE_DIR / fixture_name
+    target = tmp_path / fixture_name
+    shutil.copyfile(source, target)
+    before = target.read_bytes()
+    write_count = 0
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation = SelfModifyingCodePass(config={"max_functions": 1, "probability": 1.0, "seed": 1337})
+        original_write = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            nonlocal write_count
+            write_count += 1
+            if write_count != failing_write:
+                return original_write(address, data)
+
+            expect(len(data) > 1, "fault injection requires a multi-byte write")
+            expect(original_write(address, data[:1]), "failed to inject the partial write")
+            if outcome == "partial-raises":
+                raise OSError("injected partial Mach-O write")
+            return outcome == "partial-true"
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        if outcome == "partial-raises":
+            with pytest.raises(OSError, match="injected partial Mach-O write"):
+                mutation.apply(binary)
+        else:
+            result = mutation.apply(binary)
+            expect(result["functions_encrypted"] == 0)
+        expect(not mutation.get_records())
+        binary.save()
+
+    expect(write_count >= failing_write)
+    expect(target.read_bytes() == before, f"{fixture_name} retained bytes after {outcome} at write {failing_write}")

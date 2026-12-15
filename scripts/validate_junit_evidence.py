@@ -414,6 +414,86 @@ _PROFILES = {
             "test_macho_i386_apply_aborts_when_partial_write_rollback_cannot_be_verified",
         },
     ),
+    "macho-self-modifying-code": (
+        "Mach-O SelfModifyingCode",
+        {
+            "test_macho_x86_64_decrypt_stub_normalizes_radare2_address_domains",
+            "test_macho_x86_64_fixed_image_self_modification_preserves_execution_and_rejects_unsafe_images",
+            "test_macho_x86_64_rejects_unproven_runtime_images_without_writes[pie]",
+            "test_macho_x86_64_rejects_unproven_runtime_images_without_writes[missing_mprotect]",
+            "test_synthetic_macho_i386_preview_preserves_semantics_and_models_mprotect",
+            "test_synthetic_macho_i386_rejects_unproven_images_without_writes[pie]",
+            "test_synthetic_macho_i386_rejects_unproven_images_without_writes[missing_import]",
+            "test_synthetic_macho_i386_rejects_unproven_images_without_writes[malformed_indirect_table]",
+            "test_synthetic_macho_i386_rejects_unproven_images_without_writes[non_rx_text]",
+            "test_macho_arm64_rva_normalization_accepts_relative_and_preferred_addresses[1260]",
+            "test_macho_arm64_rva_normalization_accepts_relative_and_preferred_addresses[4294968556]",
+            "test_macho_arm64_decrypt_stub_is_identical_for_rva_and_preferred_va_addresses",
+            "test_macho_arm64_fixed_image_self_modification_preserves_execution_and_register_state",
+            "test_macho_arm64_rejects_unproven_import_contract_without_writes[missing_mprotect]",
+            "test_macho_arm64_rejects_unproven_import_contract_without_writes[missing_icache]",
+            "test_macho_arm64_import_resolution_uses_loader_tables_when_radare2_omits_plt_entries",
+            r"test_macho_arm64_rejects_stub_that_targets_another_import_pointer[P\x00\x00\x90\x10\x06@\xf9\x00\x02\x1f\xd6-4181721616]",
+            r"test_macho_arm64_rejects_stub_that_targets_another_import_pointer[P\x00\x00\x90\x10\x02@\xf9\x00\x02\x1f\xd6-4181722640]",
+            "test_macho_arm64_rejects_text_sections_outside_declared_segment_file_range",
+            "test_macho_arm64_write_failure_rolls_back_target_and_cave[False-0]",
+            "test_macho_arm64_write_failure_rolls_back_target_and_cave[False-4]",
+            "test_macho_arm64_write_failure_rolls_back_target_and_cave[True-0]",
+            "test_macho_arm64_write_failure_rolls_back_target_and_cave[True-4]",
+            "test_macho_arm32_runtime_bias_resolves_both_radare2_address_domains[1056-4096]",
+            "test_macho_arm32_runtime_bias_resolves_both_radare2_address_domains[5152-0]",
+            "test_macho_arm32_runtime_bias_resolves_both_radare2_address_domains[9248-None]",
+            "test_macho_arm32_decrypt_stub_targets_same_runtime_va_for_rva_and_preferred_va",
+            "test_synthetic_macho_arm32_preview_decrypts_leaf_with_explicit_import_hooks",
+            "test_synthetic_macho_arm32_install_failure_restores_entire_image",
+            "test_synthetic_macho_arm32_rejects_unproven_loader_or_file_contract[pie]",
+            "test_synthetic_macho_arm32_rejects_unproven_loader_or_file_contract[missing_mprotect]",
+            "test_synthetic_macho_arm32_rejects_unproven_loader_or_file_contract[bad_indirect]",
+            "test_synthetic_macho_arm32_rejects_unproven_loader_or_file_contract[non_rx_text]",
+            "test_synthetic_macho_arm32_rejects_unproven_loader_or_file_contract[non_writable_maxprot]",
+            "test_synthetic_macho_arm32_rejects_unproven_loader_or_file_contract[bad_text_bounds]",
+            "test_synthetic_macho_arm32_rejects_unproven_loader_or_file_contract[no_dylib]",
+            "test_synthetic_macho_arm32_rejects_incoming_xrefs_to_cave",
+            *{
+                f"test_macho_probability_zero_is_a_full_file_noop[{fixture}]"
+                for fixture in (
+                    "self_modifying_code_macho_x86_64",
+                    "self_modifying_code_macho_i386",
+                    "self_modifying_code_macho_arm64",
+                    "self_modifying_code_macho_arm32",
+                )
+            },
+            *{
+                f"test_macho_validation_rejection_restores_full_file_and_discards_record[{fixture}]"
+                for fixture in (
+                    "self_modifying_code_macho_x86_64",
+                    "self_modifying_code_macho_i386",
+                    "self_modifying_code_macho_arm64",
+                    "self_modifying_code_macho_arm32",
+                )
+            },
+            *{
+                f"test_macho_validation_exception_restores_full_file_and_propagates[{fixture}]"
+                for fixture in (
+                    "self_modifying_code_macho_x86_64",
+                    "self_modifying_code_macho_i386",
+                    "self_modifying_code_macho_arm64",
+                    "self_modifying_code_macho_arm32",
+                )
+            },
+            *{
+                f"test_macho_partial_write_restores_full_file[{outcome}-{write}-{fixture}]"
+                for fixture in (
+                    "self_modifying_code_macho_x86_64",
+                    "self_modifying_code_macho_i386",
+                    "self_modifying_code_macho_arm64",
+                    "self_modifying_code_macho_arm32",
+                )
+                for write in (1, 2, 3)
+                for outcome in ("partial-false", "partial-true", "partial-raises")
+            },
+        },
+    ),
     "elf-arm32-a32-opaque-predicates": (
         "ELF ARM32 A32 OpaquePredicates",
         {

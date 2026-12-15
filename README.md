@@ -121,6 +121,10 @@ Mach-O `SelfModifyingCode` restores and verifies the function and decryptor cave
 when enabled runtime validation rejects a mutation or raises. i386 Mach-O
 `ImportObfuscation` only accepts executable `MH_EXECUTE` files; incomplete
 ARM32 import metadata is treated as unverifiable and does not authorize a rewrite.
+The four Mach-O `SelfModifyingCode` target profiles remain experimental until
+their exact Linux Unicorn gate passes. It exercises runtime behavior, unsafe
+input rejection, probability-zero no-ops, validation rollback, and full-file
+restoration after partial writes at each of the three mutation stages.
 Windows PE AArch64 BlockReordering is supported for its pinned leaf-function
 profile: direct in-range branches, register-only instructions, and no unwind
 metadata. Incomplete writes are restored and verified.

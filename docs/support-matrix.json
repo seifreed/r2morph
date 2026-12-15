@@ -4011,7 +4011,22 @@
           "format": "Mach-O",
           "architecture": "x86-64",
           "evidence": [
-            "tests/integration/test_self_modifying_code_macho_x86_64.py::test_macho_x86_64_fixed_image_self_modification_preserves_execution_and_rejects_unsafe_images"
+            "tests/integration/test_self_modifying_code_macho_x86_64.py::test_macho_x86_64_decrypt_stub_normalizes_radare2_address_domains",
+            "tests/integration/test_self_modifying_code_macho_x86_64.py::test_macho_x86_64_fixed_image_self_modification_preserves_execution_and_rejects_unsafe_images",
+            "tests/integration/test_self_modifying_code_macho_x86_64.py::test_macho_x86_64_rejects_unproven_runtime_images_without_writes[pie]",
+            "tests/integration/test_self_modifying_code_macho_x86_64.py::test_macho_x86_64_rejects_unproven_runtime_images_without_writes[missing_mprotect]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_probability_zero_is_a_full_file_noop[self_modifying_code_macho_x86_64]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_validation_rejection_restores_full_file_and_discards_record[self_modifying_code_macho_x86_64]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_validation_exception_restores_full_file_and_propagates[self_modifying_code_macho_x86_64]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-false-1-self_modifying_code_macho_x86_64]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-false-2-self_modifying_code_macho_x86_64]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-false-3-self_modifying_code_macho_x86_64]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-true-1-self_modifying_code_macho_x86_64]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-true-2-self_modifying_code_macho_x86_64]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-true-3-self_modifying_code_macho_x86_64]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-raises-1-self_modifying_code_macho_x86_64]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-raises-2-self_modifying_code_macho_x86_64]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-raises-3-self_modifying_code_macho_x86_64]"
           ]
         },
         {
@@ -4034,21 +4049,87 @@
           "format": "Mach-O",
           "architecture": "x86",
           "evidence": [
-            "tests/integration/test_self_modifying_code_macho_i386.py::test_synthetic_macho_i386_preview_preserves_semantics_and_models_mprotect"
+            "tests/integration/test_self_modifying_code_macho_i386.py::test_synthetic_macho_i386_preview_preserves_semantics_and_models_mprotect",
+            "tests/integration/test_self_modifying_code_macho_i386.py::test_synthetic_macho_i386_rejects_unproven_images_without_writes[pie]",
+            "tests/integration/test_self_modifying_code_macho_i386.py::test_synthetic_macho_i386_rejects_unproven_images_without_writes[missing_import]",
+            "tests/integration/test_self_modifying_code_macho_i386.py::test_synthetic_macho_i386_rejects_unproven_images_without_writes[malformed_indirect_table]",
+            "tests/integration/test_self_modifying_code_macho_i386.py::test_synthetic_macho_i386_rejects_unproven_images_without_writes[non_rx_text]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_probability_zero_is_a_full_file_noop[self_modifying_code_macho_i386]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_validation_rejection_restores_full_file_and_discards_record[self_modifying_code_macho_i386]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_validation_exception_restores_full_file_and_propagates[self_modifying_code_macho_i386]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-false-1-self_modifying_code_macho_i386]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-false-2-self_modifying_code_macho_i386]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-false-3-self_modifying_code_macho_i386]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-true-1-self_modifying_code_macho_i386]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-true-2-self_modifying_code_macho_i386]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-true-3-self_modifying_code_macho_i386]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-raises-1-self_modifying_code_macho_i386]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-raises-2-self_modifying_code_macho_i386]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-raises-3-self_modifying_code_macho_i386]"
           ]
         },
         {
           "format": "Mach-O",
           "architecture": "AArch64",
           "evidence": [
-            "tests/integration/test_self_modifying_code_macho_arm64.py::test_macho_arm64_fixed_image_self_modification_preserves_execution_and_register_state"
+            "tests/integration/test_self_modifying_code_macho_arm64.py::test_macho_arm64_rva_normalization_accepts_relative_and_preferred_addresses[1260]",
+            "tests/integration/test_self_modifying_code_macho_arm64.py::test_macho_arm64_rva_normalization_accepts_relative_and_preferred_addresses[4294968556]",
+            "tests/integration/test_self_modifying_code_macho_arm64.py::test_macho_arm64_decrypt_stub_is_identical_for_rva_and_preferred_va_addresses",
+            "tests/integration/test_self_modifying_code_macho_arm64.py::test_macho_arm64_fixed_image_self_modification_preserves_execution_and_register_state",
+            "tests/integration/test_self_modifying_code_macho_arm64.py::test_macho_arm64_rejects_unproven_import_contract_without_writes[missing_mprotect]",
+            "tests/integration/test_self_modifying_code_macho_arm64.py::test_macho_arm64_rejects_unproven_import_contract_without_writes[missing_icache]",
+            "tests/integration/test_self_modifying_code_macho_arm64.py::test_macho_arm64_import_resolution_uses_loader_tables_when_radare2_omits_plt_entries",
+            "tests/integration/test_self_modifying_code_macho_arm64.py::test_macho_arm64_rejects_stub_that_targets_another_import_pointer[P\\x00\\x00\\x90\\x10\\x06@\\xf9\\x00\\x02\\x1f\\xd6-4181721616]",
+            "tests/integration/test_self_modifying_code_macho_arm64.py::test_macho_arm64_rejects_stub_that_targets_another_import_pointer[P\\x00\\x00\\x90\\x10\\x02@\\xf9\\x00\\x02\\x1f\\xd6-4181722640]",
+            "tests/integration/test_self_modifying_code_macho_arm64.py::test_macho_arm64_rejects_text_sections_outside_declared_segment_file_range",
+            "tests/integration/test_self_modifying_code_macho_arm64.py::test_macho_arm64_write_failure_rolls_back_target_and_cave[False-0]",
+            "tests/integration/test_self_modifying_code_macho_arm64.py::test_macho_arm64_write_failure_rolls_back_target_and_cave[False-4]",
+            "tests/integration/test_self_modifying_code_macho_arm64.py::test_macho_arm64_write_failure_rolls_back_target_and_cave[True-0]",
+            "tests/integration/test_self_modifying_code_macho_arm64.py::test_macho_arm64_write_failure_rolls_back_target_and_cave[True-4]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_probability_zero_is_a_full_file_noop[self_modifying_code_macho_arm64]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_validation_rejection_restores_full_file_and_discards_record[self_modifying_code_macho_arm64]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_validation_exception_restores_full_file_and_propagates[self_modifying_code_macho_arm64]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-false-1-self_modifying_code_macho_arm64]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-false-2-self_modifying_code_macho_arm64]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-false-3-self_modifying_code_macho_arm64]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-true-1-self_modifying_code_macho_arm64]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-true-2-self_modifying_code_macho_arm64]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-true-3-self_modifying_code_macho_arm64]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-raises-1-self_modifying_code_macho_arm64]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-raises-2-self_modifying_code_macho_arm64]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-raises-3-self_modifying_code_macho_arm64]"
           ]
         },
         {
           "format": "Mach-O",
           "architecture": "ARM",
           "evidence": [
-            "tests/integration/test_self_modifying_code_macho_arm32.py::test_synthetic_macho_arm32_preview_decrypts_leaf_with_explicit_import_hooks"
+            "tests/integration/test_self_modifying_code_macho_arm32.py::test_macho_arm32_runtime_bias_resolves_both_radare2_address_domains[1056-4096]",
+            "tests/integration/test_self_modifying_code_macho_arm32.py::test_macho_arm32_runtime_bias_resolves_both_radare2_address_domains[5152-0]",
+            "tests/integration/test_self_modifying_code_macho_arm32.py::test_macho_arm32_runtime_bias_resolves_both_radare2_address_domains[9248-None]",
+            "tests/integration/test_self_modifying_code_macho_arm32.py::test_macho_arm32_decrypt_stub_targets_same_runtime_va_for_rva_and_preferred_va",
+            "tests/integration/test_self_modifying_code_macho_arm32.py::test_synthetic_macho_arm32_preview_decrypts_leaf_with_explicit_import_hooks",
+            "tests/integration/test_self_modifying_code_macho_arm32.py::test_synthetic_macho_arm32_install_failure_restores_entire_image",
+            "tests/integration/test_self_modifying_code_macho_arm32.py::test_synthetic_macho_arm32_rejects_unproven_loader_or_file_contract[pie]",
+            "tests/integration/test_self_modifying_code_macho_arm32.py::test_synthetic_macho_arm32_rejects_unproven_loader_or_file_contract[missing_mprotect]",
+            "tests/integration/test_self_modifying_code_macho_arm32.py::test_synthetic_macho_arm32_rejects_unproven_loader_or_file_contract[bad_indirect]",
+            "tests/integration/test_self_modifying_code_macho_arm32.py::test_synthetic_macho_arm32_rejects_unproven_loader_or_file_contract[non_rx_text]",
+            "tests/integration/test_self_modifying_code_macho_arm32.py::test_synthetic_macho_arm32_rejects_unproven_loader_or_file_contract[non_writable_maxprot]",
+            "tests/integration/test_self_modifying_code_macho_arm32.py::test_synthetic_macho_arm32_rejects_unproven_loader_or_file_contract[bad_text_bounds]",
+            "tests/integration/test_self_modifying_code_macho_arm32.py::test_synthetic_macho_arm32_rejects_unproven_loader_or_file_contract[no_dylib]",
+            "tests/integration/test_self_modifying_code_macho_arm32.py::test_synthetic_macho_arm32_rejects_incoming_xrefs_to_cave",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_probability_zero_is_a_full_file_noop[self_modifying_code_macho_arm32]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_validation_rejection_restores_full_file_and_discards_record[self_modifying_code_macho_arm32]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_validation_exception_restores_full_file_and_propagates[self_modifying_code_macho_arm32]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-false-1-self_modifying_code_macho_arm32]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-false-2-self_modifying_code_macho_arm32]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-false-3-self_modifying_code_macho_arm32]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-true-1-self_modifying_code_macho_arm32]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-true-2-self_modifying_code_macho_arm32]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-true-3-self_modifying_code_macho_arm32]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-raises-1-self_modifying_code_macho_arm32]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-raises-2-self_modifying_code_macho_arm32]",
+            "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-raises-3-self_modifying_code_macho_arm32]"
           ]
         },
         {
@@ -9517,7 +9598,22 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_self_modifying_code_macho_x86_64.py::test_macho_x86_64_fixed_image_self_modification_preserves_execution_and_rejects_unsafe_images"
+          "tests/integration/test_self_modifying_code_macho_x86_64.py::test_macho_x86_64_decrypt_stub_normalizes_radare2_address_domains",
+          "tests/integration/test_self_modifying_code_macho_x86_64.py::test_macho_x86_64_fixed_image_self_modification_preserves_execution_and_rejects_unsafe_images",
+          "tests/integration/test_self_modifying_code_macho_x86_64.py::test_macho_x86_64_rejects_unproven_runtime_images_without_writes[pie]",
+          "tests/integration/test_self_modifying_code_macho_x86_64.py::test_macho_x86_64_rejects_unproven_runtime_images_without_writes[missing_mprotect]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_probability_zero_is_a_full_file_noop[self_modifying_code_macho_x86_64]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_validation_rejection_restores_full_file_and_discards_record[self_modifying_code_macho_x86_64]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_validation_exception_restores_full_file_and_propagates[self_modifying_code_macho_x86_64]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-false-1-self_modifying_code_macho_x86_64]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-false-2-self_modifying_code_macho_x86_64]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-false-3-self_modifying_code_macho_x86_64]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-true-1-self_modifying_code_macho_x86_64]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-true-2-self_modifying_code_macho_x86_64]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-true-3-self_modifying_code_macho_x86_64]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-raises-1-self_modifying_code_macho_x86_64]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-raises-2-self_modifying_code_macho_x86_64]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-raises-3-self_modifying_code_macho_x86_64]"
         ]
       },
       {
@@ -9528,7 +9624,23 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_self_modifying_code_macho_i386.py::test_synthetic_macho_i386_preview_preserves_semantics_and_models_mprotect"
+          "tests/integration/test_self_modifying_code_macho_i386.py::test_synthetic_macho_i386_preview_preserves_semantics_and_models_mprotect",
+          "tests/integration/test_self_modifying_code_macho_i386.py::test_synthetic_macho_i386_rejects_unproven_images_without_writes[pie]",
+          "tests/integration/test_self_modifying_code_macho_i386.py::test_synthetic_macho_i386_rejects_unproven_images_without_writes[missing_import]",
+          "tests/integration/test_self_modifying_code_macho_i386.py::test_synthetic_macho_i386_rejects_unproven_images_without_writes[malformed_indirect_table]",
+          "tests/integration/test_self_modifying_code_macho_i386.py::test_synthetic_macho_i386_rejects_unproven_images_without_writes[non_rx_text]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_probability_zero_is_a_full_file_noop[self_modifying_code_macho_i386]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_validation_rejection_restores_full_file_and_discards_record[self_modifying_code_macho_i386]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_validation_exception_restores_full_file_and_propagates[self_modifying_code_macho_i386]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-false-1-self_modifying_code_macho_i386]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-false-2-self_modifying_code_macho_i386]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-false-3-self_modifying_code_macho_i386]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-true-1-self_modifying_code_macho_i386]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-true-2-self_modifying_code_macho_i386]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-true-3-self_modifying_code_macho_i386]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-raises-1-self_modifying_code_macho_i386]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-raises-2-self_modifying_code_macho_i386]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-raises-3-self_modifying_code_macho_i386]"
         ]
       },
       {
@@ -9539,7 +9651,32 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_self_modifying_code_macho_arm64.py::test_macho_arm64_fixed_image_self_modification_preserves_execution_and_register_state"
+          "tests/integration/test_self_modifying_code_macho_arm64.py::test_macho_arm64_rva_normalization_accepts_relative_and_preferred_addresses[1260]",
+          "tests/integration/test_self_modifying_code_macho_arm64.py::test_macho_arm64_rva_normalization_accepts_relative_and_preferred_addresses[4294968556]",
+          "tests/integration/test_self_modifying_code_macho_arm64.py::test_macho_arm64_decrypt_stub_is_identical_for_rva_and_preferred_va_addresses",
+          "tests/integration/test_self_modifying_code_macho_arm64.py::test_macho_arm64_fixed_image_self_modification_preserves_execution_and_register_state",
+          "tests/integration/test_self_modifying_code_macho_arm64.py::test_macho_arm64_rejects_unproven_import_contract_without_writes[missing_mprotect]",
+          "tests/integration/test_self_modifying_code_macho_arm64.py::test_macho_arm64_rejects_unproven_import_contract_without_writes[missing_icache]",
+          "tests/integration/test_self_modifying_code_macho_arm64.py::test_macho_arm64_import_resolution_uses_loader_tables_when_radare2_omits_plt_entries",
+          "tests/integration/test_self_modifying_code_macho_arm64.py::test_macho_arm64_rejects_stub_that_targets_another_import_pointer[P\\x00\\x00\\x90\\x10\\x06@\\xf9\\x00\\x02\\x1f\\xd6-4181721616]",
+          "tests/integration/test_self_modifying_code_macho_arm64.py::test_macho_arm64_rejects_stub_that_targets_another_import_pointer[P\\x00\\x00\\x90\\x10\\x02@\\xf9\\x00\\x02\\x1f\\xd6-4181722640]",
+          "tests/integration/test_self_modifying_code_macho_arm64.py::test_macho_arm64_rejects_text_sections_outside_declared_segment_file_range",
+          "tests/integration/test_self_modifying_code_macho_arm64.py::test_macho_arm64_write_failure_rolls_back_target_and_cave[False-0]",
+          "tests/integration/test_self_modifying_code_macho_arm64.py::test_macho_arm64_write_failure_rolls_back_target_and_cave[False-4]",
+          "tests/integration/test_self_modifying_code_macho_arm64.py::test_macho_arm64_write_failure_rolls_back_target_and_cave[True-0]",
+          "tests/integration/test_self_modifying_code_macho_arm64.py::test_macho_arm64_write_failure_rolls_back_target_and_cave[True-4]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_probability_zero_is_a_full_file_noop[self_modifying_code_macho_arm64]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_validation_rejection_restores_full_file_and_discards_record[self_modifying_code_macho_arm64]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_validation_exception_restores_full_file_and_propagates[self_modifying_code_macho_arm64]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-false-1-self_modifying_code_macho_arm64]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-false-2-self_modifying_code_macho_arm64]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-false-3-self_modifying_code_macho_arm64]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-true-1-self_modifying_code_macho_arm64]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-true-2-self_modifying_code_macho_arm64]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-true-3-self_modifying_code_macho_arm64]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-raises-1-self_modifying_code_macho_arm64]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-raises-2-self_modifying_code_macho_arm64]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-raises-3-self_modifying_code_macho_arm64]"
         ]
       },
       {
@@ -9550,7 +9687,32 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_self_modifying_code_macho_arm32.py::test_synthetic_macho_arm32_preview_decrypts_leaf_with_explicit_import_hooks"
+          "tests/integration/test_self_modifying_code_macho_arm32.py::test_macho_arm32_runtime_bias_resolves_both_radare2_address_domains[1056-4096]",
+          "tests/integration/test_self_modifying_code_macho_arm32.py::test_macho_arm32_runtime_bias_resolves_both_radare2_address_domains[5152-0]",
+          "tests/integration/test_self_modifying_code_macho_arm32.py::test_macho_arm32_runtime_bias_resolves_both_radare2_address_domains[9248-None]",
+          "tests/integration/test_self_modifying_code_macho_arm32.py::test_macho_arm32_decrypt_stub_targets_same_runtime_va_for_rva_and_preferred_va",
+          "tests/integration/test_self_modifying_code_macho_arm32.py::test_synthetic_macho_arm32_preview_decrypts_leaf_with_explicit_import_hooks",
+          "tests/integration/test_self_modifying_code_macho_arm32.py::test_synthetic_macho_arm32_install_failure_restores_entire_image",
+          "tests/integration/test_self_modifying_code_macho_arm32.py::test_synthetic_macho_arm32_rejects_unproven_loader_or_file_contract[pie]",
+          "tests/integration/test_self_modifying_code_macho_arm32.py::test_synthetic_macho_arm32_rejects_unproven_loader_or_file_contract[missing_mprotect]",
+          "tests/integration/test_self_modifying_code_macho_arm32.py::test_synthetic_macho_arm32_rejects_unproven_loader_or_file_contract[bad_indirect]",
+          "tests/integration/test_self_modifying_code_macho_arm32.py::test_synthetic_macho_arm32_rejects_unproven_loader_or_file_contract[non_rx_text]",
+          "tests/integration/test_self_modifying_code_macho_arm32.py::test_synthetic_macho_arm32_rejects_unproven_loader_or_file_contract[non_writable_maxprot]",
+          "tests/integration/test_self_modifying_code_macho_arm32.py::test_synthetic_macho_arm32_rejects_unproven_loader_or_file_contract[bad_text_bounds]",
+          "tests/integration/test_self_modifying_code_macho_arm32.py::test_synthetic_macho_arm32_rejects_unproven_loader_or_file_contract[no_dylib]",
+          "tests/integration/test_self_modifying_code_macho_arm32.py::test_synthetic_macho_arm32_rejects_incoming_xrefs_to_cave",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_probability_zero_is_a_full_file_noop[self_modifying_code_macho_arm32]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_validation_rejection_restores_full_file_and_discards_record[self_modifying_code_macho_arm32]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_validation_exception_restores_full_file_and_propagates[self_modifying_code_macho_arm32]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-false-1-self_modifying_code_macho_arm32]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-false-2-self_modifying_code_macho_arm32]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-false-3-self_modifying_code_macho_arm32]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-true-1-self_modifying_code_macho_arm32]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-true-2-self_modifying_code_macho_arm32]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-true-3-self_modifying_code_macho_arm32]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-raises-1-self_modifying_code_macho_arm32]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-raises-2-self_modifying_code_macho_arm32]",
+          "tests/integration/test_self_modifying_code_macho_transaction.py::test_macho_partial_write_restores_full_file[partial-raises-3-self_modifying_code_macho_arm32]"
         ]
       },
       {
