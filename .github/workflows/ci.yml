@@ -7531,34 +7531,64 @@ jobs:
           if-no-files-found: ignore
           retention-days: 5
 
-      - name: Run Mach-O ARM32 A32 opaque predicate smoke (Unicorn)
-        id: macho-arm32-a32-opaque-preview
+      - name: Run Mach-O ARM32 A32 opaque predicate transaction cases (Unicorn)
+        id: macho-arm32-a32-opaque-evidence
         if: always() && runner.os == 'Linux' && matrix.python-version == '3.12'
         timeout-minutes: 5
-        continue-on-error: true
         run: |
           python -W error -m pytest -s -vv --no-cov --tb=short -o faulthandler_timeout=60 \
-            --junitxml="${RUNNER_TEMP}/macho-arm32-a32-opaque-preview.xml" \
-            tests/integration/test_macho_arm32_opaque_predicates.py \
-            tests/integration/test_anti_disassembly_macho_arm32_a32.py
-          python scripts/check_critical_skips.py "${RUNNER_TEMP}/macho-arm32-a32-opaque-preview.xml"
+            --junitxml="${RUNNER_TEMP}/macho-arm32-a32-opaque.xml" \
+            tests/integration/test_macho_arm32_opaque_predicates.py
 
-      - name: Require Mach-O ARM32 A32 opaque predicate evidence
+      - name: Require exact Mach-O ARM32 A32 opaque predicate evidence
         if: always() && runner.os == 'Linux' && matrix.python-version == '3.12'
         env:
-          PREVIEW_SMOKE_OUTCOME: ${{ steps.macho-arm32-a32-opaque-preview.outcome }}
+          OPAQUE_EVIDENCE_OUTCOME: ${{ steps.macho-arm32-a32-opaque-evidence.outcome }}
         run: |
-          if [ "$PREVIEW_SMOKE_OUTCOME" != "success" ]; then
-            echo "Mach-O ARM32 A32 opaque predicate evidence is $PREVIEW_SMOKE_OUTCOME"
+          if [ "$OPAQUE_EVIDENCE_OUTCOME" != "success" ]; then
+            echo "Mach-O ARM32 A32 opaque predicate evidence is $OPAQUE_EVIDENCE_OUTCOME"
             exit 1
           fi
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "macho-arm32-a32-opaque.xml"
+          if not report_path.is_file():
+              raise SystemExit(f"Mach-O ARM32 A32 opaque predicate report is missing: {report_path}")
+          report = ET.parse(report_path).getroot()
+          cases = report.findall(".//testcase")
+          failures = report.findall(".//failure") + report.findall(".//error") + report.findall(".//skipped")
+          required = {
+              "test_macho_arm32_a32_opaque_predicate_preserves_emulated_observables",
+              "test_macho_arm32_a32_opaque_predicate_rejects_non_nop_entry_without_writes",
+              "test_arm32_conditional_branch_encoder_checks_a32_alignment_and_reach",
+              "test_macho_arm32_a32_opaque_predicate_probability_zero_is_full_object_noop",
+              "test_macho_arm32_a32_opaque_predicate_partial_write_restores_full_object",
+              "test_macho_arm32_a32_opaque_predicate_validation_rejection_restores_full_object",
+              "test_macho_arm32_a32_opaque_predicate_validation_exception_restores_full_object",
+          }
+          names = [case.attrib.get("name", "") for case in cases]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if failures or len(cases) != len(required) or missing or duplicates:
+              print(
+                  "Mach-O ARM32 A32 opaque predicate evidence is incomplete: "
+                  f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, failures={len(failures)}",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} exact Mach-O ARM32 A32 opaque predicate cases")
+          PY
 
       - name: Upload Mach-O ARM32 A32 opaque predicate evidence
         if: always() && runner.os == 'Linux' && matrix.python-version == '3.12'
         uses: actions/upload-artifact@v7
         with:
-          name: macho-arm32-a32-opaque-preview-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/macho-arm32-a32-opaque-preview.xml
+          name: macho-arm32-a32-opaque-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-arm32-a32-opaque.xml
           if-no-files-found: ignore
           retention-days: 5
 

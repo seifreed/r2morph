@@ -2304,23 +2304,32 @@ def test_linux_ci_requires_macho_arm32_a32_emulated_parity_preview_evidence() ->
 def test_linux_ci_requires_macho_arm32_a32_opaque_predicate_evidence() -> None:
     workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
     steps = workflow["jobs"]["cross-platform-tests"]["steps"]
-    smoke = next(step for step in steps if step.get("id") == "macho-arm32-a32-opaque-preview")
-    require = next(step for step in steps if step["name"] == "Require Mach-O ARM32 A32 opaque predicate evidence")
+    smoke = next(step for step in steps if step.get("id") == "macho-arm32-a32-opaque-evidence")
+    require = next(step for step in steps if step["name"] == "Require exact Mach-O ARM32 A32 opaque predicate evidence")
     upload = next(step for step in steps if step["name"] == "Upload Mach-O ARM32 A32 opaque predicate evidence")
+    required_cases = (
+        "test_macho_arm32_a32_opaque_predicate_preserves_emulated_observables",
+        "test_macho_arm32_a32_opaque_predicate_rejects_non_nop_entry_without_writes",
+        "test_arm32_conditional_branch_encoder_checks_a32_alignment_and_reach",
+        "test_macho_arm32_a32_opaque_predicate_probability_zero_is_full_object_noop",
+        "test_macho_arm32_a32_opaque_predicate_partial_write_restores_full_object",
+        "test_macho_arm32_a32_opaque_predicate_validation_rejection_restores_full_object",
+        "test_macho_arm32_a32_opaque_predicate_validation_exception_restores_full_object",
+    )
 
     expect(
         smoke["if"] == "always() && runner.os == 'Linux' && matrix.python-version == '3.12'"
         and smoke["timeout-minutes"] == _NATIVE_PE_SMOKE_STEP_TIMEOUT_MINUTES
-        and smoke["continue-on-error"] is True
+        and "continue-on-error" not in smoke
         and "pytest -s -vv" in smoke["run"]
         and "test_macho_arm32_opaque_predicates.py" in smoke["run"]
-        and "check_critical_skips.py" in smoke["run"]
-        and "${RUNNER_TEMP}/macho-arm32-a32-opaque-preview.xml" in smoke["run"]
+        and "${RUNNER_TEMP}/macho-arm32-a32-opaque.xml" in smoke["run"]
         and require["if"] == "always() && runner.os == 'Linux' && matrix.python-version == '3.12'"
-        and require["env"]["PREVIEW_SMOKE_OUTCOME"] == "${{ steps.macho-arm32-a32-opaque-preview.outcome }}"
-        and "PREVIEW_SMOKE_OUTCOME" in require["run"]
+        and require["env"]["OPAQUE_EVIDENCE_OUTCOME"] == "${{ steps.macho-arm32-a32-opaque-evidence.outcome }}"
+        and all(case in require["run"] for case in required_cases)
+        and "len(cases) != len(required)" in require["run"]
         and upload["if"] == "always() && runner.os == 'Linux' && matrix.python-version == '3.12'"
-        and upload["with"]["path"] == "${{ runner.temp }}/macho-arm32-a32-opaque-preview.xml"
+        and upload["with"]["path"] == "${{ runner.temp }}/macho-arm32-a32-opaque.xml"
     )
 
 

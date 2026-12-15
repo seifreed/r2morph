@@ -1692,7 +1692,13 @@
           "format": "Mach-O",
           "architecture": "ARM",
           "evidence": [
-            "tests/integration/test_macho_arm32_opaque_predicates.py::test_macho_arm32_a32_opaque_predicate_preserves_emulated_observables"
+            "tests/integration/test_macho_arm32_opaque_predicates.py::test_macho_arm32_a32_opaque_predicate_preserves_emulated_observables",
+            "tests/integration/test_macho_arm32_opaque_predicates.py::test_macho_arm32_a32_opaque_predicate_rejects_non_nop_entry_without_writes",
+            "tests/integration/test_macho_arm32_opaque_predicates.py::test_arm32_conditional_branch_encoder_checks_a32_alignment_and_reach",
+            "tests/integration/test_macho_arm32_opaque_predicates.py::test_macho_arm32_a32_opaque_predicate_probability_zero_is_full_object_noop",
+            "tests/integration/test_macho_arm32_opaque_predicates.py::test_macho_arm32_a32_opaque_predicate_partial_write_restores_full_object",
+            "tests/integration/test_macho_arm32_opaque_predicates.py::test_macho_arm32_a32_opaque_predicate_validation_rejection_restores_full_object",
+            "tests/integration/test_macho_arm32_opaque_predicates.py::test_macho_arm32_a32_opaque_predicate_validation_exception_restores_full_object"
           ]
         },
         {
@@ -7318,7 +7324,13 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_macho_arm32_opaque_predicates.py::test_macho_arm32_a32_opaque_predicate_preserves_emulated_observables"
+          "tests/integration/test_macho_arm32_opaque_predicates.py::test_macho_arm32_a32_opaque_predicate_preserves_emulated_observables",
+          "tests/integration/test_macho_arm32_opaque_predicates.py::test_macho_arm32_a32_opaque_predicate_rejects_non_nop_entry_without_writes",
+          "tests/integration/test_macho_arm32_opaque_predicates.py::test_arm32_conditional_branch_encoder_checks_a32_alignment_and_reach",
+          "tests/integration/test_macho_arm32_opaque_predicates.py::test_macho_arm32_a32_opaque_predicate_probability_zero_is_full_object_noop",
+          "tests/integration/test_macho_arm32_opaque_predicates.py::test_macho_arm32_a32_opaque_predicate_partial_write_restores_full_object",
+          "tests/integration/test_macho_arm32_opaque_predicates.py::test_macho_arm32_a32_opaque_predicate_validation_rejection_restores_full_object",
+          "tests/integration/test_macho_arm32_opaque_predicates.py::test_macho_arm32_a32_opaque_predicate_validation_exception_restores_full_object"
         ]
       },
       {
