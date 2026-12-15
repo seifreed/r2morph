@@ -1758,7 +1758,7 @@ class CodeMobilityPass(MutationPass):
                 return {"blocks_moved": 1, "sections_created": 0, "avg_block_size": size}
         return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
 
-    def _apply_elf_arm64(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, Any]:
+    def _apply_elf_arm64(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, Any]:  # noqa: PLR0912
         """Move one terminal register-only block inside a narrowly validated ELF .text."""
         # shortcut: static ET_EXEC only; no dynamic loader, relocations, unwind records, or layout repair.
         text = self._elf_arm64_text_range_if_safe(binary)
@@ -1822,6 +1822,9 @@ class CodeMobilityPass(MutationPass):
                 if branch is None:
                     continue
                 trampoline = branch + _ARM64_NOP * (size // _ARM64_INSTRUCTION_SIZE_BYTES - 1)
+                structural_baseline = {}
+                if self._validation_manager is not None:
+                    structural_baseline = self._validation_manager.capture_structural_baseline(binary, address)
                 if not self._write_mobility_transaction(
                     binary,
                     [
@@ -1831,7 +1834,7 @@ class CodeMobilityPass(MutationPass):
                 ):
                     continue
                 disasm_text = "; ".join(str(instruction.get("disasm", "")) for instruction in instructions)
-                self._record_mutation(
+                record = self._record_mutation(
                     function_address=address,
                     start_address=address,
                     end_address=address + size - 1,
@@ -1840,10 +1843,48 @@ class CodeMobilityPass(MutationPass):
                     original_disasm=disasm_text,
                     mutated_disasm=f"b 0x{cave.address:x} (relocated terminal block)",
                     mutation_kind="code_mobility",
-                    metadata={"cave_address": cave.address, "architecture_mode": "AArch64"},
+                    metadata={
+                        "cave_address": cave.address,
+                        "architecture_mode": "AArch64",
+                        "structural_baseline": structural_baseline,
+                    },
                 )
+                touched = [
+                    (cave.address, bytes(cave_bytes), "cave"),
+                    (address, bytes(original), "entry"),
+                ]
+                if not self._validate_elf_arm64_relocation(binary, record, touched):
+                    return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
                 return {"blocks_moved": 1, "sections_created": 0, "avg_block_size": size}
         return {"blocks_moved": 0, "sections_created": 0, "avg_block_size": 0}
+
+    def _validate_elf_arm64_relocation(
+        self,
+        binary: Any,
+        record: Any,
+        touched: list[tuple[int, bytes, str]],
+    ) -> bool:
+        """Validate the ELF AArch64 relocation and roll back both write sites on failure."""
+        if self._validation_manager is None:
+            return True
+        try:
+            outcome = self._validation_manager.validate_mutation(binary, record.to_dict())
+        except Exception:
+            try:
+                self._restore_mobility_writes(binary, touched)
+            finally:
+                self._records.pop()
+            raise
+        if outcome.passed:
+            return True
+        try:
+            self._restore_mobility_writes(binary, touched)
+        finally:
+            self._records.pop()
+        if self._rollback_policy == "fail-fast":
+            raise RuntimeError("Mutation-level validation failed")
+        logger.debug("Validation rejected ELF AArch64 code-mobility block at 0x%x", touched[-1][0])
+        return False
 
     def _apply_elf_arm32(self, binary: Any, functions: list[dict[str, Any]]) -> dict[str, Any]:
         """Move one terminal register-only A32 block within a validated ELF32 .text."""

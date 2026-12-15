@@ -147,6 +147,13 @@ fixture. Native Linux x86-64 job
 passed three exact cases for exit-code parity, probability-zero image identity,
 and full-image rollback after a partial write. Other ELF32 functions are not
 covered.
+ELF AArch64 CodeMobility remains experimental pending its exact Linux Unicorn
+gate. The six required cases cover full-state parity, unsupported ET_DYN
+rejection, probability-zero image identity, partial-write rollback, validator
+rejection, and validator-exception rollback. This profile moves one terminal
+register-only block within a static `ET_EXEC` `.text`; native AArch64 execution
+and general ELF layouts are not claimed. A configured validator now runs on
+this path and rejection restores both the source entry and destination cave.
 ELF ARM32/A32 CodeVirtualization is bounded stable only for its pinned static
 `ET_EXEC` `MOV r0, #imm8; BX LR` leaf under Unicorn. Linux Python 3.12 run
 [49252034831, job 151524843733](https://github.com/seifreed/r2morph/actions/runs/49252034831/job/151524843733)

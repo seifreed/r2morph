@@ -42,6 +42,17 @@ _PROFILES = {
             "test_elf_arm64_cff_validation_exception_restores_full_image",
         },
     ),
+    "elf-aarch64-code-mobility": (
+        "ELF AArch64 CodeMobility",
+        {
+            "test_elf_arm64_code_mobility_preserves_full_emulated_state",
+            "test_elf_arm64_code_mobility_rejects_non_executable_elf_without_writes",
+            "test_elf_arm64_code_mobility_probability_zero_is_full_image_noop",
+            "test_elf_arm64_code_mobility_rolls_back_partial_trampoline_write",
+            "test_elf_arm64_code_mobility_validation_rejection_restores_full_image",
+            "test_elf_arm64_code_mobility_validator_exception_restores_full_image",
+        },
+    ),
     "macho-arm64-control-flow-flattening": (
         "Mach-O ARM64 ControlFlowFlattening",
         {

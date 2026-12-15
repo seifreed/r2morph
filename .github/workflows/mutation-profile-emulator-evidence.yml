@@ -2446,3 +2446,56 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  elf-aarch64-code-mobility-emulator:
+    name: ELF AArch64 CodeMobility emulator gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install AArch64 fixture toolchain
+        run: sudo apt-get update && sudo apt-get install --yes clang lld
+
+      - name: Install radare2
+        run: bash .github/scripts/install_radare2.sh
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --editable . pytest pytest-cov unicorn defusedxml
+
+      - name: Run exact ELF AArch64 CodeMobility cases
+        timeout-minutes: 10
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="${RUNNER_TEMP}/elf-aarch64-code-mobility.xml"
+          tests/integration/test_code_mobility_elf_arm64.py::test_elf_arm64_code_mobility_preserves_full_emulated_state
+          tests/integration/test_code_mobility_elf_arm64.py::test_elf_arm64_code_mobility_rejects_non_executable_elf_without_writes
+          tests/integration/test_code_mobility_elf_arm64.py::test_elf_arm64_code_mobility_probability_zero_is_full_image_noop
+          tests/integration/test_code_mobility_elf_arm64.py::test_elf_arm64_code_mobility_rolls_back_partial_trampoline_write
+          tests/integration/test_code_mobility_elf_arm64.py::test_elf_arm64_code_mobility_validation_rejection_restores_full_image
+          tests/integration/test_code_mobility_elf_arm64.py::test_elf_arm64_code_mobility_validator_exception_restores_full_image
+
+      - name: Require exact ELF AArch64 CodeMobility evidence
+        if: always()
+        run: >-
+          python scripts/validate_junit_evidence.py
+          --report "${RUNNER_TEMP}/elf-aarch64-code-mobility.xml"
+          --profile elf-aarch64-code-mobility
+
+      - name: Upload ELF AArch64 CodeMobility evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: elf-aarch64-code-mobility-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/elf-aarch64-code-mobility.xml
+          if-no-files-found: error
+          retention-days: 7
+

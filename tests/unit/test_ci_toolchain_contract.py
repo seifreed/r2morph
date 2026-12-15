@@ -42,6 +42,8 @@ _MACHO_ARM64_PATTERN_SUBSTITUTION_CASE_TIMEOUT_MINUTES = 10
 _MACHO_ARM64_PATTERN_SUBSTITUTION_JOB_TIMEOUT_MINUTES = 30
 _ELF_ARM32_A32_OPAQUE_PREDICATES_CASE_TIMEOUT_MINUTES = 10
 _ELF_ARM32_A32_OPAQUE_PREDICATES_JOB_TIMEOUT_MINUTES = 30
+_ELF_AARCH64_CODE_MOBILITY_CASE_TIMEOUT_MINUTES = 10
+_ELF_AARCH64_CODE_MOBILITY_JOB_TIMEOUT_MINUTES = 30
 _BOUNDED_SHORT_JUMP_MOBILITY_TIMEOUT_MINUTES = 30
 _BOUNDED_DEAD_CODE_EXPANSION_TIMEOUT_MINUTES = 30
 _BOUNDED_ARM_EMULATOR_ARTIFACT_RETENTION_DAYS = 7
@@ -2428,6 +2430,39 @@ def test_elf_arm32_a32_opaque_predicates_workflow_requires_exact_evidence() -> N
         and "--profile elf-arm32-a32-opaque-predicates" in gate["run"]
         and upload["if"] == "always()"
         and upload["with"]["path"] == "${{ runner.temp }}/elf-arm32-a32-opaque-predicates.xml"
+        and upload["with"]["if-no-files-found"] == "error"
+    )
+
+
+def test_elf_aarch64_code_mobility_workflow_requires_exact_evidence() -> None:
+    workflow = yaml.safe_load(
+        (_ROOT / ".github" / "workflows" / "mutation-profile-emulator-evidence.yml").read_text(encoding="utf-8")
+    )
+    job = workflow["jobs"]["elf-aarch64-code-mobility-emulator"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run exact ELF AArch64 CodeMobility cases")
+    gate = next(step for step in steps if step["name"] == "Require exact ELF AArch64 CodeMobility evidence")
+    upload = next(step for step in steps if step["name"] == "Upload ELF AArch64 CodeMobility evidence")
+    required_cases = (
+        "test_elf_arm64_code_mobility_preserves_full_emulated_state",
+        "test_elf_arm64_code_mobility_rejects_non_executable_elf_without_writes",
+        "test_elf_arm64_code_mobility_probability_zero_is_full_image_noop",
+        "test_elf_arm64_code_mobility_rolls_back_partial_trampoline_write",
+        "test_elf_arm64_code_mobility_validation_rejection_restores_full_image",
+        "test_elf_arm64_code_mobility_validator_exception_restores_full_image",
+    )
+
+    expect(
+        job["runs-on"] == "ubuntu-24.04"
+        and job["timeout-minutes"] == _ELF_AARCH64_CODE_MOBILITY_JOB_TIMEOUT_MINUTES
+        and smoke["timeout-minutes"] == _ELF_AARCH64_CODE_MOBILITY_CASE_TIMEOUT_MINUTES
+        and "clang lld" in next(step for step in steps if step["name"] == "Install AArch64 fixture toolchain")["run"]
+        and all(case in smoke["run"] for case in required_cases)
+        and gate["if"] == "always()"
+        and "scripts/validate_junit_evidence.py" in gate["run"]
+        and "--profile elf-aarch64-code-mobility" in gate["run"]
+        and upload["if"] == "always()"
+        and upload["with"]["path"] == "${{ runner.temp }}/elf-aarch64-code-mobility.xml"
         and upload["with"]["if-no-files-found"] == "error"
     )
 

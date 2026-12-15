@@ -101,6 +101,19 @@ def test_elf_aarch64_control_flow_flattening_profile_requires_all_five_cases(tmp
     expect(capsys.readouterr().out == "Validated 5 ELF AArch64 ControlFlowFlattening cases\n")
 
 
+def test_elf_aarch64_code_mobility_profile_requires_all_six_cases(tmp_path, capsys) -> None:
+    label, required_cases = _PROFILES["elf-aarch64-code-mobility"]
+    suite = ET.Element("testsuite")
+    for name in sorted(required_cases):
+        ET.SubElement(suite, "testcase", name=name)
+    report_path = tmp_path / "elf-aarch64-code-mobility.xml"
+    ET.ElementTree(suite).write(report_path, encoding="unicode")
+
+    validate(report_path, required_cases, label)
+
+    expect(capsys.readouterr().out == "Validated 6 ELF AArch64 CodeMobility cases\n")
+
+
 def test_elf_aarch64_pattern_substitution_profile_requires_all_five_cases(tmp_path, capsys) -> None:
     label, required_cases = _PROFILES["elf-aarch64-pattern-substitution"]
     suite = ET.Element("testsuite")

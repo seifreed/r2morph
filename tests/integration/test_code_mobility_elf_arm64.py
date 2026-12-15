@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -159,6 +160,23 @@ def test_elf_arm64_code_mobility_rejects_non_executable_elf_without_writes(tmp_p
 
 
 @pytest.mark.integration
+def test_elf_arm64_code_mobility_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    source = _build_elf_arm64(tmp_path)
+    target = tmp_path / "probability-zero.elf"
+    shutil.copyfile(source, target)
+    original = target.read_bytes()
+
+    with Binary(target, writable=True) as binary:
+        _analyze(binary)
+        mutation_pass = CodeMobilityPass({"probability": 0.0, "max_blocks": 1, "seed": 31})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["blocks_moved"] == 0 and not mutation_pass.get_records(), result)
+    expect(target.read_bytes() == original, "probability-zero ELF AArch64 code mobility changed the full image")
+
+
+@pytest.mark.integration
 def test_elf_arm64_code_mobility_rolls_back_partial_trampoline_write(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -185,3 +203,55 @@ def test_elf_arm64_code_mobility_rolls_back_partial_trampoline_write(
         binary.save()
     expect(failed_once and result["blocks_moved"] == 0, result)
     expect(target.read_bytes() == original, "partial ELF AArch64 trampoline write was not rolled back")
+
+
+@pytest.mark.integration
+def test_elf_arm64_code_mobility_validation_rejection_restores_full_image(tmp_path: Path) -> None:
+    source = _build_elf_arm64(tmp_path)
+    target = tmp_path / "validation-rejection.elf"
+    shutil.copyfile(source, target)
+    original = target.read_bytes()
+    validations: list[dict[str, Any]] = []
+    mutation_pass = CodeMobilityPass({"probability": 1.0, "max_blocks": 1, "seed": 31})
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validations.append(record) or SimpleNamespace(passed=False),
+        )
+    )
+
+    with Binary(target, writable=True) as binary:
+        _analyze(binary)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validations, "ELF AArch64 code mobility bypassed its configured validator")
+    expect(result["blocks_moved"] == 0 and not mutation_pass.get_records(), result)
+    expect(target.read_bytes() == original, "validator rejection changed the full ELF AArch64 image")
+
+
+@pytest.mark.integration
+def test_elf_arm64_code_mobility_validator_exception_restores_full_image(tmp_path: Path) -> None:
+    source = _build_elf_arm64(tmp_path)
+    target = tmp_path / "validator-exception.elf"
+    shutil.copyfile(source, target)
+    original = target.read_bytes()
+    mutation_pass = CodeMobilityPass({"probability": 1.0, "max_blocks": 1, "seed": 31})
+
+    def fail_validation(_binary: Binary, _record: dict[str, Any]) -> Any:
+        raise ValueError("injected ELF AArch64 code-mobility validator failure")
+
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=fail_validation,
+        )
+    )
+    with Binary(target, writable=True) as binary:
+        _analyze(binary)
+        with pytest.raises(ValueError, match="injected ELF AArch64 code-mobility validator failure"):
+            mutation_pass.apply(binary)
+        binary.save()
+
+    expect(not mutation_pass.get_records(), "validator exception retained ELF AArch64 code-mobility records")
+    expect(target.read_bytes() == original, "validator exception changed the full ELF AArch64 image")
