@@ -13,6 +13,11 @@ from unicorn import UC_ARCH_ARM64, UC_MODE_ARM, UC_PROT_ALL, Uc, arm64_const
 from r2morph.core.binary import Binary
 from r2morph.mutations.polymorphic_engine import PolymorphicEnginePass
 from tests.utils.assertions import expect
+from tests.utils.polymorphic_engine_profiles import (
+    assert_disabled_profile_is_full_file_noop,
+    assert_partial_write_restores_full_file,
+    assert_validation_rejection_restores_full_file,
+)
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "macho_arm64_pattern_substitution"
 _FIXTURE_SHA256 = "241faa8ed61d4391cc6bde28ab56766c855ed3da2b56e2373f7fe9463f106e37"
@@ -163,3 +168,18 @@ def test_macho_arm64_polymorphic_engine_rejects_unsupported_zero_move_without_wr
         target.read_bytes() == before and result["mutations_applied"] == 0 and not records,
         {"result": result, "records": [record.to_dict() for record in records]},
     )
+
+
+@pytest.mark.integration
+def test_macho_arm64_polymorphic_engine_disabled_stages_are_full_file_noop(tmp_path: Path) -> None:
+    assert_disabled_profile_is_full_file_noop(_FIXTURE, tmp_path, "aaa")
+
+
+@pytest.mark.integration
+def test_macho_arm64_polymorphic_engine_partial_write_restores_full_file(tmp_path: Path) -> None:
+    assert_partial_write_restores_full_file(_FIXTURE, tmp_path, _ENGINE_CONFIG, "PatternSubstitution", "aaa")
+
+
+@pytest.mark.integration
+def test_macho_arm64_polymorphic_engine_validation_rejection_restores_full_file(tmp_path: Path) -> None:
+    assert_validation_rejection_restores_full_file(_FIXTURE, tmp_path, _ENGINE_CONFIG, "PatternSubstitution", "aaa")

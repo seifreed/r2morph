@@ -122,6 +122,9 @@ Mach-O `SelfModifyingCode` restores and verifies the function and decryptor cave
 when enabled runtime validation rejects a mutation or raises. i386 Mach-O
 `ImportObfuscation` only accepts executable `MH_EXECUTE` files; incomplete
 ARM32 import metadata is treated as unverifiable and does not authorize a rewrite.
+Mach-O i386 and ARM32/A32 `ImportObfuscation` remain experimental pending their
+exact Linux fixture gates. Their emulated import hooks do not test dyld binding
+or native Apple ARM execution.
 Mach-O `SelfModifyingCode` is bounded stable for its four pinned x86-64, i386,
 AArch64, and ARM32 fixtures under Linux Unicorn. CI run
 [49479993773, job 152322568216](https://github.com/seifreed/r2morph/actions/runs/49479993773/job/152322568216)
@@ -758,7 +761,10 @@ ELF ARM32/A32 PolymorphicEngine remains experimental pending its exact
 five-case Linux Unicorn gate for the pattern-only fixture profile. It checks
 state parity, disabled-profile identity, partial-write rollback, and validator
 rejection or exception rollback; the default multi-stage engine profile and
-native ARM execution are not claimed.
+native ARM execution are not claimed. Exact profile gates have also been added
+for ELF x86-32/AArch64, PE ARM64/ARMNT, and Mach-O i386, x86-64, ARM32, and
+ARM64. Those profiles remain experimental or preview until their CI evidence
+passes; each gate is limited to its pinned fixture and enabled stage set.
 ELF ARM32/A32 APIHashing is bounded stable for its pinned static fixture under
 Unicorn. A new exact 13-case Linux transaction gate is pending; Clang builds
 the fixture and Unicorn models the PLT, so native loader resolution and ARM

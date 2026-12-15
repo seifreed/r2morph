@@ -3305,7 +3305,7 @@ jobs:
       - name: Install project and test dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install --editable . pytest pytest-cov unicorn lief
+          python -m pip install --editable . pytest pytest-cov unicorn lief defusedxml
 
       - name: Run ${{ matrix.label }} cases
         timeout-minutes: 10
@@ -3372,6 +3372,144 @@ jobs:
         with:
           name: pe-armnt-thumb-self-modifying-code-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/pe-armnt-thumb-self-modifying-code.xml
+          if-no-files-found: error
+          retention-days: 7
+
+  macho-import-obfuscation-emulator:
+    name: ${{ matrix.label }} exact emulator evidence
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: Mach-O i386 ImportObfuscation
+            module: tests/integration/test_import_obfuscation_macho_i386.py
+            profile: macho-i386-import-obfuscation
+            report: macho-i386-import-obfuscation.xml
+          - label: Mach-O ARM32 A32 ImportObfuscation
+            module: tests/integration/test_import_obfuscation_macho_arm32_a32.py
+            profile: macho-arm32-import-obfuscation
+            report: macho-arm32-import-obfuscation.xml
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install radare2
+        run: bash .github/scripts/install_radare2.sh
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --editable . pytest pytest-cov unicorn lief defusedxml
+
+      - name: Run ${{ matrix.label }} cases
+        timeout-minutes: 10
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="${RUNNER_TEMP}/${{ matrix.report }}"
+          "${{ matrix.module }}"
+
+      - name: Require exact ${{ matrix.label }} evidence
+        if: always()
+        run: >-
+          python scripts/validate_junit_evidence.py
+          --report "${RUNNER_TEMP}/${{ matrix.report }}"
+          --profile "${{ matrix.profile }}"
+
+      - name: Upload ${{ matrix.label }} evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: import-obfuscation-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/${{ matrix.report }}
+          if-no-files-found: error
+          retention-days: 7
+
+  polymorphic-engine-target-emulator:
+    name: ${{ matrix.label }} exact emulator evidence
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: ELF AArch64 PolymorphicEngine
+            module: tests/integration/test_polymorphic_engine_elf_aarch64.py
+            profile: elf-aarch64-polymorphic-engine
+            report: elf-aarch64-polymorphic-engine.xml
+          - label: ELF x86-32 PolymorphicEngine
+            module: tests/integration/test_elf_x86_32_native.py
+            profile: elf-x86-32-polymorphic-engine
+            report: elf-x86-32-polymorphic-engine.xml
+          - label: PE AArch64 PolymorphicEngine
+            module: tests/integration/test_polymorphic_engine_pe_arm64.py
+            profile: pe-arm64-polymorphic-engine
+            report: pe-arm64-polymorphic-engine.xml
+          - label: PE ARMNT Thumb PolymorphicEngine
+            module: tests/integration/test_polymorphic_engine_pe_armnt_thumb.py
+            profile: pe-armnt-thumb-polymorphic-engine
+            report: pe-armnt-thumb-polymorphic-engine.xml
+          - label: Mach-O ARM64 PolymorphicEngine
+            module: tests/integration/test_macho_arm64_polymorphic_engine.py
+            profile: macho-arm64-polymorphic-engine
+            report: macho-arm64-polymorphic-engine.xml
+          - label: Mach-O ARM32 PolymorphicEngine
+            module: tests/integration/test_macho_arm32_polymorphic_engine.py
+            profile: macho-arm32-polymorphic-engine
+            report: macho-arm32-polymorphic-engine.xml
+          - label: Mach-O i386 PolymorphicEngine
+            module: tests/integration/test_macho_x86_polymorphic_engine.py
+            profile: macho-i386-polymorphic-engine
+            report: macho-i386-polymorphic-engine.xml
+          - label: Mach-O x86-64 PolymorphicEngine
+            module: tests/integration/test_macho_x86_64_native.py
+            profile: macho-x86-64-polymorphic-engine
+            report: macho-x86-64-polymorphic-engine.xml
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install radare2
+        run: bash .github/scripts/install_radare2.sh
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --editable . pytest pytest-cov unicorn lief defusedxml
+
+      - name: Run ${{ matrix.label }} cases
+        timeout-minutes: 10
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short -k polymorphic_engine
+          --junitxml="${RUNNER_TEMP}/${{ matrix.report }}"
+          "${{ matrix.module }}"
+
+      - name: Require exact ${{ matrix.label }} evidence
+        if: always()
+        run: >-
+          python scripts/validate_junit_evidence.py
+          --report "${RUNNER_TEMP}/${{ matrix.report }}"
+          --profile "${{ matrix.profile }}"
+
+      - name: Upload ${{ matrix.label }} evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: polymorphic-engine-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/${{ matrix.report }}
           if-no-files-found: error
           retention-days: 7
 

@@ -16,6 +16,11 @@ from r2morph.mutations.polymorphic_engine import PolymorphicEnginePass
 from r2morph.platform.pe_handler_parsing import read_pe_header
 from tests.utils.assertions import expect
 from tests.utils.pe_addressing import pe_section_file_offset
+from tests.utils.polymorphic_engine_profiles import (
+    assert_disabled_profile_is_full_file_noop,
+    assert_partial_write_restores_full_file,
+    assert_validation_rejection_restores_full_file,
+)
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_armnt_pattern_substitution_thumb.exe"
 _FIXTURE_SHA256 = "c7732e7d9a1c2e06d8ac333165c0c7974c3a2ec4672d38617132fc685cf13ea9"
@@ -174,3 +179,18 @@ def test_pe_armnt_thumb_polymorphic_engine_rejects_flag_setting_move_without_wri
         target.read_bytes() == before and result["mutations_applied"] == 0 and not records,
         {"result": result, "records": [record.to_dict() for record in records]},
     )
+
+
+@pytest.mark.integration
+def test_pe_armnt_thumb_polymorphic_engine_disabled_stages_are_full_file_noop(tmp_path: Path) -> None:
+    assert_disabled_profile_is_full_file_noop(_FIXTURE, tmp_path, "aa")
+
+
+@pytest.mark.integration
+def test_pe_armnt_thumb_polymorphic_engine_partial_write_restores_full_file(tmp_path: Path) -> None:
+    assert_partial_write_restores_full_file(_FIXTURE, tmp_path, _ENGINE_CONFIG, "PatternSubstitution", "aa")
+
+
+@pytest.mark.integration
+def test_pe_armnt_thumb_polymorphic_engine_validation_rejection_restores_full_file(tmp_path: Path) -> None:
+    assert_validation_rejection_restores_full_file(_FIXTURE, tmp_path, _ENGINE_CONFIG, "PatternSubstitution", "aa")

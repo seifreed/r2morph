@@ -31,6 +31,11 @@ from r2morph.mutations.string_obfuscation import StringObfuscationPass
 from r2morph.platform.codesign import CodeSigner
 from r2morph.session import MorphSession
 from tests.utils.assertions import expect
+from tests.utils.polymorphic_engine_profiles import (
+    assert_disabled_profile_is_full_file_noop,
+    assert_partial_write_restores_full_file,
+    assert_validator_exception_restores_full_file,
+)
 from tests.utils.process import run_command
 
 _MIN_MACHO_X86_64_REORDERED_BLOCKS = 3
@@ -213,6 +218,7 @@ def _build_x86_64_macho_with_api_hashing_cave(tmp_path: Path) -> Path:
 
 
 def _build_x86_64_macho_with_opaque_predicate_cave(tmp_path: Path) -> Path:
+    tmp_path.mkdir(parents=True, exist_ok=True)
     clang = shutil.which("clang")
     if clang is None:
         raise FileNotFoundError("clang is required for the native Mach-O integration test")
@@ -2511,3 +2517,38 @@ def test_macho_x86_64_polymorphic_engine_preserves_native_observables(tmp_path: 
         and _execute_x86_64_macho(original) == _execute_x86_64_macho(protected),
         f"Mach-O polymorphic engine changed native observables: {result=}",
     )
+
+
+def _x86_64_substitution_config() -> dict[str, object]:
+    return {
+        "seed": 20261204,
+        "force_different": True,
+        "max_iterations": 3,
+        "enable_virtualization": False,
+        "enable_mobility": False,
+        "enable_outlining": False,
+    }
+
+
+@pytest.mark.integration
+def test_macho_x86_64_polymorphic_engine_disabled_stages_are_full_file_noop(tmp_path: Path) -> None:
+    if platform.system() != "Darwin":
+        pytest.skip("Mach-O x86-64 fixture construction requires macOS clang")
+    fixture = _build_x86_64_macho_with_opaque_predicate_cave(tmp_path / "source")
+    assert_disabled_profile_is_full_file_noop(fixture, tmp_path, "aaa")
+
+
+@pytest.mark.integration
+def test_macho_x86_64_polymorphic_engine_partial_write_restores_full_file(tmp_path: Path) -> None:
+    if platform.system() != "Darwin":
+        pytest.skip("Mach-O x86-64 fixture construction requires macOS clang")
+    fixture = _build_x86_64_macho_with_opaque_predicate_cave(tmp_path / "source")
+    assert_partial_write_restores_full_file(fixture, tmp_path, _x86_64_substitution_config(), None, "aaa")
+
+
+@pytest.mark.integration
+def test_macho_x86_64_polymorphic_engine_validator_exception_restores_full_file(tmp_path: Path) -> None:
+    if platform.system() != "Darwin":
+        pytest.skip("Mach-O x86-64 fixture construction requires macOS clang")
+    fixture = _build_x86_64_macho_with_opaque_predicate_cave(tmp_path / "source")
+    assert_validator_exception_restores_full_file(fixture, tmp_path, _x86_64_substitution_config(), None, "aaa")

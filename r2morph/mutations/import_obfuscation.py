@@ -261,19 +261,57 @@ class ImportTableObfuscationPass(MutationPass):
                 return True
         return False
 
+    @staticmethod
+    def _executable_macho_text_sections(
+        binary: Any, *, clamp_to_virtual_size: bool = False
+    ) -> list[tuple[str, int, bytes]]:
+        """Return readable executable ``__text`` sections with validated bounds."""
+        try:
+            sections = binary.get_sections()
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return []
+        if not isinstance(sections, list):
+            return []
+
+        result: list[tuple[str, int, bytes]] = []
+        for section in sections:
+            if not isinstance(section, dict):
+                continue
+            try:
+                name = str(section.get("name", ""))
+                address = int(section.get("vaddr", 0))
+                section_size = int(section.get("size", section.get("vsize", 0)))
+                virtual_size = int(section.get("vsize", section_size))
+                permissions = str(section.get("perm", "")).lower()
+            except (TypeError, ValueError):
+                continue
+            size = min(section_size, virtual_size) if clamp_to_virtual_size else section_size
+            if address < 0 or size <= 0 or "__text" not in name.lower() or "x" not in permissions:
+                continue
+            try:
+                data = binary.read_bytes(address, size)
+            except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+                continue
+            if isinstance(data, (bytes, bytearray)) and len(data) == size:
+                result.append((name, address, bytes(data)))
+        return result
+
+    @staticmethod
+    def _macho_disassembly(binary: Any, command: str) -> list[dict[str, Any]] | None:
+        """Return decoded instructions only when radare2 produced a valid JSON list."""
+        try:
+            instructions = binary.r2.cmdj(command) or []
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return None
+        if not isinstance(instructions, list) or not all(isinstance(item, dict) for item in instructions):
+            return None
+        return instructions
+
     def _find_x86_macho_caves(self, binary: Any) -> list[CodeCave]:
         """Find only guarded, unreferenced NOP runs in executable i386 Mach-O text."""
         caves: list[CodeCave] = []
-        for section in binary.get_sections():
-            name = str(section.get("name", ""))
-            address = int(section.get("vaddr", 0))
-            section_size = int(section.get("size", section.get("vsize", 0)))
-            size = min(section_size, int(section.get("vsize", section_size)))
-            if "__text" not in name.lower() or "x" not in str(section.get("perm", "")).lower():
-                continue
-            data = binary.read_bytes(address, size)
-            if len(data) != size:
-                continue
+        for name, address, data in self._executable_macho_text_sections(binary, clamp_to_virtual_size=True):
+            size = len(data)
             offset = 0
             while offset < size:
                 if data[offset] != _X86_NOP_OPCODE:
@@ -287,17 +325,22 @@ class ImportTableObfuscationPass(MutationPass):
                     continue
                 cave_address = address + run_start
                 guard_address = cave_address - _RELATIVE_CALL_SIZE_BYTES
-                guard = binary.read_bytes(guard_address, _RELATIVE_CALL_SIZE_BYTES)
+                if guard_address < 0:
+                    continue
+                try:
+                    guard = binary.read_bytes(guard_address, _RELATIVE_CALL_SIZE_BYTES)
+                except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+                    continue
                 if (
-                    len(guard) != _RELATIVE_CALL_SIZE_BYTES
+                    not isinstance(guard, (bytes, bytearray))
+                    or len(guard) != _RELATIVE_CALL_SIZE_BYTES
                     or guard[0] != _X86_RELATIVE_JUMP_OPCODE
                     or self._x86_relative_branch_target(guard_address, guard) != cave_address + run_size
                 ):
                     continue
-                try:
-                    guard_instructions = binary.r2.cmdj(f"pdj 1 @ 0x{guard_address:x}") or []
-                    cave_instructions = binary.r2.cmdj(f"pdj {run_size} @ 0x{cave_address:x}") or []
-                except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+                guard_instructions = self._macho_disassembly(binary, f"pdj 1 @ 0x{guard_address:x}")
+                cave_instructions = self._macho_disassembly(binary, f"pdj {run_size} @ 0x{cave_address:x}")
+                if guard_instructions is None or cave_instructions is None:
                     continue
                 has_xrefs = self._has_incoming_references(binary, cave_address, cave_address + run_size, 1)
                 if (
@@ -1289,19 +1332,9 @@ class ImportTableObfuscationPass(MutationPass):
     def _find_arm32_macho_caves(self, binary: Any) -> list[CodeCave]:
         """Find guarded, aligned A32 NOP runs in executable Mach-O text."""
         caves: list[CodeCave] = []
-        for section in binary.get_sections():
-            name = str(section.get("name", ""))
-            address = int(section.get("vaddr", 0))
-            size = int(section.get("size", section.get("vsize", 0)))
-            if (
-                "__text" not in name.lower()
-                or "x" not in str(section.get("perm", "")).lower()
-                or address % _ARM32_INSTRUCTION_SIZE_BYTES
-                or size < _ARM32_INSTRUCTION_SIZE_BYTES * 3
-            ):
-                continue
-            data = binary.read_bytes(address, size)
-            if len(data) != size:
+        for name, address, data in self._executable_macho_text_sections(binary):
+            size = len(data)
+            if address % _ARM32_INSTRUCTION_SIZE_BYTES or size < _ARM32_INSTRUCTION_SIZE_BYTES * 3:
                 continue
             offset = 0
             while offset + _ARM32_INSTRUCTION_SIZE_BYTES <= size:
@@ -1316,8 +1349,13 @@ class ImportTableObfuscationPass(MutationPass):
                 if run_size < _ARM32_INSTRUCTION_SIZE_BYTES * 2 or run_size > _ARM32_MAX_CAVE_SIZE_BYTES:
                     continue
                 guard_address = cave_address - _ARM32_INSTRUCTION_SIZE_BYTES
-                guard_bytes = binary.read_bytes(guard_address, _ARM32_INSTRUCTION_SIZE_BYTES)
-                if len(guard_bytes) != _ARM32_INSTRUCTION_SIZE_BYTES:
+                if guard_address < 0:
+                    continue
+                try:
+                    guard_bytes = binary.read_bytes(guard_address, _ARM32_INSTRUCTION_SIZE_BYTES)
+                except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+                    continue
+                if not isinstance(guard_bytes, (bytes, bytearray)) or len(guard_bytes) != _ARM32_INSTRUCTION_SIZE_BYTES:
                     continue
                 guard = int.from_bytes(guard_bytes, "little")
                 if (
@@ -1326,10 +1364,9 @@ class ImportTableObfuscationPass(MutationPass):
                     or self._arm32_branch_target(guard_address, guard) != cave_address + run_size
                 ):
                     continue
-                try:
-                    instructions = binary.r2.cmdj(f"pdj {run_size // 4} @ 0x{cave_address:x}") or []
-                    guard_instructions = binary.r2.cmdj(f"pdj 1 @ 0x{guard_address:x}") or []
-                except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+                instructions = self._macho_disassembly(binary, f"pdj {run_size // 4} @ 0x{cave_address:x}")
+                guard_instructions = self._macho_disassembly(binary, f"pdj 1 @ 0x{guard_address:x}")
+                if instructions is None or guard_instructions is None:
                     continue
                 referenced = self._has_incoming_references(
                     binary, cave_address, cave_address + run_size, _ARM32_INSTRUCTION_SIZE_BYTES
@@ -1512,8 +1549,13 @@ class ImportTableObfuscationPass(MutationPass):
             call_site = text["r2_address"] + offset
             if binary.read_bytes(call_site, _ARM32_INSTRUCTION_SIZE_BYTES) != instruction_bytes:
                 continue
-            decoded = binary.r2.cmdj(f"pdj 1 @ 0x{call_site:x}") or []
-            decoded_target = decoded[0].get("jump") if len(decoded) == 1 else None
+            try:
+                decoded = binary.r2.cmdj(f"pdj 1 @ 0x{call_site:x}") or []
+            except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+                continue
+            if not isinstance(decoded, list) or len(decoded) != 1 or not isinstance(decoded[0], dict):
+                continue
+            decoded_target = decoded[0].get("jump")
             if (
                 isinstance(decoded_target, int)
                 and self._macho_arm32_file_offset(decoded_target, stubs, image_base) != stub_offset
@@ -1716,9 +1758,11 @@ class ImportTableObfuscationPass(MutationPass):
         arm32_target = arm32_macho or self._is_elf_arm32_exec(binary)
         try:
             xrefs = binary.r2.cmdj(f"axtj @ {plt_addr}") or []
+            if not isinstance(xrefs, list) or not all(isinstance(xref, dict) for xref in xrefs):
+                xrefs = []
             for xref in xrefs:
                 xref_addr = xref.get("from", 0)
-                if not xref_addr:
+                if not isinstance(xref_addr, int) or not xref_addr:
                     continue
                 if arm64_target:
                     instruction_bytes = binary.read_bytes(xref_addr, _ARM64_INSTRUCTION_SIZE_BYTES)
@@ -1741,7 +1785,12 @@ class ImportTableObfuscationPass(MutationPass):
                         and self._arm32_branch_target(xref_addr, instruction) == plt_addr
                     ):
                         decoded = binary.r2.cmdj(f"pdj 1 @ 0x{xref_addr:x}") or []
-                        if len(decoded) == 1 and decoded[0].get("reloc") is False:
+                        if (
+                            isinstance(decoded, list)
+                            and len(decoded) == 1
+                            and isinstance(decoded[0], dict)
+                            and decoded[0].get("reloc") is False
+                        ):
                             call_xrefs.append({**xref, "_import_target": plt_addr})
                 elif self._is_armnt_target(binary):
                     instruction_bytes = binary.read_bytes(xref_addr, 4)
@@ -1756,6 +1805,7 @@ class ImportTableObfuscationPass(MutationPass):
                     ):
                         call_xrefs.append(xref)
         except Exception as e:
+            call_xrefs.clear()
             logger.debug(f"Failed to get xrefs for 0x{plt_addr:x}: {e}")
         if arm32_macho and not call_xrefs:
             call_xrefs = self._find_arm32_macho_call_xrefs(binary, plt_addr)

@@ -22,6 +22,8 @@ from r2morph.mutations.import_obfuscation import ImportTableObfuscationPass
 from tests.utils.assertions import expect
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "import_obfuscation_macho_arm32"
+_CPU_TYPE_OFFSET = 4
+_CPU_SUBTYPE_OFFSET = 8
 _IMAGE_BASE = 0x1000
 _PUTS_STUB_ADDRESS = 0x440
 _CALL_SITE = 0x404
@@ -179,7 +181,7 @@ def test_synthetic_macho_armv7_a32_import_obfuscation_preserves_call_semantics(t
         == ("MACH0", "arm", 32, "v7")
         and len(imports) == 1
         and imported["address"] == expected_stub_address,
-        "executable A32 Mach-O is declared as an experimental target": support.supports("Mach-O", "arm"),
+        "executable A32 Mach-O is declared as a supported target": support.supports("Mach-O", "arm"),
         "one direct BL is redirected through a real unconditional A32 B stub": (
             result["imports_obfuscated"] == 1
             and result["call_sites_patched"] == 1
@@ -271,6 +273,36 @@ def test_macho_arm32_import_obfuscation_rejects_non_execute_mach_o_without_write
 
 
 @pytest.mark.integration
+@pytest.mark.parametrize(
+    ("header_offset", "header_value"),
+    [(_CPU_TYPE_OFFSET, 7), (_CPU_SUBTYPE_OFFSET, 6)],
+    ids=["wrong-cpu-type", "wrong-cpu-subtype"],
+)
+def test_macho_arm32_import_obfuscation_rejects_cpu_header_mismatch_without_writes(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    header_offset: int,
+    header_value: int,
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    image = bytearray(_FIXTURE.read_bytes())
+    image[header_offset : header_offset + 4] = header_value.to_bytes(
+        4, "little", signed=header_offset == _CPU_TYPE_OFFSET
+    )
+    target.write_bytes(image)
+    before = target.read_bytes()
+    monkeypatch.setattr(ImportTableObfuscationPass, "_is_arm32_macho", staticmethod(lambda _binary: True))
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        result = ImportTableObfuscationPass({"probability": 1.0, "max_imports": 1, "seed": 20261207}).apply(binary)
+        binary.save()
+
+    expect(result.get("skipped") and result.get("reason") == "unsupported architecture", f"{result!r}")
+    expect(target.read_bytes() == before, "mismatched A32 Mach-O CPU header was modified")
+
+
+@pytest.mark.integration
 def test_macho_arm32_import_obfuscation_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
     target = tmp_path / _FIXTURE.name
     shutil.copyfile(_FIXTURE, target)
@@ -299,6 +331,30 @@ def test_macho_arm32_import_obfuscation_fails_closed_when_xref_metadata_is_unava
         binary.save()
     expect(result["imports_obfuscated"] == 0, f"unknown xref metadata was accepted: {result!r}")
     expect(target.read_bytes() == original, "fail-closed ARM32 cave discovery changed the image")
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("response", [{"invalid": True}, [None]], ids=["object", "invalid-entry"])
+def test_macho_arm32_import_obfuscation_fails_closed_on_malformed_disassembly(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, response: Any
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    mutation_pass = ImportTableObfuscationPass({"probability": 1.0, "max_imports": 1, "seed": 20261207})
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        cmdj = binary.r2.cmdj
+
+        def malformed_disassembly(command: str) -> Any:
+            return response if command.startswith("pdj ") else cmdj(command)
+
+        monkeypatch.setattr(binary.r2, "cmdj", malformed_disassembly)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result.get("imports_obfuscated") == 0 and not mutation_pass.get_records(), f"{result!r}")
+    expect(target.read_bytes() == original, "malformed A32 disassembly response changed the image")
 
 
 @pytest.mark.integration

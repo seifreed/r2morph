@@ -193,9 +193,22 @@ class InstructionSubstitutionPass(MutationPass):
         if self._validation_manager is None:
             return True
         outcome = self._validation_manager.validate_mutation(binary, record.to_dict())
-        if outcome.passed or checkpoint is None or self._session is None:
+        if outcome.passed:
             return True
-        self._rollback_mutation(binary, checkpoint)
+
+        if checkpoint is not None and self._session is not None:
+            self._rollback_mutation(binary, checkpoint)
+            return False
+
+        # A standalone pass (including one run as a PolymorphicEngine child)
+        # may not have a MutationSession checkpoint. Restore this instruction
+        # directly so a rejected edit is never left in the binary.
+        self._restore_failed_write(binary, record.start_address, bytes.fromhex(record.original_bytes))
+        binary.reload()
+        if self._records:
+            self._records.pop()
+        if self._rollback_policy == "fail-fast":
+            raise RuntimeError("Mutation-level validation failed")
         return False
 
     @staticmethod

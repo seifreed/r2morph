@@ -91,6 +91,44 @@ _PROFILES = {
             "test_pe_armnt_thumb_import_obfuscation_fails_closed_on_malformed_disassembly[invalid-entry]",
         },
     ),
+    "macho-i386-import-obfuscation": (
+        "Mach-O i386 ImportObfuscation",
+        {
+            "test_synthetic_macho_i386_import_obfuscation_preserves_emulated_call_without_dyld",
+            "test_macho_i386_import_obfuscation_rejects_unguarded_cave_without_writes",
+            "test_macho_i386_import_obfuscation_probability_zero_is_full_image_noop",
+            "test_macho_i386_import_obfuscation_rejects_object_file_without_writes",
+            "test_macho_i386_import_obfuscation_rejects_cpu_header_mismatch_without_writes[wrong-cpu-type]",
+            "test_macho_i386_import_obfuscation_rejects_cpu_header_mismatch_without_writes[wrong-subtype]",
+            "test_macho_i386_import_obfuscation_fails_closed_when_xref_metadata_is_unavailable",
+            "test_macho_i386_import_obfuscation_fails_closed_on_malformed_disassembly[object]",
+            "test_macho_i386_import_obfuscation_fails_closed_on_malformed_disassembly[invalid-entry]",
+            "test_macho_i386_import_obfuscation_rolls_back_partial_writes[stub]",
+            "test_macho_i386_import_obfuscation_rolls_back_partial_writes[call]",
+            "test_macho_i386_import_obfuscation_validation_failure_rolls_back[reject]",
+            "test_macho_i386_import_obfuscation_validation_failure_rolls_back[raise]",
+        },
+    ),
+    "macho-arm32-import-obfuscation": (
+        "Mach-O ARM32 A32 ImportObfuscation",
+        {
+            "test_arm32_macho_executable_check_reads_header_from_file_not_r2_address_zero",
+            "test_synthetic_macho_armv7_a32_import_obfuscation_preserves_call_semantics",
+            "test_arm32_import_call_is_verified_when_radare2_omits_xref",
+            "test_macho_arm32_import_obfuscation_rejects_unguarded_cave_without_writes",
+            "test_macho_arm32_import_obfuscation_rejects_non_execute_mach_o_without_writes",
+            "test_macho_arm32_import_obfuscation_rejects_cpu_header_mismatch_without_writes[wrong-cpu-type]",
+            "test_macho_arm32_import_obfuscation_rejects_cpu_header_mismatch_without_writes[wrong-cpu-subtype]",
+            "test_macho_arm32_import_obfuscation_probability_zero_is_full_image_noop",
+            "test_macho_arm32_import_obfuscation_fails_closed_when_xref_metadata_is_unavailable",
+            "test_macho_arm32_import_obfuscation_fails_closed_on_malformed_disassembly[object]",
+            "test_macho_arm32_import_obfuscation_fails_closed_on_malformed_disassembly[invalid-entry]",
+            "test_macho_arm32_import_obfuscation_rolls_back_partial_writes[stub]",
+            "test_macho_arm32_import_obfuscation_rolls_back_partial_writes[call]",
+            "test_macho_arm32_import_obfuscation_validation_failure_rolls_back[reject]",
+            "test_macho_arm32_import_obfuscation_validation_failure_rolls_back[raise]",
+        },
+    ),
     "pe-arm64-self-modifying-code": (
         "PE AArch64 SelfModifyingCode",
         {
@@ -364,6 +402,82 @@ _PROFILES = {
             "test_elf_arm32_polymorphic_engine_restores_partial_write_failure",
             "test_elf_arm32_polymorphic_engine_validator_rejection_restores_full_image",
             "test_elf_arm32_polymorphic_engine_validator_exception_restores_full_image",
+        },
+    ),
+    "elf-aarch64-polymorphic-engine": (
+        "ELF AArch64 PolymorphicEngine",
+        {
+            "test_elf_aarch64_polymorphic_engine_pattern_profile_preserves_observables",
+            "test_elf_aarch64_polymorphic_engine_disabled_stages_are_full_file_noop",
+            "test_elf_aarch64_polymorphic_engine_partial_write_restores_full_file",
+            "test_elf_aarch64_polymorphic_engine_validation_rejection_restores_full_file",
+        },
+    ),
+    "elf-x86-32-polymorphic-engine": (
+        "ELF x86-32 PolymorphicEngine",
+        {
+            "test_elf_x86_32_polymorphic_engine_preserves_execution",
+            "test_elf_x86_32_polymorphic_engine_disabled_stages_are_full_file_noop",
+            "test_elf_x86_32_polymorphic_engine_partial_write_restores_full_file",
+            "test_elf_x86_32_polymorphic_engine_validation_rejection_restores_full_file",
+        },
+    ),
+    "pe-arm64-polymorphic-engine": (
+        "PE AArch64 PolymorphicEngine",
+        {
+            "test_pe_arm64_polymorphic_engine_pattern_profile_preserves_observables",
+            "test_pe_arm64_polymorphic_engine_rejects_unsupported_zero_move_without_writes",
+            "test_pe_arm64_polymorphic_engine_disabled_stages_are_full_file_noop",
+            "test_pe_arm64_polymorphic_engine_partial_write_restores_full_file",
+            "test_pe_arm64_polymorphic_engine_validation_rejection_restores_full_file",
+        },
+    ),
+    "pe-armnt-thumb-polymorphic-engine": (
+        "PE ARMNT Thumb PolymorphicEngine",
+        {
+            "test_pe_armnt_thumb_polymorphic_engine_pattern_profile_preserves_observables",
+            "test_pe_armnt_thumb_polymorphic_engine_rejects_flag_setting_move_without_writes",
+            "test_pe_armnt_thumb_polymorphic_engine_disabled_stages_are_full_file_noop",
+            "test_pe_armnt_thumb_polymorphic_engine_partial_write_restores_full_file",
+            "test_pe_armnt_thumb_polymorphic_engine_validation_rejection_restores_full_file",
+        },
+    ),
+    "macho-arm64-polymorphic-engine": (
+        "Mach-O ARM64 PolymorphicEngine",
+        {
+            "test_macho_arm64_polymorphic_engine_pattern_profile_preserves_observables",
+            "test_macho_arm64_polymorphic_engine_rejects_unsupported_zero_move_without_writes",
+            "test_macho_arm64_polymorphic_engine_disabled_stages_are_full_file_noop",
+            "test_macho_arm64_polymorphic_engine_partial_write_restores_full_file",
+            "test_macho_arm64_polymorphic_engine_validation_rejection_restores_full_file",
+        },
+    ),
+    "macho-arm32-polymorphic-engine": (
+        "Mach-O ARM32 PolymorphicEngine",
+        {
+            "test_macho_arm32_polymorphic_engine_pattern_profile_preserves_observables",
+            "test_macho_arm32_polymorphic_engine_rejects_flag_setting_move_without_writes",
+            "test_macho_arm32_polymorphic_engine_disabled_stages_are_full_file_noop",
+            "test_macho_arm32_polymorphic_engine_partial_write_restores_full_file",
+            "test_macho_arm32_polymorphic_engine_validation_rejection_restores_full_file",
+        },
+    ),
+    "macho-i386-polymorphic-engine": (
+        "Mach-O i386 PolymorphicEngine",
+        {
+            "test_macho_x86_polymorphic_engine_substitution_profile_preserves_observables",
+            "test_macho_x86_polymorphic_engine_disabled_stages_are_full_file_noop",
+            "test_macho_x86_polymorphic_engine_partial_write_restores_full_file",
+            "test_macho_x86_polymorphic_engine_validation_rejection_restores_full_file",
+        },
+    ),
+    "macho-x86-64-polymorphic-engine": (
+        "Mach-O x86-64 PolymorphicEngine",
+        {
+            "test_macho_x86_64_polymorphic_engine_preserves_native_observables",
+            "test_macho_x86_64_polymorphic_engine_disabled_stages_are_full_file_noop",
+            "test_macho_x86_64_polymorphic_engine_partial_write_restores_full_file",
+            "test_macho_x86_64_polymorphic_engine_validator_exception_restores_full_file",
         },
     ),
     "elf-arm32-api-hashing": (

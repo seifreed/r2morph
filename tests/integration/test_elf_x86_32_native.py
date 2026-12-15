@@ -38,6 +38,11 @@ from r2morph.mutations.stack_strings import StackStringsPass
 from r2morph.mutations.string_obfuscation import StringObfuscationPass
 from r2morph.session import MorphSession
 from tests.utils.assertions import expect
+from tests.utils.polymorphic_engine_profiles import (
+    assert_disabled_profile_is_full_file_noop,
+    assert_partial_write_restores_full_file,
+    assert_validation_rejection_restores_full_file,
+)
 from tests.utils.process import run_command
 
 _ELF_PT_LOAD = 1
@@ -943,6 +948,52 @@ def test_elf_x86_32_polymorphic_engine_preserves_execution(tmp_path: Path) -> No
         original == mutated == (42, "", ""),
         f"ELF x86-32 polymorphic engine changed execution: {original=}, {mutated=}, {result=}",
     )
+
+
+@pytest.mark.integration
+def test_elf_x86_32_polymorphic_engine_disabled_stages_are_full_file_noop(tmp_path: Path) -> None:
+    fixture = _build_x86_32_elf(tmp_path, complex_fixture=True)
+    assert_disabled_profile_is_full_file_noop(fixture, tmp_path)
+
+
+@pytest.mark.integration
+def test_elf_x86_32_polymorphic_engine_partial_write_restores_full_file(tmp_path: Path) -> None:
+    fixture = _build_x86_32_elf(tmp_path, complex_fixture=True)
+    config = {
+        "seed": 4,
+        "force_different": True,
+        "max_iterations": 10,
+        "enable_substitution": True,
+        "enable_pattern_substitution": False,
+        "enable_dead_code": False,
+        "enable_reordering": False,
+        "enable_flattening": False,
+        "enable_virtualization": False,
+        "enable_string_obfuscation": False,
+        "enable_mobility": False,
+        "enable_outlining": False,
+    }
+    assert_partial_write_restores_full_file(fixture, tmp_path, config, "InstructionSubstitution")
+
+
+@pytest.mark.integration
+def test_elf_x86_32_polymorphic_engine_validation_rejection_restores_full_file(tmp_path: Path) -> None:
+    fixture = _build_x86_32_elf(tmp_path, complex_fixture=True)
+    config = {
+        "seed": 4,
+        "force_different": True,
+        "max_iterations": 10,
+        "enable_substitution": True,
+        "enable_pattern_substitution": False,
+        "enable_dead_code": False,
+        "enable_reordering": False,
+        "enable_flattening": False,
+        "enable_virtualization": False,
+        "enable_string_obfuscation": False,
+        "enable_mobility": False,
+        "enable_outlining": False,
+    }
+    assert_validation_rejection_restores_full_file(fixture, tmp_path, config, "InstructionSubstitution")
 
 
 def test_elf_x86_32_pattern_substitution_preserves_execution(tmp_path: Path) -> None:

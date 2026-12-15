@@ -12,6 +12,11 @@ from unicorn import UC_ARCH_ARM64, UC_MODE_ARM, UC_PROT_ALL, Uc, arm64_const
 from r2morph.core.binary import Binary
 from r2morph.mutations.polymorphic_engine import PolymorphicEnginePass
 from tests.utils.assertions import expect
+from tests.utils.polymorphic_engine_profiles import (
+    assert_disabled_profile_is_full_file_noop,
+    assert_partial_write_restores_full_file,
+    assert_validation_rejection_restores_full_file,
+)
 from tests.utils.process import run_command
 
 _PAGE_SIZE = 0x1000
@@ -55,6 +60,7 @@ _REGISTERS = (
 
 
 def _build_fixture(tmp_path: Path) -> Path:
+    tmp_path.mkdir(parents=True, exist_ok=True)
     source, obj, image = (tmp_path / name for name in ("poly_aarch64.s", "poly_aarch64.o", "poly_aarch64.elf"))
     source.write_text(_FUNCTIONS, encoding="ascii")
     clang, linker = shutil.which("clang"), shutil.which("ld.lld")
@@ -107,3 +113,21 @@ def test_elf_aarch64_polymorphic_engine_pattern_profile_preserves_observables(tm
     expect(len(records) == 1 and records[0]["original_disasm"] == "mov x8, xzr")
     expect(before_code[:4] != after_code[:4] and before_code[4:] == after_code[4:])
     expect(after == before and all(state[0] == value for state, value in zip(after, values, strict=True)))
+
+
+@pytest.mark.integration
+def test_elf_aarch64_polymorphic_engine_disabled_stages_are_full_file_noop(tmp_path: Path) -> None:
+    fixture = _build_fixture(tmp_path / "source")
+    assert_disabled_profile_is_full_file_noop(fixture, tmp_path, "aaa")
+
+
+@pytest.mark.integration
+def test_elf_aarch64_polymorphic_engine_partial_write_restores_full_file(tmp_path: Path) -> None:
+    fixture = _build_fixture(tmp_path / "source")
+    assert_partial_write_restores_full_file(fixture, tmp_path, _ENGINE_CONFIG, "PatternSubstitution", "aaa")
+
+
+@pytest.mark.integration
+def test_elf_aarch64_polymorphic_engine_validation_rejection_restores_full_file(tmp_path: Path) -> None:
+    fixture = _build_fixture(tmp_path / "source")
+    assert_validation_rejection_restores_full_file(fixture, tmp_path, _ENGINE_CONFIG, "PatternSubstitution", "aaa")
