@@ -2442,15 +2442,17 @@ class APIHashingPass(MutationPass):
         if not relocation_rva or not relocation_size:
             return None, True
         call_site_rva = call_site - image_base if call_site >= image_base else call_site
+        r2_address_bias = call_site - call_site_rva
+        relocation_address = r2_address_bias + relocation_rva
         try:
-            relocation_data = binary.read_bytes(relocation_rva, relocation_size)
+            relocation_data = binary.read_bytes(relocation_address, relocation_size)
             if len(relocation_data) != relocation_size:
                 raise ValueError("could not read the complete PE base-relocation directory")
             relocation = find_pe32_relocation_entry(relocation_data, relocation_rva, call_site_rva + 2)
             if relocation is None:
                 return None, True
             entry_rva, original_entry = relocation
-            entry_address = entry_rva
+            entry_address = r2_address_bias + entry_rva
             if binary.read_bytes(entry_address, 2) != original_entry:
                 raise ValueError("PE base-relocation entry changed during patching")
             patched_entry = disable_pe32_relocation_entry(original_entry)
