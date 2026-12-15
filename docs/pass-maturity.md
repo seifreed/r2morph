@@ -101,7 +101,12 @@ AND-to-SUB flag preservation and ADD-to-LEA output parity in addition to the
 existing MOV-to-LEA smoke. Linux run
 [49516679335](https://github.com/seifreed/r2morph/actions/runs/49516679335)
 passed nine exact cases for those rewrites, live flags, and write/rollback
-failure handling. Other patterns remain outside this evidence.
+failure handling. The later exact Linux gate
+[49675420397](https://github.com/seifreed/r2morph/actions/runs/49675420397/job/153010397739)
+passed 26 native cases and verifies the bounded `SUB eax, 1` → `DEC eax` rewrite
+when CF is dead, rejects it with a full-image no-op when CF is live, and checks
+partial-write and validation-rejection rollback. Other pattern families remain
+outside this evidence.
 ControlFlowFlattening now defines native ELF x86-64 checks for output and
 defined branch flags, plus byte-for-byte rollback after validator rejection.
 Both cases passed in CI run `48980841946`. The same run passed the focused

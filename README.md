@@ -599,9 +599,12 @@ rejection. This stable profile is limited to the tested ELF x86-64 rules;
 Linux CI run [49656724287, job 152944020488](https://github.com/seifreed/r2morph/actions/runs/49656724287/job/152944020488)
 passed 25 exact cases, including `SHL`/`SAL` by 2 or 4 → `IMUL` and
 `ADD reg, 1` → `INC` when flags are dead, plus live-flag rejection, safe no-ops,
-and full-image rollback after partial writes and validation rejection. Other
-rewrite families remain experimental until they have equivalent native parity
-and rollback evidence.
+and full-image rollback after partial writes and validation rejection. A later
+Linux CI run [49675420397, job 153010397739](https://github.com/seifreed/r2morph/actions/runs/49675420397/job/153010397739)
+also passed the bounded `SUB eax, 1` → `DEC eax` profile when CF is dead. The
+gate checks the exact rewrite, full-image no-op when CF is live, and rollback
+after partial writes and validation rejection. Other rewrite families remain
+experimental until they have equivalent native parity and rollback evidence.
 Flag-changing replacements such as ADD-to-LEA require flags to be proven dead;
 when flags may be read, only modeled flag-compatible replacements are allowed.
 Junk generation stops after bounded retries when no encodable gadget fits, so
