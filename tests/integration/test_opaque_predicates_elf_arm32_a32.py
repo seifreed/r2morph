@@ -31,6 +31,7 @@ from unicorn.arm_const import (
 
 from r2morph.core.binary import Binary
 from r2morph.mutations.opaque_predicates import OpaquePredicatePass
+from r2morph.validation.manager_models import ValidationOutcome
 from tests.utils.assertions import expect
 from tests.utils.process import run_command
 
@@ -194,6 +195,78 @@ def test_elf_arm32_a32_opaque_predicate_rejects_non_nop_and_rolls_back_partial_w
         result = OpaquePredicatePass({"probability": 1.0, "max_predicates_per_function": 1, "seed": 12}).apply(binary)
         binary.save()
     expect(result["mutations_applied"] == 0 and target.read_bytes() == original)
+
+
+@pytest.mark.integration
+def test_elf_arm32_a32_opaque_predicate_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    target = _target(tmp_path)
+    original = target.read_bytes()
+
+    with Binary(target, writable=True) as binary:
+        _analyze(binary)
+        mutation = OpaquePredicatePass({"probability": 0.0, "max_predicates_per_function": 1, "seed": 12})
+        result = mutation.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0 and not mutation.get_records(), result)
+    expect(target.read_bytes() == original, "probability-zero opaque predicates changed the full ELF image")
+
+
+@pytest.mark.integration
+def test_elf_arm32_a32_opaque_predicate_validation_rejection_restores_full_image(tmp_path: Path) -> None:
+    target = _target(tmp_path)
+    original = target.read_bytes()
+    validations: list[dict[str, Any]] = []
+
+    class RejectValidation:
+        @staticmethod
+        def capture_structural_baseline(*_args: Any) -> dict[str, Any]:
+            return {}
+
+        @staticmethod
+        def validate_mutation(_binary: Binary, record: dict[str, Any]) -> ValidationOutcome:
+            validations.append(record)
+            return ValidationOutcome(validator_type="test-rejection", passed=False, scope="mutation")
+
+    mutation = OpaquePredicatePass({"probability": 1.0, "max_predicates_per_function": 1, "seed": 12})
+    mutation.bind_runtime(validation_manager=RejectValidation())
+    with Binary(target, writable=True) as binary:
+        _analyze(binary)
+        result = mutation.apply(binary)
+        binary.save()
+
+    expect(validations, "validator did not inspect the ELF ARM32 opaque-predicate mutation")
+    expect(result["mutations_applied"] == 0 and not mutation.get_records(), result)
+    expect(target.read_bytes() == original, "validation rejection changed the full ELF image")
+
+
+@pytest.mark.integration
+def test_elf_arm32_a32_opaque_predicate_validator_exception_restores_full_image(tmp_path: Path) -> None:
+    target = _target(tmp_path)
+    original = target.read_bytes()
+    validations: list[dict[str, Any]] = []
+
+    class FailValidation:
+        @staticmethod
+        def capture_structural_baseline(*_args: Any) -> dict[str, Any]:
+            return {}
+
+        @staticmethod
+        def validate_mutation(_binary: Binary, record: dict[str, Any]) -> ValidationOutcome:
+            validations.append(record)
+            raise RuntimeError("injected ELF ARM32 opaque-predicate validation failure")
+
+    mutation = OpaquePredicatePass({"probability": 1.0, "max_predicates_per_function": 1, "seed": 12})
+    mutation.bind_runtime(validation_manager=FailValidation())
+    with Binary(target, writable=True) as binary:
+        _analyze(binary)
+        with pytest.raises(RuntimeError, match="injected ELF ARM32 opaque-predicate validation failure"):
+            mutation.apply(binary)
+        binary.save()
+
+    expect(validations, "validator was not called for the ELF ARM32 opaque-predicate mutation")
+    expect(not mutation.get_records(), "validator exception retained ELF ARM32 opaque-predicate records")
+    expect(target.read_bytes() == original, "validator exception changed the full ELF image")
 
 
 @pytest.mark.integration

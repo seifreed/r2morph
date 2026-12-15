@@ -2393,3 +2393,56 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  elf-arm32-a32-opaque-predicates-emulator:
+    name: ELF ARM32 A32 OpaquePredicates emulator gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install A32 fixture toolchain
+        run: sudo apt-get update && sudo apt-get install --yes clang lld
+
+      - name: Install radare2
+        run: bash .github/scripts/install_radare2.sh
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --editable . pytest pytest-cov unicorn defusedxml
+
+      - name: Run exact ELF ARM32 A32 OpaquePredicates cases
+        timeout-minutes: 10
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="${RUNNER_TEMP}/elf-arm32-a32-opaque-predicates.xml"
+          tests/integration/test_opaque_predicates_elf_arm32_a32.py::test_elf_arm32_a32_opaque_predicate_preserves_full_emulated_state
+          tests/integration/test_opaque_predicates_elf_arm32_a32.py::test_elf_arm32_a32_opaque_predicate_rejects_non_nop_and_rolls_back_partial_write
+          tests/integration/test_opaque_predicates_elf_arm32_a32.py::test_elf_arm32_a32_opaque_predicate_probability_zero_is_full_image_noop
+          tests/integration/test_opaque_predicates_elf_arm32_a32.py::test_elf_arm32_a32_opaque_predicate_validation_rejection_restores_full_image
+          tests/integration/test_opaque_predicates_elf_arm32_a32.py::test_elf_arm32_a32_opaque_predicate_validator_exception_restores_full_image
+          tests/integration/test_opaque_predicates_elf_arm32_a32.py::test_elf_arm32_a32_opaque_predicate_rejects_loader_metadata
+
+      - name: Require exact ELF ARM32 A32 OpaquePredicates evidence
+        if: always()
+        run: >-
+          python scripts/validate_junit_evidence.py
+          --report "${RUNNER_TEMP}/elf-arm32-a32-opaque-predicates.xml"
+          --profile elf-arm32-a32-opaque-predicates
+
+      - name: Upload ELF ARM32 A32 OpaquePredicates evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: elf-arm32-a32-opaque-predicates-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/elf-arm32-a32-opaque-predicates.xml
+          if-no-files-found: error
+          retention-days: 7
+

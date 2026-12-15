@@ -585,6 +585,12 @@ structural or emulated; it does not establish support for every binary or
 native runtime parity. Check the exact pass/format/architecture cell in the
 [support matrix](docs/support-matrix.json) and the measured cases in the
 [compatibility corpus](docs/compatibility-corpus.md).
+ELF ARM32/A32 OpaquePredicates remains experimental until its exact Linux
+Unicorn gate passes. It requires eight cases for full-state parity over 64
+input/flag combinations, unsupported-candidate and loader rejection,
+probability-zero identity, partial-write rollback, and validator rejection or
+exception rollback. Native ARM execution and other predicate shapes are not
+claimed.
 ELF AArch64 StringObfuscation is bounded stable for its pinned static fixture.
 Linux ARM64 run [49446213138, job 152210328457](https://github.com/seifreed/r2morph/actions/runs/49446213138/job/152210328457)
 passed execution parity, write-scope, probability-zero, partial-write, and

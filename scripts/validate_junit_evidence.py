@@ -63,6 +63,19 @@ _PROFILES = {
             "test_elf_arm32_constant_unfolding_validation_exception_restores_full_image",
         },
     ),
+    "elf-arm32-a32-opaque-predicates": (
+        "ELF ARM32 A32 OpaquePredicates",
+        {
+            "test_elf_arm32_a32_opaque_predicate_preserves_full_emulated_state",
+            "test_elf_arm32_a32_opaque_predicate_rejects_non_nop_and_rolls_back_partial_write",
+            "test_elf_arm32_a32_opaque_predicate_probability_zero_is_full_image_noop",
+            "test_elf_arm32_a32_opaque_predicate_validation_rejection_restores_full_image",
+            "test_elf_arm32_a32_opaque_predicate_validator_exception_restores_full_image",
+            "test_elf_arm32_a32_opaque_predicate_rejects_loader_metadata[et_dyn]",
+            "test_elf_arm32_a32_opaque_predicate_rejects_loader_metadata[pt_dynamic]",
+            "test_elf_arm32_a32_opaque_predicate_rejects_loader_metadata[relocation]",
+        },
+    ),
     "elf-arm32-a32-substitutions-second-fixture": (
         "ELF ARM32 A32 substitutions second fixture",
         {
