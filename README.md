@@ -9,6 +9,7 @@ SARIF reports.
 > All 22 mutation passes are Tier 1 on that baseline. Other targets remain
 > preview or experimental where the support matrix says so. See the
 > [support matrix](docs/support-matrix.json) for pass, format, and architecture support.
+> The Python API reports stable passes per target using the same matrix.
 
 ## Install
 

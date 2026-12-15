@@ -157,7 +157,9 @@ def test_macho_arm64_pattern_substitution_partial_write_restores_full_image(
             if not write_state and real_read(address, len(data)) != data:
                 original_range = real_read(address, len(data))
                 first_changed = next(
-                    index for index, (before, after) in enumerate(zip(original_range, data, strict=True)) if before != after
+                    index
+                    for index, (before, after) in enumerate(zip(original_range, data, strict=True))
+                    if before != after
                 )
                 partial_size = first_changed + 1
                 expect(partial_size < len(data), "Mach-O ARM64 partial-write case needs a multi-byte write")
