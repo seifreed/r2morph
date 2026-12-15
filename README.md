@@ -594,9 +594,12 @@ write and validation rollback. Linux CI run [49526427961, job 152479049242](http
 passed 14 exact cases, including parity across those fixtures, live-flag
 preservation, and full-image rollback after partial writes and validation
 rejection. This stable profile is limited to the tested ELF x86-64 rules;
-seven `SHL`/`SAL` by 2 or 4 → `IMUL` cases and the four `ADD reg, 1` → `INC reg`
-cases are pending their exact Linux gates. Other rewrite families remain
-experimental until they have equivalent native parity and rollback evidence.
+Linux CI run [49656724287, job 152944020488](https://github.com/seifreed/r2morph/actions/runs/49656724287/job/152944020488)
+passed 25 exact cases, including `SHL`/`SAL` by 2 or 4 → `IMUL` and
+`ADD reg, 1` → `INC` when flags are dead, plus live-flag rejection, safe no-ops,
+and full-image rollback after partial writes and validation rejection. Other
+rewrite families remain experimental until they have equivalent native parity
+and rollback evidence.
 Flag-changing replacements such as ADD-to-LEA require flags to be proven dead;
 when flags may be read, only modeled flag-compatible replacements are allowed.
 Junk generation stops after bounded retries when no encodable gadget fits, so
