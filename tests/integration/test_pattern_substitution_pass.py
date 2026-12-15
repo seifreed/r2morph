@@ -18,6 +18,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from r2morph.core import randomness
 from tests.utils.assertions import expect
 from tests.utils.field_names import MUTATION_NAME_KEY
 
@@ -29,6 +30,7 @@ if importlib.util.find_spec("yaml") is None:
 from r2morph import MorphEngine
 from r2morph.core.binary import Binary
 from r2morph.core.engine_run import EngineRunOptions
+from r2morph.mutations.pattern_generators import generator_xor_with_junk
 from r2morph.mutations.pattern_integration import PatternMatchIntegration
 from r2morph.mutations.pattern_substitution import PatternSubstitutionPass
 from r2morph.mutations.pattern_types import Instruction
@@ -186,6 +188,102 @@ target:
 """,
 }
 
+_NATIVE_SHL_ASSEMBLY = r"""
+.section .text
+.global _start
+.type _start,@function
+_start:
+    call target
+    mov %eax, %edi
+    mov $60, %eax
+    syscall
+.size _start, .-_start
+.global target
+.type target,@function
+target:
+    mov $3, %rax
+    shl $2, %rax
+    cmp $0, %rax
+    .rept 10
+    nop
+    .endr
+    ret
+.size target, .-target
+.section .note.GNU-stack,"",@progbits
+"""
+
+_NATIVE_SHL_LIVE_FLAGS_ASSEMBLY = r"""
+.section .text
+.global _start
+.type _start,@function
+_start:
+    call target
+    mov %eax, %edi
+    mov $60, %eax
+    syscall
+.size _start, .-_start
+.global target
+.type target,@function
+target:
+    mov $1, %eax
+    shl $2, %eax
+    setnz %dl
+    movzbl %dl, %eax
+    .rept 10
+    nop
+    .endr
+    ret
+.size target, .-target
+.section .note.GNU-stack,"",@progbits
+"""
+
+_NATIVE_UNFITTED_POOL_ASSEMBLIES = {
+    "inc_reg": r"""
+.section .text
+.global _start
+.type _start,@function
+_start:
+    call target
+    mov %eax, %edi
+    mov $60, %eax
+    syscall
+.size _start, .-_start
+.global target
+.type target,@function
+target:
+    mov $41, %eax
+    inc %eax
+    .rept 10
+    nop
+    .endr
+    ret
+.size target, .-target
+.section .note.GNU-stack,"",@progbits
+""",
+    "dec_reg": r"""
+.section .text
+.global _start
+.type _start,@function
+_start:
+    call target
+    mov %eax, %edi
+    mov $60, %eax
+    syscall
+.size _start, .-_start
+.global target
+.type target,@function
+target:
+    mov $43, %eax
+    dec %eax
+    .rept 10
+    nop
+    .endr
+    ret
+.size target, .-target
+.section .note.GNU-stack,"",@progbits
+""",
+}
+
 
 def _build_native_pattern_fixture(tmp_path: Path, name: str, assembly: str) -> Path:
     compiler = shutil.which("gcc") or shutil.which("clang")
@@ -218,6 +316,48 @@ def _mutate_until_pool_selected(source: Path, tmp_path: Path, pool_name: str) ->
         if any(record.metadata.get("pattern_pool") == pool_name for record in records):
             return mutated, records
     pytest.fail(f"no native mutation selected pattern pool {pool_name!r} in 64 deterministic seeds")
+
+
+def _inject_partial_write(binary: Binary) -> dict[str, int]:
+    state: dict[str, int] = {}
+    real_read, real_write = binary.read_bytes, binary.write_bytes
+
+    def partial_write(address: int, data: bytes) -> bool:
+        if not state and real_read(address, len(data)) != data:
+            original_bytes = real_read(address, len(data))
+            changed = next(
+                index for index, pair in enumerate(zip(original_bytes, data, strict=True)) if pair[0] != pair[1]
+            )
+            partial_size = changed + 1
+            expect(partial_size < len(data), "pattern rewrite has no partial-write range")
+            state["size"] = len(data)
+            expect(real_write(address, data[:partial_size]), "could not inject partial pattern write")
+            return False
+        return real_write(address, data)
+
+    binary.write_bytes = partial_write
+    return state
+
+
+def _inject_partial_write(binary: Binary) -> dict[str, int]:
+    state: dict[str, int] = {}
+    real_read, real_write = binary.read_bytes, binary.write_bytes
+
+    def partial_write(address: int, data: bytes) -> bool:
+        if not state and real_read(address, len(data)) != data:
+            original_bytes = real_read(address, len(data))
+            changed = next(
+                index for index, pair in enumerate(zip(original_bytes, data, strict=True)) if pair[0] != pair[1]
+            )
+            partial_size = changed + 1
+            expect(partial_size < len(data), "pattern rewrite has no partial-write range")
+            state["size"] = len(data)
+            expect(real_write(address, data[:partial_size]), "could not inject partial pattern write")
+            return False
+        return real_write(address, data)
+
+    binary.write_bytes = partial_write
+    return state
 
 
 def test_enumerate_substitutions_reports_per_match_edits_without_mutating():
@@ -518,9 +658,7 @@ def test_pattern_substitution_add_to_lea_preserves_native_output(tmp_path: Path)
     reason="requires native Linux x86-64",
 )
 @pytest.mark.parametrize("pool_name", sorted(_NATIVE_EXTRA_POOL_ASSEMBLIES))
-def test_pattern_substitution_additional_native_rule_families_preserve_exit(
-    pool_name: str, tmp_path: Path
-) -> None:
+def test_pattern_substitution_additional_native_rule_families_preserve_exit(pool_name: str, tmp_path: Path) -> None:
     original = _build_native_pattern_fixture(
         tmp_path,
         f"pattern-{pool_name}-original",
@@ -534,8 +672,7 @@ def test_pattern_substitution_additional_native_rule_families_preserve_exit(
         original_result.returncode == mutated_result.returncode
         and original_result.stdout == mutated_result.stdout
         and original_result.stderr == mutated_result.stderr,
-        f"native {pool_name} rewrite changed process observables: "
-        f"{original_result!r} -> {mutated_result!r}",
+        f"native {pool_name} rewrite changed process observables: " f"{original_result!r} -> {mutated_result!r}",
     )
     expect(
         any(record.metadata.get("pattern_pool") == pool_name for record in records),
@@ -562,28 +699,7 @@ def test_pattern_substitution_sub_small_partial_write_restores_native_image(tmp_
         write_state: dict[str, int] = {}
         with Binary(target, writable=True) as binary:
             binary.analyze("aaa")
-            real_read, real_write = binary.read_bytes, binary.write_bytes
-
-            def partial_write(
-                address: int,
-                data: bytes,
-                write_state: dict[str, int] = write_state,
-                real_read: object = real_read,
-                real_write: object = real_write,
-            ) -> bool:
-                if not write_state and real_read(address, len(data)) != data:
-                    before = real_read(address, len(data))
-                    changed = next(
-                        i for i, pair in enumerate(zip(before, data, strict=True)) if pair[0] != pair[1]
-                    )
-                    partial_size = changed + 1
-                    expect(partial_size < len(data), "sub-small rewrite has no partial-write range")
-                    write_state["size"] = len(data)
-                    expect(real_write(address, data[:partial_size]), "could not inject partial sub-small write")
-                    return False
-                return real_write(address, data)
-
-            binary.write_bytes = partial_write
+            write_state = _inject_partial_write(binary)
             mutation_pass = PatternSubstitutionPass({"probability": 1.0, "seed": seed})
             result = mutation_pass.apply(binary)
             binary.save()
@@ -634,3 +750,185 @@ def test_pattern_substitution_sub_small_validation_rejection_restores_native_ima
             return
 
     pytest.fail("no deterministic seed reached sub-small mutation validation")
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(
+    sys.platform != "linux" or platform.machine().lower() not in {_LINUX_X86_64, "amd64"},
+    reason="requires native Linux x86-64",
+)
+def test_pattern_substitution_shl_to_imul_preserves_native_result(tmp_path: Path) -> None:
+    original = _build_native_pattern_fixture(tmp_path, "pattern-shl-imul-original", _NATIVE_SHL_ASSEMBLY)
+    original_result = run_command([str(original)], capture_output=True)
+    mutated, records = _mutate_until_pool_selected(original, tmp_path, "shl_reg")
+    mutated_result = run_command([str(mutated)], capture_output=True)
+
+    expect(
+        original_result.returncode == mutated_result.returncode
+        and original_result.stdout == mutated_result.stdout
+        and original_result.stderr == mutated_result.stderr,
+        f"SHL→IMUL changed native process observables: {original_result!r} -> {mutated_result!r}",
+    )
+    expect(
+        any(record.metadata.get("pattern_pool") == "shl_reg" and "imul" in record.mutated_disasm for record in records),
+        f"expected a size-preserving SHL→IMUL rewrite: {records!r}",
+    )
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(
+    sys.platform != "linux" or platform.machine().lower() not in {_LINUX_X86_64, "amd64"},
+    reason="requires native Linux x86-64",
+)
+def test_pattern_substitution_shl_with_live_flags_is_full_image_noop(tmp_path: Path) -> None:
+    target = _build_native_pattern_fixture(tmp_path, "pattern-shl-live-flags", _NATIVE_SHL_LIVE_FLAGS_ASSEMBLY)
+    original = target.read_bytes()
+    original_result = run_command([str(target)], capture_output=True)
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = PatternSubstitutionPass({"probability": 1.0, "seed": 20261215})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    mutated_result = run_command([str(target)], capture_output=True)
+    expect(result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "live-flag SHL rejection retained mutation records")
+    expect(target.read_bytes() == original, "live-flag SHL rejection changed the full ELF image")
+    expect(
+        original_result.returncode == mutated_result.returncode
+        and original_result.stdout == mutated_result.stdout
+        and original_result.stderr == mutated_result.stderr,
+        "live-flag SHL rejection changed process observables",
+    )
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(
+    sys.platform != "linux" or platform.machine().lower() not in {_LINUX_X86_64, "amd64"},
+    reason="requires native Linux x86-64",
+)
+def test_pattern_substitution_shl_partial_write_restores_native_image(tmp_path: Path) -> None:
+    source = _build_native_pattern_fixture(tmp_path, "pattern-shl-rollback-source", _NATIVE_SHL_ASSEMBLY)
+    original = source.read_bytes()
+
+    for seed in range(64):
+        target = tmp_path / f"pattern-shl-partial-{seed}"
+        shutil.copyfile(source, target)
+        with Binary(target, writable=True) as binary:
+            binary.analyze("aaa")
+            write_state = _inject_partial_write(binary)
+            mutation_pass = PatternSubstitutionPass({"probability": 1.0, "seed": seed})
+            result = mutation_pass.apply(binary)
+            binary.save()
+        if write_state:
+            expect(result["mutations_applied"] == 0, result)
+            expect(not mutation_pass.get_records(), "partial-write rollback retained SHL records")
+            expect(target.read_bytes() == original, "partial-write rollback changed the native ELF image")
+            return
+
+    pytest.fail("no deterministic seed reached the SHL native write for failure injection")
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(
+    sys.platform != "linux" or platform.machine().lower() not in {_LINUX_X86_64, "amd64"},
+    reason="requires native Linux x86-64",
+)
+def test_pattern_substitution_shl_validation_rejection_restores_native_image(tmp_path: Path) -> None:
+    source = _build_native_pattern_fixture(tmp_path, "pattern-shl-validation-source", _NATIVE_SHL_ASSEMBLY)
+    original = source.read_bytes()
+
+    class RejectValidation:
+        def __init__(self) -> None:
+            self.validations = 0
+
+        def validate_mutation(self, _binary: Binary, _record: dict[str, object]) -> SimpleNamespace:
+            self.validations += 1
+            return SimpleNamespace(passed=False)
+
+    for seed in range(64):
+        target = tmp_path / f"pattern-shl-reject-{seed}"
+        shutil.copyfile(source, target)
+        validator = RejectValidation()
+        with Binary(target, writable=True) as binary:
+            binary.analyze("aaa")
+            mutation_pass = PatternSubstitutionPass({"probability": 1.0, "seed": seed})
+            mutation_pass.bind_runtime(validation_manager=validator)
+            result = mutation_pass.apply(binary)
+            binary.save()
+        if validator.validations:
+            expect(result["mutations_applied"] == 0, result)
+            expect(not mutation_pass.get_records(), "validation rejection retained SHL records")
+            expect(target.read_bytes() == original, "validation rejection changed the native ELF image")
+            return
+
+    pytest.fail("no deterministic seed reached SHL mutation validation")
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(
+    sys.platform != "linux" or platform.machine().lower() not in {_LINUX_X86_64, "amd64"},
+    reason="requires native Linux x86-64",
+)
+@pytest.mark.parametrize("pool_name", sorted(_NATIVE_UNFITTED_POOL_ASSEMBLIES))
+def test_pattern_substitution_unfittable_inc_dec_are_native_noops(pool_name: str, tmp_path: Path) -> None:
+    target = _build_native_pattern_fixture(
+        tmp_path,
+        f"pattern-{pool_name}-no-op",
+        _NATIVE_UNFITTED_POOL_ASSEMBLIES[pool_name],
+    )
+    original = target.read_bytes()
+    original_result = run_command([str(target)], capture_output=True)
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = PatternSubstitutionPass({"probability": 1.0, "seed": 20261215})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    mutated_result = run_command([str(target)], capture_output=True)
+    expect(result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), f"unfittable {pool_name} rewrite retained records")
+    expect(target.read_bytes() == original, f"unfittable {pool_name} rewrite changed the full ELF image")
+    expect(
+        original_result.returncode == mutated_result.returncode
+        and original_result.stdout == mutated_result.stdout
+        and original_result.stderr == mutated_result.stderr,
+        f"unfittable {pool_name} rewrite changed process observables",
+    )
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(
+    sys.platform != "linux" or platform.machine().lower() not in {_LINUX_X86_64, "amd64"},
+    reason="requires native Linux x86-64",
+)
+def test_pattern_substitution_junk_enhanced_oversize_rewrite_is_native_noop(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = _build_native_pattern_fixture(
+        tmp_path,
+        "pattern-junk-enhanced-no-op",
+        _NATIVE_EXTRA_POOL_ASSEMBLIES["set_reg_to_0"],
+    )
+    original = target.read_bytes()
+    original_result = run_command([str(target)], capture_output=True)
+    monkeypatch.setattr(randomness, "choices", lambda _population, _weights=None, *, k=1: [generator_xor_with_junk] * k)
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = PatternSubstitutionPass({"probability": 1.0, "seed": 20261215})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    mutated_result = run_command([str(target)], capture_output=True)
+    expect(result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "oversized junk-enhanced rewrite retained records")
+    expect(target.read_bytes() == original, "oversized junk-enhanced rewrite changed the full ELF image")
+    expect(
+        original_result.returncode == mutated_result.returncode
+        and original_result.stdout == mutated_result.stdout
+        and original_result.stderr == mutated_result.stderr,
+        "oversized junk-enhanced rewrite changed process observables",
+    )

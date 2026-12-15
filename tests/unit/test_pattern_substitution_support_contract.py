@@ -17,3 +17,14 @@ def test_pattern_substitution_support_matches_evidenced_cells() -> None:
     expect(support.supports("PE", "arm64"))
     expect(support.supports("Mach-O", "arm64"))
     expect(not support.supports("PE", "AArch64"))
+
+
+def test_shl_to_imul_profile_is_limited_to_size_preserving_immediates_and_rejects_live_flags() -> None:
+    original = {"disasm": "shl rax, 2", "size": 4}
+    replacement = PatternSubstitutionPass._shl_imul_replacement(original)
+
+    expect(replacement is not None and replacement[0].opcode == "imul rax, rax, 4")
+    expect(not PatternSubstitutionPass._preserves_flags(original, replacement or []))
+    expect(PatternSubstitutionPass._shl_imul_replacement({"disasm": "shl eax, 1", "size": 2}) is None)
+    expect(PatternSubstitutionPass._shl_imul_replacement({"disasm": "shl rax, 8", "size": 4}) is None)
+    expect(PatternSubstitutionPass._shl_imul_replacement({"disasm": "shl [rax], 2", "size": 4}) is None)

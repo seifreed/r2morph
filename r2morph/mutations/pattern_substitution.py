@@ -26,6 +26,7 @@ from typing import Any
 
 import r2morph.core.randomness as random
 from r2morph.core.constants import ARCH_BITS_32, ARCH_BITS_64, MAX_FUNCTION_ANALYSIS_COUNT
+from r2morph.core.register_tracker import REG_SIZES_MAP
 from r2morph.mutations.base import MutationPass, MutationRollbackError
 from r2morph.mutations.instruction_substitution_helpers import (
     equivalent_flags_written,
@@ -389,13 +390,47 @@ class PatternSubstitutionPass(MutationPass):
                 continue
             if idx in edited_indices:
                 continue
+            replacement = edit["replacement"]
+            if edit["pool"] == "shl_reg":
+                replacement = self._shl_imul_replacement(instructions[idx])
+                if replacement is None:
+                    continue
             flags_are_live = flags_live_after(disasms, idx)
-            if flags_are_live and not self._preserves_flags(instructions[idx], edit["replacement"]):
+            if flags_are_live and not self._preserves_flags(instructions[idx], replacement):
                 continue
-            if self._apply_edit(binary, func_addr, instructions[idx], edit):
+            selected_edit = {**edit, "replacement": replacement}
+            if self._apply_edit(binary, func_addr, instructions[idx], selected_edit):
                 applied += 1
                 edited_indices.add(idx)
         return applied
+
+    @staticmethod
+    def _shl_imul_replacement(instruction: dict[str, Any]) -> list[Instruction] | None:
+        """Use same-width IMUL for the only immediate shifts that fit in place."""
+        parts = str(instruction.get("disasm", "")).lower().split(maxsplit=1)
+        if len(parts) != _MOV_OPERAND_COUNT or parts[0] not in {"shl", "sal"}:
+            return None
+        operands = [operand.strip().lstrip("$#%") for operand in parts[1].split(",")]
+        if len(operands) != _MOV_OPERAND_COUNT:
+            return None
+        register, shift_text = operands
+        if register not in REG_SIZES_MAP:
+            return None
+        try:
+            shift = int(shift_text, 0)
+        except ValueError:
+            return None
+        if shift not in {2, 4} or instruction.get("size") not in {3, 4}:
+            return None
+        multiplier = 1 << shift
+        replacement = Instruction(
+            mnemonic="imul",
+            operand_1=register,
+            operand_2=register,
+            operand_3=str(multiplier),
+            opcode=f"imul {register}, {register}, {multiplier}",
+        )
+        return [replacement]
 
     @staticmethod
     def _preserves_flags(original: dict[str, Any], replacement: list[Any]) -> bool:

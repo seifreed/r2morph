@@ -451,7 +451,11 @@ verified import thunk. The separate PE x86 profile below is narrower. Other
 format and architecture cells follow their individual support-matrix evidence
 and remain limited to the resolver paths described for each fixture.
 PE x86 API hashing is stable only for the verified direct-IAT fallback path
-covered by its native Windows case; other resolver paths remain experimental.
+covered by its native Windows case. A bounded fallback now also recognizes an
+unnamed `E8 rel32` call to an `FF 25 [IAT]` thunk after checking executable
+section bounds and raw instruction bytes. Its Windows native JUnit case is now
+required in the next CI run; this path and other resolver forms remain
+experimental until that exact gate passes.
 PE x86 and x86-64 self-modifying code are bounded stable for their tested fixed-image fixtures: native Windows runs `49081934069` and `49085261933` passed result parity, probability-zero byte identity, and full-image rollback after a partial write.
 The ELF AArch64 code-cave search ignores zero-sized section and mapping-symbol records, which describe metadata rather than occupied instructions.
 Mach-O i386 and ARM32 NOP insertion are stable for the tested object-code fixtures: 13 tests pass for byte/layout preservation, safe-form handling, emulated state, probability-zero behavior, validator rollback, and partial writes. This does not claim support for executable Mach-O images.
@@ -585,8 +589,11 @@ SUB-to-DEC. Linux CI run [49526427961, job 152479049242](https://github.com/seif
 passed 14 exact cases, including parity across those fixtures, live-flag
 preservation, and full-image rollback after partial writes and validation
 rejection. This stable profile is limited to the tested ELF x86-64 rules;
-other rewrite families remain experimental until they have equivalent native
-parity and rollback evidence.
+the next seven cases extend it with size-preserving `SHL`/`SAL` by 2 or 4 to
+`IMUL` when flags are dead. Those new cases cover parity, live-flag rejection,
+safe no-ops for unfittable INC/DEC and junk patterns, and full-image rollback;
+their exact Linux gate is pending its next run. Other rewrite families remain
+experimental until they have equivalent native parity and rollback evidence.
 Flag-changing replacements such as ADD-to-LEA require flags to be proven dead;
 when flags may be read, only modeled flag-compatible replacements are allowed.
 Junk generation stops after bounded retries when no encodable gadget fits, so
