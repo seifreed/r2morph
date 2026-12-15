@@ -2541,6 +2541,7 @@ def test_elf_x86_64_pattern_substitution_workflow_requires_native_parity_and_rol
         "test_pattern_substitution_preserves_native_elf_x86_64_result",
         "test_pattern_substitution_and_to_sub_preserves_native_result_and_status_flags",
         "test_pattern_substitution_add_to_lea_preserves_native_output",
+        "test_pattern_substitution_sub_small_with_live_carry_is_full_image_noop",
         "test_partial_write_reporting_failure_is_restored_without_checkpoint",
         "test_partial_write_reporting_success_is_detected_and_restored",
         "test_failed_partial_write_with_unverifiable_rollback_raises",

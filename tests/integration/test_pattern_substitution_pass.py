@@ -160,6 +160,20 @@ observed: .quad 0, 0
 .section .note.GNU-stack,"",@progbits
 """
 
+_NATIVE_SUB_SMALL_LIVE_FLAGS_ASSEMBLY = r"""
+.section .text
+.global _start
+.type _start,@function
+_start:
+    mov $43, %eax
+    sub $1, %eax
+    setc %dil
+    mov $60, %eax
+    syscall
+.size _start, .-_start
+.section .note.GNU-stack,"",@progbits
+"""
+
 _NATIVE_EXTRA_POOL_ASSEMBLIES = {
     "mov_reg_value": r"""
 .section .text
@@ -867,6 +881,43 @@ def test_pattern_substitution_additional_native_rule_families_preserve_exit(pool
     expect(
         any(record.metadata.get("pattern_pool") == pool_name for record in records),
         f"expected an applied {pool_name} rewrite: {records!r}",
+    )
+    if pool_name == "sub_small":
+        expect(
+            any(record.original_disasm == "sub eax, 1" and record.mutated_disasm == "dec eax" for record in records),
+            f"expected the bounded SUB eax,1 → DEC eax rewrite: {records!r}",
+        )
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(
+    sys.platform != "linux" or platform.machine().lower() not in {_LINUX_X86_64, "amd64"},
+    reason="requires native Linux x86-64",
+)
+def test_pattern_substitution_sub_small_with_live_carry_is_full_image_noop(tmp_path: Path) -> None:
+    target = _build_native_pattern_fixture(
+        tmp_path,
+        "pattern-sub-small-live-carry",
+        _NATIVE_SUB_SMALL_LIVE_FLAGS_ASSEMBLY,
+    )
+    original = target.read_bytes()
+    original_result = run_command([str(target)], capture_output=True)
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = PatternSubstitutionPass({"probability": 1.0, "seed": 20261216})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    mutated_result = run_command([str(target)], capture_output=True)
+    expect(result["mutations_applied"] == 0, f"live-CF SUB→DEC was applied: {result!r}")
+    expect(not mutation_pass.get_records(), "live-CF SUB→DEC rejection retained a mutation record")
+    expect(target.read_bytes() == original, "live-CF SUB→DEC rejection changed the full ELF image")
+    expect(
+        original_result.returncode == mutated_result.returncode
+        and original_result.stdout == mutated_result.stdout
+        and original_result.stderr == mutated_result.stderr,
+        f"live-CF SUB→DEC rejection changed native process observables: {original_result!r} -> {mutated_result!r}",
     )
 
 

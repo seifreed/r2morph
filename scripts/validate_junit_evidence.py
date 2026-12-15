@@ -23,6 +23,7 @@ _PROFILES = {
             "test_pattern_substitution_additional_native_rule_families_preserve_exit[mov_reg_value]",
             "test_pattern_substitution_additional_native_rule_families_preserve_exit[set_reg_to_0]",
             "test_pattern_substitution_additional_native_rule_families_preserve_exit[sub_small]",
+            "test_pattern_substitution_sub_small_with_live_carry_is_full_image_noop",
             "test_pattern_substitution_sub_small_partial_write_restores_native_image",
             "test_pattern_substitution_sub_small_validation_rejection_restores_native_image",
             "test_pattern_substitution_shl_to_imul_preserves_native_result",
