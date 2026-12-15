@@ -42,6 +42,16 @@ _PROFILES = {
             "test_elf_arm64_cff_validation_exception_restores_full_image",
         },
     ),
+    "macho-arm64-control-flow-flattening": (
+        "Mach-O ARM64 ControlFlowFlattening",
+        {
+            "test_macho_arm64_cff_nop_sled_preserves_native_observables",
+            "test_macho_arm64_cff_probability_zero_is_full_image_noop",
+            "test_macho_arm64_cff_partial_write_restores_full_image",
+            "test_macho_arm64_cff_validation_rejection_restores_full_image",
+            "test_macho_arm64_cff_validator_exception_restores_full_image",
+        },
+    ),
     "elf-arm32-constant-unfolding": (
         "ELF ARM32 A32 ConstantUnfolding",
         {

@@ -36,6 +36,8 @@ _ELF_ARM32_A32_CFF_SECOND_FIXTURE_CASE_TIMEOUT_MINUTES = 10
 _ELF_ARM32_A32_CFF_SECOND_FIXTURE_ARTIFACT_RETENTION_DAYS = 7
 _MACHO_ARM64_STACK_STRINGS_JOB_TIMEOUT_MINUTES = 30
 _MACHO_ARM64_STACK_STRINGS_CASE_TIMEOUT_MINUTES = 10
+_MACHO_ARM64_CFF_CASE_TIMEOUT_MINUTES = 10
+_MACHO_ARM64_CFF_JOB_TIMEOUT_MINUTES = 30
 _BOUNDED_SHORT_JUMP_MOBILITY_TIMEOUT_MINUTES = 30
 _BOUNDED_DEAD_CODE_EXPANSION_TIMEOUT_MINUTES = 30
 _BOUNDED_ARM_EMULATOR_ARTIFACT_RETENTION_DAYS = 7
@@ -2326,6 +2328,37 @@ def test_linux_ci_requires_macho_arm32_a32_mutation_evidence() -> None:
         and "--profile macho-arm32-a32-mutations" in require["run"]
         and upload["if"] == "always() && runner.os == 'Linux' && matrix.python-version == '3.12'"
         and upload["with"]["path"] == "${{ runner.temp }}/macho-a32-mutations.xml"
+    )
+
+
+def test_macho_arm64_control_flow_flattening_workflow_requires_exact_evidence() -> None:
+    workflow = yaml.safe_load(
+        (_ROOT / ".github" / "workflows" / "macho-arm64-cff-native-evidence.yml").read_text(encoding="utf-8")
+    )
+    job = workflow["jobs"]["native-cff"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run exact Mach-O ARM64 ControlFlowFlattening cases")
+    gate = next(step for step in steps if step["name"] == "Require exact Mach-O ARM64 ControlFlowFlattening evidence")
+    upload = next(step for step in steps if step["name"] == "Upload Mach-O ARM64 ControlFlowFlattening evidence")
+    required_cases = (
+        "test_macho_arm64_cff_nop_sled_preserves_native_observables",
+        "test_macho_arm64_cff_probability_zero_is_full_image_noop",
+        "test_macho_arm64_cff_partial_write_restores_full_image",
+        "test_macho_arm64_cff_validation_rejection_restores_full_image",
+        "test_macho_arm64_cff_validator_exception_restores_full_image",
+    )
+    expect(
+        workflow["on"]["push"]["branches"] == ["main"]
+        and "workflow_dispatch" in workflow["on"]
+        and job["runs-on"] == "macos-latest"
+        and job["timeout-minutes"] == _MACHO_ARM64_CFF_JOB_TIMEOUT_MINUTES
+        and smoke["timeout-minutes"] == _MACHO_ARM64_CFF_CASE_TIMEOUT_MINUTES
+        and all(case in smoke["run"] for case in required_cases)
+        and gate["if"] == "always()"
+        and "scripts/validate_junit_evidence.py" in gate["run"]
+        and "--profile macho-arm64-control-flow-flattening" in gate["run"]
+        and upload["if"] == "always()"
+        and upload["with"]["path"] == "${{ runner.temp }}/macho-arm64-control-flow-flattening-native.xml"
     )
 
 

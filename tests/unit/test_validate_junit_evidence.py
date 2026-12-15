@@ -114,6 +114,19 @@ def test_elf_aarch64_stack_strings_profile_requires_all_eight_cases(tmp_path, ca
     expect(capsys.readouterr().out == "Validated 8 ELF AArch64 StackStrings cases\n")
 
 
+def test_macho_arm64_control_flow_flattening_profile_requires_all_five_cases(tmp_path, capsys) -> None:
+    label, required_cases = _PROFILES["macho-arm64-control-flow-flattening"]
+    suite = ET.Element("testsuite")
+    for name in sorted(required_cases):
+        ET.SubElement(suite, "testcase", name=name)
+    report_path = tmp_path / "macho-arm64-control-flow-flattening.xml"
+    ET.ElementTree(suite).write(report_path, encoding="unicode")
+
+    validate(report_path, required_cases, label)
+
+    expect(capsys.readouterr().out == "Validated 5 Mach-O ARM64 ControlFlowFlattening cases\n")
+
+
 def test_macho_arm32_a32_mutation_profile_requires_all_forty_five_cases(tmp_path, capsys) -> None:
     label, required_cases = _PROFILES["macho-arm32-a32-mutations"]
     suite = ET.Element("testsuite")

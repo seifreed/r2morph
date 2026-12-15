@@ -1,0 +1,75 @@
+name: Mach-O ARM64 ControlFlowFlattening Evidence
+
+"on":
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: macho-arm64-cff-${{ github.ref }}-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  native-cff:
+    name: Mach-O ARM64 ControlFlowFlattening native gate
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install Keystone shared library
+        run: |
+          brew install keystone
+          echo "DYLD_LIBRARY_PATH=$(brew --prefix keystone)/lib${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}" >> "$GITHUB_ENV"
+
+      - name: Install radare2
+        run: bash .github/scripts/install_radare2.sh
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install --editable . pytest pytest-cov unicorn defusedxml
+
+      - name: Verify native Apple Silicon host
+        run: |
+          python - <<'PY'
+          import platform
+
+          if platform.system() != "Darwin" or platform.machine().lower() not in {"arm64", "aarch64"}:
+              raise SystemExit(f"Expected a native macOS ARM64 runner, got {platform.system()} {platform.machine()}")
+          PY
+
+      - name: Run exact Mach-O ARM64 ControlFlowFlattening cases
+        timeout-minutes: 10
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="${RUNNER_TEMP}/macho-arm64-control-flow-flattening-native.xml"
+          tests/integration/test_macho_arm64_control_flow_flattening.py::test_macho_arm64_cff_nop_sled_preserves_native_observables
+          tests/integration/test_macho_arm64_control_flow_flattening.py::test_macho_arm64_cff_probability_zero_is_full_image_noop
+          tests/integration/test_macho_arm64_control_flow_flattening.py::test_macho_arm64_cff_partial_write_restores_full_image
+          tests/integration/test_macho_arm64_control_flow_flattening.py::test_macho_arm64_cff_validation_rejection_restores_full_image
+          tests/integration/test_macho_arm64_control_flow_flattening.py::test_macho_arm64_cff_validator_exception_restores_full_image
+
+      - name: Require exact Mach-O ARM64 ControlFlowFlattening evidence
+        if: always()
+        run: >-
+          python scripts/validate_junit_evidence.py
+          --report "${RUNNER_TEMP}/macho-arm64-control-flow-flattening-native.xml"
+          --profile macho-arm64-control-flow-flattening
+
+      - name: Upload Mach-O ARM64 ControlFlowFlattening evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: macho-arm64-control-flow-flattening-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-arm64-control-flow-flattening-native.xml
+          if-no-files-found: error
+          retention-days: 7
