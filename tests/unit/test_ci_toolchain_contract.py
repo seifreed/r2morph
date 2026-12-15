@@ -2830,12 +2830,15 @@ def test_elf_arm32_constant_unfolding_has_an_exact_emulator_gate() -> None:
     )
     job = workflow["jobs"]["elf-arm32-constant-unfolding-emulator"]
     steps = job["steps"]
+    system_dependencies = next(step for step in steps if step["name"] == "Install system build dependencies")
     smoke = next(step for step in steps if step["name"] == "Run ELF ARM32 A32 ConstantUnfolding cases")
     gate = next(step for step in steps if step["name"] == "Require exact ELF ARM32 A32 ConstantUnfolding evidence")
     upload = next(step for step in steps if step["name"] == "Upload ELF ARM32 A32 ConstantUnfolding emulator evidence")
 
     expect(
         job["runs-on"] == "ubuntu-24.04"
+        and "gcc-arm-linux-gnueabihf" in system_dependencies["run"]
+        and "qemu-user" in system_dependencies["run"]
         and "pytest" in smoke["run"]
         and "tests/integration/test_constant_unfolding_elf_arm32.py" in smoke["run"]
         and "test_elf_arm32_constant_unfolding_zero_preserves_emulated_exit_code" in smoke["run"]
