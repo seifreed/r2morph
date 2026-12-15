@@ -202,7 +202,8 @@ def test_elf_arm32_a32_instruction_expansion_second_fixture_preserves_state(tmp_
     expect(records[0].original_bytes == original_code[:_CANDIDATE_SIZE].hex(), records[0].to_dict())
     expect(records[0].mutated_bytes != records[0].original_bytes, records[0].to_dict())
     expect(
-        records[0].original_disasm == "mov r2, 0" and records[0].mutated_disasm in {"eor r2, r2, r2", "sub r2, r2, r2"},
+        records[0].original_disasm == "mov r2, 0"
+        and records[0].mutated_disasm in {"eor r2, r2, r2", "sub r2, r2, r2", "bic r2, r2, r2"},
         records[0].to_dict(),
     )
     expect(before == after, "second A32 expansion fixture changed registers, flags, stack, or return state")
@@ -243,6 +244,7 @@ def test_elf_arm32_a32_instruction_expansion_second_fixture_partial_write_restor
     with _open_binary(target) as binary:
         function = _function(binary)
         address = int(function["addr"])
+        candidate = binary.get_function_disasm(address)[0]
         real_read, real_write = binary.read_bytes, binary.write_bytes
 
         def partial_write(location: int, data: bytes) -> bool:
@@ -260,6 +262,11 @@ def test_elf_arm32_a32_instruction_expansion_second_fixture_partial_write_restor
 
         monkeypatch.setattr(binary, "write_bytes", partial_write)
         mutation_pass = _new_pass(1.0)
+        monkeypatch.setattr(
+            mutation_pass,
+            "_get_instructions",
+            lambda _binary, _function: [candidate],
+        )
         result = mutation_pass.apply(binary)
         binary.save()
 

@@ -333,6 +333,11 @@ def test_elf_arm32_a32_instruction_expansion_second_fixture_requires_exact_unico
         "test_elf_arm32_a32_instruction_expansion_second_fixture_probability_zero_is_full_image_noop",
         "test_elf_arm32_a32_instruction_expansion_second_fixture_partial_write_restores_full_image",
         "test_elf_arm32_a32_instruction_expansion_second_fixture_validation_rejection_restores_full_image",
+        "test_elf_arm32_a32_instruction_expansion_bic_matches_all_register_and_nzcv_states",
+        "test_elf_arm32_a32_instruction_expansion_bic_probability_zero_is_full_image_noop",
+        "test_elf_arm32_a32_instruction_expansion_bic_partial_write_restores_full_image",
+        "test_elf_arm32_a32_instruction_expansion_bic_validation_rejection_restores_full_image",
+        "test_elf_arm32_a32_instruction_expansion_rejects_flag_setting_movs",
     )
 
     expect(
@@ -342,6 +347,7 @@ def test_elf_arm32_a32_instruction_expansion_second_fixture_requires_exact_unico
         and "clang lld" in " ".join(step.get("run", "") for step in steps)
         and "unicorn" in " ".join(step.get("run", "") for step in steps)
         and "tests/integration/test_instruction_expansion_elf_arm32_a32_second_fixture.py" in smoke["run"]
+        and "tests/integration/test_instruction_expansion_elf_arm32_a32_bic.py" in smoke["run"]
         and all(case in smoke["run"] for case in required_cases)
         and '--junitxml="${RUNNER_TEMP}/elf-arm32-a32-instruction-expansion-second-fixture.xml"' in smoke["run"]
     )

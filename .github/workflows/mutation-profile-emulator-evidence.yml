@@ -2461,6 +2461,7 @@ jobs:
 
       - name: Install A32 fixture toolchain
         run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
           sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 update
           sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 install -y clang lld
 
@@ -2539,6 +2540,7 @@ jobs:
 
       - name: Install A32 fixture toolchain
         run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
           sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 update
           sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 install -y clang lld
 
@@ -2891,7 +2893,12 @@ jobs:
             tests/integration/test_instruction_expansion_elf_arm32_a32_second_fixture.py::test_elf_arm32_a32_instruction_expansion_second_fixture_preserves_state \
             tests/integration/test_instruction_expansion_elf_arm32_a32_second_fixture.py::test_elf_arm32_a32_instruction_expansion_second_fixture_probability_zero_is_full_image_noop \
             tests/integration/test_instruction_expansion_elf_arm32_a32_second_fixture.py::test_elf_arm32_a32_instruction_expansion_second_fixture_partial_write_restores_full_image \
-            tests/integration/test_instruction_expansion_elf_arm32_a32_second_fixture.py::test_elf_arm32_a32_instruction_expansion_second_fixture_validation_rejection_restores_full_image
+            tests/integration/test_instruction_expansion_elf_arm32_a32_second_fixture.py::test_elf_arm32_a32_instruction_expansion_second_fixture_validation_rejection_restores_full_image \
+            tests/integration/test_instruction_expansion_elf_arm32_a32_bic.py::test_elf_arm32_a32_instruction_expansion_bic_matches_all_register_and_nzcv_states \
+            tests/integration/test_instruction_expansion_elf_arm32_a32_bic.py::test_elf_arm32_a32_instruction_expansion_bic_probability_zero_is_full_image_noop \
+            tests/integration/test_instruction_expansion_elf_arm32_a32_bic.py::test_elf_arm32_a32_instruction_expansion_bic_partial_write_restores_full_image \
+            tests/integration/test_instruction_expansion_elf_arm32_a32_bic.py::test_elf_arm32_a32_instruction_expansion_bic_validation_rejection_restores_full_image \
+            tests/integration/test_instruction_expansion_elf_arm32_a32_bic.py::test_elf_arm32_a32_instruction_expansion_rejects_flag_setting_movs
 
       - name: Require complete ELF ARM32 A32 InstructionExpansion JUnit evidence
         if: always()
@@ -2914,6 +2921,11 @@ jobs:
               "test_elf_arm32_a32_instruction_expansion_second_fixture_probability_zero_is_full_image_noop",
               "test_elf_arm32_a32_instruction_expansion_second_fixture_partial_write_restores_full_image",
               "test_elf_arm32_a32_instruction_expansion_second_fixture_validation_rejection_restores_full_image",
+              "test_elf_arm32_a32_instruction_expansion_bic_matches_all_register_and_nzcv_states",
+              "test_elf_arm32_a32_instruction_expansion_bic_probability_zero_is_full_image_noop",
+              "test_elf_arm32_a32_instruction_expansion_bic_partial_write_restores_full_image",
+              "test_elf_arm32_a32_instruction_expansion_bic_validation_rejection_restores_full_image",
+              "test_elf_arm32_a32_instruction_expansion_rejects_flag_setting_movs",
           }
           missing = sorted(required - set(names))
           duplicates = sorted(name for name in required if names.count(name) != 1)
@@ -2952,6 +2964,7 @@ jobs:
 
       - name: Install ARM32 execution toolchain
         run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
           sudo apt-get update
           sudo apt-get install --yes gcc-arm-linux-gnueabihf qemu-user
 
@@ -3048,7 +3061,10 @@ jobs:
           cache: pip
 
       - name: Install A32 fixture toolchain
-        run: sudo apt-get update && sudo apt-get install --yes clang lld
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
+          sudo apt-get update
+          sudo apt-get install --yes clang lld
 
       - name: Install radare2
         run: bash .github/scripts/install_radare2.sh

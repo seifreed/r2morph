@@ -407,7 +407,7 @@ rewrite profile. Native Linux run `49064772883` passed execution and flag
 parity, full-image probability-zero no-op, and partial-write rollback; this
 does not establish general cross-format parity.
 
-ELF x86-32 and AArch64 InstructionExpansion are stable for the tested shift rewrite in each fixed fixture. Native Linux run [49104576908](https://github.com/seifreed/r2morph/actions/runs/49104576908) passed execution parity, probability-zero full-image identity, partial-write rollback, and validator-rejection rollback on both architectures. A32 `ADD` and `SUB` immediate rewrites now require NZCV to be dead before they may set flags; the Linux QEMU gate checks both rewrites and rejects them when a later instruction reads NZCV. A32 also adds `MOV Rd, Rm` → `ORR Rd, Rm, Rm` for distinct `r0`–`r12`; a new QEMU/Unicorn case checks full-state and live-NZCV parity, pending its next CI result. Other instruction families and target profiles remain experimental. ELF AArch64 DeadCodeInjection is stable only for the tested fixed NOP-padding fixture. Native Linux ARM64 run [49105479884](https://github.com/seifreed/r2morph/actions/runs/49105479884) passed output parity, probability-zero image identity, partial-write rollback, and validator-rejection rollback.
+ELF x86-32 and AArch64 InstructionExpansion are stable for the tested shift rewrite in each fixed fixture. Native Linux run [49104576908](https://github.com/seifreed/r2morph/actions/runs/49104576908) passed execution parity, probability-zero full-image identity, partial-write rollback, and validator-rejection rollback on both architectures. A32 `ADD` and `SUB` immediate rewrites now require NZCV to be dead before they may set flags; the Linux QEMU gate checks both rewrites and rejects them when a later instruction reads NZCV. A32 also has bounded `MOV Rd, Rm` → `ORR Rd, Rm, Rm` and `MOV Rd, #0` → `BIC Rd, Rd, Rd` candidates. Their QEMU/Unicorn cases check full-state and live-NZCV parity plus no-op and rollback behavior; the BIC gate is pending its next CI result. Other instruction families and target profiles remain experimental. ELF AArch64 DeadCodeInjection is stable only for the tested fixed NOP-padding fixture. Native Linux ARM64 run [49105479884](https://github.com/seifreed/r2morph/actions/runs/49105479884) passed output parity, probability-zero image identity, partial-write rollback, and validator-rejection rollback.
 ELF ARM32/A32 InstructionExpansion is bounded stable for the tested `mov r2, 0` rewrite in two pinned static fixtures. Linux CI run [49362807208](https://github.com/seifreed/r2morph/actions/runs/49362807208) passed the QEMU transaction gate and four exact independent-fixture Unicorn cases. Native ARM hardware and other rewrites are not claimed.
 
 ELF x86-32 PatternSubstitution is stable for the tested native fixture only.
@@ -576,8 +576,11 @@ ELF x86-32 instruction substitution has a bounded `test ecx, ecx` →
 CF/PF/ZF/SF/OF parity for zero, one, the sign-bit boundary, and all-one inputs,
 plus probability-zero identity and full-image rollback after partial writes or
 validation rejection. The new four-case native gate is pending its first CI
-result. Other equivalence groups remain experimental; this does not establish
-support for the full x86-32 substitution catalog.
+result. A second bounded profile, `mov eax, 0` → `xor eax, eax` or `sub eax, eax`,
+checks native results for the same boundary inputs, probability-zero identity,
+partial-write rollback, and validator-rejection rollback; its exact gate is
+also pending. Other equivalence groups remain experimental; these profiles do
+not establish support for the full x86-32 substitution catalog.
 ELF AArch64 self-modifying code is bounded stable for its pinned static
 ET_EXEC fixture: native Linux ARM64 run `49094627048` passed execution/syscall
 parity, probability-zero image identity, and full-image rollback after a partial
@@ -585,14 +588,14 @@ write. The profile requires single-threaded initialization and excludes PIE or
 dynamically linked images.
 Pattern substitution has bounded Linux x86-64 native cases for MOV-to-LEA,
 AND-to-SUB flag preservation, ADD-to-LEA output parity, MOV-zero-to-XOR, and
-SUB-to-DEC. Linux CI run [49526427961, job 152479049242](https://github.com/seifreed/r2morph/actions/runs/49526427961/job/152479049242)
+SUB-to-DEC. A further `ADD reg, 1` → `INC reg` profile is allowed only when
+flags are dead; its gate checks native result parity, live-flag rejection, and
+write and validation rollback. Linux CI run [49526427961, job 152479049242](https://github.com/seifreed/r2morph/actions/runs/49526427961/job/152479049242)
 passed 14 exact cases, including parity across those fixtures, live-flag
 preservation, and full-image rollback after partial writes and validation
 rejection. This stable profile is limited to the tested ELF x86-64 rules;
-the next seven cases extend it with size-preserving `SHL`/`SAL` by 2 or 4 to
-`IMUL` when flags are dead. Those new cases cover parity, live-flag rejection,
-safe no-ops for unfittable INC/DEC and junk patterns, and full-image rollback;
-their exact Linux gate is pending its next run. Other rewrite families remain
+seven `SHL`/`SAL` by 2 or 4 → `IMUL` cases and the four `ADD reg, 1` → `INC reg`
+cases are pending their exact Linux gates. Other rewrite families remain
 experimental until they have equivalent native parity and rollback evidence.
 Flag-changing replacements such as ADD-to-LEA require flags to be proven dead;
 when flags may be read, only modeled flag-compatible replacements are allowed.

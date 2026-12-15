@@ -30,7 +30,7 @@ if importlib.util.find_spec("yaml") is None:
 from r2morph import MorphEngine
 from r2morph.core.binary import Binary
 from r2morph.core.engine_run import EngineRunOptions
-from r2morph.mutations.pattern_generators import generator_xor_with_junk
+from r2morph.mutations.pattern_generators import generator_add_inc_chain, generator_xor_with_junk
 from r2morph.mutations.pattern_integration import PatternMatchIntegration
 from r2morph.mutations.pattern_substitution import PatternSubstitutionPass
 from r2morph.mutations.pattern_types import Instruction
@@ -40,6 +40,7 @@ from tests.utils.process import run_command
 
 _LINUX_X86_64 = "x86_64"
 _EXPECTED_NATIVE_EXIT = 42
+_EXPECTED_ADD_INC_EXIT = 41
 _FLAGS_OUTPUT_SIZE = 16
 _VALUE_OUTPUT_SIZE = 8
 _STATUS_FLAG_MASK = (1 << 0) | (1 << 2) | (1 << 6) | (1 << 7) | (1 << 11)
@@ -116,6 +117,46 @@ _start:
 .section .data
 .balign 8
 observed: .quad 0
+.section .note.GNU-stack,"",@progbits
+"""
+
+_NATIVE_ADD_INC_ASSEMBLY = r"""
+.section .text
+.global _start
+.type _start,@function
+_start:
+    mov $40, %edi
+    add $1, %edi
+    cmp $0, %edi
+    mov $60, %eax
+    syscall
+.size _start, .-_start
+.section .note.GNU-stack,"",@progbits
+"""
+
+_NATIVE_ADD_INC_LIVE_FLAGS_ASSEMBLY = r"""
+.section .text
+.global _start
+.type _start,@function
+_start:
+    mov $40, %edi
+    add $1, %edi
+    pushfq
+    pop %r10
+    mov %rdi, observed(%rip)
+    mov %r10, observed+8(%rip)
+    mov $1, %eax
+    mov $1, %edi
+    lea observed(%rip), %rsi
+    mov $16, %edx
+    syscall
+    mov $60, %eax
+    xor %edi, %edi
+    syscall
+.size _start, .-_start
+.section .data
+.balign 8
+observed: .quad 0, 0
 .section .note.GNU-stack,"",@progbits
 """
 
@@ -318,25 +359,12 @@ def _mutate_until_pool_selected(source: Path, tmp_path: Path, pool_name: str) ->
     pytest.fail(f"no native mutation selected pattern pool {pool_name!r} in 64 deterministic seeds")
 
 
-def _inject_partial_write(binary: Binary) -> dict[str, int]:
-    state: dict[str, int] = {}
-    real_read, real_write = binary.read_bytes, binary.write_bytes
+def _force_add_inc_generator(monkeypatch: pytest.MonkeyPatch) -> None:
+    def choose_generator(population: list[object], **kwargs: object) -> list[object]:
+        generator = generator_add_inc_chain if generator_add_inc_chain in population else population[0]
+        return [generator] * int(kwargs["k"])
 
-    def partial_write(address: int, data: bytes) -> bool:
-        if not state and real_read(address, len(data)) != data:
-            original_bytes = real_read(address, len(data))
-            changed = next(
-                index for index, pair in enumerate(zip(original_bytes, data, strict=True)) if pair[0] != pair[1]
-            )
-            partial_size = changed + 1
-            expect(partial_size < len(data), "pattern rewrite has no partial-write range")
-            state["size"] = len(data)
-            expect(real_write(address, data[:partial_size]), "could not inject partial pattern write")
-            return False
-        return real_write(address, data)
-
-    binary.write_bytes = partial_write
-    return state
+    monkeypatch.setattr(randomness, "choices", choose_generator)
 
 
 def _inject_partial_write(binary: Binary) -> dict[str, int]:
@@ -657,6 +685,157 @@ def test_pattern_substitution_add_to_lea_preserves_native_output(tmp_path: Path)
     sys.platform != "linux" or platform.machine().lower() not in {_LINUX_X86_64, "amd64"},
     reason="requires native Linux x86-64",
 )
+def test_pattern_substitution_add_one_to_inc_preserves_native_result_when_flags_are_dead(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    original = _build_native_pattern_fixture(tmp_path, "pattern-add-inc-original", _NATIVE_ADD_INC_ASSEMBLY)
+    original_result = run_command([str(original)], capture_output=True)
+    expect(
+        original_result.returncode == _EXPECTED_ADD_INC_EXIT
+        and not original_result.stdout
+        and not original_result.stderr
+    )
+
+    target = tmp_path / "pattern-add-inc-mutated"
+    shutil.copyfile(original, target)
+    _force_add_inc_generator(monkeypatch)
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = PatternSubstitutionPass({"probability": 1.0, "seed": 20261216})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    mutated_result = run_command([str(target)], capture_output=True)
+    records = mutation_pass.get_records()
+    expect(result["mutations_applied"] == 1, f"expected one bounded ADD→INC rewrite: {result!r}")
+    expect(
+        len(records) == 1
+        and records[0].original_disasm.startswith("add ")
+        and records[0].mutated_disasm == "inc edi"
+        and records[0].metadata.get("pattern_pool") == "add_small",
+        f"expected the exact ADD edi,1→INC edi mutation: {records!r}",
+    )
+    expect(
+        original_result.returncode == mutated_result.returncode == _EXPECTED_ADD_INC_EXIT
+        and original_result.stdout == mutated_result.stdout
+        and original_result.stderr == mutated_result.stderr,
+        f"ADD→INC changed native process observables: {original_result!r} -> {mutated_result!r}",
+    )
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(
+    sys.platform != "linux" or platform.machine().lower() not in {_LINUX_X86_64, "amd64"},
+    reason="requires native Linux x86-64",
+)
+def test_pattern_substitution_add_to_inc_with_live_flags_is_full_image_noop(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = _build_native_pattern_fixture(tmp_path, "pattern-add-inc-live-flags", _NATIVE_ADD_INC_LIVE_FLAGS_ASSEMBLY)
+    original = target.read_bytes()
+    original_result = run_command([str(target)], capture_output=True)
+    _force_add_inc_generator(monkeypatch)
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = PatternSubstitutionPass({"probability": 1.0, "seed": 20261216})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    mutated_result = run_command([str(target)], capture_output=True)
+    expect(result["mutations_applied"] == 0, f"live-flag ADD→INC was applied: {result!r}")
+    expect(not mutation_pass.get_records(), "live-flag ADD→INC rejection retained a mutation record")
+    expect(target.read_bytes() == original, "live-flag ADD→INC rejection changed the full ELF image")
+    expect(
+        original_result.returncode == mutated_result.returncode == 0
+        and original_result.stdout == mutated_result.stdout
+        and original_result.stderr == mutated_result.stderr,
+        f"live-flag ADD→INC changed native process observables: {original_result!r} -> {mutated_result!r}",
+    )
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(
+    sys.platform != "linux" or platform.machine().lower() not in {_LINUX_X86_64, "amd64"},
+    reason="requires native Linux x86-64",
+)
+def test_pattern_substitution_add_to_inc_partial_write_restores_native_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = _build_native_pattern_fixture(tmp_path, "pattern-add-inc-rollback-source", _NATIVE_ADD_INC_ASSEMBLY)
+    original = source.read_bytes()
+    target = tmp_path / "pattern-add-inc-partial"
+    shutil.copyfile(source, target)
+    original_result = run_command([str(target)], capture_output=True)
+    _force_add_inc_generator(monkeypatch)
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        write_state = _inject_partial_write(binary)
+        mutation_pass = PatternSubstitutionPass({"probability": 1.0, "seed": 20261216})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    mutated_result = run_command([str(target)], capture_output=True)
+    expect(write_state, "ADD→INC did not reach the injected partial write")
+    expect(result["mutations_applied"] == 0, f"partial ADD→INC write was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "partial ADD→INC rollback retained a mutation record")
+    expect(target.read_bytes() == original, "partial ADD→INC rollback changed the full ELF image")
+    expect(
+        original_result.returncode == mutated_result.returncode == _EXPECTED_ADD_INC_EXIT
+        and original_result.stdout == mutated_result.stdout
+        and original_result.stderr == mutated_result.stderr,
+        f"partial ADD→INC rollback changed native process observables: {original_result!r} -> {mutated_result!r}",
+    )
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(
+    sys.platform != "linux" or platform.machine().lower() not in {_LINUX_X86_64, "amd64"},
+    reason="requires native Linux x86-64",
+)
+def test_pattern_substitution_add_to_inc_validation_rejection_restores_native_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = _build_native_pattern_fixture(tmp_path, "pattern-add-inc-validation", _NATIVE_ADD_INC_ASSEMBLY)
+    original = target.read_bytes()
+    original_result = run_command([str(target)], capture_output=True)
+    _force_add_inc_generator(monkeypatch)
+
+    class RejectValidation:
+        def __init__(self) -> None:
+            self.validations = 0
+
+        def validate_mutation(self, _binary: Binary, _record: dict[str, object]) -> SimpleNamespace:
+            self.validations += 1
+            return SimpleNamespace(passed=False)
+
+    validator = RejectValidation()
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = PatternSubstitutionPass({"probability": 1.0, "seed": 20261216})
+        mutation_pass.bind_runtime(validation_manager=validator)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    mutated_result = run_command([str(target)], capture_output=True)
+    expect(validator.validations == 1, f"ADD→INC validation was not exercised: {validator.validations}")
+    expect(result["mutations_applied"] == 0, f"validation rejection counted ADD→INC: {result!r}")
+    expect(not mutation_pass.get_records(), "ADD→INC validation rejection retained a mutation record")
+    expect(target.read_bytes() == original, "ADD→INC validation rejection changed the full ELF image")
+    expect(
+        original_result.returncode == mutated_result.returncode == _EXPECTED_ADD_INC_EXIT
+        and original_result.stdout == mutated_result.stdout
+        and original_result.stderr == mutated_result.stderr,
+        f"ADD→INC validation rejection changed process observables: {original_result!r} -> {mutated_result!r}",
+    )
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(
+    sys.platform != "linux" or platform.machine().lower() not in {_LINUX_X86_64, "amd64"},
+    reason="requires native Linux x86-64",
+)
 @pytest.mark.parametrize("pool_name", sorted(_NATIVE_EXTRA_POOL_ASSEMBLIES))
 def test_pattern_substitution_additional_native_rule_families_preserve_exit(pool_name: str, tmp_path: Path) -> None:
     original = _build_native_pattern_fixture(
@@ -914,7 +1093,7 @@ def test_pattern_substitution_junk_enhanced_oversize_rewrite_is_native_noop(
     )
     original = target.read_bytes()
     original_result = run_command([str(target)], capture_output=True)
-    monkeypatch.setattr(randomness, "choices", lambda _population, _weights=None, *, k=1: [generator_xor_with_junk] * k)
+    monkeypatch.setattr(randomness, "choices", lambda _population, **kwargs: [generator_xor_with_junk] * kwargs["k"])
 
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")

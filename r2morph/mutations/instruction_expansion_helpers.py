@@ -36,6 +36,7 @@ EXPANSION_RULES: dict[str, dict[tuple[str, ...], list[list[tuple[str, ...]]]]] =
         ("mov", "reg", "#0"): [
             [("eor", "reg", "reg", "reg")],
             [("sub", "reg", "reg", "reg")],
+            [("bic", "reg", "reg", "reg")],
         ],
         ("sub", "reg", "same_reg", "#1"): [
             [("subs", "reg", "reg", "#1")],

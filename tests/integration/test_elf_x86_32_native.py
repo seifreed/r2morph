@@ -570,6 +570,50 @@ def _build_x86_32_elf(
         ".Ltest_inputs:\n"
         "    .long 0, 1, 0x80000000, 0xffffffff\n"
     )
+    mov_zero_observables_source = (
+        ".text\n"
+        ".globl _start\n"
+        ".type _start,@function\n"
+        "_start:\n"
+        "    movl $.Ltest_inputs, %esi\n"
+        "    movl (%esi), %ecx\n"
+        "    call compute\n"
+        "    cmpl %ecx, %eax\n"
+        "    jne fail\n"
+        "    movl 4(%esi), %ecx\n"
+        "    call compute\n"
+        "    cmpl %ecx, %eax\n"
+        "    jne fail\n"
+        "    movl 8(%esi), %ecx\n"
+        "    call compute\n"
+        "    cmpl %ecx, %eax\n"
+        "    jne fail\n"
+        "    movl 12(%esi), %ecx\n"
+        "    call compute\n"
+        "    cmpl %ecx, %eax\n"
+        "    jne fail\n"
+        "    movl $42, %ebx\n"
+        "    jmp exit\n"
+        "fail:\n"
+        "    movl $99, %ebx\n"
+        "exit:\n"
+        "    pushl $1\n"
+        "    popl %eax\n"
+        "    int $0x80\n"
+        ".size _start, .-_start\n"
+        ".type compute,@function\n"
+        "compute:\n"
+        "    movl $0, %eax\n"
+        "    addl %ecx, %eax\n"
+        "    .rept 8\n"
+        "    nop\n"
+        "    .endr\n"
+        "    ret\n"
+        ".size compute, .-compute\n"
+        ".section .rodata\n"
+        ".Ltest_inputs:\n"
+        "    .long 0, 1, 0x80000000, 0xffffffff\n"
+    )
     fixture_source = {
         "api_hashing": api_hashing_source,
         "anti_disassembly": anti_disassembly_source,
@@ -577,6 +621,7 @@ def _build_x86_32_elf(
         "control_flow_flattening": control_flow_flattening_source,
         "function_outlining": function_outlining_source,
         "instruction_substitution_test_or": test_or_observables_source,
+        "instruction_substitution_mov_zero": mov_zero_observables_source,
         "data_flow": data_flow_source,
         "opaque_predicates": opaque_predicates_source,
         "pattern": pattern_source,
@@ -1838,6 +1883,17 @@ def _build_test_or_substitution_fixture(tmp_path: Path) -> Path:
     return _build_x86_32_elf(tmp_path, fixture="instruction_substitution_test_or")
 
 
+def _build_mov_zero_substitution_fixture(tmp_path: Path) -> Path:
+    return _build_x86_32_elf(tmp_path, fixture="instruction_substitution_mov_zero")
+
+
+def _restrict_to_mov_zero_compute(binary: Binary, monkeypatch: pytest.MonkeyPatch) -> None:
+    function = next(
+        function for function in binary.get_functions() if str(function.get("name", "")).endswith("compute")
+    )
+    monkeypatch.setattr(binary, "get_functions", lambda: [function])
+
+
 def _new_test_or_substitution_pass(probability: float = 1.0) -> InstructionSubstitutionPass:
     return InstructionSubstitutionPass(
         {
@@ -1847,6 +1903,29 @@ def _new_test_or_substitution_pass(probability: float = 1.0) -> InstructionSubst
             "strict_size": True,
             "seed": 20261215,
         }
+    )
+
+
+def _new_mov_zero_substitution_pass(probability: float = 1.0) -> InstructionSubstitutionPass:
+    return InstructionSubstitutionPass(
+        {
+            "max_substitutions_per_function": 1,
+            "probability": probability,
+            "force_different": True,
+            "seed": 20261216,
+        }
+    )
+
+
+def _expect_mov_zero_substitution_record(mutation_pass: InstructionSubstitutionPass) -> None:
+    records = mutation_pass.get_records()
+    expect(len(records) == 1, f"expected one exact MOV-zero substitution, got {records!r}")
+    record = records[0]
+    original = " ".join(record.original_disasm.lower().replace("movl", "mov").split())
+    replacement = " ".join(record.metadata["equivalence_replacement_pattern"].lower().split())
+    expect(
+        original in {"mov eax, 0", "mov eax, 0x0"} and replacement in {"xor eax, eax", "sub eax, eax"},
+        f"substitution escaped the bounded MOV-zero rule: {record.to_dict()!r}",
     )
 
 
@@ -2007,6 +2086,149 @@ def test_elf_x86_32_instruction_substitution_test_or_validation_rejection_restor
         == (rejected.returncode, rejected.stdout, rejected.stderr)
         == (42, "", ""),
         "validator rollback changed fixed TEST/OR fixture execution",
+    )
+
+
+def test_elf_x86_32_instruction_substitution_mov_zero_preserves_native_results(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
+
+    binary_path = _build_mov_zero_substitution_fixture(tmp_path)
+    original_image = binary_path.read_bytes()
+    original = run_command([binary_path], text=True, timeout=30)
+    mutation_pass = _new_mov_zero_substitution_pass()
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        _restrict_to_mov_zero_compute(binary, monkeypatch)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    mutated = run_command([binary_path], text=True, timeout=30)
+    expect(result["mutations_applied"] == 1, f"bounded MOV-zero rule was not applied: {result!r}")
+    _expect_mov_zero_substitution_record(mutation_pass)
+    expect(original_image != binary_path.read_bytes(), "MOV-zero substitution did not alter the ELF32 image")
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (mutated.returncode, mutated.stdout, mutated.stderr)
+        == (42, "", ""),
+        "MOV-zero substitution changed results for 0, 1, INT_MIN, or -1",
+    )
+
+
+def test_elf_x86_32_instruction_substitution_mov_zero_probability_zero_is_full_image_noop(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
+
+    binary_path = _build_mov_zero_substitution_fixture(tmp_path)
+    original_image = binary_path.read_bytes()
+    original = run_command([binary_path], text=True, timeout=30)
+    mutation_pass = _new_mov_zero_substitution_pass(probability=0.0)
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        _restrict_to_mov_zero_compute(binary, monkeypatch)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    unchanged = run_command([binary_path], text=True, timeout=30)
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), f"probability=0 mutated: {result!r}")
+    expect(binary_path.read_bytes() == original_image, "probability=0 changed the fixed MOV-zero fixture")
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (unchanged.returncode, unchanged.stdout, unchanged.stderr)
+        == (42, "", ""),
+        "probability=0 changed fixed MOV-zero fixture execution",
+    )
+
+
+def test_elf_x86_32_instruction_substitution_mov_zero_partial_write_restores_full_image(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
+
+    binary_path = _build_mov_zero_substitution_fixture(tmp_path)
+    original_image = binary_path.read_bytes()
+    original = run_command([binary_path], text=True, timeout=30)
+    mutation_pass = _new_mov_zero_substitution_pass()
+    partial_write_seen = False
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        _restrict_to_mov_zero_compute(binary, monkeypatch)
+        real_write = binary.write_bytes
+
+        def partial_write_once(address: int, data: bytes) -> bool:
+            nonlocal partial_write_seen
+            if not partial_write_seen and data != binary.read_bytes(address, len(data)):
+                partial_write_seen = True
+                expect(len(data) > 1, "MOV-zero rewrite was too short for partial-write injection")
+                expect(real_write(address, data[:1]), "could not inject partial MOV-zero write")
+                return False
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write_once)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    restored = run_command([binary_path], text=True, timeout=30)
+    expect(partial_write_seen, "MOV-zero rule did not reach partial-write injection")
+    expect(
+        result["mutations_applied"] == 0 and not mutation_pass.get_records(),
+        f"partial MOV-zero write was retained: {result!r}",
+    )
+    expect(binary_path.read_bytes() == original_image, "partial MOV-zero rollback changed the full ELF32 image")
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (restored.returncode, restored.stdout, restored.stderr)
+        == (42, "", ""),
+        "partial MOV-zero rollback changed fixture execution",
+    )
+
+
+def test_elf_x86_32_instruction_substitution_mov_zero_validation_rejection_restores_full_image(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
+
+    binary_path = _build_mov_zero_substitution_fixture(tmp_path)
+    original_image = binary_path.read_bytes()
+    original = run_command([binary_path], text=True, timeout=30)
+    validation_calls: list[dict[str, Any]] = []
+    mutation_pass = _new_mov_zero_substitution_pass()
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validation_calls.append(record) or SimpleNamespace(passed=False),
+        )
+    )
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        _restrict_to_mov_zero_compute(binary, monkeypatch)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    rejected = run_command([binary_path], text=True, timeout=30)
+    expect(bool(validation_calls), "MOV-zero substitution did not reach validation")
+    replacement = validation_calls[0]["metadata"]["equivalence_replacement_pattern"]
+    expect(replacement in {"xor eax, eax", "sub eax, eax"}, f"validation reached an unrelated rule: {replacement!r}")
+    expect(
+        result["mutations_applied"] == 0 and not mutation_pass.get_records(),
+        f"rejected MOV-zero edit was retained: {result!r}",
+    )
+    expect(binary_path.read_bytes() == original_image, "validator rejection changed the MOV-zero ELF32 image")
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (rejected.returncode, rejected.stdout, rejected.stderr)
+        == (42, "", ""),
+        "validator rollback changed fixed MOV-zero fixture execution",
     )
 
 
