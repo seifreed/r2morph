@@ -1203,6 +1203,7 @@ jobs:
 
       - name: Install system build dependencies
         run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
           timeout 10m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 update
           timeout 15m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 install -y \
             build-essential clang lld pkg-config
@@ -1287,6 +1288,7 @@ jobs:
 
       - name: Install system build dependencies
         run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
           timeout 10m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 update
           timeout 15m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 install -y \
             build-essential clang lld pkg-config
@@ -1338,6 +1340,7 @@ jobs:
 
       - name: Install system build dependencies
         run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
           timeout 10m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 update
           timeout 15m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 install -y \
             build-essential clang lld pkg-config
@@ -1656,6 +1659,7 @@ jobs:
 
       - name: Install system build dependencies
         run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
           timeout 10m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 update
           timeout 15m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 install -y \
             build-essential clang lld pkg-config
@@ -1925,6 +1929,7 @@ jobs:
 
       - name: Install system build dependencies
         run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
           timeout 10m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 update
           timeout 15m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 install -y \
             build-essential clang lld pkg-config
@@ -1976,6 +1981,7 @@ jobs:
 
       - name: Install system build dependencies
         run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
           timeout 10m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 update
           timeout 15m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 install -y \
             build-essential clang lld pkg-config
@@ -2027,6 +2033,7 @@ jobs:
 
       - name: Install system build dependencies
         run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
           timeout 10m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 update
           timeout 15m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 install -y \
             build-essential clang lld gcc-arm-linux-gnueabihf qemu-user pkg-config
@@ -2079,6 +2086,7 @@ jobs:
 
       - name: Install system build dependencies
         run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
           timeout 10m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 update
           timeout 15m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 install -y \
             build-essential clang lld pkg-config
@@ -2874,6 +2882,7 @@ jobs:
 
       - name: Install native fixture toolchain
         run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
           sudo apt-get update
           sudo apt-get install --yes clang lld
 
@@ -3117,7 +3126,10 @@ jobs:
           cache: pip
 
       - name: Install AArch64 fixture toolchain
-        run: sudo apt-get update && sudo apt-get install --yes clang lld
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
+          sudo apt-get update
+          sudo apt-get install --yes clang lld
 
       - name: Install radare2
         run: bash .github/scripts/install_radare2.sh
@@ -3257,6 +3269,7 @@ jobs:
 
       - name: Install native fixture toolchain
         run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
           sudo apt-get update
           sudo apt-get install -y build-essential clang lld pkg-config
 
@@ -3493,6 +3506,7 @@ jobs:
       - name: Install ELF AArch64 fixture toolchain
         if: matrix.profile == 'elf-aarch64-polymorphic-engine'
         run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
           timeout 10m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 update
           timeout 15m sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 install -y clang lld
           clang --version
