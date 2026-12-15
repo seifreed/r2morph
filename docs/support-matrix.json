@@ -1676,7 +1676,12 @@
           "format": "Mach-O",
           "architecture": "AArch64",
           "evidence": [
-            "tests/integration/test_macho_arm64_opaque_predicates.py::test_macho_arm64_opaque_predicates_preserve_emulated_observables"
+            "tests/integration/test_macho_arm64_opaque_predicates.py::test_macho_arm64_opaque_predicates_preserve_emulated_observables",
+            "tests/integration/test_macho_arm64_opaque_predicates.py::test_macho_arm64_opaque_predicate_rejects_non_nop_entry_without_writes",
+            "tests/integration/test_macho_arm64_opaque_predicates.py::test_macho_arm64_opaque_predicates_probability_zero_is_full_image_noop",
+            "tests/integration/test_macho_arm64_opaque_predicates.py::test_macho_arm64_opaque_predicates_partial_write_restores_full_image",
+            "tests/integration/test_macho_arm64_opaque_predicates.py::test_macho_arm64_opaque_predicates_validation_rejection_restores_full_image",
+            "tests/integration/test_macho_arm64_opaque_predicates.py::test_macho_arm64_opaque_predicates_validator_exception_restores_full_image"
           ]
         },
         {
@@ -1779,7 +1784,7 @@
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "PE",
@@ -2586,7 +2591,12 @@
           "format": "Mach-O",
           "architecture": "AArch64",
           "evidence": [
-            "tests/integration/test_macho_arm64_short_jump_patching.py::test_macho_arm64_short_jump_patching_preserves_emulated_observables"
+            "tests/integration/test_macho_arm64_short_jump_patching.py::test_macho_arm64_short_jump_patching_preserves_emulated_observables",
+            "tests/integration/test_macho_arm64_short_jump_patching.py::test_macho_arm64_short_jump_patching_probability_zero_is_full_image_noop",
+            "tests/integration/test_macho_arm64_short_jump_patching.py::test_macho_arm64_short_jump_patching_rejects_no_nop_slack_without_writes",
+            "tests/integration/test_macho_arm64_short_jump_patching.py::test_macho_arm64_short_jump_patching_partial_write_restores_full_image",
+            "tests/integration/test_macho_arm64_short_jump_patching.py::test_macho_arm64_short_jump_patching_validation_rejection_restores_full_image",
+            "tests/integration/test_macho_arm64_short_jump_patching.py::test_macho_arm64_short_jump_patching_validator_exception_restores_full_image"
           ]
         },
         {
@@ -2648,7 +2658,12 @@
         "tests/integration/test_nop_insertion_pe_real.py::test_short_jump_patching_pe_x86_preserves_flags",
         "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_short_jump_patching_preserves_flags",
         "tests/integration/test_short_jump_patching_pe_arm64.py::test_pe_arm64_short_jump_patching_preserves_conditional_branch_semantics",
-        "tests/integration/test_macho_arm64_short_jump_patching.py::test_macho_arm64_short_jump_patching_preserves_emulated_observables"
+        "tests/integration/test_macho_arm64_short_jump_patching.py::test_macho_arm64_short_jump_patching_preserves_emulated_observables",
+        "tests/integration/test_macho_arm64_short_jump_patching.py::test_macho_arm64_short_jump_patching_probability_zero_is_full_image_noop",
+        "tests/integration/test_macho_arm64_short_jump_patching.py::test_macho_arm64_short_jump_patching_rejects_no_nop_slack_without_writes",
+        "tests/integration/test_macho_arm64_short_jump_patching.py::test_macho_arm64_short_jump_patching_partial_write_restores_full_image",
+        "tests/integration/test_macho_arm64_short_jump_patching.py::test_macho_arm64_short_jump_patching_validation_rejection_restores_full_image",
+        "tests/integration/test_macho_arm64_short_jump_patching.py::test_macho_arm64_short_jump_patching_validator_exception_restores_full_image"
       ],
       "target_cells": [
         {
@@ -4013,7 +4028,12 @@
           "format": "ELF",
           "architecture": "x86",
           "evidence": [
-            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_stack_strings_preserves_exit_code"
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_stack_strings_preserves_exit_code",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_stack_strings_probability_zero_is_full_image_noop",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_stack_strings_rejects_multiple_references_without_writes",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_stack_strings_partial_write_restores_full_image",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_stack_strings_validation_rejection_restores_full_image",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_stack_strings_validator_exception_restores_full_image"
           ]
         },
         {
@@ -5282,9 +5302,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 34,
+        "experimental": 33,
         "preview": 3,
-        "supported": 227
+        "supported": 228
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -7406,10 +7426,15 @@
         "format": "Mach-O",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_macho_arm64_opaque_predicates.py::test_macho_arm64_opaque_predicates_preserve_emulated_observables"
+          "tests/integration/test_macho_arm64_opaque_predicates.py::test_macho_arm64_opaque_predicates_preserve_emulated_observables",
+          "tests/integration/test_macho_arm64_opaque_predicates.py::test_macho_arm64_opaque_predicate_rejects_non_nop_entry_without_writes",
+          "tests/integration/test_macho_arm64_opaque_predicates.py::test_macho_arm64_opaque_predicates_probability_zero_is_full_image_noop",
+          "tests/integration/test_macho_arm64_opaque_predicates.py::test_macho_arm64_opaque_predicates_partial_write_restores_full_image",
+          "tests/integration/test_macho_arm64_opaque_predicates.py::test_macho_arm64_opaque_predicates_validation_rejection_restores_full_image",
+          "tests/integration/test_macho_arm64_opaque_predicates.py::test_macho_arm64_opaque_predicates_validator_exception_restores_full_image"
         ]
       },
       {
@@ -8148,7 +8173,12 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_macho_arm64_short_jump_patching.py::test_macho_arm64_short_jump_patching_preserves_emulated_observables"
+          "tests/integration/test_macho_arm64_short_jump_patching.py::test_macho_arm64_short_jump_patching_preserves_emulated_observables",
+          "tests/integration/test_macho_arm64_short_jump_patching.py::test_macho_arm64_short_jump_patching_probability_zero_is_full_image_noop",
+          "tests/integration/test_macho_arm64_short_jump_patching.py::test_macho_arm64_short_jump_patching_rejects_no_nop_slack_without_writes",
+          "tests/integration/test_macho_arm64_short_jump_patching.py::test_macho_arm64_short_jump_patching_partial_write_restores_full_image",
+          "tests/integration/test_macho_arm64_short_jump_patching.py::test_macho_arm64_short_jump_patching_validation_rejection_restores_full_image",
+          "tests/integration/test_macho_arm64_short_jump_patching.py::test_macho_arm64_short_jump_patching_validator_exception_restores_full_image"
         ]
       },
       {
@@ -9193,7 +9223,12 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_stack_strings_preserves_exit_code"
+          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_stack_strings_preserves_exit_code",
+          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_stack_strings_probability_zero_is_full_image_noop",
+          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_stack_strings_rejects_multiple_references_without_writes",
+          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_stack_strings_partial_write_restores_full_image",
+          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_stack_strings_validation_rejection_restores_full_image",
+          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_stack_strings_validator_exception_restores_full_image"
         ]
       },
       {

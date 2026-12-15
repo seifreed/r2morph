@@ -140,6 +140,32 @@ def test_elf_aarch64_stack_strings_profile_requires_all_eight_cases(tmp_path, ca
     expect(capsys.readouterr().out == "Validated 8 ELF AArch64 StackStrings cases\n")
 
 
+def test_elf_x86_32_stack_strings_profile_requires_all_six_cases(tmp_path, capsys) -> None:
+    label, required_cases = _PROFILES["elf-x86-32-stack-strings"]
+    suite = ET.Element("testsuite")
+    for name in sorted(required_cases):
+        ET.SubElement(suite, "testcase", name=name)
+    report_path = tmp_path / "elf-x86-32-stack-strings.xml"
+    ET.ElementTree(suite).write(report_path, encoding="unicode")
+
+    validate(report_path, required_cases, label)
+
+    expect(capsys.readouterr().out == "Validated 6 ELF x86-32 StackStrings cases\n")
+
+
+def test_macho_arm64_short_jump_patching_profile_requires_all_six_cases(tmp_path, capsys) -> None:
+    label, required_cases = _PROFILES["macho-arm64-short-jump-patching"]
+    suite = ET.Element("testsuite")
+    for name in sorted(required_cases):
+        ET.SubElement(suite, "testcase", name=name)
+    report_path = tmp_path / "macho-arm64-short-jump-patching.xml"
+    ET.ElementTree(suite).write(report_path, encoding="unicode")
+
+    validate(report_path, required_cases, label)
+
+    expect(capsys.readouterr().out == "Validated 6 Mach-O ARM64 ShortJumpPatching cases\n")
+
+
 def test_macho_arm64_control_flow_flattening_profile_requires_all_five_cases(tmp_path, capsys) -> None:
     label, required_cases = _PROFILES["macho-arm64-control-flow-flattening"]
     suite = ET.Element("testsuite")

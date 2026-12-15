@@ -48,6 +48,10 @@ _ELF_ARM32_A32_OPAQUE_PREDICATES_CASE_TIMEOUT_MINUTES = 10
 _ELF_ARM32_A32_OPAQUE_PREDICATES_JOB_TIMEOUT_MINUTES = 30
 _ELF_AARCH64_CODE_MOBILITY_CASE_TIMEOUT_MINUTES = 10
 _ELF_AARCH64_CODE_MOBILITY_JOB_TIMEOUT_MINUTES = 30
+_ELF_X86_32_STACK_STRINGS_CASE_TIMEOUT_MINUTES = 10
+_ELF_X86_32_STACK_STRINGS_JOB_TIMEOUT_MINUTES = 30
+_MACHO_ARM64_SHORT_JUMP_CASE_TIMEOUT_MINUTES = 10
+_MACHO_ARM64_SHORT_JUMP_JOB_TIMEOUT_MINUTES = 30
 _BOUNDED_SHORT_JUMP_MOBILITY_TIMEOUT_MINUTES = 30
 _BOUNDED_DEAD_CODE_EXPANSION_TIMEOUT_MINUTES = 30
 _BOUNDED_ARM_EMULATOR_ARTIFACT_RETENTION_DAYS = 7
@@ -3083,6 +3087,71 @@ def test_elf_aarch64_stack_strings_has_an_exact_emulator_gate() -> None:
         and gate["if"] == "always()"
         and "--profile elf-aarch64-stack-strings" in gate["run"]
         and upload["if"] == "always()"
+        and upload["with"]["if-no-files-found"] == "error"
+    )
+
+
+def test_elf_x86_32_stack_strings_has_an_exact_transactional_gate() -> None:
+    workflow = yaml.safe_load(
+        (_ROOT / ".github" / "workflows" / "mutation-profile-emulator-evidence.yml").read_text(encoding="utf-8")
+    )
+    job = workflow["jobs"]["elf-x86-32-stack-strings-emulator"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run exact ELF x86-32 StackStrings cases")
+    gate = next(step for step in steps if step["name"] == "Require exact ELF x86-32 StackStrings evidence")
+    upload = next(step for step in steps if step["name"] == "Upload ELF x86-32 StackStrings evidence")
+    required_cases = (
+        "test_elf_x86_32_stack_strings_preserves_exit_code",
+        "test_elf_x86_32_stack_strings_probability_zero_is_full_image_noop",
+        "test_elf_x86_32_stack_strings_rejects_multiple_references_without_writes",
+        "test_elf_x86_32_stack_strings_partial_write_restores_full_image",
+        "test_elf_x86_32_stack_strings_validation_rejection_restores_full_image",
+        "test_elf_x86_32_stack_strings_validator_exception_restores_full_image",
+    )
+
+    expect(
+        job["runs-on"] == "ubuntu-24.04"
+        and job["timeout-minutes"] == _ELF_X86_32_STACK_STRINGS_JOB_TIMEOUT_MINUTES
+        and smoke["timeout-minutes"] == _ELF_X86_32_STACK_STRINGS_CASE_TIMEOUT_MINUTES
+        and "clang lld" in " ".join(step.get("run", "") for step in steps)
+        and all(case in smoke["run"] for case in required_cases)
+        and gate["if"] == "always()"
+        and "scripts/validate_junit_evidence.py" in gate["run"]
+        and "--profile elf-x86-32-stack-strings" in gate["run"]
+        and upload["if"] == "always()"
+        and upload["with"]["path"] == "${{ runner.temp }}/elf-x86-32-stack-strings.xml"
+        and upload["with"]["if-no-files-found"] == "error"
+    )
+
+
+def test_macho_arm64_short_jump_patching_has_an_exact_emulator_gate() -> None:
+    workflow = yaml.safe_load(
+        (_ROOT / ".github" / "workflows" / "mutation-profile-emulator-evidence.yml").read_text(encoding="utf-8")
+    )
+    job = workflow["jobs"]["macho-arm64-short-jump-patching-emulator"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run exact Mach-O ARM64 ShortJumpPatching cases")
+    gate = next(step for step in steps if step["name"] == "Require exact Mach-O ARM64 ShortJumpPatching evidence")
+    upload = next(step for step in steps if step["name"] == "Upload Mach-O ARM64 ShortJumpPatching evidence")
+    required_cases = (
+        "test_macho_arm64_short_jump_patching_preserves_emulated_observables",
+        "test_macho_arm64_short_jump_patching_probability_zero_is_full_image_noop",
+        "test_macho_arm64_short_jump_patching_rejects_no_nop_slack_without_writes",
+        "test_macho_arm64_short_jump_patching_partial_write_restores_full_image",
+        "test_macho_arm64_short_jump_patching_validation_rejection_restores_full_image",
+        "test_macho_arm64_short_jump_patching_validator_exception_restores_full_image",
+    )
+
+    expect(
+        job["runs-on"] == "ubuntu-24.04"
+        and job["timeout-minutes"] == _MACHO_ARM64_SHORT_JUMP_JOB_TIMEOUT_MINUTES
+        and smoke["timeout-minutes"] == _MACHO_ARM64_SHORT_JUMP_CASE_TIMEOUT_MINUTES
+        and all(case in smoke["run"] for case in required_cases)
+        and gate["if"] == "always()"
+        and "scripts/validate_junit_evidence.py" in gate["run"]
+        and "--profile macho-arm64-short-jump-patching" in gate["run"]
+        and upload["if"] == "always()"
+        and upload["with"]["path"] == "${{ runner.temp }}/macho-arm64-short-jump-patching.xml"
         and upload["with"]["if-no-files-found"] == "error"
     )
 

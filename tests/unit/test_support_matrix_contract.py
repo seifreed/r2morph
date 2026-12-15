@@ -43,7 +43,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 34, "preview": 3, "supported": 227}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 33, "preview": 3, "supported": 228}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -2893,7 +2893,7 @@ def test_support_matrix_records_macho_arm32_a32_pattern_substitution() -> None:
     )
 
 
-def test_support_matrix_records_macho_arm64_opaque_predicates_preview() -> None:
+def test_support_matrix_records_macho_arm64_opaque_predicates_as_bounded_stable() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -2902,12 +2902,22 @@ def test_support_matrix_records_macho_arm64_opaque_predicates_preview() -> None:
     )
 
     expect(
-        cell["support_status"] == "experimental"
+        cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
             "tests/integration/test_macho_arm64_opaque_predicates.py::"
-            "test_macho_arm64_opaque_predicates_preserve_emulated_observables"
+            "test_macho_arm64_opaque_predicates_preserve_emulated_observables",
+            "tests/integration/test_macho_arm64_opaque_predicates.py::"
+            "test_macho_arm64_opaque_predicate_rejects_non_nop_entry_without_writes",
+            "tests/integration/test_macho_arm64_opaque_predicates.py::"
+            "test_macho_arm64_opaque_predicates_probability_zero_is_full_image_noop",
+            "tests/integration/test_macho_arm64_opaque_predicates.py::"
+            "test_macho_arm64_opaque_predicates_partial_write_restores_full_image",
+            "tests/integration/test_macho_arm64_opaque_predicates.py::"
+            "test_macho_arm64_opaque_predicates_validation_rejection_restores_full_image",
+            "tests/integration/test_macho_arm64_opaque_predicates.py::"
+            "test_macho_arm64_opaque_predicates_validator_exception_restores_full_image",
         ]
     )
 
@@ -3224,7 +3234,17 @@ def test_support_matrix_records_macho_arm64_short_jump_patching_as_experimental(
         and cell["evidence"]
         == [
             "tests/integration/test_macho_arm64_short_jump_patching.py::"
-            "test_macho_arm64_short_jump_patching_preserves_emulated_observables"
+            "test_macho_arm64_short_jump_patching_preserves_emulated_observables",
+            "tests/integration/test_macho_arm64_short_jump_patching.py::"
+            "test_macho_arm64_short_jump_patching_probability_zero_is_full_image_noop",
+            "tests/integration/test_macho_arm64_short_jump_patching.py::"
+            "test_macho_arm64_short_jump_patching_rejects_no_nop_slack_without_writes",
+            "tests/integration/test_macho_arm64_short_jump_patching.py::"
+            "test_macho_arm64_short_jump_patching_partial_write_restores_full_image",
+            "tests/integration/test_macho_arm64_short_jump_patching.py::"
+            "test_macho_arm64_short_jump_patching_validation_rejection_restores_full_image",
+            "tests/integration/test_macho_arm64_short_jump_patching.py::"
+            "test_macho_arm64_short_jump_patching_validator_exception_restores_full_image",
         ]
     )
 
@@ -3488,7 +3508,19 @@ def test_support_matrix_records_elf_x86_stack_strings_as_experimental() -> None:
         and cell["support_status"] == "experimental"
         and cell["status"] == "evidenced"
         and cell["evidence"]
-        == ["tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_stack_strings_preserves_exit_code"]
+        == [
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_stack_strings_preserves_exit_code",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_stack_strings_probability_zero_is_full_image_noop",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_stack_strings_rejects_multiple_references_without_writes",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_stack_strings_partial_write_restores_full_image",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_stack_strings_validation_rejection_restores_full_image",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_stack_strings_validator_exception_restores_full_image",
+        ]
     )
 
 
@@ -5174,6 +5206,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("pattern-substitution", "Mach-O", "AArch64"),
             ("control-flow-flattening", "Mach-O", "AArch64"),
             ("opaque-predicates", "ELF", "ARM"),
+            ("opaque-predicates", "Mach-O", "AArch64"),
             ("code-mobility", "ELF", "AArch64"),
             ("control-flow-flattening", "ELF", "AArch64"),
             ("constant-unfolding", "ELF", "ARM"),

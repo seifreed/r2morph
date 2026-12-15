@@ -456,6 +456,10 @@ little-endian literal-pool calls in its pinned `ET_EXEC` fixture. Its Linux
 gate checks emulated state parity, probability-zero byte identity, unsupported
 loader and callee rejection, and full-image rollback after install or
 validation failures. Native ARM execution is not claimed.
+ELF x86-32 StackStrings remains experimental pending its exact six-case Linux
+gate. It covers output parity, probability-zero image identity, rejection of a
+multiply referenced literal, partial-write rollback, and validator rejection
+or exception rollback. Other ELF32 string references are not claimed.
 Mach-O ARM64 BlockReordering remains limited to relocation-free object files.
 It now verifies the function write and restores the original bytes after a
 partial write; native linked behavior is checked by its Apple Silicon gate.
@@ -695,9 +699,19 @@ fixture under Unicorn. Linux run [49240614689](https://github.com/seifreed/r2mor
 passed six exact cases for modeled-state parity, unsafe-sequence and interior-xref
 rejection, probability-zero identity, validator rollback, and partial-write
 rollback. Native AArch64 execution and general ELF layouts are not claimed.
-Mach-O ARM64 OpaquePredicates remains experimental while its exact six-case
-Unicorn gate validates state parity, unsupported-candidate rejection,
-probability-zero identity, partial-write rollback, and validator rollback.
+Mach-O ARM64 OpaquePredicates is bounded stable for its pinned object fixture
+under Unicorn. Linux run
+[49460858615, job 152259577407](https://github.com/seifreed/r2morph/actions/runs/49460858615/job/152259577407)
+passed six exact cases for state parity, unsafe-entry rejection,
+probability-zero identity, partial-write rollback, and validator rejection or
+exception. The [JUnit artifact](https://github.com/seifreed/r2morph/actions/runs/49460858615/artifacts/16842119959)
+has SHA-256 `fdd446b8391d1adb01e8d50be3619e6e6fe01179c195bb0841e8556d1be58970`.
+Native AArch64 execution and other Mach-O layouts are not claimed.
+Mach-O ARM64 ShortJumpPatching remains experimental pending its exact
+six-case Linux Unicorn gate. The pinned object fixture checks branch-state
+parity, probability-zero image identity, rejection when no NOP slack exists,
+and full-image rollback after partial writes or validator failures. Native
+Apple Silicon execution and other Mach-O layouts are not claimed.
 PE AArch64 control-flow flattening is bounded stable only for its pinned
 NOP-sled fixture under Unicorn. Its Windows Python 3.12 gate passed semantic
 parity, probability-zero identity, partial-write rollback, validator rejection,

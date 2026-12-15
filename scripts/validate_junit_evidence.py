@@ -22,6 +22,28 @@ _PROFILES = {
             "test_elf_arm64_stack_strings_validation_exception_restores_full_image",
         },
     ),
+    "elf-x86-32-stack-strings": (
+        "ELF x86-32 StackStrings",
+        {
+            "test_elf_x86_32_stack_strings_preserves_exit_code",
+            "test_elf_x86_32_stack_strings_probability_zero_is_full_image_noop",
+            "test_elf_x86_32_stack_strings_rejects_multiple_references_without_writes",
+            "test_elf_x86_32_stack_strings_partial_write_restores_full_image",
+            "test_elf_x86_32_stack_strings_validation_rejection_restores_full_image",
+            "test_elf_x86_32_stack_strings_validator_exception_restores_full_image",
+        },
+    ),
+    "macho-arm64-short-jump-patching": (
+        "Mach-O ARM64 ShortJumpPatching",
+        {
+            "test_macho_arm64_short_jump_patching_preserves_emulated_observables",
+            "test_macho_arm64_short_jump_patching_probability_zero_is_full_image_noop",
+            "test_macho_arm64_short_jump_patching_rejects_no_nop_slack_without_writes",
+            "test_macho_arm64_short_jump_patching_partial_write_restores_full_image",
+            "test_macho_arm64_short_jump_patching_validation_rejection_restores_full_image",
+            "test_macho_arm64_short_jump_patching_validator_exception_restores_full_image",
+        },
+    ),
     "elf-aarch64-pattern-substitution": (
         "ELF AArch64 PatternSubstitution",
         {

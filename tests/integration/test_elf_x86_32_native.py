@@ -420,6 +420,17 @@ def _build_x86_32_elf(
         "message:\n"
         '    .asciz "stack-it"\n'
     )
+    stack_strings_duplicate_reference_source = stack_strings_source.replace(
+        ".section .rodata\n",
+        ".type _second_stack_string_reference,@function\n"
+        "_second_stack_string_reference:\n"
+        "    pushl $message\n"
+        "    call _check_message\n"
+        "    addl $4, %esp\n"
+        "    ret\n"
+        ".size _second_stack_string_reference, .-_second_stack_string_reference\n"
+        ".section .rodata\n",
+    )
     api_hashing_source = (
         ".text\n"
         ".globl _start\n"
@@ -512,6 +523,7 @@ def _build_x86_32_elf(
         "pattern": pattern_source,
         "short_jump": short_jump_source,
         "stack_strings": stack_strings_source,
+        "stack_strings_duplicate_reference": stack_strings_duplicate_reference_source,
         "self_modifying_code": self_modifying_code_source,
         "nop_observables": nop_observables_source,
         "nop_no_candidate": nop_no_candidate_source,
@@ -1316,6 +1328,144 @@ def test_elf_x86_32_stack_strings_preserves_exit_code(tmp_path: Path) -> None:
     expect(
         (original_exit_code, mutated_exit_code) == (42, 42),
         f"ELF x86-32 stack-string rewrite changed execution: {original_exit_code} -> {mutated_exit_code}",
+    )
+
+
+def test_elf_x86_32_stack_strings_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    binary_path = _build_x86_32_elf(tmp_path, fixture="stack_strings")
+    original_image = binary_path.read_bytes()
+    original_exit_code = _emulate_elf32_exit_code(binary_path)
+    mutation_pass = StackStringsPass({"probability": 0.0, "seed": 4, "interleave_junk": False})
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["strings_transformed"] == 0, f"probability-zero ELF x86-32 stack strings transformed: {result!r}")
+    expect(not mutation_pass.get_records(), "probability-zero ELF x86-32 stack strings retained mutation records")
+    expect(binary_path.read_bytes() == original_image, "probability-zero ELF x86-32 stack strings changed full image")
+    expect(
+        _emulate_elf32_exit_code(binary_path) == original_exit_code,
+        "probability-zero ELF x86-32 stack strings changed execution",
+    )
+
+
+def test_elf_x86_32_stack_strings_rejects_multiple_references_without_writes(tmp_path: Path) -> None:
+    binary_path = _build_x86_32_elf(tmp_path, fixture="stack_strings_duplicate_reference")
+    original_image = binary_path.read_bytes()
+    original_exit_code = _emulate_elf32_exit_code(binary_path)
+    mutation_pass = StackStringsPass({"probability": 1.0, "seed": 4, "interleave_junk": False})
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["strings_transformed"] == 0, f"multiply referenced ELF x86-32 string was rewritten: {result!r}")
+    expect(result["strings_skipped"] == 1, f"multiply referenced ELF x86-32 string was not skipped: {result!r}")
+    expect(not mutation_pass.get_records(), "rejected ELF x86-32 stack string created mutation records")
+    expect(binary_path.read_bytes() == original_image, "rejected multiply referenced string changed full image")
+    expect(
+        _emulate_elf32_exit_code(binary_path) == original_exit_code,
+        "rejected multiply referenced string changed execution",
+    )
+
+
+def test_elf_x86_32_stack_strings_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    binary_path = _build_x86_32_elf(tmp_path, fixture="stack_strings")
+    original_image = binary_path.read_bytes()
+    original_exit_code = _emulate_elf32_exit_code(binary_path)
+    partial_write_attempted = False
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        write_bytes = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            nonlocal partial_write_attempted
+            previous = binary.read_bytes(address, len(data))
+            if not partial_write_attempted and data != previous:
+                partial_write_attempted = True
+                expect(len(data) > 1, f"ELF x86-32 stack-string write is too short to split: {data!r}")
+                expect(write_bytes(address, data[: max(1, len(data) // 2)]))
+                return False
+            return write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        mutation_pass = StackStringsPass({"probability": 1.0, "seed": 4, "interleave_junk": False})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(partial_write_attempted, "ELF x86-32 stack strings did not attempt a changed write")
+    expect(result["strings_transformed"] == 0, f"partial ELF x86-32 stack-string write was accepted: {result!r}")
+    expect(not mutation_pass.get_records(), "partial-write rollback retained ELF x86-32 stack-string records")
+    expect(binary_path.read_bytes() == original_image, "partial ELF x86-32 stack-string write changed full image")
+    expect(
+        _emulate_elf32_exit_code(binary_path) == original_exit_code,
+        "ELF x86-32 stack-string rollback changed execution",
+    )
+
+
+def test_elf_x86_32_stack_strings_validation_rejection_restores_full_image(tmp_path: Path) -> None:
+    binary_path = _build_x86_32_elf(tmp_path, fixture="stack_strings")
+    original_image = binary_path.read_bytes()
+    original_exit_code = _emulate_elf32_exit_code(binary_path)
+    validations: list[dict[str, object]] = []
+    mutation_pass = StackStringsPass({"probability": 1.0, "seed": 4, "interleave_junk": False})
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validations.append(record) or SimpleNamespace(passed=False),
+        )
+    )
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validations, "ELF x86-32 stack strings bypassed its configured validator")
+    expect(result["strings_transformed"] == 0, f"ELF x86-32 stack string survived validation rejection: {result!r}")
+    expect(not mutation_pass.get_records(), "validation rejection retained ELF x86-32 stack-string records")
+    expect(binary_path.read_bytes() == original_image, "validation rejection changed the full ELF x86-32 image")
+    expect(
+        _emulate_elf32_exit_code(binary_path) == original_exit_code,
+        "validation rejection changed ELF x86-32 stack-string execution",
+    )
+
+
+def test_elf_x86_32_stack_strings_validator_exception_restores_full_image(tmp_path: Path) -> None:
+    binary_path = _build_x86_32_elf(tmp_path, fixture="stack_strings")
+    original_image = binary_path.read_bytes()
+    original_exit_code = _emulate_elf32_exit_code(binary_path)
+    validations: list[dict[str, object]] = []
+
+    def fail_validation(_binary: Binary, record: dict[str, object]) -> SimpleNamespace:
+        validations.append(record)
+        raise RuntimeError("injected ELF x86-32 StackStrings validation failure")
+
+    mutation_pass = StackStringsPass({"probability": 1.0, "seed": 4, "interleave_junk": False})
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=fail_validation,
+        )
+    )
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validations and result["strings_transformed"] == 0, {"validations": validations, "result": result})
+    expect(not mutation_pass.get_records(), "validator exception retained ELF x86-32 stack-string records")
+    expect(binary_path.read_bytes() == original_image, "validator exception changed the full ELF x86-32 image")
+    expect(
+        _emulate_elf32_exit_code(binary_path) == original_exit_code,
+        "validator exception changed ELF x86-32 stack-string execution",
     )
 
 
