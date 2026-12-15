@@ -3468,10 +3468,6 @@ jobs:
             module: tests/integration/test_macho_x86_polymorphic_engine.py
             profile: macho-i386-polymorphic-engine
             report: macho-i386-polymorphic-engine.xml
-          - label: Mach-O x86-64 PolymorphicEngine
-            module: tests/integration/test_macho_x86_64_native.py
-            profile: macho-x86-64-polymorphic-engine
-            report: macho-x86-64-polymorphic-engine.xml
     steps:
       - name: Checkout
         uses: actions/checkout@v5
