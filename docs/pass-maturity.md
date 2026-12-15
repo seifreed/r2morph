@@ -98,9 +98,10 @@ relocatability; a decoded record without bytes is rejected. This also does not
 promote either pass without the required native runtime and corpus evidence.
 PatternSubstitution now defines native Linux ELF x86-64 integration cases for
 AND-to-SUB flag preservation and ADD-to-LEA output parity in addition to the
-existing MOV-to-LEA smoke. Those two cases failed in CI run `48980841946`
-because the pass rejected flag-changing rewrites even when flags were dead;
-the pass and fixtures are corrected, and a new Linux run is pending.
+existing MOV-to-LEA smoke. Linux run
+[49516679335](https://github.com/seifreed/r2morph/actions/runs/49516679335)
+passed nine exact cases for those rewrites, live flags, and write/rollback
+failure handling. Other patterns remain outside this evidence.
 ControlFlowFlattening now defines native ELF x86-64 checks for output and
 defined branch flags, plus byte-for-byte rollback after validator rejection.
 Both cases passed in CI run `48980841946`. The same run passed the focused
