@@ -3169,7 +3169,7 @@
         {
           "format": "Mach-O",
           "architecture": "x86-64",
-          "support_status": "preview"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -3194,7 +3194,7 @@
         {
           "format": "Mach-O",
           "architecture": "ARM",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "ELF",
@@ -3399,7 +3399,7 @@
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "PE",
@@ -3902,7 +3902,7 @@
         {
           "format": "PE",
           "architecture": "ARM",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -4117,7 +4117,7 @@
         {
           "format": "PE",
           "architecture": "AArch64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -4352,7 +4352,7 @@
         {
           "format": "Mach-O",
           "architecture": "x86-64",
-          "support_status": "preview"
+          "support_status": "supported"
         },
         {
           "format": "PE",
@@ -4367,12 +4367,12 @@
         {
           "format": "ELF",
           "architecture": "x86",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "ELF",
@@ -5504,9 +5504,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 31,
-        "preview": 3,
-        "supported": 230
+        "experimental": 25,
+        "preview": 1,
+        "supported": 238
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -8725,7 +8725,7 @@
         "format": "Mach-O",
         "architecture": "x86-64",
         "declared_support": true,
-        "support_status": "preview",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_code_mobility_macho_x86_64_native.py::test_macho_x86_64_code_mobility_preserves_native_observables_and_signs",
@@ -8773,7 +8773,7 @@
         "format": "Mach-O",
         "architecture": "ARM",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_code_mobility_macho_arm32.py::test_macho_arm32_code_mobility_preserves_emulated_state",
@@ -8929,7 +8929,7 @@
         "format": "Mach-O",
         "architecture": "x86",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_function_outlining.py::test_macho_x86_function_outlining_preserves_emulated_observables",
@@ -9283,7 +9283,7 @@
         "format": "PE",
         "architecture": "ARM",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_import_obfuscation_pe_armnt_thumb.py::test_pe_armnt_thumb_import_obfuscation_preserves_emulated_call",
@@ -9449,7 +9449,7 @@
         "format": "PE",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_self_modifying_code_pe_arm64.py::test_pe_arm64_self_modifying_code_executes_equivalently_at_preferred_and_rebased_bases",
@@ -9543,7 +9543,7 @@
         "format": "ELF",
         "architecture": "x86",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_stack_strings_preserves_exit_code",
@@ -9664,7 +9664,7 @@
         "format": "Mach-O",
         "architecture": "x86-64",
         "declared_support": true,
-        "support_status": "preview",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_stack_strings_preserves_native_observables",
@@ -9681,7 +9681,7 @@
         "format": "Mach-O",
         "architecture": "x86",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_stack_strings.py::test_macho_x86_stack_strings_preserves_emulated_observables",

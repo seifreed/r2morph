@@ -460,10 +460,11 @@ little-endian literal-pool calls in its pinned `ET_EXEC` fixture. Its Linux
 gate checks emulated state parity, probability-zero byte identity, unsupported
 loader and callee rejection, and full-image rollback after install or
 validation failures. Native ARM execution is not claimed.
-ELF x86-32 StackStrings remains experimental pending its exact six-case Linux
-gate. It covers output parity, probability-zero image identity, rejection of a
-multiply referenced literal, partial-write rollback, and validator rejection
-or exception rollback. Other ELF32 string references are not claimed.
+ELF x86-32 StackStrings is bounded stable for its fixed, little-endian i386
+`ET_EXEC` fixture. [CI run 49474203480, job 152302203860](https://github.com/seifreed/r2morph/actions/runs/49474203480/job/152302203860)
+passed six exact Linux i386-compatibility cases for output parity,
+probability-zero identity, multiple-reference rejection, and write or
+validation rollback. Other ELF32 string references and PIEs are not claimed.
 Mach-O ARM64 BlockReordering remains limited to relocation-free object files.
 It now verifies the function write and restores the original bytes after a
 partial write; native linked behavior is checked by its Apple Silicon gate.
@@ -725,15 +726,16 @@ relocation rejection, CPU-header mismatch, probability-zero identity, and
 full-image rollback. Native ARM execution and other branch layouts are not
 claimed.
 PE AArch64 ImportObfuscation remains experimental pending its expanded
-ten-case Linux Unicorn gate. The profile now also rejects PE machine mismatches
-and malformed cave disassembly before writing. It covers the pinned direct-call fixture, guarded-cave
-rejection, probability-zero identity, and full-image rollback after writes or
-validator failures. Native Windows ARM64 execution is not claimed.
-PE ARMNT Thumb ImportObfuscation now checks the on-disk machine and fails closed
-on malformed cave disassembly. Its ten-case Linux Unicorn transaction gate is
-pending; it checks call parity, guarded-cave rejection, probability-zero image
-identity, write and validation rollback, and malformed metadata. Native Windows
-ARM execution is not claimed.
+ten-case Linux Unicorn gate. The profile rejects PE machine mismatches and
+malformed cave disassembly before writing. It covers the pinned direct-call
+fixture, guarded-cave rejection, probability-zero identity, and full-image
+rollback after writes or validator failures. Native Windows ARM64 execution is
+not claimed.
+PE ARMNT Thumb ImportObfuscation is bounded stable for its pinned PE32 fixture
+under Unicorn. [CI run 49474203480, job 152302203959](https://github.com/seifreed/r2morph/actions/runs/49474203480/job/152302203959)
+passed ten exact cases for call parity, guarded-cave rejection, probability-zero
+identity, write and validation rollback, machine validation, and malformed
+disassembly. Native Windows ARM execution is not claimed.
 ELF ARM32/A32 PolymorphicEngine remains experimental pending its exact
 five-case Linux Unicorn gate for the pattern-only fixture profile. It checks
 state parity, disabled-profile identity, partial-write rollback, and validator
@@ -746,23 +748,27 @@ execution are not claimed.
 Mach-O ARM32/A32 APIHashing remains experimental pending its exact 13-case
 Linux Unicorn gate. It uses synthetic import metadata and does not prove dyld
 binding or native ARM execution.
-PE AArch64 SelfModifyingCode remains experimental pending its exact ten-case
-Linux Unicorn gate. The fixture checks preferred and rebased execution,
-probability-zero identity, unsafe-address rejection, write rollback, and
-validator rejection/exception rollback. Native Windows ARM64 is not claimed.
+PE AArch64 SelfModifyingCode is bounded stable for its pinned PE32+ fixture
+under Unicorn. [CI run 49474203480, job 152302203949](https://github.com/seifreed/r2morph/actions/runs/49474203480/job/152302203949)
+passed ten exact cases for preferred and rebased execution, probability-zero
+identity, unsafe-address rejection, write rollback, and validator rollback.
+Native Windows ARM64 is not claimed.
 PE ARMNT Thumb SelfModifyingCode remains experimental pending a 31-case Linux
 Unicorn gate. It checks register, stack, CPSR, and page-protection parity,
 machine rejection, no-op behavior, partial rollback at the cave/body/entry, and
 validator rejection or exception. VirtualProtect is emulated; native Windows
 ARM execution is not claimed.
-Mach-O ARM32/A32 and AArch64 CodeMobility remain experimental pending exact
-Linux Unicorn gates. The object fixtures now check zero-probability identity,
-unsafe-layout rejection, partial-write rollback, and validator rollback; native
+Mach-O ARM32/A32 CodeMobility is bounded stable for its pinned object fixture
+under Unicorn. [CI run 49474203480, job 152302204129](https://github.com/seifreed/r2morph/actions/runs/49474203480/job/152302204129)
+passed eight exact cases for state parity, unsafe-layout rejection,
+probability-zero identity, partial-write rollback, and validator rollback.
+Mach-O AArch64 CodeMobility remains experimental pending its exact gate. Native
 ARM and dyld behavior are not claimed.
-Mach-O x86-64 CodeMobility remains preview pending a six-case native Intel
-macOS gate for execution parity, probability-zero identity, partial-write
-rollback, and validator rejection/exception rollback. Local Rosetta evidence
-does not substitute for the Intel runner.
+Mach-O x86-64 CodeMobility is bounded stable for its pinned native Intel macOS
+fixture. [CI run 49474203242, job 152301703890](https://github.com/seifreed/r2morph/actions/runs/49474203242/job/152301703890)
+passed its native gate for execution parity, probability-zero identity,
+partial-write rollback, and validator rejection or exception. Local Rosetta
+evidence is not used as Intel CI evidence.
 PE x86-64 and Mach-O i386 CodeVirtualization remain experimental. Exact
 emulator gates now cover fixed-base relocation-safe fixtures, state parity,
 no-op behavior, write rollback, and validator rejection or exception; they do
@@ -772,18 +778,24 @@ before trusting disassembler metadata. Its 12-case gate is fixture-emulated;
 native Apple ARM execution is not claimed. Mach-O ARM32/A32 FunctionOutlining
 also fails closed when xref metadata is missing or malformed; its tests remain
 object-fixture emulation, not linked-image or native execution evidence.
-Mach-O i386 and ARM32/A32 FunctionOutlining, ARM32/A32 ConstantUnfolding, plus
-x86-64 ConstantUnfolding, remain experimental pending exact Linux gates. The
-ConstantUnfolding profiles now verify that on-disk CPU headers agree with
+Mach-O i386 FunctionOutlining is bounded stable for its pinned relocatable
+object under Unicorn. [CI run 49474203480, job 152302204154](https://github.com/seifreed/r2morph/actions/runs/49474203480/job/152302204154)
+passed its exact gate for state parity, reference rejection, probability-zero
+identity, and rollback. ARM32/A32 FunctionOutlining and both Mach-O
+ConstantUnfolding profiles remain experimental pending their exact gates. The
+ConstantUnfolding profiles verify that on-disk CPU headers agree with
 disassembler metadata, including acceptance of the x86-64h subtype. These use
 pinned relocatable objects and emulation; they do not establish linked-image or
 native ARM execution support.
-Mach-O i386 StackStrings remains experimental pending its six-case Linux
-Unicorn gate. Its target check now also requires a little-endian i386 object
-header. ELF x86-32 StackStrings likewise checks that the image is a fixed
-little-endian i386 executable rather than a PIE. Mach-O x86-64 StackStrings
-remains preview pending a six-case native Intel macOS gate; local Rosetta results
-are not used as Intel CI evidence.
+Mach-O i386 StackStrings is bounded stable for its pinned object fixture under
+Unicorn. [CI run 49474203480, job 152302204223](https://github.com/seifreed/r2morph/actions/runs/49474203480/job/152302204223)
+passed six exact cases for output parity, unsupported-reference rejection,
+probability-zero identity, and transaction rollback. Its target check requires
+a little-endian i386 object header. Mach-O x86-64 StackStrings is bounded stable
+for its pinned native Intel fixture; [CI run 49474203242, job 152301704218](https://github.com/seifreed/r2morph/actions/runs/49474203242/job/152301704218)
+passed its native gate. Local Rosetta results are not used as Intel evidence.
+ELF x86-32 StackStrings likewise requires a fixed little-endian i386 executable
+rather than a PIE.
 PE AArch64 control-flow flattening is bounded stable only for its pinned
 NOP-sled fixture under Unicorn. Its Windows Python 3.12 gate passed semantic
 parity, probability-zero identity, partial-write rollback, validator rejection,
