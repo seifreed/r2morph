@@ -9,6 +9,16 @@ from pathlib import Path
 from defusedxml import ElementTree
 
 _PROFILES = {
+    "elf-aarch64-control-flow-flattening": (
+        "ELF AArch64 ControlFlowFlattening",
+        {
+            "test_arm64_cff_nop_sled_preserves_function_semantics",
+            "test_elf_arm64_cff_probability_zero_is_full_image_noop",
+            "test_elf_arm64_cff_partial_write_restores_full_image",
+            "test_elf_arm64_cff_validation_rejection_restores_full_image",
+            "test_elf_arm64_cff_validation_exception_restores_full_image",
+        },
+    ),
     "elf-arm32-constant-unfolding": (
         "ELF ARM32 A32 ConstantUnfolding",
         {
