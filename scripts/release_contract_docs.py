@@ -121,9 +121,7 @@ def _check_readme_cross_platform_parity(matrix: dict[str, object]) -> None:
         f"The supported baseline is {target_description}.",
         f"All {len(stable_passes)} mutation passes are Tier 1",
         experimental_scope,
-        "pass-specific preview or experimental support"
-        if not non_official_unstable
-        else target_scope,
+        "pass-specific preview or experimental support" if not non_official_unstable else target_scope,
         "docs/support-matrix.json",
     ):
         if fragment not in readme:
@@ -132,9 +130,7 @@ def _check_readme_cross_platform_parity(matrix: dict[str, object]) -> None:
     stable_section = readme.split("### Tier 1:", 1)[-1].split("## Other formats", 1)[0]
     if any(f"`{name}`" not in stable_section for name in stable_passes):
         raise ValueError("README Tier 1 pass list does not match the support matrix")
-    if stability_counts.get("experimental", 0) != 0 or (
-        non_official_experimental and target_scope not in readme
-    ):
+    if stability_counts.get("experimental", 0) != 0 or (non_official_experimental and target_scope not in readme):
         raise ValueError("README must distinguish official pass maturity from target-specific limitations")
 
 
