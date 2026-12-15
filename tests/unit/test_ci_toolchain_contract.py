@@ -110,6 +110,32 @@ def test_github_actions_workflow_files_stay_below_size_limit() -> None:
     expect(not oversized, f"GitHub Actions workflow files exceed 500 KB: {oversized}")
 
 
+def test_native_macho_x86_64_polymorphic_engine_uses_reusable_exact_gate() -> None:
+    main_path = _ROOT / ".github" / "workflows" / "ci.yml"
+    main = yaml.safe_load(main_path.read_text(encoding="utf-8"))
+    job = main["jobs"]["macho-x86-64-polymorphic-engine-native"]
+    workflow_path = _ROOT / job["uses"].removeprefix("./")
+    reusable = yaml.safe_load(workflow_path.read_text(encoding="utf-8"))
+    evidence_job = reusable["jobs"]["macho-x86-64-polymorphic-engine-native"]
+    steps = evidence_job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run exact native Mach-O x86-64 PolymorphicEngine cases")
+    gate = next(
+        step for step in steps if step["name"] == "Require exact native Mach-O x86-64 PolymorphicEngine evidence"
+    )
+    upload = next(step for step in steps if step["name"] == "Upload native Mach-O x86-64 PolymorphicEngine evidence")
+
+    expect(
+        job["uses"] == "./.github/workflows/macho-x86-64-polymorphic-engine-native.yml"
+        and reusable.get("on", reusable.get(True)) == {"workflow_call": None}
+        and evidence_job["runs-on"] == "macos-15-intel"
+        and "test_macho_x86_64_polymorphic_engine_preserves_native_observables" in smoke["run"]
+        and "--profile macho-x86-64-polymorphic-engine" in gate["run"]
+        and gate["if"] == "always()"
+        and upload["if"] == "always()"
+        and upload["with"]["if-no-files-found"] == "ignore"
+    )
+
+
 def test_elf_arm32_substitution_second_fixture_has_exact_qemu_junit_gate() -> None:
     workflow = yaml.safe_load(
         (_ROOT / ".github" / "workflows" / "mutation-profile-emulator-evidence.yml").read_text(encoding="utf-8")

@@ -4609,74 +4609,7 @@ jobs:
           retention-days: 7
 
   macho-x86-64-polymorphic-engine-native:
-    name: Native macOS Intel Mach-O x86-64 PolymorphicEngine
-    runs-on: macos-15-intel
-    timeout-minutes: 30
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-          cache: pip
-
-      - name: Verify native macOS x86-64 host and clang
-        run: |
-          python - <<'PY'
-          import platform
-          import shutil
-
-          if platform.system() != "Darwin" or platform.machine().lower() not in {"x86_64", "amd64"}:
-              raise SystemExit(f"Expected a native macOS x86-64 runner, got {platform.system()} {platform.machine()}")
-          if shutil.which("clang") is None:
-              raise SystemExit("clang is required to build the Mach-O x86-64 test fixture")
-          PY
-
-      - name: Install pinned radare2 release package
-        timeout-minutes: 5
-        run: |
-          package="${RUNNER_TEMP}/radare2-x64-6.2.6.pkg"
-          curl --fail --location --retry 3 --retry-all-errors --max-time 120 \
-            "https://github.com/radareorg/radare2/releases/download/6.2.6/radare2-x64-6.2.6.pkg" \
-            --output "$package"
-          printf '%s  %s\n' \
-            "3552c95c3f0408588ca4711045044c26f380832e54d20f60db863a9ed6d4f6fd" "$package" \
-            | shasum -a 256 --check
-          sudo installer -pkg "$package" -target /
-          r2 -v
-
-      - name: Install runtime and test dependencies
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install --editable . pytest pytest-cov
-
-      - name: Run exact native Mach-O x86-64 PolymorphicEngine cases
-        timeout-minutes: 10
-        run: >-
-          python -W error -m pytest -q --no-cov --tb=short
-          --junitxml="${RUNNER_TEMP}/macho-x86-64-polymorphic-engine-native.xml"
-          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_polymorphic_engine_preserves_native_observables
-          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_polymorphic_engine_disabled_stages_are_full_file_noop
-          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_polymorphic_engine_partial_write_restores_full_file
-          tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_polymorphic_engine_validator_exception_restores_full_file
-
-      - name: Require exact native Mach-O x86-64 PolymorphicEngine evidence
-        if: always()
-        run: >-
-          python scripts/validate_junit_evidence.py
-          --report "${RUNNER_TEMP}/macho-x86-64-polymorphic-engine-native.xml"
-          --profile macho-x86-64-polymorphic-engine
-
-      - name: Upload native Mach-O x86-64 PolymorphicEngine evidence
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: native-macho-x86-64-polymorphic-engine-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/macho-x86-64-polymorphic-engine-native.xml
-          if-no-files-found: ignore
-          retention-days: 7
+    uses: ./.github/workflows/macho-x86-64-polymorphic-engine-native.yml
 
   macho-x86-64-dead-code-injection-native:
     name: Native macOS Intel Mach-O x86-64 DeadCodeInjection
