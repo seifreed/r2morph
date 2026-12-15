@@ -689,6 +689,9 @@ fixture under Unicorn. Linux run [49240614689](https://github.com/seifreed/r2mor
 passed six exact cases for modeled-state parity, unsafe-sequence and interior-xref
 rejection, probability-zero identity, validator rollback, and partial-write
 rollback. Native AArch64 execution and general ELF layouts are not claimed.
+Mach-O ARM64 OpaquePredicates remains experimental while its exact six-case
+Unicorn gate validates state parity, unsupported-candidate rejection,
+probability-zero identity, partial-write rollback, and validator rollback.
 PE AArch64 control-flow flattening is bounded stable only for its pinned
 NOP-sled fixture under Unicorn. Its Windows Python 3.12 gate passed semantic
 parity, probability-zero identity, partial-write rollback, validator rejection,

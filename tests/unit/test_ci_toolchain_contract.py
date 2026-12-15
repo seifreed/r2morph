@@ -38,6 +38,8 @@ _MACHO_ARM64_STACK_STRINGS_JOB_TIMEOUT_MINUTES = 30
 _MACHO_ARM64_STACK_STRINGS_CASE_TIMEOUT_MINUTES = 10
 _MACHO_ARM64_CFF_CASE_TIMEOUT_MINUTES = 10
 _MACHO_ARM64_CFF_JOB_TIMEOUT_MINUTES = 30
+_MACHO_ARM64_OPAQUE_PREDICATES_CASE_TIMEOUT_MINUTES = 10
+_MACHO_ARM64_OPAQUE_PREDICATES_JOB_TIMEOUT_MINUTES = 30
 _MACHO_ARM64_PATTERN_SUBSTITUTION_CASE_TIMEOUT_MINUTES = 10
 _MACHO_ARM64_PATTERN_SUBSTITUTION_JOB_TIMEOUT_MINUTES = 30
 _ELF_ARM32_A32_OPAQUE_PREDICATES_CASE_TIMEOUT_MINUTES = 10
@@ -2463,6 +2465,38 @@ def test_elf_aarch64_code_mobility_workflow_requires_exact_evidence() -> None:
         and "--profile elf-aarch64-code-mobility" in gate["run"]
         and upload["if"] == "always()"
         and upload["with"]["path"] == "${{ runner.temp }}/elf-aarch64-code-mobility.xml"
+        and upload["with"]["if-no-files-found"] == "error"
+    )
+
+
+def test_macho_arm64_opaque_predicates_workflow_requires_exact_evidence() -> None:
+    workflow = yaml.safe_load(
+        (_ROOT / ".github" / "workflows" / "mutation-profile-emulator-evidence.yml").read_text(encoding="utf-8")
+    )
+    job = workflow["jobs"]["macho-arm64-opaque-predicates-emulator"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run exact Mach-O ARM64 OpaquePredicates cases")
+    gate = next(step for step in steps if step["name"] == "Require exact Mach-O ARM64 OpaquePredicates evidence")
+    upload = next(step for step in steps if step["name"] == "Upload Mach-O ARM64 OpaquePredicates evidence")
+    required_cases = (
+        "test_macho_arm64_opaque_predicates_preserve_emulated_observables",
+        "test_macho_arm64_opaque_predicate_rejects_non_nop_entry_without_writes",
+        "test_macho_arm64_opaque_predicates_probability_zero_is_full_image_noop",
+        "test_macho_arm64_opaque_predicates_partial_write_restores_full_image",
+        "test_macho_arm64_opaque_predicates_validation_rejection_restores_full_image",
+        "test_macho_arm64_opaque_predicates_validator_exception_restores_full_image",
+    )
+
+    expect(
+        job["runs-on"] == "ubuntu-24.04"
+        and job["timeout-minutes"] == _MACHO_ARM64_OPAQUE_PREDICATES_JOB_TIMEOUT_MINUTES
+        and smoke["timeout-minutes"] == _MACHO_ARM64_OPAQUE_PREDICATES_CASE_TIMEOUT_MINUTES
+        and all(case in smoke["run"] for case in required_cases)
+        and gate["if"] == "always()"
+        and "scripts/validate_junit_evidence.py" in gate["run"]
+        and "--profile macho-arm64-opaque-predicates" in gate["run"]
+        and upload["if"] == "always()"
+        and upload["with"]["path"] == "${{ runner.temp }}/macho-arm64-opaque-predicates.xml"
         and upload["with"]["if-no-files-found"] == "error"
     )
 

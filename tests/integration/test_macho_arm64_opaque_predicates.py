@@ -5,6 +5,8 @@ from __future__ import annotations
 import hashlib
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
 
 import pytest
 from unicorn import UC_ARCH_ARM64, UC_MODE_ARM, UC_PROT_ALL, Uc
@@ -178,3 +180,120 @@ def test_macho_arm64_opaque_predicate_rejects_non_nop_entry_without_writes(tmp_p
         result["mutations_applied"] == 0 and not mutation_pass.get_records() and target.read_bytes() == unsupported,
         {"result": result, "records": mutation_pass.get_records()},
     )
+
+
+@pytest.mark.integration
+def test_macho_arm64_opaque_predicates_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    original = _FIXTURE.read_bytes()
+    expect(hashlib.sha256(original).hexdigest() == _FIXTURE_SHA256, "Mach-O ARM64 fixture digest changed")
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = OpaquePredicatePass(
+            {"probability": 0.0, "max_predicates_per_function": 1, "seed": 20261206}
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(target.read_bytes() == original, "probability-zero Mach-O ARM64 opaque predicates changed the image")
+
+
+@pytest.mark.integration
+def test_macho_arm64_opaque_predicates_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    original = _FIXTURE.read_bytes()
+    expect(hashlib.sha256(original).hexdigest() == _FIXTURE_SHA256, "Mach-O ARM64 fixture digest changed")
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    write_state: dict[str, Any] = {}
+    rollback_targets: dict[int, bytes] = {}
+    mutation_pass = OpaquePredicatePass(
+        {"probability": 1.0, "max_predicates_per_function": 1, "seed": 20261206}
+    )
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        real_read, real_write = binary.read_bytes, binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            current = real_read(address, len(data))
+            if address in rollback_targets and data == rollback_targets[address]:
+                del rollback_targets[address]
+                return real_write(address, data)
+            if current != data:
+                rollback_targets[address] = current
+                if "size" not in write_state:
+                    expect(len(data) > 1, "partial-write case needs a multi-byte predicate write")
+                    write_state.update(address=address, size=len(data))
+                    expect(real_write(address, data[:1]), "could not inject partial Mach-O ARM64 predicate write")
+                    return False
+                return False
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(write_state.get("size", 0) > 1, "opaque predicate insertion did not reach the injected partial write")
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(target.read_bytes() == original, "partial Mach-O ARM64 predicate write changed the full image")
+
+
+@pytest.mark.integration
+def test_macho_arm64_opaque_predicates_validation_rejection_restores_full_image(tmp_path: Path) -> None:
+    original = _FIXTURE.read_bytes()
+    expect(hashlib.sha256(original).hexdigest() == _FIXTURE_SHA256, "Mach-O ARM64 fixture digest changed")
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    validations: list[dict[str, Any]] = []
+    mutation_pass = OpaquePredicatePass(
+        {"probability": 1.0, "max_predicates_per_function": 1, "seed": 20261206}
+    )
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validations.append(record) or SimpleNamespace(passed=False),
+        )
+    )
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validations, "Mach-O ARM64 opaque predicate insertion bypassed its validator")
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(target.read_bytes() == original, "validator rejection changed the full Mach-O ARM64 image")
+
+
+@pytest.mark.integration
+def test_macho_arm64_opaque_predicates_validator_exception_restores_full_image(tmp_path: Path) -> None:
+    original = _FIXTURE.read_bytes()
+    expect(hashlib.sha256(original).hexdigest() == _FIXTURE_SHA256, "Mach-O ARM64 fixture digest changed")
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    mutation_pass = OpaquePredicatePass(
+        {"probability": 1.0, "max_predicates_per_function": 1, "seed": 20261206}
+    )
+
+    def fail_validation(_binary: Binary, _record: dict[str, Any]) -> Any:
+        raise ValueError("injected Mach-O ARM64 opaque-predicate validator failure")
+
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=fail_validation,
+        )
+    )
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        with pytest.raises(ValueError, match="injected Mach-O ARM64 opaque-predicate validator failure"):
+            mutation_pass.apply(binary)
+        binary.save()
+
+    expect(not mutation_pass.get_records(), "validator exception retained Mach-O ARM64 opaque-predicate records")
+    expect(target.read_bytes() == original, "validator exception changed the full Mach-O ARM64 image")

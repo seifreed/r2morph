@@ -73,6 +73,17 @@ _PROFILES = {
             "test_macho_arm64_pattern_substitution_validator_exception_restores_full_image",
         },
     ),
+    "macho-arm64-opaque-predicates": (
+        "Mach-O ARM64 OpaquePredicates",
+        {
+            "test_macho_arm64_opaque_predicates_preserve_emulated_observables",
+            "test_macho_arm64_opaque_predicate_rejects_non_nop_entry_without_writes",
+            "test_macho_arm64_opaque_predicates_probability_zero_is_full_image_noop",
+            "test_macho_arm64_opaque_predicates_partial_write_restores_full_image",
+            "test_macho_arm64_opaque_predicates_validation_rejection_restores_full_image",
+            "test_macho_arm64_opaque_predicates_validator_exception_restores_full_image",
+        },
+    ),
     "elf-arm32-constant-unfolding": (
         "ELF ARM32 A32 ConstantUnfolding",
         {
