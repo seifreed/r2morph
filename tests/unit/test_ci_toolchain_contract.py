@@ -1104,6 +1104,7 @@ def test_pe_arm64_instruction_expansion_and_dead_code_have_native_transactional_
     expect(
         job["runs-on"] == "windows-11-arm"
         and all(case in smoke["run"] for case in cases)
+        and "test_control_flow_flattening_macho_arm32_a32.py" not in smoke["run"]
         and all(f'"{case}"' in gate["run"] for case in cases)
         and f"if ($cases.Count -ne {_WINDOWS_ARM64_PE_CASE_COUNT})" in gate["run"]
     )
@@ -2301,25 +2302,26 @@ def test_linux_ci_requires_macho_arm32_a32_emulated_parity_preview_evidence() ->
     )
 
 
-def test_linux_ci_requires_macho_arm32_a32_opaque_predicate_evidence() -> None:
+def test_linux_ci_requires_macho_arm32_a32_opaque_and_cff_evidence() -> None:
     workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
     steps = workflow["jobs"]["cross-platform-tests"]["steps"]
-    smoke = next(step for step in steps if step.get("id") == "macho-arm32-a32-opaque-evidence")
-    require = next(step for step in steps if step["name"] == "Require exact Mach-O ARM32 A32 opaque predicate evidence")
-    upload = next(step for step in steps if step["name"] == "Upload Mach-O ARM32 A32 opaque predicate evidence")
+    smoke = next(step for step in steps if step.get("id") == "macho-a32-opaque-cff")
+    require = next(step for step in steps if step["name"] == "Require exact Mach-O A32 opaque and CFF evidence")
+    upload = next(step for step in steps if step["name"] == "Upload Mach-O A32 opaque and CFF evidence")
     expect(
         smoke["if"] == "always() && runner.os == 'Linux' && matrix.python-version == '3.12'"
         and smoke["timeout-minutes"] == _NATIVE_PE_SMOKE_STEP_TIMEOUT_MINUTES
         and "continue-on-error" not in smoke
         and "pytest -s -vv" in smoke["run"]
         and "test_macho_arm32_opaque_predicates.py" in smoke["run"]
-        and "${RUNNER_TEMP}/macho-arm32-a32-opaque.xml" in smoke["run"]
+        and "test_control_flow_flattening_macho_arm32_a32.py" in smoke["run"]
+        and "${RUNNER_TEMP}/macho-a32-opaque-cff.xml" in smoke["run"]
         and require["if"] == "always() && runner.os == 'Linux' && matrix.python-version == '3.12'"
-        and require["env"]["OPAQUE_EVIDENCE_OUTCOME"] == "${{ steps.macho-arm32-a32-opaque-evidence.outcome }}"
+        and require["env"]["OPAQUE_EVIDENCE_OUTCOME"] == "${{ steps.macho-a32-opaque-cff.outcome }}"
         and "scripts/validate_junit_evidence.py" in require["run"]
-        and "--profile macho-arm32-a32-opaque-predicates" in require["run"]
+        and "--profile macho-arm32-a32-opaque-cff" in require["run"]
         and upload["if"] == "always() && runner.os == 'Linux' && matrix.python-version == '3.12'"
-        and upload["with"]["path"] == "${{ runner.temp }}/macho-arm32-a32-opaque.xml"
+        and upload["with"]["path"] == "${{ runner.temp }}/macho-a32-opaque-cff.xml"
     )
 
 

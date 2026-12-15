@@ -54,8 +54,8 @@ _PROFILES = {
             "test_macho_arm32_instruction_expansion_validation_exception_restores_full_image",
         },
     ),
-    "macho-arm32-a32-opaque-predicates": (
-        "Mach-O ARM32 A32 OpaquePredicates",
+    "macho-arm32-a32-opaque-cff": (
+        "Mach-O ARM32 A32 OpaquePredicates and ControlFlowFlattening",
         {
             "test_macho_arm32_a32_opaque_predicate_preserves_emulated_observables",
             "test_macho_arm32_a32_opaque_predicate_rejects_non_nop_entry_without_writes",
@@ -64,6 +64,12 @@ _PROFILES = {
             "test_macho_arm32_a32_opaque_predicate_partial_write_restores_full_object",
             "test_macho_arm32_a32_opaque_predicate_validation_rejection_restores_full_object",
             "test_macho_arm32_a32_opaque_predicate_validation_exception_restores_full_object",
+            "test_macho_arm32_a32_control_flow_flattening_preserves_emulated_state",
+            "test_macho_arm32_a32_control_flow_flattening_rejects_non_nop_bytes_without_writes",
+            "test_macho_arm32_a32_control_flow_flattening_probability_zero_is_full_object_noop",
+            "test_macho_arm32_a32_control_flow_flattening_partial_write_restores_full_object",
+            "test_macho_arm32_a32_control_flow_flattening_validation_rejection_restores_full_object",
+            "test_macho_arm32_a32_control_flow_flattening_validation_exception_restores_full_object",
         },
     ),
     "macho-i386-constant-dataflow-opaque": (

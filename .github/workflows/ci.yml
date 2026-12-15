@@ -7508,8 +7508,7 @@ jobs:
             tests/integration/test_block_reordering_macho_arm32.py \
             tests/integration/test_macho_arm32_polymorphic_engine.py \
             tests/integration/test_import_obfuscation_macho_arm32_a32.py \
-            tests/integration/test_api_hashing_macho_arm32_a32.py \
-            tests/integration/test_control_flow_flattening_macho_arm32_a32.py
+            tests/integration/test_api_hashing_macho_arm32_a32.py
           python scripts/check_critical_skips.py "${RUNNER_TEMP}/macho-arm32-a32-pattern-preview.xml"
 
       - name: Require Mach-O ARM32 A32 parity preview evidence
@@ -7531,34 +7530,35 @@ jobs:
           if-no-files-found: ignore
           retention-days: 5
 
-      - name: Run Mach-O ARM32 A32 opaque predicate transaction cases (Unicorn)
-        id: macho-arm32-a32-opaque-evidence
+      - name: Run Mach-O A32 opaque and CFF evidence (Unicorn)
+        id: macho-a32-opaque-cff
         if: always() && runner.os == 'Linux' && matrix.python-version == '3.12'
         timeout-minutes: 5
         run: |
           python -W error -m pytest -s -vv --no-cov --tb=short -o faulthandler_timeout=60 \
-            --junitxml="${RUNNER_TEMP}/macho-arm32-a32-opaque.xml" \
-            tests/integration/test_macho_arm32_opaque_predicates.py
+            --junitxml="${RUNNER_TEMP}/macho-a32-opaque-cff.xml" \
+            tests/integration/test_macho_arm32_opaque_predicates.py \
+            tests/integration/test_control_flow_flattening_macho_arm32_a32.py
 
-      - name: Require exact Mach-O ARM32 A32 opaque predicate evidence
+      - name: Require exact Mach-O A32 opaque and CFF evidence
         if: always() && runner.os == 'Linux' && matrix.python-version == '3.12'
         env:
-          OPAQUE_EVIDENCE_OUTCOME: ${{ steps.macho-arm32-a32-opaque-evidence.outcome }}
+          OPAQUE_EVIDENCE_OUTCOME: ${{ steps.macho-a32-opaque-cff.outcome }}
         run: |
           if [ "$OPAQUE_EVIDENCE_OUTCOME" != "success" ]; then
-            echo "Mach-O ARM32 A32 opaque predicate evidence is $OPAQUE_EVIDENCE_OUTCOME"
+            echo "Mach-O A32 opaque/CFF evidence is $OPAQUE_EVIDENCE_OUTCOME"
             exit 1
           fi
           python scripts/validate_junit_evidence.py \
-            --report "${RUNNER_TEMP}/macho-arm32-a32-opaque.xml" \
-            --profile macho-arm32-a32-opaque-predicates
+            --report "${RUNNER_TEMP}/macho-a32-opaque-cff.xml" \
+            --profile macho-arm32-a32-opaque-cff
 
-      - name: Upload Mach-O ARM32 A32 opaque predicate evidence
+      - name: Upload Mach-O A32 opaque and CFF evidence
         if: always() && runner.os == 'Linux' && matrix.python-version == '3.12'
         uses: actions/upload-artifact@v7
         with:
-          name: macho-arm32-a32-opaque-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/macho-arm32-a32-opaque.xml
+          name: macho-a32-opaque-cff-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macho-a32-opaque-cff.xml
           if-no-files-found: ignore
           retention-days: 5
 

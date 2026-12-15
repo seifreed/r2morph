@@ -5874,7 +5874,17 @@ def test_support_matrix_records_macho_arm32_control_flow_flattening_as_experimen
         and cell["evidence"]
         == [
             "tests/integration/test_control_flow_flattening_macho_arm32_a32.py::"
-            "test_macho_arm32_a32_control_flow_flattening_preserves_emulated_state"
+            "test_macho_arm32_a32_control_flow_flattening_preserves_emulated_state",
+            "tests/integration/test_control_flow_flattening_macho_arm32_a32.py::"
+            "test_macho_arm32_a32_control_flow_flattening_rejects_non_nop_bytes_without_writes",
+            "tests/integration/test_control_flow_flattening_macho_arm32_a32.py::"
+            "test_macho_arm32_a32_control_flow_flattening_probability_zero_is_full_object_noop",
+            "tests/integration/test_control_flow_flattening_macho_arm32_a32.py::"
+            "test_macho_arm32_a32_control_flow_flattening_partial_write_restores_full_object",
+            "tests/integration/test_control_flow_flattening_macho_arm32_a32.py::"
+            "test_macho_arm32_a32_control_flow_flattening_validation_rejection_restores_full_object",
+            "tests/integration/test_control_flow_flattening_macho_arm32_a32.py::"
+            "test_macho_arm32_a32_control_flow_flattening_validation_exception_restores_full_object",
         ]
     )
 
