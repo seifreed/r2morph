@@ -582,9 +582,11 @@ structural or emulated; it does not establish support for every binary or
 native runtime parity. Check the exact pass/format/architecture cell in the
 [support matrix](docs/support-matrix.json) and the measured cases in the
 [compatibility corpus](docs/compatibility-corpus.md).
-ELF AArch64 StringObfuscation has native ARM64 checks for execution parity,
-write scope, no-op behavior, and rollback; its required evidence gate is still
-pending.
+ELF AArch64 StringObfuscation is bounded stable for its pinned static fixture.
+Linux ARM64 run [49446213138, job 152210328457](https://github.com/seifreed/r2morph/actions/runs/49446213138/job/152210328457)
+passed execution parity, write-scope, probability-zero, partial-write, and
+validator rejection/exception rollback checks. Active strings and other ELF
+layouts are not covered.
 
 The eight bounded profiles tracked by the Linux CI gates are recorded as
 supported in the [support matrix](docs/support-matrix.json), each within its

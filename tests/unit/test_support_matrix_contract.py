@@ -43,7 +43,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 46, "preview": 3, "supported": 215}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 45, "preview": 3, "supported": 216}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -5136,6 +5136,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("code-mobility", "ELF", "ARM"),
             ("code-mobility", "ELF", "x86"),
             ("string-obfuscation", "ELF", "ARM"),
+            ("string-obfuscation", "ELF", "AArch64"),
             ("code-virtualization", "ELF", "AArch64"),
             ("data-flow-mutation", "ELF", "AArch64"),
             ("code-virtualization", "ELF", "ARM"),
@@ -5348,8 +5349,19 @@ def test_support_matrix_records_native_string_obfuscation_evidence() -> None:
         ]
         and cells[("ELF", "AArch64")]["evidence"]
         == [
-            "tests/integration/test_elf_arm64_native.py::test_elf_arm64_string_obfuscation_preserves_emulated_exit_code"
+            "tests/integration/test_elf_arm64_native.py::test_elf_arm64_string_obfuscation_preserves_emulated_exit_code",
+            "tests/integration/test_elf_arm64_native.py::"
+            "test_elf_arm64_string_obfuscation_changes_only_unreferenced_string_data",
+            "tests/integration/test_elf_arm64_native.py::"
+            "test_elf_arm64_string_obfuscation_probability_zero_is_full_image_noop",
+            "tests/integration/test_elf_arm64_native.py::"
+            "test_elf_arm64_string_obfuscation_partial_write_restores_full_image",
+            "tests/integration/test_elf_arm64_native.py::"
+            "test_elf_arm64_string_obfuscation_validation_rejection_restores_full_image",
+            "tests/integration/test_elf_arm64_native.py::"
+            "test_elf_arm64_string_obfuscation_validator_exception_restores_full_image",
         ]
+        and cells[("ELF", "AArch64")]["support_status"] == "supported"
         and cells[("PE", "AArch64")]["evidence"]
         == [
             "tests/integration/test_pe_arm64_string_obfuscation.py::"
