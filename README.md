@@ -745,6 +745,10 @@ Mach-O ARM32/A32 and AArch64 CodeMobility remain experimental pending exact
 Linux Unicorn gates. The object fixtures now check zero-probability identity,
 unsafe-layout rejection, partial-write rollback, and validator rollback; native
 ARM and dyld behavior are not claimed.
+Mach-O x86-64 CodeMobility remains preview pending a six-case native Intel
+macOS gate for execution parity, probability-zero identity, partial-write
+rollback, and validator rejection/exception rollback. Local Rosetta evidence
+does not substitute for the Intel runner.
 Mach-O i386 and ARM32/A32 FunctionOutlining, ARM32/A32 ConstantUnfolding, plus
 x86-64 ConstantUnfolding, remain experimental pending exact Linux gates. These
 use pinned relocatable objects and emulation; they do not establish linked-image

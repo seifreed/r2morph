@@ -3016,6 +3016,12 @@
           "format": "Mach-O",
           "architecture": "x86-64",
           "evidence": [
+            "tests/integration/test_code_mobility_macho_x86_64_native.py::test_macho_x86_64_code_mobility_preserves_native_observables_and_signs",
+            "tests/integration/test_code_mobility_macho_x86_64_native.py::test_macho_x86_64_code_mobility_probability_zero_is_full_image_noop",
+            "tests/integration/test_code_mobility_macho_x86_64_native.py::test_macho_x86_64_code_mobility_validation_failure_restores_native_image[reject]",
+            "tests/integration/test_code_mobility_macho_x86_64_native.py::test_macho_x86_64_code_mobility_validation_failure_restores_native_image[raise]",
+            "tests/integration/test_code_mobility_macho_x86_64_native.py::test_macho_x86_64_code_mobility_partial_write_restores_native_image[cave]",
+            "tests/integration/test_code_mobility_macho_x86_64_native.py::test_macho_x86_64_code_mobility_partial_write_restores_native_image[entry]",
             "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_code_mobility_preserves_native_observables"
           ]
         },
@@ -8652,6 +8658,12 @@
         "support_status": "preview",
         "status": "evidenced",
         "evidence": [
+          "tests/integration/test_code_mobility_macho_x86_64_native.py::test_macho_x86_64_code_mobility_preserves_native_observables_and_signs",
+          "tests/integration/test_code_mobility_macho_x86_64_native.py::test_macho_x86_64_code_mobility_probability_zero_is_full_image_noop",
+          "tests/integration/test_code_mobility_macho_x86_64_native.py::test_macho_x86_64_code_mobility_validation_failure_restores_native_image[reject]",
+          "tests/integration/test_code_mobility_macho_x86_64_native.py::test_macho_x86_64_code_mobility_validation_failure_restores_native_image[raise]",
+          "tests/integration/test_code_mobility_macho_x86_64_native.py::test_macho_x86_64_code_mobility_partial_write_restores_native_image[cave]",
+          "tests/integration/test_code_mobility_macho_x86_64_native.py::test_macho_x86_64_code_mobility_partial_write_restores_native_image[entry]",
           "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_code_mobility_preserves_native_observables"
         ]
       },

@@ -219,6 +219,17 @@ _PROFILES = {
             "test_macho_x86_64_stack_strings_validator_exception_restores_full_image",
         },
     ),
+    "macho-x86-64-code-mobility": (
+        "Mach-O x86-64 CodeMobility",
+        {
+            "test_macho_x86_64_code_mobility_preserves_native_observables_and_signs",
+            "test_macho_x86_64_code_mobility_probability_zero_is_full_image_noop",
+            "test_macho_x86_64_code_mobility_validation_failure_restores_native_image[reject]",
+            "test_macho_x86_64_code_mobility_validation_failure_restores_native_image[raise]",
+            "test_macho_x86_64_code_mobility_partial_write_restores_native_image[cave]",
+            "test_macho_x86_64_code_mobility_partial_write_restores_native_image[entry]",
+        },
+    ),
     "macho-arm64-control-flow-flattening": (
         "Mach-O ARM64 ControlFlowFlattening",
         {
