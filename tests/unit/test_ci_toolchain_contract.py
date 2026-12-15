@@ -2824,6 +2824,29 @@ def test_elf_arm32_constant_unfolding_gate_requires_full_state_and_rollback_case
     )
 
 
+def test_elf_arm32_constant_unfolding_has_an_exact_emulator_gate() -> None:
+    workflow = yaml.safe_load(
+        (_ROOT / ".github" / "workflows" / "mutation-profile-emulator-evidence.yml").read_text(encoding="utf-8")
+    )
+    job = workflow["jobs"]["elf-arm32-constant-unfolding-emulator"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run ELF ARM32 A32 ConstantUnfolding cases")
+    gate = next(step for step in steps if step["name"] == "Require exact ELF ARM32 A32 ConstantUnfolding evidence")
+    upload = next(step for step in steps if step["name"] == "Upload ELF ARM32 A32 ConstantUnfolding emulator evidence")
+
+    expect(
+        job["runs-on"] == "ubuntu-24.04"
+        and "pytest" in smoke["run"]
+        and "tests/integration/test_constant_unfolding_elf_arm32.py" in smoke["run"]
+        and "test_elf_arm32_constant_unfolding_zero_preserves_emulated_exit_code" in smoke["run"]
+        and '--junitxml="${RUNNER_TEMP}/elf-arm32-a32-constant-unfolding.xml"' in smoke["run"]
+        and gate["if"] == "always()"
+        and "--profile elf-arm32-constant-unfolding" in gate["run"]
+        and upload["if"] == "always()"
+        and upload["with"]["if-no-files-found"] == "error"
+    )
+
+
 def test_angr_optional_dependencies_skip_intel_macos_until_native_build_is_supported() -> None:
     requirements = (_ROOT / "requirements.txt").read_text(encoding="utf-8").splitlines()
     project = tomllib.loads((_ROOT / "pyproject.toml").read_text(encoding="utf-8"))

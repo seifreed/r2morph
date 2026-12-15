@@ -9,6 +9,17 @@ from pathlib import Path
 from defusedxml import ElementTree
 
 _PROFILES = {
+    "elf-arm32-constant-unfolding": (
+        "ELF ARM32 A32 ConstantUnfolding",
+        {
+            "test_elf_arm32_constant_unfolding_zero_preserves_emulated_exit_code",
+            "test_elf_arm32_constant_unfolding_preserves_full_state_for_all_nzcv",
+            "test_elf_arm32_constant_unfolding_probability_zero_is_full_image_noop",
+            "test_elf_arm32_constant_unfolding_partial_write_restores_full_image",
+            "test_elf_arm32_constant_unfolding_validation_rejection_restores_full_image",
+            "test_elf_arm32_constant_unfolding_validation_exception_restores_full_image",
+        },
+    ),
     "elf-arm32-a32-substitutions-second-fixture": (
         "ELF ARM32 A32 substitutions second fixture",
         {

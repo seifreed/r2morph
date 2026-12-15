@@ -62,6 +62,19 @@ def test_macho_arm32_instruction_expansion_profile_requires_all_six_cases(tmp_pa
     expect(capsys.readouterr().out == "Validated 6 Mach-O ARM32 InstructionExpansion object cases\n")
 
 
+def test_elf_arm32_constant_unfolding_profile_requires_all_six_cases(tmp_path, capsys) -> None:
+    label, required_cases = _PROFILES["elf-arm32-constant-unfolding"]
+    suite = ET.Element("testsuite")
+    for name in sorted(required_cases):
+        ET.SubElement(suite, "testcase", name=name)
+    report_path = tmp_path / "elf-arm32-constant-unfolding.xml"
+    ET.ElementTree(suite).write(report_path, encoding="unicode")
+
+    validate(report_path, required_cases, label)
+
+    expect(capsys.readouterr().out == "Validated 6 ELF ARM32 A32 ConstantUnfolding cases\n")
+
+
 def test_macho_arm32_a32_mutation_profile_requires_all_forty_five_cases(tmp_path, capsys) -> None:
     label, required_cases = _PROFILES["macho-arm32-a32-mutations"]
     suite = ET.Element("testsuite")
