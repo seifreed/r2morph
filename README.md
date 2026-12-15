@@ -577,17 +577,16 @@ parity, probability-zero image identity, and full-image rollback after a partial
 write. The profile requires single-threaded initialization and excludes PIE or
 dynamically linked images.
 Pattern substitution has bounded Linux x86-64 native cases for MOV-to-LEA,
-AND-to-SUB flag preservation, and ADD-to-LEA output parity. Linux CI run
-[49516679335](https://github.com/seifreed/r2morph/actions/runs/49516679335)
-passed those cases, a live-flags fixture, and five write/rollback cases with
-exact JUnit evidence.
+AND-to-SUB flag preservation, ADD-to-LEA output parity, MOV-zero-to-XOR, and
+SUB-to-DEC. The exact evidence gate now requires parity across those fixtures,
+live-flag preservation, and full-image rollback after partial writes and
+validation rejection; the expanded gate awaits its next Linux CI result.
 Flag-changing replacements such as ADD-to-LEA require flags to be proven dead;
 when flags may be read, only modeled flag-compatible replacements are allowed.
 Junk generation stops after bounded retries when no encodable gadget fits, so
 it can return a shorter block instead of hanging. Broader pattern coverage
 remains experimental until it has equivalent native parity and rollback
-evidence. See
-the contract for scope and limits. API hashing
+evidence. See the contract for scope and limits. API hashing
 resolves PE x86 and x86-64 executable exports by hash through the PEB, with
 Unicorn fixtures. When no import jump thunk is found, x86/x64 can use an
 original direct IAT call only after its encoded operand is checked against the
