@@ -84,6 +84,18 @@ _PROFILES = {
             "test_macho_arm64_opaque_predicates_validator_exception_restores_full_image",
         },
     ),
+    "pe-armnt-thumb-api-hashing": (
+        "PE ARMNT Thumb APIHashing",
+        {
+            "test_pe_armnt_thumb_api_hashing_preserves_imported_call_observables",
+            "test_pe_armnt_thumb_api_hashing_rejects_unproven_cave_without_writes",
+            "test_pe_armnt_thumb_api_hashing_with_no_selected_apis_is_a_zero_candidate_noop",
+            "test_pe_armnt_thumb_api_hashing_rolls_back_partial_writes[stub]",
+            "test_pe_armnt_thumb_api_hashing_rolls_back_partial_writes[callsite]",
+            "test_pe_armnt_thumb_api_hashing_rolls_back_validator_rejection",
+            "test_pe_armnt_thumb_api_hashing_rolls_back_validator_exception",
+        },
+    ),
     "elf-arm32-constant-unfolding": (
         "ELF ARM32 A32 ConstantUnfolding",
         {

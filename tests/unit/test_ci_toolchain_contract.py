@@ -28,6 +28,8 @@ _ELF_AARCH64_SHORT_JUMP_TIMEOUT_MINUTES = 30
 _PE_ARMNT_INSTRUCTION_EXPANSION_TIMEOUT_MINUTES = 30
 _PE_ARMNT_CODE_MOBILITY_TIMEOUT_MINUTES = 30
 _PE_ARMNT_CODE_MOBILITY_CASE_TIMEOUT_MINUTES = 10
+_PE_ARMNT_API_HASHING_JOB_TIMEOUT_MINUTES = 30
+_PE_ARMNT_API_HASHING_CASE_TIMEOUT_MINUTES = 10
 _ELF_ARM32_A32_SECOND_FIXTURE_TIMEOUT_MINUTES = 30
 _ELF_ARM32_A32_SECOND_FIXTURE_CASE_TIMEOUT_MINUTES = 10
 _ELF_ARM32_A32_SECOND_FIXTURE_ARTIFACT_RETENTION_DAYS = 7
@@ -2372,9 +2374,7 @@ def test_macho_arm64_control_flow_flattening_workflow_requires_exact_evidence() 
 
 def test_macho_arm64_pattern_substitution_workflow_requires_exact_evidence() -> None:
     workflow = yaml.safe_load(
-        (_ROOT / ".github" / "workflows" / "macho-arm64-pattern-substitution-evidence.yml").read_text(
-            encoding="utf-8"
-        )
+        (_ROOT / ".github" / "workflows" / "macho-arm64-pattern-substitution-evidence.yml").read_text(encoding="utf-8")
     )
     job = workflow["jobs"]["native-pattern-substitution"]
     steps = job["steps"]
@@ -3742,4 +3742,37 @@ def test_native_macho_x86_64_data_flow_has_exact_required_gate() -> None:
         and upload["with"]["path"] == "${{ runner.temp }}/macho-x86-64-data-flow-native.xml"
         and upload["with"]["if-no-files-found"] == "error"
         and upload["with"]["retention-days"] == _MACHO_X86_64_DATA_FLOW_ARTIFACT_RETENTION_DAYS
+    )
+
+
+def test_pe_armnt_thumb_api_hashing_gate_requires_exact_transaction_evidence() -> None:
+    workflow = yaml.safe_load(
+        (_ROOT / ".github" / "workflows" / "mutation-profile-emulator-evidence.yml").read_text(encoding="utf-8")
+    )
+    job = workflow["jobs"]["pe-armnt-thumb-api-hashing-emulator"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run exact PE ARMNT Thumb APIHashing cases")
+    gate = next(step for step in steps if step["name"] == "Require exact PE ARMNT Thumb APIHashing evidence")
+    upload = next(step for step in steps if step["name"] == "Upload PE ARMNT Thumb APIHashing evidence")
+    required_cases = (
+        "test_pe_armnt_thumb_api_hashing_preserves_imported_call_observables",
+        "test_pe_armnt_thumb_api_hashing_rejects_unproven_cave_without_writes",
+        "test_pe_armnt_thumb_api_hashing_with_no_selected_apis_is_a_zero_candidate_noop",
+        "test_pe_armnt_thumb_api_hashing_rolls_back_partial_writes[stub]",
+        "test_pe_armnt_thumb_api_hashing_rolls_back_partial_writes[callsite]",
+        "test_pe_armnt_thumb_api_hashing_rolls_back_validator_rejection",
+        "test_pe_armnt_thumb_api_hashing_rolls_back_validator_exception",
+    )
+
+    expect(
+        job["runs-on"] == "ubuntu-24.04"
+        and job["timeout-minutes"] == _PE_ARMNT_API_HASHING_JOB_TIMEOUT_MINUTES
+        and smoke["timeout-minutes"] == _PE_ARMNT_API_HASHING_CASE_TIMEOUT_MINUTES
+        and all(case in smoke["run"] for case in required_cases)
+        and gate["if"] == "always()"
+        and "scripts/validate_junit_evidence.py" in gate["run"]
+        and "--profile pe-armnt-thumb-api-hashing" in gate["run"]
+        and upload["if"] == "always()"
+        and upload["with"]["path"] == "${{ runner.temp }}/pe-armnt-thumb-api-hashing.xml"
+        and upload["with"]["if-no-files-found"] == "error"
     )

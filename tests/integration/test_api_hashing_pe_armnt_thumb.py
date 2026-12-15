@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import capstone
+import pytest
 import unicorn
 from unicorn.arm_const import (
     UC_ARM_REG_CPSR,
@@ -31,6 +32,7 @@ from unicorn.arm_const import (
 from r2morph.core.binary import Binary
 from r2morph.mutations.api_hashing import APIHashingPass
 from r2morph.platform.pe_handler_parsing import read_pe_header
+from r2morph.validation.manager_models import ValidationOutcome
 from tests.utils.assertions import expect
 from tests.utils.pe_addressing import pe_rva, pe_va
 
@@ -207,3 +209,104 @@ def test_pe_armnt_thumb_api_hashing_rejects_unproven_cave_without_writes(tmp_pat
         binary.save()
 
     expect(result["imports_hashed"] == 0 and target.read_bytes() == source, "unverified Thumb cave was modified")
+
+
+def test_pe_armnt_thumb_api_hashing_with_no_selected_apis_is_a_zero_candidate_noop(tmp_path: Path) -> None:
+    source = _FIXTURE.read_bytes()
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = APIHashingPass({"api_list": []})
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+        binary.save()
+
+    expect(
+        result["imports_hashed"] == 0 and not records and target.read_bytes() == source,
+        "zero selected API candidates must not write bytes or create mutation records",
+    )
+
+
+@pytest.mark.parametrize("failed_address", [_CAVE_RVA, _CALL_RVA], ids=("stub", "callsite"))
+def test_pe_armnt_thumb_api_hashing_rolls_back_partial_writes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failed_address: int
+) -> None:
+    source = _FIXTURE.read_bytes()
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        original_write = binary.write_bytes
+        injected = False
+
+        def partial_write(address: int, data: bytes) -> bool:
+            nonlocal injected
+            if address == failed_address and not injected:
+                injected = True
+                original_write(address, data[:2])
+                return False
+            return original_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        mutation_pass = APIHashingPass({"api_list": ["GetTickCount"]})
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+        binary.save()
+
+    expect(
+        injected and result["imports_hashed"] == 0 and not records and target.read_bytes() == source,
+        (
+            f"partial write at 0x{failed_address:x} must roll back the complete image and mutation records; "
+            f"injected={injected}, result={result!r}, records={records!r}, "
+            f"image_restored={target.read_bytes() == source}"
+        ),
+    )
+
+
+def test_pe_armnt_thumb_api_hashing_rolls_back_validator_rejection(tmp_path: Path) -> None:
+    source = _FIXTURE.read_bytes()
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    seen_records: list[dict[str, Any]] = []
+
+    class RejectingValidator:
+        def validate_mutation(self, _binary: Binary, record: dict[str, Any]) -> ValidationOutcome:
+            seen_records.append(record)
+            return ValidationOutcome(validator_type="test-rejection", passed=False, scope="mutation")
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = APIHashingPass({"api_list": ["GetTickCount"]})
+        mutation_pass.bind_runtime(validation_manager=RejectingValidator())
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+        binary.save()
+
+    expect(
+        result["imports_hashed"] == 0 and not records and len(seen_records) == 1 and target.read_bytes() == source,
+        "validator rejection must restore the complete image and discard the provisional record",
+    )
+
+
+def test_pe_armnt_thumb_api_hashing_rolls_back_validator_exception(tmp_path: Path) -> None:
+    source = _FIXTURE.read_bytes()
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+
+    class FailingValidator:
+        def validate_mutation(self, _binary: Binary, _record: dict[str, Any]) -> ValidationOutcome:
+            raise RuntimeError("validator unavailable")
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = APIHashingPass({"api_list": ["GetTickCount"]})
+        mutation_pass.bind_runtime(validation_manager=FailingValidator())
+        with pytest.raises(RuntimeError, match="validator unavailable"):
+            mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+        binary.save()
+
+    expect(not records and target.read_bytes() == source, "validator exception must restore the complete image")

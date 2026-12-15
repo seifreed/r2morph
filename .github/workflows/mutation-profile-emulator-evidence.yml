@@ -1636,6 +1636,57 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  pe-armnt-thumb-api-hashing-emulator:
+    name: PE ARMNT Thumb APIHashing emulator gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install radare2
+        run: bash .github/scripts/install_radare2.sh
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --editable . pytest pytest-cov unicorn defusedxml
+
+      - name: Run exact PE ARMNT Thumb APIHashing cases
+        timeout-minutes: 10
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="${RUNNER_TEMP}/pe-armnt-thumb-api-hashing.xml"
+          tests/integration/test_api_hashing_pe_armnt_thumb.py::test_pe_armnt_thumb_api_hashing_preserves_imported_call_observables
+          tests/integration/test_api_hashing_pe_armnt_thumb.py::test_pe_armnt_thumb_api_hashing_rejects_unproven_cave_without_writes
+          tests/integration/test_api_hashing_pe_armnt_thumb.py::test_pe_armnt_thumb_api_hashing_with_no_selected_apis_is_a_zero_candidate_noop
+          'tests/integration/test_api_hashing_pe_armnt_thumb.py::test_pe_armnt_thumb_api_hashing_rolls_back_partial_writes[stub]'
+          'tests/integration/test_api_hashing_pe_armnt_thumb.py::test_pe_armnt_thumb_api_hashing_rolls_back_partial_writes[callsite]'
+          tests/integration/test_api_hashing_pe_armnt_thumb.py::test_pe_armnt_thumb_api_hashing_rolls_back_validator_rejection
+          tests/integration/test_api_hashing_pe_armnt_thumb.py::test_pe_armnt_thumb_api_hashing_rolls_back_validator_exception
+
+      - name: Require exact PE ARMNT Thumb APIHashing evidence
+        if: always()
+        run: >-
+          python scripts/validate_junit_evidence.py
+          --report "${RUNNER_TEMP}/pe-armnt-thumb-api-hashing.xml"
+          --profile pe-armnt-thumb-api-hashing
+
+      - name: Upload PE ARMNT Thumb APIHashing evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pe-armnt-thumb-api-hashing-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pe-armnt-thumb-api-hashing.xml
+          if-no-files-found: error
+          retention-days: 7
+
   pe-x86-polymorphic-engine-native:
     name: Native Windows PE x86 PolymorphicEngine
     runs-on: windows-latest

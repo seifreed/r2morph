@@ -1939,7 +1939,47 @@ class APIHashingPass(MutationPass):
             diagnostics["write_failed"] = write_failed
         return patched, diagnostics
 
-    def _apply_armnt_hashed_import(  # noqa: PLR0911
+    def _commit_armnt_hashed_import(
+        self,
+        binary: Any,
+        imported: dict[str, Any],
+        write_journal: list[tuple[int, bytes]],
+        record_fields: dict[str, Any],
+    ) -> bool:
+        record_count = len(self._records)
+        api_name = str(imported.get("name", "unknown"))
+        try:
+            record = self._record_mutation(
+                function_address=None,
+                start_address=record_fields["cave_address"],
+                end_address=record_fields["cave_address"] + len(record_fields["stub"]),
+                original_bytes=record_fields["original"],
+                mutated_bytes=record_fields["stub"],
+                original_disasm=f"import {imported.get('name')} @ 0x{imported.get('address', 0):x}",
+                mutated_disasm=(
+                    f"PEB module/export hash resolver; fallback to import thunk 0x{imported.get('address', 0):x}"
+                ),
+                mutation_kind="api_hashing",
+                metadata={"patched_call_sites": record_fields["patched"]},
+            )
+            if self._validation_manager is None:
+                return True
+            outcome = self._validation_manager.validate_mutation(binary, record.to_dict())
+            if outcome.passed:
+                return True
+            self._rollback_hashed_import(binary, write_journal, api_name)
+            del self._records[record_count:]
+            return False
+        except Exception as error:
+            try:
+                self._rollback_hashed_import(binary, write_journal, api_name)
+            except Exception as rollback_error:
+                raise rollback_error from error
+            finally:
+                del self._records[record_count:]
+            raise
+
+    def _apply_armnt_hashed_import(  # noqa: PLR0911, PLR0912
         self, binary: Any, imported: dict[str, Any], hash_value: int, caves: list[CodeCave], cave_index: int
     ) -> tuple[bool, int]:
         if imported.get("pe_fallback_verified") is not True:
@@ -2016,19 +2056,13 @@ class APIHashingPass(MutationPass):
                 diagnostics,
             )
             return False, cave_index
-        self._record_mutation(
-            function_address=None,
-            start_address=cave_address,
-            end_address=cave_address + stub_size,
-            original_bytes=original,
-            mutated_bytes=stub,
-            original_disasm=f"import {imported.get('name')} @ 0x{imported.get('address', 0):x}",
-            mutated_disasm=(
-                f"PEB module/export hash resolver; fallback to import thunk 0x{imported.get('address', 0):x}"
-            ),
-            mutation_kind="api_hashing",
-            metadata={"patched_call_sites": patched},
-        )
+        if not self._commit_armnt_hashed_import(
+            binary,
+            imported,
+            write_journal,
+            {"cave_address": cave_address, "stub": stub, "original": original, "patched": patched},
+        ):
+            return False, cave_index
         return True, cave_index
 
     @staticmethod

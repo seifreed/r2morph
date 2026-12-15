@@ -105,6 +105,11 @@ one literal and a 512-byte code cave. Native Windows run
 passed five exact cases for execution parity, probability-zero image identity,
 partial-write rollback, and validator rejection or exception. Other PE layouts
 and runtime profiles are not claimed.
+PE ARMNT Thumb APIHashing remains experimental pending its exact Linux Unicorn
+gate. The gate covers imported-call parity, unsafe-cave and no-selection
+no-ops, partial-write rollback at the stub and call site, and validator
+rejection or exception rollback. Native Windows ARM execution and other PE32
+layouts are not claimed.
 PE ARMNT Thumb ConstantUnfolding is stable only for its pinned PE32 fixture
 under Unicorn. The gate checks all 16 initial NZCV states, probability-zero
 image identity, unsupported candidates, partial-write rollback, and validator

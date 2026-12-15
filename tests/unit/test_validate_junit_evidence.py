@@ -179,6 +179,19 @@ def test_macho_arm64_opaque_predicates_profile_requires_all_six_cases(tmp_path, 
     expect(capsys.readouterr().out == "Validated 6 Mach-O ARM64 OpaquePredicates cases\n")
 
 
+def test_pe_armnt_thumb_api_hashing_profile_requires_all_seven_cases(tmp_path, capsys) -> None:
+    label, required_cases = _PROFILES["pe-armnt-thumb-api-hashing"]
+    suite = ET.Element("testsuite")
+    for name in sorted(required_cases):
+        ET.SubElement(suite, "testcase", name=name)
+    report_path = tmp_path / "pe-armnt-thumb-api-hashing.xml"
+    ET.ElementTree(suite).write(report_path, encoding="unicode")
+
+    validate(report_path, required_cases, label)
+
+    expect(capsys.readouterr().out == "Validated 7 PE ARMNT Thumb APIHashing cases\n")
+
+
 def test_macho_arm32_a32_mutation_profile_requires_all_forty_five_cases(tmp_path, capsys) -> None:
     label, required_cases = _PROFILES["macho-arm32-a32-mutations"]
     suite = ET.Element("testsuite")
