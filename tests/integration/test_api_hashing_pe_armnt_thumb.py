@@ -241,10 +241,12 @@ def test_pe_armnt_thumb_api_hashing_rolls_back_partial_writes(
         binary.analyze("aaa")
         original_write = binary.write_bytes
         injected = False
+        attempted_writes: list[int] = []
 
         def partial_write(address: int, data: bytes) -> bool:
             nonlocal injected
-            if address == failed_address and not injected:
+            attempted_writes.append(address)
+            if address in (failed_address, _IMAGE_BASE + failed_address) and not injected:
                 injected = True
                 original_write(address, data[:2])
                 return False
@@ -260,7 +262,7 @@ def test_pe_armnt_thumb_api_hashing_rolls_back_partial_writes(
         injected and result["imports_hashed"] == 0 and not records and target.read_bytes() == source,
         (
             f"partial write at 0x{failed_address:x} must roll back the complete image and mutation records; "
-            f"injected={injected}, result={result!r}, records={records!r}, "
+            f"injected={injected}, attempted_writes={attempted_writes!r}, result={result!r}, records={records!r}, "
             f"image_restored={target.read_bytes() == source}"
         ),
     )
