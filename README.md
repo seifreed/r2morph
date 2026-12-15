@@ -587,9 +587,11 @@ Linux ARM64 run [49446213138, job 152210328457](https://github.com/seifreed/r2mo
 passed execution parity, write-scope, probability-zero, partial-write, and
 validator rejection/exception rollback checks. Active strings and other ELF
 layouts are not covered.
-Mach-O x86-64 StringObfuscation remains experimental pending its exact native
-Intel gate for parity, no-op behavior, and rollback on write or validation
-failure.
+Mach-O x86-64 StringObfuscation is bounded stable for its pinned fixture.
+Native Intel run [49450008306, job 152220837629](https://github.com/seifreed/r2morph/actions/runs/49450008306/job/152220837629)
+passed five exact cases for execution parity, probability-zero identity,
+partial-write rollback, and validator rejection/exception rollback. Other
+Mach-O layouts are not covered.
 
 The eight bounded profiles tracked by the Linux CI gates are recorded as
 supported in the [support matrix](docs/support-matrix.json), each within its
