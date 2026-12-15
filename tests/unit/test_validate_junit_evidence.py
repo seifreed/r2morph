@@ -205,6 +205,19 @@ def test_macho_arm64_pattern_substitution_profile_requires_all_five_cases(tmp_pa
     expect(capsys.readouterr().out == "Validated 5 Mach-O ARM64 PatternSubstitution cases\n")
 
 
+def test_elf_x86_64_pattern_substitution_profile_requires_exact_native_and_rollback_cases(tmp_path, capsys) -> None:
+    label, required_cases = _PROFILES["elf-x86-64-pattern-substitution-native"]
+    suite = ET.Element("testsuite")
+    for name in sorted(required_cases):
+        ET.SubElement(suite, "testcase", name=name)
+    report_path = tmp_path / "elf-x86-64-pattern-substitution-native.xml"
+    ET.ElementTree(suite).write(report_path, encoding="unicode")
+
+    validate(report_path, required_cases, label)
+
+    expect(capsys.readouterr().out == "Validated 9 ELF x86-64 PatternSubstitution cases\n")
+
+
 def test_macho_arm64_opaque_predicates_profile_requires_all_six_cases(tmp_path, capsys) -> None:
     label, required_cases = _PROFILES["macho-arm64-opaque-predicates"]
     suite = ET.Element("testsuite")

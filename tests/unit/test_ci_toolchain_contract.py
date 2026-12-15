@@ -44,6 +44,7 @@ _MACHO_ARM64_OPAQUE_PREDICATES_CASE_TIMEOUT_MINUTES = 10
 _MACHO_ARM64_OPAQUE_PREDICATES_JOB_TIMEOUT_MINUTES = 30
 _MACHO_ARM64_PATTERN_SUBSTITUTION_CASE_TIMEOUT_MINUTES = 10
 _MACHO_ARM64_PATTERN_SUBSTITUTION_JOB_TIMEOUT_MINUTES = 30
+_ELF_X86_64_PATTERN_SUBSTITUTION_JOB_TIMEOUT_MINUTES = 30
 _ELF_ARM32_A32_OPAQUE_PREDICATES_CASE_TIMEOUT_MINUTES = 10
 _ELF_ARM32_A32_OPAQUE_PREDICATES_JOB_TIMEOUT_MINUTES = 30
 _ELF_AARCH64_CODE_MOBILITY_CASE_TIMEOUT_MINUTES = 10
@@ -2516,6 +2517,40 @@ def test_macho_arm64_pattern_substitution_workflow_requires_exact_evidence() -> 
         and "--profile macho-arm64-pattern-substitution" in gate["run"]
         and upload["if"] == "always()"
         and upload["with"]["path"] == "${{ runner.temp }}/macho-arm64-pattern-substitution-native.xml"
+    )
+
+
+def test_elf_x86_64_pattern_substitution_workflow_requires_native_parity_and_rollback() -> None:
+    workflow = yaml.safe_load(
+        (_ROOT / ".github" / "workflows" / "elf-x86-64-pattern-substitution-evidence.yml").read_text(encoding="utf-8")
+    )
+    job = workflow["jobs"]["native-pattern-substitution"]
+    steps = job["steps"]
+    smoke = next(step for step in steps if step["name"] == "Run exact ELF x86-64 PatternSubstitution cases")
+    gate = next(step for step in steps if step["name"] == "Require exact ELF x86-64 PatternSubstitution evidence")
+    upload = next(step for step in steps if step["name"] == "Upload ELF x86-64 PatternSubstitution evidence")
+    required_cases = (
+        "test_pattern_substitution_preserves_flag_live_fixture_exit",
+        "test_pattern_substitution_preserves_native_elf_x86_64_result",
+        "test_pattern_substitution_and_to_sub_preserves_native_result_and_status_flags",
+        "test_pattern_substitution_add_to_lea_preserves_native_output",
+        "test_partial_write_reporting_failure_is_restored_without_checkpoint",
+        "test_partial_write_reporting_success_is_detected_and_restored",
+        "test_failed_partial_write_with_unverifiable_rollback_raises",
+        "test_validation_rejection_restores_bytes_without_checkpoint",
+        "test_validator_exception_restores_bytes_and_removes_record",
+    )
+    expect(
+        workflow["on"]["push"]["branches"] == ["main"]
+        and "workflow_dispatch" in workflow["on"]
+        and job["runs-on"] == "ubuntu-24.04"
+        and job["timeout-minutes"] == _ELF_X86_64_PATTERN_SUBSTITUTION_JOB_TIMEOUT_MINUTES
+        and all(case in smoke["run"] for case in required_cases)
+        and gate["if"] == "always()"
+        and "scripts/validate_junit_evidence.py" in gate["run"]
+        and "--profile elf-x86-64-pattern-substitution-native" in gate["run"]
+        and upload["if"] == "always()"
+        and upload["with"]["path"] == "${{ runner.temp }}/elf-x86-64-pattern-substitution-native.xml"
     )
 
 

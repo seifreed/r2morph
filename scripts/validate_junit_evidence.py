@@ -9,6 +9,20 @@ from pathlib import Path
 from defusedxml import ElementTree
 
 _PROFILES = {
+    "elf-x86-64-pattern-substitution-native": (
+        "ELF x86-64 PatternSubstitution",
+        {
+            "test_pattern_substitution_preserves_flag_live_fixture_exit",
+            "test_pattern_substitution_preserves_native_elf_x86_64_result",
+            "test_pattern_substitution_and_to_sub_preserves_native_result_and_status_flags",
+            "test_pattern_substitution_add_to_lea_preserves_native_output",
+            "test_partial_write_reporting_failure_is_restored_without_checkpoint",
+            "test_partial_write_reporting_success_is_detected_and_restored",
+            "test_failed_partial_write_with_unverifiable_rollback_raises",
+            "test_validation_rejection_restores_bytes_without_checkpoint",
+            "test_validator_exception_restores_bytes_and_removes_record",
+        },
+    ),
     "elf-aarch64-stack-strings": (
         "ELF AArch64 StackStrings",
         {
