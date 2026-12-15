@@ -9,6 +9,19 @@ from pathlib import Path
 from defusedxml import ElementTree
 
 _PROFILES = {
+    "elf-aarch64-stack-strings": (
+        "ELF AArch64 StackStrings",
+        {
+            "test_elf_arm64_stack_strings_preserves_exit_code_and_hides_string[xor_single]",
+            "test_elf_arm64_stack_strings_preserves_exit_code_and_hides_string[add_shift]",
+            "test_elf_arm64_stack_strings_rejects_unencoded_modes_without_writes[plain]",
+            "test_elf_arm64_stack_strings_rejects_unencoded_modes_without_writes[xor_rolling]",
+            "test_elf_arm64_stack_strings_probability_zero_is_full_image_noop",
+            "test_elf_arm64_stack_strings_partial_write_restores_full_image",
+            "test_elf_arm64_stack_strings_validation_rejection_restores_full_image",
+            "test_elf_arm64_stack_strings_validation_exception_restores_full_image",
+        },
+    ),
     "elf-aarch64-pattern-substitution": (
         "ELF AArch64 PatternSubstitution",
         {

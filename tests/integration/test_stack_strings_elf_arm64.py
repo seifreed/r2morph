@@ -5,6 +5,8 @@ from __future__ import annotations
 import shutil
 import struct
 from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
 
 import pytest
 from unicorn import UC_ARCH_ARM64, UC_HOOK_CODE, UC_MODE_ARM, UC_PROT_ALL, Uc
@@ -12,6 +14,7 @@ from unicorn.arm64_const import UC_ARM64_REG_PC, UC_ARM64_REG_SP, UC_ARM64_REG_X
 
 from r2morph.core.binary import Binary
 from r2morph.mutations.stack_strings import EncodingScheme, StackStringsPass
+from r2morph.validation.manager_models import ValidationOutcome
 from tests.utils.assertions import expect
 from tests.utils.process import run_command
 
@@ -156,3 +159,113 @@ def test_elf_arm64_stack_strings_rejects_unencoded_modes_without_writes(tmp_path
             {"probability": 1.0, "seed": 4, "encoding": encoding, "interleave_junk": False}
         ).apply(binary)
     expect(unsupported["strings_transformed"] == 0 and original.read_bytes() == original_bytes)
+
+
+@pytest.mark.integration
+def test_elf_arm64_stack_strings_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    target = _build_arm64_elf(tmp_path)
+    original_bytes = target.read_bytes()
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        stack_pass = StackStringsPass(
+            {"probability": 0.0, "seed": 4, "encoding": EncodingScheme.XOR_SINGLE, "interleave_junk": False}
+        )
+        result = stack_pass.apply(binary)
+        binary.save()
+
+    expect(result["strings_transformed"] == 0 and not stack_pass.get_records(), result)
+    expect(target.read_bytes() == original_bytes, "probability-zero ELF AArch64 StackStrings changed the full image")
+
+
+@pytest.mark.integration
+def test_elf_arm64_stack_strings_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = _build_arm64_elf(tmp_path)
+    original_bytes = target.read_bytes()
+    write_state: dict[str, Any] = {"successful_mutations": 0}
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        real_read, real_write = binary.read_bytes, binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            changed = real_read(address, len(data)) != data
+            if changed and not write_state.get("failed"):
+                if write_state["successful_mutations"] > 0 and len(data) > 1:
+                    write_state["failed"] = True
+                    write_state["failed_size"] = len(data)
+                    expect(real_write(address, data[:1]), "could not inject partial AArch64 stack-string write")
+                    return False
+                write_state["successful_mutations"] += 1
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        stack_pass = StackStringsPass(
+            {"probability": 1.0, "seed": 4, "encoding": EncodingScheme.XOR_SINGLE, "interleave_junk": False}
+        )
+        result = stack_pass.apply(binary)
+        binary.save()
+
+    expect(write_state.get("failed_size", 0) > 1, f"StackStrings did not reach injected partial write: {write_state}")
+    expect(result["strings_transformed"] == 0 and not stack_pass.get_records(), result)
+    expect(target.read_bytes() == original_bytes, "partial-write rollback changed the full ELF AArch64 image")
+
+
+@pytest.mark.integration
+def test_elf_arm64_stack_strings_validation_rejection_restores_full_image(tmp_path: Path) -> None:
+    target = _build_arm64_elf(tmp_path)
+    original_bytes = target.read_bytes()
+    validations: list[dict[str, Any]] = []
+
+    class RejectValidation:
+        @staticmethod
+        def capture_structural_baseline(*_args: Any) -> dict[str, Any]:
+            return {}
+
+        @staticmethod
+        def validate_mutation(_binary: Binary, record: dict[str, Any]) -> ValidationOutcome:
+            validations.append(record)
+            return ValidationOutcome(validator_type="test-rejection", passed=False, scope="mutation")
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        stack_pass = StackStringsPass(
+            {"probability": 1.0, "seed": 4, "encoding": EncodingScheme.XOR_SINGLE, "interleave_junk": False}
+        )
+        stack_pass.bind_runtime(validation_manager=RejectValidation())
+        result = stack_pass.apply(binary)
+        binary.save()
+
+    expect(validations, "ELF AArch64 StackStrings did not reach mutation validation")
+    expect(result["strings_transformed"] == 0 and not stack_pass.get_records(), result)
+    expect(target.read_bytes() == original_bytes, "validation rejection changed the full ELF AArch64 image")
+
+
+@pytest.mark.integration
+def test_elf_arm64_stack_strings_validation_exception_restores_full_image(tmp_path: Path) -> None:
+    target = _build_arm64_elf(tmp_path)
+    original_bytes = target.read_bytes()
+    validations: list[dict[str, Any]] = []
+
+    def fail_validation(_binary: Binary, record: dict[str, Any]) -> ValidationOutcome:
+        validations.append(record)
+        raise RuntimeError("injected ELF AArch64 StackStrings validation failure")
+
+    stack_pass = StackStringsPass(
+        {"probability": 1.0, "seed": 4, "encoding": EncodingScheme.XOR_SINGLE, "interleave_junk": False}
+    )
+    stack_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=fail_validation,
+        )
+    )
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        result = stack_pass.apply(binary)
+        binary.save()
+
+    expect(validations and result["strings_transformed"] == 0, {"validations": validations, "result": result})
+    expect(not stack_pass.get_records(), "validation exception retained ELF AArch64 StackStrings records")
+    expect(target.read_bytes() == original_bytes, "validation exception changed the full ELF AArch64 image")
