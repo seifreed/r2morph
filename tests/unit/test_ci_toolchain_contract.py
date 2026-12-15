@@ -773,6 +773,7 @@ def test_bounded_macho_maturity_matrix_runs_each_exact_profile_gate() -> None:
     steps = job["steps"]
     expect("clang lld" in " ".join(step.get("run", "") for step in steps))
     expect("unicorn lief" in " ".join(step.get("run", "") for step in steps))
+    expect("defusedxml" in " ".join(step.get("run", "") for step in steps))
     smoke = next(step for step in steps if step["name"] == "Run ${{ matrix.label }} cases")
     gate = next(step for step in steps if step["name"] == "Require exact ${{ matrix.label }} evidence")
     upload = next(step for step in steps if step["name"] == "Upload ${{ matrix.label }} evidence")
