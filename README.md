@@ -575,12 +575,13 @@ ELF x86-32 instruction substitution has a bounded `test ecx, ecx` →
 `or ecx, ecx` profile. Its native Linux x86-64 gate checks result and
 CF/PF/ZF/SF/OF parity for zero, one, the sign-bit boundary, and all-one inputs,
 plus probability-zero identity and full-image rollback after partial writes or
-validation rejection. The new four-case native gate is pending its first CI
-result. A second bounded profile, `mov eax, 0` → `xor eax, eax` or `sub eax, eax`,
-checks native results for the same boundary inputs, probability-zero identity,
-partial-write rollback, and validator-rejection rollback; its exact gate is
-also pending. Other equivalence groups remain experimental; these profiles do
-not establish support for the full x86-32 substitution catalog.
+validation rejection. Linux run [49658708301, job 152951327441](https://github.com/seifreed/r2morph/actions/runs/49658708301/job/152951327441)
+passed 11 exact cases on native Linux x86-64 with i386 execution compatibility,
+including parity for the `test`/`or` rewrite and a second bounded profile,
+`mov eax, 0` → `xor eax, eax` or `sub eax, eax`, with boundary inputs,
+probability-zero identity, partial-write rollback, and validator-rejection
+rollback. Other equivalence groups remain experimental; these profiles do not
+establish support for the full x86-32 substitution catalog.
 ELF AArch64 self-modifying code is bounded stable for its pinned static
 ET_EXEC fixture: native Linux ARM64 run `49094627048` passed execution/syscall
 parity, probability-zero image identity, and full-image rollback after a partial
