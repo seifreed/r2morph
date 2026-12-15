@@ -75,10 +75,12 @@ The machine-readable format and evidence paths are in
 single fixture or a static disassembly result alone.
 
 ELF ARM32/A32 InstructionExpansion is bounded stable only for the tested
-`mov r2, 0` rewrite in two pinned static fixtures. Linux CI run `49362807208`
-passed the first-fixture QEMU transaction gate and four independent-fixture
-Unicorn cases in job `151917961834`. Native ARM hardware and other rewrites are
-not claimed. PE AArch64 StackStrings is bounded stable only for two pinned
+`mov r2, 0` rewrite in two pinned static fixtures, including the exact
+`bic r2, r2, r2` replacement. Linux CI run `49362807208` passed the
+first-fixture QEMU transaction gate and four independent-fixture Unicorn cases
+in job `151917961834`; run `49665498095`, job `152975843456`, passed the exact
+BIC parity, no-op, and rollback cases. Native ARM hardware and other rewrites
+are not claimed. PE AArch64 StackStrings is bounded stable only for two pinned
 PE32+ fixtures and their tested literal encodings under Unicorn. CI run
 `49367165612`, job `151930173785`, passed ten exact cases across both fixtures.
 Native Windows ARM64 execution and other PE layouts are not claimed.
