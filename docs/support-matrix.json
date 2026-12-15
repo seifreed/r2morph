@@ -4508,7 +4508,11 @@
           "format": "Mach-O",
           "architecture": "AArch64",
           "evidence": [
-            "tests/integration/test_pattern_substitution_macho_arm64.py::test_macho_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state"
+            "tests/integration/test_pattern_substitution_macho_arm64.py::test_macho_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state",
+            "tests/integration/test_pattern_substitution_macho_arm64.py::test_macho_arm64_pattern_substitution_probability_zero_is_full_image_noop",
+            "tests/integration/test_pattern_substitution_macho_arm64.py::test_macho_arm64_pattern_substitution_partial_write_restores_full_image",
+            "tests/integration/test_pattern_substitution_macho_arm64.py::test_macho_arm64_pattern_substitution_validation_rejection_restores_full_image",
+            "tests/integration/test_pattern_substitution_macho_arm64.py::test_macho_arm64_pattern_substitution_validator_exception_restores_full_image"
           ]
         },
         {
@@ -4599,7 +4603,7 @@
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "PE",
@@ -5273,9 +5277,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 36,
+        "experimental": 35,
         "preview": 3,
-        "supported": 225
+        "supported": 226
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -9668,10 +9672,14 @@
         "format": "Mach-O",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_pattern_substitution_macho_arm64.py::test_macho_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state"
+          "tests/integration/test_pattern_substitution_macho_arm64.py::test_macho_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state",
+          "tests/integration/test_pattern_substitution_macho_arm64.py::test_macho_arm64_pattern_substitution_probability_zero_is_full_image_noop",
+          "tests/integration/test_pattern_substitution_macho_arm64.py::test_macho_arm64_pattern_substitution_partial_write_restores_full_image",
+          "tests/integration/test_pattern_substitution_macho_arm64.py::test_macho_arm64_pattern_substitution_validation_rejection_restores_full_image",
+          "tests/integration/test_pattern_substitution_macho_arm64.py::test_macho_arm64_pattern_substitution_validator_exception_restores_full_image"
         ]
       },
       {

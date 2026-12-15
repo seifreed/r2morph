@@ -43,7 +43,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 36, "preview": 3, "supported": 225}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 35, "preview": 3, "supported": 226}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -2457,6 +2457,35 @@ def test_support_matrix_records_macho_pattern_substitution_evidence() -> None:
     )
 
 
+def test_support_matrix_records_bounded_macho_arm64_pattern_substitution_evidence() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("pattern-substitution", "Mach-O", "AArch64")
+    )
+
+    expect(
+        PatternSubstitutionPass().get_support().supports("Mach-O", "arm64")
+        and cell["declared_support"]
+        and cell["support_status"] == "supported"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_pattern_substitution_macho_arm64.py::"
+            "test_macho_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state",
+            "tests/integration/test_pattern_substitution_macho_arm64.py::"
+            "test_macho_arm64_pattern_substitution_probability_zero_is_full_image_noop",
+            "tests/integration/test_pattern_substitution_macho_arm64.py::"
+            "test_macho_arm64_pattern_substitution_partial_write_restores_full_image",
+            "tests/integration/test_pattern_substitution_macho_arm64.py::"
+            "test_macho_arm64_pattern_substitution_validation_rejection_restores_full_image",
+            "tests/integration/test_pattern_substitution_macho_arm64.py::"
+            "test_macho_arm64_pattern_substitution_validator_exception_restores_full_image",
+        ]
+    )
+
+
 def test_support_matrix_records_elf_arm64_pattern_substitution_evidence() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
@@ -2823,7 +2852,7 @@ def test_support_matrix_records_macho_arm64_pattern_and_stack_string_cells() -> 
         "stack-strings": "tests/integration/test_stack_strings_macho_arm64.py::"
         "test_macho_arm64_stack_strings_mutates_literal_and_preserves_emulated_result",
     }
-    expected_status = {"pattern-substitution": "experimental", "stack-strings": "supported"}
+    expected_status = {"pattern-substitution": "supported", "stack-strings": "supported"}
 
     expect(
         all(
@@ -5113,6 +5142,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
     expect(
         supported_non_official
         == {
+            ("pattern-substitution", "Mach-O", "AArch64"),
             ("control-flow-flattening", "Mach-O", "AArch64"),
             ("opaque-predicates", "ELF", "ARM"),
             ("control-flow-flattening", "ELF", "AArch64"),

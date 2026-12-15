@@ -385,10 +385,13 @@ job [152232000039](https://github.com/seifreed/r2morph/actions/runs/49453328873/
 passed five exact cases: native output parity, probability-zero image identity,
 partial-write rollback, validator rejection, and validator-exception rollback.
 This does not establish support for other Mach-O layouts or control-flow graphs.
-Mach-O ARM64 PatternSubstitution remains experimental until its exact native
-Apple Silicon gate passes. It covers one pinned zero-MOV rewrite, full state
-parity, probability-zero image identity, partial-write rollback, and validator
-rejection or exception rollback; other patterns and layouts are not claimed.
+Mach-O ARM64 PatternSubstitution is bounded stable for its pinned native
+zero-MOV rewrite fixture. Apple Silicon CI run
+[49455353498](https://github.com/seifreed/r2morph/actions/runs/49455353498),
+job [152238884820](https://github.com/seifreed/r2morph/actions/runs/49455353498/job/152238884820),
+passed five exact cases for full-state parity, probability-zero image identity,
+partial-write rollback, and validator rejection or exception rollback. Other
+patterns and layouts are not claimed.
 
 The CLI currently exposes the five options listed above. The Python engine
 accepts all 22 pass IDs through `MorphEngine.add_mutation()`. For example:
