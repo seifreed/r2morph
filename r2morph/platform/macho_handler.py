@@ -57,6 +57,12 @@ _LC_SEGMENT = 0x1
 _LC_SEGMENT_64 = 0x19
 _LOAD_COMMAND_HEADER_SIZE_BYTES = 8
 _MAX_LOAD_COMMAND_SIZE_BYTES = 0x100000
+_MACH_HEADER_32_SIZE_BYTES = 28
+_MACH_HEADER_64_SIZE_BYTES = 32
+_SEGMENT_COMMAND_32_SIZE_BYTES = 56
+_SEGMENT_COMMAND_64_SIZE_BYTES = 72
+_SECTION_32_SIZE_BYTES = 68
+_SECTION_64_SIZE_BYTES = 80
 
 
 class MachOHandler:
@@ -102,7 +108,7 @@ class MachOHandler:
                 endian, offset, magic = arch
 
                 is_64 = magic in MACHO_MAGICS_64
-                header_size = 32 if is_64 else 28
+                header_size = _MACH_HEADER_64_SIZE_BYTES if is_64 else _MACH_HEADER_32_SIZE_BYTES
                 f.seek(offset + MAGIC_SIZE_BYTES)
                 header = f.read(header_size - MAGIC_SIZE_BYTES)
                 if len(header) != header_size - MAGIC_SIZE_BYTES:
@@ -110,38 +116,51 @@ class MachOHandler:
                 # Only ncmds is needed; it is the 4th u32 of the mach_header and
                 # sits at the same offset in the 32- and 64-bit layouts.
                 ncmds = struct.unpack(endian + "I", header[12:16])[0]
+                sizeofcmds = struct.unpack(endian + "I", header[16:20])[0]
+                commands_start = offset + header_size
+                commands_end = commands_start + sizeofcmds
+                if commands_end > file_size:
+                    return [], []
 
                 commands: list[dict[str, Any]] = []
                 segments: list[dict[str, Any]] = []
-                f.seek(offset + header_size)
+                f.seek(commands_start)
 
                 for _ in range(ncmds):
+                    command_start = f.tell()
+                    if command_start + _LOAD_COMMAND_HEADER_SIZE_BYTES > commands_end:
+                        break
                     cmd_header = f.read(_LOAD_COMMAND_HEADER_SIZE_BYTES)
                     if len(cmd_header) != _LOAD_COMMAND_HEADER_SIZE_BYTES:
                         break
                     cmd, cmdsize = struct.unpack(endian + "II", cmd_header)
-                    if cmdsize < _LOAD_COMMAND_HEADER_SIZE_BYTES:
+                    command_end = command_start + cmdsize
+                    if (
+                        cmdsize < _LOAD_COMMAND_HEADER_SIZE_BYTES
+                        or cmdsize % 4
+                        or command_end > commands_end
+                        or command_end > file_size
+                    ):
                         break
                     if cmdsize > _MAX_LOAD_COMMAND_SIZE_BYTES:
                         logger.warning(f"Unusually large cmdsize: {cmdsize}, skipping")
-                        f.seek(cmdsize - _LOAD_COMMAND_HEADER_SIZE_BYTES, 1)
+                        f.seek(command_end)
                         continue
+                    command_data = cmd_header + f.read(cmdsize - _LOAD_COMMAND_HEADER_SIZE_BYTES)
+                    if len(command_data) != cmdsize:
+                        break
                     commands.append({"command": _MACHO_LOAD_COMMAND_NAMES.get(cmd, f"0x{cmd:08x}")})
 
                     if cmd not in (_LC_SEGMENT, _LC_SEGMENT_64):
-                        f.seek(cmdsize - _LOAD_COMMAND_HEADER_SIZE_BYTES, 1)
+                        f.seek(command_end)
                         continue
 
-                    seg_header_size = 56 if cmd == _LC_SEGMENT else 72
-                    seg_data = f.read(seg_header_size - _LOAD_COMMAND_HEADER_SIZE_BYTES)
-                    if len(seg_data) == seg_header_size - _LOAD_COMMAND_HEADER_SIZE_BYTES:
-                        segments.append(self._parse_macho_segment(seg_data, cmd, endian))
-                    remaining = cmdsize - seg_header_size
-                    if remaining > 0 and remaining < _MAX_LOAD_COMMAND_SIZE_BYTES:
-                        f.seek(remaining, 1)
-                    elif remaining < 0:
-                        logger.warning(f"Invalid remaining size: {remaining}")
-                        break
+                    segment = self._parse_macho_segment(command_data, cmd, endian)
+                    if segment is None:
+                        f.seek(command_end)
+                        continue
+                    segments.append(segment)
+                    f.seek(command_end)
 
                 return commands, segments
         except Exception as e:
@@ -149,14 +168,21 @@ class MachOHandler:
             return [], []
 
     @staticmethod
-    def _parse_macho_segment(seg_data: bytes, cmd: int, endian: str) -> dict[str, Any]:
-        """Parse an LC_SEGMENT / LC_SEGMENT_64 command body into a segment dict.
+    def _parse_macho_segment(seg_data: bytes, cmd: int, endian: str) -> dict[str, Any] | None:
+        """Parse a complete, bounded LC_SEGMENT / LC_SEGMENT_64 command.
 
         The two layouts share the same nine fields; LC_SEGMENT_64 widens
         vmaddr/vmsize/fileoff/filesize from 4 to 8 bytes.
         """
-        fmt = endian + ("16sQQQQIIII" if cmd == _LC_SEGMENT_64 else "16sIIIIIIII")
+        is_64 = cmd == _LC_SEGMENT_64
+        segment_size = _SEGMENT_COMMAND_64_SIZE_BYTES if is_64 else _SEGMENT_COMMAND_32_SIZE_BYTES
+        section_size = _SECTION_64_SIZE_BYTES if is_64 else _SECTION_32_SIZE_BYTES
+        if len(seg_data) < segment_size:
+            return None
+        fmt = endian + ("II16sQQQQIIII" if is_64 else "II16sIIIIIIII")
         (
+            _command,
+            cmdsize,
             segname,
             vmaddr,
             vmsize,
@@ -164,15 +190,55 @@ class MachOHandler:
             filesize,
             _maxprot,
             _initprot,
-            _nsects,
+            nsects,
             _flags,
-        ) = struct.unpack(fmt, seg_data)
+        ) = struct.unpack(fmt, seg_data[:segment_size])
+        if _command != cmd or cmdsize != len(seg_data) or cmdsize != segment_size + nsects * section_size:
+            return None
+        sections = [
+            MachOHandler._parse_macho_section(
+                seg_data[segment_size + index * section_size : segment_size + (index + 1) * section_size],
+                cmd,
+                endian,
+                segname,
+            )
+            for index in range(nsects)
+        ]
         return {
             "name": segname.split(b"\x00", 1)[0].decode("ascii", errors="ignore"),
             "virtual_address": vmaddr,
             "virtual_size": vmsize,
             "file_offset": fileoff,
             "file_size": filesize,
+            "_sections": sections,
+        }
+
+    @staticmethod
+    def _parse_macho_section(section_data: bytes, cmd: int, endian: str, segment_name: bytes) -> dict[str, Any]:
+        """Parse one section_32/section_64 entry from a bounded segment command."""
+        is_64 = cmd == _LC_SEGMENT_64
+        section_format = endian + ("16s16sQQIIIIIIII" if is_64 else "16s16sIIIIIIIII")
+        (
+            section_name,
+            _section_segment_name,
+            address,
+            size,
+            file_offset,
+            _align,
+            _reloff,
+            _nreloc,
+            flags,
+            _reserved1,
+            *_reserved,
+        ) = struct.unpack(section_format, section_data)
+        return {
+            "name": section_name.split(b"\x00", 1)[0].decode("ascii", errors="ignore"),
+            "segment": segment_name.split(b"\x00", 1)[0].decode("ascii", errors="ignore"),
+            "virtual_address": address,
+            "virtual_size": size,
+            "file_offset": file_offset,
+            "file_size": size,
+            "flags": flags,
         }
 
     def _iter_macho_binaries(self, binary: Any) -> list[Any]:
@@ -234,7 +300,7 @@ class MachOHandler:
         """Get Mach-O segments."""
         if lief is None:
             _commands, segments = self._parse_macho_basic()
-            return segments
+            return [{key: value for key, value in segment.items() if key != "_sections"} for segment in segments]
 
         binary = self._parse_lief()
         lief_segments: list[dict[Any, Any]] = []
@@ -401,17 +467,7 @@ class MachOHandler:
         if not sections:
             _commands, segments = self._parse_macho_basic()
             for seg in segments:
-                sections.append(
-                    {
-                        "name": seg.get("name", ""),
-                        "segment": seg.get("name", ""),
-                        "virtual_address": seg.get("virtual_address", 0),
-                        "virtual_size": seg.get("virtual_size", 0),
-                        "file_offset": seg.get("file_offset", 0),
-                        "file_size": seg.get("file_size", 0),
-                        "flags": 0,
-                    }
-                )
+                sections.extend(seg.get("_sections", []))
 
         return sections
 

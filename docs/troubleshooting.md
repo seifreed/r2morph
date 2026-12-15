@@ -62,9 +62,12 @@ if not valid:
 **Cause:** LIEF parsing failed.
 
 **Solutions:**
-1. The handler has a fallback parser (`_parse_macho_basic()`)
-2. If both fail, the binary may be too corrupted
-3. Try repairing the header manually or using `full_repair()`
+1. The handler has a fallback parser (`_parse_macho_basic()`) for load commands
+   and segments, plus bounded `LC_SEGMENT` / `LC_SEGMENT_64` section parsing
+2. Verify that each command fits inside the declared load-command area and that
+   segment section records are complete
+3. If both LIEF and the fallback parser fail, the binary may be too corrupted
+4. Try repairing the header manually or using `full_repair()`
 
 ### FAT Binary Issues
 
@@ -275,11 +278,11 @@ except ImportError:
     HAS_LIEF = False
     logging.warning("LIEF not available, using fallback parsers")
 
-# Mach-O fallback
+# Mach-O fallback: load commands, segments, and bounded section records
 handler = MachOHandler(path)
 if not HAS_LIEF:
     commands, segments = handler._parse_macho_basic()
-    # Use fallback data
+    sections = handler.get_sections()
 
 # PE fallback
 handler = PEHandler(path)

@@ -22,7 +22,8 @@ python -m pip install r2morph
 Optional analysis dependencies are available with extras such as
 `r2morph[enhanced]` and `r2morph[devirtualization]`. Availability varies by
 platform; for example, angr is not installed by the enhanced extra on Windows
-or Intel macOS.
+or Intel macOS. Mach-O section metadata also has a bounded load-command
+fallback when optional LIEF is unavailable.
 
 ## Quick start
 
