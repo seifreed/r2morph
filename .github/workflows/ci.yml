@@ -6691,7 +6691,7 @@ jobs:
 
       - name: Run native PE x86 APIHashing transactional cases
         id: pe-api-hashing-x86-transactional
-        if: runner.os == 'Windows' && matrix.python-version == '3.12'
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
         timeout-minutes: 5
         continue-on-error: true
         shell: bash
