@@ -643,8 +643,7 @@ def test_native_linux_elf_x86_32_instruction_substitution_gates_exact_rule_evide
         and all(case in smoke["run"] for case in exact_cases)
         and gate["if"] == "always()"
         and all(
-            marker in gate["run"]
-            for marker in (".//failure", ".//error", ".//skipped", "len(cases) != len(required)")
+            marker in gate["run"] for marker in (".//failure", ".//error", ".//skipped", "len(cases) != len(required)")
         )
         and all(case in gate["run"] for case in exact_cases)
         and upload["if"] == "always()"

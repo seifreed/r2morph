@@ -1891,9 +1891,7 @@ def test_elf_x86_32_instruction_substitution_test_or_preserves_native_flags_and_
     mutated = run_command([binary_path], text=True, timeout=30)
     expect(result["mutations_applied"] == 1, f"fixed TEST/OR rule was not applied: {result!r}")
     _expect_test_or_substitution_record(mutation_pass)
-    expect(
-        original_image != binary_path.read_bytes(), "fixed TEST/OR substitution did not alter the ELF32 image"
-    )
+    expect(original_image != binary_path.read_bytes(), "fixed TEST/OR substitution did not alter the ELF32 image")
     expect(
         (original.returncode, original.stdout, original.stderr)
         == (mutated.returncode, mutated.stdout, mutated.stderr)
@@ -1985,8 +1983,7 @@ def test_elf_x86_32_instruction_substitution_test_or_validation_rejection_restor
     mutation_pass.bind_runtime(
         validation_manager=SimpleNamespace(
             capture_structural_baseline=lambda *_args: {},
-            validate_mutation=lambda _binary, record: validation_calls.append(record)
-            or SimpleNamespace(passed=False),
+            validate_mutation=lambda _binary, record: validation_calls.append(record) or SimpleNamespace(passed=False),
         )
     )
     with Binary(binary_path, writable=True) as binary:
