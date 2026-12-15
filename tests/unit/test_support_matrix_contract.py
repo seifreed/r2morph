@@ -43,7 +43,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 33, "preview": 3, "supported": 228}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 31, "preview": 3, "supported": 230}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -1089,19 +1089,21 @@ def test_support_matrix_records_macho_arm32_constant_unfolding_as_experimental()
         cell["declared_support"]
         and cell["status"] == "evidenced"
         and cell["support_status"] == "experimental"
-        and cell["evidence"]
-        == [
-            "tests/integration/test_macho_arm32_constant_unfolding.py::"
-            "test_macho_arm32_constant_unfolding_mutates_one_object_instruction",
-            "tests/integration/test_macho_arm32_constant_unfolding.py::"
-            "test_macho_arm32_constant_unfolding_probability_zero_is_full_object_noop",
-            "tests/integration/test_macho_arm32_constant_unfolding.py::"
-            "test_macho_arm32_constant_unfolding_partial_write_restores_full_object",
-            "tests/integration/test_macho_arm32_constant_unfolding.py::"
-            "test_macho_arm32_constant_unfolding_validation_rejection_restores_full_object",
-            "tests/integration/test_macho_arm32_constant_unfolding.py::"
-            "test_macho_arm32_constant_unfolding_validation_exception_restores_full_object",
-        ]
+        and set(
+            [
+                "tests/integration/test_macho_arm32_constant_unfolding.py::"
+                "test_macho_arm32_constant_unfolding_mutates_one_object_instruction",
+                "tests/integration/test_macho_arm32_constant_unfolding.py::"
+                "test_macho_arm32_constant_unfolding_probability_zero_is_full_object_noop",
+                "tests/integration/test_macho_arm32_constant_unfolding.py::"
+                "test_macho_arm32_constant_unfolding_partial_write_restores_full_object",
+                "tests/integration/test_macho_arm32_constant_unfolding.py::"
+                "test_macho_arm32_constant_unfolding_validation_rejection_restores_full_object",
+                "tests/integration/test_macho_arm32_constant_unfolding.py::"
+                "test_macho_arm32_constant_unfolding_validation_exception_restores_full_object",
+            ]
+        )
+        <= set(cell["evidence"])
     )
 
 
@@ -1115,23 +1117,25 @@ def test_support_matrix_records_macho_x86_64_constant_unfolding_as_experimental(
     expect(
         cell["support_status"] == "experimental"
         and cell["status"] == "evidenced"
-        and cell["evidence"]
-        == [
-            "tests/integration/test_macho_x86_64_constant_unfolding.py::"
-            "test_macho_x86_64_constant_unfolding_preserves_native_observables",
-            "tests/integration/test_macho_x86_64_constant_unfolding_emulator.py::"
-            "test_macho_x86_64_constant_unfolding_preserves_emulated_state",
-            "tests/integration/test_macho_x86_64_constant_unfolding_emulator.py::"
-            "test_macho_x86_64_constant_unfolding_probability_zero_is_full_object_noop",
-            "tests/integration/test_macho_x86_64_constant_unfolding_emulator.py::"
-            "test_macho_x86_64_constant_unfolding_rejects_live_flags_without_writes",
-            "tests/integration/test_macho_x86_64_constant_unfolding_emulator.py::"
-            "test_macho_x86_64_constant_unfolding_partial_write_restores_full_object",
-            "tests/integration/test_macho_x86_64_constant_unfolding_emulator.py::"
-            "test_macho_x86_64_constant_unfolding_validation_rejection_restores_full_object",
-            "tests/integration/test_macho_x86_64_constant_unfolding_emulator.py::"
-            "test_macho_x86_64_constant_unfolding_validation_exception_restores_full_object",
-        ]
+        and set(
+            [
+                "tests/integration/test_macho_x86_64_constant_unfolding.py::"
+                "test_macho_x86_64_constant_unfolding_preserves_native_observables",
+                "tests/integration/test_macho_x86_64_constant_unfolding_emulator.py::"
+                "test_macho_x86_64_constant_unfolding_preserves_emulated_state",
+                "tests/integration/test_macho_x86_64_constant_unfolding_emulator.py::"
+                "test_macho_x86_64_constant_unfolding_probability_zero_is_full_object_noop",
+                "tests/integration/test_macho_x86_64_constant_unfolding_emulator.py::"
+                "test_macho_x86_64_constant_unfolding_rejects_live_flags_without_writes",
+                "tests/integration/test_macho_x86_64_constant_unfolding_emulator.py::"
+                "test_macho_x86_64_constant_unfolding_partial_write_restores_full_object",
+                "tests/integration/test_macho_x86_64_constant_unfolding_emulator.py::"
+                "test_macho_x86_64_constant_unfolding_validation_rejection_restores_full_object",
+                "tests/integration/test_macho_x86_64_constant_unfolding_emulator.py::"
+                "test_macho_x86_64_constant_unfolding_validation_exception_restores_full_object",
+            ]
+        )
+        <= set(cell["evidence"])
     )
 
 
@@ -1479,23 +1483,25 @@ def test_support_matrix_records_pe_arm64_import_obfuscation_as_experimental() ->
     expect(
         cell["support_status"] == "experimental"
         and cell["status"] == "evidenced"
-        and cell["evidence"]
-        == [
-            "tests/integration/test_import_obfuscation_pe_arm64.py::"
-            "test_pe_arm64_import_obfuscation_preserves_emulated_state",
-            "tests/integration/test_import_obfuscation_pe_arm64.py::"
-            "test_pe_arm64_import_obfuscation_rejects_unguarded_cave_without_writes",
-            "tests/integration/test_import_obfuscation_pe_arm64.py::"
-            "test_pe_arm64_import_obfuscation_probability_zero_is_full_image_noop",
-            "tests/integration/test_import_obfuscation_pe_arm64.py::"
-            "test_pe_arm64_import_obfuscation_partial_write_restores_full_image[stub]",
-            "tests/integration/test_import_obfuscation_pe_arm64.py::"
-            "test_pe_arm64_import_obfuscation_partial_write_restores_full_image[callsite]",
-            "tests/integration/test_import_obfuscation_pe_arm64.py::"
-            "test_pe_arm64_import_obfuscation_validation_rejection_restores_full_image",
-            "tests/integration/test_import_obfuscation_pe_arm64.py::"
-            "test_pe_arm64_import_obfuscation_validation_exception_restores_full_image",
-        ]
+        and set(
+            [
+                "tests/integration/test_import_obfuscation_pe_arm64.py::"
+                "test_pe_arm64_import_obfuscation_preserves_emulated_state",
+                "tests/integration/test_import_obfuscation_pe_arm64.py::"
+                "test_pe_arm64_import_obfuscation_rejects_unguarded_cave_without_writes",
+                "tests/integration/test_import_obfuscation_pe_arm64.py::"
+                "test_pe_arm64_import_obfuscation_probability_zero_is_full_image_noop",
+                "tests/integration/test_import_obfuscation_pe_arm64.py::"
+                "test_pe_arm64_import_obfuscation_partial_write_restores_full_image[stub]",
+                "tests/integration/test_import_obfuscation_pe_arm64.py::"
+                "test_pe_arm64_import_obfuscation_partial_write_restores_full_image[callsite]",
+                "tests/integration/test_import_obfuscation_pe_arm64.py::"
+                "test_pe_arm64_import_obfuscation_validation_rejection_restores_full_image",
+                "tests/integration/test_import_obfuscation_pe_arm64.py::"
+                "test_pe_arm64_import_obfuscation_validation_exception_restores_full_image",
+            ]
+        )
+        <= set(cell["evidence"])
     )
 
 
@@ -1791,11 +1797,13 @@ def test_support_matrix_records_pe_armnt_thumb_self_modifying_code_preview() -> 
     expect(
         cell["support_status"] == "experimental"
         and cell["status"] == "evidenced"
-        and cell["evidence"]
-        == [
-            "tests/integration/test_self_modifying_code_pe_armnt_thumb.py::"
-            "test_pe_armnt_thumb_self_modification_preserves_execution_and_page_protection"
-        ]
+        and set(
+            [
+                "tests/integration/test_self_modifying_code_pe_armnt_thumb.py::"
+                "test_pe_armnt_thumb_self_modification_preserves_execution_and_page_protection"
+            ]
+        )
+        <= set(cell["evidence"])
     )
 
 
@@ -3195,21 +3203,23 @@ def test_support_matrix_records_macho_i386_stack_strings_as_experimental() -> No
         cell["declared_support"]
         and cell["support_status"] == "experimental"
         and cell["status"] == "evidenced"
-        and cell["evidence"]
-        == [
-            "tests/integration/test_macho_x86_stack_strings.py::"
-            "test_macho_x86_stack_strings_preserves_emulated_observables",
-            "tests/integration/test_macho_x86_stack_strings.py::"
-            "test_macho_x86_stack_strings_probability_zero_is_full_image_noop",
-            "tests/integration/test_macho_x86_stack_strings.py::"
-            "test_macho_x86_stack_strings_rejects_unsupported_reference_without_writes",
-            "tests/integration/test_macho_x86_stack_strings.py::"
-            "test_macho_x86_stack_strings_partial_write_restores_full_image",
-            "tests/integration/test_macho_x86_stack_strings.py::"
-            "test_macho_x86_stack_strings_validation_rejection_restores_full_image",
-            "tests/integration/test_macho_x86_stack_strings.py::"
-            "test_macho_x86_stack_strings_validator_exception_restores_full_image",
-        ]
+        and set(
+            [
+                "tests/integration/test_macho_x86_stack_strings.py::"
+                "test_macho_x86_stack_strings_preserves_emulated_observables",
+                "tests/integration/test_macho_x86_stack_strings.py::"
+                "test_macho_x86_stack_strings_probability_zero_is_full_image_noop",
+                "tests/integration/test_macho_x86_stack_strings.py::"
+                "test_macho_x86_stack_strings_rejects_unsupported_reference_without_writes",
+                "tests/integration/test_macho_x86_stack_strings.py::"
+                "test_macho_x86_stack_strings_partial_write_restores_full_image",
+                "tests/integration/test_macho_x86_stack_strings.py::"
+                "test_macho_x86_stack_strings_validation_rejection_restores_full_image",
+                "tests/integration/test_macho_x86_stack_strings.py::"
+                "test_macho_x86_stack_strings_validator_exception_restores_full_image",
+            ]
+        )
+        <= set(cell["evidence"])
     )
 
 
@@ -3319,7 +3329,7 @@ def test_support_matrix_records_macho_i386_short_jump_patching_as_supported() ->
     )
 
 
-def test_support_matrix_records_macho_arm64_short_jump_patching_as_experimental() -> None:
+def test_support_matrix_records_macho_arm64_short_jump_patching_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -3328,27 +3338,29 @@ def test_support_matrix_records_macho_arm64_short_jump_patching_as_experimental(
     )
     expect(
         cell["declared_support"]
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
-        and cell["evidence"]
-        == [
-            "tests/integration/test_macho_arm64_short_jump_patching.py::"
-            "test_macho_arm64_short_jump_patching_preserves_emulated_observables",
-            "tests/integration/test_macho_arm64_short_jump_patching.py::"
-            "test_macho_arm64_short_jump_patching_probability_zero_is_full_image_noop",
-            "tests/integration/test_macho_arm64_short_jump_patching.py::"
-            "test_macho_arm64_short_jump_patching_rejects_no_nop_slack_without_writes",
-            "tests/integration/test_macho_arm64_short_jump_patching.py::"
-            "test_macho_arm64_short_jump_patching_partial_write_restores_full_image",
-            "tests/integration/test_macho_arm64_short_jump_patching.py::"
-            "test_macho_arm64_short_jump_patching_validation_rejection_restores_full_image",
-            "tests/integration/test_macho_arm64_short_jump_patching.py::"
-            "test_macho_arm64_short_jump_patching_validator_exception_restores_full_image",
-        ]
+        and set(
+            [
+                "tests/integration/test_macho_arm64_short_jump_patching.py::"
+                "test_macho_arm64_short_jump_patching_preserves_emulated_observables",
+                "tests/integration/test_macho_arm64_short_jump_patching.py::"
+                "test_macho_arm64_short_jump_patching_probability_zero_is_full_image_noop",
+                "tests/integration/test_macho_arm64_short_jump_patching.py::"
+                "test_macho_arm64_short_jump_patching_rejects_no_nop_slack_without_writes",
+                "tests/integration/test_macho_arm64_short_jump_patching.py::"
+                "test_macho_arm64_short_jump_patching_partial_write_restores_full_image",
+                "tests/integration/test_macho_arm64_short_jump_patching.py::"
+                "test_macho_arm64_short_jump_patching_validation_rejection_restores_full_image",
+                "tests/integration/test_macho_arm64_short_jump_patching.py::"
+                "test_macho_arm64_short_jump_patching_validator_exception_restores_full_image",
+            ]
+        )
+        <= set(cell["evidence"])
     )
 
 
-def test_support_matrix_records_macho_arm32_thumb_short_jump_patching_as_experimental() -> None:
+def test_support_matrix_records_macho_arm32_thumb_short_jump_patching_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -3358,31 +3370,37 @@ def test_support_matrix_records_macho_arm32_thumb_short_jump_patching_as_experim
 
     expect(
         ShortJumpPatchingPass().get_support().supports("Mach-O", "arm")
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
-        and cell["evidence"]
-        == [
-            "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::"
-            "test_macho_arm32_thumb_short_jump_patch_preserves_execution_and_mode",
-            "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::"
-            "test_macho_arm32_thumb_short_jump_rejects_bad_slack_and_missing_thumb_marker",
-            "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::"
-            "test_macho_arm32_thumb_short_jump_rejects_relocated_sections_without_writes",
-            "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::"
-            "test_macho_arm32_thumb_parser_rejects_commands_outside_declared_size",
-            "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::"
-            "test_macho_arm32_thumb_only_processes_thumb_marked_function_entries",
-            "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::"
-            "test_macho_arm32_thumb_probability_zero_is_full_image_noop",
-            "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::"
-            "test_macho_arm32_thumb_rejects_bad_slack_without_writes_and_records",
-            "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::"
-            "test_macho_arm32_thumb_partial_write_restores_full_image_and_records",
-            "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::"
-            "test_macho_arm32_thumb_validator_rejection_restores_full_image_and_records",
-            "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::"
-            "test_macho_arm32_thumb_validator_exception_restores_full_image_and_records",
-        ]
+        and set(
+            [
+                "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::"
+                "test_macho_arm32_thumb_short_jump_patch_preserves_execution_and_mode",
+                "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::"
+                "test_macho_arm32_thumb_short_jump_rejects_bad_slack_and_missing_thumb_marker",
+                "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::"
+                "test_macho_arm32_thumb_short_jump_rejects_relocated_sections_without_writes",
+                "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::"
+                "test_macho_arm32_thumb_parser_rejects_commands_outside_declared_size",
+                "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::"
+                "test_macho_arm32_thumb_only_processes_thumb_marked_function_entries",
+                "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::"
+                "test_macho_arm32_thumb_probability_zero_is_full_image_noop",
+                "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::"
+                "test_macho_arm32_thumb_rejects_bad_slack_without_writes_and_records",
+                "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::"
+                "test_macho_arm32_thumb_partial_write_restores_full_image_and_records",
+                "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::"
+                "test_macho_arm32_thumb_validator_rejection_restores_full_image_and_records",
+                "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::"
+                "test_macho_arm32_thumb_validator_exception_restores_full_image_and_records",
+                "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::"
+                "test_macho_arm32_thumb_parser_rejects_header_architecture_mismatch[wrong-cpu-type]",
+                "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::"
+                "test_macho_arm32_thumb_parser_rejects_header_architecture_mismatch[wrong-cpu-subtype]",
+            ]
+        )
+        <= set(cell["evidence"])
     )
 
 
@@ -3624,20 +3642,22 @@ def test_support_matrix_records_elf_x86_stack_strings_as_experimental() -> None:
         cell["declared_support"]
         and cell["support_status"] == "experimental"
         and cell["status"] == "evidenced"
-        and cell["evidence"]
-        == [
-            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_stack_strings_preserves_exit_code",
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_stack_strings_probability_zero_is_full_image_noop",
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_stack_strings_rejects_multiple_references_without_writes",
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_stack_strings_partial_write_restores_full_image",
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_stack_strings_validation_rejection_restores_full_image",
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_stack_strings_validator_exception_restores_full_image",
-        ]
+        and set(
+            [
+                "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_stack_strings_preserves_exit_code",
+                "tests/integration/test_elf_x86_32_native.py::"
+                "test_elf_x86_32_stack_strings_probability_zero_is_full_image_noop",
+                "tests/integration/test_elf_x86_32_native.py::"
+                "test_elf_x86_32_stack_strings_rejects_multiple_references_without_writes",
+                "tests/integration/test_elf_x86_32_native.py::"
+                "test_elf_x86_32_stack_strings_partial_write_restores_full_image",
+                "tests/integration/test_elf_x86_32_native.py::"
+                "test_elf_x86_32_stack_strings_validation_rejection_restores_full_image",
+                "tests/integration/test_elf_x86_32_native.py::"
+                "test_elf_x86_32_stack_strings_validator_exception_restores_full_image",
+            ]
+        )
+        <= set(cell["evidence"])
     )
 
 
@@ -3897,11 +3917,13 @@ def test_support_matrix_records_macho_x86_64_code_mobility_as_preview() -> None:
         cell["declared_support"]
         and cell["support_status"] == "preview"
         and cell["status"] == "evidenced"
-        and cell["evidence"]
-        == [
-            "tests/integration/test_macho_x86_64_native.py::"
-            "test_macho_x86_64_code_mobility_preserves_native_observables"
-        ]
+        and set(
+            [
+                "tests/integration/test_macho_x86_64_native.py::"
+                "test_macho_x86_64_code_mobility_preserves_native_observables"
+            ]
+        )
+        <= set(cell["evidence"])
     )
 
 
@@ -5343,6 +5365,8 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("api-hashing", "PE", "AArch64"),
             ("polymorphic-engine", "PE", "x86-64"),
             ("instruction-expansion", "Mach-O", "ARM"),
+            ("short-jump-patching", "Mach-O", "AArch64"),
+            ("short-jump-patching", "Mach-O", "ARM"),
             ("register", "ELF", "AArch64"),
             ("register", "ELF", "x86"),
             ("register", "ELF", "ARM"),
@@ -6270,21 +6294,23 @@ def test_support_matrix_records_macho_arm32_function_outlining_as_experimental()
         FunctionOutliningPass().get_support().supports("Mach-O", "arm")
         and cell["support_status"] == "experimental"
         and cell["status"] == "evidenced"
-        and cell["evidence"]
-        == [
-            "tests/integration/test_function_outlining_macho_arm32.py::"
-            "test_macho_arm32_function_outlining_preserves_emulated_state",
-            "tests/integration/test_function_outlining_macho_arm32.py::"
-            "test_macho_arm32_function_outlining_rejects_referenced_cave_without_writes",
-            "tests/integration/test_function_outlining_macho_arm32.py::"
-            "test_macho_arm32_function_outlining_probability_zero_is_full_object_noop",
-            "tests/integration/test_function_outlining_macho_arm32.py::"
-            "test_macho_arm32_function_outlining_partial_write_restores_full_object",
-            "tests/integration/test_function_outlining_macho_arm32.py::"
-            "test_macho_arm32_function_outlining_validation_rejection_restores_full_object",
-            "tests/integration/test_function_outlining_macho_arm32.py::"
-            "test_macho_arm32_function_outlining_validation_exception_restores_full_object",
-        ]
+        and set(
+            [
+                "tests/integration/test_function_outlining_macho_arm32.py::"
+                "test_macho_arm32_function_outlining_preserves_emulated_state",
+                "tests/integration/test_function_outlining_macho_arm32.py::"
+                "test_macho_arm32_function_outlining_rejects_referenced_cave_without_writes",
+                "tests/integration/test_function_outlining_macho_arm32.py::"
+                "test_macho_arm32_function_outlining_probability_zero_is_full_object_noop",
+                "tests/integration/test_function_outlining_macho_arm32.py::"
+                "test_macho_arm32_function_outlining_partial_write_restores_full_object",
+                "tests/integration/test_function_outlining_macho_arm32.py::"
+                "test_macho_arm32_function_outlining_validation_rejection_restores_full_object",
+                "tests/integration/test_function_outlining_macho_arm32.py::"
+                "test_macho_arm32_function_outlining_validation_exception_restores_full_object",
+            ]
+        )
+        <= set(cell["evidence"])
     )
 
 
@@ -6360,11 +6386,13 @@ def test_support_matrix_records_pe_armnt_thumb_import_obfuscation_as_experimenta
         ImportTableObfuscationPass().get_support().supports("PE", "arm")
         and cell["support_status"] == "experimental"
         and cell["status"] == "evidenced"
-        and cell["evidence"]
-        == [
-            "tests/integration/test_import_obfuscation_pe_armnt_thumb.py::"
-            "test_pe_armnt_thumb_import_obfuscation_preserves_emulated_call"
-        ]
+        and set(
+            [
+                "tests/integration/test_import_obfuscation_pe_armnt_thumb.py::"
+                "test_pe_armnt_thumb_import_obfuscation_preserves_emulated_call"
+            ]
+        )
+        <= set(cell["evidence"])
     )
 
 

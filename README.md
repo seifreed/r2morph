@@ -711,16 +711,19 @@ probability-zero identity, partial-write rollback, and validator rejection or
 exception. The [JUnit artifact](https://github.com/seifreed/r2morph/actions/runs/49460858615/artifacts/16842119959)
 has SHA-256 `fdd446b8391d1adb01e8d50be3619e6e6fe01179c195bb0841e8556d1be58970`.
 Native AArch64 execution and other Mach-O layouts are not claimed.
-Mach-O ARM64 ShortJumpPatching remains experimental pending its exact
-six-case Linux Unicorn gate. The pinned object fixture checks branch-state
-parity, probability-zero image identity, rejection when no NOP slack exists,
-and full-image rollback after partial writes or validator failures. Native
-Apple Silicon execution and other Mach-O layouts are not claimed.
-Mach-O ARM32 Thumb ShortJumpPatching remains experimental pending its exact
-ten-case Linux Unicorn gate for the pinned one-symbol, CBZ-plus-NOP object.
-The gate covers Thumb entry validation, unsafe slack and relocation rejection,
-probability-zero identity, and full-image rollback. Native ARM execution and
-other branch layouts are not claimed.
+Mach-O ARM64 ShortJumpPatching is bounded stable for its pinned object profile
+under Unicorn. [CI run 49474203480, job 152302203731](https://github.com/seifreed/r2morph/actions/runs/49474203480/job/152302203731)
+passed six exact cases for branch-state parity, probability-zero identity,
+no-NOP-slack rejection, and full-image rollback after partial writes or
+validator failures. Native Apple Silicon execution and other Mach-O layouts
+are not claimed.
+Mach-O ARM32 Thumb ShortJumpPatching is bounded stable for its pinned
+one-symbol, CBZ-plus-NOP object under Unicorn. [CI run 49474203480, job
+152302203782](https://github.com/seifreed/r2morph/actions/runs/49474203480/job/152302203782)
+passed 12 exact cases covering Thumb entry validation, unsafe slack and
+relocation rejection, CPU-header mismatch, probability-zero identity, and
+full-image rollback. Native ARM execution and other branch layouts are not
+claimed.
 PE AArch64 ImportObfuscation remains experimental pending its expanded
 ten-case Linux Unicorn gate. The profile now also rejects PE machine mismatches
 and malformed cave disassembly before writing. It covers the pinned direct-call fixture, guarded-cave
