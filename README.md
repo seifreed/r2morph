@@ -781,6 +781,9 @@ native ARM execution are not claimed. Exact profile gates have also been added
 for ELF x86-32/AArch64, PE ARM64/ARMNT, and Mach-O i386, x86-64, ARM32, and
 ARM64. Those profiles remain experimental or preview until their CI evidence
 passes; each gate is limited to its pinned fixture and enabled stage set.
+The ELF AArch64 gate builds its fixture with Clang and LLD; CI installs both
+tools explicitly so missing cross-target tooling cannot turn its required
+cases into skips.
 ELF ARM32/A32 APIHashing is bounded stable for its pinned static fixture under
 Unicorn. A new exact 13-case Linux transaction gate is pending; Clang builds
 the fixture and Unicorn models the PLT, so native loader resolution and ARM
