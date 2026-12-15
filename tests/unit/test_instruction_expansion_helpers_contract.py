@@ -1,4 +1,6 @@
+from r2morph.mutations.instruction_expansion import InstructionExpansionPass
 from r2morph.mutations.instruction_expansion_helpers import (
+    arm_flags_live_after,
     build_instruction_from_pattern,
     get_expansion_size_increase,
     is_safe_to_expand,
@@ -39,6 +41,37 @@ def test_arm64_three_operand_expansion_rejects_different_immediate() -> None:
 
 def test_arm64_three_operand_expansion_matches_shift_by_one() -> None:
     expect(match_expansion_pattern({"disasm": "lsl w1, w1, 1"}, "arm64"))
+
+
+def test_three_operand_expansions_reject_distinct_source_registers() -> None:
+    cases = (
+        ("arm", "lsl r1, r2, #1"),
+        ("arm", "add r1, r2, #1"),
+        ("arm", "sub r1, r2, #1"),
+        ("arm_thumb", "lsl.w r1, r2, #1"),
+        ("arm64", "lsl w1, w2, #1"),
+        ("arm64", "add w1, w2, #1"),
+        ("arm64", "sub w1, w2, #1"),
+    )
+    for arch, disasm in cases:
+        expect(not match_expansion_pattern({"disasm": disasm}, arch), f"unsafe expansion matched {arch} {disasm}")
+
+
+def test_arm_add_sub_expansion_requires_dead_nzcv_flags() -> None:
+    expect(not arm_flags_live_after([{"disasm": "add r4, r4, #1"}, {"disasm": "bx lr", "type": "ret"}], 0))
+    expect(arm_flags_live_after([{"disasm": "add r4, r4, #1"}, {"disasm": "beq 0x1000", "type": "cjmp"}], 0))
+    expect(not arm_flags_live_after([{"disasm": "add r4, r4, #1"}, {"disasm": "cmp r0, #0"}, {"disasm": "bx lr"}], 0))
+    expect(arm_flags_live_after([{"disasm": "add r4, r4, #1"}], 0))
+
+
+def test_arm_add_sub_expansion_is_skipped_when_nzcv_is_live() -> None:
+    mutation_pass = InstructionExpansionPass({"probability": 1.0, "seed": 7})
+    instruction = {"disasm": "add r4, r4, #1", "size": 4, "type": "add"}
+    expect(mutation_pass._choose_expansion(instruction, "arm", 32, flags_live_after=True) is None)
+    expect(
+        mutation_pass._choose_expansion(instruction, "arm", 32, flags_live_after=False)
+        == [("adds", "reg", "reg", "#1")]
+    )
 
 
 def test_x86_three_operand_imul_is_excluded_for_flag_safety() -> None:

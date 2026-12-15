@@ -11,6 +11,10 @@ logger = logging.getLogger(__name__)
 _HEX_PREFIX_LENGTH = 2
 _MAX_BYTE_VALUE = 255
 _MAX_EXPANDABLE_FUNCTION_SIZE_BYTES = 1000
+_ARM_CONDITION_CODES = frozenset(
+    {"eq", "ne", "cs", "hs", "cc", "lo", "mi", "pl", "vs", "vc", "hi", "ls", "ge", "lt", "gt", "le"}
+)
+_ARM_FULL_NZCV_WRITES = frozenset({"adds", "subs", "cmp", "cmn"})
 
 EXPANSION_RULES: dict[str, dict[tuple[str, ...], list[list[tuple[str, ...]]]]] = {
     "x86": {
@@ -19,27 +23,27 @@ EXPANSION_RULES: dict[str, dict[tuple[str, ...], list[list[tuple[str, ...]]]]] =
         ],
     },
     "arm": {
-        ("lsl", "reg", "reg", "#1"): [
+        ("lsl", "reg", "same_reg", "#1"): [
             [("add", "reg", "reg", "reg")],
         ],
-        ("add", "reg", "reg", "#1"): [
+        ("add", "reg", "same_reg", "#1"): [
             [("adds", "reg", "reg", "#1")],
         ],
         ("mov", "reg", "#0"): [
             [("eor", "reg", "reg", "reg")],
             [("sub", "reg", "reg", "reg")],
         ],
-        ("sub", "reg", "reg", "#1"): [
+        ("sub", "reg", "same_reg", "#1"): [
             [("subs", "reg", "reg", "#1")],
         ],
     },
     "arm_thumb": {
-        ("lsl.w", "reg", "reg", "#1"): [
+        ("lsl.w", "reg", "same_reg", "#1"): [
             [("add.w", "reg", "reg", "reg")],
         ],
     },
     "arm64": {
-        ("lsl", "reg", "reg", "#1"): [
+        ("lsl", "reg", "same_reg", "#1"): [
             [("add", "reg", "reg", "reg")],
         ],
         ("mov", "reg", "#0"): [
@@ -49,10 +53,10 @@ EXPANSION_RULES: dict[str, dict[tuple[str, ...], list[list[tuple[str, ...]]]]] =
         ("mov", "reg", "xzr"): [
             [("eor", "reg", "reg", "reg")],
         ],
-        ("add", "reg", "reg", "#1"): [
+        ("add", "reg", "same_reg", "#1"): [
             [("sub", "reg", "reg", "#-1")],
         ],
-        ("sub", "reg", "reg", "#1"): [
+        ("sub", "reg", "same_reg", "#1"): [
             [("add", "reg", "reg", "#-1")],
         ],
     },
@@ -199,8 +203,47 @@ def is_safe_to_expand(instruction: dict[str, Any], function_size: int) -> bool:
     return function_size <= _MAX_EXPANDABLE_FUNCTION_SIZE_BYTES
 
 
+def arm_flags_live_after(instructions: list[dict[str, Any]], index: int) -> bool:
+    """Conservatively detect A32 NZCV reads before an unconditional full overwrite.
+
+    Conditional execution and unknown control-flow keep the old flags live. This
+    is used only for rewrites from non-flag-setting ADD/SUB to ADDS/SUBS.
+    """
+    for instruction in instructions[index + 1 :]:
+        disasm = str(instruction.get("disasm") or instruction.get("opcode") or "").lower().strip()
+        tokens = disasm.split()
+        mnemonic = tokens[0].split(".", maxsplit=1)[0] if tokens else ""
+        operands = " ".join(tokens[1:])
+        instruction_type = str(instruction.get("type", "")).lower()
+
+        is_return = (mnemonic in {"bx", "ret"} and operands in {"lr", ""}) or (
+            mnemonic == "pop" and "pc" in operands.replace(" ", "")
+        )
+        if is_return:
+            return False
+        if instruction_type in {"cjmp", "call", "jmp", "ujmp"} or mnemonic in {
+            "b",
+            "bl",
+            "blx",
+            "bxj",
+            "svc",
+            "hvc",
+            "smc",
+        }:
+            return True
+        if mnemonic in {"mrs", "vmrs"} and any(flag_reg in operands for flag_reg in ("apsr", "cpsr", "spsr")):
+            return True
+        if mnemonic in _ARM_FULL_NZCV_WRITES:
+            return False
+        if any(mnemonic.endswith(condition) for condition in _ARM_CONDITION_CODES):
+            return True
+    # A truncated or incomplete disassembly does not prove that NZCV is dead.
+    return True
+
+
 __all__ = [
     "EXPANSION_RULES",
+    "arm_flags_live_after",
     "build_instruction_from_pattern",
     "get_expansion_size_increase",
     "is_safe_to_expand",

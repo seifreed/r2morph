@@ -863,6 +863,86 @@ def test_elf_arm32_instruction_expansion_preserves_emulated_exit_code(tmp_path: 
     )
 
 
+def _build_arm32_add_sub_expansion_elf(tmp_path: Path, mnemonic: str, *, read_flags: bool) -> Path:
+    compiler = shutil.which("arm-linux-gnueabihf-gcc")
+    if compiler is None:
+        raise RuntimeError("arm-linux-gnueabihf-gcc is required for the ELF ARM32 expansion fixture")
+    initial = 41 if mnemonic == "add" else 43
+    body = f"    {mnemonic} r2, r2, #1\n" + (
+        "    beq .Lzero\n" "    mov r0, #1\n" "    b .Ldone\n" ".Lzero:\n" "    mov r0, #0\n" ".Ldone:\n" "    bx lr\n"
+        if read_flags
+        else "    cmp r2, #42\n    mov r0, r2\n    bx lr\n"
+    )
+    source = tmp_path / f"arm32_{mnemonic}_expansion.S"
+    source.write_text(
+        ".text\n"
+        ".global _start\n"
+        ".type _start,%function\n"
+        "_start:\n"
+        "    bl compute\n"
+        "    mov r7, #1\n"
+        "    svc #0\n"
+        ".type compute,%function\n"
+        "compute:\n"
+        f"    mov r2, #{initial}\n" + body + ".size compute, .-compute\n",
+        encoding="ascii",
+    )
+    binary_path = tmp_path / f"arm32_{mnemonic}_expansion"
+    run_command(
+        [compiler, "-marm", "-nostdlib", "-static", "-Wl,-e,_start", "-x", "assembler", "-o", binary_path, source],
+        check=True,
+        text=True,
+    )
+    return binary_path
+
+
+@pytest.mark.parametrize("mnemonic", ("add", "sub"), ids=("add", "sub"))
+def test_elf_arm32_instruction_expansion_add_sub_flags_dead_preserves_state(mnemonic: str, tmp_path: Path) -> None:
+    _require_arm32_qemu_runner()
+    binary_path = _build_arm32_add_sub_expansion_elf(tmp_path, mnemonic, read_flags=False)
+    original_states = _arm32_compute_states(binary_path)
+    original = run_command(["qemu-arm", binary_path], text=True, timeout=30)
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = InstructionExpansionPass(
+            config={"max_expansions_per_function": 1, "probability": 1.0, "seed": 20261215}
+        )
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+
+    mutated_states = _arm32_compute_states(binary_path)
+    mutated = run_command(["qemu-arm", binary_path], text=True, timeout=30)
+    expected_mnemonic = "adds" if mnemonic == "add" else "subs"
+    expect(result["mutations_applied"] == 1 and len(records) == 1, f"A32 {mnemonic} did not expand: {result!r}")
+    expect(records[0].mutated_disasm.startswith(expected_mnemonic), f"unexpected A32 replacement: {records!r}")
+    expect(mutated_states == original_states, f"A32 {mnemonic} expansion changed full architectural state")
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (mutated.returncode, mutated.stdout, mutated.stderr)
+        == (42, "", ""),
+        f"A32 {mnemonic} expansion changed QEMU execution",
+    )
+
+
+@pytest.mark.parametrize("mnemonic", ("add", "sub"), ids=("add", "sub"))
+def test_elf_arm32_instruction_expansion_rejects_add_sub_when_flags_live(mnemonic: str, tmp_path: Path) -> None:
+    _require_arm32_qemu_runner()
+    binary_path = _build_arm32_add_sub_expansion_elf(tmp_path, mnemonic, read_flags=True)
+    original_image = binary_path.read_bytes()
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = InstructionExpansionPass(
+            config={"max_expansions_per_function": 1, "probability": 1.0, "seed": 20261215}
+        )
+        result = mutation_pass.apply(binary)
+
+    expect(result["mutations_applied"] == 0, f"A32 {mnemonic} changed live NZCV flags: {result!r}")
+    expect(not mutation_pass.get_records(), f"A32 {mnemonic} live-flags rejection retained records")
+    expect(binary_path.read_bytes() == original_image, f"A32 {mnemonic} live-flags rejection wrote bytes")
+
+
 def test_elf_arm32_dead_code_injection_preserves_emulated_exit_code(tmp_path: Path) -> None:
     if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
         pytest.skip("ELF ARM32 differential execution requires a Linux x86-64 runner with qemu-arm")

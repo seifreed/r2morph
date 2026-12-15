@@ -16,6 +16,9 @@ from r2morph.mutations.instruction_expansion_helpers import (
     EXPANSION_RULES as INSTRUCTION_EXPANSION_RULES,
 )
 from r2morph.mutations.instruction_expansion_helpers import (
+    arm_flags_live_after as _arm_flags_live_after,
+)
+from r2morph.mutations.instruction_expansion_helpers import (
     build_instruction_from_pattern,
     get_expansion_size_increase,
     is_safe_to_expand,
@@ -82,9 +85,9 @@ class InstructionExpansionPass(MutationPass):
     #
     # FLAG SAFETY NOTE:
     # - inc/dec → add/sub: UNSAFE if CF is live (inc/dec preserve CF, add/sub modify it)
-    # - mov reg, 0 → xor/sub: UNSAFE if ANY flags are live (mov doesn't touch flags)
-    # These rules are EXCLUDED to avoid semantic corruption. Only flag-safe
-    # expansions are included.
+    # - x86 mov reg, 0 → xor/sub: UNSAFE if flags are live (mov does not touch flags)
+    # - A32 add/sub immediate → adds/subs: permitted only when NZCV is dead
+    # These rules are excluded or gated to avoid semantic corruption.
     EXPANSION_RULES = INSTRUCTION_EXPANSION_RULES
 
     def __init__(self, config: dict[str, Any] | None = None):
@@ -188,11 +191,22 @@ class InstructionExpansionPass(MutationPass):
             return []
 
     def _choose_expansion(
-        self, instruction: dict[str, Any], arch_family: str, function_size: int
+        self,
+        instruction: dict[str, Any],
+        arch_family: str,
+        function_size: int,
+        *,
+        flags_live_after: bool = True,
     ) -> list[tuple[str, ...]] | None:
         if not self._is_safe_to_expand(instruction, function_size):
             return None
         expansions = self._match_expansion_pattern(instruction, arch_family)
+        if arch_family == "arm" and flags_live_after:
+            expansions = [
+                expansion
+                for expansion in expansions
+                if all(pattern[0] not in {"adds", "subs"} for pattern in expansion)
+            ]
         if not expansions or not random.chance(self.probability):
             return None
         chosen = random.choice(expansions)
@@ -315,11 +329,19 @@ class InstructionExpansionPass(MutationPass):
             func_expansions = 0
             func_size_increase = 0
 
-            for insn in self._get_instructions(binary, func):
+            instructions = self._get_instructions(binary, func)
+            for instruction_index, insn in enumerate(instructions):
                 if func_expansions >= self.max_expansions:
                     break
 
-                chosen_expansion = self._choose_expansion(insn, arch_family, func.get("size", 0))
+                chosen_expansion = self._choose_expansion(
+                    insn,
+                    arch_family,
+                    func.get("size", 0),
+                    flags_live_after=(
+                        _arm_flags_live_after(instructions, instruction_index) if arch_family == "arm" else False
+                    ),
+                )
                 if chosen_expansion is None:
                     continue
 

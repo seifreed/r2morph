@@ -793,6 +793,10 @@ jobs:
           tests/integration/test_elf_arm32_native.py::test_elf_arm32_instruction_substitution_preserves_emulated_exit_code
           tests/integration/test_elf_arm32_native.py::test_elf_arm32_register_substitution_preserves_emulated_exit_code
           tests/integration/test_elf_arm32_native.py::test_elf_arm32_instruction_expansion_preserves_emulated_exit_code
+          'tests/integration/test_elf_arm32_native.py::test_elf_arm32_instruction_expansion_add_sub_flags_dead_preserves_state[add]'
+          'tests/integration/test_elf_arm32_native.py::test_elf_arm32_instruction_expansion_add_sub_flags_dead_preserves_state[sub]'
+          'tests/integration/test_elf_arm32_native.py::test_elf_arm32_instruction_expansion_rejects_add_sub_when_flags_live[add]'
+          'tests/integration/test_elf_arm32_native.py::test_elf_arm32_instruction_expansion_rejects_add_sub_when_flags_live[sub]'
           tests/integration/test_elf_arm32_native.py::test_elf_arm32_dead_code_injection_preserves_emulated_exit_code
           tests/integration/test_elf_arm32_native.py::test_elf_arm32_leaf_profiles_probability_zero_preserves_full_image
           tests/integration/test_elf_arm32_native.py::test_elf_arm32_leaf_profiles_partial_write_restores_full_image
@@ -824,6 +828,10 @@ jobs:
               "test_elf_arm32_instruction_substitution_preserves_emulated_exit_code",
               "test_elf_arm32_register_substitution_preserves_emulated_exit_code",
               "test_elf_arm32_instruction_expansion_preserves_emulated_exit_code",
+              "test_elf_arm32_instruction_expansion_add_sub_flags_dead_preserves_state[add]",
+              "test_elf_arm32_instruction_expansion_add_sub_flags_dead_preserves_state[sub]",
+              "test_elf_arm32_instruction_expansion_rejects_add_sub_when_flags_live[add]",
+              "test_elf_arm32_instruction_expansion_rejects_add_sub_when_flags_live[sub]",
               "test_elf_arm32_dead_code_injection_preserves_emulated_exit_code",
           }
           for profile in profiles:

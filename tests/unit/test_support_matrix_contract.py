@@ -231,6 +231,14 @@ def test_support_matrix_records_elf_arm32_and_aarch64_evidence() -> None:
         ("instruction-expansion", "ARM"): [
             "tests/integration/test_elf_arm32_native.py::test_elf_arm32_instruction_expansion_preserves_emulated_exit_code",
             "tests/integration/test_elf_arm32_native.py::"
+            "test_elf_arm32_instruction_expansion_add_sub_flags_dead_preserves_state[add]",
+            "tests/integration/test_elf_arm32_native.py::"
+            "test_elf_arm32_instruction_expansion_add_sub_flags_dead_preserves_state[sub]",
+            "tests/integration/test_elf_arm32_native.py::"
+            "test_elf_arm32_instruction_expansion_rejects_add_sub_when_flags_live[add]",
+            "tests/integration/test_elf_arm32_native.py::"
+            "test_elf_arm32_instruction_expansion_rejects_add_sub_when_flags_live[sub]",
+            "tests/integration/test_elf_arm32_native.py::"
             "test_elf_arm32_leaf_profiles_probability_zero_preserves_full_image[instruction-expansion]",
             "tests/integration/test_elf_arm32_native.py::"
             "test_elf_arm32_leaf_profiles_partial_write_restores_full_image[instruction-expansion]",
