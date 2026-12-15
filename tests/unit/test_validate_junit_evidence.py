@@ -309,6 +309,19 @@ def test_pe_arm64_self_modifying_code_profile_requires_all_ten_cases(tmp_path, c
     expect(capsys.readouterr().out == "Validated 10 PE AArch64 SelfModifyingCode cases\n")
 
 
+def test_pe_armnt_thumb_self_modifying_code_profile_requires_all_31_cases(tmp_path, capsys) -> None:
+    label, required_cases = _PROFILES["pe-armnt-thumb-self-modifying-code"]
+    suite = ET.Element("testsuite")
+    for name in sorted(required_cases):
+        ET.SubElement(suite, "testcase", name=name)
+    report_path = tmp_path / "pe-armnt-thumb-self-modifying-code.xml"
+    ET.ElementTree(suite).write(report_path, encoding="unicode")
+
+    validate(report_path, required_cases, label)
+
+    expect(capsys.readouterr().out == "Validated 31 PE ARMNT Thumb SelfModifyingCode cases\n")
+
+
 @pytest.mark.parametrize(
     ("profile", "case_count", "report_name"),
     [
@@ -323,6 +336,7 @@ def test_pe_arm64_self_modifying_code_profile_requires_all_ten_cases(tmp_path, c
         ("macho-x86-64-stack-strings", 6, "macho-x86-64-stack-strings.xml"),
         ("pe-x86-64-code-virtualization", 9, "pe-x86-64-code-virtualization.xml"),
         ("macho-i386-code-virtualization", 6, "macho-i386-code-virtualization.xml"),
+        ("pe-armnt-thumb-self-modifying-code", 31, "pe-armnt-thumb-self-modifying-code.xml"),
     ],
 )
 def test_new_macho_profiles_require_all_exact_cases(

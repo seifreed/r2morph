@@ -6,6 +6,7 @@ import hashlib
 import shutil
 import struct
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -243,3 +244,98 @@ def test_pe_armnt_thumb_rejects_machine_mismatch_without_changing_bytes(tmp_path
 
     expect(result["functions_encrypted"] == 0, "The pass accepted an unsupported machine type")
     expect(target.read_bytes() == before, "Unsupported machine rejection modified the PE bytes")
+
+
+@pytest.mark.integration
+def test_pe_armnt_thumb_probability_zero_is_a_full_image_noop(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    mutation_pass = SelfModifyingCodePass(config={"max_functions": 1, "probability": 0.0, "seed": 1337})
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["functions_encrypted"] == 0, result)
+    expect(not mutation_pass.get_records(), "probability-zero retained PE ARMNT mutation records")
+    expect(target.read_bytes() == original, "probability-zero changed the full PE ARMNT image")
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("write_site", ("decryptor cave", "encrypted body", "entry branch"))
+def test_pe_armnt_thumb_partial_writes_restore_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, write_site: str
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    write_addresses = {
+        "decryptor cave": _CAVE_RVA,
+        "encrypted body": _TARGET_RVA + 4,
+        "entry branch": _TARGET_RVA,
+    }
+    write_address = write_addresses[write_site]
+    partial_write_applied = False
+    write_calls: list[int] = []
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        write_bytes = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            nonlocal partial_write_applied
+            write_calls.append(address)
+            if address == write_address and not partial_write_applied:
+                partial_write_applied = True
+                expect(len(data) > 1, f"{write_site} write too small for partial-write injection")
+                expect(write_bytes(address, data[: len(data) // 2]), f"could not inject {write_site} write")
+                return False
+            return write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        mutation_pass = SelfModifyingCodePass(config={"max_functions": 1, "probability": 1.0, "seed": 1337})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(
+        partial_write_applied, f"SelfModifyingCode did not attempt the {write_site} write: {write_calls!r}, {result!r}"
+    )
+    expect(result["functions_encrypted"] == 0, result)
+    expect(not mutation_pass.get_records(), "partial PE ARMNT write retained mutation records")
+    expect(target.read_bytes() == original, f"partial {write_site} write changed the full PE ARMNT image")
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("validation_mode", ("reject", "raise"), ids=("reject", "raise"))
+def test_pe_armnt_thumb_validation_failure_restores_full_image(tmp_path: Path, validation_mode: str) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    validation_calls: list[dict[str, Any]] = []
+
+    def validate(_binary: Binary, record: dict[str, Any]) -> SimpleNamespace:
+        validation_calls.append(record)
+        if validation_mode == "raise":
+            raise RuntimeError("injected PE ARMNT validation failure")
+        return SimpleNamespace(passed=False)
+
+    mutation_pass = SelfModifyingCodePass(config={"max_functions": 1, "probability": 1.0, "seed": 1337})
+    mutation_pass.bind_runtime(validation_manager=SimpleNamespace(validate_mutation=validate))
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        if validation_mode == "raise":
+            with pytest.raises(RuntimeError, match="injected PE ARMNT validation failure"):
+                mutation_pass.apply(binary)
+        else:
+            result = mutation_pass.apply(binary)
+            expect(result["functions_encrypted"] == 0, result)
+        binary.save()
+
+    expect(validation_calls, "PE ARMNT mutation did not reach validation")
+    expect(not mutation_pass.get_records(), "validation failure retained PE ARMNT mutation records")
+    expect(target.read_bytes() == original, "validation failure changed the full PE ARMNT image")
+    expect(
+        _execute_thumb_target(target, 20, 0xF0000000) == _execute_thumb_target(_FIXTURE, 20, 0xF0000000),
+        "validation failure changed native-state emulation",
+    )

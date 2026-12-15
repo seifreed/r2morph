@@ -3330,7 +3330,7 @@
             "tests/integration/test_function_outlining_macho_arm32.py::test_macho_arm32_function_outlining_validation_rejection_restores_full_object",
             "tests/integration/test_function_outlining_macho_arm32.py::test_macho_arm32_function_outlining_validation_exception_restores_full_object",
             "tests/integration/test_function_outlining_macho_arm32.py::test_macho_arm32_function_outlining_fails_closed_on_unavailable_xrefs[None]",
-                "tests/integration/test_function_outlining_macho_arm32.py::test_macho_arm32_function_outlining_fails_closed_on_unavailable_xrefs[xref_response1]",
+            "tests/integration/test_function_outlining_macho_arm32.py::test_macho_arm32_function_outlining_fails_closed_on_unavailable_xrefs[xref_response1]",
             "tests/integration/test_function_outlining_macho_arm32.py::test_macho_arm32_function_outlining_fails_closed_on_unavailable_xrefs[unavailable]"
           ]
         },
@@ -3961,7 +3961,14 @@
           "format": "PE",
           "architecture": "ARM",
           "evidence": [
-            "tests/integration/test_self_modifying_code_pe_armnt_thumb.py::test_pe_armnt_thumb_self_modification_preserves_execution_and_page_protection"
+            "tests/integration/test_self_modifying_code_pe_armnt_thumb.py::test_pe_armnt_thumb_self_modification_preserves_execution_and_page_protection",
+            "tests/integration/test_self_modifying_code_pe_armnt_thumb.py::test_pe_armnt_thumb_rejects_machine_mismatch_without_changing_bytes",
+            "tests/integration/test_self_modifying_code_pe_armnt_thumb.py::test_pe_armnt_thumb_probability_zero_is_a_full_image_noop",
+            "tests/integration/test_self_modifying_code_pe_armnt_thumb.py::test_pe_armnt_thumb_partial_writes_restore_full_image[decryptor cave]",
+            "tests/integration/test_self_modifying_code_pe_armnt_thumb.py::test_pe_armnt_thumb_partial_writes_restore_full_image[encrypted body]",
+            "tests/integration/test_self_modifying_code_pe_armnt_thumb.py::test_pe_armnt_thumb_partial_writes_restore_full_image[entry branch]",
+            "tests/integration/test_self_modifying_code_pe_armnt_thumb.py::test_pe_armnt_thumb_validation_failure_restores_full_image[reject]",
+            "tests/integration/test_self_modifying_code_pe_armnt_thumb.py::test_pe_armnt_thumb_validation_failure_restores_full_image[raise]"
           ]
         },
         {
@@ -9423,7 +9430,14 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_self_modifying_code_pe_armnt_thumb.py::test_pe_armnt_thumb_self_modification_preserves_execution_and_page_protection"
+          "tests/integration/test_self_modifying_code_pe_armnt_thumb.py::test_pe_armnt_thumb_self_modification_preserves_execution_and_page_protection",
+          "tests/integration/test_self_modifying_code_pe_armnt_thumb.py::test_pe_armnt_thumb_rejects_machine_mismatch_without_changing_bytes",
+          "tests/integration/test_self_modifying_code_pe_armnt_thumb.py::test_pe_armnt_thumb_probability_zero_is_a_full_image_noop",
+          "tests/integration/test_self_modifying_code_pe_armnt_thumb.py::test_pe_armnt_thumb_partial_writes_restore_full_image[decryptor cave]",
+          "tests/integration/test_self_modifying_code_pe_armnt_thumb.py::test_pe_armnt_thumb_partial_writes_restore_full_image[encrypted body]",
+          "tests/integration/test_self_modifying_code_pe_armnt_thumb.py::test_pe_armnt_thumb_partial_writes_restore_full_image[entry branch]",
+          "tests/integration/test_self_modifying_code_pe_armnt_thumb.py::test_pe_armnt_thumb_validation_failure_restores_full_image[reject]",
+          "tests/integration/test_self_modifying_code_pe_armnt_thumb.py::test_pe_armnt_thumb_validation_failure_restores_full_image[raise]"
         ]
       },
       {

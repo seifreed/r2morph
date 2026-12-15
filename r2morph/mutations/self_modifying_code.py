@@ -655,6 +655,38 @@ class SelfModifyingCodePass(MutationPass):
             raise MutationRollbackError("Self-modifying-code validation rollback did not restore PE ARM64 bytes")
 
     @classmethod
+    def _rollback_pe_armnt_mutation(
+        cls,
+        binary: Any,
+        function_address: int,
+        original_function: bytes,
+        cave_address: int,
+        original_cave: bytes,
+    ) -> None:
+        """Restore a rejected PE ARMNT mutation and verify both touched ranges."""
+        try:
+            current_function = binary.read_bytes(function_address, len(original_function))
+            current_cave = binary.read_bytes(cave_address, len(original_cave))
+        except Exception as error:
+            raise MutationRollbackError(
+                "Self-modifying-code validation rollback could not read complete PE ARMNT ranges"
+            ) from error
+        if (
+            len(current_function) != len(original_function)
+            or len(current_cave) != len(original_cave)
+            or not original_cave
+        ):
+            raise MutationRollbackError(
+                "Self-modifying-code validation rollback could not read complete PE ARMNT ranges"
+            )
+        writes = (
+            (function_address, original_function, current_function, "PE ARMNT function"),
+            (cave_address, original_cave, current_cave, "PE ARMNT decryptor cave"),
+        )
+        if not cls._install_transactional_writes(binary, writes):
+            raise MutationRollbackError("Self-modifying-code validation rollback did not restore PE ARMNT bytes")
+
+    @classmethod
     def _rollback_macho_mutation(
         cls,
         binary: Any,
@@ -3978,7 +4010,7 @@ class SelfModifyingCodePass(MutationPass):
                 continue
 
             original_cave = b""
-            if pe_arm64 or image_format.startswith("mach"):
+            if armnt_thumb or pe_arm64 or image_format.startswith("mach"):
                 try:
                     original_cave = binary.read_bytes(cave_addr, len(stub_bytes))
                 except Exception as error:
@@ -4053,13 +4085,17 @@ class SelfModifyingCodePass(MutationPass):
                 },
             )
 
-            if (pe_arm64 or image_format.startswith("mach")) and self._validation_manager is not None:
+            if (armnt_thumb or pe_arm64 or image_format.startswith("mach")) and self._validation_manager is not None:
                 try:
                     outcome = self._validation_manager.validate_mutation(binary, record.to_dict())
                 except Exception as validation_error:
                     try:
                         if pe_arm64:
                             self._rollback_pe_arm64_mutation(
+                                binary, func_addr, original_bytes, cave_addr, original_cave
+                            )
+                        elif armnt_thumb:
+                            self._rollback_pe_armnt_mutation(
                                 binary, func_addr, original_bytes, cave_addr, original_cave
                             )
                         else:
@@ -4073,6 +4109,10 @@ class SelfModifyingCodePass(MutationPass):
                     try:
                         if pe_arm64:
                             self._rollback_pe_arm64_mutation(
+                                binary, func_addr, original_bytes, cave_addr, original_cave
+                            )
+                        elif armnt_thumb:
+                            self._rollback_pe_armnt_mutation(
                                 binary, func_addr, original_bytes, cave_addr, original_cave
                             )
                         else:

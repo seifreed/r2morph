@@ -88,6 +88,23 @@ _PROFILES = {
             "test_pe_arm64_self_modifying_code_validation_exception_restores_full_image",
         },
     ),
+    "pe-armnt-thumb-self-modifying-code": (
+        "PE ARMNT Thumb SelfModifyingCode",
+        {
+            *(
+                f"test_pe_armnt_thumb_self_modification_preserves_execution_and_page_protection[{argument}-{flags}]"
+                for argument in (0, 1, 20, 0x7FFFFFFF)
+                for flags in (0, 0x10000000, 0x20000000, 0x40000000, 0x80000000, 0xF0000000)
+            ),
+            "test_pe_armnt_thumb_rejects_machine_mismatch_without_changing_bytes",
+            "test_pe_armnt_thumb_probability_zero_is_a_full_image_noop",
+            "test_pe_armnt_thumb_partial_writes_restore_full_image[decryptor cave]",
+            "test_pe_armnt_thumb_partial_writes_restore_full_image[encrypted body]",
+            "test_pe_armnt_thumb_partial_writes_restore_full_image[entry branch]",
+            "test_pe_armnt_thumb_validation_failure_restores_full_image[reject]",
+            "test_pe_armnt_thumb_validation_failure_restores_full_image[raise]",
+        },
+    ),
     "elf-aarch64-pattern-substitution": (
         "ELF AArch64 PatternSubstitution",
         {

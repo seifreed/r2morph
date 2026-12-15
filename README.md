@@ -741,6 +741,11 @@ PE AArch64 SelfModifyingCode remains experimental pending its exact ten-case
 Linux Unicorn gate. The fixture checks preferred and rebased execution,
 probability-zero identity, unsafe-address rejection, write rollback, and
 validator rejection/exception rollback. Native Windows ARM64 is not claimed.
+PE ARMNT Thumb SelfModifyingCode remains experimental pending a 31-case Linux
+Unicorn gate. It checks register, stack, CPSR, and page-protection parity,
+machine rejection, no-op behavior, partial rollback at the cave/body/entry, and
+validator rejection or exception. VirtualProtect is emulated; native Windows
+ARM execution is not claimed.
 Mach-O ARM32/A32 and AArch64 CodeMobility remain experimental pending exact
 Linux Unicorn gates. The object fixtures now check zero-probability identity,
 unsafe-layout rejection, partial-write rollback, and validator rollback; native
