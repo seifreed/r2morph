@@ -2302,14 +2302,12 @@ def test_linux_ci_requires_macho_arm32_a32_emulated_parity_preview_evidence() ->
     )
 
 
-def test_linux_ci_requires_macho_arm32_a32_opaque_cff_and_dataflow_evidence() -> None:
+def test_linux_ci_requires_macho_arm32_a32_mutation_evidence() -> None:
     workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
     steps = workflow["jobs"]["cross-platform-tests"]["steps"]
     smoke = next(step for step in steps if step.get("id") == "macho-a32-opaque-cff")
-    require = next(
-        step for step in steps if step["name"] == "Require exact Mach-O A32 opaque, CFF, and data-flow evidence"
-    )
-    upload = next(step for step in steps if step["name"] == "Upload Mach-O A32 opaque and CFF evidence")
+    require = next(step for step in steps if step["name"] == "Require exact Mach-O A32 mutation evidence")
+    upload = next(step for step in steps if step["name"] == "Upload Mach-O A32 mutation evidence")
     expect(
         smoke["if"] == "always() && runner.os == 'Linux' && matrix.python-version == '3.12'"
         and smoke["timeout-minutes"] == _NATIVE_PE_SMOKE_STEP_TIMEOUT_MINUTES
@@ -2318,13 +2316,14 @@ def test_linux_ci_requires_macho_arm32_a32_opaque_cff_and_dataflow_evidence() ->
         and "test_macho_arm32_opaque_predicates.py" in smoke["run"]
         and "test_control_flow_flattening_macho_arm32_a32.py" in smoke["run"]
         and "test_data_flow_mutation_macho_arm32_a32.py" in smoke["run"]
-        and "${RUNNER_TEMP}/macho-a32-opaque-cff.xml" in smoke["run"]
+        and "test_anti_disassembly_macho_arm32_a32.py" in smoke["run"]
+        and "${RUNNER_TEMP}/macho-a32-mutations.xml" in smoke["run"]
         and require["if"] == "always() && runner.os == 'Linux' && matrix.python-version == '3.12'"
         and require["env"]["OPAQUE_EVIDENCE_OUTCOME"] == "${{ steps.macho-a32-opaque-cff.outcome }}"
         and "scripts/validate_junit_evidence.py" in require["run"]
-        and "--profile macho-arm32-a32-opaque-cff" in require["run"]
+        and "--profile macho-arm32-a32-mutations" in require["run"]
         and upload["if"] == "always() && runner.os == 'Linux' && matrix.python-version == '3.12'"
-        and upload["with"]["path"] == "${{ runner.temp }}/macho-a32-opaque-cff.xml"
+        and upload["with"]["path"] == "${{ runner.temp }}/macho-a32-mutations.xml"
     )
 
 

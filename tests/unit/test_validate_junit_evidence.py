@@ -62,17 +62,18 @@ def test_macho_arm32_instruction_expansion_profile_requires_all_six_cases(tmp_pa
     expect(capsys.readouterr().out == "Validated 6 Mach-O ARM32 InstructionExpansion object cases\n")
 
 
-def test_macho_arm32_a32_opaque_cff_dataflow_profile_requires_all_nineteen_cases(tmp_path, capsys) -> None:
-    label, required_cases = _PROFILES["macho-arm32-a32-opaque-cff"]
+def test_macho_arm32_a32_mutation_profile_requires_all_twenty_seven_cases(tmp_path, capsys) -> None:
+    label, required_cases = _PROFILES["macho-arm32-a32-mutations"]
     suite = ET.Element("testsuite")
     for name in sorted(required_cases):
         ET.SubElement(suite, "testcase", name=name)
-    report_path = tmp_path / "macho-arm32-a32-opaque-cff.xml"
+    report_path = tmp_path / "macho-arm32-a32-mutations.xml"
     ET.ElementTree(suite).write(report_path, encoding="unicode")
 
     validate(report_path, required_cases, label)
 
     expect(
         capsys.readouterr().out
-        == "Validated 19 Mach-O ARM32 A32 OpaquePredicates, ControlFlowFlattening, and DataFlowMutation cases\n"
+        == "Validated 27 Mach-O ARM32 A32 OpaquePredicates, ControlFlowFlattening, DataFlowMutation, "
+        "and AntiDisassembly cases\n"
     )

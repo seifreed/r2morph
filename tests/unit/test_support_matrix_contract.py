@@ -3451,7 +3451,21 @@ def test_support_matrix_records_macho_arm32_a32_anti_disassembly_as_experimental
         and cell["evidence"]
         == [
             "tests/integration/test_anti_disassembly_macho_arm32_a32.py::"
-            "test_macho_arm32_a32_anti_disassembly_preserves_full_state"
+            "test_macho_arm32_a32_anti_disassembly_preserves_full_state",
+            "tests/integration/test_anti_disassembly_macho_arm32_a32.py::"
+            "test_macho_arm32_a32_anti_disassembly_rejects_non_nop_bytes_without_writes",
+            "tests/integration/test_anti_disassembly_macho_arm32_a32.py::"
+            "test_macho_arm32_a32_anti_disassembly_rejects_xref_into_decoy_without_writes",
+            "tests/integration/test_anti_disassembly_macho_arm32_a32.py::"
+            "test_macho_arm32_a32_anti_disassembly_rejects_non_object_without_writes",
+            "tests/integration/test_anti_disassembly_macho_arm32_a32.py::"
+            "test_macho_arm32_a32_anti_disassembly_probability_zero_is_full_object_noop",
+            "tests/integration/test_anti_disassembly_macho_arm32_a32.py::"
+            "test_macho_arm32_a32_anti_disassembly_partial_write_restores_full_object",
+            "tests/integration/test_anti_disassembly_macho_arm32_a32.py::"
+            "test_macho_arm32_a32_anti_disassembly_validation_rejection_restores_full_object",
+            "tests/integration/test_anti_disassembly_macho_arm32_a32.py::"
+            "test_macho_arm32_a32_anti_disassembly_validation_exception_restores_full_object",
         ]
     )
 

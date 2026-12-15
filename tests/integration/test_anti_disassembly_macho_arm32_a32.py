@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -181,3 +182,107 @@ def test_macho_arm32_a32_anti_disassembly_rejects_non_object_without_writes(tmp_
 
     expect(result["total_injections"] == 0)
     expect(target.read_bytes() == before, "non-object Mach-O bytes were modified")
+
+
+@pytest.mark.integration
+def test_macho_arm32_a32_anti_disassembly_probability_zero_is_full_object_noop(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    writes: list[tuple[int, bytes]] = []
+
+    with Binary(target, writable=True) as binary:
+        _prime_analysis(binary)
+        real_write = binary.write_bytes
+
+        def track_write(address: int, data: bytes) -> bool:
+            writes.append((address, bytes(data)))
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", track_write)
+        mutation_pass = AntiDisassemblyPass({"probability": 0.0, "max_injections": 1, "seed": 4})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["total_injections"] == 0 and not mutation_pass.get_records(), result)
+    expect(not writes, f"probability-zero pass attempted writes: {writes!r}")
+    expect(target.read_bytes() == original, "probability-zero pass changed the complete Mach-O object")
+
+
+@pytest.mark.integration
+def test_macho_arm32_a32_anti_disassembly_partial_write_restores_full_object(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    partial_writes: list[int] = []
+
+    with Binary(target, writable=True) as binary:
+        _prime_analysis(binary)
+        real_write = binary.write_bytes
+
+        def inject_partial_write(address: int, data: bytes) -> bool:
+            if address == _PATCH_ADDRESS and data == _PATCH_BYTES:
+                partial_writes.append(address)
+                expect(real_write(address, data[:4]), "could not inject a partial A32 patch write")
+                return False
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", inject_partial_write)
+        mutation_pass = AntiDisassemblyPass({"probability": 1.0, "max_injections": 1, "seed": 4})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(partial_writes, "fixture did not reach a partial branch-over-decoy write")
+    expect(result["total_injections"] == 0 and not mutation_pass.get_records(), result)
+    expect(target.read_bytes() == original, "partial-write rollback changed the complete Mach-O object")
+
+
+@pytest.mark.integration
+def test_macho_arm32_a32_anti_disassembly_validation_rejection_restores_full_object(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    mutation_pass = AntiDisassemblyPass({"probability": 1.0, "max_injections": 1, "seed": 4})
+    validations: list[dict[str, Any]] = []
+    mutation_pass._validation_manager = SimpleNamespace(
+        capture_structural_baseline=lambda *_args: {},
+        validate_mutation=lambda _binary, record: validations.append(record) or SimpleNamespace(passed=False),
+    )
+
+    with Binary(target, writable=True) as binary:
+        _prime_analysis(binary)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validations, "anti-disassembly did not reach the rejecting validator")
+    expect(result["total_injections"] == 0 and not mutation_pass.get_records(), result)
+    expect(target.read_bytes() == original, "validation rejection changed the complete Mach-O object")
+
+
+@pytest.mark.integration
+def test_macho_arm32_a32_anti_disassembly_validation_exception_restores_full_object(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    mutation_pass = AntiDisassemblyPass({"probability": 1.0, "max_injections": 1, "seed": 4})
+
+    def fail_validation(*_args: Any) -> Any:
+        raise RuntimeError("synthetic validation failure")
+
+    mutation_pass._validation_manager = SimpleNamespace(
+        capture_structural_baseline=lambda *_args: {},
+        validate_mutation=fail_validation,
+    )
+    with Binary(target, writable=True) as binary:
+        _prime_analysis(binary)
+        with pytest.raises(RuntimeError, match="synthetic validation failure"):
+            mutation_pass.apply(binary)
+        expect(not mutation_pass.get_records(), "failed validation left an anti-disassembly record")
+        expect(binary.read_bytes(_PATCH_ADDRESS, len(_ORIGINAL_BYTES)) == _ORIGINAL_BYTES)
+        binary.save()
+
+    expect(target.read_bytes() == original, "validator exception changed the complete Mach-O object")
