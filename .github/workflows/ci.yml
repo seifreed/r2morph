@@ -351,6 +351,7 @@ jobs:
             tests/integration/test_self_modifying_code_elf_arm32_a32.py \
             tests/integration/test_function_outlining_elf_arm32.py \
             tests/integration/test_pattern_substitution_elf_arm32.py \
+            tests/integration/test_constant_unfolding_elf_arm32.py \
             tests/integration/test_elf_arm32_native.py::test_elf_arm32_nop_insertion_preserves_emulated_exit_code \
             tests/integration/test_elf_arm32_native.py::test_elf_arm32_nop_rewrite_preserves_flags_and_callee_saved_state_and_writes_exact_instruction \
             tests/integration/test_elf_arm32_native.py::test_elf_arm32_nop_probability_zero_and_unsafe_mov_are_noops \
@@ -560,6 +561,12 @@ jobs:
               "test_elf_arm32_function_outlining_rejects_incoming_xrefs[code-cave]",
               "test_elf_arm32_function_outlining_rejects_unreferenced_declared_symbol_at_cave",
               "test_elf_arm32_function_outlining_restores_partial_entry_write",
+            "test_elf_arm32_constant_unfolding_zero_preserves_emulated_exit_code",
+              "test_elf_arm32_constant_unfolding_preserves_full_state_for_all_nzcv",
+              "test_elf_arm32_constant_unfolding_probability_zero_is_full_image_noop",
+              "test_elf_arm32_constant_unfolding_partial_write_restores_full_image",
+              "test_elf_arm32_constant_unfolding_validation_rejection_restores_full_image",
+              "test_elf_arm32_constant_unfolding_validation_exception_restores_full_image",
               "test_elf_arm32_function_outlining_aborts_if_rollback_fails",
               "test_elf_arm32_nop_insertion_preserves_emulated_exit_code",
               "test_elf_arm32_nop_rewrite_preserves_flags_and_callee_saved_state_and_writes_exact_instruction",
