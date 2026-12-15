@@ -39,3 +39,22 @@ def test_macho_import_stub_address_uses_section_address_domain(
     imports = ImportTableObfuscationPass()._get_imports_macho(binary)
 
     expect(imports == [{"name": "puts", "address": expected_address, "type": "import", "section": ""}])
+
+
+def test_arm32_macho_import_matching_fails_closed_when_radare2_metadata_raises() -> None:
+    def fail_cmdj(_command: str) -> Any:
+        raise RuntimeError("injected missing import metadata")
+
+    binary: Any = SimpleNamespace(r2=SimpleNamespace(cmdj=fail_cmdj))
+    stubs = {
+        "file_offset": 0x440,
+        "r2_address": 0x440,
+        "virtual_address": 0x1440,
+        "size": 12,
+    }
+
+    matched = ImportTableObfuscationPass._macho_arm32_import_matches(
+        binary, plt_addr=0x440, stub_offset=0x440, stubs=stubs, image_base=0x1000
+    )
+
+    expect(not matched, "ARM32 synthetic fallback accepted unavailable import metadata")

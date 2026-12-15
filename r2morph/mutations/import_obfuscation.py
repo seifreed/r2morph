@@ -84,6 +84,8 @@ _MACHO_HEADER_SIZE_BYTES = 16
 _MACHO_EXECUTE_FILETYPE = 2
 _MACHO_ARM_CPU_TYPE = 12
 _MACHO_ARMV7_CPU_SUBTYPE = 9
+_MACHO_I386_CPU_TYPE = 7
+_MACHO_I386_CPU_SUBTYPE = 3
 
 
 class ImportTableObfuscationPass(MutationPass):
@@ -202,6 +204,24 @@ class ImportTableObfuscationPass(MutationPass):
             and arch_info.get("bits") == _X86_32_BITS
             and str(arch_info.get("machine", "")).lower() == "386"
             and str(arch_info.get("endian", "")).lower() in {"little", "le"}
+        )
+
+    @classmethod
+    def _is_x86_macho_executable(cls, binary: Any) -> bool:
+        """Require an exact 32-bit little-endian MH_EXECUTE i386 Mach-O header."""
+        if not cls._is_x86_macho(binary):
+            return False
+        try:
+            with Path(binary.path).open("rb") as stream:
+                header = stream.read(_MACHO_HEADER_SIZE_BYTES)
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            return False
+        return (
+            len(header) == _MACHO_HEADER_SIZE_BYTES
+            and header[:4] == bytes.fromhex("cefaedfe")
+            and int.from_bytes(header[4:8], "little", signed=True) == _MACHO_I386_CPU_TYPE
+            and int.from_bytes(header[8:12], "little", signed=True) & 0x00FFFFFF == _MACHO_I386_CPU_SUBTYPE
+            and int.from_bytes(header[12:16], "little") == _MACHO_EXECUTE_FILETYPE
         )
 
     @staticmethod
@@ -1640,9 +1660,13 @@ class ImportTableObfuscationPass(MutationPass):
         try:
             entries = binary.r2.cmdj("iij") or []
         except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
-            return True
+            return False
+        if not isinstance(entries, list):
+            return False
         matches = []
         for entry in entries:
+            if not isinstance(entry, dict):
+                return False
             addresses = [entry.get(key) for key in ("plt", "vaddr", "addr")]
             mapped = {
                 offset
@@ -2182,7 +2206,7 @@ class ImportTableObfuscationPass(MutationPass):
 
         if binary_format == "Mach-O" and not (
             self._is_x86_64_macho(binary)
-            or self._is_x86_macho(binary)
+            or self._is_x86_macho_executable(binary)
             or self._is_arm64_macho(binary)
             or self._is_arm32_macho_executable(binary)
         ):

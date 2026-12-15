@@ -655,6 +655,35 @@ class SelfModifyingCodePass(MutationPass):
             raise MutationRollbackError("Self-modifying-code validation rollback did not restore PE ARM64 bytes")
 
     @classmethod
+    def _rollback_macho_mutation(
+        cls,
+        binary: Any,
+        function_address: int,
+        original_function: bytes,
+        cave_address: int,
+        original_cave: bytes,
+    ) -> None:
+        """Restore a rejected Mach-O mutation and verify both touched ranges."""
+        try:
+            current_function = binary.read_bytes(function_address, len(original_function))
+            current_cave = binary.read_bytes(cave_address, len(original_cave))
+        except Exception as error:
+            message = "Self-modifying-code validation rollback could not read Mach-O ranges"
+            raise MutationRollbackError(message) from error
+        if (
+            len(current_function) != len(original_function)
+            or len(current_cave) != len(original_cave)
+            or not original_cave
+        ):
+            raise MutationRollbackError("Self-modifying-code validation rollback could not read complete Mach-O ranges")
+        writes = (
+            (function_address, original_function, current_function, "Mach-O function"),
+            (cave_address, original_cave, current_cave, "Mach-O decryptor cave"),
+        )
+        if not cls._install_transactional_writes(binary, writes):
+            raise MutationRollbackError("Self-modifying-code validation rollback did not restore Mach-O bytes")
+
+    @classmethod
     def _build_xor_decrypt_stub_macho_arm32(  # noqa: PLR0913
         cls,
         cave_addr: int,
@@ -3949,11 +3978,11 @@ class SelfModifyingCodePass(MutationPass):
                 continue
 
             original_cave = b""
-            if pe_arm64:
+            if pe_arm64 or image_format.startswith("mach"):
                 try:
                     original_cave = binary.read_bytes(cave_addr, len(stub_bytes))
                 except Exception as error:
-                    logger.debug("Could not snapshot PE ARM64 decryptor cave at 0x%x: %s", cave_addr, error)
+                    logger.debug("Could not snapshot decryptor cave at 0x%x: %s", cave_addr, error)
                     continue
                 if len(original_cave) != len(stub_bytes):
                     continue
@@ -4024,12 +4053,17 @@ class SelfModifyingCodePass(MutationPass):
                 },
             )
 
-            if pe_arm64 and self._validation_manager is not None:
+            if (pe_arm64 or image_format.startswith("mach")) and self._validation_manager is not None:
                 try:
                     outcome = self._validation_manager.validate_mutation(binary, record.to_dict())
                 except Exception as validation_error:
                     try:
-                        self._rollback_pe_arm64_mutation(binary, func_addr, original_bytes, cave_addr, original_cave)
+                        if pe_arm64:
+                            self._rollback_pe_arm64_mutation(
+                                binary, func_addr, original_bytes, cave_addr, original_cave
+                            )
+                        else:
+                            self._rollback_macho_mutation(binary, func_addr, original_bytes, cave_addr, original_cave)
                     except Exception as rollback_error:
                         del self._records[record_index:]
                         raise rollback_error from validation_error
@@ -4037,7 +4071,12 @@ class SelfModifyingCodePass(MutationPass):
                     raise
                 if not outcome.passed:
                     try:
-                        self._rollback_pe_arm64_mutation(binary, func_addr, original_bytes, cave_addr, original_cave)
+                        if pe_arm64:
+                            self._rollback_pe_arm64_mutation(
+                                binary, func_addr, original_bytes, cave_addr, original_cave
+                            )
+                        else:
+                            self._rollback_macho_mutation(binary, func_addr, original_bytes, cave_addr, original_cave)
                     finally:
                         del self._records[record_index:]
                     continue

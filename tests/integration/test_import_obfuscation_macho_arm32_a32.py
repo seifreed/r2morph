@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -29,6 +30,39 @@ _STACK_BASE = 0x400000
 _STOP_ADDRESS = 0x5000
 _IMPORT_RESULT = 42
 _UNCONDITIONAL_A32_B_HIGH_BYTE = 0xEA
+
+
+class _FailPartialFirstWrite:
+    def __init__(self, binary: Binary) -> None:
+        self._binary = binary
+        self._failed = False
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._binary, name)
+
+    def write_bytes(self, address: int, data: bytes) -> bool:
+        if not self._failed:
+            self._failed = True
+            expect(self._binary.write_bytes(address, data[:2]), "could not inject partial A32 cave write")
+            return False
+        return self._binary.write_bytes(address, data)
+
+
+class _FailPartialCallWrite:
+    def __init__(self, binary: Binary, call_site: int) -> None:
+        self._binary = binary
+        self._call_site = call_site
+        self._failed = False
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._binary, name)
+
+    def write_bytes(self, address: int, data: bytes) -> bool:
+        if address == self._call_site and not self._failed:
+            self._failed = True
+            expect(self._binary.write_bytes(address, data[:2]), "could not inject partial A32 call write")
+            return False
+        return self._binary.write_bytes(address, data)
 
 
 def _emulate_import_call(image: bytes, sections: list[dict[str, Any]]) -> tuple[int, int, int, int, int]:
@@ -234,3 +268,88 @@ def test_macho_arm32_import_obfuscation_rejects_non_execute_mach_o_without_write
         f"MH_OBJECT was not rejected: {result!r}",
     )
     expect(target.read_bytes() == before, "unsupported Mach-O file type was modified")
+
+
+@pytest.mark.integration
+def test_macho_arm32_import_obfuscation_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    mutation_pass = ImportTableObfuscationPass({"probability": 0.0, "max_imports": 1})
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+    expect(result["imports_obfuscated"] == 0 and not mutation_pass.get_records())
+    expect(target.read_bytes() == original, "probability=0 changed the ARM32 Mach-O image")
+
+
+@pytest.mark.integration
+def test_macho_arm32_import_obfuscation_fails_closed_when_xref_metadata_is_unavailable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    mutation_pass = ImportTableObfuscationPass({"probability": 1.0, "max_imports": 1})
+    monkeypatch.setattr(mutation_pass, "_has_incoming_references", lambda *_args: None)
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+    expect(result["imports_obfuscated"] == 0, f"unknown xref metadata was accepted: {result!r}")
+    expect(target.read_bytes() == original, "fail-closed ARM32 cave discovery changed the image")
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("failure", ["stub", "call"])
+def test_macho_arm32_import_obfuscation_rolls_back_partial_writes(tmp_path: Path, failure: str) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    mutation_pass = ImportTableObfuscationPass({"probability": 1.0, "max_imports": 1, "seed": 20261207})
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        proxy: Any = _FailPartialFirstWrite(binary)
+        if failure == "call":
+            imported = next(item for item in mutation_pass._get_imports_macho(binary) if item["name"] == "puts")
+            xrefs = mutation_pass._find_call_xrefs(binary, imported["address"])
+            expect(len(xrefs) == 1, f"expected one A32 call-site: {xrefs!r}")
+            proxy = _FailPartialCallWrite(binary, xrefs[0]["from"])
+        result = mutation_pass.apply(proxy)
+        binary.save()
+    expect(result["imports_obfuscated"] == 0 and not mutation_pass.get_records(), f"{result!r}")
+    expect(target.read_bytes() == original, f"partial {failure} write changed the full ARM32 image")
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("validation", ["reject", "raise"])
+def test_macho_arm32_import_obfuscation_validation_failure_rolls_back(tmp_path: Path, validation: str) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    validation_error = RuntimeError("injected ARM32 validation failure")
+    calls: list[dict[str, Any]] = []
+
+    def validate(_binary: Binary, record: dict[str, Any]) -> Any:
+        calls.append(record)
+        if validation == "raise":
+            raise validation_error
+        return SimpleNamespace(passed=False)
+
+    mutation_pass = ImportTableObfuscationPass({"probability": 1.0, "max_imports": 1, "seed": 20261207})
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(capture_structural_baseline=lambda *_args: {}, validate_mutation=validate)
+    )
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        if validation == "raise":
+            with pytest.raises(RuntimeError) as raised:
+                mutation_pass.apply(binary)
+            expect(raised.value is validation_error, "validation exception identity was not preserved")
+        else:
+            result = mutation_pass.apply(binary)
+            expect(result["imports_obfuscated"] == 0, f"rejected mutation was counted: {result!r}")
+        binary.save()
+    expect(calls and not mutation_pass.get_records(), "validation did not run or retained a failed record")
+    expect(target.read_bytes() == original, f"validation {validation} did not restore the full ARM32 image")

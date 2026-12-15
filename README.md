@@ -116,6 +116,10 @@ image identity, unsupported candidates, partial-write rollback, and validator
 rejection. Native Windows ARM execution and other Thumb forms are not claimed.
 Mutation probability uses the interval `[0, probability)`: probability zero is
 always a full no-op, including when the random draw is exactly zero.
+Mach-O `SelfModifyingCode` restores and verifies the function and decryptor cave
+when enabled runtime validation rejects a mutation or raises. i386 Mach-O
+`ImportObfuscation` only accepts executable `MH_EXECUTE` files; incomplete
+ARM32 import metadata is treated as unverifiable and does not authorize a rewrite.
 Windows PE AArch64 BlockReordering is supported for its pinned leaf-function
 profile: direct in-range branches, register-only instructions, and no unwind
 metadata. Incomplete writes are restored and verified.
