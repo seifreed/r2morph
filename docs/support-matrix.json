@@ -2004,7 +2004,7 @@
         {
           "format": "PE",
           "architecture": "x86-64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -2947,7 +2947,7 @@
         {
           "format": "Mach-O",
           "architecture": "ARM",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -3184,7 +3184,7 @@
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "PE",
@@ -3419,7 +3419,7 @@
         {
           "format": "Mach-O",
           "architecture": "ARM",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "ELF",
@@ -3678,7 +3678,7 @@
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "experimental",
+          "support_status": "supported",
           "evidence": [
             "tests/integration/test_api_hashing_macho_i386.py::test_macho_i386_api_hashing_preserves_import_observables",
             "tests/integration/test_api_hashing_macho_i386.py::test_macho_i386_api_hashing_rejects_non_call_import_reference_without_writes",
@@ -5604,9 +5604,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 18,
+        "experimental": 13,
         "preview": 1,
-        "supported": 245
+        "supported": 250
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -7819,7 +7819,7 @@
         "format": "PE",
         "architecture": "x86-64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_code_virtualization_pe_x64_preview.py::test_fixed_base_pe_x64_straight_line_preview_preserves_semantics",
@@ -8682,7 +8682,7 @@
         "format": "Mach-O",
         "architecture": "ARM",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_arm32_constant_unfolding.py::test_macho_arm32_constant_unfolding_mutates_one_object_instruction",
@@ -8856,7 +8856,7 @@
         "format": "Mach-O",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_code_mobility_macho_arm64.py::test_macho_arm64_code_mobility_preserves_emulated_state",
@@ -9062,7 +9062,7 @@
         "format": "Mach-O",
         "architecture": "ARM",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_function_outlining_macho_arm32.py::test_macho_arm32_function_outlining_preserves_emulated_state",
@@ -9223,7 +9223,7 @@
         "format": "Mach-O",
         "architecture": "x86",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_api_hashing_macho_i386.py::test_macho_i386_api_hashing_preserves_import_observables",

@@ -377,6 +377,11 @@ Evidence note: the exact 45-case Mach-O ARM32/A32 profile steps passed in [Linux
 | Linux · PE ARMNT Thumb (Unicorn) | `opaque-predicates` | Bounded stable for the pinned PE32 fixture. CI run [49357323246, job 151894915363](https://github.com/seifreed/r2morph/actions/runs/49357323246/job/151894915363) passed eight exact cases for state parity, unsafe-candidate rejection, probability-zero identity, and write/validation rollback. Native Windows ARM execution is not claimed. |
 | Linux · PE AArch64 (Unicorn) | `stack-strings` | Bounded stable for two pinned PE32+ fixtures and their tested literal encodings. CI run [49367165612, job 151930173785](https://github.com/seifreed/r2morph/actions/runs/49367165612/job/151930173785) passed ten exact cases for output parity, probability-zero identity, unsupported-reference rejection, and rollback. Native Windows ARM64 execution and other PE layouts are not claimed. |
 | Linux · ELF ARM32/A32 (QEMU + Unicorn) | `instruction-expansion` | Bounded stable for two pinned static fixtures and the tested `mov r2, 0` rewrite. CI run [49362807208, job 151917961465](https://github.com/seifreed/r2morph/actions/runs/49362807208/job/151917961465) passed the first-fixture QEMU transaction gate; [job 151917961834](https://github.com/seifreed/r2morph/actions/runs/49362807208/job/151917961834) passed four exact independent-fixture Unicorn cases. Other rewrites and native ARM hardware execution are not claimed. |
+| Linux x86-64 · Mach-O i386 object (Unicorn) | `api-hashing` | Bounded stable for its pinned synthetic-import fixture. CI run [49479993773, job 152322568361](https://github.com/seifreed/r2morph/actions/runs/49479993773/job/152322568361) passed nine exact cases for import-call observables, non-call rejection, no-op behavior, write/validation rollback, and unverifiable-rollback handling. Dyld binding and native i386 execution are not claimed. |
+| Linux x86-64 · Mach-O ARM32/A32 object (Unicorn) | `constant-unfolding` | Bounded stable for its pinned relocatable object. CI run [49479993773, job 152322568662](https://github.com/seifreed/r2morph/actions/runs/49479993773/job/152322568662) passed seven exact cases for the rewrite, no-op behavior, transaction rollback, and CPU type/subtype mismatch rejection. Linked images and native ARM execution are not claimed. |
+| Linux x86-64 · PE x86-64 (Unicorn) | `code-virtualization` | Bounded stable for the pinned fixed-base register-only fixture. CI run [49479993773, job 152322568666](https://github.com/seifreed/r2morph/actions/runs/49479993773/job/152322568666) passed nine exact cases for state parity, relocation/unwind and unsafe-cave rejection, no-op behavior, partial-write rollback, and validation rollback. Native Windows execution and other PE layouts are not claimed. |
+| Linux x86-64 · Mach-O ARM32/A32 object (Unicorn) | `function-outlining` | Bounded stable for its pinned relocatable object. CI run [49479993773, job 152322568809](https://github.com/seifreed/r2morph/actions/runs/49479993773/job/152322568809) passed nine exact cases for state parity, unsafe and unavailable-xref rejection, no-op behavior, and transaction rollback. Linked images and native ARM execution are not claimed. |
+| Linux x86-64 · Mach-O AArch64 object (Unicorn) | `code-mobility` | Bounded stable for its pinned `MH_OBJECT` fixture. CI run [49479993773, job 152322568854](https://github.com/seifreed/r2morph/actions/runs/49479993773/job/152322568854) passed seven exact cases for state parity, unsafe-reference and unwind rejection, no-op behavior, and transaction rollback. Native ARM execution and dyld behavior are not claimed. |
 
 Windows PE x86 and x86-64 DeadCodeInjection are stable for the tested compiler-generated NOP-padding profile; the x86-64 test isolates `transform`. ELF x86-32 DeadCodeInjection is stable for the tested 20-byte i386 NOP-padding fixture; native Linux run `49065933833` passed execution parity, full-image probability-zero no-op, and partial-write rollback. ELF x86-32 RegisterSubstitution is stable for the tested single-register i386 fixture; native Linux run `49067057486` passed execution parity, full-image probability-zero no-op, and verified partial-write rollback. ELF x86-32 and ELF AArch64 ConstantUnfolding are stable only for the fixed functions and immediate rewrites in the native fixtures; run `49070732484` passed parity over four and five inputs respectively, full-image probability-zero no-op, partial-write rollback, and validator-rejection rollback. PE ARM64 ConstantUnfolding is stable only for the tested fixture rewrite; run `49071543735` passed five-value parity, full-image no-op, partial-write rollback, and validator-rejection rollback. PE ARM64 instruction substitution is stable only for the tested fixed fixture and rewrite; run `49071543735` passed native parity, image no-op, validator-rejection rollback, and partial-write rollback. The restore path verifies readback for every original range and raises if any range cannot be restored. PE x86 and x86-64 ConstantUnfolding are stable for a zero-immediate rewrite in one function on seven tested values. PE x86 and x86-64 ShortJumpPatching are stable for the tested flag-preserving branch rewrites; native Windows run `49061941681` passed parity, full-image no-op, and partial-write rollback cases. These bounded profiles do not establish parity for other formats or architectures.
 
@@ -755,11 +760,13 @@ ELF ARM32/A32 APIHashing is bounded stable for its pinned static fixture under
 Unicorn. A new exact 13-case Linux transaction gate is pending; Clang builds
 the fixture and Unicorn models the PLT, so native loader resolution and ARM
 execution are not claimed.
-Mach-O i386 `APIHashing` remains experimental pending its exact nine-case
-Linux Unicorn and transaction gate for the pinned synthetic-import fixture. The
-gate checks call parity, rejection of non-call references, no-op behavior, and
-rollback after partial writes or validator failures. It does not prove dyld
-binding or native i386 execution. Mach-O ARM32/A32 `APIHashing` is bounded
+Mach-O i386 `APIHashing` is bounded stable only for its pinned synthetic-import
+fixture under Linux Unicorn. CI run
+[49479993773, job 152322568361](https://github.com/seifreed/r2morph/actions/runs/49479993773/job/152322568361)
+passed nine exact cases for import-call observables, non-call-reference
+rejection, no-op behavior, partial-write and validation rollback, and failure
+when rollback cannot be verified. The fixture does not prove dyld binding or
+native i386 execution. Mach-O ARM32/A32 `APIHashing` is bounded
 stable only for its pinned synthetic import-metadata fixture under Unicorn. [CI run 49474203480, job
 152302204089](https://github.com/seifreed/r2morph/actions/runs/49474203480/job/152302204089)
 passed 13 exact cases for call parity, metadata/address validation, no-op and
@@ -779,31 +786,47 @@ Mach-O ARM32/A32 CodeMobility is bounded stable for its pinned object fixture
 under Unicorn. [CI run 49474203480, job 152302204129](https://github.com/seifreed/r2morph/actions/runs/49474203480/job/152302204129)
 passed eight exact cases for state parity, unsafe-layout rejection,
 probability-zero identity, partial-write rollback, and validator rollback.
-Mach-O AArch64 CodeMobility remains experimental pending its exact gate. Native
-ARM and dyld behavior are not claimed.
+Mach-O AArch64 CodeMobility is bounded stable for its pinned `MH_OBJECT` fixture
+under Unicorn. CI run
+[49479993773, job 152322568854](https://github.com/seifreed/r2morph/actions/runs/49479993773/job/152322568854)
+passed seven exact cases for state parity, unsafe-reference and unwind-section
+rejection, probability-zero identity, and transaction rollback. Native ARM and
+dyld behavior are not claimed.
 Mach-O x86-64 CodeMobility is bounded stable for its pinned native Intel macOS
 fixture. [CI run 49474203242, job 152301703890](https://github.com/seifreed/r2morph/actions/runs/49474203242/job/152301703890)
 passed its native gate for execution parity, probability-zero identity,
 partial-write rollback, and validator rejection or exception. Local Rosetta
 evidence is not used as Intel CI evidence.
-PE x86-64 and Mach-O i386 CodeVirtualization remain experimental. Exact
-emulator gates now cover fixed-base relocation-safe fixtures, state parity,
-no-op behavior, write rollback, and validator rejection or exception; they do
-not establish native execution or support for other image layouts.
+PE x86-64 CodeVirtualization is bounded stable only for its pinned fixed-base
+register-only fixture under Unicorn. CI run
+[49479993773, job 152322568666](https://github.com/seifreed/r2morph/actions/runs/49479993773/job/152322568666)
+passed nine exact cases for state parity, relocation/unwind and unsafe-cave
+rejection, probability-zero identity, partial-write rollback, and validator
+rollback. Native Windows execution and other PE layouts are not claimed.
+Mach-O i386 CodeVirtualization remains experimental; its existing emulator
+gate does not yet provide the same transaction evidence.
 Mach-O ARM32/A32 ShortJumpPatching now verifies the on-disk CPU type and subtype
 before trusting disassembler metadata. Its 12-case gate is fixture-emulated;
 native Apple ARM execution is not claimed. Mach-O ARM32/A32 FunctionOutlining
-also fails closed when xref metadata is missing or malformed; its tests remain
-object-fixture emulation, not linked-image or native execution evidence.
+is bounded stable only for its pinned relocatable object under Linux Unicorn.
+CI run
+[49479993773, job 152322568809](https://github.com/seifreed/r2morph/actions/runs/49479993773/job/152322568809)
+passed nine exact cases for state parity, unsafe and unavailable-xref rejection,
+probability-zero identity, and transaction rollback. Linked images and native
+ARM execution are not claimed.
 Mach-O i386 FunctionOutlining is bounded stable for its pinned relocatable
 object under Unicorn. [CI run 49474203480, job 152302204154](https://github.com/seifreed/r2morph/actions/runs/49474203480/job/152302204154)
 passed its exact gate for state parity, reference rejection, probability-zero
-identity, and rollback. ARM32/A32 FunctionOutlining and both Mach-O
-ConstantUnfolding profiles remain experimental pending their exact gates. The
-ConstantUnfolding profiles verify that on-disk CPU headers agree with
-disassembler metadata, including acceptance of the x86-64h subtype. These use
-pinned relocatable objects and emulation; they do not establish linked-image or
-native ARM execution support.
+identity, and rollback. Mach-O ARM32/A32 ConstantUnfolding is bounded stable
+only for its pinned relocatable object under Linux Unicorn. CI run
+[49479993773, job 152322568662](https://github.com/seifreed/r2morph/actions/runs/49479993773/job/152322568662)
+passed seven exact cases for the rewrite, probability-zero identity,
+partial-write and validation rollback, and CPU-type/subtype mismatch rejection.
+The x86-64 Mach-O ConstantUnfolding profile remains experimental pending its
+exact gate. Both profiles verify on-disk CPU headers against disassembler
+metadata, including acceptance of the x86-64h subtype. These use pinned
+relocatable objects and emulation; they do not establish linked-image or native
+ARM execution support.
 Mach-O i386 StackStrings is bounded stable for its pinned object fixture under
 Unicorn. [CI run 49474203480, job 152302204223](https://github.com/seifreed/r2morph/actions/runs/49474203480/job/152302204223)
 passed six exact cases for output parity, unsupported-reference rejection,

@@ -43,7 +43,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 18, "preview": 1, "supported": 245}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 13, "preview": 1, "supported": 250}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -1091,7 +1091,7 @@ def test_support_matrix_records_macho_arm32_instruction_expansion_as_supported()
     )
 
 
-def test_support_matrix_records_macho_arm32_constant_unfolding_as_experimental() -> None:
+def test_support_matrix_records_bounded_stable_macho_arm32_constant_unfolding() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     matrix = build_matrix(document)
     cell = next(
@@ -1103,7 +1103,7 @@ def test_support_matrix_records_macho_arm32_constant_unfolding_as_experimental()
     expect(
         cell["declared_support"]
         and cell["status"] == "evidenced"
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and set(
             [
                 "tests/integration/test_macho_arm32_constant_unfolding.py::"
@@ -1116,6 +1116,10 @@ def test_support_matrix_records_macho_arm32_constant_unfolding_as_experimental()
                 "test_macho_arm32_constant_unfolding_validation_rejection_restores_full_object",
                 "tests/integration/test_macho_arm32_constant_unfolding.py::"
                 "test_macho_arm32_constant_unfolding_validation_exception_restores_full_object",
+                "tests/integration/test_macho_arm32_constant_unfolding.py::"
+                "test_macho_arm32_constant_unfolding_rejects_header_architecture_mismatch[wrong-cpu-type]",
+                "tests/integration/test_macho_arm32_constant_unfolding.py::"
+                "test_macho_arm32_constant_unfolding_rejects_header_architecture_mismatch[wrong-cpu-subtype]",
             ]
         )
         <= set(cell["evidence"])
@@ -4245,7 +4249,7 @@ def test_support_matrix_records_macho_x86_64_api_hashing_as_supported() -> None:
     )
 
 
-def test_support_matrix_records_macho_i386_api_hashing_as_experimental() -> None:
+def test_support_matrix_records_bounded_stable_macho_i386_api_hashing() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -4255,7 +4259,7 @@ def test_support_matrix_records_macho_i386_api_hashing_as_experimental() -> None
 
     expect(
         APIHashingPass().get_support().supports("Mach-O", "x86")
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
@@ -4781,8 +4785,8 @@ def test_support_matrix_limits_code_virtualization_to_verified_targets() -> None
     entry = next(item for item in document["passes"] if item["name"] == "code-virtualization")
     cells = [cell for cell in build_matrix(document)["cells"] if cell.get("pass") == "code-virtualization"]
     official = [cell for cell in cells if cell["format"] == "ELF" and cell["architecture"] == "x86-64"]
-    pe_preview = [cell for cell in cells if cell["format"] == "PE" and cell["architecture"] == "x86-64"]
-    macho_preview = [cell for cell in cells if cell["format"] == "Mach-O" and cell["architecture"] == "x86-64"]
+    pe_x64_stable = [cell for cell in cells if cell["format"] == "PE" and cell["architecture"] == "x86-64"]
+    macho_x64_stable = [cell for cell in cells if cell["format"] == "Mach-O" and cell["architecture"] == "x86-64"]
     elf_x86_preview = [cell for cell in cells if cell["format"] == "ELF" and cell["architecture"] == "x86"]
     pe_x86_preview = [cell for cell in cells if cell["format"] == "PE" and cell["architecture"] == "x86"]
     macho_x86_preview = [cell for cell in cells if cell["format"] == "Mach-O" and cell["architecture"] == "x86"]
@@ -4794,8 +4798,8 @@ def test_support_matrix_limits_code_virtualization_to_verified_targets() -> None
     elf_arm64_preview = [cell for cell in cells if cell["format"] == "ELF" and cell["architecture"] == "AArch64"]
     supported = [
         *official,
-        *pe_preview,
-        *macho_preview,
+        *pe_x64_stable,
+        *macho_x64_stable,
         *elf_x86_preview,
         *pe_x86_preview,
         *macho_x86_preview,
@@ -4813,12 +4817,14 @@ def test_support_matrix_limits_code_virtualization_to_verified_targets() -> None
         and entry["architectures"] == ["x86-64", "x86", "ARM", "AArch64"]
         and len(official) == 1
         and official[0]["status"] == "evidenced"
-        and len(pe_preview) == 1
-        and pe_preview[0]["status"] == "evidenced"
-        and "test_code_virtualization_pe_x64_preview.py" in " ".join(pe_preview[0]["evidence"])
-        and len(macho_preview) == 1
-        and macho_preview[0]["status"] == "evidenced"
-        and "test_code_virtualization_macho_x64_preview.py" in " ".join(macho_preview[0]["evidence"])
+        and len(pe_x64_stable) == 1
+        and pe_x64_stable[0]["status"] == "evidenced"
+        and pe_x64_stable[0]["support_status"] == "supported"
+        and "test_code_virtualization_pe_x64_preview.py" in " ".join(pe_x64_stable[0]["evidence"])
+        and len(macho_x64_stable) == 1
+        and macho_x64_stable[0]["status"] == "evidenced"
+        and macho_x64_stable[0]["support_status"] == "supported"
+        and "test_code_virtualization_macho_x64_preview.py" in " ".join(macho_x64_stable[0]["evidence"])
         and len(elf_x86_preview) == 1
         and elf_x86_preview[0]["status"] == "evidenced"
         and elf_x86_preview[0]["support_status"] == "supported"
@@ -5461,11 +5467,16 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("code-mobility", "Mach-O", "ARM"),
             ("import-obfuscation", "PE", "ARM"),
             ("import-obfuscation", "PE", "AArch64"),
+            ("api-hashing", "Mach-O", "x86"),
             ("function-outlining", "Mach-O", "x86"),
             ("self-modifying-code", "Mach-O", "x86-64"),
             ("self-modifying-code", "Mach-O", "x86"),
             ("self-modifying-code", "Mach-O", "AArch64"),
             ("self-modifying-code", "Mach-O", "ARM"),
+            ("constant-unfolding", "Mach-O", "ARM"),
+            ("code-virtualization", "PE", "x86-64"),
+            ("function-outlining", "Mach-O", "ARM"),
+            ("code-mobility", "Mach-O", "AArch64"),
             ("api-hashing", "PE", "ARM"),
             ("api-hashing", "Mach-O", "ARM"),
             ("stack-strings", "Mach-O", "x86"),
@@ -5918,7 +5929,7 @@ def test_support_matrix_records_bounded_pe_arm64_code_mobility_as_supported() ->
     )
 
 
-def test_support_matrix_records_macho_arm64_code_mobility_as_experimental() -> None:
+def test_support_matrix_records_bounded_stable_macho_arm64_code_mobility() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -5926,7 +5937,7 @@ def test_support_matrix_records_macho_arm64_code_mobility_as_experimental() -> N
         if (cell["pass"], cell["format"], cell["architecture"]) == (_CODE_MOBILITY_ID, "Mach-O", "AArch64")
     )
     expect(
-        cell["support_status"] == "experimental"
+        cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
@@ -6386,7 +6397,7 @@ def test_support_matrix_records_macho_i386_import_obfuscation_preview() -> None:
     )
 
 
-def test_support_matrix_records_macho_arm32_function_outlining_as_experimental() -> None:
+def test_support_matrix_records_bounded_stable_macho_arm32_function_outlining() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -6396,7 +6407,7 @@ def test_support_matrix_records_macho_arm32_function_outlining_as_experimental()
 
     expect(
         FunctionOutliningPass().get_support().supports("Mach-O", "arm")
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and set(
             [
@@ -6412,6 +6423,12 @@ def test_support_matrix_records_macho_arm32_function_outlining_as_experimental()
                 "test_macho_arm32_function_outlining_validation_rejection_restores_full_object",
                 "tests/integration/test_function_outlining_macho_arm32.py::"
                 "test_macho_arm32_function_outlining_validation_exception_restores_full_object",
+                "tests/integration/test_function_outlining_macho_arm32.py::"
+                "test_macho_arm32_function_outlining_fails_closed_on_unavailable_xrefs[None]",
+                "tests/integration/test_function_outlining_macho_arm32.py::"
+                "test_macho_arm32_function_outlining_fails_closed_on_unavailable_xrefs[xref_response1]",
+                "tests/integration/test_function_outlining_macho_arm32.py::"
+                "test_macho_arm32_function_outlining_fails_closed_on_unavailable_xrefs[unavailable]",
             ]
         )
         <= set(cell["evidence"])
