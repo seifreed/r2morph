@@ -2846,7 +2846,17 @@ def test_support_matrix_records_macho_arm32_a32_data_flow_mutation() -> None:
         and cell["evidence"]
         == [
             "tests/integration/test_data_flow_mutation_macho_arm32_a32.py::"
-            "test_macho_arm32_a32_data_flow_mutates_supported_leaf_and_preserves_abi"
+            "test_macho_arm32_a32_data_flow_mutates_supported_leaf_and_preserves_abi",
+            "tests/integration/test_data_flow_mutation_macho_arm32_a32.py::"
+            "test_macho_arm32_a32_gate_rejects_other_formats_and_instruction_classes",
+            "tests/integration/test_data_flow_mutation_macho_arm32_a32.py::"
+            "test_macho_arm32_a32_data_flow_probability_zero_is_full_object_noop",
+            "tests/integration/test_data_flow_mutation_macho_arm32_a32.py::"
+            "test_macho_arm32_a32_data_flow_partial_write_restores_full_object",
+            "tests/integration/test_data_flow_mutation_macho_arm32_a32.py::"
+            "test_macho_arm32_a32_data_flow_validation_rejection_restores_full_object",
+            "tests/integration/test_data_flow_mutation_macho_arm32_a32.py::"
+            "test_macho_arm32_a32_data_flow_validation_exception_restores_full_object",
         ]
     )
 

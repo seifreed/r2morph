@@ -2302,11 +2302,13 @@ def test_linux_ci_requires_macho_arm32_a32_emulated_parity_preview_evidence() ->
     )
 
 
-def test_linux_ci_requires_macho_arm32_a32_opaque_and_cff_evidence() -> None:
+def test_linux_ci_requires_macho_arm32_a32_opaque_cff_and_dataflow_evidence() -> None:
     workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
     steps = workflow["jobs"]["cross-platform-tests"]["steps"]
     smoke = next(step for step in steps if step.get("id") == "macho-a32-opaque-cff")
-    require = next(step for step in steps if step["name"] == "Require exact Mach-O A32 opaque and CFF evidence")
+    require = next(
+        step for step in steps if step["name"] == "Require exact Mach-O A32 opaque, CFF, and data-flow evidence"
+    )
     upload = next(step for step in steps if step["name"] == "Upload Mach-O A32 opaque and CFF evidence")
     expect(
         smoke["if"] == "always() && runner.os == 'Linux' && matrix.python-version == '3.12'"
@@ -2315,6 +2317,7 @@ def test_linux_ci_requires_macho_arm32_a32_opaque_and_cff_evidence() -> None:
         and "pytest -s -vv" in smoke["run"]
         and "test_macho_arm32_opaque_predicates.py" in smoke["run"]
         and "test_control_flow_flattening_macho_arm32_a32.py" in smoke["run"]
+        and "test_data_flow_mutation_macho_arm32_a32.py" in smoke["run"]
         and "${RUNNER_TEMP}/macho-a32-opaque-cff.xml" in smoke["run"]
         and require["if"] == "always() && runner.os == 'Linux' && matrix.python-version == '3.12'"
         and require["env"]["OPAQUE_EVIDENCE_OUTCOME"] == "${{ steps.macho-a32-opaque-cff.outcome }}"

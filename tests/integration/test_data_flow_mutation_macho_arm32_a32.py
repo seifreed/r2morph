@@ -7,6 +7,7 @@ import shutil
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -184,3 +185,113 @@ def test_macho_arm32_a32_gate_rejects_other_formats_and_instruction_classes() ->
     expect(supported({"disasm": "ldr r1, [r0]", "size": 4}))
     expect(supported({"disasm": "beq 0x20", "size": 4}))
     expect(supported({"disasm": "mov r1, r0", "size": 2}))
+
+
+@pytest.mark.integration
+def test_macho_arm32_a32_data_flow_probability_zero_is_full_object_noop(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    writes: list[tuple[int, bytes]] = []
+
+    with _open_fixture(target) as binary:
+        real_write = binary.write_bytes
+
+        def track_write(address: int, data: bytes) -> bool:
+            writes.append((address, bytes(data)))
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", track_write)
+        mutation_pass = DataFlowMutationPass({"probability": 0.0, "max_mutations_per_function": 5, "seed": 31})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(not writes, f"probability-zero pass attempted writes: {writes!r}")
+    expect(target.read_bytes() == original, "probability-zero pass changed the complete Mach-O object")
+
+
+@pytest.mark.integration
+def test_macho_arm32_a32_data_flow_partial_write_restores_full_object(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original_file = target.read_bytes()
+    partial_writes: list[int] = []
+
+    with _open_fixture(target) as binary:
+        text = next(section for section in binary.get_sections() if str(section["name"]).endswith("__text"))
+        text_start, text_size = int(text["vaddr"]), int(text["size"])
+        original_text = binary.read_bytes(text_start, text_size)
+        real_write = binary.write_bytes
+
+        def inject_partial_write(address: int, data: bytes) -> bool:
+            offset = address - text_start
+            original_bytes = original_text[offset : offset + len(data)]
+            current = binary.read_bytes(address, len(data))
+            if data not in (current, original_bytes):
+                partial_writes.append(address)
+                expect(len(data) > 1, "expected a multi-byte register substitution")
+                expect(real_write(address, data[:1]), "could not inject a partial register substitution")
+                return False
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", inject_partial_write)
+        mutation_pass = DataFlowMutationPass({"probability": 1.0, "max_mutations_per_function": 5, "seed": 31})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(partial_writes, "fixture did not reach a partial register-substitution write")
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(target.read_bytes() == original_file, "partial-write rollback changed the complete Mach-O object")
+
+
+@pytest.mark.integration
+def test_macho_arm32_a32_data_flow_validation_rejection_restores_full_object(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    validation_calls: list[dict[str, Any]] = []
+
+    with _open_fixture(target) as binary:
+        mutation_pass = DataFlowMutationPass({"probability": 1.0, "max_mutations_per_function": 5, "seed": 31})
+        mutation_pass.bind_runtime(
+            validation_manager=SimpleNamespace(
+                capture_structural_baseline=lambda *_args: {},
+                validate_mutation=lambda _binary, record: validation_calls.append(record)
+                or SimpleNamespace(passed=False),
+            )
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validation_calls, "data-flow mutation did not reach the rejecting validator")
+    expect(all(record["original_bytes"] != record["mutated_bytes"] for record in validation_calls))
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(target.read_bytes() == original, "validation rejection changed the complete Mach-O object")
+
+
+@pytest.mark.integration
+def test_macho_arm32_a32_data_flow_validation_exception_restores_full_object(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+
+    with _open_fixture(target) as binary:
+        mutation_pass = DataFlowMutationPass({"probability": 1.0, "max_mutations_per_function": 5, "seed": 31})
+        mutation_pass.bind_runtime(
+            validation_manager=SimpleNamespace(
+                capture_structural_baseline=lambda *_args: {},
+                validate_mutation=lambda *_args: (_ for _ in ()).throw(RuntimeError("validator failed")),
+            )
+        )
+        with pytest.raises(RuntimeError, match="data-flow mutation validation failed") as raised:
+            mutation_pass.apply(binary)
+        binary.save()
+
+    expect(isinstance(raised.value.__cause__, RuntimeError) and str(raised.value.__cause__) == "validator failed")
+    expect(not mutation_pass.get_records(), "validator exception retained data-flow records")
+    expect(target.read_bytes() == original, "validator exception changed the complete Mach-O object")

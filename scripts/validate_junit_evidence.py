@@ -55,7 +55,7 @@ _PROFILES = {
         },
     ),
     "macho-arm32-a32-opaque-cff": (
-        "Mach-O ARM32 A32 OpaquePredicates and ControlFlowFlattening",
+        "Mach-O ARM32 A32 OpaquePredicates, ControlFlowFlattening, and DataFlowMutation",
         {
             "test_macho_arm32_a32_opaque_predicate_preserves_emulated_observables",
             "test_macho_arm32_a32_opaque_predicate_rejects_non_nop_entry_without_writes",
@@ -70,6 +70,12 @@ _PROFILES = {
             "test_macho_arm32_a32_control_flow_flattening_partial_write_restores_full_object",
             "test_macho_arm32_a32_control_flow_flattening_validation_rejection_restores_full_object",
             "test_macho_arm32_a32_control_flow_flattening_validation_exception_restores_full_object",
+            "test_macho_arm32_a32_data_flow_mutates_supported_leaf_and_preserves_abi",
+            "test_macho_arm32_a32_gate_rejects_other_formats_and_instruction_classes",
+            "test_macho_arm32_a32_data_flow_probability_zero_is_full_object_noop",
+            "test_macho_arm32_a32_data_flow_partial_write_restores_full_object",
+            "test_macho_arm32_a32_data_flow_validation_rejection_restores_full_object",
+            "test_macho_arm32_a32_data_flow_validation_exception_restores_full_object",
         },
     ),
     "macho-i386-constant-dataflow-opaque": (
