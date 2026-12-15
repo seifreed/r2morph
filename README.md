@@ -105,11 +105,12 @@ one literal and a 512-byte code cave. Native Windows run
 passed five exact cases for execution parity, probability-zero image identity,
 partial-write rollback, and validator rejection or exception. Other PE layouts
 and runtime profiles are not claimed.
-PE ARMNT Thumb APIHashing remains experimental pending its exact Linux Unicorn
-gate. The gate covers imported-call parity, unsafe-cave and no-selection
-no-ops, partial-write rollback at the stub and call site, and validator
-rejection or exception rollback. Native Windows ARM execution and other PE32
-layouts are not claimed.
+PE ARMNT Thumb `APIHashing` is bounded stable only for its pinned PE32 fixture
+under Linux Unicorn. [CI run 49474203480, job
+152302203851](https://github.com/seifreed/r2morph/actions/runs/49474203480/job/152302203851)
+passed seven exact cases for imported-call parity, unsafe-cave and no-selection
+no-ops, stub and call-site rollback, and validator rejection or exception.
+Native Windows ARM execution and other PE32 layouts are not claimed.
 PE ARMNT Thumb ConstantUnfolding is stable only for its pinned PE32 fixture
 under Unicorn. The gate checks all 16 initial NZCV states, probability-zero
 image identity, unsupported candidates, partial-write rollback, and validator
@@ -745,8 +746,11 @@ ELF ARM32/A32 APIHashing is bounded stable for its pinned static fixture under
 Unicorn. A new exact 13-case Linux transaction gate is pending; Clang builds
 the fixture and Unicorn models the PLT, so native loader resolution and ARM
 execution are not claimed.
-Mach-O ARM32/A32 APIHashing remains experimental pending its exact 13-case
-Linux Unicorn gate. It uses synthetic import metadata and does not prove dyld
+Mach-O ARM32/A32 `APIHashing` is bounded stable only for its pinned synthetic
+import-metadata fixture under Unicorn. [CI run 49474203480, job
+152302204089](https://github.com/seifreed/r2morph/actions/runs/49474203480/job/152302204089)
+passed 13 exact cases for call parity, metadata/address validation, no-op and
+unsafe-cave behavior, and transaction rollback. This does not prove dyld
 binding or native ARM execution.
 PE AArch64 SelfModifyingCode is bounded stable for its pinned PE32+ fixture
 under Unicorn. [CI run 49474203480, job 152302203949](https://github.com/seifreed/r2morph/actions/runs/49474203480/job/152302203949)

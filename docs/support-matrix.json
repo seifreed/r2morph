@@ -3660,7 +3660,7 @@
         {
           "format": "PE",
           "architecture": "ARM",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "PE",
@@ -3675,7 +3675,7 @@
         {
           "format": "Mach-O",
           "architecture": "ARM",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "ELF",
@@ -5504,9 +5504,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 25,
+        "experimental": 23,
         "preview": 1,
-        "supported": 238
+        "supported": 240
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -9097,7 +9097,7 @@
         "format": "PE",
         "architecture": "ARM",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_api_hashing_pe_armnt_thumb.py::test_pe_armnt_thumb_api_hashing_preserves_imported_call_observables"
@@ -9150,7 +9150,7 @@
         "format": "Mach-O",
         "architecture": "ARM",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_api_hashing_macho_arm32_a32.py::test_macho_arm32_a32_api_hash_dispatch_preserves_calls_and_selects_imports",

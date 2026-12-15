@@ -43,7 +43,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 25, "preview": 1, "supported": 238}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 23, "preview": 1, "supported": 240}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -4236,6 +4236,50 @@ def test_support_matrix_records_macho_i386_api_hashing_as_experimental() -> None
     )
 
 
+def test_support_matrix_records_macho_arm32_api_hashing_as_bounded_stable() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == (_API_HASHING_ID, "Mach-O", "ARM")
+    )
+
+    expect(
+        APIHashingPass().get_support().supports("Mach-O", "arm")
+        and cell["support_status"] == "supported"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_api_hashing_macho_arm32_a32.py::"
+            "test_macho_arm32_a32_api_hash_dispatch_preserves_calls_and_selects_imports",
+            "tests/integration/test_api_hashing_macho_arm32_a32.py::"
+            "test_macho_arm32_api_hashing_ignores_non_executable_import_xrefs",
+            "tests/integration/test_api_hashing_macho_arm32_a32.py::"
+            "test_macho_arm32_import_stub_accepts_radare2_address_domains",
+            "tests/integration/test_api_hashing_macho_arm32_a32.py::"
+            "test_macho_arm32_api_hash_branch_target_accepts_radare2_address_domains",
+            "tests/integration/test_api_hashing_macho_arm32_a32.py::"
+            "test_macho_arm32_api_hashing_failure_results_keep_architecture",
+            "tests/integration/test_api_hashing_macho_arm32_a32.py::"
+            "test_macho_arm32_api_hashing_rejects_unguarded_cave_without_writes",
+            "tests/integration/test_api_hashing_macho_arm32_a32.py::"
+            "test_macho_arm32_api_hashing_rejects_non_executable_macho_without_writes",
+            "tests/integration/test_api_hashing_macho_arm32_a32.py::"
+            "test_macho_arm32_api_hashing_empty_api_list_is_full_image_noop",
+            "tests/integration/test_api_hashing_macho_arm32_a32.py::"
+            "test_macho_arm32_api_hashing_partial_write_restores_full_image[dispatcher]",
+            "tests/integration/test_api_hashing_macho_arm32_a32.py::"
+            "test_macho_arm32_api_hashing_partial_write_restores_full_image[first-call]",
+            "tests/integration/test_api_hashing_macho_arm32_a32.py::"
+            "test_macho_arm32_api_hashing_partial_write_restores_full_image[second-call]",
+            "tests/integration/test_api_hashing_macho_arm32_a32.py::"
+            "test_macho_arm32_api_hashing_validator_rejection_restores_full_image",
+            "tests/integration/test_api_hashing_macho_arm32_a32.py::"
+            "test_macho_arm32_api_hashing_validator_exception_restores_full_image",
+        ]
+    )
+
+
 def test_support_matrix_records_bounded_macho_arm64_api_hashing_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
@@ -4304,7 +4348,7 @@ def test_support_matrix_records_bounded_pe_x86_64_api_hashing_as_supported() -> 
     )
 
 
-def test_support_matrix_records_pe_armnt_thumb_api_hashing_as_experimental() -> None:
+def test_support_matrix_records_pe_armnt_thumb_api_hashing_as_bounded_stable() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -4312,7 +4356,8 @@ def test_support_matrix_records_pe_armnt_thumb_api_hashing_as_experimental() -> 
         if (cell["pass"], cell["format"], cell["architecture"]) == ("api-hashing", "PE", "ARM")
     )
     expect(
-        cell["support_status"] == "experimental"
+        APIHashingPass().get_support().supports("PE", "arm")
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
@@ -5372,6 +5417,8 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("code-mobility", "Mach-O", "ARM"),
             ("import-obfuscation", "PE", "ARM"),
             ("function-outlining", "Mach-O", "x86"),
+            ("api-hashing", "PE", "ARM"),
+            ("api-hashing", "Mach-O", "ARM"),
             ("stack-strings", "Mach-O", "x86"),
             ("code-mobility", "Mach-O", "x86-64"),
             ("stack-strings", "Mach-O", "x86-64"),
@@ -6753,7 +6800,7 @@ def test_new_bounded_profiles_have_exact_support_evidence() -> None:
             "Mach-O",
             "test_api_hashing_macho_arm32_a32.py",
             "ARM",
-            "experimental",
+            "supported",
             (
                 "test_macho_arm32_a32_api_hash_dispatch_preserves_calls_and_selects_imports",
                 "test_macho_arm32_api_hashing_ignores_non_executable_import_xrefs",
