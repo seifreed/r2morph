@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -153,3 +154,115 @@ def test_flag_setting_a32_zero_move_is_rejected_without_writes(tmp_path: Path) -
         binary.save()
 
     expect(result["mutations_applied"] == 0 and target.read_bytes() == before)
+
+
+@pytest.mark.integration
+def test_macho_arm32_a32_pattern_substitution_probability_zero_is_full_object_noop(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    writes: list[tuple[int, bytes]] = []
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aa")
+        text = next(section for section in binary.get_sections() if str(section["name"]).endswith("__text"))
+        _declare_fixture_function(binary, int(text["vaddr"]))
+        real_write = binary.write_bytes
+
+        def track_write(address: int, data: bytes) -> bool:
+            writes.append((address, bytes(data)))
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", track_write)
+        mutation_pass = PatternSubstitutionPass({"probability": 0.0, "seed": 20261206})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(not writes, f"probability-zero pass attempted writes: {writes!r}")
+    expect(target.read_bytes() == original, "probability-zero pass changed the complete Mach-O object")
+
+
+@pytest.mark.integration
+def test_macho_arm32_a32_pattern_substitution_partial_write_restores_full_object(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original_image = target.read_bytes()
+    partial_writes: list[int] = []
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aa")
+        text = next(section for section in binary.get_sections() if str(section["name"]).endswith("__text"))
+        _declare_fixture_function(binary, int(text["vaddr"]))
+        real_write = binary.write_bytes
+
+        def inject_partial_write(address: int, data: bytes) -> bool:
+            if address == _ENTRY_ADDRESS and data == _AFTER:
+                partial_writes.append(address)
+                expect(real_write(address, data[:2]), "could not inject a partial A32 rewrite")
+                return False
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", inject_partial_write)
+        mutation_pass = PatternSubstitutionPass({"probability": 1.0, "seed": 20261206})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(partial_writes, "fixture did not reach a partial pattern-substitution write")
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(target.read_bytes() == original_image, "partial-write rollback changed the complete Mach-O object")
+
+
+@pytest.mark.integration
+def test_macho_arm32_a32_pattern_substitution_validation_rejection_restores_full_object(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    validations: list[dict[str, Any]] = []
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aa")
+        text = next(section for section in binary.get_sections() if str(section["name"]).endswith("__text"))
+        _declare_fixture_function(binary, int(text["vaddr"]))
+        mutation_pass = PatternSubstitutionPass({"probability": 1.0, "seed": 20261206})
+        mutation_pass.bind_runtime(
+            validation_manager=SimpleNamespace(
+                capture_structural_baseline=lambda *_args: {},
+                validate_mutation=lambda _binary, record: validations.append(record) or SimpleNamespace(passed=False),
+            )
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validations, "pattern substitution did not reach the rejecting validator")
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(target.read_bytes() == original, "validation rejection changed the complete Mach-O object")
+
+
+@pytest.mark.integration
+def test_macho_arm32_a32_pattern_substitution_validation_exception_restores_full_object(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aa")
+        text = next(section for section in binary.get_sections() if str(section["name"]).endswith("__text"))
+        _declare_fixture_function(binary, int(text["vaddr"]))
+        mutation_pass = PatternSubstitutionPass({"probability": 1.0, "seed": 20261206})
+        mutation_pass.bind_runtime(
+            validation_manager=SimpleNamespace(
+                capture_structural_baseline=lambda *_args: {},
+                validate_mutation=lambda *_args: (_ for _ in ()).throw(RuntimeError("validator failed")),
+            )
+        )
+        with pytest.raises(RuntimeError, match="validator failed"):
+            mutation_pass.apply(binary)
+        binary.save()
+
+    expect(not mutation_pass.get_records(), "validator exception retained pattern-substitution records")
+    expect(target.read_bytes() == original, "validator exception changed the complete Mach-O object")

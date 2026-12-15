@@ -2777,7 +2777,17 @@ def test_support_matrix_records_macho_arm32_a32_pattern_substitution() -> None:
         and cell["evidence"]
         == [
             "tests/integration/test_pattern_substitution_macho_arm32.py::"
-            "test_macho_arm32_a32_pattern_substitution_preserves_flags_and_execution"
+            "test_macho_arm32_a32_pattern_substitution_preserves_flags_and_execution",
+            "tests/integration/test_pattern_substitution_macho_arm32.py::"
+            "test_flag_setting_a32_zero_move_is_rejected_without_writes",
+            "tests/integration/test_pattern_substitution_macho_arm32.py::"
+            "test_macho_arm32_a32_pattern_substitution_probability_zero_is_full_object_noop",
+            "tests/integration/test_pattern_substitution_macho_arm32.py::"
+            "test_macho_arm32_a32_pattern_substitution_partial_write_restores_full_object",
+            "tests/integration/test_pattern_substitution_macho_arm32.py::"
+            "test_macho_arm32_a32_pattern_substitution_validation_rejection_restores_full_object",
+            "tests/integration/test_pattern_substitution_macho_arm32.py::"
+            "test_macho_arm32_a32_pattern_substitution_validation_exception_restores_full_object",
         ]
     )
 

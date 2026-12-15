@@ -62,7 +62,7 @@ def test_macho_arm32_instruction_expansion_profile_requires_all_six_cases(tmp_pa
     expect(capsys.readouterr().out == "Validated 6 Mach-O ARM32 InstructionExpansion object cases\n")
 
 
-def test_macho_arm32_a32_mutation_profile_requires_all_twenty_seven_cases(tmp_path, capsys) -> None:
+def test_macho_arm32_a32_mutation_profile_requires_all_thirty_three_cases(tmp_path, capsys) -> None:
     label, required_cases = _PROFILES["macho-arm32-a32-mutations"]
     suite = ET.Element("testsuite")
     for name in sorted(required_cases):
@@ -74,6 +74,6 @@ def test_macho_arm32_a32_mutation_profile_requires_all_twenty_seven_cases(tmp_pa
 
     expect(
         capsys.readouterr().out
-        == "Validated 27 Mach-O ARM32 A32 OpaquePredicates, ControlFlowFlattening, DataFlowMutation, "
-        "and AntiDisassembly cases\n"
+        == "Validated 33 Mach-O ARM32 A32 OpaquePredicates, ControlFlowFlattening, DataFlowMutation, "
+        "AntiDisassembly, and PatternSubstitution cases\n"
     )
