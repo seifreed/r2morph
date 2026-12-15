@@ -2307,16 +2307,6 @@ def test_linux_ci_requires_macho_arm32_a32_opaque_predicate_evidence() -> None:
     smoke = next(step for step in steps if step.get("id") == "macho-arm32-a32-opaque-evidence")
     require = next(step for step in steps if step["name"] == "Require exact Mach-O ARM32 A32 opaque predicate evidence")
     upload = next(step for step in steps if step["name"] == "Upload Mach-O ARM32 A32 opaque predicate evidence")
-    required_cases = (
-        "test_macho_arm32_a32_opaque_predicate_preserves_emulated_observables",
-        "test_macho_arm32_a32_opaque_predicate_rejects_non_nop_entry_without_writes",
-        "test_arm32_conditional_branch_encoder_checks_a32_alignment_and_reach",
-        "test_macho_arm32_a32_opaque_predicate_probability_zero_is_full_object_noop",
-        "test_macho_arm32_a32_opaque_predicate_partial_write_restores_full_object",
-        "test_macho_arm32_a32_opaque_predicate_validation_rejection_restores_full_object",
-        "test_macho_arm32_a32_opaque_predicate_validation_exception_restores_full_object",
-    )
-
     expect(
         smoke["if"] == "always() && runner.os == 'Linux' && matrix.python-version == '3.12'"
         and smoke["timeout-minutes"] == _NATIVE_PE_SMOKE_STEP_TIMEOUT_MINUTES
@@ -2326,8 +2316,8 @@ def test_linux_ci_requires_macho_arm32_a32_opaque_predicate_evidence() -> None:
         and "${RUNNER_TEMP}/macho-arm32-a32-opaque.xml" in smoke["run"]
         and require["if"] == "always() && runner.os == 'Linux' && matrix.python-version == '3.12'"
         and require["env"]["OPAQUE_EVIDENCE_OUTCOME"] == "${{ steps.macho-arm32-a32-opaque-evidence.outcome }}"
-        and all(case in require["run"] for case in required_cases)
-        and "len(cases) != len(required)" in require["run"]
+        and "scripts/validate_junit_evidence.py" in require["run"]
+        and "--profile macho-arm32-a32-opaque-predicates" in require["run"]
         and upload["if"] == "always() && runner.os == 'Linux' && matrix.python-version == '3.12'"
         and upload["with"]["path"] == "${{ runner.temp }}/macho-arm32-a32-opaque.xml"
     )
