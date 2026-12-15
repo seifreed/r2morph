@@ -294,7 +294,7 @@ def test_pe_arm32_instruction_expansion_rolls_back_after_partial_write(
         monkeypatch.setattr(
             mutation_pass,
             "_choose_expansion",
-            lambda _instruction, _arch, _size: [("movs", "reg", "reg")],
+            lambda _instruction, _arch, _size, **_kwargs: [("movs", "reg", "reg")],
         )
         monkeypatch.setattr(binary, "write_bytes", track_write)
         monkeypatch.setattr(binary, "nop_fill", reject_nop_fill)
