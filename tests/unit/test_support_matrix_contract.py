@@ -43,7 +43,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 49, "preview": 3, "supported": 212}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 48, "preview": 3, "supported": 213}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -1800,6 +1800,34 @@ def test_support_matrix_records_bounded_stable_elf_x86_32_control_flow_flattenin
             "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_control_flow_flattening_probability_zero_is_full_image_noop",
             "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_control_flow_flattening_partial_write_restores_full_image",
             "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_control_flow_flattening_validation_rejection_rolls_back_full_image",
+        ]
+    )
+
+
+def test_support_matrix_records_bounded_stable_elf_aarch64_control_flow_flattening() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("control-flow-flattening", "ELF", "AArch64")
+    )
+
+    expect(
+        ControlFlowFlatteningPass().get_support().supports("ELF", "arm64")
+        and cell["status"] == "evidenced"
+        and cell["support_status"] == "supported"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_control_flow_flattening_elf_arm64.py::"
+            "test_arm64_cff_nop_sled_preserves_function_semantics",
+            "tests/integration/test_control_flow_flattening_elf_arm64.py::"
+            "test_elf_arm64_cff_probability_zero_is_full_image_noop",
+            "tests/integration/test_control_flow_flattening_elf_arm64.py::"
+            "test_elf_arm64_cff_partial_write_restores_full_image",
+            "tests/integration/test_control_flow_flattening_elf_arm64.py::"
+            "test_elf_arm64_cff_validation_rejection_restores_full_image",
+            "tests/integration/test_control_flow_flattening_elf_arm64.py::"
+            "test_elf_arm64_cff_validation_exception_restores_full_image",
         ]
     )
 
@@ -5028,6 +5056,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
     expect(
         supported_non_official
         == {
+            ("control-flow-flattening", "ELF", "AArch64"),
             ("constant-unfolding", "ELF", "ARM"),
             ("constant-unfolding", "PE", "ARM"),
             ("control-flow-flattening", "PE", "ARM"),
