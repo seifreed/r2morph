@@ -270,23 +270,24 @@ def test_pe_armnt_thumb_partial_writes_restore_full_image(
     target = tmp_path / _FIXTURE.name
     shutil.copyfile(_FIXTURE, target)
     original = target.read_bytes()
-    write_addresses = {
-        "decryptor cave": _CAVE_RVA,
-        "encrypted body": _TARGET_RVA + 4,
-        "entry branch": _TARGET_RVA,
+    write_indices = {
+        "decryptor cave": 0,
+        "encrypted body": 1,
+        "entry branch": 2,
     }
-    write_address = write_addresses[write_site]
+    write_index = write_indices[write_site]
     partial_write_applied = False
-    write_calls: list[int] = []
+    write_calls = 0
 
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
         write_bytes = binary.write_bytes
 
         def partial_write(address: int, data: bytes) -> bool:
-            nonlocal partial_write_applied
-            write_calls.append(address)
-            if address == write_address and not partial_write_applied:
+            nonlocal partial_write_applied, write_calls
+            current_write_index = write_calls
+            write_calls += 1
+            if current_write_index == write_index and not partial_write_applied:
                 partial_write_applied = True
                 expect(len(data) > 1, f"{write_site} write too small for partial-write injection")
                 expect(write_bytes(address, data[: len(data) // 2]), f"could not inject {write_site} write")
@@ -299,7 +300,8 @@ def test_pe_armnt_thumb_partial_writes_restore_full_image(
         binary.save()
 
     expect(
-        partial_write_applied, f"SelfModifyingCode did not attempt the {write_site} write: {write_calls!r}, {result!r}"
+        partial_write_applied,
+        f"SelfModifyingCode did not attempt the {write_site} write at sequence index {write_index}: {result!r}",
     )
     expect(result["functions_encrypted"] == 0, result)
     expect(not mutation_pass.get_records(), "partial PE ARMNT write retained mutation records")
