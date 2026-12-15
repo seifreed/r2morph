@@ -43,7 +43,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 37, "preview": 3, "supported": 224}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 36, "preview": 3, "supported": 225}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -3021,6 +3021,41 @@ def test_support_matrix_records_bounded_elf_aarch64_opaque_predicates_as_support
     )
 
 
+def test_support_matrix_records_bounded_elf_arm32_a32_opaque_predicates_as_supported() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("opaque-predicates", "ELF", "ARM")
+    )
+
+    expect(
+        OpaquePredicatePass().get_support().supports("ELF", "arm")
+        and cell["declared_support"]
+        and cell["support_status"] == "supported"
+        and cell["status"] == "evidenced"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_opaque_predicates_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_opaque_predicate_preserves_full_emulated_state",
+            "tests/integration/test_opaque_predicates_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_opaque_predicate_rejects_non_nop_and_rolls_back_partial_write",
+            "tests/integration/test_opaque_predicates_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_opaque_predicate_probability_zero_is_full_image_noop",
+            "tests/integration/test_opaque_predicates_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_opaque_predicate_validation_rejection_restores_full_image",
+            "tests/integration/test_opaque_predicates_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_opaque_predicate_validator_exception_restores_full_image",
+            "tests/integration/test_opaque_predicates_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_opaque_predicate_rejects_loader_metadata[et_dyn]",
+            "tests/integration/test_opaque_predicates_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_opaque_predicate_rejects_loader_metadata[pt_dynamic]",
+            "tests/integration/test_opaque_predicates_elf_arm32_a32.py::"
+            "test_elf_arm32_a32_opaque_predicate_rejects_loader_metadata[relocation]",
+        ]
+    )
+
+
 def test_support_matrix_records_macho_i386_stack_strings_as_experimental() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
@@ -5079,6 +5114,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
         supported_non_official
         == {
             ("control-flow-flattening", "Mach-O", "AArch64"),
+            ("opaque-predicates", "ELF", "ARM"),
             ("control-flow-flattening", "ELF", "AArch64"),
             ("constant-unfolding", "ELF", "ARM"),
             ("pattern-substitution", "ELF", "AArch64"),
