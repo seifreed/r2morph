@@ -9,6 +9,16 @@ from pathlib import Path
 from defusedxml import ElementTree
 
 _PROFILES = {
+    "elf-aarch64-pattern-substitution": (
+        "ELF AArch64 PatternSubstitution",
+        {
+            "test_elf_arm64_pattern_substitution_rewrites_zero_move_and_preserves_results",
+            "test_elf_arm64_pattern_substitution_probability_zero_is_full_image_noop",
+            "test_elf_arm64_pattern_substitution_partial_write_restores_full_image",
+            "test_elf_arm64_pattern_substitution_validation_rejection_restores_full_image",
+            "test_elf_arm64_pattern_substitution_validation_exception_restores_full_image",
+        },
+    ),
     "elf-aarch64-control-flow-flattening": (
         "ELF AArch64 ControlFlowFlattening",
         {
