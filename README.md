@@ -553,10 +553,10 @@ passed ten exact Unicorn cases for call parity, guarded-cave rejection,
 probability-zero identity, rollback, machine validation, and malformed
 disassembly. The cave is guarded up to 512 bytes, but only the stub and call-site
 bytes are written. ELF x86-64 mutation records preserve the actual original
-cave bytes; a native import-redirection parity case is pending Linux CI.
-The Linux CI gate now requires native parity and rollback cases for ELF
-x86-64 API hashing and import redirection; the new gate is awaiting its first
-successful run.
+cave bytes. Linux CI run [49520211593, job 152458133025](https://github.com/seifreed/r2morph/actions/runs/49520211593/job/152458133025)
+passed the native APIHashing and ImportObfuscation parity and rollback gates;
+the [26-case JUnit artifact](https://github.com/seifreed/r2morph/actions/runs/49520211593/artifacts/16869763347)
+has SHA-256 `3181a29830b4cdb6cbcbee6b720f84ad9510fabf655a41d2f07739c4f0b83714`.
 Short-jump patching expands into neighboring NOP bytes only when reference
 metadata proves the consumed bytes have no incoming branches; scans are capped
 at 64 bytes. The polymorphic engine now treats an unregistered configured
@@ -610,7 +610,15 @@ CI now includes a native Windows execution check for this resolver.
 ELF x86-64 API hashing now dispatches call sites by hash to existing PLT entries
 and preserves SysV call arguments, including `AL` for variadic calls. The loader
 still resolves those imports by name; this pass does not hide imported names or
-resolve exports independently.
+resolve exports independently. Linux CI run [49520211593, job 152458133025](https://github.com/seifreed/r2morph/actions/runs/49520211593/job/152458133025)
+passed native variadic-call parity and dispatcher rollback cases for its pinned
+fixture; other import and PLT layouts remain outside this evidence.
+ELF ARM32/A32 APIHashing is bounded to a pinned static `ET_EXEC` fixture under
+Unicorn. The same Linux job passed its [26-case APIHashing JUnit evidence](https://github.com/seifreed/r2morph/actions/runs/49520211593/artifacts/16868794456)
+(SHA-256 `bc1627f1524a164825967210081a697480dcc10d0c20fa492970e26297dc92fd`)
+for call parity, metadata and address validation, no-op behavior, and
+transaction rollback. Native ARM execution and dynamic API resolution are not
+claimed.
 Full control-flow flattening now rewrites only a closed, memory-free ELF
 x86-64 leaf-function profile. Native integration cases now compare output and
 defined branch flags and verify rollback after validation rejection. Both
@@ -791,9 +799,12 @@ builds its fixture with Clang and LLD. These gates check observable parity,
 disabled-stage no-op behavior, and rollback on failure. They do not establish
 support for arbitrary stage combinations or native execution on every target.
 ELF ARM32/A32 APIHashing is bounded stable for its pinned static fixture under
-Unicorn. A new exact 13-case Linux transaction gate is pending; Clang builds
-the fixture and Unicorn models the PLT, so native loader resolution and ARM
-execution are not claimed.
+Unicorn. Linux run [49520211593, job 152458133025](https://github.com/seifreed/r2morph/actions/runs/49520211593/job/152458133025)
+passed 26 exact cases for call parity, metadata/address validation, no-op
+behavior, and transaction rollback. Its [JUnit artifact](https://github.com/seifreed/r2morph/actions/runs/49520211593/artifacts/16868794456)
+has SHA-256 `bc1627f1524a164825967210081a697480dcc10d0c20fa492970e26297dc92fd`.
+Clang builds the fixture and Unicorn models the PLT; native loader resolution
+and ARM execution are not claimed.
 Mach-O i386 `APIHashing` is bounded stable only for its pinned synthetic-import
 fixture under Linux Unicorn. CI run
 [49479993773, job 152322568361](https://github.com/seifreed/r2morph/actions/runs/49479993773/job/152322568361)
