@@ -716,6 +716,8 @@ def test_bounded_short_jump_and_mobility_profiles_require_complete_junit_evidenc
                 "test_macho_x86_code_mobility_probability_zero_preserves_full_image",
                 "test_macho_x86_code_mobility_rejects_non_relocatable_instruction_without_writes",
                 "test_macho_x86_code_mobility_partial_entry_write_restores_full_object",
+                "test_macho_x86_code_mobility_validation_failure_restores_full_object[reject]",
+                "test_macho_x86_code_mobility_validation_failure_restores_full_object[raise]",
             ),
         },
     }
