@@ -43,7 +43,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 13, "preview": 1, "supported": 250}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 11, "preview": 1, "supported": 252}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -1126,7 +1126,7 @@ def test_support_matrix_records_bounded_stable_macho_arm32_constant_unfolding() 
     )
 
 
-def test_support_matrix_records_macho_x86_64_constant_unfolding_as_experimental() -> None:
+def test_support_matrix_records_bounded_stable_macho_x86_64_constant_unfolding() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -1134,7 +1134,7 @@ def test_support_matrix_records_macho_x86_64_constant_unfolding_as_experimental(
         if (cell["pass"], cell["format"], cell["architecture"]) == ("constant-unfolding", "Mach-O", "x86-64")
     )
     expect(
-        cell["support_status"] == "experimental"
+        cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and set(
             [
@@ -1152,6 +1152,12 @@ def test_support_matrix_records_macho_x86_64_constant_unfolding_as_experimental(
                 "test_macho_x86_64_constant_unfolding_validation_rejection_restores_full_object",
                 "tests/integration/test_macho_x86_64_constant_unfolding_emulator.py::"
                 "test_macho_x86_64_constant_unfolding_validation_exception_restores_full_object",
+                "tests/integration/test_macho_x86_64_constant_unfolding_emulator.py::"
+                "test_macho_x86_64_constant_unfolding_rejects_header_architecture_mismatch[wrong-cpu-type]",
+                "tests/integration/test_macho_x86_64_constant_unfolding_emulator.py::"
+                "test_macho_x86_64_constant_unfolding_rejects_header_architecture_mismatch[wrong-cpu-subtype]",
+                "tests/integration/test_macho_x86_64_constant_unfolding_emulator.py::"
+                "test_macho_x86_64_constant_unfolding_accepts_x86_64h_cpu_subtype",
             ]
         )
         <= set(cell["evidence"])
@@ -1806,7 +1812,7 @@ def test_support_matrix_records_bounded_stable_pe_x86_64_self_modifying_code_evi
     )
 
 
-def test_support_matrix_records_pe_armnt_thumb_self_modifying_code_preview() -> None:
+def test_support_matrix_records_bounded_stable_pe_armnt_thumb_self_modifying_code() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -1814,12 +1820,26 @@ def test_support_matrix_records_pe_armnt_thumb_self_modifying_code_preview() -> 
         if (cell["pass"], cell["format"], cell["architecture"]) == ("self-modifying-code", "PE", "ARM")
     )
     expect(
-        cell["support_status"] == "experimental"
+        cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and set(
             [
                 "tests/integration/test_self_modifying_code_pe_armnt_thumb.py::"
-                "test_pe_armnt_thumb_self_modification_preserves_execution_and_page_protection"
+                "test_pe_armnt_thumb_self_modification_preserves_execution_and_page_protection",
+                "tests/integration/test_self_modifying_code_pe_armnt_thumb.py::"
+                "test_pe_armnt_thumb_rejects_machine_mismatch_without_changing_bytes",
+                "tests/integration/test_self_modifying_code_pe_armnt_thumb.py::"
+                "test_pe_armnt_thumb_probability_zero_is_a_full_image_noop",
+                "tests/integration/test_self_modifying_code_pe_armnt_thumb.py::"
+                "test_pe_armnt_thumb_partial_writes_restore_full_image[decryptor cave]",
+                "tests/integration/test_self_modifying_code_pe_armnt_thumb.py::"
+                "test_pe_armnt_thumb_partial_writes_restore_full_image[encrypted body]",
+                "tests/integration/test_self_modifying_code_pe_armnt_thumb.py::"
+                "test_pe_armnt_thumb_partial_writes_restore_full_image[entry branch]",
+                "tests/integration/test_self_modifying_code_pe_armnt_thumb.py::"
+                "test_pe_armnt_thumb_validation_failure_restores_full_image[reject]",
+                "tests/integration/test_self_modifying_code_pe_armnt_thumb.py::"
+                "test_pe_armnt_thumb_validation_failure_restores_full_image[raise]",
             ]
         )
         <= set(cell["evidence"])
@@ -2262,7 +2282,7 @@ def test_support_matrix_records_native_intel_macho_evidence_by_maturity() -> Non
     expected_statuses = {
         "data-flow-mutation": "supported",
         "dead-code-injection": "supported",
-        "constant-unfolding": "experimental",
+        "constant-unfolding": "supported",
     }
 
     for pass_name, (test_module, test_name) in cases.items():
@@ -4789,7 +4809,7 @@ def test_support_matrix_limits_code_virtualization_to_verified_targets() -> None
     macho_x64_stable = [cell for cell in cells if cell["format"] == "Mach-O" and cell["architecture"] == "x86-64"]
     elf_x86_preview = [cell for cell in cells if cell["format"] == "ELF" and cell["architecture"] == "x86"]
     pe_x86_preview = [cell for cell in cells if cell["format"] == "PE" and cell["architecture"] == "x86"]
-    macho_x86_preview = [cell for cell in cells if cell["format"] == "Mach-O" and cell["architecture"] == "x86"]
+    macho_i386_candidate = [cell for cell in cells if cell["format"] == "Mach-O" and cell["architecture"] == "x86"]
     pe_arm_bounded = [cell for cell in cells if cell["format"] == "PE" and cell["architecture"] == "ARM"]
     pe_arm64_preview = [cell for cell in cells if cell["format"] == "PE" and cell["architecture"] == "AArch64"]
     macho_arm64_preview = [cell for cell in cells if cell["format"] == "Mach-O" and cell["architecture"] == "AArch64"]
@@ -4802,7 +4822,7 @@ def test_support_matrix_limits_code_virtualization_to_verified_targets() -> None
         *macho_x64_stable,
         *elf_x86_preview,
         *pe_x86_preview,
-        *macho_x86_preview,
+        *macho_i386_candidate,
         *pe_arm_bounded,
         *pe_arm64_preview,
         *macho_arm64_preview,
@@ -4832,9 +4852,10 @@ def test_support_matrix_limits_code_virtualization_to_verified_targets() -> None
         and len(pe_x86_preview) == 1
         and pe_x86_preview[0]["status"] == "evidenced"
         and "test_code_virtualization_x86_32_backend.py" in " ".join(pe_x86_preview[0]["evidence"])
-        and len(macho_x86_preview) == 1
-        and macho_x86_preview[0]["status"] == "evidenced"
-        and "test_code_virtualization_x86_32_backend.py" in " ".join(macho_x86_preview[0]["evidence"])
+        and len(macho_i386_candidate) == 1
+        and macho_i386_candidate[0]["status"] == "evidenced"
+        and macho_i386_candidate[0]["support_status"] == "experimental"
+        and "test_code_virtualization_macho_i386_preview.py" in " ".join(macho_i386_candidate[0]["evidence"])
         and len(pe_arm_bounded) == 1
         and pe_arm_bounded[0]["status"] == "evidenced"
         and pe_arm_bounded[0]["support_status"] == "supported"
@@ -5477,6 +5498,8 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("code-virtualization", "PE", "x86-64"),
             ("function-outlining", "Mach-O", "ARM"),
             ("code-mobility", "Mach-O", "AArch64"),
+            ("constant-unfolding", "Mach-O", "x86-64"),
+            ("self-modifying-code", "PE", "ARM"),
             ("api-hashing", "PE", "ARM"),
             ("api-hashing", "Mach-O", "ARM"),
             ("stack-strings", "Mach-O", "x86"),

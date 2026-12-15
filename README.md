@@ -382,6 +382,8 @@ Evidence note: the exact 45-case Mach-O ARM32/A32 profile steps passed in [Linux
 | Linux x86-64 · PE x86-64 (Unicorn) | `code-virtualization` | Bounded stable for the pinned fixed-base register-only fixture. CI run [49479993773, job 152322568666](https://github.com/seifreed/r2morph/actions/runs/49479993773/job/152322568666) passed nine exact cases for state parity, relocation/unwind and unsafe-cave rejection, no-op behavior, partial-write rollback, and validation rollback. Native Windows execution and other PE layouts are not claimed. |
 | Linux x86-64 · Mach-O ARM32/A32 object (Unicorn) | `function-outlining` | Bounded stable for its pinned relocatable object. CI run [49479993773, job 152322568809](https://github.com/seifreed/r2morph/actions/runs/49479993773/job/152322568809) passed nine exact cases for state parity, unsafe and unavailable-xref rejection, no-op behavior, and transaction rollback. Linked images and native ARM execution are not claimed. |
 | Linux x86-64 · Mach-O AArch64 object (Unicorn) | `code-mobility` | Bounded stable for its pinned `MH_OBJECT` fixture. CI run [49479993773, job 152322568854](https://github.com/seifreed/r2morph/actions/runs/49479993773/job/152322568854) passed seven exact cases for state parity, unsafe-reference and unwind rejection, no-op behavior, and transaction rollback. Native ARM execution and dyld behavior are not claimed. |
+| Linux x86-64 · Mach-O x86-64 object (Unicorn) | `constant-unfolding` | Bounded stable for its pinned relocatable object. CI run [49479993773, job 152322568797](https://github.com/seifreed/r2morph/actions/runs/49479993773/job/152322568797) passed nine exact cases for state parity, live-flag rejection, no-op, transaction rollback, CPU mismatch rejection, and valid `x86_64h` subtype handling. Linked images and native ARM execution are not claimed. |
+| Linux x86-64 · PE ARMNT Thumb (Unicorn) | `self-modifying-code` | Bounded stable only for its pinned PE32 fixture. CI run [49479993773, job 152322568700](https://github.com/seifreed/r2morph/actions/runs/49479993773/job/152322568700) passed 31 exact cases for architectural/page-protection parity, machine rejection, no-op identity, cave/body/entry rollback, and validator failures. Native Windows ARM execution is not claimed. |
 
 Windows PE x86 and x86-64 DeadCodeInjection are stable for the tested compiler-generated NOP-padding profile; the x86-64 test isolates `transform`. ELF x86-32 DeadCodeInjection is stable for the tested 20-byte i386 NOP-padding fixture; native Linux run `49065933833` passed execution parity, full-image probability-zero no-op, and partial-write rollback. ELF x86-32 RegisterSubstitution is stable for the tested single-register i386 fixture; native Linux run `49067057486` passed execution parity, full-image probability-zero no-op, and verified partial-write rollback. ELF x86-32 and ELF AArch64 ConstantUnfolding are stable only for the fixed functions and immediate rewrites in the native fixtures; run `49070732484` passed parity over four and five inputs respectively, full-image probability-zero no-op, partial-write rollback, and validator-rejection rollback. PE ARM64 ConstantUnfolding is stable only for the tested fixture rewrite; run `49071543735` passed five-value parity, full-image no-op, partial-write rollback, and validator-rejection rollback. PE ARM64 instruction substitution is stable only for the tested fixed fixture and rewrite; run `49071543735` passed native parity, image no-op, validator-rejection rollback, and partial-write rollback. The restore path verifies readback for every original range and raises if any range cannot be restored. PE x86 and x86-64 ConstantUnfolding are stable for a zero-immediate rewrite in one function on seven tested values. PE x86 and x86-64 ShortJumpPatching are stable for the tested flag-preserving branch rewrites; native Windows run `49061941681` passed parity, full-image no-op, and partial-write rollback cases. These bounded profiles do not establish parity for other formats or architectures.
 
@@ -777,11 +779,13 @@ under Unicorn. [CI run 49474203480, job 152302203949](https://github.com/seifree
 passed ten exact cases for preferred and rebased execution, probability-zero
 identity, unsafe-address rejection, write rollback, and validator rollback.
 Native Windows ARM64 is not claimed.
-PE ARMNT Thumb SelfModifyingCode remains experimental pending a 31-case Linux
-Unicorn gate. It checks register, stack, CPSR, and page-protection parity,
-machine rejection, no-op behavior, partial rollback at the cave/body/entry, and
-validator rejection or exception. VirtualProtect is emulated; native Windows
-ARM execution is not claimed.
+PE ARMNT Thumb SelfModifyingCode is bounded stable only for its pinned PE32
+fixture under Linux Unicorn. CI run
+[49479993773, job 152322568700](https://github.com/seifreed/r2morph/actions/runs/49479993773/job/152322568700)
+passed 31 exact cases for register, stack, CPSR, and page-protection parity,
+machine rejection, probability-zero identity, partial rollback at the
+cave/body/entry, and validator rejection or exception. `VirtualProtect` is
+emulated; native Windows ARM execution is not claimed.
 Mach-O ARM32/A32 CodeMobility is bounded stable for its pinned object fixture
 under Unicorn. [CI run 49474203480, job 152302204129](https://github.com/seifreed/r2morph/actions/runs/49474203480/job/152302204129)
 passed eight exact cases for state parity, unsafe-layout rejection,
@@ -803,8 +807,13 @@ register-only fixture under Unicorn. CI run
 passed nine exact cases for state parity, relocation/unwind and unsafe-cave
 rejection, probability-zero identity, partial-write rollback, and validator
 rollback. Native Windows execution and other PE layouts are not claimed.
-Mach-O i386 CodeVirtualization remains experimental; its existing emulator
-gate does not yet provide the same transaction evidence.
+The six-case Linux Unicorn gate for the pinned Mach-O i386 CodeVirtualization
+fixture passed in CI run
+[49479993773, job 152322568629](https://github.com/seifreed/r2morph/actions/runs/49479993773/job/152322568629).
+It covers ABI-state parity, no-op behavior, PIE rejection, partial-write
+rollback, and validation rollback. The cell remains experimental until the
+gate also checks rejection without writes for an incompatible Mach-O CPU header.
+Native execution and other image layouts are not claimed.
 Mach-O ARM32/A32 ShortJumpPatching now verifies the on-disk CPU type and subtype
 before trusting disassembler metadata. Its 12-case gate is fixture-emulated;
 native Apple ARM execution is not claimed. Mach-O ARM32/A32 FunctionOutlining
@@ -822,11 +831,14 @@ only for its pinned relocatable object under Linux Unicorn. CI run
 [49479993773, job 152322568662](https://github.com/seifreed/r2morph/actions/runs/49479993773/job/152322568662)
 passed seven exact cases for the rewrite, probability-zero identity,
 partial-write and validation rollback, and CPU-type/subtype mismatch rejection.
-The x86-64 Mach-O ConstantUnfolding profile remains experimental pending its
-exact gate. Both profiles verify on-disk CPU headers against disassembler
-metadata, including acceptance of the x86-64h subtype. These use pinned
-relocatable objects and emulation; they do not establish linked-image or native
-ARM execution support.
+Mach-O x86-64 ConstantUnfolding is bounded stable only for its pinned
+relocatable object under Linux Unicorn. CI run
+[49479993773, job 152322568797](https://github.com/seifreed/r2morph/actions/runs/49479993773/job/152322568797)
+passed nine exact cases for state parity, live-flag rejection, no-op behavior,
+transaction rollback, CPU type/subtype mismatch rejection, and acceptance of
+the valid `x86_64h` subtype. Both Mach-O profiles verify on-disk CPU headers
+against disassembler metadata. These use pinned relocatable objects and
+emulation; they do not establish linked-image or native ARM execution support.
 Mach-O i386 StackStrings is bounded stable for its pinned object fixture under
 Unicorn. [CI run 49474203480, job 152302204223](https://github.com/seifreed/r2morph/actions/runs/49474203480/job/152302204223)
 passed six exact cases for output parity, unsupported-reference rejection,

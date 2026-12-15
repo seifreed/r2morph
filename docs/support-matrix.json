@@ -2952,7 +2952,7 @@
         {
           "format": "Mach-O",
           "architecture": "x86-64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "PE",
@@ -4207,7 +4207,7 @@
         {
           "format": "PE",
           "architecture": "ARM",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "Mach-O",
@@ -5604,9 +5604,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 13,
+        "experimental": 11,
         "preview": 1,
-        "supported": 250
+        "supported": 252
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -8633,7 +8633,7 @@
         "format": "Mach-O",
         "architecture": "x86-64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_64_constant_unfolding.py::test_macho_x86_64_constant_unfolding_preserves_native_observables",
@@ -9577,7 +9577,7 @@
         "format": "PE",
         "architecture": "ARM",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_self_modifying_code_pe_armnt_thumb.py::test_pe_armnt_thumb_self_modification_preserves_execution_and_page_protection",
