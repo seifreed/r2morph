@@ -98,13 +98,32 @@ def _check_readme_cross_platform_parity(matrix: dict[str, object]) -> None:
         for cell in entry["target_cells"]
         if (cell["format"], cell["architecture"]) != (target["format"], target["architecture"])
     )
+    non_official_unstable = [
+        cell
+        for entry in matrix["passes"]
+        for cell in entry["target_cells"]
+        if (cell["format"], cell["architecture"]) != (target["format"], target["architecture"])
+        and cell["support_status"] != "supported"
+    ]
+    target_scope = (
+        "The remaining preview and experimental target cells are PolymorphicEngine"
+        if non_official_unstable
+        and all(
+            entry["name"] == "polymorphic-engine"
+            for entry in matrix["passes"]
+            for cell in entry["target_cells"]
+            if cell in non_official_unstable
+        )
+        else "Other targets remain"
+    )
 
     for fragment in (
         f"The supported baseline is {target_description}.",
         f"All {len(stable_passes)} mutation passes are Tier 1",
         experimental_scope,
-        "pass-specific preview or experimental support",
-        "Other targets remain",
+        "pass-specific preview or experimental support"
+        if not non_official_unstable
+        else target_scope,
         "docs/support-matrix.json",
     ):
         if fragment not in readme:
@@ -114,7 +133,7 @@ def _check_readme_cross_platform_parity(matrix: dict[str, object]) -> None:
     if any(f"`{name}`" not in stable_section for name in stable_passes):
         raise ValueError("README Tier 1 pass list does not match the support matrix")
     if stability_counts.get("experimental", 0) != 0 or (
-        non_official_experimental and "Other targets remain" not in readme
+        non_official_experimental and target_scope not in readme
     ):
         raise ValueError("README must distinguish official pass maturity from target-specific limitations")
 
