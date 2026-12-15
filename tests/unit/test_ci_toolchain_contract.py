@@ -2318,6 +2318,7 @@ def test_linux_ci_requires_macho_arm32_a32_mutation_evidence() -> None:
         and "test_data_flow_mutation_macho_arm32_a32.py" in smoke["run"]
         and "test_anti_disassembly_macho_arm32_a32.py" in smoke["run"]
         and "test_pattern_substitution_macho_arm32.py" in smoke["run"]
+        and "test_stack_strings_macho_arm32_a32.py" in smoke["run"]
         and "${RUNNER_TEMP}/macho-a32-mutations.xml" in smoke["run"]
         and require["if"] == "always() && runner.os == 'Linux' && matrix.python-version == '3.12'"
         and require["env"]["OPAQUE_EVIDENCE_OUTCOME"] == "${{ steps.macho-a32-opaque-cff.outcome }}"

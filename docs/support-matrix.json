@@ -4055,7 +4055,18 @@
           "format": "Mach-O",
           "architecture": "ARM",
           "evidence": [
-            "tests/integration/test_stack_strings_macho_arm32_a32.py::test_macho_arm32_a32_stack_strings_rewrites_and_preserves_abi_observables"
+            "tests/integration/test_stack_strings_macho_arm32_a32.py::test_macho_arm32_a32_recognizer_rejects_thumb_encodings",
+            "tests/integration/test_stack_strings_macho_arm32_a32.py::test_macho_arm32_a32_stack_strings_rewrites_and_preserves_abi_observables[xor_single]",
+            "tests/integration/test_stack_strings_macho_arm32_a32.py::test_macho_arm32_a32_stack_strings_rewrites_and_preserves_abi_observables[add_shift]",
+            "tests/integration/test_stack_strings_macho_arm32_a32.py::test_macho_arm32_a32_unsupported_encodings_are_rejected_without_writes[plain]",
+            "tests/integration/test_stack_strings_macho_arm32_a32.py::test_macho_arm32_a32_unsupported_encodings_are_rejected_without_writes[xor_rolling]",
+            "tests/integration/test_stack_strings_macho_arm32_a32.py::test_macho_arm32_relocatable_or_non_preload_images_are_rejected_without_writes[mh_object]",
+            "tests/integration/test_stack_strings_macho_arm32_a32.py::test_macho_arm32_relocatable_or_non_preload_images_are_rejected_without_writes[mh_execute]",
+            "tests/integration/test_stack_strings_macho_arm32_a32.py::test_macho_arm32_relocatable_or_non_preload_images_are_rejected_without_writes[section_relocations]",
+            "tests/integration/test_stack_strings_macho_arm32_a32.py::test_macho_arm32_a32_stack_strings_probability_zero_is_full_image_noop",
+            "tests/integration/test_stack_strings_macho_arm32_a32.py::test_macho_arm32_a32_stack_strings_partial_write_restores_full_image",
+            "tests/integration/test_stack_strings_macho_arm32_a32.py::test_macho_arm32_a32_stack_strings_validation_rejection_restores_full_image",
+            "tests/integration/test_stack_strings_macho_arm32_a32.py::test_macho_arm32_a32_stack_strings_validation_exception_restores_full_image"
           ]
         },
         {
@@ -9267,7 +9278,18 @@
         "support_status": "experimental",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_stack_strings_macho_arm32_a32.py::test_macho_arm32_a32_stack_strings_rewrites_and_preserves_abi_observables"
+          "tests/integration/test_stack_strings_macho_arm32_a32.py::test_macho_arm32_a32_recognizer_rejects_thumb_encodings",
+          "tests/integration/test_stack_strings_macho_arm32_a32.py::test_macho_arm32_a32_stack_strings_rewrites_and_preserves_abi_observables[xor_single]",
+          "tests/integration/test_stack_strings_macho_arm32_a32.py::test_macho_arm32_a32_stack_strings_rewrites_and_preserves_abi_observables[add_shift]",
+          "tests/integration/test_stack_strings_macho_arm32_a32.py::test_macho_arm32_a32_unsupported_encodings_are_rejected_without_writes[plain]",
+          "tests/integration/test_stack_strings_macho_arm32_a32.py::test_macho_arm32_a32_unsupported_encodings_are_rejected_without_writes[xor_rolling]",
+          "tests/integration/test_stack_strings_macho_arm32_a32.py::test_macho_arm32_relocatable_or_non_preload_images_are_rejected_without_writes[mh_object]",
+          "tests/integration/test_stack_strings_macho_arm32_a32.py::test_macho_arm32_relocatable_or_non_preload_images_are_rejected_without_writes[mh_execute]",
+          "tests/integration/test_stack_strings_macho_arm32_a32.py::test_macho_arm32_relocatable_or_non_preload_images_are_rejected_without_writes[section_relocations]",
+          "tests/integration/test_stack_strings_macho_arm32_a32.py::test_macho_arm32_a32_stack_strings_probability_zero_is_full_image_noop",
+          "tests/integration/test_stack_strings_macho_arm32_a32.py::test_macho_arm32_a32_stack_strings_partial_write_restores_full_image",
+          "tests/integration/test_stack_strings_macho_arm32_a32.py::test_macho_arm32_a32_stack_strings_validation_rejection_restores_full_image",
+          "tests/integration/test_stack_strings_macho_arm32_a32.py::test_macho_arm32_a32_stack_strings_validation_exception_restores_full_image"
         ]
       },
       {

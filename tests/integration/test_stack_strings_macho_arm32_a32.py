@@ -6,6 +6,7 @@ import hashlib
 import shutil
 import struct
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -13,6 +14,7 @@ import unicorn
 from unicorn.arm_const import UC_ARM_REG_CPSR, UC_ARM_REG_LR, UC_ARM_REG_R0, UC_ARM_REG_R4, UC_ARM_REG_SP
 
 from r2morph.core.binary import Binary
+from r2morph.mutations import stack_strings
 from r2morph.mutations.stack_strings import (
     EncodingScheme,
     StackStringsPass,
@@ -198,3 +200,110 @@ def test_macho_arm32_relocatable_or_non_preload_images_are_rejected_without_writ
         binary.save()
 
     expect(result["transformation_status"] == "unsupported-target" and target.read_bytes() == original, result)
+
+
+@pytest.mark.integration
+def test_macho_arm32_a32_stack_strings_probability_zero_is_full_image_noop(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    monkeypatch.setattr(stack_strings.random, "random", lambda: 0.0)
+    mutation_pass = StackStringsPass(
+        {"probability": 0.0, "seed": 20261207, "encoding": EncodingScheme.XOR_SINGLE, "interleave_junk": False}
+    )
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["strings_found"] == 1 and result["strings_transformed"] == 0, result)
+    expect(not mutation_pass.get_records() and target.read_bytes() == original, "probability zero changed the image")
+
+
+@pytest.mark.integration
+def test_macho_arm32_a32_stack_strings_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    writes: list[tuple[int, bytes]] = []
+    partial_write_index = 3
+    minimum_rollback_writes = 5
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        real_write = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            writes.append((address, bytes(data)))
+            if len(writes) == partial_write_index:
+                expect(len(data) > 1, "expected a multi-byte stack-string patch")
+                expect(real_write(address, data[:1]), "could not inject a partial stack-string write")
+                return False
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        mutation_pass = StackStringsPass(
+            {"probability": 1.0, "seed": 20261207, "encoding": EncodingScheme.XOR_SINGLE, "interleave_junk": False}
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(
+        len(writes) >= minimum_rollback_writes,
+        f"partial-write rollback did not restore all attempted ranges: {writes!r}",
+    )
+    expect(result["strings_transformed"] == 0 and not mutation_pass.get_records(), result)
+    expect(target.read_bytes() == original, "partial-write rollback changed the complete Mach-O image")
+
+
+@pytest.mark.integration
+def test_macho_arm32_a32_stack_strings_validation_rejection_restores_full_image(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    validations: list[dict[str, Any]] = []
+
+    def reject_mutation(_binary: Any, record: dict[str, Any]) -> Any:
+        validations.append(record)
+        return SimpleNamespace(passed=False)
+
+    mutation_pass = StackStringsPass(
+        {"probability": 1.0, "seed": 20261207, "encoding": EncodingScheme.XOR_SINGLE, "interleave_junk": False}
+    )
+    mutation_pass.bind_runtime(validation_manager=SimpleNamespace(validate_mutation=reject_mutation))
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(len(validations) == 1, validations)
+    expect(result["strings_transformed"] == 0 and not mutation_pass.get_records(), result)
+    expect(target.read_bytes() == original, "validation rejection changed the complete Mach-O image")
+
+
+@pytest.mark.integration
+def test_macho_arm32_a32_stack_strings_validation_exception_restores_full_image(tmp_path: Path) -> None:
+    target = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, target)
+    original = target.read_bytes()
+    mutation_pass = StackStringsPass(
+        {"probability": 1.0, "seed": 20261207, "encoding": EncodingScheme.XOR_SINGLE, "interleave_junk": False}
+    )
+
+    def fail_validation(_binary: Any, _record: dict[str, Any]) -> Any:
+        raise LookupError("injected Mach-O ARM32 stack-string validation failure")
+
+    mutation_pass.bind_runtime(validation_manager=SimpleNamespace(validate_mutation=fail_validation))
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        with pytest.raises(LookupError, match="injected Mach-O ARM32 stack-string validation failure"):
+            mutation_pass.apply(binary)
+        binary.save()
+
+    expect(not mutation_pass.get_records(), "validation exception retained a provisional stack-string record")
+    expect(target.read_bytes() == original, "validation exception changed the complete Mach-O image")

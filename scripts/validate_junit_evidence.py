@@ -56,7 +56,7 @@ _PROFILES = {
     ),
     "macho-arm32-a32-mutations": (
         "Mach-O ARM32 A32 OpaquePredicates, ControlFlowFlattening, DataFlowMutation, "
-        "AntiDisassembly, and PatternSubstitution",
+        "AntiDisassembly, PatternSubstitution, and StackStrings",
         {
             "test_macho_arm32_a32_opaque_predicate_preserves_emulated_observables",
             "test_macho_arm32_a32_opaque_predicate_rejects_non_nop_entry_without_writes",
@@ -91,6 +91,18 @@ _PROFILES = {
             "test_macho_arm32_a32_pattern_substitution_partial_write_restores_full_object",
             "test_macho_arm32_a32_pattern_substitution_validation_rejection_restores_full_object",
             "test_macho_arm32_a32_pattern_substitution_validation_exception_restores_full_object",
+            "test_macho_arm32_a32_recognizer_rejects_thumb_encodings",
+            "test_macho_arm32_a32_stack_strings_rewrites_and_preserves_abi_observables[xor_single]",
+            "test_macho_arm32_a32_stack_strings_rewrites_and_preserves_abi_observables[add_shift]",
+            "test_macho_arm32_a32_unsupported_encodings_are_rejected_without_writes[plain]",
+            "test_macho_arm32_a32_unsupported_encodings_are_rejected_without_writes[xor_rolling]",
+            "test_macho_arm32_relocatable_or_non_preload_images_are_rejected_without_writes[mh_object]",
+            "test_macho_arm32_relocatable_or_non_preload_images_are_rejected_without_writes[mh_execute]",
+            "test_macho_arm32_relocatable_or_non_preload_images_are_rejected_without_writes[section_relocations]",
+            "test_macho_arm32_a32_stack_strings_probability_zero_is_full_image_noop",
+            "test_macho_arm32_a32_stack_strings_partial_write_restores_full_image",
+            "test_macho_arm32_a32_stack_strings_validation_rejection_restores_full_image",
+            "test_macho_arm32_a32_stack_strings_validation_exception_restores_full_image",
         },
     ),
     "macho-i386-constant-dataflow-opaque": (
