@@ -43,7 +43,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 44, "preview": 3, "supported": 217}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 38, "preview": 3, "supported": 223}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -2782,7 +2782,7 @@ def test_support_matrix_records_macho_arm32_a32_stack_strings() -> None:
     )
 
     expect(
-        cell["support_status"] == "experimental"
+        cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
@@ -2844,7 +2844,7 @@ def test_support_matrix_records_macho_arm32_a32_pattern_substitution() -> None:
     )
 
     expect(
-        cell["support_status"] == "experimental"
+        cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
@@ -2892,7 +2892,7 @@ def test_support_matrix_records_macho_arm32_a32_opaque_predicates() -> None:
     )
 
     expect(
-        cell["support_status"] == "experimental"
+        cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
@@ -2923,7 +2923,7 @@ def test_support_matrix_records_macho_arm32_a32_data_flow_mutation() -> None:
     )
 
     expect(
-        cell["support_status"] == "experimental"
+        cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
@@ -3520,7 +3520,7 @@ def test_support_matrix_records_bounded_pe_arm64_anti_disassembly_support() -> N
     )
 
 
-def test_support_matrix_records_macho_arm32_a32_anti_disassembly_as_experimental() -> None:
+def test_support_matrix_records_macho_arm32_a32_anti_disassembly_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -3528,7 +3528,7 @@ def test_support_matrix_records_macho_arm32_a32_anti_disassembly_as_experimental
         if (cell["pass"], cell["format"], cell["architecture"]) == ("anti-disassembly", "Mach-O", "ARM")
     )
     expect(
-        cell["support_status"] == "experimental"
+        cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
@@ -5273,6 +5273,12 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("string-obfuscation", "PE", "ARM"),
             ("string-obfuscation", "Mach-O", "x86"),
             ("string-obfuscation", "Mach-O", "ARM"),
+            ("anti-disassembly", "Mach-O", "ARM"),
+            ("control-flow-flattening", "Mach-O", "ARM"),
+            ("data-flow-mutation", "Mach-O", "ARM"),
+            ("opaque-predicates", "Mach-O", "ARM"),
+            ("pattern-substitution", "Mach-O", "ARM"),
+            ("stack-strings", "Mach-O", "ARM"),
         }
     )
 
@@ -5991,7 +5997,7 @@ def test_support_matrix_records_macho_arm32_function_outlining_as_experimental()
     )
 
 
-def test_support_matrix_records_macho_arm32_control_flow_flattening_as_experimental() -> None:
+def test_support_matrix_records_macho_arm32_control_flow_flattening_as_supported() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -6001,7 +6007,7 @@ def test_support_matrix_records_macho_arm32_control_flow_flattening_as_experimen
 
     expect(
         ControlFlowFlatteningPass().get_support().supports("Mach-O", "arm")
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
