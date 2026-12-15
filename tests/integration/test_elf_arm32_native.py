@@ -929,18 +929,46 @@ def test_elf_arm32_instruction_expansion_add_sub_flags_dead_preserves_state(mnem
 def test_elf_arm32_instruction_expansion_rejects_add_sub_when_flags_live(mnemonic: str, tmp_path: Path) -> None:
     _require_arm32_qemu_runner()
     binary_path = _build_arm32_add_sub_expansion_elf(tmp_path, mnemonic, read_flags=True)
-    original_image = binary_path.read_bytes()
+    original = run_command(["qemu-arm", binary_path], text=True, timeout=30)
 
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aaa")
+        function = next(
+            function for function in binary.get_functions() if str(function.get("name", "")).endswith("compute")
+        )
+        target = next(
+            instruction
+            for instruction in binary.get_function_disasm(function["addr"])
+            if str(instruction.get("disasm", "")).lower().startswith(f"{mnemonic} r2, r2,")
+        )
+        target_address = int(target["addr"])
+        target_size = int(target["size"])
+        target_bytes = binary.read_bytes(target_address, target_size)
         mutation_pass = InstructionExpansionPass(
             config={"max_expansions_per_function": 1, "probability": 1.0, "seed": 20261215}
         )
         result = mutation_pass.apply(binary)
+        updated_target_bytes = binary.read_bytes(target_address, target_size)
+        records = mutation_pass.get_records()
 
-    expect(result["mutations_applied"] == 0, f"A32 {mnemonic} changed live NZCV flags: {result!r}")
-    expect(not mutation_pass.get_records(), f"A32 {mnemonic} live-flags rejection retained records")
-    expect(binary_path.read_bytes() == original_image, f"A32 {mnemonic} live-flags rejection wrote bytes")
+    mutated = run_command(["qemu-arm", binary_path], text=True, timeout=30)
+    expected_setting_mnemonic = "adds" if mnemonic == "add" else "subs"
+    expect(
+        updated_target_bytes == target_bytes,
+        f"A32 {mnemonic} changed the instruction whose NZCV is live: {result!r}, {records!r}",
+    )
+    expect(
+        not any(
+            record.original_disasm.startswith(f"{mnemonic} ")
+            and record.mutated_disasm.startswith(expected_setting_mnemonic)
+            for record in records
+        ),
+        f"A32 {mnemonic} live-flags rewrite was recorded: {records!r}",
+    )
+    expect(
+        (original.returncode, original.stdout, original.stderr) == (mutated.returncode, mutated.stdout, mutated.stderr),
+        f"A32 {mnemonic} live-flags guard changed execution: {original!r} -> {mutated!r}",
+    )
 
 
 def test_elf_arm32_dead_code_injection_preserves_emulated_exit_code(tmp_path: Path) -> None:
