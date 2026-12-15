@@ -1891,7 +1891,20 @@ def _restrict_to_mov_zero_compute(binary: Binary, monkeypatch: pytest.MonkeyPatc
     function = next(
         function for function in binary.get_functions() if str(function.get("name", "")).endswith("compute")
     )
+    function_address = int(function.get("offset", function.get("addr", 0)))
+    instructions = binary.get_function_disasm(function_address)
+    candidate = next(
+        instruction
+        for instruction in instructions
+        if " ".join(str(instruction.get("disasm", "")).lower().replace("movl", "mov").split())
+        in {"mov eax, 0", "mov eax, 0x0"}
+    )
     monkeypatch.setattr(binary, "get_functions", lambda: [function])
+    monkeypatch.setattr(
+        binary,
+        "get_function_disasm",
+        lambda address: [candidate] if address == function_address else [],
+    )
 
 
 def _new_test_or_substitution_pass(probability: float = 1.0) -> InstructionSubstitutionPass:
