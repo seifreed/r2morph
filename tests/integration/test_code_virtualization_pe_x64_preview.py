@@ -6,6 +6,8 @@ import hashlib
 import shutil
 import struct
 from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
 
 import pytest
 
@@ -16,6 +18,8 @@ from r2morph.mutations.code_virtualization_inject import (
     is_pe_fixed_base_preview_target,
     predict_blob_vaddr,
 )
+from r2morph.session import MorphSession
+from r2morph.validation.manager_models import ValidationOutcome
 from tests.utils.assertions import expect
 
 _FIXTURE = Path(__file__).parents[1] / "fixtures" / "code_virtualization_pe_x64.exe"
@@ -67,12 +71,12 @@ def _emulate_eax(path: Path) -> int:
     return int(uc.reg_read(x86_const.UC_X86_REG_EAX))
 
 
-def _mutate(path: Path) -> dict[str, int]:
+def _mutate(path: Path, probability: float = 1.0) -> dict[str, int]:
     binary = Binary(path, writable=True)
     binary.open()
     try:
         result = CodeVirtualizationPass(
-            config={"probability": 1.0, "max_functions": 1, "vm_nesting_depth": 1, "seed": 42}
+            config={"probability": probability, "max_functions": 1, "vm_nesting_depth": 1, "seed": 42}
         ).run(binary)
         binary.save()
         return result
@@ -147,3 +151,81 @@ def test_pe_preview_refuses_cave_with_incoming_xref() -> None:
             or not remaining_candidate[0] <= cave_address < remaining_candidate[0] + remaining_candidate[1]
         )
         expect(predict_blob_vaddr(binary) == (None if remaining_candidate is None else remaining_candidate[0]))
+
+
+@pytest.mark.integration
+def test_probability_zero_is_a_full_pe_image_noop(tmp_path: Path) -> None:
+    candidate = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, candidate)
+    original = candidate.read_bytes()
+
+    result = _mutate(candidate, probability=0.0)
+
+    expect(result["functions_virtualized"] == result["mutations_applied"] == 0, result)
+    expect(candidate.read_bytes() == original, "probability=0 changed the complete PE x86-64 image")
+
+
+@pytest.mark.integration
+def test_partial_pe_cave_write_restores_full_image(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    candidate = tmp_path / _FIXTURE.name
+    shutil.copyfile(_FIXTURE, candidate)
+    original = candidate.read_bytes()
+
+    with Binary(candidate, writable=True) as binary:
+        binary.analyze("aaa")
+        cave = _pe_preview_cave(binary)
+        expect(cave is not None, "fixture did not expose its fixed-image code cave")
+        cave_address = cave[0]
+        real_read, real_write = binary.read_bytes, binary.write_bytes
+        fault_injected = False
+
+        def partial_cave_write(address: int, data: bytes) -> bool:
+            nonlocal fault_injected
+            if address == cave_address and data != real_read(address, len(data)) and not fault_injected:
+                fault_injected = True
+                expect(real_write(address, data[:1]), "could not inject partial PE code-cave write")
+                return False
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_cave_write)
+        result = CodeVirtualizationPass(
+            config={"probability": 1.0, "max_functions": 1, "vm_nesting_depth": 1, "seed": 42}
+        ).run(binary)
+        binary.save()
+
+    expect(fault_injected, "PE virtualization did not attempt the injected cave write")
+    expect(result["functions_virtualized"] == result["mutations_applied"] == 0, result)
+    expect(candidate.read_bytes() == original, "partial PE cave write changed the full image")
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("validation", ["reject", "raise"])
+def test_pe_validation_failure_restores_full_image(tmp_path: Path, validation: str) -> None:
+    session = MorphSession(tmp_path / "session")
+    working = session.start(_FIXTURE)
+    original = working.read_bytes()
+
+    def validate(_binary: Any, _record: dict[str, Any]) -> ValidationOutcome:
+        if validation == "raise":
+            raise OSError("injected PE validation failure")
+        return ValidationOutcome(validator_type="test", passed=False, scope="mutation")
+
+    with Binary(working, writable=True) as binary:
+        mutation_pass = CodeVirtualizationPass(
+            config={"probability": 1.0, "max_functions": 1, "vm_nesting_depth": 1, "seed": 42}
+        )
+        mutation_pass.bind_runtime(
+            validation_manager=SimpleNamespace(validate_mutation=validate),
+            session=session,
+            checkpoint_per_mutation=True,
+        )
+        if validation == "raise":
+            with pytest.raises(OSError, match="injected PE validation failure"):
+                mutation_pass.run(binary)
+        else:
+            result = mutation_pass.run(binary)
+            expect(result["functions_virtualized"] == result["mutations_applied"] == 0, result)
+        binary.save()
+        expect(not mutation_pass.get_records(), "failed validation retained a mutation record")
+
+    expect(working.read_bytes() == original, "validation failure changed the complete PE x86-64 image")

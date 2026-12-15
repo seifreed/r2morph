@@ -3995,7 +3995,17 @@ class CodeVirtualizationPass(MutationPass):
                     "runtime_base": runtime_bias,
                 },
             )
-            if self._validate_mutation_or_rollback(binary, record, checkpoint):
+            try:
+                rejected = self._validate_mutation_or_rollback(binary, record, checkpoint)
+            except Exception as validation_error:
+                try:
+                    self._rollback_mutation(binary, checkpoint)
+                except Exception as rollback_error:
+                    raise rollback_error from validation_error
+                if self._records and self._records[-1] is record:
+                    self._records.pop()
+                raise
+            if rejected:
                 skipped += 1
                 continue
             virtualized += 1

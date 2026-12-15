@@ -167,6 +167,29 @@ def test_macho_arm32_function_outlining_rejects_referenced_cave_without_writes(
 
 
 @pytest.mark.integration
+@pytest.mark.parametrize("xref_response", [None, {}, "unavailable"])
+def test_macho_arm32_function_outlining_fails_closed_on_unavailable_xrefs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, xref_response: Any
+) -> None:
+    target = _copy_pinned_fixture(tmp_path)
+    before = target.read_bytes()
+    with Binary(target, writable=True) as binary:
+        _prepare(binary)
+        cmdj = binary.r2.cmdj
+
+        def malformed_xrefs(command: str) -> Any:
+            if command.startswith("axtj @ "):
+                return xref_response
+            return cmdj(command)
+
+        monkeypatch.setattr(binary.r2, "cmdj", malformed_xrefs)
+        result = FunctionOutliningPass({"probability": 1.0, "max_functions": 1, "seed": 31}).apply(binary)
+        binary.save()
+    expect(result["chunks_relocated"] == 0, f"unverifiable xrefs were accepted: {xref_response!r}")
+    expect(target.read_bytes() == before, "unverifiable Mach-O A32 xrefs allowed a write")
+
+
+@pytest.mark.integration
 def test_macho_arm32_function_outlining_probability_zero_is_full_object_noop(tmp_path: Path) -> None:
     target = _copy_pinned_fixture(tmp_path)
     before = target.read_bytes()

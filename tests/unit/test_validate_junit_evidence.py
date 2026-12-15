@@ -231,7 +231,7 @@ def test_pe_armnt_thumb_api_hashing_profile_requires_all_seven_cases(tmp_path, c
     expect(capsys.readouterr().out == "Validated 7 PE ARMNT Thumb APIHashing cases\n")
 
 
-def test_macho_arm32_thumb_short_jump_patching_profile_requires_all_ten_cases(tmp_path, capsys) -> None:
+def test_macho_arm32_thumb_short_jump_patching_profile_requires_all_twelve_cases(tmp_path, capsys) -> None:
     label, required_cases = _PROFILES["macho-arm32-thumb-short-jump-patching"]
     suite = ET.Element("testsuite")
     for name in sorted(required_cases):
@@ -241,7 +241,7 @@ def test_macho_arm32_thumb_short_jump_patching_profile_requires_all_ten_cases(tm
 
     validate(report_path, required_cases, label)
 
-    expect(capsys.readouterr().out == "Validated 10 Mach-O ARM32 Thumb ShortJumpPatching cases\n")
+    expect(capsys.readouterr().out == "Validated 12 Mach-O ARM32 Thumb ShortJumpPatching cases\n")
 
 
 def test_pe_arm64_import_obfuscation_profile_requires_all_seven_cases(tmp_path, capsys) -> None:
@@ -316,11 +316,13 @@ def test_pe_arm64_self_modifying_code_profile_requires_all_ten_cases(tmp_path, c
         ("macho-arm32-code-mobility", 8, "macho-arm32-code-mobility.xml"),
         ("macho-arm32-constant-unfolding", 5, "macho-arm32-constant-unfolding.xml"),
         ("macho-x86-64-constant-unfolding", 6, "macho-x86-64-constant-unfolding.xml"),
-        ("macho-arm32-function-outlining", 6, "macho-arm32-function-outlining.xml"),
+        ("macho-arm32-function-outlining", 9, "macho-arm32-function-outlining.xml"),
         ("macho-arm64-function-outlining", 8, "macho-arm64-function-outlining.xml"),
         ("macho-i386-function-outlining", 5, "macho-i386-function-outlining.xml"),
         ("macho-i386-stack-strings", 6, "macho-i386-stack-strings.xml"),
         ("macho-x86-64-stack-strings", 6, "macho-x86-64-stack-strings.xml"),
+        ("pe-x86-64-code-virtualization", 9, "pe-x86-64-code-virtualization.xml"),
+        ("macho-i386-code-virtualization", 6, "macho-i386-code-virtualization.xml"),
     ],
 )
 def test_new_macho_profiles_require_all_exact_cases(

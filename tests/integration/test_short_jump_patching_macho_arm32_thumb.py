@@ -245,6 +245,40 @@ def test_macho_arm32_thumb_parser_rejects_commands_outside_declared_size(tmp_pat
 
 
 @pytest.mark.integration
+@pytest.mark.parametrize(
+    ("header_offset", "header_value"),
+    ((4, 7), (8, 3)),
+    ids=("wrong-cpu-type", "wrong-cpu-subtype"),
+)
+def test_macho_arm32_thumb_parser_rejects_header_architecture_mismatch(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    header_offset: int,
+    header_value: int,
+) -> None:
+    target = tmp_path / "wrong-arm-header.o"
+    image = bytearray(_FIXTURE.read_bytes())
+    image[header_offset : header_offset + 4] = header_value.to_bytes(4, "little")
+    target.write_bytes(image)
+
+    with Binary(target) as binary:
+        # Simulate stale/inconsistent disassembler metadata: the on-disk header
+        # must independently agree with the reported ARMv7 architecture.
+        monkeypatch.setattr(
+            binary,
+            "get_arch_info",
+            lambda: {
+                "format": "MACH0",
+                "arch": "arm",
+                "bits": 32,
+                "endian": "little",
+                "machine": "v7",
+            },
+        )
+        expect(ShortJumpPatchingPass._macho_arm32_thumb_functions(binary) == [])
+
+
+@pytest.mark.integration
 def test_macho_arm32_thumb_only_processes_thumb_marked_function_entries() -> None:
     class MixedModeBinary:
         r2 = None

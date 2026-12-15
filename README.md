@@ -749,6 +749,15 @@ Mach-O x86-64 CodeMobility remains preview pending a six-case native Intel
 macOS gate for execution parity, probability-zero identity, partial-write
 rollback, and validator rejection/exception rollback. Local Rosetta evidence
 does not substitute for the Intel runner.
+PE x86-64 and Mach-O i386 CodeVirtualization remain experimental. Exact
+emulator gates now cover fixed-base relocation-safe fixtures, state parity,
+no-op behavior, write rollback, and validator rejection or exception; they do
+not establish native execution or support for other image layouts.
+Mach-O ARM32/A32 ShortJumpPatching now verifies the on-disk CPU type and subtype
+before trusting disassembler metadata. Its 12-case gate is fixture-emulated;
+native Apple ARM execution is not claimed. Mach-O ARM32/A32 FunctionOutlining
+also fails closed when xref metadata is missing or malformed; its tests remain
+object-fixture emulation, not linked-image or native execution evidence.
 Mach-O i386 and ARM32/A32 FunctionOutlining, ARM32/A32 ConstantUnfolding, plus
 x86-64 ConstantUnfolding, remain experimental pending exact Linux gates. These
 use pinned relocatable objects and emulation; they do not establish linked-image

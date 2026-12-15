@@ -77,6 +77,8 @@ _ARM32_NOP = bytes.fromhex("00f020e3")
 _ARM32_LDR_PC_LITERAL = bytes.fromhex("04f01fe5")
 _MACHO_ARM_THUMB_DEF = 0x0008
 _MACHO32_HEADER_SIZE = 28
+_MACHO32_CPU_TYPE_ARM = 12
+_MACHO32_CPU_SUBTYPE_ARM_V7 = 9
 _MACHO32_LOAD_COMMAND_SIZE = 8
 _MACHO32_SEGMENT_COMMAND = 1
 _MACHO32_SEGMENT_HEADER_SIZE = 56
@@ -616,6 +618,8 @@ class ShortJumpPatchingPass(MutationPass):
             or architecture.get("endian") != "little"
             or len(raw) < _MACHO32_HEADER_SIZE
             or raw[:4] != b"\xce\xfa\xed\xfe"
+            or int.from_bytes(raw[4:8], "little", signed=True) != _MACHO32_CPU_TYPE_ARM
+            or int.from_bytes(raw[8:12], "little", signed=True) & 0x00FFFFFF != _MACHO32_CPU_SUBTYPE_ARM_V7
             or int.from_bytes(raw[12:16], "little") != 1
         ):
             return []

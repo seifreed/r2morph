@@ -1417,7 +1417,11 @@ class FunctionOutliningPass(MutationPass):
     @staticmethod
     def _macho_arm32_cave_is_unreferenced(binary: Any, address: int, size: int) -> bool:
         try:
-            return all(not binary.r2.cmdj(f"axtj @ 0x{target:x}") for target in range(address, address + size, 4))
+            for target in range(address, address + size, 4):
+                xrefs = binary.r2.cmdj(f"axtj @ 0x{target:x}")
+                if not isinstance(xrefs, list) or xrefs:
+                    return False
+            return True
         except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
             return False
 

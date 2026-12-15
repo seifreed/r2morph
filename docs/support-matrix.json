@@ -1844,7 +1844,14 @@
           "evidence": [
             "tests/integration/test_code_virtualization_pe_x64_preview.py::test_fixed_base_pe_x64_straight_line_preview_preserves_semantics",
             "tests/integration/test_code_virtualization_pe_x64_preview.py::test_pe_preview_rejects_loader_relocation_targets_without_mutation",
-            "tests/integration/test_code_virtualization_pe_x64_preview.py::test_pe_preview_refuses_cave_with_incoming_xref"
+            "tests/integration/test_code_virtualization_pe_x64_preview.py::test_pe_preview_refuses_cave_with_incoming_xref",
+            "tests/integration/test_code_virtualization_pe_x64_preview.py::test_pe_preview_rejects_loader_relocation_targets_without_mutation[dynamic_base]",
+            "tests/integration/test_code_virtualization_pe_x64_preview.py::test_pe_preview_rejects_loader_relocation_targets_without_mutation[relocation_directory]",
+            "tests/integration/test_code_virtualization_pe_x64_preview.py::test_pe_preview_rejects_loader_relocation_targets_without_mutation[exception_directory]",
+            "tests/integration/test_code_virtualization_pe_x64_preview.py::test_probability_zero_is_a_full_pe_image_noop",
+            "tests/integration/test_code_virtualization_pe_x64_preview.py::test_partial_pe_cave_write_restores_full_image",
+            "tests/integration/test_code_virtualization_pe_x64_preview.py::test_pe_validation_failure_restores_full_image[reject]",
+            "tests/integration/test_code_virtualization_pe_x64_preview.py::test_pe_validation_failure_restores_full_image[raise]"
           ]
         },
         {
@@ -1887,7 +1894,13 @@
           "evidence": [
             "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_proves_and_virtualizes_complete_ia32_function",
             "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rejects_relocatable_or_referenced_cave_images",
-            "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rolls_back_both_sites_after_post_install_read_failure"
+            "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rolls_back_both_sites_after_post_install_read_failure",
+            "tests/integration/test_code_virtualization_macho_i386_preview.py::test_macho_i386_code_virtualization_preserves_abi_state",
+            "tests/integration/test_code_virtualization_macho_i386_preview.py::test_macho_i386_probability_zero_is_a_full_image_noop",
+            "tests/integration/test_code_virtualization_macho_i386_preview.py::test_macho_i386_rejects_pie_without_modification",
+            "tests/integration/test_code_virtualization_macho_i386_preview.py::test_macho_i386_partial_write_restores_full_image",
+            "tests/integration/test_code_virtualization_macho_i386_preview.py::test_macho_i386_validation_failure_restores_full_image[reject]",
+            "tests/integration/test_code_virtualization_macho_i386_preview.py::test_macho_i386_validation_failure_restores_full_image[raise]"
           ]
         },
         {
@@ -2627,7 +2640,9 @@
             "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::test_macho_arm32_thumb_rejects_bad_slack_without_writes_and_records",
             "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::test_macho_arm32_thumb_partial_write_restores_full_image_and_records",
             "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::test_macho_arm32_thumb_validator_rejection_restores_full_image_and_records",
-            "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::test_macho_arm32_thumb_validator_exception_restores_full_image_and_records"
+            "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::test_macho_arm32_thumb_validator_exception_restores_full_image_and_records",
+            "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::test_macho_arm32_thumb_parser_rejects_header_architecture_mismatch[wrong-cpu-type]",
+            "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::test_macho_arm32_thumb_parser_rejects_header_architecture_mismatch[wrong-cpu-subtype]"
           ]
         },
         {
@@ -3313,7 +3328,10 @@
             "tests/integration/test_function_outlining_macho_arm32.py::test_macho_arm32_function_outlining_probability_zero_is_full_object_noop",
             "tests/integration/test_function_outlining_macho_arm32.py::test_macho_arm32_function_outlining_partial_write_restores_full_object",
             "tests/integration/test_function_outlining_macho_arm32.py::test_macho_arm32_function_outlining_validation_rejection_restores_full_object",
-            "tests/integration/test_function_outlining_macho_arm32.py::test_macho_arm32_function_outlining_validation_exception_restores_full_object"
+            "tests/integration/test_function_outlining_macho_arm32.py::test_macho_arm32_function_outlining_validation_exception_restores_full_object",
+            "tests/integration/test_function_outlining_macho_arm32.py::test_macho_arm32_function_outlining_fails_closed_on_unavailable_xrefs[None]",
+                "tests/integration/test_function_outlining_macho_arm32.py::test_macho_arm32_function_outlining_fails_closed_on_unavailable_xrefs[xref_response1]",
+            "tests/integration/test_function_outlining_macho_arm32.py::test_macho_arm32_function_outlining_fails_closed_on_unavailable_xrefs[unavailable]"
           ]
         },
         {
@@ -7674,7 +7692,14 @@
         "evidence": [
           "tests/integration/test_code_virtualization_pe_x64_preview.py::test_fixed_base_pe_x64_straight_line_preview_preserves_semantics",
           "tests/integration/test_code_virtualization_pe_x64_preview.py::test_pe_preview_rejects_loader_relocation_targets_without_mutation",
-          "tests/integration/test_code_virtualization_pe_x64_preview.py::test_pe_preview_refuses_cave_with_incoming_xref"
+          "tests/integration/test_code_virtualization_pe_x64_preview.py::test_pe_preview_refuses_cave_with_incoming_xref",
+          "tests/integration/test_code_virtualization_pe_x64_preview.py::test_pe_preview_rejects_loader_relocation_targets_without_mutation[dynamic_base]",
+          "tests/integration/test_code_virtualization_pe_x64_preview.py::test_pe_preview_rejects_loader_relocation_targets_without_mutation[relocation_directory]",
+          "tests/integration/test_code_virtualization_pe_x64_preview.py::test_pe_preview_rejects_loader_relocation_targets_without_mutation[exception_directory]",
+          "tests/integration/test_code_virtualization_pe_x64_preview.py::test_probability_zero_is_a_full_pe_image_noop",
+          "tests/integration/test_code_virtualization_pe_x64_preview.py::test_partial_pe_cave_write_restores_full_image",
+          "tests/integration/test_code_virtualization_pe_x64_preview.py::test_pe_validation_failure_restores_full_image[reject]",
+          "tests/integration/test_code_virtualization_pe_x64_preview.py::test_pe_validation_failure_restores_full_image[raise]"
         ]
       },
       {
@@ -7763,7 +7788,13 @@
         "evidence": [
           "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_proves_and_virtualizes_complete_ia32_function",
           "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rejects_relocatable_or_referenced_cave_images",
-          "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rolls_back_both_sites_after_post_install_read_failure"
+          "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_rolls_back_both_sites_after_post_install_read_failure",
+          "tests/integration/test_code_virtualization_macho_i386_preview.py::test_macho_i386_code_virtualization_preserves_abi_state",
+          "tests/integration/test_code_virtualization_macho_i386_preview.py::test_macho_i386_probability_zero_is_a_full_image_noop",
+          "tests/integration/test_code_virtualization_macho_i386_preview.py::test_macho_i386_rejects_pie_without_modification",
+          "tests/integration/test_code_virtualization_macho_i386_preview.py::test_macho_i386_partial_write_restores_full_image",
+          "tests/integration/test_code_virtualization_macho_i386_preview.py::test_macho_i386_validation_failure_restores_full_image[reject]",
+          "tests/integration/test_code_virtualization_macho_i386_preview.py::test_macho_i386_validation_failure_restores_full_image[raise]"
         ]
       },
       {
@@ -8350,7 +8381,9 @@
           "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::test_macho_arm32_thumb_rejects_bad_slack_without_writes_and_records",
           "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::test_macho_arm32_thumb_partial_write_restores_full_image_and_records",
           "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::test_macho_arm32_thumb_validator_rejection_restores_full_image_and_records",
-          "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::test_macho_arm32_thumb_validator_exception_restores_full_image_and_records"
+          "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::test_macho_arm32_thumb_validator_exception_restores_full_image_and_records",
+          "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::test_macho_arm32_thumb_parser_rejects_header_architecture_mismatch[wrong-cpu-type]",
+          "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::test_macho_arm32_thumb_parser_rejects_header_architecture_mismatch[wrong-cpu-subtype]"
         ]
       },
       {
@@ -8900,7 +8933,10 @@
           "tests/integration/test_function_outlining_macho_arm32.py::test_macho_arm32_function_outlining_probability_zero_is_full_object_noop",
           "tests/integration/test_function_outlining_macho_arm32.py::test_macho_arm32_function_outlining_partial_write_restores_full_object",
           "tests/integration/test_function_outlining_macho_arm32.py::test_macho_arm32_function_outlining_validation_rejection_restores_full_object",
-          "tests/integration/test_function_outlining_macho_arm32.py::test_macho_arm32_function_outlining_validation_exception_restores_full_object"
+          "tests/integration/test_function_outlining_macho_arm32.py::test_macho_arm32_function_outlining_validation_exception_restores_full_object",
+          "tests/integration/test_function_outlining_macho_arm32.py::test_macho_arm32_function_outlining_fails_closed_on_unavailable_xrefs[None]",
+          "tests/integration/test_function_outlining_macho_arm32.py::test_macho_arm32_function_outlining_fails_closed_on_unavailable_xrefs[xref_response1]",
+          "tests/integration/test_function_outlining_macho_arm32.py::test_macho_arm32_function_outlining_fails_closed_on_unavailable_xrefs[unavailable]"
         ]
       },
       {
