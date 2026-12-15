@@ -663,6 +663,32 @@ def test_elf_arm64_string_obfuscation_validation_rejection_restores_full_image(t
     expect(binary_path.read_bytes() == original_image, "validation rejection changed the complete ELF AArch64 image")
 
 
+def test_elf_arm64_string_obfuscation_validator_exception_restores_full_image(tmp_path: Path) -> None:
+    binary_path = _build_arm64_string_elf(tmp_path)
+    original_image = binary_path.read_bytes()
+
+    def reject_by_exception(*_args: object) -> None:
+        raise RuntimeError("injected ELF AArch64 StringObfuscation validator failure")
+
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        mutation_pass = StringObfuscationPass(
+            config={"probability": 1.0, "encoding": "rot13", "max_strings_per_section": 100, "seed": 1337}
+        )
+        mutation_pass.bind_runtime(
+            validation_manager=SimpleNamespace(
+                capture_structural_baseline=lambda *_args: {},
+                validate_mutation=reject_by_exception,
+            )
+        )
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, f"validator exception mutation was counted: {result!r}")
+    expect(not mutation_pass.get_records(), "validator exception retained ELF AArch64 string records")
+    expect(binary_path.read_bytes() == original_image, "validator exception changed the complete ELF AArch64 image")
+
+
 def test_elf_arm64_instruction_substitution_preserves_native_exit_code(tmp_path: Path) -> None:
     _require_arm64_execution()
 

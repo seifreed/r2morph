@@ -582,6 +582,9 @@ structural or emulated; it does not establish support for every binary or
 native runtime parity. Check the exact pass/format/architecture cell in the
 [support matrix](docs/support-matrix.json) and the measured cases in the
 [compatibility corpus](docs/compatibility-corpus.md).
+ELF AArch64 StringObfuscation has native ARM64 checks for execution parity,
+write scope, no-op behavior, and rollback; its required evidence gate is still
+pending.
 
 The eight bounded profiles tracked by the Linux CI gates are recorded as
 supported in the [support matrix](docs/support-matrix.json), each within its

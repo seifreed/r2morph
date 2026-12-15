@@ -3292,6 +3292,7 @@ def test_native_elf_arm64_string_obfuscation_has_exact_case_gate() -> None:
         "test_elf_arm64_string_obfuscation_probability_zero_is_full_image_noop",
         "test_elf_arm64_string_obfuscation_partial_write_restores_full_image",
         "test_elf_arm64_string_obfuscation_validation_rejection_restores_full_image",
+        "test_elf_arm64_string_obfuscation_validator_exception_restores_full_image",
     )
 
     expect(
