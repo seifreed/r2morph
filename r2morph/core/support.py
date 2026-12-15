@@ -48,6 +48,7 @@ class SupportMatrix:
                 "stack-strings",
                 "string-obfuscation",
                 "pattern-substitution",
+                "polymorphic-engine",
             ),
             "linux/ELF/arm64": (
                 "nop",
@@ -71,6 +72,7 @@ class SupportMatrix:
                 "stack-strings",
                 "string-obfuscation",
                 "pattern-substitution",
+                "polymorphic-engine",
             ),
             "linux/ELF/x86": (
                 "nop",
@@ -94,6 +96,7 @@ class SupportMatrix:
                 "stack-strings",
                 "string-obfuscation",
                 "pattern-substitution",
+                "polymorphic-engine",
             ),
             "linux/ELF/x86_64": (
                 "nop",
@@ -141,6 +144,7 @@ class SupportMatrix:
                 "stack-strings",
                 "string-obfuscation",
                 "pattern-substitution",
+                "polymorphic-engine",
             ),
             "macos/Mach-O/arm64": (
                 "nop",
@@ -164,6 +168,7 @@ class SupportMatrix:
                 "stack-strings",
                 "string-obfuscation",
                 "pattern-substitution",
+                "polymorphic-engine",
             ),
             "macos/Mach-O/x86": (
                 "nop",
@@ -187,6 +192,7 @@ class SupportMatrix:
                 "stack-strings",
                 "string-obfuscation",
                 "pattern-substitution",
+                "polymorphic-engine",
             ),
             "macos/Mach-O/x86_64": (
                 "nop",
@@ -210,6 +216,7 @@ class SupportMatrix:
                 "stack-strings",
                 "string-obfuscation",
                 "pattern-substitution",
+                "polymorphic-engine",
             ),
             "windows/PE/arm32": (
                 "nop",
@@ -233,6 +240,7 @@ class SupportMatrix:
                 "stack-strings",
                 "string-obfuscation",
                 "pattern-substitution",
+                "polymorphic-engine",
             ),
             "windows/PE/arm64": (
                 "nop",
@@ -256,6 +264,7 @@ class SupportMatrix:
                 "stack-strings",
                 "string-obfuscation",
                 "pattern-substitution",
+                "polymorphic-engine",
             ),
             "windows/PE/x86": (
                 "nop",

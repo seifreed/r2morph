@@ -41,11 +41,13 @@ _EXPECTED_ELF_ARM32_CONTROL_FLOW_FLATTENING_EVIDENCE = 10
 _EXPECTED_PE_ARMNT_OPAQUE_PREDICATES_EVIDENCE = 8
 _EXPECTED_MACHO_I386_IMPORT_OBFUSCATION_EVIDENCE = 13
 _EXPECTED_MACHO_ARM32_IMPORT_OBFUSCATION_EVIDENCE = 15
+_POLYMORPHIC_ENGINE_TRANSACTION_CASES = 4
+_POLYMORPHIC_ENGINE_PATTERN_CASES = 5
 _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 8, "preview": 1, "supported": 255}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"supported": 264}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -1542,14 +1544,16 @@ def test_support_matrix_records_bounded_elf_x86_32_polymorphic_engine_evidence()
     )
 
     expect(
-        cell["status"] == "evidenced"
-        and cell["support_status"] == "experimental"
-        and cell["evidence"]
-        == ["tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_polymorphic_engine_preserves_execution"]
+        PolymorphicEnginePass().get_support().supports("ELF", "x86")
+        and cell["status"] == "evidenced"
+        and cell["support_status"] == "supported"
+        and len(cell["evidence"]) == _POLYMORPHIC_ENGINE_TRANSACTION_CASES
+        and "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_polymorphic_engine_preserves_execution"
+        in cell["evidence"]
     )
 
 
-def test_support_matrix_records_elf_arm32_polymorphic_engine_as_experimental() -> None:
+def test_support_matrix_records_bounded_elf_arm32_polymorphic_engine() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -1558,7 +1562,8 @@ def test_support_matrix_records_elf_arm32_polymorphic_engine_as_experimental() -
     )
 
     expect(
-        cell["support_status"] == "experimental"
+        PolymorphicEnginePass().get_support().supports("ELF", "arm")
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
@@ -1576,7 +1581,7 @@ def test_support_matrix_records_elf_arm32_polymorphic_engine_as_experimental() -
     )
 
 
-def test_support_matrix_records_macho_x86_64_polymorphic_engine_preview() -> None:
+def test_support_matrix_records_bounded_macho_x86_64_polymorphic_engine() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -1586,12 +1591,10 @@ def test_support_matrix_records_macho_x86_64_polymorphic_engine_preview() -> Non
 
     expect(
         cell["status"] == "evidenced"
-        and cell["support_status"] == "preview"
-        and cell["evidence"]
-        == [
-            "tests/integration/test_macho_x86_64_native.py::"
-            "test_macho_x86_64_polymorphic_engine_preserves_native_observables"
-        ]
+        and cell["support_status"] == "supported"
+        and len(cell["evidence"]) == _POLYMORPHIC_ENGINE_TRANSACTION_CASES
+        and "tests/integration/test_macho_x86_64_native.py::"
+        "test_macho_x86_64_polymorphic_engine_preserves_native_observables" in cell["evidence"]
     )
 
 
@@ -1627,12 +1630,44 @@ def test_support_matrix_records_pe_x86_polymorphic_engine_as_supported() -> None
         for cell in build_matrix(document)["cells"]
         if (cell["pass"], cell["format"], cell["architecture"]) == ("polymorphic-engine", "PE", "x86")
     )
-
     expect(
         cell["status"] == "evidenced"
         and cell["support_status"] == "supported"
         and "tests/integration/test_nop_insertion_pe_real.py::test_polymorphic_engine_pe_x86_preserves_native_execution"
         in cell["evidence"]
+    )
+
+
+def test_polymorphic_engine_promoted_profiles_match_matrix_and_runtime_support() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cells = {
+        (cell["format"], cell["architecture"]): cell
+        for cell in build_matrix(document)["cells"]
+        if cell["pass"] == "polymorphic-engine"  # noqa: S105
+    }
+    promoted = {
+        ("ELF", "x86"),
+        ("ELF", "AArch64"),
+        ("ELF", "ARM"),
+        ("Mach-O", "x86-64"),
+        ("Mach-O", "x86"),
+        ("Mach-O", "AArch64"),
+        ("Mach-O", "ARM"),
+        ("PE", "AArch64"),
+        ("PE", "ARM"),
+    }
+    support = PolymorphicEnginePass().get_support()
+    expect(all(cells[target]["support_status"] == "supported" for target in promoted))
+    expect(all(cells[target]["status"] == "evidenced" for target in promoted))
+    expect(all(len(cells[target]["evidence"]) >= _POLYMORPHIC_ENGINE_TRANSACTION_CASES for target in promoted))
+    expect(
+        all(
+            support.supports(
+                format_name,
+                {"x86-64": "x86_64", "AArch64": "arm64", "ARM": "arm"}.get(architecture, architecture),
+            )
+            for format_name, architecture in promoted
+        )
     )
 
 
@@ -5492,6 +5527,15 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
             ("dead-code-injection", "ELF", "ARM"),
             ("api-hashing", "PE", "AArch64"),
             ("polymorphic-engine", "PE", "x86-64"),
+            ("polymorphic-engine", "ELF", "x86"),
+            ("polymorphic-engine", "ELF", "AArch64"),
+            ("polymorphic-engine", "ELF", "ARM"),
+            ("polymorphic-engine", "Mach-O", "x86-64"),
+            ("polymorphic-engine", "Mach-O", "x86"),
+            ("polymorphic-engine", "Mach-O", "AArch64"),
+            ("polymorphic-engine", "Mach-O", "ARM"),
+            ("polymorphic-engine", "PE", "AArch64"),
+            ("polymorphic-engine", "PE", "ARM"),
             ("instruction-expansion", "Mach-O", "ARM"),
             ("short-jump-patching", "Mach-O", "AArch64"),
             ("short-jump-patching", "Mach-O", "ARM"),
@@ -6299,7 +6343,7 @@ def test_support_matrix_records_macho_i386_code_mobility_as_supported() -> None:
     )
 
 
-def test_support_matrix_records_macho_i386_polymorphic_engine_as_experimental() -> None:
+def test_support_matrix_records_bounded_macho_i386_polymorphic_engine() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(
         cell
@@ -6308,13 +6352,11 @@ def test_support_matrix_records_macho_i386_polymorphic_engine_as_experimental() 
     )
     expect(
         PolymorphicEnginePass().get_support().supports("Mach-O", "x86")
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
-        and cell["evidence"]
-        == [
-            "tests/integration/test_macho_x86_polymorphic_engine.py::"
-            "test_macho_x86_polymorphic_engine_substitution_profile_preserves_observables"
-        ]
+        and len(cell["evidence"]) == _POLYMORPHIC_ENGINE_TRANSACTION_CASES
+        and "tests/integration/test_macho_x86_polymorphic_engine.py::"
+        "test_macho_x86_polymorphic_engine_substitution_profile_preserves_observables" in cell["evidence"]
     )
 
 
@@ -6328,13 +6370,9 @@ def test_support_matrix_records_macho_arm64_polymorphic_engine_profile() -> None
 
     expect(
         PolymorphicEnginePass().get_support().supports("Mach-O", "arm64")
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
-        and cell["evidence"]
-        == [
-            "tests/integration/test_macho_arm64_polymorphic_engine.py::"
-            "test_macho_arm64_polymorphic_engine_pattern_profile_preserves_observables"
-        ]
+        and len(cell["evidence"]) == _POLYMORPHIC_ENGINE_PATTERN_CASES
     )
 
 
@@ -6348,13 +6386,9 @@ def test_support_matrix_records_pe_arm64_polymorphic_engine_profile() -> None:
 
     expect(
         PolymorphicEnginePass().get_support().supports("PE", "arm64")
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
-        and cell["evidence"]
-        == [
-            "tests/integration/test_polymorphic_engine_pe_arm64.py::"
-            "test_pe_arm64_polymorphic_engine_pattern_profile_preserves_observables"
-        ]
+        and len(cell["evidence"]) == _POLYMORPHIC_ENGINE_PATTERN_CASES
     )
 
 
@@ -6368,13 +6402,9 @@ def test_support_matrix_records_pe_armnt_thumb_polymorphic_engine_profile() -> N
 
     expect(
         PolymorphicEnginePass().get_support().supports("PE", "arm")
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
-        and cell["evidence"]
-        == [
-            "tests/integration/test_polymorphic_engine_pe_armnt_thumb.py::"
-            "test_pe_armnt_thumb_polymorphic_engine_pattern_profile_preserves_observables"
-        ]
+        and len(cell["evidence"]) == _POLYMORPHIC_ENGINE_PATTERN_CASES
     )
 
 
@@ -6560,13 +6590,9 @@ def test_support_matrix_records_macho_arm32_polymorphic_engine_profile() -> None
 
     expect(
         PolymorphicEnginePass().get_support().supports("Mach-O", "arm")
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
-        and cell["evidence"]
-        == [
-            "tests/integration/test_macho_arm32_polymorphic_engine.py::"
-            "test_macho_arm32_polymorphic_engine_pattern_profile_preserves_observables"
-        ]
+        and len(cell["evidence"]) == _POLYMORPHIC_ENGINE_PATTERN_CASES
     )
 
 

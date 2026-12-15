@@ -340,7 +340,7 @@ Evidence note: the exact 45-case Mach-O ARM32/A32 profile steps passed in [Linux
 | Windows x64 (WoW64) · PE x86 | `block-reordering` | Native Windows run [49058746977](https://github.com/seifreed/r2morph/actions/runs/49058746977) passed nine-input output parity, probability-zero byte no-op, partial-write rollback, and write-exception rollback for the tested fixed-image profile. |
 | Windows x64 (WoW64) · PE x86 | `dead-code-injection` | Native Windows run [49060102732](https://github.com/seifreed/r2morph/actions/runs/49060102732) passed padding replacement/output parity, probability-zero no-op, and partial-write rollback. |
 | Windows x64 · PE x86-64 | `api-hashing` | Native Windows run [49045701395](https://github.com/seifreed/r2morph/actions/runs/49045701395) passed eight resolver and execution cases, including all five hash algorithms, a five-argument direct export, forwarder fallback, and import-thunk parity. The boundary is PE executables with verified call sites and import thunks; DLLs fail closed. |
-| Windows x64 · PE x86-64 | `polymorphic-engine` | Native Windows job [151616087533 in run 49277991511](https://github.com/seifreed/r2morph/actions/runs/49277991511/job/151616087533) passed four exact cases for the substitution-only profile: execution parity, disabled-stage image identity, child rejection, and partial-write rollback. Other stage combinations remain preview. |
+| Windows x64 · PE x86-64 | `polymorphic-engine` | Native Windows job [151616087533 in run 49277991511](https://github.com/seifreed/r2morph/actions/runs/49277991511/job/151616087533) passed four exact cases for the substitution-only profile: execution parity, disabled-stage image identity, child rejection, and partial-write rollback. Other stage combinations are outside this verified profile. |
 | Windows x64 · PE x86-64 | `substitute` | Native Windows cases in run [49045701395](https://github.com/seifreed/r2morph/actions/runs/49045701395) passed live-carry and optimized-output checks, probability-zero no-op, validation rollback, and partial-write rollback. |
 | Windows x64 · PE x86-64 | `register` | Native Windows cases in run [49045701395](https://github.com/seifreed/r2morph/actions/runs/49045701395) passed live-flags and optimized-output checks, probability-zero no-op, validation rollback, and write-failure rollback. |
 | Windows x64 · PE x86-64 | `instruction-expansion` | Native Windows run [49055810266](https://github.com/seifreed/r2morph/actions/runs/49055810266) passed output parity, probability-zero, validation rejection, and partial-write rollback for `shl eax, 1` → `add eax, eax`. |
@@ -620,8 +620,9 @@ probability-zero image identity, partial-write rollback, and validator-rejection
 rollback. AntiDisassembly is stable only for its tested code-cave fixture.
 ELF x86-32 OpaquePredicates is supported only for its tested cave fixture.
 Other x86-32 pass cells are supported only within the profiles and evidence
-listed in the support matrix; ELF x86-32 PolymorphicEngine remains experimental
-pending its exact emulator gate.
+listed in the support matrix. ELF x86-32 PolymorphicEngine is supported for its
+pinned native fixture and tested substitution stage; other fixtures and stage
+combinations are outside that profile.
 ELF x86-64 block reordering now has an exact Linux native gate: the positive
 case requires a real block move and compares process output across nine inputs,
 while the zero-probability case must leave the image byte-identical. ELF AArch64
@@ -644,8 +645,7 @@ layouts remain unverified.
 
 ### Other formats and architectures
 
-The remaining preview and experimental target cells are PolymorphicEngine
-profiles, listed near the end of this section. Other non-official cells are
+All declared target cells are supported within their documented evidence boundaries. Other non-official cells are
 supported only within their documented fixture and evidence boundaries; some
 evidence is structural or emulated and does not establish support for every
 binary or native runtime parity. Check the exact pass/format/architecture cell in the
@@ -773,17 +773,14 @@ under Unicorn. [CI run 49474203480, job 152302203959](https://github.com/seifree
 passed ten exact cases for call parity, guarded-cave rejection, probability-zero
 identity, write and validation rollback, machine validation, and malformed
 disassembly. Native Windows ARM execution is not claimed.
-ELF ARM32/A32 PolymorphicEngine remains experimental pending its exact
-five-case Linux Unicorn gate for the pattern-only fixture profile. It checks
-state parity, disabled-profile identity, partial-write rollback, and validator
-rejection or exception rollback; the default multi-stage engine profile and
-native ARM execution are not claimed. Exact profile gates have also been added
-for ELF x86-32/AArch64, PE ARM64/ARMNT, and Mach-O i386, x86-64, ARM32, and
-ARM64. Those profiles remain experimental or preview until their CI evidence
-passes; each gate is limited to its pinned fixture and enabled stage set.
-The ELF AArch64 gate builds its fixture with Clang and LLD; CI installs both
-tools explicitly so missing cross-target tooling cannot turn its required
-cases into skips.
+PolymorphicEngine target cells are supported only within their verified
+fixture and enabled-stage profiles. Linux CI run
+[49499546289](https://github.com/seifreed/r2morph/actions/runs/49499546289)
+passed the exact gates for ELF x86-32, ARM32/A32, and AArch64; PE ARM64 and
+ARMNT Thumb; and Mach-O i386, x86-64, ARM32, and ARM64. The ELF AArch64 gate
+builds its fixture with Clang and LLD. These gates check observable parity,
+disabled-stage no-op behavior, and rollback on failure. They do not establish
+support for arbitrary stage combinations or native execution on every target.
 ELF ARM32/A32 APIHashing is bounded stable for its pinned static fixture under
 Unicorn. A new exact 13-case Linux transaction gate is pending; Clang builds
 the fixture and Unicorn models the PLT, so native loader resolution and ARM

@@ -114,14 +114,14 @@ def _check_readme_cross_platform_parity(matrix: dict[str, object]) -> None:
             for cell in entry["target_cells"]
             if cell in non_official_unstable
         )
-        else "Other targets remain"
+        else "All declared target cells are supported within their documented evidence boundaries"
     )
 
     for fragment in (
         f"The supported baseline is {target_description}.",
         f"All {len(stable_passes)} mutation passes are Tier 1",
         experimental_scope,
-        "pass-specific preview or experimental support" if not non_official_unstable else target_scope,
+        target_scope,
         "docs/support-matrix.json",
     ):
         if fragment not in readme:
