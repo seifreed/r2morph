@@ -341,6 +341,17 @@ def _build_native_pattern_fixture(tmp_path: Path, name: str, assembly: str) -> P
     return binary
 
 
+def _force_xor_with_junk_generator(monkeypatch: pytest.MonkeyPatch) -> None:
+    original_choices = randomness.choices
+
+    def choose_generator(population: list[object], **kwargs: object) -> list[object]:
+        if generator_xor_with_junk in population:
+            return [generator_xor_with_junk] * int(kwargs["k"])
+        return original_choices(population, **kwargs)
+
+    monkeypatch.setattr(randomness, "choices", choose_generator)
+
+
 def _mutate_until_pool_selected(source: Path, tmp_path: Path, pool_name: str) -> tuple[Path, list[object]]:
     for seed in range(64):
         mutated = tmp_path / f"{source.name}-{pool_name}-{seed}"
@@ -697,7 +708,7 @@ def test_pattern_substitution_add_one_to_inc_preserves_native_result_when_flags_
     )
 
     target = tmp_path / "pattern-add-inc-mutated"
-    shutil.copyfile(original, target)
+    shutil.copy2(original, target)
     _force_add_inc_generator(monkeypatch)
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
@@ -765,7 +776,7 @@ def test_pattern_substitution_add_to_inc_partial_write_restores_native_image(
     source = _build_native_pattern_fixture(tmp_path, "pattern-add-inc-rollback-source", _NATIVE_ADD_INC_ASSEMBLY)
     original = source.read_bytes()
     target = tmp_path / "pattern-add-inc-partial"
-    shutil.copyfile(source, target)
+    shutil.copy2(source, target)
     original_result = run_command([str(target)], capture_output=True)
     _force_add_inc_generator(monkeypatch)
 
@@ -1093,7 +1104,7 @@ def test_pattern_substitution_junk_enhanced_oversize_rewrite_is_native_noop(
     )
     original = target.read_bytes()
     original_result = run_command([str(target)], capture_output=True)
-    monkeypatch.setattr(randomness, "choices", lambda _population, **kwargs: [generator_xor_with_junk] * kwargs["k"])
+    _force_xor_with_junk_generator(monkeypatch)
 
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
