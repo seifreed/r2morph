@@ -43,7 +43,7 @@ _EXPECTED_EVIDENCED_CELLS = 264
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
-_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 48, "preview": 3, "supported": 213}
+_EXPECTED_TARGET_SUPPORT_STATUS_COUNTS = {"experimental": 47, "preview": 3, "supported": 214}
 _EXPECTED_NON_OFFICIAL_EVIDENCED_CELLS = 242
 _EXPECTED_NON_OFFICIAL_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_NON_OFFICIAL_MISSING_EVIDENCE_CELLS = 0
@@ -2468,12 +2468,20 @@ def test_support_matrix_records_elf_arm64_pattern_substitution_evidence() -> Non
     expect(
         PatternSubstitutionPass().get_support().supports("ELF", "arm64")
         and cell["declared_support"]
-        and cell["support_status"] == "experimental"
+        and cell["support_status"] == "supported"
         and cell["status"] == "evidenced"
         and cell["evidence"]
         == [
             "tests/integration/test_pattern_substitution_elf_arm64.py::"
-            "test_elf_arm64_pattern_substitution_rewrites_zero_move_and_preserves_results"
+            "test_elf_arm64_pattern_substitution_rewrites_zero_move_and_preserves_results",
+            "tests/integration/test_pattern_substitution_elf_arm64.py::"
+            "test_elf_arm64_pattern_substitution_probability_zero_is_full_image_noop",
+            "tests/integration/test_pattern_substitution_elf_arm64.py::"
+            "test_elf_arm64_pattern_substitution_partial_write_restores_full_image",
+            "tests/integration/test_pattern_substitution_elf_arm64.py::"
+            "test_elf_arm64_pattern_substitution_validation_rejection_restores_full_image",
+            "tests/integration/test_pattern_substitution_elf_arm64.py::"
+            "test_elf_arm64_pattern_substitution_validation_exception_restores_full_image",
         ]
     )
 
@@ -5058,6 +5066,7 @@ def test_support_matrix_limits_non_official_stable_status_to_verified_cells() ->
         == {
             ("control-flow-flattening", "ELF", "AArch64"),
             ("constant-unfolding", "ELF", "ARM"),
+            ("pattern-substitution", "ELF", "AArch64"),
             ("constant-unfolding", "PE", "ARM"),
             ("control-flow-flattening", "PE", "ARM"),
             ("function-outlining", "PE", "ARM"),

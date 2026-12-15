@@ -4464,7 +4464,11 @@
           "format": "ELF",
           "architecture": "AArch64",
           "evidence": [
-            "tests/integration/test_pattern_substitution_elf_arm64.py::test_elf_arm64_pattern_substitution_rewrites_zero_move_and_preserves_results"
+            "tests/integration/test_pattern_substitution_elf_arm64.py::test_elf_arm64_pattern_substitution_rewrites_zero_move_and_preserves_results",
+            "tests/integration/test_pattern_substitution_elf_arm64.py::test_elf_arm64_pattern_substitution_probability_zero_is_full_image_noop",
+            "tests/integration/test_pattern_substitution_elf_arm64.py::test_elf_arm64_pattern_substitution_partial_write_restores_full_image",
+            "tests/integration/test_pattern_substitution_elf_arm64.py::test_elf_arm64_pattern_substitution_validation_rejection_restores_full_image",
+            "tests/integration/test_pattern_substitution_elf_arm64.py::test_elf_arm64_pattern_substitution_validation_exception_restores_full_image"
           ]
         },
         {
@@ -4562,7 +4566,7 @@
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "support_status": "experimental"
+          "support_status": "supported"
         },
         {
           "format": "PE",
@@ -5246,9 +5250,9 @@
       "declared_support_cells": 264,
       "unclaimed_cells": 0,
       "target_support_status_counts": {
-        "experimental": 48,
+        "experimental": 47,
         "preview": 3,
-        "supported": 213
+        "supported": 214
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -9503,10 +9507,14 @@
         "format": "ELF",
         "architecture": "AArch64",
         "declared_support": true,
-        "support_status": "experimental",
+        "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_pattern_substitution_elf_arm64.py::test_elf_arm64_pattern_substitution_rewrites_zero_move_and_preserves_results"
+          "tests/integration/test_pattern_substitution_elf_arm64.py::test_elf_arm64_pattern_substitution_rewrites_zero_move_and_preserves_results",
+          "tests/integration/test_pattern_substitution_elf_arm64.py::test_elf_arm64_pattern_substitution_probability_zero_is_full_image_noop",
+          "tests/integration/test_pattern_substitution_elf_arm64.py::test_elf_arm64_pattern_substitution_partial_write_restores_full_image",
+          "tests/integration/test_pattern_substitution_elf_arm64.py::test_elf_arm64_pattern_substitution_validation_rejection_restores_full_image",
+          "tests/integration/test_pattern_substitution_elf_arm64.py::test_elf_arm64_pattern_substitution_validation_exception_restores_full_image"
         ]
       },
       {
