@@ -82,6 +82,26 @@ _PROFILES = {
             ),
         },
     ),
+    "elf-x86-64-instruction-substitution-test-self": (
+        "ELF x86-64 InstructionSubstitution TEST-to-OR self",
+        {
+            *(
+                f"test_elf_x86_64_test_self_to_or_self_preserves_native_state_and_exact_bytes[{register}-{value:x}-{flags:x}]"
+                for register in ("rax", "rbx", "rcx", "rdx", "rbp", "rsi", "rdi", *(f"r{i}" for i in range(8, 16)))
+                for value in (0, 1, 0x8000000000000000, 0xFFFFFFFFFFFFFFFF)
+                for flags in (2, 3, 70, 2194)
+            ),
+            *(
+                f"test_elf_x86_64_test_self_{operation}[{register}]"
+                for operation in (
+                    "probability_zero_is_full_image_noop",
+                    "partial_write_restores_full_image",
+                    "validation_rejection_restores_full_image",
+                )
+                for register in ("rax", "rbx", "rcx", "rdx", "rbp", "rsi", "rdi", *(f"r{i}" for i in range(8, 16)))
+            ),
+        },
+    ),
     "elf-x86-64-instruction-substitution-immediate-one": (
         "ELF x86-64 InstructionSubstitution ADD/SUB immediate-one",
         {
