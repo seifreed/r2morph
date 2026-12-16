@@ -87,6 +87,7 @@ jobs:
           tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_edx_to_lea.py::test_elf_x86_64_mov_ebx_edx_to_lea_validator_rejection_rolls_back_full_image
           tests/integration/test_pattern_substitution_elf_x86_64_add_rcx_imm3_to_lea.py
           tests/integration/test_pattern_substitution_elf_x86_64_mov_zero_to_xor.py
+          tests/integration/test_pattern_substitution_elf_x86_64_rax_zero_to_xor.py
 
       - name: Require exact ELF x86-64 PatternSubstitution evidence
         if: always()
