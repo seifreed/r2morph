@@ -241,6 +241,9 @@ def test_native_windows_arm64_pe_smoke_uses_arm_runner_and_python_315() -> None:
     smoke = next(step for step in job["steps"] if step.get("name") == "Run native ARM64 PE NOP smoke")
     gate = next(step for step in job["steps"] if step.get("name") == "Require native ARM64 PE mutation cases")
     upload = next(step for step in job["steps"] if step.get("name") == "Upload native ARM64 PE NOP evidence")
+    gate_cases = gate["run"] + (_ROOT / ".github" / "scripts" / "require_native_arm64_pe_cases.ps1").read_text(
+        encoding="utf-8"
+    )
 
     expect(
         job["runs-on"] == "windows-11-arm"
@@ -253,42 +256,42 @@ def test_native_windows_arm64_pe_smoke_uses_arm_runner_and_python_315() -> None:
         and smoke["env"]["R2MORPH_RUNNER_ARCH"] == "${{ runner.arch }}"
         and "--junitxml=windows-arm64-pe-nop.xml" in smoke["run"]
         and "test_pe_arm64_nop_insertion_preserves_native_exit_code" in smoke["run"]
-        and '"test_pe_arm64_nop_insertion_preserves_native_exit_code[rdata-self-move]"' in gate["run"]
-        and '"test_pe_arm64_nop_insertion_preserves_native_exit_code[nop-and-multiple-self-moves]"' in gate["run"]
-        and '"test_pe_arm64_nop_insertion_zero_probability_is_a_noop[rdata-self-move]"' in gate["run"]
-        and '"test_pe_arm64_nop_insertion_zero_probability_is_a_noop[nop-and-multiple-self-moves]"' in gate["run"]
+        and '"test_pe_arm64_nop_insertion_preserves_native_exit_code[rdata-self-move]"' in gate_cases
+        and '"test_pe_arm64_nop_insertion_preserves_native_exit_code[nop-and-multiple-self-moves]"' in gate_cases
+        and '"test_pe_arm64_nop_insertion_zero_probability_is_a_noop[rdata-self-move]"' in gate_cases
+        and '"test_pe_arm64_nop_insertion_zero_probability_is_a_noop[nop-and-multiple-self-moves]"' in gate_cases
         and "test_pe_arm64_register_substitution_preserves_native_exit_code[pe_arm64_string_obfuscation]"
         in smoke["run"]
         and "test_pe_arm64_register_substitution_preserves_native_exit_code[pe_arm64_dead_code]" in smoke["run"]
         and '"test_pe_arm64_register_substitution_preserves_native_exit_code[pe_arm64_string_obfuscation]"'
-        in gate["run"]
-        and '"test_pe_arm64_register_substitution_preserves_native_exit_code[pe_arm64_dead_code]"' in gate["run"]
+        in gate_cases
+        and '"test_pe_arm64_register_substitution_preserves_native_exit_code[pe_arm64_dead_code]"' in gate_cases
         and "test_pe_arm64_register_substitution_probability_zero_is_byte_noop" in smoke["run"]
-        and '"test_pe_arm64_register_substitution_probability_zero_is_byte_noop"' in gate["run"]
+        and '"test_pe_arm64_register_substitution_probability_zero_is_byte_noop"' in gate_cases
         and "test_pe_arm64_register_substitution_validation_rejection_rolls_back_full_image" in smoke["run"]
-        and '"test_pe_arm64_register_substitution_validation_rejection_rolls_back_full_image"' in gate["run"]
+        and '"test_pe_arm64_register_substitution_validation_rejection_rolls_back_full_image"' in gate_cases
         and "test_pe_arm64_register_substitution_partial_write_restores_full_image" in smoke["run"]
-        and '"test_pe_arm64_register_substitution_partial_write_restores_full_image"' in gate["run"]
+        and '"test_pe_arm64_register_substitution_partial_write_restores_full_image"' in gate_cases
         and "test_pe_arm64_string_obfuscation_preserves_native_exit_code" in smoke["run"]
         and "test_pe_arm64_register_substitution_preserves_native_exit_code" in smoke["run"]
         and "test_pe_arm64_instruction_substitution_preserves_native_exit_code" in smoke["run"]
-        and '"test_pe_arm64_instruction_substitution_preserves_native_exit_code"' in gate["run"]
+        and '"test_pe_arm64_instruction_substitution_preserves_native_exit_code"' in gate_cases
         and "test_pe_arm64_instruction_substitution_probability_zero_is_byte_noop" in smoke["run"]
-        and '"test_pe_arm64_instruction_substitution_probability_zero_is_byte_noop"' in gate["run"]
+        and '"test_pe_arm64_instruction_substitution_probability_zero_is_byte_noop"' in gate_cases
         and "test_pe_arm64_instruction_substitution_validation_rejection_rolls_back_full_image" in smoke["run"]
-        and '"test_pe_arm64_instruction_substitution_validation_rejection_rolls_back_full_image"' in gate["run"]
+        and '"test_pe_arm64_instruction_substitution_validation_rejection_rolls_back_full_image"' in gate_cases
         and "test_pe_arm64_instruction_substitution_partial_write_restores_full_image" in smoke["run"]
-        and '"test_pe_arm64_instruction_substitution_partial_write_restores_full_image"' in gate["run"]
+        and '"test_pe_arm64_instruction_substitution_partial_write_restores_full_image"' in gate_cases
         and "test_pe_arm64_constant_unfolding_preserves_native_exit_code" in smoke["run"]
-        and '"test_pe_arm64_constant_unfolding_preserves_native_exit_code"' in gate["run"]
+        and '"test_pe_arm64_constant_unfolding_preserves_native_exit_code"' in gate_cases
         and "test_pe_arm64_instruction_expansion_preserves_native_exit_code" in smoke["run"]
-        and '"test_pe_arm64_instruction_expansion_preserves_native_exit_code"' in gate["run"]
+        and '"test_pe_arm64_instruction_expansion_preserves_native_exit_code"' in gate_cases
         and "test_pe_arm64_dead_code_injection_preserves_native_exit_code" in smoke["run"]
-        and '"test_pe_arm64_dead_code_injection_preserves_native_exit_code"' in gate["run"]
+        and '"test_pe_arm64_dead_code_injection_preserves_native_exit_code"' in gate_cases
         and "test_pe_arm64_opaque_predicates_preserve_native_process_result" in smoke["run"]
-        and '"test_pe_arm64_opaque_predicates_preserve_native_process_result"' in gate["run"]
+        and '"test_pe_arm64_opaque_predicates_preserve_native_process_result"' in gate_cases
         and "test_pe_arm64_anti_disassembly_preserves_native_process_result" in smoke["run"]
-        and '"test_pe_arm64_anti_disassembly_preserves_native_process_result"' in gate["run"]
+        and '"test_pe_arm64_anti_disassembly_preserves_native_process_result"' in gate_cases
         and "always()" in upload["if"]
         and upload["with"]["path"] == "windows-arm64-pe-nop.xml"
     )
@@ -449,10 +452,7 @@ def test_native_linux_elf_arm64_nop_smoke_requires_native_junit_evidence() -> No
         "test_elf_arm64_instruction_expansion_mov_zero_probability_zero_is_full_image_noop",
         "test_elf_arm64_instruction_expansion_mov_zero_partial_write_restores_full_image",
         "test_elf_arm64_instruction_expansion_mov_zero_validation_rejection_restores_full_image",
-        "test_elf_arm64_instruction_expansion_add_sub_one_rewrites_preserve_native_exit_code",
-        "test_elf_arm64_instruction_expansion_add_sub_one_probability_zero_is_full_image_noop",
-        "test_elf_arm64_instruction_expansion_add_sub_one_partial_writes_restore_full_image",
-        "test_elf_arm64_instruction_expansion_add_sub_one_validation_rejection_restores_full_image",
+        "test_elf_arm64_instruction_expansion_unsupported_add_sub_one_aliases_are_full_image_noop",
     )
     smoke_selectors = (
         "test_elf_arm64_nop_insertion_preserves_native_exit_code",
@@ -472,10 +472,7 @@ def test_native_linux_elf_arm64_nop_smoke_requires_native_junit_evidence() -> No
         "test_elf_arm64_instruction_expansion_mov_zero_probability_zero_is_full_image_noop",
         "test_elf_arm64_instruction_expansion_mov_zero_partial_write_restores_full_image",
         "test_elf_arm64_instruction_expansion_mov_zero_validation_rejection_restores_full_image",
-        "test_elf_arm64_instruction_expansion_add_sub_one_rewrites_preserve_native_exit_code",
-        "test_elf_arm64_instruction_expansion_add_sub_one_probability_zero_is_full_image_noop",
-        "test_elf_arm64_instruction_expansion_add_sub_one_partial_writes_restore_full_image",
-        "test_elf_arm64_instruction_expansion_add_sub_one_validation_rejection_restores_full_image",
+        "test_elf_arm64_instruction_expansion_unsupported_add_sub_one_aliases_are_full_image_noop",
     )
     smoke_run = smoke["run"]
     gate_run = gate["run"]

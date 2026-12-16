@@ -2194,21 +2194,54 @@ def _restrict_to_add_one_compute(binary: Binary, monkeypatch: pytest.MonkeyPatch
     function = next(
         function for function in binary.get_functions() if str(function.get("name", "")).endswith("compute")
     )
+    function_address = int(function.get("offset", function.get("addr", 0)))
+    candidate = next(
+        instruction
+        for instruction in binary.get_function_disasm(function_address)
+        if " ".join(str(instruction.get("disasm", "")).lower().replace("addl", "add").split()) == "add eax, 1"
+    )
     monkeypatch.setattr(binary, "get_functions", lambda: [function])
+    monkeypatch.setattr(
+        binary,
+        "get_function_disasm",
+        lambda address: [candidate] if address == function_address else [],
+    )
 
 
 def _restrict_to_sub_one_compute(binary: Binary, monkeypatch: pytest.MonkeyPatch) -> None:
     function = next(
         function for function in binary.get_functions() if str(function.get("name", "")).endswith("compute")
     )
+    function_address = int(function.get("offset", function.get("addr", 0)))
+    candidate = next(
+        instruction
+        for instruction in binary.get_function_disasm(function_address)
+        if " ".join(str(instruction.get("disasm", "")).lower().replace("subl", "sub").split()) == "sub eax, 1"
+    )
     monkeypatch.setattr(binary, "get_functions", lambda: [function])
+    monkeypatch.setattr(
+        binary,
+        "get_function_disasm",
+        lambda address: [candidate] if address == function_address else [],
+    )
 
 
 def _restrict_to_mov_one_compute(binary: Binary, monkeypatch: pytest.MonkeyPatch) -> None:
     function = next(
         function for function in binary.get_functions() if str(function.get("name", "")).endswith("compute")
     )
+    function_address = int(function.get("offset", function.get("addr", 0)))
+    candidate = next(
+        instruction
+        for instruction in binary.get_function_disasm(function_address)
+        if " ".join(str(instruction.get("disasm", "")).lower().replace("movl", "mov").split()) == "mov eax, 1"
+    )
     monkeypatch.setattr(binary, "get_functions", lambda: [function])
+    monkeypatch.setattr(
+        binary,
+        "get_function_disasm",
+        lambda address: [candidate] if address == function_address else [],
+    )
 
 
 def _restrict_to_self_move_compute(binary: Binary, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -2477,6 +2510,14 @@ def _force_test_and_to_test(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
+def _force_test_or_to_or(monkeypatch: pytest.MonkeyPatch) -> None:
+    replacement = "or ecx, ecx"
+    monkeypatch.setattr(
+        "r2morph.mutations.instruction_substitution.random.choice",
+        lambda equivalents: replacement if replacement in equivalents else equivalents[0],
+    )
+
+
 def _expect_test_and_substitution_record(mutation_pass: InstructionSubstitutionPass) -> None:
     records = mutation_pass.get_records()
     expect(len(records) == 1, f"expected one exact AND/TEST substitution, got {records!r}")
@@ -2489,11 +2530,14 @@ def _expect_test_and_substitution_record(mutation_pass: InstructionSubstitutionP
     )
 
 
-def test_elf_x86_32_instruction_substitution_test_or_preserves_native_flags_and_results(tmp_path: Path) -> None:
+def test_elf_x86_32_instruction_substitution_test_or_preserves_native_flags_and_results(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
         pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
 
     binary_path = _build_test_or_substitution_fixture(tmp_path)
+    _force_test_or_to_or(monkeypatch)
     original_image = binary_path.read_bytes()
     original = run_command([binary_path], text=True, timeout=30)
     mutation_pass = _new_test_or_substitution_pass()
@@ -2545,6 +2589,7 @@ def test_elf_x86_32_instruction_substitution_test_or_partial_write_restores_full
         pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
 
     binary_path = _build_test_or_substitution_fixture(tmp_path)
+    _force_test_or_to_or(monkeypatch)
     original_image = binary_path.read_bytes()
     original = run_command([binary_path], text=True, timeout=30)
     mutation_pass = _new_test_or_substitution_pass()
@@ -2584,12 +2629,13 @@ def test_elf_x86_32_instruction_substitution_test_or_partial_write_restores_full
 
 
 def test_elf_x86_32_instruction_substitution_test_or_validation_rejection_restores_full_image(
-    tmp_path: Path,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
         pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
 
     binary_path = _build_test_or_substitution_fixture(tmp_path)
+    _force_test_or_to_or(monkeypatch)
     original_image = binary_path.read_bytes()
     original = run_command([binary_path], text=True, timeout=30)
     validation_calls: list[dict[str, object]] = []

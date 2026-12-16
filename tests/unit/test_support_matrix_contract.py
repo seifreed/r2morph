@@ -260,10 +260,7 @@ def test_elf_arm64_instruction_expansion_has_bounded_native_evidence() -> None:
             "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_expansion_mov_zero_probability_zero_is_full_image_noop",
             "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_expansion_mov_zero_partial_write_restores_full_image",
             "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_expansion_mov_zero_validation_rejection_restores_full_image",
-            "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_expansion_add_sub_one_rewrites_preserve_native_exit_code",
-            "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_expansion_add_sub_one_probability_zero_is_full_image_noop",
-            "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_expansion_add_sub_one_partial_writes_restore_full_image",
-            "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_expansion_add_sub_one_validation_rejection_restores_full_image",
+            "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_expansion_unsupported_add_sub_one_aliases_are_full_image_noop",
         ]
     )
 

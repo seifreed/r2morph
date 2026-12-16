@@ -8,6 +8,9 @@ from tests.utils.assertions import expect
 
 _ROOT = Path(__file__).resolve().parents[2]
 _WORKFLOW = (_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+_NATIVE_ARM64_PE_GATE = (_ROOT / ".github" / "scripts" / "require_native_arm64_pe_cases.ps1").read_text(
+    encoding="utf-8"
+)
 
 
 def _step(name: str, following_name: str) -> str:
@@ -174,12 +177,13 @@ def test_pe_arm64_constant_unfolding_cases_are_required_by_native_windows_gate()
     }
 
     expect("runs-on: windows-11-arm" in _WORKFLOW)
-    expect(all(case in run and case in require for case in cases))
-    expect("//failure|//error|//skipped" in require)
-    expect("$cases.Count -ne 61" in require)
+    expect("require_native_arm64_pe_cases.ps1" in require)
+    expect(all(case in run and f'"{case}"' in _NATIVE_ARM64_PE_GATE for case in cases))
+    expect("//failure|//error|//skipped" in _NATIVE_ARM64_PE_GATE)
+    expect("$cases.Count -ne 61" in _NATIVE_ARM64_PE_GATE)
     expect(
         all(
-            case in run and f'"{case}"' in require
+            case in run and f'"{case}"' in _NATIVE_ARM64_PE_GATE
             for case in (
                 "test_pe_arm64_instruction_expansion_probability_zero_is_full_image_noop",
                 "test_pe_arm64_instruction_expansion_validation_rejection_restores_full_image",
@@ -200,7 +204,7 @@ def test_pe_arm64_constant_unfolding_cases_are_required_by_native_windows_gate()
     )
     expect(
         all(
-            case in run and f'"{case}"' in require
+            case in run and f'"{case}"' in _NATIVE_ARM64_PE_GATE
             for case in (
                 "test_pe_arm64_opaque_predicates_preserve_native_process_result",
                 "test_pe_arm64_anti_disassembly_preserves_native_process_result",
