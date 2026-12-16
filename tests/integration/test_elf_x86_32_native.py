@@ -769,41 +769,41 @@ def _build_x86_32_elf(
         ".globl _start\n"
         ".type _start,@function\n"
         "_start:\n"
-        "    movl $0, %eax\n"
+        "    movl $0, %ebx\n"
         "    stc\n"
         "    call compute\n"
         "    setc %dl\n"
         "    movzbl %dl, %edx\n"
         "    cmpl $1, %edx\n"
         "    jne fail\n"
-        "    cmpl $0, %eax\n"
+        "    cmpl $0, %ebx\n"
         "    jne fail\n"
-        "    movl $1, %eax\n"
+        "    movl $1, %ebx\n"
         "    stc\n"
         "    call compute\n"
         "    setc %dl\n"
         "    movzbl %dl, %edx\n"
         "    cmpl $1, %edx\n"
         "    jne fail\n"
-        "    cmpl $1, %eax\n"
+        "    cmpl $1, %ebx\n"
         "    jne fail\n"
-        "    movl $0x80000000, %eax\n"
+        "    movl $0x80000000, %ebx\n"
         "    stc\n"
         "    call compute\n"
         "    setc %dl\n"
         "    movzbl %dl, %edx\n"
         "    cmpl $1, %edx\n"
         "    jne fail\n"
-        "    cmpl $0x80000000, %eax\n"
+        "    cmpl $0x80000000, %ebx\n"
         "    jne fail\n"
-        "    movl $-1, %eax\n"
+        "    movl $-1, %ebx\n"
         "    stc\n"
         "    call compute\n"
         "    setc %dl\n"
         "    movzbl %dl, %edx\n"
         "    cmpl $1, %edx\n"
         "    jne fail\n"
-        "    cmpl $-1, %eax\n"
+        "    cmpl $-1, %ebx\n"
         "    jne fail\n"
         "    movl $42, %ebx\n"
         "    jmp exit\n"
@@ -815,7 +815,7 @@ def _build_x86_32_elf(
         ".size _start, .-_start\n"
         ".type compute,@function\n"
         "compute:\n"
-        "    movl %eax, %eax\n"
+        "    movl %ebx, %ebx\n"
         "    .rept 8\n"
         "    nop\n"
         "    .endr\n"
@@ -2166,7 +2166,19 @@ def _restrict_to_self_move_compute(binary: Binary, monkeypatch: pytest.MonkeyPat
     function = next(
         function for function in binary.get_functions() if str(function.get("name", "")).endswith("compute")
     )
+    function_address = int(function.get("offset", function.get("addr", 0)))
+    instructions = binary.get_function_disasm(function_address)
+    candidate = next(
+        instruction
+        for instruction in instructions
+        if " ".join(str(instruction.get("disasm", "")).lower().replace("movl", "mov").split()) == "mov ebx, ebx"
+    )
     monkeypatch.setattr(binary, "get_functions", lambda: [function])
+    monkeypatch.setattr(
+        binary,
+        "get_function_disasm",
+        lambda address: [candidate] if address == function_address else [],
+    )
 
 
 def _new_test_or_substitution_pass(probability: float = 1.0) -> InstructionSubstitutionPass:
@@ -2259,7 +2271,7 @@ def _force_mov_one_to_xor_inc(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def _force_self_move_to_xchg(monkeypatch: pytest.MonkeyPatch) -> None:
-    replacement = "xchg eax, eax"
+    replacement = "xchg ebx, ebx"
     monkeypatch.setattr(
         "r2morph.mutations.instruction_substitution.random.choice",
         lambda equivalents: replacement if replacement in equivalents else equivalents[0],
@@ -2317,7 +2329,7 @@ def _expect_self_move_substitution_record(mutation_pass: InstructionSubstitution
     record = records[0]
     original = " ".join(record.original_disasm.lower().replace("movl", "mov").split())
     expect(
-        original == "mov eax, eax" and record.metadata["equivalence_replacement_pattern"] == "xchg eax, eax",
+        original == "mov ebx, ebx" and record.metadata["equivalence_replacement_pattern"] == "xchg ebx, ebx",
         f"substitution escaped the bounded self-move rule: {record.to_dict()!r}",
     )
 
@@ -3193,7 +3205,7 @@ def test_elf_x86_32_instruction_substitution_self_move_validation_rejection_rest
 
     expect(bool(validation_calls), "self-move substitution did not reach validation")
     expect(
-        validation_calls[0]["metadata"]["equivalence_replacement_pattern"] == "xchg eax, eax",
+        validation_calls[0]["metadata"]["equivalence_replacement_pattern"] == "xchg ebx, ebx",
         f"validation reached an unrelated equivalence: {validation_calls!r}",
     )
     expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
