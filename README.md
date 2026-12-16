@@ -604,10 +604,13 @@ The same 138 cases passed through the real mutation pass with Unicorn observable
 checks locally.
 
 The ELF x86-32 `add reg, 1` → `inc reg` and `sub reg, 1` → `dec reg` native
-gates now cover all six 32-bit general-purpose registers, including live-CF
-rejection, probability-zero identity, and transaction rollback. The expanded
-Linux run is pending; existing stable claims remain limited to recorded
-evidence.
+profiles are bounded stable for all six 32-bit general-purpose registers when
+CF is dead. Linux CI run [49814647888, job 153480570717](https://github.com/seifreed/r2morph/actions/runs/49814647888/job/153480570717)
+passed all 108 native InstructionSubstitution cases without failures, errors,
+or skips. Sixty cases cover ADD→INC and SUB→DEC across the six registers,
+including live-CF rejection, probability-zero identity, and transaction
+rollback. The [JUnit artifact](https://github.com/seifreed/r2morph/actions/runs/49814647888/artifacts/17007752327)
+has SHA-256 `c3168426de313345d003cc40d67bc36bbefe664d321c46a3dc79f5a0209ee3de`.
 
 The pinned ELF x86-32 `mov reg, 1` → `xor reg, reg; inc reg` profile is bounded
 stable across EAX, EBX, ECX, and EDX when flags are dead. Linux CI run
