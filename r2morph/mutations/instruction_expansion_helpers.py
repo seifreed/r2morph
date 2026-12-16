@@ -19,6 +19,9 @@ _ARM_FULL_NZCV_WRITES = frozenset({"adds", "subs", "cmp", "cmn"})
 
 EXPANSION_RULES: dict[str, dict[tuple[str, ...], list[list[tuple[str, ...]]]]] = {
     "x86": {
+        ("mov", "reg", "0"): [
+            [("xor", "reg", "reg")],
+        ],
         ("shl", "reg", "1"): [
             [("add", "reg", "reg")],
         ],

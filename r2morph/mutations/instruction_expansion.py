@@ -206,7 +206,8 @@ class InstructionExpansionPass(MutationPass):
         if not self._is_safe_to_expand(instruction, function_size):
             return None
         expansions = self._match_expansion_pattern(instruction, arch_family)
-        if arch_family == "x86" and flags_live_after and str(instruction.get("disasm", "")).lower().startswith("add "):
+        disasm = str(instruction.get("disasm", "")).lower()
+        if arch_family == "x86" and flags_live_after and disasm.startswith(("add ", "mov ")):
             return None
         if arch_family == "arm" and flags_live_after:
             expansions = [
@@ -356,7 +357,7 @@ class InstructionExpansionPass(MutationPass):
                         else (
                             _x86_flags_live_after(disasms, instruction_index)
                             if arch_family == "x86"
-                            and str(insn.get("disasm") or insn.get("opcode") or "").lower().startswith("add ")
+                            and str(insn.get("disasm") or insn.get("opcode") or "").lower().startswith(("add ", "mov "))
                             else False
                         )
                     ),

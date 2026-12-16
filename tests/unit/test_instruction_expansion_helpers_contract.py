@@ -108,3 +108,11 @@ def test_x86_add_self_to_shift_requires_dead_flags() -> None:
     mutation_pass = InstructionExpansionPass({"probability": 1.0, "seed": 7})
     expect(mutation_pass._choose_expansion(instruction, "x86", 32, flags_live_after=True) is None)
     expect(mutation_pass._choose_expansion(instruction, "x86", 32, flags_live_after=False) == [("shl", "reg", "1")])
+
+
+def test_x86_mov_zero_to_xor_requires_dead_flags() -> None:
+    instruction = {"disasm": "mov eax, 0", "size": 5, "type": "mov"}
+    expect(match_expansion_pattern(instruction, "x86") == [[("xor", "reg", "reg")]])
+    mutation_pass = InstructionExpansionPass({"probability": 1.0, "seed": 7})
+    expect(mutation_pass._choose_expansion(instruction, "x86", 32, flags_live_after=True) is None)
+    expect(mutation_pass._choose_expansion(instruction, "x86", 32, flags_live_after=False) == [("xor", "reg", "reg")])

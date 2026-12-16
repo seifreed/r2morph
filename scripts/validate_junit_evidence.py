@@ -602,7 +602,7 @@ _PROFILES = {
         },
     ),
     "elf-x86-64-instruction-expansion": (
-        "ELF x86-64 InstructionExpansion x86-64 ALU rewrites",
+        "ELF x86-64 InstructionExpansion",
         {
             "test_elf_x86_64_shl_rdi_to_add_rdi_preserves_defined_flags_and_results",
             "test_elf_x86_64_shl_rdi_to_add_rdi_probability_zero_is_full_image_noop",
@@ -613,6 +613,11 @@ _PROFILES = {
             "test_elf_x86_64_add_eax_self_probability_zero_is_full_image_noop",
             "test_elf_x86_64_add_eax_self_partial_write_restores_full_image",
             "test_elf_x86_64_add_eax_self_validation_rejection_restores_full_image",
+            "test_elf_x86_64_mov_eax_zero_to_xor_when_flags_are_dead_preserves_result",
+            "test_elf_x86_64_mov_eax_zero_is_unchanged_when_carry_is_live",
+            "test_elf_x86_64_mov_eax_zero_probability_zero_is_full_image_noop",
+            "test_elf_x86_64_mov_eax_zero_partial_write_restores_full_image",
+            "test_elf_x86_64_mov_eax_zero_validation_rejection_restores_full_image",
         },
     ),
     "elf-x86-64-pattern-substitution-mov-reg-value-lea": (

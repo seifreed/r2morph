@@ -243,7 +243,7 @@ def test_elf_x86_64_pattern_substitution_profile_requires_exact_native_and_rollb
             "ELF ARM32 A32 ADD/SUB NZCV liveness InstructionExpansion",
             4,
         ),
-        ("elf-x86-64-instruction-expansion", "ELF x86-64 InstructionExpansion x86-64 ALU rewrites", 9),
+        ("elf-x86-64-instruction-expansion", "ELF x86-64 InstructionExpansion", 14),
         ("elf-x86-64-pattern-substitution-mov-reg-value-lea", "ELF x86-64 PatternSubstitution MOV-to-LEA", 23),
         ("elf-x86-64-pattern-substitution-ebx-zero-xor", "ELF x86-64 PatternSubstitution EBX-zero to XOR", 28),
     ],
