@@ -267,7 +267,11 @@
           "format": "ELF",
           "architecture": "x86-64",
           "evidence": [
-            "tests/integration/test_real_mutations.py::TestRealMutations::test_instruction_substitution_real_mutates_and_preserves_native_result"
+            "tests/integration/test_real_mutations.py::TestRealMutations::test_instruction_substitution_real_mutates_and_preserves_native_result",
+            "tests/integration/test_instruction_substitution_elf_x86_64_test_self.py::test_elf_x86_64_test_self_to_or_self_preserves_native_state_and_exact_bytes",
+            "tests/integration/test_instruction_substitution_elf_x86_64_test_self.py::test_elf_x86_64_test_self_probability_zero_is_full_image_noop",
+            "tests/integration/test_instruction_substitution_elf_x86_64_test_self.py::test_elf_x86_64_test_self_partial_write_restores_full_image",
+            "tests/integration/test_instruction_substitution_elf_x86_64_test_self.py::test_elf_x86_64_test_self_validation_rejection_restores_full_image"
           ]
         },
         {
@@ -7242,7 +7246,11 @@
         "support_status": "supported",
         "status": "evidenced",
         "evidence": [
-          "tests/integration/test_real_mutations.py::TestRealMutations::test_instruction_substitution_real_mutates_and_preserves_native_result"
+          "tests/integration/test_real_mutations.py::TestRealMutations::test_instruction_substitution_real_mutates_and_preserves_native_result",
+          "tests/integration/test_instruction_substitution_elf_x86_64_test_self.py::test_elf_x86_64_test_self_to_or_self_preserves_native_state_and_exact_bytes",
+          "tests/integration/test_instruction_substitution_elf_x86_64_test_self.py::test_elf_x86_64_test_self_probability_zero_is_full_image_noop",
+          "tests/integration/test_instruction_substitution_elf_x86_64_test_self.py::test_elf_x86_64_test_self_partial_write_restores_full_image",
+          "tests/integration/test_instruction_substitution_elf_x86_64_test_self.py::test_elf_x86_64_test_self_validation_rejection_restores_full_image"
         ]
       },
       {
