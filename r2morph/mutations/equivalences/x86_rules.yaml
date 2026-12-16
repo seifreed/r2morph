@@ -84,7 +84,7 @@ equivalence_groups:
     instructions:
       - "xor {reg}, {reg}"
       - "sub {reg}, {reg}"
-    registers: ["rax", "rbx", "rcx", "rdx"]
+    registers: ["rax", "rbx", "rcx", "rdx", "rbp", "rsi", "rdi", "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15"]
 
   # Increment patterns - 32-bit
   - name: "increment_32bit"

@@ -148,6 +148,25 @@ _PROFILES = {
             ),
         },
     ),
+    "elf-x86-64-instruction-substitution-xor-sub-zero": (
+        "ELF x86-64 InstructionSubstitution XOR/SUB zero",
+        {
+            *(
+                f"test_elf_x86_64_xor_self_to_sub_self_preserves_native_output_and_flags[{value}-{register}]"
+                for value in ("zero", "one", "sign-bit", "all-ones")
+                for register in ("rax", "rbx", "rcx", "rdx", "rbp", "rsi", "rdi", *(f"r{i}" for i in range(8, 16)))
+            ),
+            *(
+                f"test_elf_x86_64_xor_self_to_sub_self_{operation}[{register}]"
+                for operation in (
+                    "probability_zero_is_full_image_noop",
+                    "partial_write_restores_full_image",
+                    "validation_rejection_restores_full_image",
+                )
+                for register in ("rax", "rbx", "rcx", "rdx", "rbp", "rsi", "rdi", *(f"r{i}" for i in range(8, 16)))
+            ),
+        },
+    ),
     "elf-x86-64-pattern-substitution-native": (
         "ELF x86-64 PatternSubstitution",
         {
