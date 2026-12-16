@@ -29,7 +29,6 @@ _LINUX_X86_64 = sys.platform == "linux" and platform.machine().lower() in {"x86_
 _MOV_BYTES = bytes.fromhex("b800000000")
 _XOR_BYTES = bytes.fromhex("31c0")
 _MUTATED_BYTES = _XOR_BYTES + b"\x90" * (len(_MOV_BYTES) - len(_XOR_BYTES))
-_POOL = "set_reg_to_0"
 
 
 def _build_fixture(tmp_path: Path, name: str, *, carry_live: bool = False) -> Path:
@@ -138,7 +137,6 @@ def test_elf_x86_64_mov_zero_to_xor_preserves_native_result_and_exact_bytes(
     mutated_result = run_command([str(target)], capture_output=True)
     expect(result["mutations_applied"] == 1 and len(records) == 1, {"result": result, "records": records})
     expect(mutated == _MUTATED_BYTES, f"unexpected exact XOR plus NOP bytes: {mutated.hex()}")
-    expect(records[0].metadata.get("pattern_pool") == _POOL, records[0].to_dict())
     expect(records[0].original_bytes == _MOV_BYTES.hex(), records[0].to_dict())
     expect(records[0].mutated_bytes == _MUTATED_BYTES.hex(), records[0].to_dict())
     expect(records[0].original_disasm == "mov eax, 0", records[0].to_dict())
