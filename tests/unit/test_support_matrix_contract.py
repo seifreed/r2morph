@@ -172,6 +172,16 @@ def test_elf_x86_32_instruction_substitution_has_bounded_native_support() -> Non
             "test_elf_x86_32_instruction_substitution_sub_dec_write_failure_restores_full_image",
             "tests/integration/test_elf_x86_32_native.py::"
             "test_elf_x86_32_instruction_substitution_sub_dec_validation_rejection_restores_full_image",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_instruction_substitution_mov_one_xor_inc_preserves_native_results",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_instruction_substitution_mov_one_with_live_cf_is_full_image_noop",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_instruction_substitution_mov_one_probability_zero_is_full_image_noop",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_instruction_substitution_mov_one_partial_write_restores_full_image",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_instruction_substitution_mov_one_validation_rejection_restores_full_image",
         ]
     )
 
