@@ -34,6 +34,7 @@ from r2morph.mutations.pattern_generators import (
     generator_add_inc_chain,
     generator_add_to_lea,
     generator_dec_chain,
+    generator_xor_reg_reg,
     generator_xor_with_junk,
 )
 from r2morph.mutations.pattern_integration import PatternMatchIntegration
@@ -1396,3 +1397,138 @@ def test_pattern_substitution_junk_enhanced_oversize_rewrite_is_native_noop(
         and original_result.stderr == mutated_result.stderr,
         "oversized junk-enhanced rewrite changed process observables",
     )
+
+
+def _force_junk_enhanced_xor(mutation_pass: PatternSubstitutionPass, monkeypatch: pytest.MonkeyPatch) -> None:
+    _force_pattern_generator(monkeypatch, generator_xor_reg_reg)
+    enumerate_substitutions = mutation_pass._integration.enumerate_substitutions
+    monkeypatch.setattr(
+        mutation_pass._integration,
+        "enumerate_substitutions",
+        lambda instructions: [
+            edit for edit in enumerate_substitutions(instructions) if edit["pool"] == "junk_enhanced"
+        ],
+    )
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(
+    sys.platform != "linux" or platform.machine().lower() not in {_LINUX_X86_64, "amd64"},
+    reason="requires native Linux x86-64",
+)
+def test_pattern_substitution_junk_enhanced_zero_move_to_xor_preserves_native_output(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = _build_native_pattern_fixture(
+        tmp_path, "pattern-junk-enhanced-zero-to-xor", _NATIVE_EXTRA_POOL_ASSEMBLIES["set_reg_to_0"]
+    )
+    original_result = run_command([str(target)], capture_output=True)
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = PatternSubstitutionPass({"probability": 1.0, "seed": 20261216})
+        _force_junk_enhanced_xor(mutation_pass, monkeypatch)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    mutated_result = run_command([str(target)], capture_output=True)
+    records = mutation_pass.get_records()
+    expect(result["mutations_applied"] == 1, result)
+    expect(
+        len(records) == 1
+        and records[0].original_disasm == "mov eax, 0"
+        and records[0].mutated_disasm == "xor eax, eax"
+        and records[0].metadata.get("pattern_pool") == "junk_enhanced",
+        records,
+    )
+    expect(
+        (original_result.returncode, original_result.stdout, original_result.stderr)
+        == (mutated_result.returncode, mutated_result.stdout, mutated_result.stderr)
+        == (0, b"", b""),
+        f"junk-enhanced zero rewrite changed native output: {original_result!r} -> {mutated_result!r}",
+    )
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(
+    sys.platform != "linux" or platform.machine().lower() not in {_LINUX_X86_64, "amd64"},
+    reason="requires native Linux x86-64",
+)
+def test_pattern_substitution_junk_enhanced_zero_move_probability_zero_is_full_image_noop(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = _build_native_pattern_fixture(
+        tmp_path, "pattern-junk-enhanced-zero-noop", _NATIVE_EXTRA_POOL_ASSEMBLIES["set_reg_to_0"]
+    )
+    original = target.read_bytes()
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = PatternSubstitutionPass({"probability": 0.0, "seed": 20261216})
+        _force_junk_enhanced_xor(mutation_pass, monkeypatch)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "probability-zero junk-enhanced rewrite retained records")
+    expect(target.read_bytes() == original, "probability-zero junk-enhanced rewrite changed the full ELF image")
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(
+    sys.platform != "linux" or platform.machine().lower() not in {_LINUX_X86_64, "amd64"},
+    reason="requires native Linux x86-64",
+)
+def test_pattern_substitution_junk_enhanced_zero_move_partial_write_restores_native_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = _build_native_pattern_fixture(
+        tmp_path, "pattern-junk-enhanced-zero-partial", _NATIVE_EXTRA_POOL_ASSEMBLIES["set_reg_to_0"]
+    )
+    original = target.read_bytes()
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        write_state = _inject_partial_write(binary)
+        mutation_pass = PatternSubstitutionPass({"probability": 1.0, "seed": 20261216})
+        _force_junk_enhanced_xor(mutation_pass, monkeypatch)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(write_state, "junk-enhanced zero rewrite did not reach the injected partial write")
+    expect(result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "partial junk-enhanced rollback retained a mutation record")
+    expect(target.read_bytes() == original, "partial junk-enhanced rollback changed the full ELF image")
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(
+    sys.platform != "linux" or platform.machine().lower() not in {_LINUX_X86_64, "amd64"},
+    reason="requires native Linux x86-64",
+)
+def test_pattern_substitution_junk_enhanced_zero_move_validation_rejection_restores_native_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = _build_native_pattern_fixture(
+        tmp_path, "pattern-junk-enhanced-zero-validation", _NATIVE_EXTRA_POOL_ASSEMBLIES["set_reg_to_0"]
+    )
+    original = target.read_bytes()
+
+    class RejectValidation:
+        def __init__(self) -> None:
+            self.validations = 0
+
+        def validate_mutation(self, _binary: Binary, _record: dict[str, object]) -> SimpleNamespace:
+            self.validations += 1
+            return SimpleNamespace(passed=False)
+
+    validator = RejectValidation()
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = PatternSubstitutionPass({"probability": 1.0, "seed": 20261216})
+        _force_junk_enhanced_xor(mutation_pass, monkeypatch)
+        mutation_pass.bind_runtime(validation_manager=validator)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validator.validations == 1, validator.validations)
+    expect(result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "validation rejection retained junk-enhanced records")
+    expect(target.read_bytes() == original, "validation rejection changed the full junk-enhanced ELF image")
