@@ -342,6 +342,13 @@ def test_elf_x86_64_instruction_expansion_has_exact_native_shl_to_add_evidence()
             "ARM",
         ),
         (
+            "elf-arm32-a32-mov-zero-sub-expansion",
+            "tests/integration/test_instruction_expansion_elf_arm32_a32_mov_zero_sub.py",
+            "instruction-expansion",
+            "ELF",
+            "ARM",
+        ),
+        (
             "pe-x86-api-hashing-forwarded-export",
             "tests/integration/test_api_hashing_pe_x86_forwarded_export.py",
             "api-hashing",

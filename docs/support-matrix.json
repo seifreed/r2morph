@@ -846,7 +846,11 @@
             "tests/integration/test_instruction_expansion_elf_arm32_a32_mov_zero_eor.py::test_elf_arm32_a32_mov_zero_to_eor_preserves_registers_and_all_nzcv",
             "tests/integration/test_instruction_expansion_elf_arm32_a32_mov_zero_eor.py::test_elf_arm32_a32_mov_zero_to_eor_partial_write_restores_full_image",
             "tests/integration/test_instruction_expansion_elf_arm32_a32_mov_zero_eor.py::test_elf_arm32_a32_mov_zero_to_eor_probability_zero_is_full_image_noop",
-            "tests/integration/test_instruction_expansion_elf_arm32_a32_mov_zero_eor.py::test_elf_arm32_a32_mov_zero_to_eor_validator_rejection_restores_full_image"
+            "tests/integration/test_instruction_expansion_elf_arm32_a32_mov_zero_eor.py::test_elf_arm32_a32_mov_zero_to_eor_validator_rejection_restores_full_image",
+            "tests/integration/test_instruction_expansion_elf_arm32_a32_mov_zero_sub.py::test_elf_arm32_a32_mov_zero_to_sub_preserves_registers_and_all_nzcv",
+            "tests/integration/test_instruction_expansion_elf_arm32_a32_mov_zero_sub.py::test_elf_arm32_a32_mov_zero_to_sub_probability_zero_is_full_image_noop",
+            "tests/integration/test_instruction_expansion_elf_arm32_a32_mov_zero_sub.py::test_elf_arm32_a32_mov_zero_to_sub_validator_rejection_restores_full_image",
+            "tests/integration/test_instruction_expansion_elf_arm32_a32_mov_zero_sub.py::test_elf_arm32_a32_mov_zero_to_sub_partial_write_restores_full_image"
           ]
         },
         {
@@ -7378,7 +7382,11 @@
           "tests/integration/test_instruction_expansion_elf_arm32_a32_mov_zero_eor.py::test_elf_arm32_a32_mov_zero_to_eor_preserves_registers_and_all_nzcv",
           "tests/integration/test_instruction_expansion_elf_arm32_a32_mov_zero_eor.py::test_elf_arm32_a32_mov_zero_to_eor_partial_write_restores_full_image",
           "tests/integration/test_instruction_expansion_elf_arm32_a32_mov_zero_eor.py::test_elf_arm32_a32_mov_zero_to_eor_probability_zero_is_full_image_noop",
-          "tests/integration/test_instruction_expansion_elf_arm32_a32_mov_zero_eor.py::test_elf_arm32_a32_mov_zero_to_eor_validator_rejection_restores_full_image"
+          "tests/integration/test_instruction_expansion_elf_arm32_a32_mov_zero_eor.py::test_elf_arm32_a32_mov_zero_to_eor_validator_rejection_restores_full_image",
+          "tests/integration/test_instruction_expansion_elf_arm32_a32_mov_zero_sub.py::test_elf_arm32_a32_mov_zero_to_sub_preserves_registers_and_all_nzcv",
+          "tests/integration/test_instruction_expansion_elf_arm32_a32_mov_zero_sub.py::test_elf_arm32_a32_mov_zero_to_sub_probability_zero_is_full_image_noop",
+          "tests/integration/test_instruction_expansion_elf_arm32_a32_mov_zero_sub.py::test_elf_arm32_a32_mov_zero_to_sub_validator_rejection_restores_full_image",
+          "tests/integration/test_instruction_expansion_elf_arm32_a32_mov_zero_sub.py::test_elf_arm32_a32_mov_zero_to_sub_partial_write_restores_full_image"
         ]
       },
       {
