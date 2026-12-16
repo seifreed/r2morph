@@ -1,4 +1,4 @@
-name: ELF x86-32 InstructionSubstitution ECX Self-Move Evidence
+name: ELF x86-32 InstructionSubstitution GPR Self-Move Evidence
 
 "on":
   push:
@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   native-self-move:
-    name: ELF x86-32 ECX self-move native gate
+    name: ELF x86-32 GPR self-move native gate
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -61,15 +61,15 @@ jobs:
                   raise SystemExit(f"Expected native i386 compatibility exit 42, got {result.returncode}")
           PY
 
-      - name: Run exact ELF x86-32 ECX self-move cases
+      - name: Run exact ELF x86-32 GPR self-move cases
         timeout-minutes: 10
         run: >-
           python -W error -m pytest -q --no-cov --tb=short
           --junitxml="${RUNNER_TEMP}/elf-x86-32-instruction-substitution-self-move.xml"
-          tests/integration/test_instruction_substitution_elf_x86_32_self_move.py::test_elf_x86_32_ecx_self_move_to_xchg_preserves_native_state_and_exact_bytes
-          tests/integration/test_instruction_substitution_elf_x86_32_self_move.py::test_elf_x86_32_ecx_self_move_probability_zero_is_full_image_noop
-          tests/integration/test_instruction_substitution_elf_x86_32_self_move.py::test_elf_x86_32_ecx_self_move_partial_write_restores_full_image
-          tests/integration/test_instruction_substitution_elf_x86_32_self_move.py::test_elf_x86_32_ecx_self_move_validator_rejection_restores_full_image
+          tests/integration/test_instruction_substitution_elf_x86_32_self_move.py::test_elf_x86_32_self_move_to_xchg_preserves_native_state_and_exact_bytes
+          tests/integration/test_instruction_substitution_elf_x86_32_self_move.py::test_elf_x86_32_self_move_probability_zero_is_full_image_noop
+          tests/integration/test_instruction_substitution_elf_x86_32_self_move.py::test_elf_x86_32_self_move_partial_write_restores_full_image
+          tests/integration/test_instruction_substitution_elf_x86_32_self_move.py::test_elf_x86_32_self_move_validator_rejection_restores_full_image
 
       - name: Require exact passing JUnit evidence
         if: always()
@@ -78,7 +78,7 @@ jobs:
           --report "${RUNNER_TEMP}/elf-x86-32-instruction-substitution-self-move.xml"
           --profile elf-x86-32-instruction-substitution-self-move
 
-      - name: Upload ELF x86-32 ECX self-move evidence
+      - name: Upload ELF x86-32 GPR self-move evidence
         if: always()
         uses: actions/upload-artifact@v7
         with:
