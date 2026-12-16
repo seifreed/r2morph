@@ -10,8 +10,8 @@ import r2morph.core.randomness as random
 from r2morph.core.constants import MINIMUM_FUNCTION_SIZE
 from r2morph.mutations.base import MutationRollbackError
 from r2morph.mutations.instruction_substitution_helpers import (
+    flag_effects_compatible,
     flags_live_after,
-    instruction_flags_written,
 )
 
 logger = logging.getLogger(__name__)
@@ -273,13 +273,7 @@ def flags_preserved_for_unfold(original: str, unfolded: list[str], flags_live: b
     mnemonic = original.split(maxsplit=1)[0] if original else ""
     if mnemonic in {"add", "sub"}:
         return False
-    original_flags = instruction_flags_written(original)
-    unfolded_flags: frozenset[str] = frozenset()
-    for instruction in unfolded:
-        written = instruction_flags_written(instruction)
-        if written:
-            unfolded_flags = written
-    return original_flags == unfolded_flags
+    return flag_effects_compatible(original, "; ".join(unfolded))
 
 
 def apply_single_unfold(

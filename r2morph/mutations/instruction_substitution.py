@@ -23,10 +23,9 @@ from r2morph.core.constants import ARCH_BITS_64, MAX_FUNCTION_ANALYSIS_COUNT
 from r2morph.mutations.base import MutationPass, MutationRollbackError
 from r2morph.mutations.instruction_substitution_arm64 import apply_arm64_mov_substitution
 from r2morph.mutations.instruction_substitution_helpers import (
-    equivalent_flags_written,
+    flag_effects_compatible,
     get_equivalents,
     init_substitution_rules,
-    instruction_flags_written,
     restore_failed_instruction_write,
     select_candidates,
 )
@@ -168,8 +167,8 @@ class InstructionSubstitutionPass(MutationPass):
     def _flag_safe_equivalents(instruction: dict[str, Any], arch_family: str, equivalents: list[str]) -> list[str]:
         if arch_family != "x86" or not instruction.get("flags_live_after", True):
             return equivalents
-        original_flags = instruction_flags_written(instruction.get("disasm", ""))
-        return [equivalent for equivalent in equivalents if equivalent_flags_written(equivalent) == original_flags]
+        original = instruction.get("disasm", "")
+        return [equivalent for equivalent in equivalents if flag_effects_compatible(original, equivalent)]
 
     def _choose_equivalent(self, original_pattern: str, equivalents: list[str], mutation_count: int) -> str | None:
         if not random.chance(self.probability) or mutation_count >= self.max_substitutions:

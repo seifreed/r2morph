@@ -87,7 +87,7 @@ def test_pattern_substitution_rejects_live_undefined_flag_changes() -> None:
     original = {"disasm": "xor eax, eax"}
     replacement = [Instruction(mnemonic="sub", operand_1="eax", operand_2="eax", opcode="sub eax, eax")]
 
-    expect(not PatternSubstitutionPass._preserves_flags(original, replacement))
+    expect(PatternSubstitutionPass._preserves_flags(original, replacement))
 
 
 def test_pattern_substitution_does_not_consume_referenced_nop_padding() -> None:

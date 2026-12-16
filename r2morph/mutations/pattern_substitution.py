@@ -29,9 +29,8 @@ from r2morph.core.constants import ARCH_BITS_32, ARCH_BITS_64, MAX_FUNCTION_ANAL
 from r2morph.core.register_tracker import REG_SIZES_MAP
 from r2morph.mutations.base import MutationPass, MutationRollbackError
 from r2morph.mutations.instruction_substitution_helpers import (
-    equivalent_flags_written,
+    flag_effects_compatible,
     flags_live_after,
-    instruction_flags_written,
 )
 from r2morph.mutations.pattern_integration import PatternMatchIntegration
 from r2morph.mutations.pattern_types import Instruction
@@ -601,9 +600,8 @@ class PatternSubstitutionPass(MutationPass):
     @staticmethod
     def _preserves_flags(original: dict[str, Any], replacement: list[Any]) -> bool:
         """Require exact status-flag write compatibility for a substitution."""
-        original_flags = instruction_flags_written(str(original.get("disasm", "")))
         replacement_text = "; ".join(str(instruction.opcode) for instruction in replacement)
-        return original_flags == equivalent_flags_written(replacement_text)
+        return flag_effects_compatible(str(original.get("disasm", "")), replacement_text)
 
     def _apply_edit(
         self,

@@ -183,6 +183,20 @@ def equivalent_flags_written(equivalent: str) -> frozenset[str]:
     return net
 
 
+def flag_effects_compatible(original: str, equivalent: str) -> bool:
+    """Preserve defined flag effects; logical instructions may refine undefined AF."""
+    original_flags = instruction_flags_written(original)
+    equivalent_flags = equivalent_flags_written(equivalent)
+    if original_flags == equivalent_flags:
+        return True
+    tokens = original.lower().split()
+    while tokens and tokens[0] in _INSTRUCTION_PREFIXES:
+        tokens.pop(0)
+    return bool(tokens and tokens[0] in {"and", "or", "test", "xor"}) and (
+        original_flags | frozenset({"AF"}) == equivalent_flags
+    )
+
+
 def _flags_read(disasm: str) -> frozenset[str]:
     tokens = disasm.lower().split()
     has_repeat_prefix = False
@@ -339,6 +353,7 @@ def select_candidates(
 
 __all__ = [
     "equivalent_flags_written",
+    "flag_effects_compatible",
     "flags_live_after",
     "flags_live_at",
     "get_equivalents",

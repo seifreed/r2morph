@@ -1,6 +1,7 @@
 from r2morph.mutations.instruction_substitution import InstructionSubstitutionPass
 from r2morph.mutations.instruction_substitution_helpers import (
     equivalent_flags_written,
+    flag_effects_compatible,
     flags_live_after,
     get_equivalents,
     init_substitution_rules,
@@ -137,13 +138,16 @@ def test_flag_writes_classify_setting_vs_neutral_equivalents() -> None:
     expect(instruction_flags_written("shl eax, 2") == frozenset({"CF", "PF", "ZF", "SF"}))
     expect(instruction_flags_written("bt eax, 1") == frozenset({"CF"}))
     expect(instruction_flags_written("div ecx") == frozenset())
+    expect(flag_effects_compatible("xor eax, eax", "sub eax, eax"))
+    expect(not flag_effects_compatible("sub eax, eax", "xor eax, eax"))
+    expect(not flag_effects_compatible("mov eax, 0", "xor eax, eax"))
 
 
 def test_instruction_substitution_rejects_live_undefined_flag_changes() -> None:
     instruction = {"disasm": "xor eax, eax", "flags_live_after": True}
     equivalents = ["xor eax, eax", "sub eax, eax"]
 
-    expect(InstructionSubstitutionPass._flag_safe_equivalents(instruction, "x86", equivalents) == ["xor eax, eax"])
+    expect(InstructionSubstitutionPass._flag_safe_equivalents(instruction, "x86", equivalents) == equivalents)
 
     instruction["flags_live_after"] = False
     expect(InstructionSubstitutionPass._flag_safe_equivalents(instruction, "x86", equivalents) == equivalents)

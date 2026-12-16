@@ -76,7 +76,7 @@ def test_constant_unfolding_preserves_uneven_split_immediate() -> None:
 
 def test_constant_unfolding_rejects_flag_changing_split_when_flags_are_live() -> None:
     expect(not flags_preserved_for_unfold("sub eax, 10", ["sub eax, 5", "sub eax, 5"], True))
-    expect(not flags_preserved_for_unfold("xor eax, eax", ["sub eax, eax"], True))
+    expect(flags_preserved_for_unfold("xor eax, eax", ["sub eax, eax"], True))
 
 
 def test_constant_unfolding_accepts_flag_neutral_mov_when_flags_are_live() -> None:
