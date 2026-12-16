@@ -229,9 +229,13 @@ other PE layouts are not claimed.
 
 ### Additional stable cells
 
-The ELF x86-32 `mov reg, 1` → `xor reg, reg; inc reg` profile is being
-extended from EAX/EBX/ECX/EDX to all six 32-bit general-purpose registers.
-ESI/EDI are pending the required native Linux evidence run.
+The pinned ELF x86-32 `mov reg, 1` → `xor reg, reg; inc reg` profile is
+bounded stable across all six 32-bit general-purpose registers when CF is
+dead. Linux CI run [49868381517, job 153671787637](https://github.com/seifreed/r2morph/actions/runs/49868381517/job/153671787637)
+passed all 118 exact native InstructionSubstitution cases without failures,
+errors, or skips; 30 cases cover this rewrite, live-CF preservation,
+probability-zero identity, and transaction rollback. Its JUnit SHA-256 is
+`0cf3f49bbce99b95837629f76e1c510bda152dff7b8ae80725a680f109d2fad5`.
 
 The ELF x86-64 MOV-zero → XOR/SUB profile is bounded stable for its pinned
 native fixture across all 15 non-RSP general-purpose registers. Linux CI run
@@ -624,14 +628,6 @@ or skips. Sixty cases cover ADD→INC and SUB→DEC across the six registers,
 including live-CF rejection, probability-zero identity, and transaction
 rollback. The [JUnit artifact](https://github.com/seifreed/r2morph/actions/runs/49814647888/artifacts/17007752327)
 has SHA-256 `c3168426de313345d003cc40d67bc36bbefe664d321c46a3dc79f5a0209ee3de`.
-
-The pinned ELF x86-32 `mov reg, 1` → `xor reg, reg; inc reg` profile is bounded
-stable across EAX, EBX, ECX, and EDX when flags are dead. Linux CI run
-[49791434302, job 153399810220](https://github.com/seifreed/r2morph/actions/runs/49791434302/job/153399810220)
-passed all 58 exact native InstructionSubstitution cases with no failures,
-errors, or skips; 20 cases cover this rewrite, live-CF preservation,
-probability-zero identity, and transaction rollback. The [JUnit artifact](https://github.com/seifreed/r2morph/actions/runs/49791434302/artifacts/16994834585)
-has SHA-256 `36d074b89379346f4318134d3792fac4d3d9a0da10280d2df51478dfae8704f1`.
 
 ELF AArch64 self-modifying code is bounded stable for its pinned static
 ET_EXEC fixture: native Linux ARM64 run `49094627048` passed execution/syscall
