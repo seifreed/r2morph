@@ -61,6 +61,7 @@ _ELF32_EXPECTED_SUCCESS_EXIT = 42
 _REQUIRE_NATIVE_X86_32_ENV = "R2MORPH_REQUIRE_NATIVE_ELF_X86_32"
 _SELF_MODIFYING_FAILED_WRITE_CALL = 2
 _SELF_MODIFYING_MIN_ROLLBACK_WRITE_CALLS = 4
+_MOV_ONE_REGISTERS = ("eax", "ebx", "ecx", "edx")
 
 
 @pytest.fixture(autouse=True)
@@ -77,6 +78,7 @@ def _build_x86_32_elf(
     complex_fixture: bool = False,
     fixture: str | None = None,
     xor_sub_zero_register: str = "ebx",
+    mov_one_register: str = "eax",
 ) -> Path:
     compiler = shutil.which("clang") or shutil.which("gcc")
     if compiler is None:
@@ -729,6 +731,7 @@ def _build_x86_32_elf(
         ".type _start,@function\n"
         "_start:\n"
         "    call compute\n"
+        f"    movl %{mov_one_register}, %eax\n"
         "    cmpl $1, %eax\n"
         "    jne fail\n"
         "    movl $42, %ebx\n"
@@ -741,7 +744,7 @@ def _build_x86_32_elf(
         ".size _start, .-_start\n"
         ".type compute,@function\n"
         "compute:\n"
-        "    movl $1, %eax\n"
+        f"    movl $1, %{mov_one_register}\n"
         "    .rept 8\n"
         "    nop\n"
         "    .endr\n"
@@ -761,7 +764,7 @@ def _build_x86_32_elf(
         ".size _start, .-_start\n"
         ".type compute,@function\n"
         "compute:\n"
-        "    movl $1, %eax\n"
+        f"    movl $1, %{mov_one_register}\n"
         "    setc %dl\n"
         "    movzbl %dl, %eax\n"
         "    ret\n"
@@ -2175,9 +2178,11 @@ def _build_sub_dec_substitution_fixture(tmp_path: Path, *, live_cf: bool = False
     return _build_x86_32_elf(tmp_path, fixture=fixture)
 
 
-def _build_mov_one_substitution_fixture(tmp_path: Path, *, live_cf: bool = False) -> Path:
+def _build_mov_one_substitution_fixture(
+    tmp_path: Path, register: str = "eax", *, live_cf: bool = False
+) -> Path:
     fixture = "instruction_substitution_mov_one_live_cf" if live_cf else "instruction_substitution_mov_one"
-    return _build_x86_32_elf(tmp_path, fixture=fixture)
+    return _build_x86_32_elf(tmp_path, fixture=fixture, mov_one_register=register)
 
 
 def _build_self_move_substitution_fixture(tmp_path: Path) -> Path:
@@ -2252,7 +2257,9 @@ def _restrict_to_sub_one_compute(binary: Binary, monkeypatch: pytest.MonkeyPatch
     )
 
 
-def _restrict_to_mov_one_compute(binary: Binary, monkeypatch: pytest.MonkeyPatch, *, live_cf: bool = False) -> None:
+def _restrict_to_mov_one_compute(
+    binary: Binary, monkeypatch: pytest.MonkeyPatch, register: str = "eax", *, live_cf: bool = False
+) -> None:
     function = next(
         function for function in binary.get_functions() if str(function.get("name", "")).endswith("compute")
     )
@@ -2261,7 +2268,8 @@ def _restrict_to_mov_one_compute(binary: Binary, monkeypatch: pytest.MonkeyPatch
     candidate_index = next(
         index
         for index, instruction in enumerate(instructions)
-        if " ".join(str(instruction.get("disasm", "")).lower().replace("movl", "mov").split()) == "mov eax, 1"
+        if " ".join(str(instruction.get("disasm", "")).lower().replace("movl", "mov").split())
+        == f"mov {register}, 1"
     )
     selected_instructions = instructions[candidate_index : candidate_index + (2 if live_cf else 1)]
     monkeypatch.setattr(binary, "get_functions", lambda: [function])
@@ -2403,8 +2411,8 @@ def _force_sub_one_to_dec(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
-def _force_mov_one_to_xor_inc(monkeypatch: pytest.MonkeyPatch) -> None:
-    replacement = "xor eax, eax; inc eax"
+def _force_mov_one_to_xor_inc(monkeypatch: pytest.MonkeyPatch, register: str = "eax") -> None:
+    replacement = f"xor {register}, {register}; inc {register}"
     monkeypatch.setattr(
         "r2morph.mutations.instruction_substitution.random.choice",
         lambda equivalents: replacement if replacement in equivalents else equivalents[0],
@@ -2461,13 +2469,14 @@ def _expect_sub_dec_substitution_record(mutation_pass: InstructionSubstitutionPa
     )
 
 
-def _expect_mov_one_substitution_record(mutation_pass: InstructionSubstitutionPass) -> None:
+def _expect_mov_one_substitution_record(mutation_pass: InstructionSubstitutionPass, register: str = "eax") -> None:
     records = mutation_pass.get_records()
     expect(len(records) == 1, f"expected one exact MOV-one substitution, got {records!r}")
     record = records[0]
     original = " ".join(record.original_disasm.lower().replace("movl", "mov").split())
     expect(
-        original == "mov eax, 1" and record.metadata["equivalence_replacement_pattern"] == "xor eax, eax; inc eax",
+        original == f"mov {register}, 1"
+        and record.metadata["equivalence_replacement_pattern"] == f"xor {register}, {register}; inc {register}",
         f"substitution escaped the bounded MOV-one rule: {record.to_dict()!r}",
     )
 
@@ -3456,47 +3465,49 @@ def test_elf_x86_32_instruction_substitution_sub_dec_validation_rejection_restor
     )
 
 
+@pytest.mark.parametrize("register", _MOV_ONE_REGISTERS)
 def test_elf_x86_32_instruction_substitution_mov_one_xor_inc_preserves_native_results(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, register: str
 ) -> None:
     if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
         pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
 
-    binary_path = _build_mov_one_substitution_fixture(tmp_path)
+    binary_path = _build_mov_one_substitution_fixture(tmp_path, register)
     original = run_command([binary_path], text=True, timeout=30)
     mutation_pass = _new_mov_one_substitution_pass()
-    _force_mov_one_to_xor_inc(monkeypatch)
+    _force_mov_one_to_xor_inc(monkeypatch, register)
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aaa")
-        _restrict_to_mov_one_compute(binary, monkeypatch)
+        _restrict_to_mov_one_compute(binary, monkeypatch, register)
         result = mutation_pass.apply(binary)
         binary.save()
 
     mutated = run_command([binary_path], text=True, timeout=30)
     expect(result["mutations_applied"] == 1, f"bounded MOV-one rule was not applied: {result!r}")
-    _expect_mov_one_substitution_record(mutation_pass)
+    _expect_mov_one_substitution_record(mutation_pass, register)
     expect(
         (original.returncode, original.stdout, original.stderr)
         == (mutated.returncode, mutated.stdout, mutated.stderr)
         == (42, "", ""),
-        "MOV eax,1 → XOR+INC changed native result with flags dead",
+        f"MOV {register},1 → XOR+INC changed native result with flags dead",
     )
 
 
+@pytest.mark.parametrize("register", _MOV_ONE_REGISTERS)
 def test_elf_x86_32_instruction_substitution_mov_one_with_live_cf_is_full_image_noop(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, register: str
 ) -> None:
     if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
         pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
 
-    binary_path = _build_mov_one_substitution_fixture(tmp_path, live_cf=True)
+    binary_path = _build_mov_one_substitution_fixture(tmp_path, register, live_cf=True)
     original_image = binary_path.read_bytes()
     original = run_command([binary_path], text=True, timeout=30)
     mutation_pass = _new_mov_one_substitution_pass()
-    _force_mov_one_to_xor_inc(monkeypatch)
+    _force_mov_one_to_xor_inc(monkeypatch, register)
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aaa")
-        _restrict_to_mov_one_compute(binary, monkeypatch, live_cf=True)
+        _restrict_to_mov_one_compute(binary, monkeypatch, register, live_cf=True)
         result = mutation_pass.apply(binary)
         binary.save()
 
@@ -3510,19 +3521,20 @@ def test_elf_x86_32_instruction_substitution_mov_one_with_live_cf_is_full_image_
     )
 
 
+@pytest.mark.parametrize("register", _MOV_ONE_REGISTERS)
 def test_elf_x86_32_instruction_substitution_mov_one_probability_zero_is_full_image_noop(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, register: str
 ) -> None:
     if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
         pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
 
-    binary_path = _build_mov_one_substitution_fixture(tmp_path)
+    binary_path = _build_mov_one_substitution_fixture(tmp_path, register)
     original_image = binary_path.read_bytes()
     mutation_pass = _new_mov_one_substitution_pass(probability=0.0)
-    _force_mov_one_to_xor_inc(monkeypatch)
+    _force_mov_one_to_xor_inc(monkeypatch, register)
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aaa")
-        _restrict_to_mov_one_compute(binary, monkeypatch)
+        _restrict_to_mov_one_compute(binary, monkeypatch, register)
         result = mutation_pass.apply(binary)
         binary.save()
 
@@ -3530,21 +3542,22 @@ def test_elf_x86_32_instruction_substitution_mov_one_probability_zero_is_full_im
     expect(binary_path.read_bytes() == original_image, "probability-zero MOV/XOR+INC changed the full ELF image")
 
 
+@pytest.mark.parametrize("register", _MOV_ONE_REGISTERS)
 def test_elf_x86_32_instruction_substitution_mov_one_partial_write_restores_full_image(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, register: str
 ) -> None:
     if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
         pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
 
-    binary_path = _build_mov_one_substitution_fixture(tmp_path)
+    binary_path = _build_mov_one_substitution_fixture(tmp_path, register)
     original_image = binary_path.read_bytes()
     original = run_command([binary_path], text=True, timeout=30)
     mutation_pass = _new_mov_one_substitution_pass()
-    _force_mov_one_to_xor_inc(monkeypatch)
+    _force_mov_one_to_xor_inc(monkeypatch, register)
     partial_write_seen = False
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aaa")
-        _restrict_to_mov_one_compute(binary, monkeypatch)
+        _restrict_to_mov_one_compute(binary, monkeypatch, register)
         real_write = binary.write_bytes
 
         def partial_write_once(address: int, data: bytes) -> bool:
@@ -3571,13 +3584,14 @@ def test_elf_x86_32_instruction_substitution_mov_one_partial_write_restores_full
     )
 
 
+@pytest.mark.parametrize("register", _MOV_ONE_REGISTERS)
 def test_elf_x86_32_instruction_substitution_mov_one_validation_rejection_restores_full_image(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, register: str
 ) -> None:
     if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
         pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
 
-    binary_path = _build_mov_one_substitution_fixture(tmp_path)
+    binary_path = _build_mov_one_substitution_fixture(tmp_path, register)
     original_image = binary_path.read_bytes()
     original = run_command([binary_path], text=True, timeout=30)
     validation_calls: list[dict[str, Any]] = []
@@ -3588,17 +3602,18 @@ def test_elf_x86_32_instruction_substitution_mov_one_validation_rejection_restor
             validate_mutation=lambda _binary, record: validation_calls.append(record) or SimpleNamespace(passed=False),
         )
     )
-    _force_mov_one_to_xor_inc(monkeypatch)
+    _force_mov_one_to_xor_inc(monkeypatch, register)
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aaa")
-        _restrict_to_mov_one_compute(binary, monkeypatch)
+        _restrict_to_mov_one_compute(binary, monkeypatch, register)
         result = mutation_pass.apply(binary)
         binary.save()
 
     restored = run_command([binary_path], text=True, timeout=30)
     expect(bool(validation_calls), "MOV/XOR+INC substitution did not reach validation")
     expect(
-        validation_calls[0]["metadata"]["equivalence_replacement_pattern"] == "xor eax, eax; inc eax",
+        validation_calls[0]["metadata"]["equivalence_replacement_pattern"]
+        == f"xor {register}, {register}; inc {register}",
         f"validation reached an unrelated equivalence: {validation_calls!r}",
     )
     expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)

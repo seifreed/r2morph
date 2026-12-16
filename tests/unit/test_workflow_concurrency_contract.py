@@ -694,7 +694,18 @@ def test_native_linux_elf_x86_32_instruction_substitution_gates_exact_rule_evide
         and all(
             marker in gate["run"] for marker in (".//failure", ".//error", ".//skipped", "len(cases) != len(required)")
         )
-        and all(case in gate["run"] for case in exact_cases)
+        and all(case in gate["run"] for case in exact_cases if "_mov_one_" not in case)
+        and all(
+            marker in gate["run"]
+            for marker in (
+                '"xor_inc_preserves_native_results"',
+                '"with_live_cf_is_full_image_noop"',
+                '"probability_zero_is_full_image_noop"',
+                '"partial_write_restores_full_image"',
+                '"validation_rejection_restores_full_image"',
+                '"eax", "ebx", "ecx", "edx"',
+            )
+        )
         and upload["if"] == "always()"
         and upload["with"]["path"] == "${{ runner.temp }}/elf-x86-32-instruction-substitution-native.xml"
     )
