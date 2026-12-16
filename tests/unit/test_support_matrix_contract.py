@@ -227,6 +227,31 @@ def test_elf_arm64_instruction_substitution_has_native_transaction_evidence_gate
     )
 
 
+def test_elf_arm64_instruction_expansion_has_bounded_native_evidence() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("instruction-expansion", "ELF", "AArch64")
+    )
+
+    expect(
+        cell["status"] == "evidenced"
+        and cell["support_status"] == "supported"
+        and cell["evidence"]
+        == [
+            "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_expansion_preserves_native_exit_code",
+            "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_expansion_probability_zero_is_full_image_noop",
+            "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_expansion_partial_write_restores_full_image",
+            "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_expansion_validation_rejection_restores_full_image",
+            "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_expansion_mov_xzr_to_eor_preserves_native_exit_code",
+            "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_expansion_mov_xzr_probability_zero_is_full_image_noop",
+            "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_expansion_mov_xzr_partial_write_restores_full_image",
+            "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_expansion_mov_xzr_validation_rejection_restores_full_image",
+        ]
+    )
+
+
 def test_support_matrix_report_matches_current_declarations() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
 

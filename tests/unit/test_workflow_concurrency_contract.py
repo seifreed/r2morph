@@ -441,6 +441,10 @@ def test_native_linux_elf_arm64_nop_smoke_requires_native_junit_evidence() -> No
         "test_elf_arm64_register_substitution_probability_zero_is_a_noop",
         "test_elf_arm64_register_substitution_validation_rejection_restores_full_image",
         "test_elf_arm64_register_substitution_partial_write_restores_full_image",
+        "test_elf_arm64_instruction_expansion_mov_xzr_to_eor_preserves_native_exit_code",
+        "test_elf_arm64_instruction_expansion_mov_xzr_probability_zero_is_full_image_noop",
+        "test_elf_arm64_instruction_expansion_mov_xzr_partial_write_restores_full_image",
+        "test_elf_arm64_instruction_expansion_mov_xzr_validation_rejection_restores_full_image",
     )
     smoke_selectors = (
         "test_elf_arm64_nop_insertion_preserves_native_exit_code",
@@ -452,6 +456,10 @@ def test_native_linux_elf_arm64_nop_smoke_requires_native_junit_evidence() -> No
         "test_elf_arm64_register_substitution_probability_zero_is_a_noop",
         "test_elf_arm64_register_substitution_validation_rejection_restores_full_image",
         "test_elf_arm64_register_substitution_partial_write_restores_full_image",
+        "test_elf_arm64_instruction_expansion_mov_xzr_to_eor_preserves_native_exit_code",
+        "test_elf_arm64_instruction_expansion_mov_xzr_probability_zero_is_full_image_noop",
+        "test_elf_arm64_instruction_expansion_mov_xzr_partial_write_restores_full_image",
+        "test_elf_arm64_instruction_expansion_mov_xzr_validation_rejection_restores_full_image",
     )
     smoke_run = smoke["run"]
     gate_run = gate["run"]
