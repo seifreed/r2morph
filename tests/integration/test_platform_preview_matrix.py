@@ -178,7 +178,7 @@ def test_platform_pass_preview_target_preserves_exit_code(
     with Binary(binary_path, writable=True) as binary:
         binary.analyze()
         seed = 20260919 if mutation_name == "ConstantUnfolding" else 1337
-        result = _build_pass(mutation_name, seed, force_different=target == "x86-32").apply(binary)
+        result = _build_pass(mutation_name, seed, force_different=target in {"arm32", "x86-32"}).apply(binary)
 
     mutated = execute(binary_path)
     expect(

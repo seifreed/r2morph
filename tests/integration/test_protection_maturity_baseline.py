@@ -1684,7 +1684,5 @@ def test_measure_campaign_groups_passes_per_fixture(tmp_path: Path) -> None:
 
     expect(
         measurements["NopInsertion"][0]["runs"][0]["transformation"]["status"] == "applied"
-        and measurements["InstructionSubstitution"][0]["runs"][0]["transformation"]["status"] == "omitted"
-        and measurements["InstructionSubstitution"][0]["runs"][0]["transformation"]["reason"]
-        == "no eligible function was transformed"
+        and measurements["InstructionSubstitution"][0]["runs"][0]["transformation"]["status"] == "applied"
     )
