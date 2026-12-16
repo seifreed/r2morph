@@ -100,9 +100,7 @@ def verify_api_hashing_pe_x86_two_relative_jump_hops_noop(tmp_path: Path) -> Non
     expect((after.returncode, after.stdout) == (original.returncode, original.stdout), "no-op changed execution")
 
 
-def verify_api_hashing_pe_x86_two_relative_jump_hops_rollback(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def verify_api_hashing_pe_x86_two_relative_jump_hops_rollback(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     path, runtime, original = _fixture(tmp_path)
     image = path.read_bytes()
     api_hashing = APIHashingPass(config={"api_list": ["GetCurrentProcessId"], "arch": "x86"})
@@ -155,9 +153,7 @@ def verify_api_hashing_pe_x86_two_relative_jump_hops_fails_closed() -> None:
 
     binary = BinaryStub()
     expect(
-        not APIHashingPass._pe_x86_verified_iat_jump(
-            binary, R2Stub(), 0x1000, {0x3000}, [(0x1000, 0x10FF)]
-        ),
+        not APIHashingPass._pe_x86_verified_iat_jump(binary, R2Stub(), 0x1000, {0x3000}, [(0x1000, 0x10FF)]),
         "two-hop resolver accepted a branch outside executable section bounds",
     )
     expect(binary.reads == [0x1000], f"resolver read an out-of-bounds branch target: {binary.reads!r}")
@@ -178,9 +174,7 @@ def verify_api_hashing_pe_x86_two_relative_jump_hops_enforces_limit() -> None:
 
     binary = BinaryStub()
     expect(
-        not APIHashingPass._pe_x86_verified_iat_jump(
-            binary, R2Stub(), 0x1000, {0x3000}, [(0x1000, 0x1400)]
-        ),
+        not APIHashingPass._pe_x86_verified_iat_jump(binary, R2Stub(), 0x1000, {0x3000}, [(0x1000, 0x1400)]),
         "resolver accepted a chain longer than the two-hop limit",
     )
     expect(binary.reads == [0x1000, 0x1100, 0x1200], f"resolver exceeded the hop limit: {binary.reads!r}")
@@ -197,9 +191,7 @@ def test_api_hashing_pe_x86_two_relative_jump_hops_noop(tmp_path: Path) -> None:
 
 
 @pytest.mark.integration
-def test_api_hashing_pe_x86_two_relative_jump_hops_rollback(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_api_hashing_pe_x86_two_relative_jump_hops_rollback(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     verify_api_hashing_pe_x86_two_relative_jump_hops_rollback(tmp_path, monkeypatch)
 
 
