@@ -19,7 +19,7 @@ from tests.utils.process import run_command
 _LINUX_X86_64 = platform.system() == "Linux" and platform.machine().lower() in {"x86_64", "amd64"}
 _INITIAL_FLAGS = (0x2, 0x3, 0x46, 0x892)
 _STATUS_FLAGS_MASK = 0xCD5
-_ORIGINAL_BYTES = bytes((0x48, 0x90))
+_ORIGINAL_BYTES = bytes((0x66, 0x90))
 _MUTATED_BYTES = bytes((0x87, 0xC0))
 _OUTPUT_SIZE = 16
 
@@ -61,7 +61,7 @@ compute:
     pushfq
     pop %r10
     mov %r10, observed(%rip)
-    xchg %rax, %rax
+    .byte 0x66, 0x90
     pushfq
     pop %r10
     mov %r10, observed+8(%rip)
@@ -91,8 +91,8 @@ def _restrict_to_candidate(binary: Binary, monkeypatch: pytest.MonkeyPatch) -> i
     instructions = binary.get_function_disasm(function_address)
     candidate = next(item for item in instructions if " ".join(str(item.get("disasm", "")).lower().split()) == "nop")
     address, size = int(candidate["addr"]), int(candidate["size"])
-    expect(size == len(_ORIGINAL_BYTES), f"unexpected RAX self-exchange encoding: {candidate!r}")
-    expect(binary.read_bytes(address, size) == _ORIGINAL_BYTES, "fixture did not encode XCHG RAX as 48 90")
+    expect(size == len(_ORIGINAL_BYTES), f"unexpected multi-byte NOP encoding: {candidate!r}")
+    expect(binary.read_bytes(address, size) == _ORIGINAL_BYTES, "fixture did not encode the NOP as 66 90")
     monkeypatch.setattr(binary, "get_functions", lambda: [function])
     monkeypatch.setattr(
         binary,
@@ -123,7 +123,7 @@ def _select_nop(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.mark.parametrize("flags", _INITIAL_FLAGS, ids=("carry-clear", "carry-set", "zero", "mixed"))
-def test_elf_x86_64_nop_equivalence_xchg_rax_to_eax_preserves_native_state_and_exact_bytes(
+def test_elf_x86_64_nop_equivalence_66_90_to_xchg_eax_preserves_native_state_and_exact_bytes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, flags: int
 ) -> None:
     binary_path = _build_fixture(tmp_path, flags)
