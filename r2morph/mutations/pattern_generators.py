@@ -102,37 +102,15 @@ def generator_push_pop_with_junk(operands: list[Any], os_type: str) -> list[Inst
 
 def generator_xor_with_junk(operands: list[Any], os_type: str) -> list[Instruction]:
     reg = operands[0]
-
-    junk_gen = create_junk_generator(os_type)
-    junk_size = 24
-    junk = junk_gen.generate_junk_code(junk_size)
-
     xor_ins = _create_instruction("xor", [reg, reg], "xor")
-
-    junk_ins = _create_instruction("db", [junk.hex()], "db")
-    junk_ins.bytes = junk.hex()
-    junk_ins.opcode = f"; junk code ({len(junk)} bytes)"
-
-    return [xor_ins, junk_ins]
+    return [xor_ins, _create_instruction("nop", [], "nop")]
 
 
 def generator_mov_with_junk_before(operands: list[Any], os_type: str) -> list[Instruction]:
-    if len(operands) == 1:
-        reg, src = operands[0], "0"
-    else:
-        reg, src = operands[0], operands[1]
-
-    junk_gen = create_junk_generator(os_type)
-    junk_size = 28
-    junk = junk_gen.generate_junk_code(junk_size)
-
-    junk_ins = _create_instruction("db", [junk.hex()], "db")
-    junk_ins.bytes = junk.hex()
-    junk_ins.opcode = f"; junk code ({len(junk)} bytes)"
-
-    mov_ins = _create_instruction("mov", [reg, src], "mov")
-
-    return [junk_ins, mov_ins]
+    reg = operands[0]
+    nop_ins = _create_instruction("nop", [], "nop")
+    xor_ins = _create_instruction("xor", [reg, reg], "xor")
+    return [nop_ins, xor_ins]
 
 
 def generator_add_inc_chain(operands: list[Any], os_type: str) -> list[Instruction]:

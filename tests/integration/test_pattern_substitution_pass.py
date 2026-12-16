@@ -34,7 +34,7 @@ from r2morph.mutations.pattern_generators import (
     generator_add_inc_chain,
     generator_add_to_lea,
     generator_dec_chain,
-    generator_xor_reg_reg,
+    generator_mov_with_junk_before,
     generator_xor_with_junk,
 )
 from r2morph.mutations.pattern_integration import PatternMatchIntegration
@@ -1369,13 +1369,14 @@ def test_pattern_substitution_unfittable_inc_dec_are_native_noops(pool_name: str
     sys.platform != "linux" or platform.machine().lower() not in {_LINUX_X86_64, "amd64"},
     reason="requires native Linux x86-64",
 )
-def test_pattern_substitution_junk_enhanced_oversize_rewrite_is_native_noop(
+def test_pattern_substitution_junk_enhanced_xor_self_with_nop_is_native_noop(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    assembly = _NATIVE_EXTRA_POOL_ASSEMBLIES["set_reg_to_0"].replace("    mov $0, %eax", "    xor %eax, %eax")
     target = _build_native_pattern_fixture(
         tmp_path,
-        "pattern-junk-enhanced-no-op",
-        _NATIVE_EXTRA_POOL_ASSEMBLIES["set_reg_to_0"],
+        "pattern-junk-enhanced-xor-self-no-op",
+        assembly,
     )
     original = target.read_bytes()
     original_result = run_command([str(target)], capture_output=True)
@@ -1389,18 +1390,26 @@ def test_pattern_substitution_junk_enhanced_oversize_rewrite_is_native_noop(
 
     mutated_result = run_command([str(target)], capture_output=True)
     expect(result["mutations_applied"] == 0, result)
-    expect(not mutation_pass.get_records(), "oversized junk-enhanced rewrite retained records")
-    expect(target.read_bytes() == original, "oversized junk-enhanced rewrite changed the full ELF image")
+    expect(not mutation_pass.get_records(), "oversized NOP-enhanced rewrite retained records")
+    expect(target.read_bytes() == original, "oversized NOP-enhanced rewrite changed the full ELF image")
     expect(
         original_result.returncode == mutated_result.returncode
         and original_result.stdout == mutated_result.stdout
         and original_result.stderr == mutated_result.stderr,
-        "oversized junk-enhanced rewrite changed process observables",
+        "oversized NOP-enhanced rewrite changed process observables",
     )
 
 
-def _force_junk_enhanced_xor(mutation_pass: PatternSubstitutionPass, monkeypatch: pytest.MonkeyPatch) -> None:
-    _force_pattern_generator(monkeypatch, generator_xor_reg_reg)
+_JUNK_ENHANCED_GENERATORS = (
+    pytest.param(generator_xor_with_junk, "xor eax, eax; nop", id="xor_then_nop"),
+    pytest.param(generator_mov_with_junk_before, "nop; xor eax, eax", id="nop_then_xor"),
+)
+
+
+def _force_junk_enhanced_generator(
+    mutation_pass: PatternSubstitutionPass, monkeypatch: pytest.MonkeyPatch, generator: object
+) -> None:
+    _force_pattern_generator(monkeypatch, generator)
     enumerate_substitutions = mutation_pass._integration.enumerate_substitutions
     monkeypatch.setattr(
         mutation_pass._integration,
@@ -1416,8 +1425,9 @@ def _force_junk_enhanced_xor(mutation_pass: PatternSubstitutionPass, monkeypatch
     sys.platform != "linux" or platform.machine().lower() not in {_LINUX_X86_64, "amd64"},
     reason="requires native Linux x86-64",
 )
+@pytest.mark.parametrize(("generator", "replacement_disasm"), _JUNK_ENHANCED_GENERATORS)
 def test_pattern_substitution_junk_enhanced_zero_move_to_xor_preserves_native_output(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, generator: object, replacement_disasm: str
 ) -> None:
     target = _build_native_pattern_fixture(
         tmp_path, "pattern-junk-enhanced-zero-to-xor", _NATIVE_EXTRA_POOL_ASSEMBLIES["set_reg_to_0"]
@@ -1426,7 +1436,7 @@ def test_pattern_substitution_junk_enhanced_zero_move_to_xor_preserves_native_ou
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
         mutation_pass = PatternSubstitutionPass({"probability": 1.0, "seed": 20261216})
-        _force_junk_enhanced_xor(mutation_pass, monkeypatch)
+        _force_junk_enhanced_generator(mutation_pass, monkeypatch, generator)
         result = mutation_pass.apply(binary)
         binary.save()
 
@@ -1436,7 +1446,7 @@ def test_pattern_substitution_junk_enhanced_zero_move_to_xor_preserves_native_ou
     expect(
         len(records) == 1
         and records[0].original_disasm == "mov eax, 0"
-        and records[0].mutated_disasm == "xor eax, eax"
+        and records[0].mutated_disasm == replacement_disasm
         and records[0].metadata.get("pattern_pool") == "junk_enhanced",
         records,
     )
@@ -1453,8 +1463,9 @@ def test_pattern_substitution_junk_enhanced_zero_move_to_xor_preserves_native_ou
     sys.platform != "linux" or platform.machine().lower() not in {_LINUX_X86_64, "amd64"},
     reason="requires native Linux x86-64",
 )
+@pytest.mark.parametrize(("generator", "_replacement_disasm"), _JUNK_ENHANCED_GENERATORS)
 def test_pattern_substitution_junk_enhanced_zero_move_probability_zero_is_full_image_noop(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, generator: object, _replacement_disasm: str
 ) -> None:
     target = _build_native_pattern_fixture(
         tmp_path, "pattern-junk-enhanced-zero-noop", _NATIVE_EXTRA_POOL_ASSEMBLIES["set_reg_to_0"]
@@ -1463,7 +1474,7 @@ def test_pattern_substitution_junk_enhanced_zero_move_probability_zero_is_full_i
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
         mutation_pass = PatternSubstitutionPass({"probability": 0.0, "seed": 20261216})
-        _force_junk_enhanced_xor(mutation_pass, monkeypatch)
+        _force_junk_enhanced_generator(mutation_pass, monkeypatch, generator)
         result = mutation_pass.apply(binary)
         binary.save()
 
@@ -1477,8 +1488,9 @@ def test_pattern_substitution_junk_enhanced_zero_move_probability_zero_is_full_i
     sys.platform != "linux" or platform.machine().lower() not in {_LINUX_X86_64, "amd64"},
     reason="requires native Linux x86-64",
 )
+@pytest.mark.parametrize(("generator", "_replacement_disasm"), _JUNK_ENHANCED_GENERATORS)
 def test_pattern_substitution_junk_enhanced_zero_move_partial_write_restores_native_image(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, generator: object, _replacement_disasm: str
 ) -> None:
     target = _build_native_pattern_fixture(
         tmp_path, "pattern-junk-enhanced-zero-partial", _NATIVE_EXTRA_POOL_ASSEMBLIES["set_reg_to_0"]
@@ -1488,7 +1500,7 @@ def test_pattern_substitution_junk_enhanced_zero_move_partial_write_restores_nat
         binary.analyze("aaa")
         write_state = _inject_partial_write(binary)
         mutation_pass = PatternSubstitutionPass({"probability": 1.0, "seed": 20261216})
-        _force_junk_enhanced_xor(mutation_pass, monkeypatch)
+        _force_junk_enhanced_generator(mutation_pass, monkeypatch, generator)
         result = mutation_pass.apply(binary)
         binary.save()
 
@@ -1503,8 +1515,9 @@ def test_pattern_substitution_junk_enhanced_zero_move_partial_write_restores_nat
     sys.platform != "linux" or platform.machine().lower() not in {_LINUX_X86_64, "amd64"},
     reason="requires native Linux x86-64",
 )
+@pytest.mark.parametrize(("generator", "_replacement_disasm"), _JUNK_ENHANCED_GENERATORS)
 def test_pattern_substitution_junk_enhanced_zero_move_validation_rejection_restores_native_image(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, generator: object, _replacement_disasm: str
 ) -> None:
     target = _build_native_pattern_fixture(
         tmp_path, "pattern-junk-enhanced-zero-validation", _NATIVE_EXTRA_POOL_ASSEMBLIES["set_reg_to_0"]
@@ -1523,7 +1536,7 @@ def test_pattern_substitution_junk_enhanced_zero_move_validation_rejection_resto
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
         mutation_pass = PatternSubstitutionPass({"probability": 1.0, "seed": 20261216})
-        _force_junk_enhanced_xor(mutation_pass, monkeypatch)
+        _force_junk_enhanced_generator(mutation_pass, monkeypatch, generator)
         mutation_pass.bind_runtime(validation_manager=validator)
         result = mutation_pass.apply(binary)
         binary.save()

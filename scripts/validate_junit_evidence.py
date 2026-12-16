@@ -73,11 +73,17 @@ _PROFILES = {
             "test_pattern_substitution_shl_with_live_flags_is_full_image_noop",
             "test_pattern_substitution_unfittable_inc_dec_are_native_noops[dec_reg]",
             "test_pattern_substitution_unfittable_inc_dec_are_native_noops[inc_reg]",
-            "test_pattern_substitution_junk_enhanced_oversize_rewrite_is_native_noop",
-            "test_pattern_substitution_junk_enhanced_zero_move_to_xor_preserves_native_output",
-            "test_pattern_substitution_junk_enhanced_zero_move_probability_zero_is_full_image_noop",
-            "test_pattern_substitution_junk_enhanced_zero_move_partial_write_restores_native_image",
-            "test_pattern_substitution_junk_enhanced_zero_move_validation_rejection_restores_native_image",
+            "test_pattern_substitution_junk_enhanced_xor_self_with_nop_is_native_noop",
+            *(
+                f"{name}[{profile}]"
+                for name in (
+                    "test_pattern_substitution_junk_enhanced_zero_move_to_xor_preserves_native_output",
+                    "test_pattern_substitution_junk_enhanced_zero_move_probability_zero_is_full_image_noop",
+                    "test_pattern_substitution_junk_enhanced_zero_move_partial_write_restores_native_image",
+                    "test_pattern_substitution_junk_enhanced_zero_move_validation_rejection_restores_native_image",
+                )
+                for profile in ("xor_then_nop", "nop_then_xor")
+            ),
             "test_pattern_substitution_shl_partial_write_restores_native_image",
             "test_pattern_substitution_shl_validation_rejection_restores_native_image",
             "test_elf_x86_64_mov_to_lea_preserves_boundary_values_and_status_flags[0-0]",
