@@ -1210,15 +1210,17 @@ def test_pe_arm64_short_jump_evidence_runs_on_native_arm64_windows() -> None:
         "test_pe_arm64_short_jump_patching_preserves_native_result[bits3and4]",
         *selected_cases[1:],
     )
+    gate_script = (_ROOT / ".github" / "scripts" / "require_native_arm64_pe_cases.ps1").read_text(encoding="utf-8")
 
     expect(
         job["runs-on"] == "windows-11-arm"
         and smoke["env"].get("R2MORPH_EXPECT_PE_ARM64_NATIVE") == "1"
         and smoke["env"].get("R2MORPH_RUNNER_ARCH") == "${{ runner.arch }}"
+        and gate["run"] == '& ".github/scripts/require_native_arm64_pe_cases.ps1"'
         and all(case in smoke["run"] for case in selected_cases)
-        and f"if ($cases.Count -ne {_WINDOWS_ARM64_PE_CASE_COUNT})" in gate["run"]
-        and all(case in gate["run"] for case in required_cases)
-        and "//failure|//error|//skipped" in gate["run"]
+        and f"if ($cases.Count -ne {_WINDOWS_ARM64_PE_CASE_COUNT})" in gate_script
+        and all(case in gate_script for case in required_cases)
+        and "//failure|//error|//skipped" in gate_script
     )
 
 
@@ -1237,12 +1239,14 @@ def test_pe_arm64_instruction_expansion_and_dead_code_have_native_transactional_
         "test_pe_arm64_dead_code_injection_validation_rejection_restores_full_image",
         "test_pe_arm64_dead_code_injection_partial_write_restores_full_image",
     )
+    gate_script = (_ROOT / ".github" / "scripts" / "require_native_arm64_pe_cases.ps1").read_text(encoding="utf-8")
     expect(
         job["runs-on"] == "windows-11-arm"
         and all(case in smoke["run"] for case in cases)
         and "test_control_flow_flattening_macho_arm32_a32.py" not in smoke["run"]
-        and all(f'"{case}"' in gate["run"] for case in cases)
-        and f"if ($cases.Count -ne {_WINDOWS_ARM64_PE_CASE_COUNT})" in gate["run"]
+        and gate["run"] == '& ".github/scripts/require_native_arm64_pe_cases.ps1"'
+        and all(f'"{case}"' in gate_script for case in cases)
+        and f"if ($cases.Count -ne {_WINDOWS_ARM64_PE_CASE_COUNT})" in gate_script
     )
 
 
@@ -1261,11 +1265,13 @@ def test_pe_arm64_block_reordering_has_native_transactional_gate() -> None:
         "test_pe_arm64_block_reordering_incomplete_successful_write_restores_full_image",
         "test_pe_arm64_block_reordering_unrecoverable_partial_write_raises",
     )
+    gate_script = (_ROOT / ".github" / "scripts" / "require_native_arm64_pe_cases.ps1").read_text(encoding="utf-8")
     expect(
         job["runs-on"] == "windows-11-arm"
         and all(case in smoke["run"] for case in cases)
-        and all(f'"{case}"' in gate["run"] for case in cases)
-        and f"if ($cases.Count -ne {_WINDOWS_ARM64_PE_CASE_COUNT})" in gate["run"]
+        and gate["run"] == '& ".github/scripts/require_native_arm64_pe_cases.ps1"'
+        and all(f'"{case}"' in gate_script for case in cases)
+        and f"if ($cases.Count -ne {_WINDOWS_ARM64_PE_CASE_COUNT})" in gate_script
     )
 
 
@@ -1640,12 +1646,16 @@ def test_pe_arm64_native_process_cases_run_only_on_native_windows_arm64() -> Non
         "test_pe_arm64_opaque_predicates_preserve_native_process_result",
         "test_pe_arm64_anti_disassembly_preserves_native_process_result",
     )
+    native_gate_script = (_ROOT / ".github" / "scripts" / "require_native_arm64_pe_cases.ps1").read_text(
+        encoding="utf-8"
+    )
 
     expect(
         '-k "not test_pe_arm64_anti_disassembly_preserves_native_process_result"' in parity["run"]
         and native_job["runs-on"] == "windows-11-arm"
         and native_smoke["env"].get("R2MORPH_EXPECT_PE_ARM64_NATIVE") == "1"
-        and all(case in native_smoke["run"] and case in native_gate["run"] for case in native_process_cases)
+        and native_gate["run"] == '& ".github/scripts/require_native_arm64_pe_cases.ps1"'
+        and all(case in native_smoke["run"] and case in native_gate_script for case in native_process_cases)
     )
 
 
@@ -3786,6 +3796,7 @@ def test_bounded_elf_arm32_and_pe_armnt_profiles_have_exact_emulator_gate() -> N
         "test_nop_insertion_pe_armnt_thumb_validation_rejection_restores_full_image",
         "test_nop_insertion_pe_armnt_thumb_partial_instruction_write_restores_full_image",
     )
+    gate_script = (_ROOT / "scripts" / "validate_bounded_arm32_pe_armnt_junit.py").read_text(encoding="utf-8")
 
     expect(
         job["runs-on"] == "ubuntu-24.04"
@@ -3801,9 +3812,10 @@ def test_bounded_elf_arm32_and_pe_armnt_profiles_have_exact_emulator_gate() -> N
         and all(case in smoke["run"] for case in required_cases[-4:])
         and '--junitxml="${RUNNER_TEMP}/arm32-pe-armnt-bounded-emulator.xml"' in smoke["run"]
         and gate["if"] == "always()"
-        and all(case in gate["run"] for case in required_cases)
+        and gate["run"].strip() == "python scripts/validate_bounded_arm32_pe_armnt_junit.py"
+        and all(case in gate_script for case in required_cases)
         and all(
-            token in gate["run"]
+            token in gate_script
             for token in (".//failure", ".//error", ".//skipped", "missing", "duplicates", "collected no cases")
         )
         and upload["if"] == "always()"
