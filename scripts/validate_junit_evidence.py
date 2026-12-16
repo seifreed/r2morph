@@ -167,6 +167,26 @@ _PROFILES = {
             ),
         },
     ),
+    "elf-x86-64-instruction-substitution-mov-zero": (
+        "ELF x86-64 InstructionSubstitution MOV-zero to XOR",
+        {
+            *(
+                f"test_elf_x86_64_mov_zero_to_xor_preserves_native_result_and_exact_bytes[{value}-{register}]"
+                for value in ("zero", "one", "sign-bit", "all-ones")
+                for register in ("rax", "rbx", "rcx", "rdx", "rbp", "rsi", "rdi", *(f"r{i}" for i in range(8, 16)))
+            ),
+            *(
+                f"test_elf_x86_64_mov_zero_{operation}[{register}]"
+                for operation in (
+                    "with_live_flags_is_full_image_noop",
+                    "probability_zero_is_full_image_noop",
+                    "partial_write_restores_full_image",
+                    "validation_rejection_restores_full_image",
+                )
+                for register in ("rax", "rbx", "rcx", "rdx", "rbp", "rsi", "rdi", *(f"r{i}" for i in range(8, 16)))
+            ),
+        },
+    ),
     "elf-x86-64-pattern-substitution-native": (
         "ELF x86-64 PatternSubstitution",
         {
