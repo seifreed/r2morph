@@ -49,6 +49,8 @@ _THUMB_ARCH_BITS = 16
 _THUMB2_INSTRUCTION_SIZE_BYTES = 4
 _THUMB2_ZERO_MOVE_OPERANDS = re.compile(r"^mov\.w\s+(r(?:[0-9]|1[0-2])),\s*#?0(?:x0)?$")
 _MOV_OPERAND_COUNT = 2
+_ELF_X86_64_MOV32_LEA_PROFILE = "mov32_eax_ecx_lea"
+_X86_64_MOV32_LEA_ENCODING_BYTES = 2
 
 
 @dataclass(frozen=True)
@@ -116,6 +118,9 @@ class PatternSubstitutionPass(MutationPass):
             logger.warning(f"Pattern substitution supports x86 only, got: {arch_family}/{bits}")
             return {"mutations_applied": 0, "skipped": True, "reason": "unsupported architecture"}
 
+        arch_info = binary.get_arch_info()
+        allow_elf_x86_64_mov32_lea = bits == ARCH_BITS_64 and str(arch_info.get("format", "")).upper() == "ELF64"
+
         functions = binary.get_functions()
         if len(functions) > MAX_FUNCTION_ANALYSIS_COUNT:
             reason = "function population exceeds the pattern substitution analysis budget"
@@ -146,7 +151,12 @@ class PatternSubstitutionPass(MutationPass):
             if not instructions:
                 continue
 
-            func_mutations = self._mutate_function(binary, func_addr, instructions)
+            func_mutations = self._mutate_function(
+                binary,
+                func_addr,
+                instructions,
+                allow_elf_x86_64_mov32_lea=allow_elf_x86_64_mov32_lea,
+            )
             mutations_applied += func_mutations
             if func_mutations:
                 functions_mutated += 1
@@ -372,12 +382,22 @@ class PatternSubstitutionPass(MutationPass):
         match = _A32_ZERO_MOVE_OPERANDS.fullmatch(str(instruction.get("disasm", "")).lower().strip())
         return match.group(1) if match else None
 
-    def _mutate_function(self, binary: Any, func_addr: int, instructions: list[dict[str, Any]]) -> int:
+    def _mutate_function(
+        self,
+        binary: Any,
+        func_addr: int,
+        instructions: list[dict[str, Any]],
+        *,
+        allow_elf_x86_64_mov32_lea: bool = False,
+    ) -> int:
         """Apply size-preserving substitutions within a single function."""
         applied = 0
         edited_indices: set[int] = set()
         disasms = [str(instruction.get("disasm", instruction.get("opcode", ""))) for instruction in instructions]
-        for edit in self._integration.enumerate_substitutions(instructions):
+        edits = self._integration.enumerate_substitutions(instructions)
+        if allow_elf_x86_64_mov32_lea:
+            edits.extend(self._elf_x86_64_mov32_lea_edits(instructions))
+        for edit in edits:
             if edit["length"] != 1:
                 continue
             if applied >= self.max_substitutions:
@@ -403,6 +423,35 @@ class PatternSubstitutionPass(MutationPass):
                 applied += 1
                 edited_indices.add(idx)
         return applied
+
+    @staticmethod
+    def _elf_x86_64_mov32_lea_edits(instructions: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Match only the two-byte EAX←ECX MOV with an equal-size LEA encoding."""
+        edits: list[dict[str, Any]] = []
+        for index, instruction in enumerate(instructions):
+            if instruction.get("size") != _X86_64_MOV32_LEA_ENCODING_BYTES or instruction.get("reloc"):
+                continue
+            disasm = str(instruction.get("disasm", instruction.get("opcode", ""))).lower()
+            parts = disasm.split(maxsplit=1)
+            if len(parts) != _MOV_OPERAND_COUNT or parts[0] != "mov":
+                continue
+            if parts[1].replace(" ", "") != "eax,ecx":
+                continue
+            replacement = Instruction(
+                mnemonic="lea",
+                operand_1="eax",
+                operand_2="[rcx]",
+                opcode="lea eax, [rcx]",
+            )
+            edits.append(
+                {
+                    "pool": _ELF_X86_64_MOV32_LEA_PROFILE,
+                    "index": index,
+                    "length": 1,
+                    "replacement": [replacement],
+                }
+            )
+        return edits
 
     @staticmethod
     def _shl_imul_replacement(instruction: dict[str, Any]) -> list[Instruction] | None:

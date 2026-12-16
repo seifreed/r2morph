@@ -79,6 +79,7 @@ jobs:
           tests/unit/test_pattern_substitution_transaction.py::test_failed_partial_write_with_unverifiable_rollback_raises
           tests/unit/test_pattern_substitution_transaction.py::test_validation_rejection_restores_bytes_without_checkpoint
           tests/unit/test_pattern_substitution_transaction.py::test_validator_exception_restores_bytes_and_removes_record
+          tests/integration/test_pattern_substitution_elf_x86_64_mov_to_lea.py
 
       - name: Require exact ELF x86-64 PatternSubstitution evidence
         if: always()
