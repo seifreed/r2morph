@@ -764,6 +764,64 @@ def _build_x86_32_elf(
         "    ret\n"
         ".size compute, .-compute\n"
     )
+    instruction_substitution_self_move_source = (
+        ".text\n"
+        ".globl _start\n"
+        ".type _start,@function\n"
+        "_start:\n"
+        "    movl $0, %eax\n"
+        "    stc\n"
+        "    call compute\n"
+        "    setc %dl\n"
+        "    movzbl %dl, %edx\n"
+        "    cmpl $1, %edx\n"
+        "    jne fail\n"
+        "    cmpl $0, %eax\n"
+        "    jne fail\n"
+        "    movl $1, %eax\n"
+        "    stc\n"
+        "    call compute\n"
+        "    setc %dl\n"
+        "    movzbl %dl, %edx\n"
+        "    cmpl $1, %edx\n"
+        "    jne fail\n"
+        "    cmpl $1, %eax\n"
+        "    jne fail\n"
+        "    movl $0x80000000, %eax\n"
+        "    stc\n"
+        "    call compute\n"
+        "    setc %dl\n"
+        "    movzbl %dl, %edx\n"
+        "    cmpl $1, %edx\n"
+        "    jne fail\n"
+        "    cmpl $0x80000000, %eax\n"
+        "    jne fail\n"
+        "    movl $-1, %eax\n"
+        "    stc\n"
+        "    call compute\n"
+        "    setc %dl\n"
+        "    movzbl %dl, %edx\n"
+        "    cmpl $1, %edx\n"
+        "    jne fail\n"
+        "    cmpl $-1, %eax\n"
+        "    jne fail\n"
+        "    movl $42, %ebx\n"
+        "    jmp exit\n"
+        "fail:\n"
+        "    movl $99, %ebx\n"
+        "exit:\n"
+        "    movl $1, %eax\n"
+        "    int $0x80\n"
+        ".size _start, .-_start\n"
+        ".type compute,@function\n"
+        "compute:\n"
+        "    movl %eax, %eax\n"
+        "    .rept 8\n"
+        "    nop\n"
+        "    .endr\n"
+        "    ret\n"
+        ".size compute, .-compute\n"
+    )
     fixture_source = {
         "api_hashing": api_hashing_source,
         "anti_disassembly": anti_disassembly_source,
@@ -778,6 +836,7 @@ def _build_x86_32_elf(
         "instruction_substitution_sub_dec_live_cf": instruction_substitution_sub_dec_live_cf_source,
         "instruction_substitution_mov_one": instruction_substitution_mov_one_source,
         "instruction_substitution_mov_one_live_cf": instruction_substitution_mov_one_live_cf_source,
+        "instruction_substitution_self_move": instruction_substitution_self_move_source,
         "data_flow": data_flow_source,
         "opaque_predicates": opaque_predicates_source,
         "pattern": pattern_source,
@@ -2058,6 +2117,10 @@ def _build_mov_one_substitution_fixture(tmp_path: Path, *, live_cf: bool = False
     return _build_x86_32_elf(tmp_path, fixture=fixture)
 
 
+def _build_self_move_substitution_fixture(tmp_path: Path) -> Path:
+    return _build_x86_32_elf(tmp_path, fixture="instruction_substitution_self_move")
+
+
 def _restrict_to_mov_zero_compute(binary: Binary, monkeypatch: pytest.MonkeyPatch) -> None:
     function = next(
         function for function in binary.get_functions() if str(function.get("name", "")).endswith("compute")
@@ -2093,6 +2156,13 @@ def _restrict_to_sub_one_compute(binary: Binary, monkeypatch: pytest.MonkeyPatch
 
 
 def _restrict_to_mov_one_compute(binary: Binary, monkeypatch: pytest.MonkeyPatch) -> None:
+    function = next(
+        function for function in binary.get_functions() if str(function.get("name", "")).endswith("compute")
+    )
+    monkeypatch.setattr(binary, "get_functions", lambda: [function])
+
+
+def _restrict_to_self_move_compute(binary: Binary, monkeypatch: pytest.MonkeyPatch) -> None:
     function = next(
         function for function in binary.get_functions() if str(function.get("name", "")).endswith("compute")
     )
@@ -2155,6 +2225,17 @@ def _new_mov_one_substitution_pass(probability: float = 1.0) -> InstructionSubst
     )
 
 
+def _new_self_move_substitution_pass(probability: float = 1.0) -> InstructionSubstitutionPass:
+    return InstructionSubstitutionPass(
+        {
+            "max_substitutions_per_function": 1,
+            "probability": probability,
+            "force_different": True,
+            "seed": 20261219,
+        }
+    )
+
+
 def _force_add_one_to_inc(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         "r2morph.mutations.instruction_substitution.random.choice",
@@ -2171,6 +2252,14 @@ def _force_sub_one_to_dec(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def _force_mov_one_to_xor_inc(monkeypatch: pytest.MonkeyPatch) -> None:
     replacement = "xor eax, eax; inc eax"
+    monkeypatch.setattr(
+        "r2morph.mutations.instruction_substitution.random.choice",
+        lambda equivalents: replacement if replacement in equivalents else equivalents[0],
+    )
+
+
+def _force_self_move_to_xchg(monkeypatch: pytest.MonkeyPatch) -> None:
+    replacement = "xchg eax, eax"
     monkeypatch.setattr(
         "r2morph.mutations.instruction_substitution.random.choice",
         lambda equivalents: replacement if replacement in equivalents else equivalents[0],
@@ -2219,6 +2308,17 @@ def _expect_mov_one_substitution_record(mutation_pass: InstructionSubstitutionPa
     expect(
         original == "mov eax, 1" and record.metadata["equivalence_replacement_pattern"] == "xor eax, eax; inc eax",
         f"substitution escaped the bounded MOV-one rule: {record.to_dict()!r}",
+    )
+
+
+def _expect_self_move_substitution_record(mutation_pass: InstructionSubstitutionPass) -> None:
+    records = mutation_pass.get_records()
+    expect(len(records) == 1, f"expected one exact self-move substitution, got {records!r}")
+    record = records[0]
+    original = " ".join(record.original_disasm.lower().replace("movl", "mov").split())
+    expect(
+        original == "mov eax, eax" and record.metadata["equivalence_replacement_pattern"] == "xchg eax, eax",
+        f"substitution escaped the bounded self-move rule: {record.to_dict()!r}",
     )
 
 
@@ -2985,6 +3085,119 @@ def test_elf_x86_32_instruction_substitution_mov_one_validation_rejection_restor
         == (restored.returncode, restored.stdout, restored.stderr),
         "validator rollback changed MOV/XOR+INC fixture execution",
     )
+
+
+def test_elf_x86_32_instruction_substitution_self_move_xchg_preserves_native_state(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
+
+    binary_path = _build_self_move_substitution_fixture(tmp_path)
+    original = run_command([binary_path], text=True, timeout=30)
+    mutation_pass = _new_self_move_substitution_pass()
+    _force_self_move_to_xchg(monkeypatch)
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        _restrict_to_self_move_compute(binary, monkeypatch)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    mutated = run_command([binary_path], text=True, timeout=30)
+    expect(result["mutations_applied"] == 1, f"bounded self-move rule was not applied: {result!r}")
+    _expect_self_move_substitution_record(mutation_pass)
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (mutated.returncode, mutated.stdout, mutated.stderr)
+        == (42, "", ""),
+        "MOV eax,eax → XCHG eax,eax changed values or live CF",
+    )
+
+
+def test_elf_x86_32_instruction_substitution_self_move_probability_zero_is_full_image_noop(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
+
+    binary_path = _build_self_move_substitution_fixture(tmp_path)
+    original_image = binary_path.read_bytes()
+    mutation_pass = _new_self_move_substitution_pass(probability=0.0)
+    _force_self_move_to_xchg(monkeypatch)
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        _restrict_to_self_move_compute(binary, monkeypatch)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(binary_path.read_bytes() == original_image, "probability-zero self-move changed the full ELF image")
+
+
+def test_elf_x86_32_instruction_substitution_self_move_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
+
+    binary_path = _build_self_move_substitution_fixture(tmp_path)
+    original_image = binary_path.read_bytes()
+    mutation_pass = _new_self_move_substitution_pass()
+    _force_self_move_to_xchg(monkeypatch)
+    partial_write_seen = False
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        _restrict_to_self_move_compute(binary, monkeypatch)
+        real_write = binary.write_bytes
+
+        def partial_write_once(address: int, data: bytes) -> bool:
+            nonlocal partial_write_seen
+            if not partial_write_seen and data != binary.read_bytes(address, len(data)):
+                partial_write_seen = True
+                expect(len(data) > 1, "self-move rewrite was too short for partial-write injection")
+                expect(real_write(address, data[:1]), "could not inject partial self-move write")
+                return False
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write_once)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(partial_write_seen, "self-move rule did not reach partial-write injection")
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(binary_path.read_bytes() == original_image, "partial self-move rollback changed the full ELF image")
+
+
+def test_elf_x86_32_instruction_substitution_self_move_validation_rejection_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
+
+    binary_path = _build_self_move_substitution_fixture(tmp_path)
+    original_image = binary_path.read_bytes()
+    validation_calls: list[dict[str, Any]] = []
+    mutation_pass = _new_self_move_substitution_pass()
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validation_calls.append(record) or SimpleNamespace(passed=False),
+        )
+    )
+    _force_self_move_to_xchg(monkeypatch)
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        _restrict_to_self_move_compute(binary, monkeypatch)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(bool(validation_calls), "self-move substitution did not reach validation")
+    expect(
+        validation_calls[0]["metadata"]["equivalence_replacement_pattern"] == "xchg eax, eax",
+        f"validation reached an unrelated equivalence: {validation_calls!r}",
+    )
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(binary_path.read_bytes() == original_image, "validator rejection changed the self-move ELF32 image")
 
 
 def test_elf_x86_32_block_reordering_preserves_execution(tmp_path: Path) -> None:

@@ -648,6 +648,10 @@ def test_native_linux_elf_x86_32_instruction_substitution_gates_exact_rule_evide
         "test_elf_x86_32_instruction_substitution_mov_one_probability_zero_is_full_image_noop",
         "test_elf_x86_32_instruction_substitution_mov_one_partial_write_restores_full_image",
         "test_elf_x86_32_instruction_substitution_mov_one_validation_rejection_restores_full_image",
+        "test_elf_x86_32_instruction_substitution_self_move_xchg_preserves_native_state",
+        "test_elf_x86_32_instruction_substitution_self_move_probability_zero_is_full_image_noop",
+        "test_elf_x86_32_instruction_substitution_self_move_partial_write_restores_full_image",
+        "test_elf_x86_32_instruction_substitution_self_move_validation_rejection_restores_full_image",
     )
 
     expect(
