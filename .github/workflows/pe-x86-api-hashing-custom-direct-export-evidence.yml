@@ -67,6 +67,7 @@ jobs:
           python -W error -m pytest -q --no-cov --tb=short
           --junitxml="${RUNNER_TEMP}/pe-x86-api-hashing-custom-direct-export.xml"
           tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_resolves_custom_dll_export_by_hash_despite_poisoned_iat
+          tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_custom_dll_export_hash_algorithms
           tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_custom_export_empty_api_list_is_full_image_noop
           tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_custom_export_partial_stub_write_restores_full_image
           tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_custom_export_validator_rejection_restores_full_image

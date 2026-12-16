@@ -235,7 +235,7 @@ def test_elf_x86_64_pattern_substitution_profile_requires_exact_native_and_rollb
     ("profile", "expected_label", "case_count"),
     [
         ("pe-x86-api-hashing-forwarded-export", "PE x86 APIHashing forwarded-export fallback", 4),
-        ("pe-x86-api-hashing-custom-direct-export", "PE x86 APIHashing custom DLL direct export", 4),
+        ("pe-x86-api-hashing-custom-direct-export", "PE x86 APIHashing custom DLL direct export", 9),
         ("elf-arm32-a32-mov-zero-eor-expansion", "ELF ARM32 A32 MOV-zero to EOR InstructionExpansion", 4),
         ("elf-x86-64-instruction-expansion", "ELF x86-64 InstructionExpansion SHL-to-ADD", 4),
         ("elf-x86-64-pattern-substitution-mov-reg-value-lea", "ELF x86-64 PatternSubstitution MOV-to-LEA", 23),

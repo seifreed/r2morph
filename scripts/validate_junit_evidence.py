@@ -507,6 +507,11 @@ _PROFILES = {
         "PE x86 APIHashing custom DLL direct export",
         {
             "test_api_hashing_pe_x86_resolves_custom_dll_export_by_hash_despite_poisoned_iat",
+            "test_api_hashing_pe_x86_custom_dll_export_hash_algorithms[crc32]",
+            "test_api_hashing_pe_x86_custom_dll_export_hash_algorithms[djb2]",
+            "test_api_hashing_pe_x86_custom_dll_export_hash_algorithms[fnv1a]",
+            "test_api_hashing_pe_x86_custom_dll_export_hash_algorithms[ror13]",
+            "test_api_hashing_pe_x86_custom_dll_export_hash_algorithms[ror7]",
             "test_api_hashing_pe_x86_custom_export_empty_api_list_is_full_image_noop",
             "test_api_hashing_pe_x86_custom_export_partial_stub_write_restores_full_image",
             "test_api_hashing_pe_x86_custom_export_validator_rejection_restores_full_image",

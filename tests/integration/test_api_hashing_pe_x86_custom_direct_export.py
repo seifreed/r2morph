@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 
 from r2morph.core.binary import Binary
-from r2morph.mutations.api_hashing import APIHashingPass
+from r2morph.mutations.api_hashing import HASH_ALGORITHMS, APIHashingPass
 from r2morph.platform.pe_handler import PEHandler
 from tests.utils.assertions import expect
 from tests.utils.process import run_command
@@ -133,8 +133,10 @@ def _build_fixture(tmp_path: Path) -> tuple[Path, str | None]:
     return path, runtime
 
 
-def _apply(path: Path, api_list: list[str]) -> tuple[APIHashingPass, dict[str, Any], list[Any]]:
-    mutation_pass = APIHashingPass(config={"api_list": api_list, "hash_algorithm": "ror13", "arch": "x86"})
+def _apply(
+    path: Path, api_list: list[str], algorithm: str = "ror13"
+) -> tuple[APIHashingPass, dict[str, Any], list[Any]]:
+    mutation_pass = APIHashingPass(config={"api_list": api_list, "hash_algorithm": algorithm, "arch": "x86"})
     with Binary(path, writable=True) as binary:
         binary.analyze("aaa")
         imports = [item for item in mutation_pass._find_imports(binary) if item["name"].lower() == _API_NAME]
@@ -157,11 +159,10 @@ def _apply(path: Path, api_list: list[str]) -> tuple[APIHashingPass, dict[str, A
     return mutation_pass, result, records
 
 
-@pytest.mark.integration
-def test_api_hashing_pe_x86_resolves_custom_dll_export_by_hash_despite_poisoned_iat(tmp_path: Path) -> None:
-    path, runtime = _build_fixture(tmp_path)
-    _, result, records = _apply(path, [_API_NAME])
+def _assert_custom_direct_export_hash(path: Path, runtime: str | None, algorithm: str) -> None:
+    _, result, records = _apply(path, [_API_NAME], algorithm)
     expect(result.get("imports_hashed") == 1, f"custom DLL export was not hashed: {result!r}")
+    expect(result.get("hash_algorithm") == algorithm, f"wrong hash algorithm in result: {result!r}")
     expect(len(records) == 1, f"expected one custom DLL API-hash record: {records!r}")
     call_sites = records[0].metadata.get("patched_call_sites", [])
     expect(call_sites, "custom direct-export fixture produced no patched callsite")
@@ -175,6 +176,19 @@ def test_api_hashing_pe_x86_resolves_custom_dll_export_by_hash_despite_poisoned_
         "PE x86 resolver did not find the direct custom DLL export by hash or changed stack arguments: "
         f"rc={mutated.returncode}, stdout={mutated.stdout!r}, stderr={mutated.stderr!r}",
     )
+
+
+@pytest.mark.integration
+def test_api_hashing_pe_x86_resolves_custom_dll_export_by_hash_despite_poisoned_iat(tmp_path: Path) -> None:
+    path, runtime = _build_fixture(tmp_path)
+    _assert_custom_direct_export_hash(path, runtime, "ror13")
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("algorithm", sorted(HASH_ALGORITHMS))
+def test_api_hashing_pe_x86_custom_dll_export_hash_algorithms(tmp_path: Path, algorithm: str) -> None:
+    path, runtime = _build_fixture(tmp_path)
+    _assert_custom_direct_export_hash(path, runtime, algorithm)
 
 
 @pytest.mark.integration
