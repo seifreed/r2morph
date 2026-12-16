@@ -587,8 +587,8 @@ Linux run [49682243708, job 153034363568](https://github.com/seifreed/r2morph/ac
 passed all 16 exact native cases, adding `add eax, 1` → `inc eax` when CF is
 dead. The gate checks results for 0, `INT_MAX`, and `UINT_MAX`; rejects the
 rewrite when CF is live; checks probability-zero image identity; and restores
-the full image after a write failure or validator rejection. Other equivalence
-groups remain experimental.
+the full image after a write failure or validator rejection. Linux CI run [49683205221, job 153037846078](https://github.com/seifreed/r2morph/actions/runs/49683205221/job/153037846078)
+passed 21 exact native cases, adding `sub eax, 1` → `dec eax` when CF is dead. The gate checks result parity for 0, `INT_MIN`, and 1, rejects the rewrite when CF is live, checks probability-zero identity, and restores the full image after write failure or validator rejection. Other equivalence groups remain experimental.
 ELF AArch64 self-modifying code is bounded stable for its pinned static
 ET_EXEC fixture: native Linux ARM64 run `49094627048` passed execution/syscall
 parity, probability-zero image identity, and full-image rollback after a partial
