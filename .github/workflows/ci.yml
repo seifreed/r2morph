@@ -3732,6 +3732,10 @@ jobs:
             tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_substitution_test_or_probability_zero_is_full_image_noop \
             tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_substitution_test_or_partial_write_restores_full_image \
             tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_substitution_test_or_validation_rejection_restores_full_image \
+            tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_substitution_or_test_preserves_native_flags_and_results \
+            tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_substitution_or_test_probability_zero_is_full_image_noop \
+            tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_substitution_or_test_partial_write_restores_full_image \
+            tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_substitution_or_test_validation_rejection_restores_full_image \
             tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_substitution_and_test_preserves_native_flags_and_results \
             tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_substitution_and_test_probability_zero_is_full_image_noop \
             tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_substitution_and_test_partial_write_restores_full_image \
@@ -3788,6 +3792,10 @@ jobs:
               "test_elf_x86_32_instruction_substitution_test_or_probability_zero_is_full_image_noop",
               "test_elf_x86_32_instruction_substitution_test_or_partial_write_restores_full_image",
               "test_elf_x86_32_instruction_substitution_test_or_validation_rejection_restores_full_image",
+              "test_elf_x86_32_instruction_substitution_or_test_preserves_native_flags_and_results",
+              "test_elf_x86_32_instruction_substitution_or_test_probability_zero_is_full_image_noop",
+              "test_elf_x86_32_instruction_substitution_or_test_partial_write_restores_full_image",
+              "test_elf_x86_32_instruction_substitution_or_test_validation_rejection_restores_full_image",
               "test_elf_x86_32_instruction_substitution_and_test_preserves_native_flags_and_results",
               "test_elf_x86_32_instruction_substitution_and_test_probability_zero_is_full_image_noop",
               "test_elf_x86_32_instruction_substitution_and_test_partial_write_restores_full_image",
