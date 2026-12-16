@@ -22,6 +22,7 @@ from r2morph.mutations.self_modifying_code import SelfModifyingCodePass
 from r2morph.mutations.short_jump_patching import ShortJumpPatchingPass
 from r2morph.mutations.stack_strings import StackStringsPass
 from scripts.support_matrix import build_matrix
+from scripts.validate_junit_evidence import _PROFILES
 from tests.utils.assertions import expect
 
 _README = Path(__file__).resolve().parents[2] / "README.md"
@@ -326,6 +327,46 @@ def test_elf_x86_64_instruction_expansion_has_exact_native_shl_to_add_evidence()
         "tests/integration/test_elf_x86_64_instruction_expansion_shl_add_profile.py::"
         "test_elf_x86_64_shl_rdi_to_add_rdi_validator_rejection_restores_full_image",
     }
+
+    expect(cell["support_status"] == "supported" and expected <= set(cell["evidence"]), cell)
+
+
+@pytest.mark.parametrize(
+    ("profile", "test_file", "pass_name", "fmt", "arch"),
+    [
+        (
+            "elf-arm32-a32-mov-zero-eor-expansion",
+            "tests/integration/test_instruction_expansion_elf_arm32_a32_mov_zero_eor.py",
+            "instruction-expansion",
+            "ELF",
+            "ARM",
+        ),
+        (
+            "pe-x86-api-hashing-forwarded-export",
+            "tests/integration/test_api_hashing_pe_x86_forwarded_export.py",
+            "api-hashing",
+            "PE",
+            "x86",
+        ),
+        (
+            "pe-x86-api-hashing-custom-direct-export",
+            "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py",
+            "api-hashing",
+            "PE",
+            "x86",
+        ),
+    ],
+)
+def test_new_bounded_profiles_are_in_their_support_matrix_cell(
+    profile: str, test_file: str, pass_name: str, fmt: str, arch: str
+) -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == (pass_name, fmt, arch)
+    )
+    expected = {f"{test_file}::{case}" for case in _PROFILES[profile][1]}
 
     expect(cell["support_status"] == "supported" and expected <= set(cell["evidence"]), cell)
 
@@ -4637,24 +4678,35 @@ def test_support_matrix_records_bounded_pe_x86_64_api_hashing_as_supported() -> 
         and pe_x86["declared_support"]
         and pe_x86["support_status"] == "supported"
         and pe_x86["status"] == "evidenced"
-        and pe_x86["evidence"]
-        == [
-            "tests/integration/test_api_hashing_pe_x86_direct_iat.py::"
-            "test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution",
-            "tests/integration/test_api_hashing_pe_x86_direct_iat.py::"
-            "test_api_hashing_pe_x86_resolves_unnamed_import_thunk",
-            "tests/integration/test_api_hashing_pe_x86_direct_iat.py::"
-            "test_api_hashing_pe_x86_unconfigured_import_is_full_image_noop",
-            "tests/integration/test_api_hashing_pe_x86_direct_iat.py::"
-            "test_api_hashing_pe_x86_partial_stub_write_restores_full_image",
-            "tests/integration/test_api_hashing_pe_x86_direct_export.py::"
-            "test_api_hashing_pe_x86_resolves_direct_kernel32_export_despite_poisoned_iat",
-            "tests/integration/test_api_hashing_pe_x86_direct_export.py::"
-            "test_api_hashing_pe_x86_direct_export_empty_api_list_is_full_image_noop",
-            "tests/integration/test_api_hashing_pe_x86_direct_export.py::"
-            "test_api_hashing_pe_x86_direct_export_partial_stub_write_restores_full_image",
-            "tests/unit/test_api_hashing_pe_relocations.py::test_partial_call_write_rolls_back_relocation_entry_and_call_bytes",
-        ]
+        and set(
+            [
+                "tests/integration/test_api_hashing_pe_x86_direct_iat.py::"
+                "test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution",
+                "tests/integration/test_api_hashing_pe_x86_direct_iat.py::"
+                "test_api_hashing_pe_x86_resolves_unnamed_import_thunk",
+                "tests/integration/test_api_hashing_pe_x86_direct_iat.py::"
+                "test_api_hashing_pe_x86_unconfigured_import_is_full_image_noop",
+                "tests/integration/test_api_hashing_pe_x86_direct_iat.py::"
+                "test_api_hashing_pe_x86_partial_stub_write_restores_full_image",
+                "tests/integration/test_api_hashing_pe_x86_direct_export.py::"
+                "test_api_hashing_pe_x86_resolves_direct_kernel32_export_despite_poisoned_iat",
+                "tests/integration/test_api_hashing_pe_x86_direct_export.py::"
+                "test_api_hashing_pe_x86_direct_export_empty_api_list_is_full_image_noop",
+                "tests/integration/test_api_hashing_pe_x86_direct_export.py::"
+                "test_api_hashing_pe_x86_direct_export_partial_stub_write_restores_full_image",
+                "tests/unit/test_api_hashing_pe_relocations.py::test_partial_call_write_rolls_back_relocation_entry_and_call_bytes",
+            ]
+        )
+        <= set(pe_x86["evidence"])
+        and {
+            f"tests/integration/{test_file}::{case}"
+            for profile, test_file in (
+                ("pe-x86-api-hashing-forwarded-export", "test_api_hashing_pe_x86_forwarded_export.py"),
+                ("pe-x86-api-hashing-custom-direct-export", "test_api_hashing_pe_x86_custom_direct_export.py"),
+            )
+            for case in _PROFILES[profile][1]
+        }
+        <= set(pe_x86["evidence"])
     )
 
 

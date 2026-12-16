@@ -842,7 +842,11 @@
             "tests/integration/test_instruction_expansion_elf_arm32_a32_mov_orr.py::test_elf_arm32_a32_mov_register_to_orr_preserves_state_and_nzcv",
             "tests/integration/test_instruction_expansion_elf_arm32_a32_mov_orr.py::test_elf_arm32_a32_mov_to_orr_probability_zero_is_full_image_noop",
             "tests/integration/test_instruction_expansion_elf_arm32_a32_mov_orr.py::test_elf_arm32_a32_mov_to_orr_partial_write_restores_full_image",
-            "tests/integration/test_instruction_expansion_elf_arm32_a32_mov_orr.py::test_elf_arm32_a32_mov_to_orr_validation_rejection_restores_full_image"
+            "tests/integration/test_instruction_expansion_elf_arm32_a32_mov_orr.py::test_elf_arm32_a32_mov_to_orr_validation_rejection_restores_full_image",
+            "tests/integration/test_instruction_expansion_elf_arm32_a32_mov_zero_eor.py::test_elf_arm32_a32_mov_zero_to_eor_preserves_registers_and_all_nzcv",
+            "tests/integration/test_instruction_expansion_elf_arm32_a32_mov_zero_eor.py::test_elf_arm32_a32_mov_zero_to_eor_partial_write_restores_full_image",
+            "tests/integration/test_instruction_expansion_elf_arm32_a32_mov_zero_eor.py::test_elf_arm32_a32_mov_zero_to_eor_probability_zero_is_full_image_noop",
+            "tests/integration/test_instruction_expansion_elf_arm32_a32_mov_zero_eor.py::test_elf_arm32_a32_mov_zero_to_eor_validator_rejection_restores_full_image"
           ]
         },
         {
@@ -3619,7 +3623,15 @@
             "tests/integration/test_api_hashing_pe_x86_direct_export.py::test_api_hashing_pe_x86_resolves_direct_kernel32_export_despite_poisoned_iat",
             "tests/integration/test_api_hashing_pe_x86_direct_export.py::test_api_hashing_pe_x86_direct_export_empty_api_list_is_full_image_noop",
             "tests/integration/test_api_hashing_pe_x86_direct_export.py::test_api_hashing_pe_x86_direct_export_partial_stub_write_restores_full_image",
-            "tests/unit/test_api_hashing_pe_relocations.py::test_partial_call_write_rolls_back_relocation_entry_and_call_bytes"
+            "tests/unit/test_api_hashing_pe_relocations.py::test_partial_call_write_rolls_back_relocation_entry_and_call_bytes",
+            "tests/integration/test_api_hashing_pe_x86_forwarded_export.py::test_api_hashing_pe_x86_forwarded_export_partial_write_restores_full_image",
+            "tests/integration/test_api_hashing_pe_x86_forwarded_export.py::test_api_hashing_pe_x86_forwarded_export_uses_verified_iat_fallback",
+            "tests/integration/test_api_hashing_pe_x86_forwarded_export.py::test_api_hashing_pe_x86_forwarded_export_validator_rejection_restores_full_image",
+            "tests/integration/test_api_hashing_pe_x86_forwarded_export.py::test_api_hashing_pe_x86_forwarded_export_empty_api_list_is_full_image_noop",
+            "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_custom_export_empty_api_list_is_full_image_noop",
+            "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_custom_export_validator_rejection_restores_full_image",
+            "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_resolves_custom_dll_export_by_hash_despite_poisoned_iat",
+            "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_custom_export_partial_stub_write_restores_full_image"
           ]
         },
         {
@@ -4993,7 +5005,35 @@
             "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[9223372036854775808-514]",
             "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[9223372036854775808-515]",
             "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[9223372036854775808-582]",
-            "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_validator_rejection_restores_full_image"
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_validator_rejection_restores_full_image",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[2147483647-2706]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[2147483647-515]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[18446744073709551615-2706]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[0-2706]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[0-515]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[2147483647-582]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[1-515]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_rejects_live_carry_without_writes[2147483647]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[2147483648-582]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_rejects_live_carry_without_writes[1]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[2147483647-514]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[0-514]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[1-514]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_rejects_live_carry_without_writes[2147483648]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[1-2706]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[18446744073709551615-515]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_rejects_live_carry_without_writes[18446744073709551615]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[0-582]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[2147483648-514]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_validator_rejection_restores_full_image",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[18446744073709551615-582]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[2147483648-2706]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[18446744073709551615-514]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_partial_write_restores_full_image",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[2147483648-515]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[1-582]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_probability_zero_is_full_image_noop",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_rejects_live_carry_without_writes[0]"
           ]
         },
         {
@@ -7334,7 +7374,11 @@
           "tests/integration/test_instruction_expansion_elf_arm32_a32_mov_orr.py::test_elf_arm32_a32_mov_register_to_orr_preserves_state_and_nzcv",
           "tests/integration/test_instruction_expansion_elf_arm32_a32_mov_orr.py::test_elf_arm32_a32_mov_to_orr_probability_zero_is_full_image_noop",
           "tests/integration/test_instruction_expansion_elf_arm32_a32_mov_orr.py::test_elf_arm32_a32_mov_to_orr_partial_write_restores_full_image",
-          "tests/integration/test_instruction_expansion_elf_arm32_a32_mov_orr.py::test_elf_arm32_a32_mov_to_orr_validation_rejection_restores_full_image"
+          "tests/integration/test_instruction_expansion_elf_arm32_a32_mov_orr.py::test_elf_arm32_a32_mov_to_orr_validation_rejection_restores_full_image",
+          "tests/integration/test_instruction_expansion_elf_arm32_a32_mov_zero_eor.py::test_elf_arm32_a32_mov_zero_to_eor_preserves_registers_and_all_nzcv",
+          "tests/integration/test_instruction_expansion_elf_arm32_a32_mov_zero_eor.py::test_elf_arm32_a32_mov_zero_to_eor_partial_write_restores_full_image",
+          "tests/integration/test_instruction_expansion_elf_arm32_a32_mov_zero_eor.py::test_elf_arm32_a32_mov_zero_to_eor_probability_zero_is_full_image_noop",
+          "tests/integration/test_instruction_expansion_elf_arm32_a32_mov_zero_eor.py::test_elf_arm32_a32_mov_zero_to_eor_validator_rejection_restores_full_image"
         ]
       },
       {
@@ -9606,7 +9650,15 @@
           "tests/integration/test_api_hashing_pe_x86_direct_export.py::test_api_hashing_pe_x86_resolves_direct_kernel32_export_despite_poisoned_iat",
           "tests/integration/test_api_hashing_pe_x86_direct_export.py::test_api_hashing_pe_x86_direct_export_empty_api_list_is_full_image_noop",
           "tests/integration/test_api_hashing_pe_x86_direct_export.py::test_api_hashing_pe_x86_direct_export_partial_stub_write_restores_full_image",
-          "tests/unit/test_api_hashing_pe_relocations.py::test_partial_call_write_rolls_back_relocation_entry_and_call_bytes"
+          "tests/unit/test_api_hashing_pe_relocations.py::test_partial_call_write_rolls_back_relocation_entry_and_call_bytes",
+          "tests/integration/test_api_hashing_pe_x86_forwarded_export.py::test_api_hashing_pe_x86_forwarded_export_partial_write_restores_full_image",
+          "tests/integration/test_api_hashing_pe_x86_forwarded_export.py::test_api_hashing_pe_x86_forwarded_export_uses_verified_iat_fallback",
+          "tests/integration/test_api_hashing_pe_x86_forwarded_export.py::test_api_hashing_pe_x86_forwarded_export_validator_rejection_restores_full_image",
+          "tests/integration/test_api_hashing_pe_x86_forwarded_export.py::test_api_hashing_pe_x86_forwarded_export_empty_api_list_is_full_image_noop",
+          "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_custom_export_empty_api_list_is_full_image_noop",
+          "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_custom_export_validator_rejection_restores_full_image",
+          "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_resolves_custom_dll_export_by_hash_despite_poisoned_iat",
+          "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_custom_export_partial_stub_write_restores_full_image"
         ]
       },
       {
@@ -10666,7 +10718,35 @@
           "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[9223372036854775808-514]",
           "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[9223372036854775808-515]",
           "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[9223372036854775808-582]",
-          "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_validator_rejection_restores_full_image"
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_validator_rejection_restores_full_image",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[2147483647-2706]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[2147483647-515]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[18446744073709551615-2706]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[0-2706]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[0-515]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[2147483647-582]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[1-515]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_rejects_live_carry_without_writes[2147483647]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[2147483648-582]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_rejects_live_carry_without_writes[1]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[2147483647-514]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[0-514]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[1-514]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_rejects_live_carry_without_writes[2147483648]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[1-2706]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[18446744073709551615-515]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_rejects_live_carry_without_writes[18446744073709551615]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[0-582]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[2147483648-514]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_validator_rejection_restores_full_image",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[18446744073709551615-582]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[2147483648-2706]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[18446744073709551615-514]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_partial_write_restores_full_image",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[2147483648-515]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_preserves_native_result_and_exact_bytes[1-582]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_probability_zero_is_full_image_noop",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py::test_elf_x86_64_mov_ebx_zero_to_xor_rejects_live_carry_without_writes[0]"
         ]
       },
       {

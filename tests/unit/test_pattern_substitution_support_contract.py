@@ -58,6 +58,19 @@ def test_elf_x86_64_mov_rax_rbx_to_lea_profile_has_exact_support_evidence() -> N
     expect(required <= set(source_cell["evidence"]), "MOV RAX,RBX-to-LEA evidence is incomplete")
 
 
+def test_elf_x86_64_mov_ebx_zero_to_xor_profile_has_exact_support_evidence() -> None:
+    matrix_path = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
+    matrix = json.loads(matrix_path.read_text(encoding="utf-8"))
+    profile = next(item for item in matrix["passes"] if item["name"] == "pattern-substitution")
+    source_cell = next(
+        item for item in profile["evidence_cells"] if item["format"] == "ELF" and item["architecture"] == "x86-64"
+    )
+    test_file = "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_zero_to_xor.py"
+    required = {f"{test_file}::{case}" for case in _PROFILES["elf-x86-64-pattern-substitution-ebx-zero-xor"][1]}
+
+    expect(required <= set(source_cell["evidence"]), "MOV EBX-zero-to-XOR evidence is incomplete")
+
+
 def test_shl_to_imul_profile_is_limited_to_size_preserving_immediates_and_rejects_live_flags() -> None:
     original = {"disasm": "shl rax, 2", "size": 4}
     replacement = PatternSubstitutionPass._shl_imul_replacement(original)
