@@ -2415,7 +2415,7 @@ def test_elf_x86_32_instruction_substitution_add_inc_probability_zero_is_full_im
     expect(binary_path.read_bytes() == original_image, "probability-zero ADD/INC changed the full ELF image")
 
 
-def test_elf_x86_32_instruction_substitution_add_inc_partial_write_restores_full_image(
+def test_elf_x86_32_instruction_substitution_add_inc_write_failure_restores_full_image(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
@@ -2426,33 +2426,33 @@ def test_elf_x86_32_instruction_substitution_add_inc_partial_write_restores_full
     original = run_command([binary_path], text=True, timeout=30)
     mutation_pass = _new_add_inc_substitution_pass()
     _force_add_one_to_inc(monkeypatch)
-    partial_write_seen = False
+    failed_write_seen = False
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aaa")
         _restrict_to_add_one_compute(binary, monkeypatch)
         real_write = binary.write_bytes
 
-        def partial_write_once(address: int, data: bytes) -> bool:
-            nonlocal partial_write_seen
-            if not partial_write_seen and data != binary.read_bytes(address, len(data)):
-                partial_write_seen = True
-                expect(len(data) > 1, "ADD/INC rewrite was too short for partial-write injection")
-                expect(real_write(address, data[:1]), "could not inject partial ADD/INC write")
+        def fail_write_once(address: int, data: bytes) -> bool:
+            nonlocal failed_write_seen
+            if not failed_write_seen and data != binary.read_bytes(address, len(data)):
+                failed_write_seen = True
+                # INC eax encodes to one byte, so fail after that byte has landed.
+                expect(real_write(address, data), "could not inject failed ADD/INC write")
                 return False
             return real_write(address, data)
 
-        monkeypatch.setattr(binary, "write_bytes", partial_write_once)
+        monkeypatch.setattr(binary, "write_bytes", fail_write_once)
         result = mutation_pass.apply(binary)
         binary.save()
 
     restored = run_command([binary_path], text=True, timeout=30)
-    expect(partial_write_seen, "ADD/INC rule did not reach partial-write injection")
+    expect(failed_write_seen, "ADD/INC rule did not reach write-failure injection")
     expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
-    expect(binary_path.read_bytes() == original_image, "partial ADD/INC rollback changed the full ELF image")
+    expect(binary_path.read_bytes() == original_image, "failed ADD/INC write changed the full ELF image")
     expect(
         (original.returncode, original.stdout, original.stderr)
         == (restored.returncode, restored.stdout, restored.stderr),
-        "partial ADD/INC rollback changed native execution",
+        "failed ADD/INC write changed native execution",
     )
 
 
