@@ -6,8 +6,8 @@ SARIF reports.
 
 > **Current package:** `0.4.0-alpha.3` · **Python:** 3.12–3.15 ·
 > **radare2:** 6.2.6. The supported baseline is Linux ELF x86-64.
-> All 22 mutation passes are Tier 1 on that baseline. Other targets remain
-> preview or experimental where the support matrix says so. See the
+> All 22 mutation passes are Tier 1 on that baseline. Other targets are
+> supported only within the evidence boundaries documented in the
 > [support matrix](docs/support-matrix.json) for pass, format, and architecture support.
 > The Python API reports stable passes per target using the same matrix.
 The ELF AArch64 `lsl x2, x2, 1` → `add x2, x2, x2` expansion profile is bounded stable for its pinned fixture. Native Linux ARM64 run [49721369749, job 153165497920](https://github.com/seifreed/r2morph/actions/runs/49721369749/job/153165497920) passed all eight expansion cases, including boundary-value and NZCV parity, exact encodings, probability-zero identity, partial-write rollback, and validator-rejection rollback.
@@ -232,6 +232,11 @@ other PE layouts are not claimed.
 The ELF x86-32 `mov reg, 1` → `xor reg, reg; inc reg` profile is being
 extended from EAX/EBX/ECX/EDX to all six 32-bit general-purpose registers.
 ESI/EDI are pending the required native Linux evidence run.
+
+The native ELF x86-64 MOV-zero evidence gate now covers both XOR and SUB
+rewrites across all 15 general-purpose registers, including boundary values
+and rollback checks. The SUB cases still require a passing native Linux run
+before that rewrite is included in the stable profile.
 
 Evidence note: the exact 45-case Mach-O ARM32/A32 profile steps passed in [Linux run 49448401857](https://github.com/seifreed/r2morph/actions/runs/49448401857). Other steps in that broader integration job failed, so this is cell-level evidence, not a fully green CI run.
 
