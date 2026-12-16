@@ -56,6 +56,10 @@ jobs:
           tests/integration/test_instruction_substitution_elf_x86_64_inc.py::test_elf_x86_64_add_rbx_one_probability_zero_is_full_image_noop
           tests/integration/test_instruction_substitution_elf_x86_64_inc.py::test_elf_x86_64_add_rbx_one_partial_write_restores_full_image
           tests/integration/test_instruction_substitution_elf_x86_64_inc.py::test_elf_x86_64_add_rbx_one_validation_rejection_restores_full_image
+          tests/integration/test_instruction_substitution_elf_x86_64_inc.py::test_elf_x86_64_add_one_to_inc_preserves_native_result_for_each_declared_register
+          tests/integration/test_instruction_substitution_elf_x86_64_inc.py::test_elf_x86_64_add_one_to_inc_probability_zero_is_full_image_noop_for_each_declared_register
+          tests/integration/test_instruction_substitution_elf_x86_64_inc.py::test_elf_x86_64_add_one_to_inc_partial_write_restores_full_image_for_each_declared_register
+          tests/integration/test_instruction_substitution_elf_x86_64_inc.py::test_elf_x86_64_add_one_to_inc_validation_rejection_restores_full_image_for_each_declared_register
 
       - name: Require exact passing JUnit evidence
         if: always()

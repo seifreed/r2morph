@@ -79,6 +79,20 @@ _PROFILES = {
             "test_elf_x86_64_add_rbx_one_probability_zero_is_full_image_noop",
             "test_elf_x86_64_add_rbx_one_partial_write_restores_full_image",
             "test_elf_x86_64_add_rbx_one_validation_rejection_restores_full_image",
+            *(
+                f"test_elf_x86_64_add_one_to_inc_preserves_native_result_for_each_declared_register[{value}-{register}]"
+                for value in ("zero", "one", "signed-max", "uint64-max")
+                for register in ("rax", "rcx", "rdx")
+            ),
+            *(
+                f"test_elf_x86_64_add_one_to_inc_{operation}_for_each_declared_register[{register}]"
+                for operation in (
+                    "probability_zero_is_full_image_noop",
+                    "partial_write_restores_full_image",
+                    "validation_rejection_restores_full_image",
+                )
+                for register in ("rax", "rcx", "rdx")
+            ),
         },
     ),
     "elf-x86-64-pattern-substitution-native": (

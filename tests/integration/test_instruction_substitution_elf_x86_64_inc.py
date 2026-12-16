@@ -25,6 +25,7 @@ _VALUES = (
 _OUTPUT_SIZE = 8
 _ORIGINAL = bytes.fromhex("48 83 c3 01")
 _REPLACEMENT_AND_PADDING = bytes.fromhex("48 ff c3 90")
+_REGISTER_CODES = {"rax": 0, "rcx": 1, "rdx": 2, "rbx": 3}
 
 
 def _require_native() -> str:
@@ -36,18 +37,18 @@ def _require_native() -> str:
     return compiler
 
 
-def _assembly(value: int, *, carry_live: bool = False) -> str:
+def _assembly(value: int, register: str = "rbx", *, carry_live: bool = False) -> str:
     observe = (
         "    setc %al\n    movzbl %al, %eax\n    mov %rax, observed(%rip)\n"
         if carry_live
-        else "    mov %rbx, observed(%rip)\n"
+        else f"    mov %{register}, observed(%rip)\n"
     )
     return f"""\
 .text
 .globl _start
 .type _start,@function
 _start:
-    movabs ${value:#x}, %rbx
+    movabs ${value:#x}, %{register}
     call compute
     mov $1, %eax
     mov $1, %edi
@@ -61,7 +62,7 @@ _start:
 
 .type compute,@function
 compute:
-    .byte 0x48, 0x83, 0xc3, 0x01
+    .byte 0x48, 0x83, 0x{0xC0 + _REGISTER_CODES[register]:02x}, 0x01
 {observe}    .rept 4
     nop
     .endr
@@ -75,11 +76,11 @@ observed: .quad 0
 """
 
 
-def _build_fixture(tmp_path: Path, name: str, value: int, *, carry_live: bool = False) -> Path:
+def _build_fixture(tmp_path: Path, name: str, value: int, register: str = "rbx", *, carry_live: bool = False) -> Path:
     compiler = _require_native()
     source = tmp_path / f"{name}.S"
     binary_path = tmp_path / name
-    source.write_text(_assembly(value, carry_live=carry_live), encoding="ascii")
+    source.write_text(_assembly(value, register, carry_live=carry_live), encoding="ascii")
     run_command(
         [compiler, "-nostdlib", "-static", "-no-pie", "-Wl,-e,_start", "-x", "assembler", "-o", binary_path, source],
         check=True,
@@ -101,23 +102,24 @@ def _new_pass(probability: float = 1.0) -> InstructionSubstitutionPass:
     return mutation_pass
 
 
-def _restrict_to_candidate(binary: Binary, monkeypatch: pytest.MonkeyPatch) -> tuple[int, bytes]:
+def _restrict_to_candidate(binary: Binary, monkeypatch: pytest.MonkeyPatch, register: str = "rbx") -> tuple[int, bytes]:
     function = next(item for item in binary.get_functions() if str(item.get("name", "")).endswith("compute"))
     function_address = int(function.get("offset", function.get("addr", 0)))
     candidate = next(
         item
         for item in binary.get_function_disasm(function_address)
-        if " ".join(str(item.get("disasm", "")).lower().split()) == "add rbx, 1"
+        if " ".join(str(item.get("disasm", "")).lower().split()) == f"add {register}, 1"
     )
     address, size = int(candidate["addr"]), int(candidate["size"])
     original_bytes = binary.read_bytes(address, size)
-    expect(size == len(_ORIGINAL) and original_bytes == _ORIGINAL, f"unexpected ADD source encoding: {candidate!r}")
+    original = bytes((0x48, 0x83, 0xC0 + _REGISTER_CODES[register], 0x01))
+    expect(size == len(original) and original_bytes == original, f"unexpected ADD source encoding: {candidate!r}")
     monkeypatch.setattr(binary, "get_functions", lambda: [function])
     return address, original_bytes
 
 
-def _force_inc(monkeypatch: pytest.MonkeyPatch) -> None:
-    replacement = "inc rbx"
+def _force_inc(monkeypatch: pytest.MonkeyPatch, register: str = "rbx") -> None:
+    replacement = f"inc {register}"
     monkeypatch.setattr(
         "r2morph.mutations.instruction_substitution.random.choice",
         lambda equivalents: replacement if replacement in equivalents else equivalents[0],
@@ -245,3 +247,107 @@ def test_elf_x86_64_add_rbx_one_validation_rejection_restores_full_image(
     expect(validation_calls[0]["metadata"]["equivalence_replacement_pattern"] == "inc rbx", validation_calls)
     expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
     expect(binary_path.read_bytes() == original_image, "validator rejection changed the ELF image")
+
+
+@pytest.mark.parametrize("register", ("rax", "rcx", "rdx"))
+@pytest.mark.parametrize("value", _VALUES)
+def test_elf_x86_64_add_one_to_inc_preserves_native_result_for_each_declared_register(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, register: str, value: int
+) -> None:
+    binary_path = _build_fixture(tmp_path, f"add-{register}-one-{value:x}", value, register)
+    original_output = run_command([binary_path], capture_output=True, timeout=30)
+    mutation_pass = _new_pass()
+    _force_inc(monkeypatch, register)
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        address, original = _restrict_to_candidate(binary, monkeypatch, register)
+        result = mutation_pass.apply(binary)
+        expect(result["mutations_applied"] == 1, f"CF-dead ADD-to-INC was not applied: {result!r}")
+        replacement = bytes((0x48, 0xFF, 0xC0 + _REGISTER_CODES[register], 0x90))
+        records = mutation_pass.get_records()
+        expect(
+            len(records) == 1
+            and records[0].metadata["equivalence_replacement_pattern"] == f"inc {register}"
+            and bytes.fromhex(records[0].original_bytes) == original
+            and bytes.fromhex(records[0].mutated_bytes) == replacement,
+            f"unexpected bounded ADD-to-INC record: {records!r}",
+        )
+        expect(binary.read_bytes(address, len(original)) == replacement, "wrong INC/NOP bytes")
+        binary.save()
+    mutated_output = run_command([binary_path], capture_output=True, timeout=30)
+    expect(original_output.returncode == mutated_output.returncode == 0, "fixture did not exit successfully")
+    expect(original_output.stdout == mutated_output.stdout, f"ADD-to-INC changed {register} result for {value:#x}")
+    expect(int.from_bytes(mutated_output.stdout, "little") == (value + 1) & 0xFFFFFFFFFFFFFFFF, "wrong result")
+
+
+@pytest.mark.parametrize("register", ("rax", "rcx", "rdx"))
+def test_elf_x86_64_add_one_to_inc_probability_zero_is_full_image_noop_for_each_declared_register(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, register: str
+) -> None:
+    binary_path = _build_fixture(tmp_path, f"add-{register}-one-zero", 1, register)
+    original_image = binary_path.read_bytes()
+    mutation_pass = _new_pass(probability=0.0)
+    _force_inc(monkeypatch, register)
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        _restrict_to_candidate(binary, monkeypatch, register)
+        result = mutation_pass.apply(binary)
+        binary.save()
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(binary_path.read_bytes() == original_image, f"probability-zero {register} rewrite changed ELF image")
+
+
+@pytest.mark.parametrize("register", ("rax", "rcx", "rdx"))
+def test_elf_x86_64_add_one_to_inc_partial_write_restores_full_image_for_each_declared_register(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, register: str
+) -> None:
+    binary_path = _build_fixture(tmp_path, f"add-{register}-one-partial", 1, register)
+    original_image = binary_path.read_bytes()
+    mutation_pass = _new_pass()
+    _force_inc(monkeypatch, register)
+    partial_write_seen = False
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        _restrict_to_candidate(binary, monkeypatch, register)
+        real_write = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            nonlocal partial_write_seen
+            if not partial_write_seen and data != binary.read_bytes(address, len(data)):
+                partial_write_seen = True
+                expect(real_write(address, data[:1]), f"could not inject partial {register} ADD-to-INC write")
+                return False
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        result = mutation_pass.apply(binary)
+        binary.save()
+    expect(partial_write_seen, f"{register} ADD-to-INC did not reach partial-write injection")
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(binary_path.read_bytes() == original_image, f"partial-write rollback changed {register} ELF image")
+
+
+@pytest.mark.parametrize("register", ("rax", "rcx", "rdx"))
+def test_elf_x86_64_add_one_to_inc_validation_rejection_restores_full_image_for_each_declared_register(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, register: str
+) -> None:
+    binary_path = _build_fixture(tmp_path, f"add-{register}-one-validation", 1, register)
+    original_image = binary_path.read_bytes()
+    validation_calls: list[dict[str, Any]] = []
+    mutation_pass = _new_pass()
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validation_calls.append(record) or SimpleNamespace(passed=False),
+        )
+    )
+    _force_inc(monkeypatch, register)
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        _restrict_to_candidate(binary, monkeypatch, register)
+        result = mutation_pass.apply(binary)
+        binary.save()
+    expect(bool(validation_calls), f"{register} ADD-to-INC did not reach validation")
+    expect(validation_calls[0]["metadata"]["equivalence_replacement_pattern"] == f"inc {register}", validation_calls)
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(binary_path.read_bytes() == original_image, f"validator rejection changed {register} ELF image")
