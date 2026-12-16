@@ -1604,6 +1604,28 @@ def _force_arm64_lsl_x2_expansion_to_add(monkeypatch: pytest.MonkeyPatch) -> Non
     )
 
 
+def _isolate_arm64_lsl_x2_candidate(mutation_pass: InstructionExpansionPass, monkeypatch: pytest.MonkeyPatch) -> None:
+    choose_expansion = mutation_pass._choose_expansion
+
+    def choose_only_lsl_x2(
+        instruction: dict[str, object],
+        arch_family: str,
+        function_size: int,
+        *,
+        flags_live_after: bool = True,
+    ) -> list[tuple[str, ...]] | None:
+        if instruction.get("disasm", "").lower() != "lsl x2, x2, 1":
+            return None
+        return choose_expansion(
+            instruction,
+            arch_family,
+            function_size,
+            flags_live_after=flags_live_after,
+        )
+
+    monkeypatch.setattr(mutation_pass, "_choose_expansion", choose_only_lsl_x2)
+
+
 def test_elf_arm64_instruction_expansion_lsl_x2_to_add_preserves_boundary_results_and_nzcv(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1672,6 +1694,7 @@ def test_elf_arm64_instruction_expansion_lsl_x2_partial_write_restores_full_imag
     binary_path = _build_arm64_expansion_elf(tmp_path, arithmetic_fixture="lsl_x2")
     original_image = binary_path.read_bytes()
     mutation_pass = InstructionExpansionPass(config={"max_expansions_per_function": 1, "probability": 1.0, "seed": 1})
+    _isolate_arm64_lsl_x2_candidate(mutation_pass, monkeypatch)
     failed = False
     with Binary(binary_path, writable=True) as binary:
         binary.analyze()
@@ -1710,6 +1733,7 @@ def test_elf_arm64_instruction_expansion_lsl_x2_validation_rejection_restores_fu
     working_path = session.start(original_path)
     calls: list[dict[str, object]] = []
     mutation_pass = InstructionExpansionPass(config={"max_expansions_per_function": 1, "probability": 1.0, "seed": 1})
+    _isolate_arm64_lsl_x2_candidate(mutation_pass, monkeypatch)
     mutation_pass.bind_runtime(
         validation_manager=SimpleNamespace(
             capture_structural_baseline=lambda *_args: {},
