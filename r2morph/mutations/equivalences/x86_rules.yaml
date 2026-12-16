@@ -59,6 +59,7 @@ equivalence_groups:
     instructions:
       - "test {reg}, {reg}"
       - "or {reg}, {reg}"
+      - "and {reg}, {reg}"
     registers: ["eax", "ebx", "ecx", "edx", "esi", "edi"]
 
   # Test/compare with self patterns - 64-bit
