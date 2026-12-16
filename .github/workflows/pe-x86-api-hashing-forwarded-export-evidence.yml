@@ -45,7 +45,7 @@ jobs:
         with:
           msystem: MINGW32
           update: true
-          install: mingw-w64-i686-gcc
+          install: mingw-w64-i686-binutils mingw-w64-i686-gcc
 
       - name: Expose x86 MinGW compiler
         shell: pwsh
