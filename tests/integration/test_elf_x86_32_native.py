@@ -614,6 +614,59 @@ def _build_x86_32_elf(
         ".Ltest_inputs:\n"
         "    .long 0, 1, 0x80000000, 0xffffffff\n"
     )
+    instruction_substitution_add_inc_source = (
+        ".text\n"
+        ".globl _start\n"
+        ".type _start,@function\n"
+        "_start:\n"
+        "    movl $0, %eax\n"
+        "    call compute\n"
+        "    cmpl $1, %eax\n"
+        "    jne fail\n"
+        "    movl $0x7fffffff, %eax\n"
+        "    call compute\n"
+        "    cmpl $0x80000000, %eax\n"
+        "    jne fail\n"
+        "    movl $0xffffffff, %eax\n"
+        "    call compute\n"
+        "    testl %eax, %eax\n"
+        "    jne fail\n"
+        "    movl $42, %ebx\n"
+        "    jmp exit\n"
+        "fail:\n"
+        "    movl $99, %ebx\n"
+        "exit:\n"
+        "    movl $1, %eax\n"
+        "    int $0x80\n"
+        ".size _start, .-_start\n"
+        ".type compute,@function\n"
+        "compute:\n"
+        "    addl $1, %eax\n"
+        "    .rept 8\n"
+        "    nop\n"
+        "    .endr\n"
+        "    ret\n"
+        ".size compute, .-compute\n"
+    )
+    instruction_substitution_add_inc_live_cf_source = (
+        ".text\n"
+        ".globl _start\n"
+        ".type _start,@function\n"
+        "_start:\n"
+        "    movl $0x7fffffff, %eax\n"
+        "    call compute\n"
+        "    movl %eax, %ebx\n"
+        "    movl $1, %eax\n"
+        "    int $0x80\n"
+        ".size _start, .-_start\n"
+        ".type compute,@function\n"
+        "compute:\n"
+        "    addl $1, %eax\n"
+        "    setc %dl\n"
+        "    movzbl %dl, %eax\n"
+        "    ret\n"
+        ".size compute, .-compute\n"
+    )
     fixture_source = {
         "api_hashing": api_hashing_source,
         "anti_disassembly": anti_disassembly_source,
@@ -622,6 +675,8 @@ def _build_x86_32_elf(
         "function_outlining": function_outlining_source,
         "instruction_substitution_test_or": test_or_observables_source,
         "instruction_substitution_mov_zero": mov_zero_observables_source,
+        "instruction_substitution_add_inc": instruction_substitution_add_inc_source,
+        "instruction_substitution_add_inc_live_cf": instruction_substitution_add_inc_live_cf_source,
         "data_flow": data_flow_source,
         "opaque_predicates": opaque_predicates_source,
         "pattern": pattern_source,
@@ -1887,6 +1942,11 @@ def _build_mov_zero_substitution_fixture(tmp_path: Path) -> Path:
     return _build_x86_32_elf(tmp_path, fixture="instruction_substitution_mov_zero")
 
 
+def _build_add_inc_substitution_fixture(tmp_path: Path, *, live_cf: bool = False) -> Path:
+    fixture = "instruction_substitution_add_inc_live_cf" if live_cf else "instruction_substitution_add_inc"
+    return _build_x86_32_elf(tmp_path, fixture=fixture)
+
+
 def _restrict_to_mov_zero_compute(binary: Binary, monkeypatch: pytest.MonkeyPatch) -> None:
     function = next(
         function for function in binary.get_functions() if str(function.get("name", "")).endswith("compute")
@@ -1898,6 +1958,24 @@ def _restrict_to_mov_zero_compute(binary: Binary, monkeypatch: pytest.MonkeyPatc
         for instruction in instructions
         if " ".join(str(instruction.get("disasm", "")).lower().replace("movl", "mov").split())
         in {"mov eax, 0", "mov eax, 0x0"}
+    )
+    monkeypatch.setattr(binary, "get_functions", lambda: [function])
+    monkeypatch.setattr(
+        binary,
+        "get_function_disasm",
+        lambda address: [candidate] if address == function_address else [],
+    )
+
+
+def _restrict_to_add_one_compute(binary: Binary, monkeypatch: pytest.MonkeyPatch) -> None:
+    function = next(
+        function for function in binary.get_functions() if str(function.get("name", "")).endswith("compute")
+    )
+    function_address = int(function.get("offset", function.get("addr", 0)))
+    candidate = next(
+        instruction
+        for instruction in binary.get_function_disasm(function_address)
+        if " ".join(str(instruction.get("disasm", "")).lower().replace("addl", "add").split()) == "add eax, 1"
     )
     monkeypatch.setattr(binary, "get_functions", lambda: [function])
     monkeypatch.setattr(
@@ -1930,6 +2008,24 @@ def _new_mov_zero_substitution_pass(probability: float = 1.0) -> InstructionSubs
     )
 
 
+def _new_add_inc_substitution_pass(probability: float = 1.0) -> InstructionSubstitutionPass:
+    return InstructionSubstitutionPass(
+        {
+            "max_substitutions_per_function": 1,
+            "probability": probability,
+            "force_different": True,
+            "seed": 20261216,
+        }
+    )
+
+
+def _force_add_one_to_inc(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        "r2morph.mutations.instruction_substitution.random.choice",
+        lambda equivalents: "inc eax" if "inc eax" in equivalents else equivalents[0],
+    )
+
+
 def _expect_mov_zero_substitution_record(mutation_pass: InstructionSubstitutionPass) -> None:
     records = mutation_pass.get_records()
     expect(len(records) == 1, f"expected one exact MOV-zero substitution, got {records!r}")
@@ -1939,6 +2035,17 @@ def _expect_mov_zero_substitution_record(mutation_pass: InstructionSubstitutionP
     expect(
         original in {"mov eax, 0", "mov eax, 0x0"} and replacement in {"xor eax, eax", "sub eax, eax"},
         f"substitution escaped the bounded MOV-zero rule: {record.to_dict()!r}",
+    )
+
+
+def _expect_add_inc_substitution_record(mutation_pass: InstructionSubstitutionPass) -> None:
+    records = mutation_pass.get_records()
+    expect(len(records) == 1, f"expected one exact ADD/INC substitution, got {records!r}")
+    record = records[0]
+    original = " ".join(record.original_disasm.lower().replace("addl", "add").split())
+    expect(
+        original == "add eax, 1" and record.metadata["equivalence_replacement_pattern"] == "inc eax",
+        f"substitution escaped the bounded ADD/INC rule: {record.to_dict()!r}",
     )
 
 
@@ -2242,6 +2349,160 @@ def test_elf_x86_32_instruction_substitution_mov_zero_validation_rejection_resto
         == (rejected.returncode, rejected.stdout, rejected.stderr)
         == (42, "", ""),
         "validator rollback changed fixed MOV-zero fixture execution",
+    )
+
+
+def test_elf_x86_32_instruction_substitution_add_one_inc_preserves_native_results(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
+
+    binary_path = _build_add_inc_substitution_fixture(tmp_path)
+    original = run_command([binary_path], text=True, timeout=30)
+    mutation_pass = _new_add_inc_substitution_pass()
+    _force_add_one_to_inc(monkeypatch)
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        _restrict_to_add_one_compute(binary, monkeypatch)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    mutated = run_command([binary_path], text=True, timeout=30)
+    expect(result["mutations_applied"] == 1, f"bounded ADD/INC rule was not applied: {result!r}")
+    _expect_add_inc_substitution_record(mutation_pass)
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (mutated.returncode, mutated.stdout, mutated.stderr)
+        == (42, "", ""),
+        "ADD eax,1 → INC eax changed results for 0, INT_MAX, or UINT_MAX with flags dead",
+    )
+
+
+def test_elf_x86_32_instruction_substitution_add_inc_with_live_cf_is_full_image_noop(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
+
+    binary_path = _build_add_inc_substitution_fixture(tmp_path, live_cf=True)
+    original_image = binary_path.read_bytes()
+    original = run_command([binary_path], text=True, timeout=30)
+    mutation_pass = _new_add_inc_substitution_pass()
+    _force_add_one_to_inc(monkeypatch)
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        _restrict_to_add_one_compute(binary, monkeypatch)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    unchanged = run_command([binary_path], text=True, timeout=30)
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(binary_path.read_bytes() == original_image, "live-CF ADD/INC rejection changed the full ELF image")
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (unchanged.returncode, unchanged.stdout, unchanged.stderr),
+        "live-CF ADD/INC rejection changed native execution",
+    )
+
+
+def test_elf_x86_32_instruction_substitution_add_inc_probability_zero_is_full_image_noop(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
+
+    binary_path = _build_add_inc_substitution_fixture(tmp_path)
+    original_image = binary_path.read_bytes()
+    mutation_pass = _new_add_inc_substitution_pass(probability=0.0)
+    _force_add_one_to_inc(monkeypatch)
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        _restrict_to_add_one_compute(binary, monkeypatch)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(binary_path.read_bytes() == original_image, "probability-zero ADD/INC changed the full ELF image")
+
+
+def test_elf_x86_32_instruction_substitution_add_inc_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
+
+    binary_path = _build_add_inc_substitution_fixture(tmp_path)
+    original_image = binary_path.read_bytes()
+    original = run_command([binary_path], text=True, timeout=30)
+    mutation_pass = _new_add_inc_substitution_pass()
+    _force_add_one_to_inc(monkeypatch)
+    partial_write_seen = False
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        _restrict_to_add_one_compute(binary, monkeypatch)
+        real_write = binary.write_bytes
+
+        def partial_write_once(address: int, data: bytes) -> bool:
+            nonlocal partial_write_seen
+            if not partial_write_seen and data != binary.read_bytes(address, len(data)):
+                partial_write_seen = True
+                expect(len(data) > 1, "ADD/INC rewrite was too short for partial-write injection")
+                expect(real_write(address, data[:1]), "could not inject partial ADD/INC write")
+                return False
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write_once)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    restored = run_command([binary_path], text=True, timeout=30)
+    expect(partial_write_seen, "ADD/INC rule did not reach partial-write injection")
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(binary_path.read_bytes() == original_image, "partial ADD/INC rollback changed the full ELF image")
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (restored.returncode, restored.stdout, restored.stderr),
+        "partial ADD/INC rollback changed native execution",
+    )
+
+
+def test_elf_x86_32_instruction_substitution_add_inc_validation_rejection_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
+
+    binary_path = _build_add_inc_substitution_fixture(tmp_path)
+    original_image = binary_path.read_bytes()
+    original = run_command([binary_path], text=True, timeout=30)
+    validation_calls: list[dict[str, Any]] = []
+    mutation_pass = _new_add_inc_substitution_pass()
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validation_calls.append(record) or SimpleNamespace(passed=False),
+        )
+    )
+    _force_add_one_to_inc(monkeypatch)
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        _restrict_to_add_one_compute(binary, monkeypatch)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    restored = run_command([binary_path], text=True, timeout=30)
+    expect(bool(validation_calls), "ADD/INC substitution did not reach validation")
+    expect(
+        validation_calls[0]["metadata"]["equivalence_replacement_pattern"] == "inc eax",
+        f"validation reached an unrelated equivalence: {validation_calls!r}",
+    )
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(binary_path.read_bytes() == original_image, "validator rejection changed the ADD/INC ELF32 image")
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (restored.returncode, restored.stdout, restored.stderr),
+        "validator rollback changed ADD/INC fixture execution",
     )
 
 
