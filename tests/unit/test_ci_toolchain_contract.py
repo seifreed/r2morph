@@ -2378,6 +2378,9 @@ def test_native_windows_pe_x86_api_hashing_requires_complete_transactional_junit
         "test_api_hashing_pe_x86_resolves_unnamed_import_thunk",
         "test_api_hashing_pe_x86_unconfigured_import_is_full_image_noop",
         "test_api_hashing_pe_x86_partial_stub_write_restores_full_image",
+        "test_api_hashing_pe_x86_resolves_direct_kernel32_export_despite_poisoned_iat",
+        "test_api_hashing_pe_x86_direct_export_empty_api_list_is_full_image_noop",
+        "test_api_hashing_pe_x86_direct_export_partial_stub_write_restores_full_image",
     )
 
     expect(

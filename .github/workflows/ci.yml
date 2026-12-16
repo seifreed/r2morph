@@ -6655,7 +6655,10 @@ jobs:
             tests/integration/test_api_hashing_pe_x86_direct_iat.py::test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution \
             tests/integration/test_api_hashing_pe_x86_direct_iat.py::test_api_hashing_pe_x86_resolves_unnamed_import_thunk \
             tests/integration/test_api_hashing_pe_x86_direct_iat.py::test_api_hashing_pe_x86_unconfigured_import_is_full_image_noop \
-            tests/integration/test_api_hashing_pe_x86_direct_iat.py::test_api_hashing_pe_x86_partial_stub_write_restores_full_image
+            tests/integration/test_api_hashing_pe_x86_direct_iat.py::test_api_hashing_pe_x86_partial_stub_write_restores_full_image \
+            tests/integration/test_api_hashing_pe_x86_direct_export.py::test_api_hashing_pe_x86_resolves_direct_kernel32_export_despite_poisoned_iat \
+            tests/integration/test_api_hashing_pe_x86_direct_export.py::test_api_hashing_pe_x86_direct_export_empty_api_list_is_full_image_noop \
+            tests/integration/test_api_hashing_pe_x86_direct_export.py::test_api_hashing_pe_x86_direct_export_partial_stub_write_restores_full_image
 
       - name: Require native PE x86 APIHashing transactional JUnit evidence
         if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
@@ -6678,6 +6681,9 @@ jobs:
               "test_api_hashing_pe_x86_resolves_unnamed_import_thunk",
               "test_api_hashing_pe_x86_unconfigured_import_is_full_image_noop",
               "test_api_hashing_pe_x86_partial_stub_write_restores_full_image",
+              "test_api_hashing_pe_x86_resolves_direct_kernel32_export_despite_poisoned_iat",
+              "test_api_hashing_pe_x86_direct_export_empty_api_list_is_full_image_noop",
+              "test_api_hashing_pe_x86_direct_export_partial_stub_write_restores_full_image",
           }
           names = [case.attrib.get("name", "") for case in cases]
           missing = sorted(required - set(names))
