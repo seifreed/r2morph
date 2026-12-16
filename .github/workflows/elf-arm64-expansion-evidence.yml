@@ -1,0 +1,70 @@
+name: ELF ARM64 instruction-expansion evidence
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  native-expansion:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install native dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config wget cmake
+          bash .github/scripts/install_radare2.sh
+          python -m pip install --upgrade pip
+          python -m pip install --editable . pytest pytest-cov unicorn
+      - name: Verify native ARM64 host
+        run: |
+          test "$(uname -s)" = Linux
+          case "$(uname -m)" in aarch64|arm64) ;; *) exit 1 ;; esac
+          case "$(cc -dumpmachine)" in aarch64*|arm64*) ;; *) exit 1 ;; esac
+      - name: Run MOV-zero to SUB profile
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/elf-arm64-expansion.xml" \
+            tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_expansion_mov_zero_to_sub_preserves_nzcv_and_result \
+            tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_expansion_mov_zero_to_sub_probability_zero_is_full_image_noop \
+            tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_expansion_mov_zero_to_sub_partial_write_restores_full_image \
+            tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_expansion_mov_zero_to_sub_validation_rejection_restores_full_image
+      - name: Require all profile cases to pass
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report = Path(os.environ["RUNNER_TEMP"]) / "elf-arm64-expansion.xml"
+          if not report.is_file():
+              raise SystemExit(f"Missing JUnit report: {report}")
+          cases = ET.parse(report).getroot().findall(".//testcase")
+          names = [case.attrib.get("name", "") for case in cases]
+          required = {
+              "test_elf_arm64_instruction_expansion_mov_zero_to_sub_preserves_nzcv_and_result",
+              "test_elf_arm64_instruction_expansion_mov_zero_to_sub_probability_zero_is_full_image_noop",
+              "test_elf_arm64_instruction_expansion_mov_zero_to_sub_partial_write_restores_full_image",
+              "test_elf_arm64_instruction_expansion_mov_zero_to_sub_validation_rejection_restores_full_image",
+          }
+          bad = [case.attrib.get("name", "") for case in cases if case.find("failure") is not None or case.find("error") is not None or case.find("skipped") is not None]
+          missing = sorted(required - set(names))
+          duplicates = sorted(name for name in required if names.count(name) != 1)
+          if bad or len(cases) != len(required) or missing or duplicates:
+              print(f"cases={names!r}, missing={missing!r}, duplicates={duplicates!r}, bad={bad!r}", file=sys.stderr)
+              raise SystemExit(1)
+          print(f"Validated {len(cases)} native ELF ARM64 instruction-expansion cases")
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: elf-arm64-instruction-expansion-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/elf-arm64-expansion.xml
+          if-no-files-found: ignore
+          retention-days: 7
