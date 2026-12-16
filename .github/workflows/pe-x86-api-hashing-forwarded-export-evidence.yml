@@ -1,0 +1,88 @@
+name: PE x86 APIHashing forwarded-export evidence
+
+"on":
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: pe-x86-api-hashing-forwarded-export-${{ github.ref }}-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  forwarded-export:
+    name: Native Windows PE x86 forwarded-export gate
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install radare2
+        shell: pwsh
+        run: |
+          $version = "6.2.6"
+          $archiveName = "radare2-$version-w64.zip"
+          $archive = Join-Path $env:RUNNER_TEMP $archiveName
+          $url = "https://github.com/radareorg/radare2/releases/download/$version/$archiveName"
+          $expectedSha256 = "c648e354dd584b14ba31d0244feb338c7506eb5b55b8cb4f09b06ee0507de54f"
+          & ".github/scripts/download_verified_artifact.ps1" -Url $url -Output $archive -Sha256 $expectedSha256
+          $destination = Join-Path $env:RUNNER_TEMP "radare2-$version"
+          Expand-Archive -Path $archive -DestinationPath $destination -Force
+          $bin = Join-Path $destination "radare2-$version-w64\bin"
+          $bin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          & (Join-Path $bin "r2.bat") -v
+
+      - name: Install x86 MinGW compiler
+        id: msys2-pe-x86
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW32
+          update: true
+          install: mingw-w64-i686-gcc
+
+      - name: Expose x86 MinGW compiler
+        shell: pwsh
+        run: |
+          $mingw32 = Join-Path '${{ steps.msys2-pe-x86.outputs.msys2-location }}' 'mingw32\bin'
+          if (-not (Test-Path $mingw32 -PathType Container)) { throw "MinGW compiler path not found: $mingw32" }
+          Add-Content -Path $env:GITHUB_PATH -Value $mingw32
+          & (Join-Path $mingw32 'i686-w64-mingw32-gcc.exe') --version
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install --editable .
+
+      - name: Run exact native PE x86 forwarded-export cases
+        shell: bash
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="${RUNNER_TEMP}/pe-x86-api-hashing-forwarded-export.xml"
+          tests/integration/test_api_hashing_pe_x86_forwarded_export.py::test_api_hashing_pe_x86_forwarded_export_uses_verified_iat_fallback
+          tests/integration/test_api_hashing_pe_x86_forwarded_export.py::test_api_hashing_pe_x86_forwarded_export_empty_api_list_is_full_image_noop
+          tests/integration/test_api_hashing_pe_x86_forwarded_export.py::test_api_hashing_pe_x86_forwarded_export_validator_rejection_restores_full_image
+          tests/integration/test_api_hashing_pe_x86_forwarded_export.py::test_api_hashing_pe_x86_forwarded_export_partial_write_restores_full_image
+
+      - name: Require exact passing JUnit evidence
+        if: always()
+        run: >-
+          python scripts/validate_junit_evidence.py
+          --report "${{ runner.temp }}/pe-x86-api-hashing-forwarded-export.xml"
+          --profile pe-x86-api-hashing-forwarded-export
+
+      - name: Upload native PE x86 forwarded-export evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pe-x86-api-hashing-forwarded-export-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pe-x86-api-hashing-forwarded-export.xml
+          if-no-files-found: error
+          retention-days: 7

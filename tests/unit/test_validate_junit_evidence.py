@@ -231,6 +231,30 @@ def test_elf_x86_64_pattern_substitution_profile_requires_exact_native_and_rollb
     expect(capsys.readouterr().out == "Validated 86 ELF x86-64 PatternSubstitution cases\n")
 
 
+@pytest.mark.parametrize(
+    ("profile", "expected_label", "case_count"),
+    [
+        ("pe-x86-api-hashing-forwarded-export", "PE x86 APIHashing forwarded-export fallback", 4),
+        ("elf-x86-64-instruction-expansion", "ELF x86-64 InstructionExpansion SHL-to-ADD", 4),
+        ("elf-x86-64-pattern-substitution-mov-reg-value-lea", "ELF x86-64 PatternSubstitution MOV-to-LEA", 23),
+    ],
+)
+def test_new_exact_profiles_require_all_cases(
+    tmp_path, capsys, profile: str, expected_label: str, case_count: int
+) -> None:
+    label, required_cases = _PROFILES[profile]
+    expect(label == expected_label and len(required_cases) == case_count, (label, required_cases))
+    suite = ET.Element("testsuite")
+    for name in sorted(required_cases):
+        ET.SubElement(suite, "testcase", name=name)
+    report_path = tmp_path / f"{profile}.xml"
+    ET.ElementTree(suite).write(report_path, encoding="unicode")
+
+    validate(report_path, required_cases, label)
+
+    expect(capsys.readouterr().out == f"Validated {case_count} {expected_label} cases\n")
+
+
 def test_macho_arm64_opaque_predicates_profile_requires_all_six_cases(tmp_path, capsys) -> None:
     label, required_cases = _PROFILES["macho-arm64-opaque-predicates"]
     suite = ET.Element("testsuite")

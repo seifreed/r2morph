@@ -1,0 +1,45 @@
+name: ELF x86-64 instruction-expansion evidence
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  native-expansion:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install native dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config wget cmake
+          bash .github/scripts/install_radare2.sh
+          python -m pip install --upgrade pip
+          python -m pip install --editable . pytest pytest-cov
+      - name: Verify native Linux x86-64 host
+        run: |
+          test "$(uname -s)" = Linux
+          case "$(uname -m)" in x86_64|amd64) ;; *) exit 1 ;; esac
+          case "$(cc -dumpmachine)" in x86_64*|amd64*) ;; *) exit 1 ;; esac
+      - name: Run exact native SHL-to-ADD profile
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/elf-x86-64-expansion.xml" \
+            tests/integration/test_elf_x86_64_instruction_expansion_shl_add_profile.py
+      - name: Require complete profile evidence
+        if: always()
+        run: >-
+          python scripts/validate_junit_evidence.py
+          --report "${{ runner.temp }}/elf-x86-64-expansion.xml"
+          --profile elf-x86-64-instruction-expansion
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: elf-x86-64-instruction-expansion-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/elf-x86-64-expansion.xml
+          if-no-files-found: ignore
+          retention-days: 7
