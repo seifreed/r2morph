@@ -29,6 +29,7 @@ _LINUX_X86_64 = sys.platform == "linux" and platform.machine().lower() in {"x86_
 _MOV_BYTES = bytes.fromhex("b800000000")
 _XOR_BYTES = bytes.fromhex("31c0")
 _MUTATED_BYTES = _XOR_BYTES + b"\x90" * (len(_MOV_BYTES) - len(_XOR_BYTES))
+_POOL = "set_reg_to_0"
 
 
 def _build_fixture(tmp_path: Path, name: str, *, carry_live: bool = False) -> Path:
@@ -83,15 +84,20 @@ target:
     return target
 
 
-def _select_xor_generator(monkeypatch: pytest.MonkeyPatch) -> None:
+def _select_xor_generator(monkeypatch: pytest.MonkeyPatch, mutation_pass: PatternSubstitutionPass) -> None:
     choices = randomness.choices
+    enumerate_substitutions = mutation_pass._integration.enumerate_substitutions
 
     def choose_xor(population: list[Any], **kwargs: Any) -> list[Any]:
         if generator_xor_reg_reg in population:
             return [generator_xor_reg_reg] * int(kwargs["k"])
         return choices(population, **kwargs)
 
+    def select_set_reg_pool(instructions: list[Any], os_type: str = "linux") -> list[dict[str, Any]]:
+        return [edit for edit in enumerate_substitutions(instructions, os_type) if edit["pool"] == _POOL]
+
     monkeypatch.setattr(randomness, "choices", choose_xor)
+    monkeypatch.setattr(mutation_pass._integration, "enumerate_substitutions", select_set_reg_pool)
 
 
 def _new_pass(probability: float) -> PatternSubstitutionPass:
@@ -129,7 +135,7 @@ def test_elf_x86_64_mov_zero_to_xor_preserves_native_result_and_exact_bytes(
         binary.analyze("aaa")
         address = _candidate_address(binary)
         mutation_pass = _new_pass(1.0)
-        _select_xor_generator(monkeypatch)
+        _select_xor_generator(monkeypatch, mutation_pass)
         result = mutation_pass.apply(binary)
         records = mutation_pass.get_records()
         mutated = binary.read_bytes(address, len(_MOV_BYTES))
@@ -151,11 +157,11 @@ def test_elf_x86_64_mov_zero_to_xor_rejects_live_carry(tmp_path: Path, monkeypat
     original = target.read_bytes()
     original_result = run_command([str(target)], capture_output=True)
     expect(original_result.returncode == 1, f"live-CF source fixture returned unexpected status: {original_result!r}")
-    _select_xor_generator(monkeypatch)
+    mutation_pass = _new_pass(1.0)
+    _select_xor_generator(monkeypatch, mutation_pass)
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
         _candidate_address(binary)
-        mutation_pass = _new_pass(1.0)
         result = mutation_pass.apply(binary)
         binary.save()
     after = run_command([str(target)], capture_output=True)
@@ -185,7 +191,8 @@ def test_elf_x86_64_mov_zero_to_xor_partial_write_rolls_back_full_image(
 ) -> None:
     target = _build_fixture(tmp_path, "mov-zero-to-xor-partial")
     original = target.read_bytes()
-    _select_xor_generator(monkeypatch)
+    mutation_pass = _new_pass(1.0)
+    _select_xor_generator(monkeypatch, mutation_pass)
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
         address = _candidate_address(binary)
@@ -201,7 +208,6 @@ def test_elf_x86_64_mov_zero_to_xor_partial_write_rolls_back_full_image(
             return real_write(write_address, data)
 
         monkeypatch.setattr(binary, "write_bytes", partial_write)
-        mutation_pass = _new_pass(1.0)
         result = mutation_pass.apply(binary)
         binary.save()
     expect(state.get("attempted") == 1, "MOV-to-XOR did not reach partial-write injection")
@@ -216,7 +222,8 @@ def test_elf_x86_64_mov_zero_to_xor_validator_rejection_rolls_back_full_image(
 ) -> None:
     target = _build_fixture(tmp_path, "mov-zero-to-xor-validation")
     original = target.read_bytes()
-    _select_xor_generator(monkeypatch)
+    mutation_pass = _new_pass(1.0)
+    _select_xor_generator(monkeypatch, mutation_pass)
 
     class RejectValidation:
         def __init__(self) -> None:
@@ -229,7 +236,6 @@ def test_elf_x86_64_mov_zero_to_xor_validator_rejection_rolls_back_full_image(
     validator = RejectValidation()
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
-        mutation_pass = _new_pass(1.0)
         mutation_pass.bind_runtime(validation_manager=validator)
         result = mutation_pass.apply(binary)
         binary.save()
