@@ -3849,7 +3849,12 @@ jobs:
             tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_substitution_add_inc_with_live_cf_is_full_image_noop \
             tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_substitution_add_inc_probability_zero_is_full_image_noop \
             tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_substitution_add_inc_write_failure_restores_full_image \
-            tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_substitution_add_inc_validation_rejection_restores_full_image
+            tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_substitution_add_inc_validation_rejection_restores_full_image \
+            tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_substitution_sub_one_dec_preserves_native_results \
+            tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_substitution_sub_dec_with_live_cf_is_full_image_noop \
+            tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_substitution_sub_dec_probability_zero_is_full_image_noop \
+            tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_substitution_sub_dec_write_failure_restores_full_image \
+            tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_substitution_sub_dec_validation_rejection_restores_full_image
           python scripts/check_critical_skips.py "${RUNNER_TEMP}/elf-x86-32-instruction-substitution-native.xml"
 
       - name: Require complete native ELF x86-32 InstructionSubstitution JUnit evidence
@@ -3884,6 +3889,11 @@ jobs:
               "test_elf_x86_32_instruction_substitution_add_inc_probability_zero_is_full_image_noop",
               "test_elf_x86_32_instruction_substitution_add_inc_write_failure_restores_full_image",
               "test_elf_x86_32_instruction_substitution_add_inc_validation_rejection_restores_full_image",
+              "test_elf_x86_32_instruction_substitution_sub_one_dec_preserves_native_results",
+              "test_elf_x86_32_instruction_substitution_sub_dec_with_live_cf_is_full_image_noop",
+              "test_elf_x86_32_instruction_substitution_sub_dec_probability_zero_is_full_image_noop",
+              "test_elf_x86_32_instruction_substitution_sub_dec_write_failure_restores_full_image",
+              "test_elf_x86_32_instruction_substitution_sub_dec_validation_rejection_restores_full_image",
           }
           names = [case.attrib.get("name", "") for case in cases]
           missing = sorted(required - set(names))
