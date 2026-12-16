@@ -75,7 +75,16 @@ def _require_native() -> str:
 def _assembly(value: int, register: str, *, flags_live: bool = False) -> str:
     source = ", ".join(f"0x{byte:02x}" for byte in _mov_zero_bytes(register))
     flag_setup = f"    test %{register}, %{register}\n" if flags_live else ""
-    flag_observe = "    setnz observed+8(%rip)\n" if flags_live else ""
+    flag_observe = (
+        "    jne .Lflag_nonzero\n"
+        "    movb $1, observed+8(%rip)\n"
+        "    jmp .Lflag_done\n"
+        ".Lflag_nonzero:\n"
+        "    movb $0, observed+8(%rip)\n"
+        ".Lflag_done:\n"
+        if flags_live
+        else ""
+    )
     output_size = _LIVE_FLAGS_OUTPUT_SIZE if flags_live else _OUTPUT_SIZE
     return f"""\
 .text
