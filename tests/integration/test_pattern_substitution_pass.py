@@ -146,6 +146,7 @@ _NATIVE_ADD_NEGATIVE_ONE_ASSEMBLY = r"""
 _start:
     mov $40, %edi
     add $-1, %edi
+    cmp $0, %edi
     mov $60, %eax
     syscall
 .size _start, .-_start
@@ -159,6 +160,7 @@ _NATIVE_SUB_NEGATIVE_ONE_ASSEMBLY = r"""
 _start:
     mov $40, %edi
     sub $-1, %edi
+    cmp $0, %edi
     mov $60, %eax
     syscall
 .size _start, .-_start
