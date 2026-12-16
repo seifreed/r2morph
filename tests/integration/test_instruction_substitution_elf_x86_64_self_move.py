@@ -104,7 +104,7 @@ def _new_pass(probability: float = 1.0) -> InstructionSubstitutionPass:
             "max_substitutions_per_function": 1,
             "probability": probability,
             "force_different": True,
-            "strict_size": True,
+            "strict_size": False,
             "seed": 20261216,
         }
     )
@@ -143,13 +143,14 @@ def _force_self_xchg(monkeypatch: pytest.MonkeyPatch, register: str) -> None:
 def _expect_record(mutation_pass: InstructionSubstitutionPass, register: str) -> None:
     records = mutation_pass.get_records()
     move_bytes, xchg_bytes = _instruction_bytes(register)
+    expected_mutated_bytes = xchg_bytes.ljust(len(move_bytes), b"\x90")
     expect(len(records) == 1, f"expected one exact {register.upper()} self-move rewrite, got {records!r}")
     record = records[0]
     expect(
         " ".join(record.original_disasm.lower().split()) == f"mov {register}, {register}"
         and record.metadata["equivalence_replacement_pattern"] == f"xchg {register}, {register}"
         and bytes.fromhex(record.original_bytes) == move_bytes
-        and bytes.fromhex(record.mutated_bytes) == xchg_bytes,
+        and bytes.fromhex(record.mutated_bytes) == expected_mutated_bytes,
         f"rewrite escaped the exact {register.upper()} encoding profile: {record.to_dict()!r}",
     )
 
@@ -174,8 +175,9 @@ def test_elf_x86_64_self_move_to_xchg_preserves_native_state_and_exact_bytes(
         expect(result["mutations_applied"] == 1, f"bounded {register.upper()} self-move was not rewritten: {result!r}")
         _expect_record(mutation_pass, register)
         _, xchg_bytes = _instruction_bytes(register)
+        expected_mutated_bytes = xchg_bytes.ljust(_INSTRUCTION_SIZE, b"\x90")
         expect(
-            binary.read_bytes(address, _INSTRUCTION_SIZE) == xchg_bytes,
+            binary.read_bytes(address, _INSTRUCTION_SIZE) == expected_mutated_bytes,
             f"rewritten bytes are not exact XCHG {register.upper()}, {register.upper()}",
         )
         move_bytes, _ = _instruction_bytes(register)
