@@ -59,6 +59,7 @@ _RELATIVE_CALL_SIZE = 5
 _INDIRECT_IAT_CALL_SIZE = 6
 _X86_RELATIVE_CALL_OPCODE = 0xE8
 _X86_RELATIVE_JUMP_OPCODE = 0xE9
+_PE_X86_MAX_RELATIVE_THUNK_HOPS = 2
 _I386_BITS = 32
 _X86_64_BITS = 64
 _ARM64_NOP = 0xD503201F
@@ -1709,47 +1710,41 @@ class APIHashingPass(MutationPass):
         iat_addresses: set[int],
         executable_ranges: list[tuple[int, int]],
     ) -> bool:
-        try:
-            encoded = binary.read_bytes(address, _INDIRECT_IAT_CALL_SIZE)
-            instructions = r2.cmdj(f"pdj 1 @ 0x{address:x}") or []
-        except (AttributeError, OSError, TypeError, ValueError, BrokenPipeError, RuntimeError):
-            return False
-        if (
-            len(encoded) == _INDIRECT_IAT_CALL_SIZE
-            and encoded[:2] == b"\xff\x25"
-            and int.from_bytes(encoded[2:], "little") in iat_addresses
-            and isinstance(instructions, list)
-            and all(isinstance(item, dict) for item in instructions)
-            and APIHashingPass._indirect_jump_target(instructions) in iat_addresses
-        ):
-            return True
-        if (
-            len(encoded) < _RELATIVE_CALL_SIZE
-            or encoded[0] != _X86_RELATIVE_JUMP_OPCODE
-            or not isinstance(instructions, list)
-            or len(instructions) != 1
-            or not isinstance(instructions[0], dict)
-            or str(instructions[0].get("opcode", "")).lower().split(" ", 1)[0] != "jmp"
-            or instructions[0].get("size") != _RELATIVE_CALL_SIZE
-            or not APIHashingPass._pe_address_in_ranges(address, _RELATIVE_CALL_SIZE, executable_ranges)
-        ):
-            return False
-        target = address + _RELATIVE_CALL_SIZE + int.from_bytes(encoded[1:5], "little", signed=True)
-        if not APIHashingPass._pe_address_in_ranges(target, _INDIRECT_IAT_CALL_SIZE, executable_ranges):
-            return False
-        try:
-            leaf_bytes = binary.read_bytes(target, _INDIRECT_IAT_CALL_SIZE)
-            leaf_instructions = r2.cmdj(f"pdj 1 @ 0x{target:x}") or []
-        except (AttributeError, OSError, TypeError, ValueError, BrokenPipeError, RuntimeError):
-            return False
-        return (
-            len(leaf_bytes) == _INDIRECT_IAT_CALL_SIZE
-            and leaf_bytes[:2] == b"\xff\x25"
-            and int.from_bytes(leaf_bytes[2:], "little") in iat_addresses
-            and isinstance(leaf_instructions, list)
-            and all(isinstance(item, dict) for item in leaf_instructions)
-            and APIHashingPass._indirect_jump_target(leaf_instructions) in iat_addresses
-        )
+        visited: set[int] = set()
+        for hop_count in range(_PE_X86_MAX_RELATIVE_THUNK_HOPS + 1):
+            if address in visited or not APIHashingPass._pe_address_in_ranges(
+                address, _INDIRECT_IAT_CALL_SIZE, executable_ranges
+            ):
+                return False
+            visited.add(address)
+            try:
+                encoded = binary.read_bytes(address, _INDIRECT_IAT_CALL_SIZE)
+                instructions = r2.cmdj(f"pdj 1 @ 0x{address:x}") or []
+            except (AttributeError, OSError, TypeError, ValueError, BrokenPipeError, RuntimeError):
+                return False
+            if (
+                len(encoded) == _INDIRECT_IAT_CALL_SIZE
+                and encoded[:2] == b"\xff\x25"
+                and int.from_bytes(encoded[2:], "little") in iat_addresses
+                and isinstance(instructions, list)
+                and all(isinstance(item, dict) for item in instructions)
+                and APIHashingPass._indirect_jump_target(instructions) in iat_addresses
+            ):
+                return True
+            if (
+                hop_count == _PE_X86_MAX_RELATIVE_THUNK_HOPS
+                or len(encoded) < _RELATIVE_CALL_SIZE
+                or encoded[0] != _X86_RELATIVE_JUMP_OPCODE
+                or not isinstance(instructions, list)
+                or len(instructions) != 1
+                or not isinstance(instructions[0], dict)
+                or str(instructions[0].get("opcode", "")).lower().split(" ", 1)[0] != "jmp"
+                or instructions[0].get("size") != _RELATIVE_CALL_SIZE
+                or not APIHashingPass._pe_address_in_ranges(address, _RELATIVE_CALL_SIZE, executable_ranges)
+            ):
+                return False
+            address += _RELATIVE_CALL_SIZE + int.from_bytes(encoded[1:5], "little", signed=True)
+        return False
 
     @staticmethod
     def _has_verified_pe_iat_callsite(binary: Any, iat_addresses: set[int], *, is_x64: bool) -> bool:

@@ -15,6 +15,13 @@ from tests.integration.test_api_hashing_pe_x86_relative_jump_thunk import (
     verify_api_hashing_pe_x86_relative_jump_thunk_partial_stub_write_rolls_back,
     verify_api_hashing_pe_x86_relative_jump_thunk_unconfigured_is_full_image_noop,
 )
+from tests.integration.test_api_hashing_pe_x86_two_relative_jump_hops import (
+    verify_api_hashing_pe_x86_two_relative_jump_hops_enforces_limit,
+    verify_api_hashing_pe_x86_two_relative_jump_hops_fails_closed,
+    verify_api_hashing_pe_x86_two_relative_jump_hops_native_parity,
+    verify_api_hashing_pe_x86_two_relative_jump_hops_noop,
+    verify_api_hashing_pe_x86_two_relative_jump_hops_rollback,
+)
 from tests.utils.assertions import expect
 from tests.utils.process import run_command
 
@@ -170,6 +177,7 @@ def test_api_hashing_pe_x86_resolves_unnamed_import_thunk(tmp_path: Path) -> Non
         f"records={records!r}, original={original.stderr!r}, mutated={mutated.stderr!r}",
     )
     verify_api_hashing_pe_x86_one_relative_jump_thunk_native_parity(tmp_path)
+    verify_api_hashing_pe_x86_two_relative_jump_hops_native_parity(tmp_path)
 
 
 @pytest.mark.integration
@@ -252,6 +260,9 @@ def test_api_hashing_pe_x86_unconfigured_import_is_full_image_noop(tmp_path: Pat
         f"unconfigured API hashing changed native execution: {original=}, {after=}, {result=}",
     )
     verify_api_hashing_pe_x86_relative_jump_thunk_unconfigured_is_full_image_noop(tmp_path)
+    verify_api_hashing_pe_x86_two_relative_jump_hops_noop(tmp_path)
+    verify_api_hashing_pe_x86_two_relative_jump_hops_fails_closed()
+    verify_api_hashing_pe_x86_two_relative_jump_hops_enforces_limit()
 
 
 @pytest.mark.integration
@@ -309,3 +320,4 @@ def test_api_hashing_pe_x86_partial_stub_write_restores_full_image(
         f"restored=(rc={restored.returncode}, stdout={restored.stdout!r}); {result=}",
     )
     verify_api_hashing_pe_x86_relative_jump_thunk_partial_stub_write_rolls_back(tmp_path, monkeypatch)
+    verify_api_hashing_pe_x86_two_relative_jump_hops_rollback(tmp_path, monkeypatch)

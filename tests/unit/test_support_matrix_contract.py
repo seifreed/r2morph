@@ -206,6 +206,14 @@ def test_elf_x86_32_instruction_substitution_has_bounded_native_support() -> Non
             "test_elf_x86_32_instruction_substitution_xor_sub_zero_partial_write_restores_full_image",
             "tests/integration/test_elf_x86_32_native.py::"
             "test_elf_x86_32_instruction_substitution_xor_sub_zero_validation_rejection_restores_full_image",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_instruction_substitution_or_test_preserves_native_flags_and_results",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_instruction_substitution_or_test_probability_zero_is_full_image_noop",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_instruction_substitution_or_test_partial_write_restores_full_image",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_instruction_substitution_or_test_validation_rejection_restores_full_image",
         ]
     )
 
@@ -261,6 +269,10 @@ def test_elf_arm64_instruction_expansion_has_bounded_native_evidence() -> None:
             "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_expansion_mov_zero_partial_write_restores_full_image",
             "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_expansion_mov_zero_validation_rejection_restores_full_image",
             "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_expansion_unsupported_add_sub_one_aliases_are_full_image_noop",
+            "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_expansion_mov_zero_to_sub_preserves_nzcv_and_result",
+            "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_expansion_mov_zero_to_sub_probability_zero_is_full_image_noop",
+            "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_expansion_mov_zero_to_sub_partial_write_restores_full_image",
+            "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_expansion_mov_zero_to_sub_validation_rejection_restores_full_image",
         ]
     )
 
