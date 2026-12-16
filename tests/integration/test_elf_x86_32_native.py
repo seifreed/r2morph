@@ -822,6 +822,44 @@ def _build_x86_32_elf(
         "    ret\n"
         ".size compute, .-compute\n"
     )
+    instruction_substitution_xor_sub_zero_source = (
+        ".text\n"
+        ".globl _start\n"
+        ".type _start,@function\n"
+        "_start:\n"
+        "    movl $0, %ebx\n"
+        "    call compute\n"
+        "    cmpl $0, %ebx\n"
+        "    jne fail\n"
+        "    movl $1, %ebx\n"
+        "    call compute\n"
+        "    cmpl $0, %ebx\n"
+        "    jne fail\n"
+        "    movl $0x80000000, %ebx\n"
+        "    call compute\n"
+        "    cmpl $0, %ebx\n"
+        "    jne fail\n"
+        "    movl $-1, %ebx\n"
+        "    call compute\n"
+        "    cmpl $0, %ebx\n"
+        "    jne fail\n"
+        "    movl $42, %ebx\n"
+        "    jmp exit\n"
+        "fail:\n"
+        "    movl $99, %ebx\n"
+        "exit:\n"
+        "    movl $1, %eax\n"
+        "    int $0x80\n"
+        ".size _start, .-_start\n"
+        ".type compute,@function\n"
+        "compute:\n"
+        "    xorl %ebx, %ebx\n"
+        "    .rept 8\n"
+        "    nop\n"
+        "    .endr\n"
+        "    ret\n"
+        ".size compute, .-compute\n"
+    )
     fixture_source = {
         "api_hashing": api_hashing_source,
         "anti_disassembly": anti_disassembly_source,
@@ -837,6 +875,7 @@ def _build_x86_32_elf(
         "instruction_substitution_mov_one": instruction_substitution_mov_one_source,
         "instruction_substitution_mov_one_live_cf": instruction_substitution_mov_one_live_cf_source,
         "instruction_substitution_self_move": instruction_substitution_self_move_source,
+        "instruction_substitution_xor_sub_zero": instruction_substitution_xor_sub_zero_source,
         "data_flow": data_flow_source,
         "opaque_predicates": opaque_predicates_source,
         "pattern": pattern_source,
@@ -2121,6 +2160,10 @@ def _build_self_move_substitution_fixture(tmp_path: Path) -> Path:
     return _build_x86_32_elf(tmp_path, fixture="instruction_substitution_self_move")
 
 
+def _build_xor_sub_zero_substitution_fixture(tmp_path: Path) -> Path:
+    return _build_x86_32_elf(tmp_path, fixture="instruction_substitution_xor_sub_zero")
+
+
 def _restrict_to_mov_zero_compute(binary: Binary, monkeypatch: pytest.MonkeyPatch) -> None:
     function = next(
         function for function in binary.get_functions() if str(function.get("name", "")).endswith("compute")
@@ -2172,6 +2215,25 @@ def _restrict_to_self_move_compute(binary: Binary, monkeypatch: pytest.MonkeyPat
         instruction
         for instruction in instructions
         if " ".join(str(instruction.get("disasm", "")).lower().replace("movl", "mov").split()) == "mov ebx, ebx"
+    )
+    monkeypatch.setattr(binary, "get_functions", lambda: [function])
+    monkeypatch.setattr(
+        binary,
+        "get_function_disasm",
+        lambda address: [candidate] if address == function_address else [],
+    )
+
+
+def _restrict_to_xor_sub_zero_compute(binary: Binary, monkeypatch: pytest.MonkeyPatch) -> None:
+    function = next(
+        function for function in binary.get_functions() if str(function.get("name", "")).endswith("compute")
+    )
+    function_address = int(function.get("offset", function.get("addr", 0)))
+    instructions = binary.get_function_disasm(function_address)
+    candidate = next(
+        instruction
+        for instruction in instructions
+        if " ".join(str(instruction.get("disasm", "")).lower().replace("xorl", "xor").split()) == "xor ebx, ebx"
     )
     monkeypatch.setattr(binary, "get_functions", lambda: [function])
     monkeypatch.setattr(
@@ -2248,6 +2310,17 @@ def _new_self_move_substitution_pass(probability: float = 1.0) -> InstructionSub
     )
 
 
+def _new_xor_sub_zero_substitution_pass(probability: float = 1.0) -> InstructionSubstitutionPass:
+    return InstructionSubstitutionPass(
+        {
+            "max_substitutions_per_function": 1,
+            "probability": probability,
+            "force_different": True,
+            "seed": 20261220,
+        }
+    )
+
+
 def _force_add_one_to_inc(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         "r2morph.mutations.instruction_substitution.random.choice",
@@ -2272,6 +2345,14 @@ def _force_mov_one_to_xor_inc(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def _force_self_move_to_xchg(monkeypatch: pytest.MonkeyPatch) -> None:
     replacement = "xchg ebx, ebx"
+    monkeypatch.setattr(
+        "r2morph.mutations.instruction_substitution.random.choice",
+        lambda equivalents: replacement if replacement in equivalents else equivalents[0],
+    )
+
+
+def _force_xor_zero_to_sub(monkeypatch: pytest.MonkeyPatch) -> None:
+    replacement = "sub ebx, ebx"
     monkeypatch.setattr(
         "r2morph.mutations.instruction_substitution.random.choice",
         lambda equivalents: replacement if replacement in equivalents else equivalents[0],
@@ -2331,6 +2412,17 @@ def _expect_self_move_substitution_record(mutation_pass: InstructionSubstitution
     expect(
         original == "mov ebx, ebx" and record.metadata["equivalence_replacement_pattern"] == "xchg ebx, ebx",
         f"substitution escaped the bounded self-move rule: {record.to_dict()!r}",
+    )
+
+
+def _expect_xor_sub_zero_substitution_record(mutation_pass: InstructionSubstitutionPass) -> None:
+    records = mutation_pass.get_records()
+    expect(len(records) == 1, f"expected one exact XOR/SUB zero substitution, got {records!r}")
+    record = records[0]
+    original = " ".join(record.original_disasm.lower().replace("xorl", "xor").split())
+    expect(
+        original == "xor ebx, ebx" and record.metadata["equivalence_replacement_pattern"] == "sub ebx, ebx",
+        f"substitution escaped the bounded XOR/SUB zero rule: {record.to_dict()!r}",
     )
 
 
@@ -3210,6 +3302,119 @@ def test_elf_x86_32_instruction_substitution_self_move_validation_rejection_rest
     )
     expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
     expect(binary_path.read_bytes() == original_image, "validator rejection changed the self-move ELF32 image")
+
+
+def test_elf_x86_32_instruction_substitution_xor_sub_zero_preserves_native_results(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
+
+    binary_path = _build_xor_sub_zero_substitution_fixture(tmp_path)
+    original = run_command([binary_path], text=True, timeout=30)
+    mutation_pass = _new_xor_sub_zero_substitution_pass()
+    _force_xor_zero_to_sub(monkeypatch)
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        _restrict_to_xor_sub_zero_compute(binary, monkeypatch)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    mutated = run_command([binary_path], text=True, timeout=30)
+    expect(result["mutations_applied"] == 1, f"bounded XOR/SUB zero rule was not applied: {result!r}")
+    _expect_xor_sub_zero_substitution_record(mutation_pass)
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (mutated.returncode, mutated.stdout, mutated.stderr)
+        == (42, "", ""),
+        "XOR ebx,ebx → SUB ebx,ebx changed zero results with flags dead",
+    )
+
+
+def test_elf_x86_32_instruction_substitution_xor_sub_zero_probability_zero_is_full_image_noop(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
+
+    binary_path = _build_xor_sub_zero_substitution_fixture(tmp_path)
+    original_image = binary_path.read_bytes()
+    mutation_pass = _new_xor_sub_zero_substitution_pass(probability=0.0)
+    _force_xor_zero_to_sub(monkeypatch)
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        _restrict_to_xor_sub_zero_compute(binary, monkeypatch)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(binary_path.read_bytes() == original_image, "probability-zero XOR/SUB zero changed the full ELF image")
+
+
+def test_elf_x86_32_instruction_substitution_xor_sub_zero_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
+
+    binary_path = _build_xor_sub_zero_substitution_fixture(tmp_path)
+    original_image = binary_path.read_bytes()
+    mutation_pass = _new_xor_sub_zero_substitution_pass()
+    _force_xor_zero_to_sub(monkeypatch)
+    partial_write_seen = False
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        _restrict_to_xor_sub_zero_compute(binary, monkeypatch)
+        real_write = binary.write_bytes
+
+        def partial_write_once(address: int, data: bytes) -> bool:
+            nonlocal partial_write_seen
+            if not partial_write_seen and data != binary.read_bytes(address, len(data)):
+                partial_write_seen = True
+                expect(len(data) > 1, "XOR/SUB zero rewrite was too short for partial-write injection")
+                expect(real_write(address, data[:1]), "could not inject partial XOR/SUB zero write")
+                return False
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write_once)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(partial_write_seen, "XOR/SUB zero rule did not reach partial-write injection")
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(binary_path.read_bytes() == original_image, "partial XOR/SUB zero rollback changed the full ELF image")
+
+
+def test_elf_x86_32_instruction_substitution_xor_sub_zero_validation_rejection_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
+
+    binary_path = _build_xor_sub_zero_substitution_fixture(tmp_path)
+    original_image = binary_path.read_bytes()
+    validation_calls: list[dict[str, Any]] = []
+    mutation_pass = _new_xor_sub_zero_substitution_pass()
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validation_calls.append(record) or SimpleNamespace(passed=False),
+        )
+    )
+    _force_xor_zero_to_sub(monkeypatch)
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        _restrict_to_xor_sub_zero_compute(binary, monkeypatch)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(bool(validation_calls), "XOR/SUB zero substitution did not reach validation")
+    expect(
+        validation_calls[0]["metadata"]["equivalence_replacement_pattern"] == "sub ebx, ebx",
+        f"validation reached an unrelated equivalence: {validation_calls!r}",
+    )
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(binary_path.read_bytes() == original_image, "validator rejection changed XOR/SUB zero ELF32 image")
 
 
 def test_elf_x86_32_block_reordering_preserves_execution(tmp_path: Path) -> None:
