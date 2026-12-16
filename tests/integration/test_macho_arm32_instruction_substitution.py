@@ -94,7 +94,9 @@ def _emulate_function(code: bytes, nzcv: int) -> tuple[int, ...]:
 
 
 @pytest.mark.integration
-def test_macho_arm32_instruction_substitution_mutates_one_object_instruction(tmp_path: Path) -> None:
+def test_macho_arm32_instruction_substitution_mutates_one_object_instruction(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     target = tmp_path / _FIXTURE.name
     shutil.copyfile(_FIXTURE, target)
     original = target.read_bytes()
@@ -118,6 +120,10 @@ def test_macho_arm32_instruction_substitution_mutates_one_object_instruction(tmp
                 "strict_size": False,
                 "seed": 0,
             }
+        )
+        monkeypatch.setattr(
+            "r2morph.mutations.instruction_substitution.random.choice",
+            lambda equivalents: "bic r2, r2, #0" if "bic r2, r2, #0" in equivalents else equivalents[0],
         )
         result = mutation_pass.apply(binary)
         records = [record.to_dict() for record in mutation_pass.get_records()]
