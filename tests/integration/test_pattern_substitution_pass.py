@@ -1181,10 +1181,10 @@ def test_pattern_substitution_inc_dec_uses_unreferenced_nop_padding(
     expect(record is not None, f"no {pool_name} mutation record was produced")
     expect(record.mutated_disasm == expected_disasm, f"unexpected {pool_name} rewrite: {record!r}")
     expect(
-        len(record.original_bytes) == len(record.mutated_bytes) and record.original_bytes.endswith(b"\x90"),
-        record.original_bytes.hex(),
+        len(record.original_bytes) == len(record.mutated_bytes) and record.original_bytes.lower().endswith("90"),
+        record.original_bytes,
     )
-    expect(record.mutated_bytes == (bytes.fromhex("83c001") if pool_name == "inc_reg" else bytes.fromhex("83e801")))
+    expect(record.mutated_bytes.lower() == ("83c001" if pool_name == "inc_reg" else "83e801"))
     mutated_result = run_command([str(mutated)], capture_output=True)
     expect(
         (mutated_result.returncode, mutated_result.stdout, mutated_result.stderr)
