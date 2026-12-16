@@ -1,4 +1,4 @@
-from r2morph.mutations.instruction_expansion import InstructionExpansionPass
+from r2morph.mutations.instruction_expansion import InstructionExpansionPass, _get_architecture_family
 from r2morph.mutations.instruction_expansion_helpers import (
     arm_flags_live_after,
     build_instruction_from_pattern,
@@ -49,6 +49,13 @@ def test_arm64_three_operand_expansion_rejects_different_immediate() -> None:
 
 def test_arm64_three_operand_expansion_matches_shift_by_one() -> None:
     expect(match_expansion_pattern({"disasm": "lsl w1, w1, 1"}, "arm64"))
+
+
+def test_instruction_expansion_normalizes_radare2_aarch64_arch_info() -> None:
+    expect(_get_architecture_family({"arch": "arm", "bits": 64, "format": "ELF64"}) == "arm64")
+    expect(_get_architecture_family({"arch": "aarch64", "bits": 64}) == "arm64")
+    expect(_get_architecture_family({"arch": "arm", "bits": 32}) == "arm")
+    expect(_get_architecture_family({"arch": "arm", "bits": 16, "format": "PE32"}) == "arm_thumb")
 
 
 def test_three_operand_expansions_reject_distinct_source_registers() -> None:

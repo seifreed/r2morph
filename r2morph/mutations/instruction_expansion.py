@@ -29,6 +29,7 @@ logger = logging.getLogger(__name__)
 
 _MIN_EXPANDABLE_FUNCTION_SIZE_BYTES = 20
 _ARM_THUMB_BITS = 16
+_ARM64_BITS = 64
 
 
 class _InstructionExpansionRollbackError(RuntimeError):
@@ -47,6 +48,8 @@ def _get_architecture_family(arch_info: dict[str, Any]) -> str:
     arch = arch_info.get("arch", "unknown")
     if arch == "arm" and arch_info.get("bits") == _ARM_THUMB_BITS and arch_info.get("format") == "PE32":
         return "arm_thumb"
+    if arch in {"arm64", "aarch64"} or (arch == "arm" and arch_info.get("bits") == _ARM64_BITS):
+        return "arm64"
     return "x86" if arch in {"x86", "x64"} else arch
 
 
