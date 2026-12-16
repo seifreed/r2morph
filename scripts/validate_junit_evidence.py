@@ -82,6 +82,18 @@ _PROFILES = {
             ),
         },
     ),
+    "elf-x86-64-instruction-substitution-nop-equivalence": (
+        "ELF x86-64 InstructionSubstitution XCHG-to-NOP",
+        {
+            *(
+                f"test_elf_x86_64_nop_equivalence_to_nop_preserves_native_state_and_exact_bytes[{flags}]"
+                for flags in ("carry-clear", "carry-set", "zero", "mixed")
+            ),
+            "test_elf_x86_64_nop_equivalence_probability_zero_is_full_image_noop",
+            "test_elf_x86_64_nop_equivalence_partial_write_restores_full_image",
+            "test_elf_x86_64_nop_equivalence_validation_rejection_restores_full_image",
+        },
+    ),
     "elf-x86-64-instruction-substitution-test-self": (
         "ELF x86-64 InstructionSubstitution TEST-to-OR self",
         {
