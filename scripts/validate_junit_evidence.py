@@ -521,6 +521,15 @@ _PROFILES = {
             "test_elf_arm32_a32_mov_zero_to_eor_validator_rejection_restores_full_image",
         },
     ),
+    "elf-arm32-a32-mov-zero-sub-expansion": (
+        "ELF ARM32 A32 MOV-zero to SUB InstructionExpansion",
+        {
+            "test_elf_arm32_a32_mov_zero_to_sub_preserves_registers_and_all_nzcv",
+            "test_elf_arm32_a32_mov_zero_to_sub_probability_zero_is_full_image_noop",
+            "test_elf_arm32_a32_mov_zero_to_sub_partial_write_restores_full_image",
+            "test_elf_arm32_a32_mov_zero_to_sub_validator_rejection_restores_full_image",
+        },
+    ),
     "elf-x86-64-pattern-substitution-ebx-zero-xor": (
         "ELF x86-64 PatternSubstitution EBX-zero to XOR",
         {

@@ -1,0 +1,54 @@
+name: ELF ARM32 A32 MOV-zero to SUB instruction-expansion evidence
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  qemu-expansion:
+    name: ELF ARM32 A32 MOV-zero to SUB QEMU evidence
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install cross-compiler and QEMU
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-arm-linux-gnueabihf qemu-user pkg-config wget cmake
+          bash .github/scripts/install_radare2.sh
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --editable . pytest pytest-cov unicorn
+      - name: Verify Linux x86-64 QEMU host
+        run: |
+          test "$(uname -s)" = Linux
+          case "$(uname -m)" in x86_64|amd64) ;; *) exit 1 ;; esac
+          arm-linux-gnueabihf-gcc --version
+          qemu-arm --version
+      - name: Run exact A32 MOV-zero to SUB QEMU profile
+        timeout-minutes: 10
+        run: |
+          python -W error -m pytest -q --no-cov --tb=short \
+            --junitxml="${RUNNER_TEMP}/elf-arm32-a32-mov-zero-sub-expansion.xml" \
+            tests/integration/test_instruction_expansion_elf_arm32_a32_mov_zero_sub.py::test_elf_arm32_a32_mov_zero_to_sub_preserves_registers_and_all_nzcv \
+            tests/integration/test_instruction_expansion_elf_arm32_a32_mov_zero_sub.py::test_elf_arm32_a32_mov_zero_to_sub_probability_zero_is_full_image_noop \
+            tests/integration/test_instruction_expansion_elf_arm32_a32_mov_zero_sub.py::test_elf_arm32_a32_mov_zero_to_sub_partial_write_restores_full_image \
+            tests/integration/test_instruction_expansion_elf_arm32_a32_mov_zero_sub.py::test_elf_arm32_a32_mov_zero_to_sub_validator_rejection_restores_full_image
+      - name: Require exact no-skip JUnit evidence
+        if: always()
+        run: >-
+          python scripts/validate_junit_evidence.py
+          --report "${RUNNER_TEMP}/elf-arm32-a32-mov-zero-sub-expansion.xml"
+          --profile elf-arm32-a32-mov-zero-sub-expansion
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: elf-arm32-a32-mov-zero-sub-expansion-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/elf-arm32-a32-mov-zero-sub-expansion.xml
+          if-no-files-found: error
+          retention-days: 7
