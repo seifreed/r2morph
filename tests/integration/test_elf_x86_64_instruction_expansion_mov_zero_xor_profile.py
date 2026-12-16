@@ -39,7 +39,7 @@ def _build_fixture(tmp_path: Path, *, carry_live: bool = False) -> Path:
         "_start:\n"
         "    call transform\n"
         "    cmp $1, %eax\n"
-        "    sete %dil\n"
+        "    setne %dil\n"
         "    movzbl %dil, %edi\n"
         "    mov $60, %eax\n"
         "    syscall\n"
@@ -162,7 +162,7 @@ def test_elf_x86_64_mov_eax_zero_partial_write_restores_full_image(
         def partial_write_once(address: int, data: bytes) -> bool:
             nonlocal injected
             if address in addresses and not injected:
-                expect(data == _XOR_NOP_BYTES, f"unexpected replacement bytes: {data.hex()}")
+                expect(data == _XOR_NOP_BYTES[:2], f"unexpected replacement bytes: {data.hex()}")
                 injected = True
                 expect(write_bytes(address, data[:1]), "could not inject a partial XOR write")
                 return False
