@@ -67,6 +67,7 @@ _start:
 .type target,@function
 target:
     mov $0, %eax
+    nop
 {live_branch}.size target, .-target
 .section .note.GNU-stack,"",@progbits
 """,
