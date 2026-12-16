@@ -3743,7 +3743,7 @@ def test_elf_x86_32_block_reordering_validation_rejection_rolls_back_full_image(
     expect(session.cleanup(), "ELF x86-32 BlockReordering validation session cleanup failed")
 
 
-def _build_x86_32_expansion_elf(tmp_path: Path, complex_fixture: bool = False) -> Path:
+def _build_x86_32_expansion_elf(tmp_path: Path, complex_fixture: bool = False, same_register_add: bool = False) -> Path:
     compiler = shutil.which("clang") or shutil.which("gcc")
     if compiler is None:
         raise RuntimeError("clang or gcc is required for the ELF x86 32-bit expansion fixture")
@@ -3799,7 +3799,34 @@ def _build_x86_32_expansion_elf(tmp_path: Path, complex_fixture: bool = False) -
         "    ret\n"
         ".size compute, .-compute\n"
     )
-    source.write_text(complex_source if complex_fixture else basic_source, encoding="ascii")
+    selected_source = complex_source if complex_fixture else basic_source
+    if same_register_add:
+        selected_source = (
+            ".text\n"
+            ".globl _start\n"
+            ".type _start,@function\n"
+            "_start:\n"
+            "    call compute\n"
+            "    movl %eax, %ebx\n"
+            "    movl $1, %eax\n"
+            "    int $0x80\n"
+            ".type compute,@function\n"
+            "compute:\n"
+            "    movl $0x40000000, %ecx\n"
+            "    addl %ecx, %ecx\n"
+            "    pushfl\n"
+            "    popl %edx\n"
+            "    andl $0x8c5, %edx\n"
+            "    cmpl $0x884, %edx\n"
+            "    jne fail\n"
+            "    movl $42, %eax\n"
+            "    ret\n"
+            "fail:\n"
+            "    movl $99, %eax\n"
+            "    ret\n"
+            ".size compute, .-compute\n"
+        )
+    source.write_text(selected_source, encoding="ascii")
     binary_path = tmp_path / "x86_32_expansion"
     run_command(
         [
@@ -4640,6 +4667,122 @@ def test_elf_x86_32_instruction_expansion_validation_rejection_rolls_back_full_i
         "validation rejection changed ELF x86-32 native execution",
     )
     expect(session.cleanup(), "ELF x86-32 expansion validation session cleanup failed")
+
+
+def test_elf_x86_32_instruction_expansion_add_self_to_shift_preserves_flags_and_result(tmp_path: Path) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
+
+    binary_path = _build_x86_32_expansion_elf(tmp_path, same_register_add=True)
+    original = run_command([binary_path], text=True, timeout=30)
+    mutation_pass = InstructionExpansionPass(
+        config={"max_expansions_per_function": 1, "probability": 1.0, "seed": 20261216}
+    )
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    mutated = run_command([binary_path], text=True, timeout=30)
+    records = mutation_pass.get_records()
+    expect(result["mutations_applied"] == 1 and len(records) == 1, result)
+    expect(
+        records[0].original_disasm == "add ecx, ecx" and records[0].mutated_disasm == "shl ecx, 1",
+        f"unexpected ADD/SHL rewrite: {records[0].to_dict() if records else records!r}",
+    )
+    expect(
+        mutated.returncode == original.returncode == _ELF32_EXPECTED_SUCCESS_EXIT,
+        "ADD-to-SHL changed value or CF/PF/ZF/SF/OF",
+    )
+
+
+def test_elf_x86_32_instruction_expansion_add_self_to_shift_probability_zero_is_full_image_noop(
+    tmp_path: Path,
+) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
+
+    binary_path = _build_x86_32_expansion_elf(tmp_path, same_register_add=True)
+    original_image = binary_path.read_bytes()
+    mutation_pass = InstructionExpansionPass(
+        config={"max_expansions_per_function": 1, "probability": 0.0, "seed": 20261216}
+    )
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(binary_path.read_bytes() == original_image, "probability-zero ADD/SHL changed the full ELF32 image")
+    expect(run_command([binary_path], text=True, timeout=30).returncode == _ELF32_EXPECTED_SUCCESS_EXIT)
+
+
+def test_elf_x86_32_instruction_expansion_add_self_to_shift_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
+
+    binary_path = _build_x86_32_expansion_elf(tmp_path, same_register_add=True)
+    original_image = binary_path.read_bytes()
+    mutation_pass = InstructionExpansionPass(
+        config={"max_expansions_per_function": 1, "probability": 1.0, "seed": 20261216}
+    )
+    partial_write_seen = False
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        write_bytes = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            nonlocal partial_write_seen
+            if data != binary.read_bytes(address, len(data)) and not partial_write_seen:
+                partial_write_seen = True
+                expect(len(data) > 1 and write_bytes(address, data[:1]))
+                return False
+            return write_bytes(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(partial_write_seen, "ADD/SHL expansion did not reach the partial-write path")
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(binary_path.read_bytes() == original_image, "partial ADD/SHL write changed the full ELF32 image")
+    expect(run_command([binary_path], text=True, timeout=30).returncode == _ELF32_EXPECTED_SUCCESS_EXIT)
+
+
+def test_elf_x86_32_instruction_expansion_add_self_to_shift_validation_rejection_rolls_back_full_image(
+    tmp_path: Path,
+) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
+
+    original_path = _build_x86_32_expansion_elf(tmp_path, same_register_add=True)
+    original_image = original_path.read_bytes()
+    session = MorphSession(tmp_path / "elf-x86-32-add-shl-validation-rollback")
+    working_path = session.start(original_path)
+    validation_calls: list[dict[str, object]] = []
+    mutation_pass = InstructionExpansionPass(
+        config={"max_expansions_per_function": 1, "probability": 1.0, "seed": 20261216}
+    )
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validation_calls.append(record) or SimpleNamespace(passed=False),
+        ),
+        session=session,
+        checkpoint_per_mutation=True,
+    )
+    with Binary(working_path, writable=True) as binary:
+        binary.analyze()
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(len(validation_calls) == 1, f"ADD/SHL expansion did not reach validation once: {validation_calls!r}")
+    expect(working_path.read_bytes() == original_image, "ADD/SHL validator rejection changed the full image")
+    expect(run_command([working_path], text=True, timeout=30).returncode == _ELF32_EXPECTED_SUCCESS_EXIT)
+    expect(session.cleanup(), "ELF x86-32 ADD/SHL validation session cleanup failed")
 
 
 def _build_x86_32_string_elf(tmp_path: Path, *, referenced: bool = False) -> Path:

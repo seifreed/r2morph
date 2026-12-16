@@ -22,6 +22,9 @@ EXPANSION_RULES: dict[str, dict[tuple[str, ...], list[list[tuple[str, ...]]]]] =
         ("shl", "reg", "1"): [
             [("add", "reg", "reg")],
         ],
+        ("add", "reg", "same_reg"): [
+            [("shl", "reg", "1")],
+        ],
     },
     "arm": {
         ("lsl", "reg", "same_reg", "#1"): [

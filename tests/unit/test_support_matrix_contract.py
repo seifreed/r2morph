@@ -265,6 +265,28 @@ def test_elf_arm64_instruction_expansion_has_bounded_native_evidence() -> None:
     )
 
 
+def test_elf_x86_32_instruction_expansion_evidence_includes_add_self_rewrite() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("instruction-expansion", "ELF", "x86")
+    )
+    expect(
+        cell["evidence"][-4:]
+        == [
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_instruction_expansion_add_self_to_shift_preserves_flags_and_result",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_instruction_expansion_add_self_to_shift_probability_zero_is_full_image_noop",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_instruction_expansion_add_self_to_shift_partial_write_restores_full_image",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_instruction_expansion_add_self_to_shift_validation_rejection_rolls_back_full_image",
+        ]
+    )
+
+
 def test_support_matrix_report_matches_current_declarations() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
 

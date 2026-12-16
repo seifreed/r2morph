@@ -786,7 +786,11 @@
             "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_expansion_preserves_native_exit_code",
             "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_expansion_probability_zero_is_full_image_noop",
             "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_expansion_partial_write_restores_full_image",
-            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_expansion_validation_rejection_rolls_back_full_image"
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_expansion_validation_rejection_rolls_back_full_image",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_expansion_add_self_to_shift_preserves_flags_and_result",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_expansion_add_self_to_shift_probability_zero_is_full_image_noop",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_expansion_add_self_to_shift_partial_write_restores_full_image",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_expansion_add_self_to_shift_validation_rejection_rolls_back_full_image"
           ]
         },
         {
@@ -7064,7 +7068,11 @@
           "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_expansion_preserves_native_exit_code",
           "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_expansion_probability_zero_is_full_image_noop",
           "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_expansion_partial_write_restores_full_image",
-          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_expansion_validation_rejection_rolls_back_full_image"
+          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_expansion_validation_rejection_rolls_back_full_image",
+          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_expansion_add_self_to_shift_preserves_flags_and_result",
+          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_expansion_add_self_to_shift_probability_zero_is_full_image_noop",
+          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_expansion_add_self_to_shift_partial_write_restores_full_image",
+          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_expansion_add_self_to_shift_validation_rejection_rolls_back_full_image"
         ]
       },
       {
