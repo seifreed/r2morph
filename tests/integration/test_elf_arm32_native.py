@@ -88,6 +88,7 @@ def _build_arm32_elf(tmp_path: Path, complex_fixture: bool = False) -> Path:
     run_command(
         [
             compiler,
+            "-marm",
             "-nostdlib",
             "-static",
             "-Wl,-e,_start",
