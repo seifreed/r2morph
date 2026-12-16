@@ -58,20 +58,33 @@ def assert_partial_write_restores_full_file(  # noqa: PLR0913, PLR0917
     original_image = target.read_bytes()
     write_attempts = 0
     partial_write_observed = False
+    restore_pending: tuple[int, bytes] | None = None
 
     with Binary(target, writable=True) as binary:
         binary.analyze(analysis)
         if prepare is not None:
             prepare(binary)
         mutation_pass = PolymorphicEnginePass(config)
-        mutation_pass.engine.mutations[stage_name] if stage_name is not None else None
+        child_passes = (
+            [mutation_pass.engine.mutations[stage_name]]
+            if stage_name is not None
+            else list(mutation_pass.engine.mutations.values())
+        )
+        for child_pass in child_passes:
+            if hasattr(child_pass, "probability"):
+                child_pass.probability = 1.0
         original_write_bytes = binary.write_bytes
 
         def partial_write_once(address: int, data: bytes) -> bool:
-            nonlocal write_attempts, partial_write_observed
+            nonlocal write_attempts, partial_write_observed, restore_pending
             write_attempts += 1
-            if write_attempts == 1:
-                original = binary.read_bytes(address, len(data))
+            if restore_pending is not None and address == restore_pending[0] and data.startswith(restore_pending[1]):
+                restore_pending = None
+                return original_write_bytes(address, data)
+
+            original = binary.read_bytes(address, len(data))
+            restore_pending = (address, original)
+            if not partial_write_observed:
                 changed_index = next(
                     (index for index, (old, new) in enumerate(zip(original, data, strict=True)) if old != new), None
                 )
@@ -80,8 +93,7 @@ def assert_partial_write_restores_full_file(  # noqa: PLR0913, PLR0917
                 partial_write_observed = original_write_bytes(
                     address + changed_index, data[changed_index : changed_index + 1]
                 )
-                return False
-            return original_write_bytes(address, data)
+            return False
 
         binary.write_bytes = partial_write_once  # type: ignore[method-assign]
         result = mutation_pass.apply(binary)
@@ -114,6 +126,7 @@ def assert_validation_rejection_restores_full_file(  # noqa: PLR0913, PLR0917
             prepare(binary)
         mutation_pass = PolymorphicEnginePass(config)
         child_pass = mutation_pass.engine.mutations[stage_name]
+        child_pass.probability = 1.0
         child_passes = [child_pass] if child_pass is not None else list(mutation_pass.engine.mutations.values())
         for child_pass in child_passes:
             child_pass._validation_manager = SimpleNamespace(
@@ -160,6 +173,8 @@ def assert_validator_exception_restores_full_file(  # noqa: PLR0913, PLR0917
             else list(mutation_pass.engine.mutations.values())
         )
         for child_pass in child_passes:
+            if hasattr(child_pass, "probability"):
+                child_pass.probability = 1.0
             child_pass._validation_manager = SimpleNamespace(
                 capture_structural_baseline=lambda *_args: {},
                 validate_mutation=fail_validation,

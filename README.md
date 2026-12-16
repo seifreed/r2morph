@@ -894,6 +894,9 @@ ARMNT Thumb; and Mach-O i386, x86-64, ARM32, and ARM64. The ELF AArch64 gate
 builds its fixture with Clang and LLD. These gates check observable parity,
 disabled-stage no-op behavior, and rollback on failure. They do not establish
 support for arbitrary stage combinations or native execution on every target.
+Substitution profiles run with a pinned child probability in evidence tests;
+validator exceptions propagate after restoring the current instruction so the
+engine can roll back the complete file.
 ELF ARM32/A32 APIHashing is bounded stable for its pinned static fixture under
 Unicorn. Linux run [49520211593, job 152458133025](https://github.com/seifreed/r2morph/actions/runs/49520211593/job/152458133025)
 passed 26 exact cases for call parity, metadata/address validation, no-op

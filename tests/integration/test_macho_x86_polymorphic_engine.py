@@ -102,6 +102,7 @@ def test_macho_x86_polymorphic_engine_substitution_profile_preserves_observables
         # radare2 does not discover functions from this Mach-O object.
         _declare_fixture_function(binary)
         mutation_pass = PolymorphicEnginePass(_ENGINE_CONFIG)
+        mutation_pass.engine.mutations["InstructionSubstitution"].probability = 1.0
         result = mutation_pass.apply(binary)
         records = [record.to_dict() for record in mutation_pass.get_records()]
 

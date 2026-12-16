@@ -36,6 +36,11 @@ logger = logging.getLogger(__name__)
 _DEFAULT_MAX_FUNCTIONS = 1000
 
 
+class _ValidationCallbackError(Exception):
+    def __init__(self, original: Exception) -> None:
+        self.original = original
+
+
 @dataclass(frozen=True)
 class _SubstitutionChoice:
     original_pattern: str
@@ -282,7 +287,7 @@ class InstructionSubstitutionPass(MutationPass):
         )
         try:
             validated = self._validate_substitution(binary, record, checkpoint)
-        except Exception:
+        except Exception as error:
             try:
                 if checkpoint is not None and self._session is not None:
                     self._session.rollback_to(checkpoint)
@@ -295,7 +300,7 @@ class InstructionSubstitutionPass(MutationPass):
                 raise MutationRollbackError(
                     f"Failed to restore instruction substitution after validator failure at 0x{address:x}"
                 ) from rollback_error
-            raise
+            raise _ValidationCallbackError(error) from error
         if not validated:
             return False
         suffix = " (+ NOPs)" if use_padding else ""
@@ -318,6 +323,8 @@ class InstructionSubstitutionPass(MutationPass):
         address = instruction.get("addr", 0)
         try:
             return self._apply_equivalent(binary, function, instruction, choice)
+        except _ValidationCallbackError as error:
+            raise error.original from None
         except MutationRollbackError:
             raise
         except (ValueError, OSError, BrokenPipeError, RuntimeError) as error:

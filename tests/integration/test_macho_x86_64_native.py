@@ -2547,7 +2547,7 @@ def test_macho_x86_64_polymorphic_engine_disabled_stages_are_full_file_noop(tmp_
 def test_macho_x86_64_polymorphic_engine_partial_write_restores_full_file(tmp_path: Path) -> None:
     if platform.system() != "Darwin":
         pytest.skip("Mach-O x86-64 fixture construction requires macOS clang")
-    fixture = _build_x86_64_macho_with_opaque_predicate_cave(tmp_path / "source")
+    fixture = _build_x86_64_macho_with_substitution_forms(tmp_path / "source")
     assert_partial_write_restores_full_file(fixture, tmp_path, _x86_64_substitution_config(), None, "aaa")
 
 
@@ -2555,5 +2555,5 @@ def test_macho_x86_64_polymorphic_engine_partial_write_restores_full_file(tmp_pa
 def test_macho_x86_64_polymorphic_engine_validator_exception_restores_full_file(tmp_path: Path) -> None:
     if platform.system() != "Darwin":
         pytest.skip("Mach-O x86-64 fixture construction requires macOS clang")
-    fixture = _build_x86_64_macho_with_opaque_predicate_cave(tmp_path / "source")
+    fixture = _build_x86_64_macho_with_substitution_forms(tmp_path / "source")
     assert_validator_exception_restores_full_file(fixture, tmp_path, _x86_64_substitution_config(), None, "aaa")

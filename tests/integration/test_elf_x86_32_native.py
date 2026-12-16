@@ -1317,6 +1317,7 @@ def test_elf_x86_32_polymorphic_engine_preserves_execution(tmp_path: Path) -> No
                 "enable_string_obfuscation": False,
             }
         )
+        polymorphic.engine.mutations["InstructionSubstitution"].probability = 1.0
         result = polymorphic.apply(binary)
 
     mutated = execute()
