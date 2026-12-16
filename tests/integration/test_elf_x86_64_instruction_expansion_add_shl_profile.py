@@ -18,6 +18,7 @@ from tests.utils.process import run_command
 
 _ADD_BYTES = bytes.fromhex("01 c0")
 _SHL_BYTES = bytes.fromhex("d1 e0")
+_X86_32_GPRS = {"eax": 0, "ecx": 1, "edx": 2, "ebx": 3, "ebp": 5, "esi": 6, "edi": 7}
 _INPUTS = (0, 1, 0x40000000, 0x80000000, 0xFFFFFFFF)
 _EXPECTED = tuple((value * 2) & 0xFFFFFFFF for value in _INPUTS)
 
@@ -31,8 +32,10 @@ def _require_native_x86_64_linux() -> str:
     return compiler
 
 
-def _build_fixture(tmp_path: Path, *, carry_live: bool = False) -> Path:
+def _build_fixture(tmp_path: Path, *, register: str = "eax", carry_live: bool = False) -> Path:
     compiler = _require_native_x86_64_linux()
+    register_code = _X86_32_GPRS[register]
+    add_bytes = bytes((0x01, 0xC0 | (register_code << 3) | register_code))
     inputs = ", ".join(f"0x{value:08x}" for value in _INPUTS)
     consume_carry = "    setc %cl\n    movzbl %cl, %ecx\n    add %ecx, %eax\n" if carry_live else ""
     source = tmp_path / "elf_x86_64_add_shl_profile.S"
@@ -45,9 +48,9 @@ def _build_fixture(tmp_path: Path, *, carry_live: bool = False) -> Path:
         "    lea results(%rip), %r13\n"
         f"    mov ${len(_INPUTS)}, %r14d\n"
         ".Lcase_loop:\n"
-        "    mov (%r12), %eax\n"
+        f"    mov (%r12), %{register}\n"
         "    call transform\n"
-        "    mov %eax, (%r13)\n"
+        f"    mov %{register}, (%r13)\n"
         "    add $4, %r12\n"
         "    add $4, %r13\n"
         "    dec %r14d\n"
@@ -64,7 +67,7 @@ def _build_fixture(tmp_path: Path, *, carry_live: bool = False) -> Path:
         ".global transform\n"
         ".type transform,@function\n"
         "transform:\n"
-        f"    .byte {', '.join(str(byte) for byte in _ADD_BYTES)}\n"
+        f"    .byte {', '.join(str(byte) for byte in add_bytes)}\n"
         f"{consume_carry}"
         "    .rept 20\n"
         "    nop\n"
@@ -132,6 +135,26 @@ def test_elf_x86_64_add_eax_self_to_shl_when_flags_are_dead_preserves_results(tm
     expect(records[0].original_disasm.lower() == "add eax, eax", records[0].to_dict())
     expect(records[0].mutated_disasm.lower() == "shl eax, 1", records[0].to_dict())
     expect(_run(binary_path) == original, "ADD-self to SHL changed native result parity")
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("register", ["ecx", "edx", "ebx", "ebp", "esi", "edi"])
+def test_elf_x86_64_add_gpr_self_to_shl_preserves_native_results(register: str, tmp_path: Path) -> None:
+    binary_path = _build_fixture(tmp_path, register=register)
+    original = _run(binary_path)
+    expect(original[0] == 0 and original[1] == struct.pack("<5I", *_EXPECTED), f"bad baseline: {original!r}")
+
+    mutation_pass, result = _mutate(binary_path)
+    records = mutation_pass.get_records()
+    register_code = _X86_32_GPRS[register]
+    expected_add = bytes((0x01, 0xC0 | (register_code << 3) | register_code))
+    expected_shl = bytes((0xD1, 0xE0 | register_code))
+    expect(result.get("mutations_applied") == 1 and len(records) == 1, {"result": result, "records": records})
+    expect(records[0].original_bytes.lower() == expected_add.hex(), records[0].to_dict())
+    expect(records[0].mutated_bytes.lower() == expected_shl.hex(), records[0].to_dict())
+    expect(records[0].original_disasm.lower() == f"add {register}, {register}", records[0].to_dict())
+    expect(records[0].mutated_disasm.lower() == f"shl {register}, 1", records[0].to_dict())
+    expect(_run(binary_path) == original, f"ADD-self to SHL changed native result for {register}")
 
 
 @pytest.mark.integration

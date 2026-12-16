@@ -617,6 +617,10 @@ _PROFILES = {
             "test_elf_x86_64_shl_rdi_to_add_rdi_partial_write_restores_full_image",
             "test_elf_x86_64_shl_rdi_to_add_rdi_validator_rejection_restores_full_image",
             "test_elf_x86_64_add_eax_self_to_shl_when_flags_are_dead_preserves_results",
+            *(
+                "test_elf_x86_64_add_gpr_self_to_shl_preserves_native_results" f"[{register}]"
+                for register in ("ecx", "edx", "ebx", "ebp", "esi", "edi")
+            ),
             "test_elf_x86_64_add_eax_self_is_unchanged_when_carry_is_live",
             "test_elf_x86_64_add_eax_self_probability_zero_is_full_image_noop",
             "test_elf_x86_64_add_eax_self_partial_write_restores_full_image",
