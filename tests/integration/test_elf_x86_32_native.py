@@ -2196,7 +2196,7 @@ def _restrict_to_mov_zero_compute(binary: Binary, monkeypatch: pytest.MonkeyPatc
     )
 
 
-def _restrict_to_add_one_compute(binary: Binary, monkeypatch: pytest.MonkeyPatch) -> None:
+def _restrict_to_add_one_compute(binary: Binary, monkeypatch: pytest.MonkeyPatch, *, live_cf: bool = False) -> None:
     function = next(
         function for function in binary.get_functions() if str(function.get("name", "")).endswith("compute")
     )
@@ -2207,15 +2207,16 @@ def _restrict_to_add_one_compute(binary: Binary, monkeypatch: pytest.MonkeyPatch
         for index, instruction in enumerate(instructions)
         if " ".join(str(instruction.get("disasm", "")).lower().replace("addl", "add").split()) == "add eax, 1"
     )
+    selected_instructions = instructions[candidate_index : candidate_index + (2 if live_cf else 1)]
     monkeypatch.setattr(binary, "get_functions", lambda: [function])
     monkeypatch.setattr(
         binary,
         "get_function_disasm",
-        lambda address: instructions[candidate_index:] if address == function_address else [],
+        lambda address: selected_instructions if address == function_address else [],
     )
 
 
-def _restrict_to_sub_one_compute(binary: Binary, monkeypatch: pytest.MonkeyPatch) -> None:
+def _restrict_to_sub_one_compute(binary: Binary, monkeypatch: pytest.MonkeyPatch, *, live_cf: bool = False) -> None:
     function = next(
         function for function in binary.get_functions() if str(function.get("name", "")).endswith("compute")
     )
@@ -2226,15 +2227,16 @@ def _restrict_to_sub_one_compute(binary: Binary, monkeypatch: pytest.MonkeyPatch
         for index, instruction in enumerate(instructions)
         if " ".join(str(instruction.get("disasm", "")).lower().replace("subl", "sub").split()) == "sub eax, 1"
     )
+    selected_instructions = instructions[candidate_index : candidate_index + (2 if live_cf else 1)]
     monkeypatch.setattr(binary, "get_functions", lambda: [function])
     monkeypatch.setattr(
         binary,
         "get_function_disasm",
-        lambda address: instructions[candidate_index:] if address == function_address else [],
+        lambda address: selected_instructions if address == function_address else [],
     )
 
 
-def _restrict_to_mov_one_compute(binary: Binary, monkeypatch: pytest.MonkeyPatch) -> None:
+def _restrict_to_mov_one_compute(binary: Binary, monkeypatch: pytest.MonkeyPatch, *, live_cf: bool = False) -> None:
     function = next(
         function for function in binary.get_functions() if str(function.get("name", "")).endswith("compute")
     )
@@ -2245,11 +2247,12 @@ def _restrict_to_mov_one_compute(binary: Binary, monkeypatch: pytest.MonkeyPatch
         for index, instruction in enumerate(instructions)
         if " ".join(str(instruction.get("disasm", "")).lower().replace("movl", "mov").split()) == "mov eax, 1"
     )
+    selected_instructions = instructions[candidate_index : candidate_index + (2 if live_cf else 1)]
     monkeypatch.setattr(binary, "get_functions", lambda: [function])
     monkeypatch.setattr(
         binary,
         "get_function_disasm",
-        lambda address: instructions[candidate_index:] if address == function_address else [],
+        lambda address: selected_instructions if address == function_address else [],
     )
 
 
@@ -3167,7 +3170,7 @@ def test_elf_x86_32_instruction_substitution_add_inc_with_live_cf_is_full_image_
     _force_add_one_to_inc(monkeypatch)
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aaa")
-        _restrict_to_add_one_compute(binary, monkeypatch)
+        _restrict_to_add_one_compute(binary, monkeypatch, live_cf=True)
         result = mutation_pass.apply(binary)
         binary.save()
 
@@ -3321,7 +3324,7 @@ def test_elf_x86_32_instruction_substitution_sub_dec_with_live_cf_is_full_image_
     _force_sub_one_to_dec(monkeypatch)
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aaa")
-        _restrict_to_sub_one_compute(binary, monkeypatch)
+        _restrict_to_sub_one_compute(binary, monkeypatch, live_cf=True)
         result = mutation_pass.apply(binary)
         binary.save()
 
@@ -3475,7 +3478,7 @@ def test_elf_x86_32_instruction_substitution_mov_one_with_live_cf_is_full_image_
     _force_mov_one_to_xor_inc(monkeypatch)
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aaa")
-        _restrict_to_mov_one_compute(binary, monkeypatch)
+        _restrict_to_mov_one_compute(binary, monkeypatch, live_cf=True)
         result = mutation_pass.apply(binary)
         binary.save()
 
