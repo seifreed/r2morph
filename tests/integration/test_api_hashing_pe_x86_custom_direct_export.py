@@ -21,6 +21,7 @@ _API_NAME = "r2morph_fixture_api"
 _SUCCESS_EXIT_CODE = 42
 _POISONED_EXIT_CODE = 99
 _PARTIAL_STUB_WRITE_LENGTH = 3
+_ROR13_COLLISION_NAMES = ("xaikcf", "faikco")
 
 
 def _toolchain() -> tuple[str, str | None]:
@@ -37,17 +38,22 @@ def _run_pe(path: Path, runtime: str | None, *arguments: str) -> subprocess.Comp
     return run_command(command, timeout=30)
 
 
-def _build_fixture(tmp_path: Path) -> tuple[Path, str | None]:
+def _build_fixture(
+    tmp_path: Path, *, api_name: str = _API_NAME, colliding_export_name: str | None = None
+) -> tuple[Path, str | None]:
     compiler, runtime = _toolchain()
     dll_source = tmp_path / "fixture_api.c"
-    dll_source.write_text(
-        "#include <stdint.h>\n"
-        "__declspec(dllexport) uint32_t r2morph_fixture_api("
-        "uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e) {\n"
+    api_definition = (
+        f"__declspec(dllexport) uint32_t {api_name}(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e) {{\n"
         "    return a + 3*b + 5*c + 7*d + 11*e;\n"
-        "}\n",
-        encoding="ascii",
+        "}\n"
     )
+    collision_definition = (
+        f"__declspec(dllexport) uint32_t {colliding_export_name}(void) {{ return 777U; }}\n"
+        if colliding_export_name
+        else ""
+    )
+    dll_source.write_text("#include <stdint.h>\n" + api_definition + collision_definition, encoding="ascii")
     dll_path = tmp_path / "fixture_api.dll"
     import_library = tmp_path / "libfixture_api.dll.a"
     run_command(
@@ -64,7 +70,7 @@ def _build_fixture(tmp_path: Path) -> tuple[Path, str | None]:
     )
 
     source = tmp_path / "custom_direct_export.c"
-    source.write_text(
+    client_source = (
         "#include <windows.h>\n"
         "#include <stdint.h>\n"
         "#include <string.h>\n"
@@ -113,9 +119,9 @@ def _build_fixture(tmp_path: Path) -> tuple[Path, str | None]:
         "        return call_fixture_api() == expected ? 42 : 99;\n"
         "    }\n"
         "    return 42;\n"
-        "}\n",
-        encoding="ascii",
+        "}\n"
     )
+    source.write_text(client_source.replace(_API_NAME, api_name), encoding="ascii")
     path = tmp_path / "custom_direct_export.exe"
     run_command([compiler, "-O0", "-fno-inline", "-o", str(path), str(source), str(import_library)], check=True)
     original = _run_pe(path, runtime)
@@ -134,12 +140,12 @@ def _build_fixture(tmp_path: Path) -> tuple[Path, str | None]:
 
 
 def _apply(
-    path: Path, api_list: list[str], algorithm: str = "ror13"
+    path: Path, api_list: list[str], algorithm: str = "ror13", *, api_name: str = _API_NAME
 ) -> tuple[APIHashingPass, dict[str, Any], list[Any]]:
     mutation_pass = APIHashingPass(config={"api_list": api_list, "hash_algorithm": algorithm, "arch": "x86"})
     with Binary(path, writable=True) as binary:
         binary.analyze("aaa")
-        imports = [item for item in mutation_pass._find_imports(binary) if item["name"].lower() == _API_NAME]
+        imports = [item for item in mutation_pass._find_imports(binary) if item["name"].lower() == api_name.lower()]
         if api_list:
             expect(len(imports) == 1, f"expected one custom DLL import: {imports!r}")
             expect(imports[0].get("dll", "").lower() == "fixture_api.dll", f"unexpected import module: {imports[0]!r}")
@@ -189,6 +195,35 @@ def test_api_hashing_pe_x86_resolves_custom_dll_export_by_hash_despite_poisoned_
 def test_api_hashing_pe_x86_custom_dll_export_hash_algorithms(tmp_path: Path, algorithm: str) -> None:
     path, runtime = _build_fixture(tmp_path)
     _assert_custom_direct_export_hash(path, runtime, algorithm)
+
+
+@pytest.mark.integration
+def test_api_hashing_pe_x86_hash_collision_falls_back_to_verified_iat(tmp_path: Path) -> None:
+    api_name, colliding_export_name = _ROR13_COLLISION_NAMES
+    expect(
+        HASH_ALGORITHMS["ror13"](api_name) == HASH_ALGORITHMS["ror13"](colliding_export_name),
+        "collision fixture names must share the resolver hash",
+    )
+    path, runtime = _build_fixture(
+        tmp_path,
+        api_name=api_name,
+        colliding_export_name=colliding_export_name,
+    )
+    expect(_run_pe(path, runtime).returncode == _SUCCESS_EXIT_CODE, "collision DLL changed original behavior")
+    poisoned = _run_pe(path, runtime, "poison")
+    expect(poisoned.returncode == _POISONED_EXIT_CODE, f"collision fixture did not poison its IAT: {poisoned!r}")
+
+    _, result, records = _apply(path, [api_name], api_name=api_name)
+    expect(result.get("imports_hashed") == 1 and len(records) == 1, {"result": result, "records": records})
+
+    direct = _run_pe(path, runtime)
+    fallback = _run_pe(path, runtime, "poison")
+    expect(direct.returncode == _SUCCESS_EXIT_CODE, f"colliding export resolver changed native behavior: {direct!r}")
+    expect(
+        fallback.returncode == _POISONED_EXIT_CODE,
+        "ambiguous export hash must fail closed to the verified original IAT: "
+        f"rc={fallback.returncode}, stdout={fallback.stdout!r}, stderr={fallback.stderr!r}",
+    )
 
 
 @pytest.mark.integration

@@ -132,9 +132,11 @@ PE thunk RVAs and VAs. The native Windows PE x86-64 APIHashing gate passed eight
 run `49045701395`, covering the runtime fixture, all five hash algorithms, a
 five-argument direct export, and forwarded-export fallback. PE x86 APIHashing
 passed three native cases for the verified direct-IAT `GetCurrentProcessId`
-path, no-op behavior, and partial-write rollback in the same run; other PE x86
-resolver paths remain experimental. Each other APIHashing target retains its
-own matrix status.
+path, no-op behavior, and partial-write rollback in the same run. The custom
+DLL direct-export gate now includes an ambiguous-hash collision case that must
+fall back to the verified original IAT; its exact Windows evidence is pending.
+Other PE x86 resolver paths remain experimental. Each other APIHashing target
+retains its own matrix status.
 
 Native validation on 2026-12-12 used Debian 13.8 (trixie) amd64 image
 `python@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7`
