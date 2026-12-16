@@ -298,7 +298,12 @@ def _arm32_profile_pass(profile: str, *, probability: float = 1.0) -> Any:
     }[profile]
     if profile == "instruction-substitution":
         return InstructionSubstitutionPass(
-            config={"max_substitutions_per_function": 1, "probability": probability, "seed": seed}
+            config={
+                "max_substitutions_per_function": 1,
+                "probability": probability,
+                "force_different": True,
+                "seed": seed,
+            }
         )
     if profile == "register-substitution":
         return RegisterSubstitutionPass(
@@ -457,7 +462,7 @@ def test_elf_arm32_instruction_substitution_preserves_emulated_exit_code(tmp_pat
     with Binary(binary_path, writable=True) as binary:
         binary.analyze()
         mutation_pass = InstructionSubstitutionPass(
-            config={"max_substitutions_per_function": 2, "probability": 1.0, "seed": 1337}
+            config={"max_substitutions_per_function": 2, "probability": 1.0, "force_different": True, "seed": 1337}
         )
         result = mutation_pass.apply(binary)
         records = mutation_pass.get_records()
@@ -764,7 +769,12 @@ def test_elf_arm32_complex_pass_sequence_preserves_emulated_exit_code(tmp_path: 
         results = (
             NopInsertionPass(config={"max_nops_per_function": 2, "probability": 1.0, "seed": 20260919}).apply(binary),
             InstructionSubstitutionPass(
-                config={"max_substitutions_per_function": 2, "probability": 1.0, "seed": 20260919}
+                config={
+                    "max_substitutions_per_function": 2,
+                    "probability": 1.0,
+                    "force_different": True,
+                    "seed": 20260919,
+                }
             ).apply(binary),
             RegisterSubstitutionPass(
                 config={"max_substitutions_per_function": 2, "probability": 1.0, "seed": 20260919}
