@@ -31,6 +31,19 @@ _PROFILES = {
             "test_elf_x86_32_or_self_to_and_self_validator_rejection_restores_full_image",
         },
     ),
+    "elf-x86-32-instruction-substitution-self-move": (
+        "ELF x86-32 InstructionSubstitution ECX self-move",
+        {
+            *(
+                "test_elf_x86_32_ecx_self_move_to_xchg_preserves_native_state_and_exact_bytes" f"[{value}-{flags}]"
+                for value in (0, 1, 0x80000000, 0xFFFFFFFF)
+                for flags in (0x2, 0x3, 0x46, 0x892)
+            ),
+            "test_elf_x86_32_ecx_self_move_probability_zero_is_full_image_noop",
+            "test_elf_x86_32_ecx_self_move_partial_write_restores_full_image",
+            "test_elf_x86_32_ecx_self_move_validator_rejection_restores_full_image",
+        },
+    ),
     "elf-x86-64-pattern-substitution-native": (
         "ELF x86-64 PatternSubstitution",
         {
