@@ -101,6 +101,7 @@ class PatternSubstitutionPass(MutationPass):
             notes=(
                 "pattern-pool equivalence substitution on evidenced x86 cells",
                 "size-preserving substitutions only",
+                "ELF x86-64 add_small rewrites ADD RCX, 3 to LEA RCX, [RCX + 3] only when flags are dead",
                 "ELF x86-64 also rewrites only the exact two-byte MOV EBX, EDX encoding 89 D3 to LEA EBX, [RDX]",
                 "AArch64 support only rewrites mov GPR, matching-width zero-register to eor GPR, GPR, GPR",
                 "PE ARMNT Thumb support only rewrites non-flag-setting MOV.W zero immediates to EOR.W",

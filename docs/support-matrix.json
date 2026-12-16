@@ -4931,7 +4931,11 @@
             "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_edx_to_lea.py::test_elf_x86_64_mov_ebx_edx_to_lea_preserves_values_and_status_flags[2706-18446744073709551615]",
             "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_edx_to_lea.py::test_elf_x86_64_mov_ebx_edx_to_lea_probability_zero_is_full_image_noop",
             "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_edx_to_lea.py::test_elf_x86_64_mov_ebx_edx_to_lea_partial_write_rolls_back_full_image",
-            "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_edx_to_lea.py::test_elf_x86_64_mov_ebx_edx_to_lea_validator_rejection_rolls_back_full_image"
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_edx_to_lea.py::test_elf_x86_64_mov_ebx_edx_to_lea_validator_rejection_rolls_back_full_image",
+            "tests/integration/test_pattern_substitution_elf_x86_64_add_rcx_imm3_to_lea.py::test_elf_x86_64_add_rcx_imm3_to_lea_preserves_native_exit_and_exact_rule_bytes",
+            "tests/integration/test_pattern_substitution_elf_x86_64_add_rcx_imm3_to_lea.py::test_elf_x86_64_add_rcx_imm3_to_lea_probability_zero_is_full_image_noop",
+            "tests/integration/test_pattern_substitution_elf_x86_64_add_rcx_imm3_to_lea.py::test_elf_x86_64_add_rcx_imm3_to_lea_partial_write_rolls_back_full_image",
+            "tests/integration/test_pattern_substitution_elf_x86_64_add_rcx_imm3_to_lea.py::test_elf_x86_64_add_rcx_imm3_to_lea_validator_rejection_rolls_back_full_image"
           ]
         },
         {
@@ -5128,7 +5132,8 @@
         "size-preserving substitutions only",
         "PE ARMNT preview only rewrites four-byte non-flag-setting Thumb MOV.W zero immediates to EOR.W.",
         "Mach-O ARM32 A32 support only rewrites unconditional, flag-neutral MOV zero immediates to EOR.",
-        "ELF ARM32 A32 preview rewrites only flag-neutral MOV zero immediates to EOR in 32-bit functions."
+        "ELF ARM32 A32 preview rewrites only flag-neutral MOV zero immediates to EOR in 32-bit functions.",
+        "ELF x86-64 add_small rewrites ADD RCX, 3 to LEA RCX, [RCX + 3] only when flags are dead"
       ]
     },
     {
@@ -10541,7 +10546,11 @@
           "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_edx_to_lea.py::test_elf_x86_64_mov_ebx_edx_to_lea_preserves_values_and_status_flags[2706-18446744073709551615]",
           "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_edx_to_lea.py::test_elf_x86_64_mov_ebx_edx_to_lea_probability_zero_is_full_image_noop",
           "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_edx_to_lea.py::test_elf_x86_64_mov_ebx_edx_to_lea_partial_write_rolls_back_full_image",
-          "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_edx_to_lea.py::test_elf_x86_64_mov_ebx_edx_to_lea_validator_rejection_rolls_back_full_image"
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_edx_to_lea.py::test_elf_x86_64_mov_ebx_edx_to_lea_validator_rejection_rolls_back_full_image",
+          "tests/integration/test_pattern_substitution_elf_x86_64_add_rcx_imm3_to_lea.py::test_elf_x86_64_add_rcx_imm3_to_lea_preserves_native_exit_and_exact_rule_bytes",
+          "tests/integration/test_pattern_substitution_elf_x86_64_add_rcx_imm3_to_lea.py::test_elf_x86_64_add_rcx_imm3_to_lea_probability_zero_is_full_image_noop",
+          "tests/integration/test_pattern_substitution_elf_x86_64_add_rcx_imm3_to_lea.py::test_elf_x86_64_add_rcx_imm3_to_lea_partial_write_rolls_back_full_image",
+          "tests/integration/test_pattern_substitution_elf_x86_64_add_rcx_imm3_to_lea.py::test_elf_x86_64_add_rcx_imm3_to_lea_validator_rejection_rolls_back_full_image"
         ]
       },
       {

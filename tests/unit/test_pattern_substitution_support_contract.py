@@ -17,6 +17,10 @@ def test_pattern_substitution_support_matches_evidenced_cells() -> None:
     expect(support.supports("PE", "arm64"))
     expect(support.supports("Mach-O", "arm64"))
     expect(not support.supports("PE", "AArch64"))
+    expect(
+        any("ADD RCX, 3 to LEA RCX, [RCX + 3] only when flags are dead" in note for note in support.notes),
+        f"missing bounded ELF x86-64 ADD-to-LEA support note: {support.notes!r}",
+    )
 
 
 def test_shl_to_imul_profile_is_limited_to_size_preserving_immediates_and_rejects_live_flags() -> None:

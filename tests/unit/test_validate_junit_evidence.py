@@ -228,7 +228,7 @@ def test_elf_x86_64_pattern_substitution_profile_requires_exact_native_and_rollb
 
     validate(report_path, required_cases, label)
 
-    expect(capsys.readouterr().out == "Validated 77 ELF x86-64 PatternSubstitution cases\n")
+    expect(capsys.readouterr().out == "Validated 81 ELF x86-64 PatternSubstitution cases\n")
 
 
 def test_macho_arm64_opaque_predicates_profile_requires_all_six_cases(tmp_path, capsys) -> None:

@@ -622,6 +622,7 @@ rollback evidence. The exact `mov eax, ecx` → `lea eax, [rcx]` ELF x86-64 prof
 Linux CI run [49696493346, job 153082939030](https://github.com/seifreed/r2morph/actions/runs/49696493346/job/153082939030)
 passed 30 exact native cases, including output parity and full-image rollback
 after partial write and validator rejection for this rewrite. The exact ELF x86-64 `mov ebx, edx` → `lea ebx, [rdx]` profile is bounded stable for its pinned fixture: [Linux CI run 49711146164, job 153131723213](https://github.com/seifreed/r2morph/actions/runs/49711146164/job/153131723213) passed all 77 required native PatternSubstitution cases, including the two-byte `89 d3` encoding guard, 20 value/flag pairs, probability-zero identity, and write/validation rollback for this profile.
+The `add rcx, 3` → `lea rcx, [rcx + 3]` ELF x86-64 profile has exact native parity and rollback cases in the Linux gate; it remains experimental until that gate passes.
 Flag-changing replacements such as ADD-to-LEA require flags to be proven dead;
 when flags may be read, only modeled flag-compatible replacements are allowed.
 Junk generation stops after bounded retries when no encodable gadget fits, so
