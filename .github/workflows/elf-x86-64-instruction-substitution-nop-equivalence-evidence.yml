@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   native-nop-equivalence:
-    name: ELF x86-64 InstructionSubstitution XCHG-to-NOP native gate
+    name: ELF x86-64 InstructionSubstitution NOP-group self-exchange native gate
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

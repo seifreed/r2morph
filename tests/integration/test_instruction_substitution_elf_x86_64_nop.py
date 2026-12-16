@@ -20,7 +20,7 @@ _LINUX_X86_64 = platform.system() == "Linux" and platform.machine().lower() in {
 _INITIAL_FLAGS = (0x2, 0x3, 0x46, 0x892)
 _STATUS_FLAGS_MASK = 0xCD5
 _ORIGINAL_BYTES = bytes((0x48, 0x90))
-_MUTATED_BYTES = bytes((0x90, 0x90))
+_MUTATED_BYTES = bytes((0x87, 0xC0))
 _OUTPUT_SIZE = 16
 
 
@@ -89,11 +89,9 @@ def _restrict_to_candidate(binary: Binary, monkeypatch: pytest.MonkeyPatch) -> i
     function = next(item for item in binary.get_functions() if str(item.get("name", "")).endswith("compute"))
     function_address = int(function.get("offset", function.get("addr", 0)))
     instructions = binary.get_function_disasm(function_address)
-    candidate = next(
-        item for item in instructions if " ".join(str(item.get("disasm", "")).lower().split()) == "xchg rax, rax"
-    )
+    candidate = next(item for item in instructions if " ".join(str(item.get("disasm", "")).lower().split()) == "nop")
     address, size = int(candidate["addr"]), int(candidate["size"])
-    expect(size == len(_ORIGINAL_BYTES), f"unexpected XCHG RAX encoding: {candidate!r}")
+    expect(size == len(_ORIGINAL_BYTES), f"unexpected RAX self-exchange encoding: {candidate!r}")
     expect(binary.read_bytes(address, size) == _ORIGINAL_BYTES, "fixture did not encode XCHG RAX as 48 90")
     monkeypatch.setattr(binary, "get_functions", lambda: [function])
     monkeypatch.setattr(
@@ -118,14 +116,14 @@ def _new_pass(probability: float = 1.0) -> InstructionSubstitutionPass:
 
 def _select_nop(monkeypatch: pytest.MonkeyPatch) -> None:
     def choose(equivalents: list[str]) -> str:
-        expect("nop" in equivalents, f"NOP equivalence group was not selected: {equivalents!r}")
-        return "nop"
+        expect("xchg eax, eax" in equivalents, f"NOP equivalence group was not selected: {equivalents!r}")
+        return "xchg eax, eax"
 
     monkeypatch.setattr("r2morph.mutations.instruction_substitution.random.choice", choose)
 
 
 @pytest.mark.parametrize("flags", _INITIAL_FLAGS, ids=("carry-clear", "carry-set", "zero", "mixed"))
-def test_elf_x86_64_nop_equivalence_to_nop_preserves_native_state_and_exact_bytes(
+def test_elf_x86_64_nop_equivalence_xchg_rax_to_eax_preserves_native_state_and_exact_bytes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, flags: int
 ) -> None:
     binary_path = _build_fixture(tmp_path, flags)
@@ -141,20 +139,20 @@ def test_elf_x86_64_nop_equivalence_to_nop_preserves_native_state_and_exact_byte
         expect(len(records) == 1, f"expected one NOP equivalence record, got {records!r}")
         record = records[0]
         expect(
-            record.metadata["equivalence_replacement_pattern"] == "nop"
+            record.metadata["equivalence_replacement_pattern"] == "xchg eax, eax"
             and bytes.fromhex(record.original_bytes) == _ORIGINAL_BYTES
             and bytes.fromhex(record.mutated_bytes) == _MUTATED_BYTES,
-            f"rewrite escaped the exact XCHG-to-NOP profile: {record.to_dict()!r}",
+            f"rewrite escaped the exact NOP-group profile: {record.to_dict()!r}",
         )
-        expect(binary.read_bytes(address, len(_MUTATED_BYTES)) == _MUTATED_BYTES, "NOP fill bytes were not exact")
+        expect(binary.read_bytes(address, len(_MUTATED_BYTES)) == _MUTATED_BYTES, "XCHG bytes were not exact")
         binary.save()
     mutated_output = run_command([binary_path], capture_output=True, timeout=30)
     expect(original_output.returncode == mutated_output.returncode == 0, "fixture did not exit successfully")
     expect(len(original_output.stdout) == len(mutated_output.stdout) == _OUTPUT_SIZE, "fixture output size changed")
-    expect(original_output.stdout == mutated_output.stdout, "XCHG-to-NOP changed native output or EFLAGS")
+    expect(original_output.stdout == mutated_output.stdout, "NOP-group rewrite changed native output or EFLAGS")
     before_flags, after_flags = struct.unpack("<QQ", mutated_output.stdout)
     expect((before_flags & _STATUS_FLAGS_MASK) == (flags & _STATUS_FLAGS_MASK), "fixture flags were not established")
-    expect((before_flags & _STATUS_FLAGS_MASK) == (after_flags & _STATUS_FLAGS_MASK), "NOP changed status flags")
+    expect((before_flags & _STATUS_FLAGS_MASK) == (after_flags & _STATUS_FLAGS_MASK), "XCHG changed status flags")
 
 
 def test_elf_x86_64_nop_equivalence_probability_zero_is_full_image_noop(
@@ -223,7 +221,7 @@ def test_elf_x86_64_nop_equivalence_validation_rejection_restores_full_image(
         binary.save()
     expect(bool(validation_calls), "NOP equivalence did not reach validation")
     expect(
-        validation_calls[0]["metadata"]["equivalence_replacement_pattern"] == "nop",
+        validation_calls[0]["metadata"]["equivalence_replacement_pattern"] == "xchg eax, eax",
         f"validator observed an unrelated rewrite: {validation_calls!r}",
     )
     expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)

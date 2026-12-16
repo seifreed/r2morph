@@ -83,10 +83,10 @@ _PROFILES = {
         },
     ),
     "elf-x86-64-instruction-substitution-nop-equivalence": (
-        "ELF x86-64 InstructionSubstitution XCHG-to-NOP",
+        "ELF x86-64 InstructionSubstitution NOP-group self-exchange",
         {
             *(
-                f"test_elf_x86_64_nop_equivalence_to_nop_preserves_native_state_and_exact_bytes[{flags}]"
+                f"test_elf_x86_64_nop_equivalence_xchg_rax_to_eax_preserves_native_state_and_exact_bytes[{flags}]"
                 for flags in ("carry-clear", "carry-set", "zero", "mixed")
             ),
             "test_elf_x86_64_nop_equivalence_probability_zero_is_full_image_noop",

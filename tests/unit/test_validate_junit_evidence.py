@@ -324,7 +324,7 @@ def test_elf_x86_64_pattern_substitution_profile_requires_exact_native_and_rollb
         ("elf-x86-64-instruction-expansion", "ELF x86-64 InstructionExpansion", 44),
         (
             "elf-x86-64-instruction-substitution-nop-equivalence",
-            "ELF x86-64 InstructionSubstitution XCHG-to-NOP",
+            "ELF x86-64 InstructionSubstitution NOP-group self-exchange",
             7,
         ),
         ("elf-x86-64-pattern-substitution-mov-reg-value-lea", "ELF x86-64 PatternSubstitution MOV-to-LEA", 23),
