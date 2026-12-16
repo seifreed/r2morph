@@ -4935,7 +4935,12 @@
             "tests/integration/test_pattern_substitution_elf_x86_64_add_rcx_imm3_to_lea.py::test_elf_x86_64_add_rcx_imm3_to_lea_preserves_native_exit_and_exact_rule_bytes",
             "tests/integration/test_pattern_substitution_elf_x86_64_add_rcx_imm3_to_lea.py::test_elf_x86_64_add_rcx_imm3_to_lea_probability_zero_is_full_image_noop",
             "tests/integration/test_pattern_substitution_elf_x86_64_add_rcx_imm3_to_lea.py::test_elf_x86_64_add_rcx_imm3_to_lea_partial_write_rolls_back_full_image",
-            "tests/integration/test_pattern_substitution_elf_x86_64_add_rcx_imm3_to_lea.py::test_elf_x86_64_add_rcx_imm3_to_lea_validator_rejection_rolls_back_full_image"
+            "tests/integration/test_pattern_substitution_elf_x86_64_add_rcx_imm3_to_lea.py::test_elf_x86_64_add_rcx_imm3_to_lea_validator_rejection_rolls_back_full_image",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_zero_to_xor.py::test_elf_x86_64_mov_zero_to_xor_preserves_native_result_and_exact_bytes",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_zero_to_xor.py::test_elf_x86_64_mov_zero_to_xor_rejects_live_carry",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_zero_to_xor.py::test_elf_x86_64_mov_zero_to_xor_probability_zero_is_full_image_noop",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_zero_to_xor.py::test_elf_x86_64_mov_zero_to_xor_partial_write_rolls_back_full_image",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_zero_to_xor.py::test_elf_x86_64_mov_zero_to_xor_validator_rejection_rolls_back_full_image"
           ]
         },
         {
@@ -10550,7 +10555,12 @@
           "tests/integration/test_pattern_substitution_elf_x86_64_add_rcx_imm3_to_lea.py::test_elf_x86_64_add_rcx_imm3_to_lea_preserves_native_exit_and_exact_rule_bytes",
           "tests/integration/test_pattern_substitution_elf_x86_64_add_rcx_imm3_to_lea.py::test_elf_x86_64_add_rcx_imm3_to_lea_probability_zero_is_full_image_noop",
           "tests/integration/test_pattern_substitution_elf_x86_64_add_rcx_imm3_to_lea.py::test_elf_x86_64_add_rcx_imm3_to_lea_partial_write_rolls_back_full_image",
-          "tests/integration/test_pattern_substitution_elf_x86_64_add_rcx_imm3_to_lea.py::test_elf_x86_64_add_rcx_imm3_to_lea_validator_rejection_rolls_back_full_image"
+          "tests/integration/test_pattern_substitution_elf_x86_64_add_rcx_imm3_to_lea.py::test_elf_x86_64_add_rcx_imm3_to_lea_validator_rejection_rolls_back_full_image",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_zero_to_xor.py::test_elf_x86_64_mov_zero_to_xor_preserves_native_result_and_exact_bytes",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_zero_to_xor.py::test_elf_x86_64_mov_zero_to_xor_rejects_live_carry",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_zero_to_xor.py::test_elf_x86_64_mov_zero_to_xor_probability_zero_is_full_image_noop",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_zero_to_xor.py::test_elf_x86_64_mov_zero_to_xor_partial_write_rolls_back_full_image",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_zero_to_xor.py::test_elf_x86_64_mov_zero_to_xor_validator_rejection_rolls_back_full_image"
         ]
       },
       {

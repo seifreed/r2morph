@@ -1,5 +1,8 @@
 """Exact format/architecture support contract for pattern substitution."""
 
+import json
+from pathlib import Path
+
 from r2morph.mutations.pattern_substitution import PatternSubstitutionPass
 from tests.utils.assertions import expect
 
@@ -21,6 +24,24 @@ def test_pattern_substitution_support_matches_evidenced_cells() -> None:
         any("ADD RCX, 3 to LEA RCX, [RCX + 3] only when flags are dead" in note for note in support.notes),
         f"missing bounded ELF x86-64 ADD-to-LEA support note: {support.notes!r}",
     )
+
+
+def test_elf_x86_64_mov_zero_to_xor_profile_has_exact_support_evidence() -> None:
+    matrix_path = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
+    matrix = json.loads(matrix_path.read_text(encoding="utf-8"))
+    profile = next(item for item in matrix["passes"] if item["name"] == "pattern-substitution")
+    source_cell = next(
+        item for item in profile["evidence_cells"] if item["format"] == "ELF" and item["architecture"] == "x86-64"
+    )
+    expected = {
+        "tests/integration/test_pattern_substitution_elf_x86_64_mov_zero_to_xor.py::test_elf_x86_64_mov_zero_to_xor_preserves_native_result_and_exact_bytes",
+        "tests/integration/test_pattern_substitution_elf_x86_64_mov_zero_to_xor.py::test_elf_x86_64_mov_zero_to_xor_rejects_live_carry",
+        "tests/integration/test_pattern_substitution_elf_x86_64_mov_zero_to_xor.py::test_elf_x86_64_mov_zero_to_xor_probability_zero_is_full_image_noop",
+        "tests/integration/test_pattern_substitution_elf_x86_64_mov_zero_to_xor.py::test_elf_x86_64_mov_zero_to_xor_partial_write_rolls_back_full_image",
+        "tests/integration/test_pattern_substitution_elf_x86_64_mov_zero_to_xor.py::test_elf_x86_64_mov_zero_to_xor_validator_rejection_rolls_back_full_image",
+    }
+
+    expect(expected <= set(source_cell["evidence"]), "MOV-to-XOR source evidence is incomplete")
 
 
 def test_shl_to_imul_profile_is_limited_to_size_preserving_immediates_and_rejects_live_flags() -> None:
