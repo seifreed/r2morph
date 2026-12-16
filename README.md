@@ -233,10 +233,14 @@ The ELF x86-32 `mov reg, 1` → `xor reg, reg; inc reg` profile is being
 extended from EAX/EBX/ECX/EDX to all six 32-bit general-purpose registers.
 ESI/EDI are pending the required native Linux evidence run.
 
-The native ELF x86-64 MOV-zero evidence gate now covers both XOR and SUB
-rewrites across all 15 general-purpose registers, including boundary values
-and rollback checks. The SUB cases still require a passing native Linux run
-before that rewrite is included in the stable profile.
+The ELF x86-64 MOV-zero → XOR/SUB profile is bounded stable for its pinned
+native fixture across all 15 non-RSP general-purpose registers. Linux CI run
+[49866928725](https://github.com/seifreed/r2morph/actions/runs/49866928725)
+passed all 240 exact cases without failures, errors, or skips, covering four
+input values per register, exact rewrite bytes, live-flag no-ops,
+probability-zero identity, partial-write rollback, and validator rejection.
+The JUnit SHA-256 is
+`b5a97df85538455779962fda03bd4d6753e93bce7335feed43df44e846aa2402`.
 
 Evidence note: the exact 45-case Mach-O ARM32/A32 profile steps passed in [Linux run 49448401857](https://github.com/seifreed/r2morph/actions/runs/49448401857). Other steps in that broader integration job failed, so this is cell-level evidence, not a fully green CI run.
 
