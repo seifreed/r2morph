@@ -3640,7 +3640,8 @@
             "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_custom_dll_export_hash_algorithms[ror7]",
             "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_custom_dll_export_hash_algorithms[fnv1a]",
             "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_custom_dll_export_hash_algorithms[ror13]",
-            "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_custom_dll_export_hash_algorithms[crc32]"
+            "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_custom_dll_export_hash_algorithms[crc32]",
+            "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_hash_collision_falls_back_to_verified_iat"
           ]
         },
         {
@@ -9751,7 +9752,8 @@
           "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_custom_dll_export_hash_algorithms[ror7]",
           "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_custom_dll_export_hash_algorithms[fnv1a]",
           "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_custom_dll_export_hash_algorithms[ror13]",
-          "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_custom_dll_export_hash_algorithms[crc32]"
+          "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_custom_dll_export_hash_algorithms[crc32]",
+          "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_hash_collision_falls_back_to_verified_iat"
         ]
       },
       {

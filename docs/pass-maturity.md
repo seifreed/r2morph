@@ -133,8 +133,11 @@ run `49045701395`, covering the runtime fixture, all five hash algorithms, a
 five-argument direct export, and forwarded-export fallback. PE x86 APIHashing
 passed three native cases for the verified direct-IAT `GetCurrentProcessId`
 path, no-op behavior, and partial-write rollback in the same run. The custom
-DLL direct-export gate now includes an ambiguous-hash collision case that must
-fall back to the verified original IAT; its exact Windows evidence is pending.
+DLL direct-export gate includes an ambiguous-hash collision that must fall back
+to the verified original IAT. Windows CI run
+[49736494336](https://github.com/seifreed/r2morph/actions/runs/49736494336)
+passed all 10 exact cases without skips, including native parity and transaction
+checks.
 Other PE x86 resolver paths remain experimental. Each other APIHashing target
 retains its own matrix status.
 
