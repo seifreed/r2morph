@@ -75,12 +75,15 @@ The machine-readable format and evidence paths are in
 single fixture or a static disassembly result alone.
 
 ELF ARM32/A32 InstructionExpansion is bounded stable only for the tested
-`mov r2, 0` rewrite in two pinned static fixtures, including the exact
-`bic r2, r2, r2` replacement. Linux CI run `49362807208` passed the
-first-fixture QEMU transaction gate and four independent-fixture Unicorn cases
-in job `151917961834`; run `49665498095`, job `152975843456`, passed the exact
-BIC parity, no-op, and rollback cases. Native ARM hardware and other rewrites
-are not claimed. A separate bounded profile covers `mov r2, r3` → `orr r2, r3, r3`
+`mov r2, 0` rewrites in pinned static fixtures, including `bic r2, r2, r2`
+and `sub r2, r2, r2`. Linux CI run `49362807208` passed the first-fixture
+QEMU transaction gate and four independent-fixture Unicorn cases in job
+`151917961834`; run `49665498095`, job `152975843456`, passed the exact BIC
+parity, no-op, and rollback cases. Run `49913128450` passed four exact QEMU
+cases for SUB register/NZCV and process parity, probability-zero identity, and
+transaction rollback; its JUnit artifact SHA-256 is
+`e643f60333c20976b8a7ca3e1e8e4e01c07e3748b8f6e211be0b2d7ea4748d16`.
+Native ARM hardware and other rewrites are not claimed. A separate bounded profile covers `mov r2, r3` → `orr r2, r3, r3`
 in one pinned fixture; Linux CI run `49676478534`, job `153016281498`, passed its
 independent Unicorn parity and transaction-safety cases. Other A32 rewrites and
 native ARM hardware are not claimed. PE AArch64 StackStrings is bounded stable only for two pinned
