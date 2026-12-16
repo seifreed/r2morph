@@ -37,8 +37,8 @@ def _run_pe(path: Path, runtime: str | None) -> subprocess.CompletedProcess[Any]
 
 
 def _verify_forwarder(dll_path: Path) -> None:
-    objdump = shutil.which("i686-w64-mingw32-objdump")
-    expect(objdump is not None, "i686-w64-mingw32-objdump is required to verify the forwarder fixture")
+    objdump = shutil.which("i686-w64-mingw32-objdump") or shutil.which("objdump")
+    expect(objdump is not None, "MinGW objdump is required to verify the forwarder fixture")
     metadata = run_command([objdump, "-p", str(dll_path)], text=True, check=True).stdout
     expect(
         "Forwarder RVA -- KERNEL32.GetCurrentProcessId" in metadata,
