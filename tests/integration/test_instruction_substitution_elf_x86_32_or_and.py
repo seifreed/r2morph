@@ -34,7 +34,7 @@ _start:
     pushl ${flags:#x}
     popfl
     call compute
-    movl $1, %eax
+    movl $4, %eax
     movl $1, %ebx
     movl $observed, %ecx
     movl $12, %edx
