@@ -131,6 +131,14 @@ def _assert_rewrite(mutation_pass: InstructionSubstitutionPass) -> None:
     )
 
 
+def _force_or_to_and(monkeypatch: pytest.MonkeyPatch) -> None:
+    replacement = "and ecx, ecx"
+    monkeypatch.setattr(
+        "r2morph.mutations.instruction_substitution.random.choice",
+        lambda equivalents: replacement if replacement in equivalents else equivalents[0],
+    )
+
+
 def _native_observables(path: Path) -> tuple[int, int, int]:
     result = run_command([path], capture_output=True, timeout=30)
     expect(result.returncode == 0, f"ELF32 fixture exited {result.returncode}: {result.stderr!r}")
@@ -144,13 +152,14 @@ def _native_observables(path: Path) -> tuple[int, int, int]:
 @pytest.mark.parametrize("value", _BOUNDARY_VALUES)
 @pytest.mark.parametrize("flags", _INITIAL_FLAGS)
 def test_elf_x86_32_or_self_to_and_self_preserves_native_values_and_flags(
-    tmp_path: Path, value: int, flags: int
+    tmp_path: Path, value: int, flags: int, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     binary_path = _build_fixture(tmp_path, "or-and-native", value, flags)
     before = _native_observables(binary_path)
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aaa")
         mutation_pass = _new_pass()
+        _force_or_to_and(monkeypatch)
         result = mutation_pass.apply(binary)
         binary.save()
     after = _native_observables(binary_path)
@@ -204,6 +213,7 @@ def test_elf_x86_32_or_self_to_and_self_partial_write_restores_full_image(
 
         monkeypatch.setattr(binary, "write_bytes", partial_write)
         mutation_pass = _new_pass()
+        _force_or_to_and(monkeypatch)
         result = mutation_pass.apply(binary)
         binary.save()
 
@@ -217,7 +227,9 @@ def test_elf_x86_32_or_self_to_and_self_partial_write_restores_full_image(
 
 @pytest.mark.integration
 @pytest.mark.skipif(not _LINUX_X86_64, reason="native ELF x86-32 execution requires Linux x86-64")
-def test_elf_x86_32_or_self_to_and_self_validator_rejection_restores_full_image(tmp_path: Path) -> None:
+def test_elf_x86_32_or_self_to_and_self_validator_rejection_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     binary_path = _build_fixture(tmp_path, "or-and-validator-rejection", 1, 0x3)
     original_image = binary_path.read_bytes()
     before = _native_observables(binary_path)
@@ -229,6 +241,7 @@ def test_elf_x86_32_or_self_to_and_self_validator_rejection_restores_full_image(
             validate_mutation=lambda _binary, record: validations.append(record) or SimpleNamespace(passed=False),
         )
     )
+    _force_or_to_and(monkeypatch)
 
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aaa")
