@@ -638,6 +638,25 @@ _PROFILES = {
             "test_elf_x86_64_mov_eax_zero_probability_zero_is_full_image_noop",
             "test_elf_x86_64_mov_eax_zero_partial_write_restores_full_image",
             "test_elf_x86_64_mov_eax_zero_validation_rejection_restores_full_image",
+            *(
+                "test_elf_x86_64_mov_gpr_zero_to_xor_preserves_result" f"[{register}]"
+                for register in (
+                    "ecx",
+                    "edx",
+                    "ebx",
+                    "ebp",
+                    "esi",
+                    "edi",
+                    "r8d",
+                    "r9d",
+                    "r10d",
+                    "r11d",
+                    "r12d",
+                    "r13d",
+                    "r14d",
+                    "r15d",
+                )
+            ),
         },
     ),
     "elf-x86-64-pattern-substitution-mov-reg-value-lea": (

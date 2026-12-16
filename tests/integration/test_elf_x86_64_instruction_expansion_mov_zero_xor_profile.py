@@ -17,6 +17,24 @@ from tests.utils.process import run_command
 
 _MOV_BYTES = bytes.fromhex("b8 00 00 00 00")
 _XOR_NOP_BYTES = bytes.fromhex("31 c0 90 90 90")
+_GPR_CODES = {
+    "eax": 0,
+    "ecx": 1,
+    "edx": 2,
+    "ebx": 3,
+    "ebp": 5,
+    "esi": 6,
+    "edi": 7,
+    "r8d": 8,
+    "r9d": 9,
+    "r10d": 10,
+    "r11d": 11,
+    "r12d": 12,
+    "r13d": 13,
+    "r14d": 14,
+    "r15d": 15,
+}
+_MOV_ZERO_REGISTERS = tuple(register for register in _GPR_CODES if register != "eax")
 
 
 def _require_native_x86_64_linux() -> str:
@@ -28,10 +46,22 @@ def _require_native_x86_64_linux() -> str:
     return compiler
 
 
-def _build_fixture(tmp_path: Path, *, carry_live: bool = False) -> Path:
+def _instruction_bytes(register: str) -> tuple[bytes, bytes]:
+    code = _GPR_CODES[register]
+    low = code & 7
+    extended = code >> 3
+    move = bytes((0x41, 0xB8 + low, 0, 0, 0, 0)) if extended else bytes((0xB8 + low, 0, 0, 0, 0))
+    xor = bytes((0x45, 0x31, 0xC0 | (low << 3) | low)) if extended else bytes((0x31, 0xC0 | (low << 3) | low))
+    return move, xor + b"\x90" * (len(move) - len(xor))
+
+
+def _build_fixture(tmp_path: Path, *, carry_live: bool = False, register: str = "eax") -> Path:
     compiler = _require_native_x86_64_linux()
     observe_carry = "    setc %al\n    movzbl %al, %eax\n" if carry_live else "    add $1, %eax\n"
-    source = tmp_path / "elf_x86_64_mov_zero_xor_profile.S"
+    move_bytes, _ = _instruction_bytes(register)
+    move_assembly = f"    .byte {', '.join(str(byte) for byte in move_bytes)}\n"
+    return_result = "" if register == "eax" else f"    mov %{register}, %eax\n"
+    source = tmp_path / f"elf_x86_64_mov_zero_xor_{register}_profile.S"
     source.write_text(
         ".section .text\n"
         ".global _start\n"
@@ -48,7 +78,8 @@ def _build_fixture(tmp_path: Path, *, carry_live: bool = False) -> Path:
         ".type transform,@function\n"
         "transform:\n"
         + ("    stc\n" if carry_live else "")
-        + "    mov $0, %eax\n"
+        + move_assembly
+        + return_result
         + observe_carry
         + "    .rept 20\n"
         + "    nop\n"
@@ -107,6 +138,24 @@ def test_elf_x86_64_mov_eax_zero_to_xor_when_flags_are_dead_preserves_result(tmp
     expect(records[0].original_disasm.lower() == "mov eax, 0", records[0].to_dict())
     expect(records[0].mutated_disasm.lower() == "xor eax, eax", records[0].to_dict())
     expect(_run(binary_path) == original, "MOV-zero to XOR changed native result parity")
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("register", _MOV_ZERO_REGISTERS, ids=_MOV_ZERO_REGISTERS)
+def test_elf_x86_64_mov_gpr_zero_to_xor_preserves_result(tmp_path: Path, register: str) -> None:
+    binary_path = _build_fixture(tmp_path, register=register)
+    original = _run(binary_path)
+    expect(original == (0, b"", b""), f"bad {register} baseline: {original!r}")
+
+    mutation_pass, result = _mutate(binary_path)
+    records = mutation_pass.get_records()
+    move_bytes, xor_nop_bytes = _instruction_bytes(register)
+    expect(result.get("mutations_applied") == 1 and len(records) == 1, result)
+    expect(records[0].original_bytes.lower() == move_bytes.hex(), records[0].to_dict())
+    expect(records[0].mutated_bytes.lower() == xor_nop_bytes.hex(), records[0].to_dict())
+    expect(records[0].original_disasm.lower() == f"mov {register}, 0", records[0].to_dict())
+    expect(records[0].mutated_disasm.lower() == f"xor {register}, {register}", records[0].to_dict())
+    expect(_run(binary_path) == original, f"MOV-zero to XOR changed {register} native result parity")
 
 
 @pytest.mark.integration
