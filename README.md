@@ -627,7 +627,8 @@ Flag-changing replacements such as ADD-to-LEA require flags to be proven dead;
 when flags may be read, only modeled flag-compatible replacements are allowed.
 Small signed ADD/SUB chain generators use INC/DEC in the direction of the
 immediate; flag-liveness checks still decide whether the resulting sequence is
-safe to apply.
+safe to apply. Native Linux parity checks for `add edi, -1` → `dec edi` and
+`sub edi, -1` → `inc edi` are included in CI.
 Junk generation stops after bounded retries when no encodable gadget fits, so
 it can return a shorter block instead of hanging. See the contract for scope
 and limits. API hashing

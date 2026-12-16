@@ -33,6 +33,7 @@ from r2morph.core.engine_run import EngineRunOptions
 from r2morph.mutations.pattern_generators import (
     generator_add_inc_chain,
     generator_add_to_lea,
+    generator_dec_chain,
     generator_xor_with_junk,
 )
 from r2morph.mutations.pattern_integration import PatternMatchIntegration
@@ -132,6 +133,32 @@ _start:
     mov $40, %edi
     add $1, %edi
     cmp $0, %edi
+    mov $60, %eax
+    syscall
+.size _start, .-_start
+.section .note.GNU-stack,"",@progbits
+"""
+
+_NATIVE_ADD_NEGATIVE_ONE_ASSEMBLY = r"""
+.section .text
+.global _start
+.type _start,@function
+_start:
+    mov $40, %edi
+    add $-1, %edi
+    mov $60, %eax
+    syscall
+.size _start, .-_start
+.section .note.GNU-stack,"",@progbits
+"""
+
+_NATIVE_SUB_NEGATIVE_ONE_ASSEMBLY = r"""
+.section .text
+.global _start
+.type _start,@function
+_start:
+    mov $40, %edi
+    sub $-1, %edi
     mov $60, %eax
     syscall
 .size _start, .-_start
@@ -389,9 +416,13 @@ def _mutate_until_pool_selected(source: Path, tmp_path: Path, pool_name: str) ->
 
 
 def _force_add_inc_generator(monkeypatch: pytest.MonkeyPatch) -> None:
+    _force_pattern_generator(monkeypatch, generator_add_inc_chain)
+
+
+def _force_pattern_generator(monkeypatch: pytest.MonkeyPatch, generator: object) -> None:
     def choose_generator(population: list[object], **kwargs: object) -> list[object]:
-        generator = generator_add_inc_chain if generator_add_inc_chain in population else population[0]
-        return [generator] * int(kwargs["k"])
+        chosen = generator if generator in population else population[0]
+        return [chosen] * int(kwargs["k"])
 
     monkeypatch.setattr(randomness, "choices", choose_generator)
 
@@ -888,6 +919,53 @@ def test_pattern_substitution_add_one_to_inc_preserves_native_result_when_flags_
         and original_result.stdout == mutated_result.stdout
         and original_result.stderr == mutated_result.stderr,
         f"ADD→INC changed native process observables: {original_result!r} -> {mutated_result!r}",
+    )
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(
+    sys.platform != "linux" or platform.machine().lower() not in {_LINUX_X86_64, "amd64"},
+    reason="requires native Linux x86-64",
+)
+@pytest.mark.parametrize(
+    "profile",
+    [
+        ("add_small", _NATIVE_ADD_NEGATIVE_ONE_ASSEMBLY, generator_add_inc_chain, "dec edi", 39),
+        ("sub_small", _NATIVE_SUB_NEGATIVE_ONE_ASSEMBLY, generator_dec_chain, "inc edi", 41),
+    ],
+    ids=["add_negative_one_to_dec", "sub_negative_one_to_inc"],
+)
+def test_pattern_substitution_negative_small_immediate_uses_opposite_chain(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    profile: tuple[str, str, object, str, int],
+) -> None:
+    pool_name, assembly, generator, replacement, expected_exit = profile
+    target = _build_native_pattern_fixture(tmp_path, f"pattern-{pool_name}-negative-one", assembly)
+    original_result = run_command([str(target)], capture_output=True)
+    expect(original_result.returncode == expected_exit, original_result)
+    _force_pattern_generator(monkeypatch, generator)
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = PatternSubstitutionPass({"probability": 1.0, "seed": 20261216})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    mutated_result = run_command([str(target)], capture_output=True)
+    records = mutation_pass.get_records()
+    expect(result["mutations_applied"] == 1, result)
+    expect(
+        len(records) == 1
+        and records[0].metadata.get("pattern_pool") == pool_name
+        and records[0].mutated_disasm == replacement,
+        records,
+    )
+    expect(
+        mutated_result.returncode == original_result.returncode == expected_exit
+        and mutated_result.stdout == original_result.stdout
+        and mutated_result.stderr == original_result.stderr,
+        f"signed {pool_name} chain changed native process result: {original_result!r} -> {mutated_result!r}",
     )
 
 

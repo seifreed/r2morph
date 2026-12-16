@@ -58,6 +58,8 @@ _PROFILES = {
             "test_pattern_substitution_add_to_lea_partial_write_restores_native_image",
             "test_pattern_substitution_add_to_lea_validation_rejection_restores_native_image",
             "test_pattern_substitution_add_one_to_inc_preserves_native_result_when_flags_are_dead",
+            "test_pattern_substitution_negative_small_immediate_uses_opposite_chain[add_negative_one_to_dec]",
+            "test_pattern_substitution_negative_small_immediate_uses_opposite_chain[sub_negative_one_to_inc]",
             "test_pattern_substitution_add_to_inc_with_live_flags_is_full_image_noop",
             "test_pattern_substitution_add_to_inc_partial_write_restores_native_image",
             "test_pattern_substitution_add_to_inc_validation_rejection_restores_native_image",
