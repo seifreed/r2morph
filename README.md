@@ -617,7 +617,7 @@ profile is bounded stable: Linux CI run [49695562654, job 153079801752](https://
 passed the 28-case native gate, including its result/status-flag parity and
 full-image rollback after partial write and validator rejection. Other rewrite
 families remain experimental until they have equivalent native parity and
-rollback evidence. The exact `mov eax, ecx` → `lea eax, [rcx]` ELF x86-64 profile now has a 23-case native gate for value/flag parity, no-op, and rollback; it remains experimental until Linux CI passes. `ADD rax, 7` → `LEA rax, [rax + 7]` is now bounded stable:
+rollback evidence. The exact `mov eax, ecx` → `lea eax, [rcx]` ELF x86-64 profile is bounded stable for its two-byte, relocation-free encoding. Native Linux run [49706258953, job 153115542461](https://github.com/seifreed/r2morph/actions/runs/49706258953/job/153115542461) passed 23 cases for value/flag parity, probability-zero identity, partial-write rollback, and validator rejection. `ADD rax, 7` → `LEA rax, [rax + 7]` is now bounded stable:
 Linux CI run [49696493346, job 153082939030](https://github.com/seifreed/r2morph/actions/runs/49696493346/job/153082939030)
 passed 30 exact native cases, including output parity and full-image rollback
 after partial write and validator rejection for this rewrite.
