@@ -784,7 +784,11 @@
             "tests/integration/test_instruction_expansion_elf_arm32_a32_second_fixture.py::test_elf_arm32_a32_instruction_expansion_second_fixture_preserves_state",
             "tests/integration/test_instruction_expansion_elf_arm32_a32_second_fixture.py::test_elf_arm32_a32_instruction_expansion_second_fixture_probability_zero_is_full_image_noop",
             "tests/integration/test_instruction_expansion_elf_arm32_a32_second_fixture.py::test_elf_arm32_a32_instruction_expansion_second_fixture_partial_write_restores_full_image",
-            "tests/integration/test_instruction_expansion_elf_arm32_a32_second_fixture.py::test_elf_arm32_a32_instruction_expansion_second_fixture_validation_rejection_restores_full_image"
+            "tests/integration/test_instruction_expansion_elf_arm32_a32_second_fixture.py::test_elf_arm32_a32_instruction_expansion_second_fixture_validation_rejection_restores_full_image",
+            "tests/integration/test_instruction_expansion_elf_arm32_a32_lsl.py::test_elf_arm32_a32_lsl_by_one_to_add_same_register_preserves_state_and_nzcv",
+            "tests/integration/test_instruction_expansion_elf_arm32_a32_lsl.py::test_elf_arm32_a32_lsl_expansion_probability_zero_is_full_image_noop",
+            "tests/integration/test_instruction_expansion_elf_arm32_a32_lsl.py::test_elf_arm32_a32_lsl_expansion_partial_write_restores_full_image",
+            "tests/integration/test_instruction_expansion_elf_arm32_a32_lsl.py::test_elf_arm32_a32_lsl_expansion_validation_rejection_restores_full_image"
           ]
         },
         {
@@ -7135,7 +7139,11 @@
           "tests/integration/test_instruction_expansion_elf_arm32_a32_second_fixture.py::test_elf_arm32_a32_instruction_expansion_second_fixture_preserves_state",
           "tests/integration/test_instruction_expansion_elf_arm32_a32_second_fixture.py::test_elf_arm32_a32_instruction_expansion_second_fixture_probability_zero_is_full_image_noop",
           "tests/integration/test_instruction_expansion_elf_arm32_a32_second_fixture.py::test_elf_arm32_a32_instruction_expansion_second_fixture_partial_write_restores_full_image",
-          "tests/integration/test_instruction_expansion_elf_arm32_a32_second_fixture.py::test_elf_arm32_a32_instruction_expansion_second_fixture_validation_rejection_restores_full_image"
+          "tests/integration/test_instruction_expansion_elf_arm32_a32_second_fixture.py::test_elf_arm32_a32_instruction_expansion_second_fixture_validation_rejection_restores_full_image",
+          "tests/integration/test_instruction_expansion_elf_arm32_a32_lsl.py::test_elf_arm32_a32_lsl_by_one_to_add_same_register_preserves_state_and_nzcv",
+          "tests/integration/test_instruction_expansion_elf_arm32_a32_lsl.py::test_elf_arm32_a32_lsl_expansion_probability_zero_is_full_image_noop",
+          "tests/integration/test_instruction_expansion_elf_arm32_a32_lsl.py::test_elf_arm32_a32_lsl_expansion_partial_write_restores_full_image",
+          "tests/integration/test_instruction_expansion_elf_arm32_a32_lsl.py::test_elf_arm32_a32_lsl_expansion_validation_rejection_restores_full_image"
         ]
       },
       {

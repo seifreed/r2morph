@@ -2908,7 +2908,11 @@ jobs:
             tests/integration/test_instruction_expansion_elf_arm32_a32_bic.py::test_elf_arm32_a32_instruction_expansion_bic_probability_zero_is_full_image_noop \
             tests/integration/test_instruction_expansion_elf_arm32_a32_bic.py::test_elf_arm32_a32_instruction_expansion_bic_partial_write_restores_full_image \
             tests/integration/test_instruction_expansion_elf_arm32_a32_bic.py::test_elf_arm32_a32_instruction_expansion_bic_validation_rejection_restores_full_image \
-            tests/integration/test_instruction_expansion_elf_arm32_a32_bic.py::test_elf_arm32_a32_instruction_expansion_rejects_flag_setting_movs
+            tests/integration/test_instruction_expansion_elf_arm32_a32_bic.py::test_elf_arm32_a32_instruction_expansion_rejects_flag_setting_movs \
+            tests/integration/test_instruction_expansion_elf_arm32_a32_lsl.py::test_elf_arm32_a32_lsl_by_one_to_add_same_register_preserves_state_and_nzcv \
+            tests/integration/test_instruction_expansion_elf_arm32_a32_lsl.py::test_elf_arm32_a32_lsl_expansion_probability_zero_is_full_image_noop \
+            tests/integration/test_instruction_expansion_elf_arm32_a32_lsl.py::test_elf_arm32_a32_lsl_expansion_partial_write_restores_full_image \
+            tests/integration/test_instruction_expansion_elf_arm32_a32_lsl.py::test_elf_arm32_a32_lsl_expansion_validation_rejection_restores_full_image
 
       - name: Require complete ELF ARM32 A32 InstructionExpansion JUnit evidence
         if: always()
@@ -2937,6 +2941,10 @@ jobs:
               "test_elf_arm32_a32_instruction_expansion_bic_partial_write_restores_full_image",
               "test_elf_arm32_a32_instruction_expansion_bic_validation_rejection_restores_full_image",
               "test_elf_arm32_a32_instruction_expansion_rejects_flag_setting_movs",
+              "test_elf_arm32_a32_lsl_by_one_to_add_same_register_preserves_state_and_nzcv",
+              "test_elf_arm32_a32_lsl_expansion_probability_zero_is_full_image_noop",
+              "test_elf_arm32_a32_lsl_expansion_partial_write_restores_full_image",
+              "test_elf_arm32_a32_lsl_expansion_validation_rejection_restores_full_image",
           }
           missing = sorted(required - set(names))
           duplicates = sorted(name for name in required if names.count(name) != 1)
