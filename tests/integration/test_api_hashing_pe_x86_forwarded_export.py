@@ -115,7 +115,7 @@ def _apply(path: Path, api_list: list[str]) -> tuple[APIHashingPass, dict[str, A
     handler = PEHandler(path)
     if result.get("imports_hashed"):
         expect(handler.fix_checksum(), "failed to repair the PE checksum after API hashing")
-    expect(handler.validate_integrity()[0], "PE integrity validation failed after API hashing")
+        expect(handler.validate_integrity()[0], "PE integrity validation failed after API hashing")
     return mutation_pass, result, records
 
 

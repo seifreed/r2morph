@@ -309,6 +309,27 @@ def test_elf_arm64_instruction_expansion_has_bounded_native_evidence() -> None:
     )
 
 
+def test_elf_x86_64_instruction_expansion_has_exact_native_shl_to_add_evidence() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    cell = next(
+        cell
+        for cell in build_matrix(document)["cells"]
+        if (cell["pass"], cell["format"], cell["architecture"]) == ("instruction-expansion", "ELF", "x86-64")
+    )
+    expected = {
+        "tests/integration/test_elf_x86_64_instruction_expansion_shl_add_profile.py::"
+        "test_elf_x86_64_shl_rdi_to_add_rdi_preserves_defined_flags_and_results",
+        "tests/integration/test_elf_x86_64_instruction_expansion_shl_add_profile.py::"
+        "test_elf_x86_64_shl_rdi_to_add_rdi_probability_zero_is_full_image_noop",
+        "tests/integration/test_elf_x86_64_instruction_expansion_shl_add_profile.py::"
+        "test_elf_x86_64_shl_rdi_to_add_rdi_partial_write_restores_full_image",
+        "tests/integration/test_elf_x86_64_instruction_expansion_shl_add_profile.py::"
+        "test_elf_x86_64_shl_rdi_to_add_rdi_validator_rejection_restores_full_image",
+    }
+
+    expect(cell["support_status"] == "supported" and expected <= set(cell["evidence"]), cell)
+
+
 def test_elf_x86_32_instruction_expansion_evidence_includes_add_self_rewrite() -> None:
     document = json.loads(_MATRIX.read_text(encoding="utf-8"))
     cell = next(

@@ -783,7 +783,11 @@
             "tests/integration/test_mutations_comprehensive_real.py::TestMutationsComprehensiveReal::test_instruction_expansion_elf_x86_64_preserves_native_exit_code",
             "tests/integration/test_mutations_comprehensive_real.py::TestMutationsComprehensiveReal::test_instruction_expansion_rejects_imul_flag_mismatch",
             "tests/integration/test_mutations_comprehensive_real.py::TestMutationsComprehensiveReal::test_instruction_expansion_restores_bytes_when_nop_fill_fails",
-            "tests/integration/test_mutations_comprehensive_real.py::TestMutationsComprehensiveReal::test_instruction_expansion_restores_bytes_when_write_fails"
+            "tests/integration/test_mutations_comprehensive_real.py::TestMutationsComprehensiveReal::test_instruction_expansion_restores_bytes_when_write_fails",
+            "tests/integration/test_elf_x86_64_instruction_expansion_shl_add_profile.py::test_elf_x86_64_shl_rdi_to_add_rdi_partial_write_restores_full_image",
+            "tests/integration/test_elf_x86_64_instruction_expansion_shl_add_profile.py::test_elf_x86_64_shl_rdi_to_add_rdi_preserves_defined_flags_and_results",
+            "tests/integration/test_elf_x86_64_instruction_expansion_shl_add_profile.py::test_elf_x86_64_shl_rdi_to_add_rdi_probability_zero_is_full_image_noop",
+            "tests/integration/test_elf_x86_64_instruction_expansion_shl_add_profile.py::test_elf_x86_64_shl_rdi_to_add_rdi_validator_rejection_restores_full_image"
           ]
         },
         {
@@ -4966,7 +4970,30 @@
             "tests/integration/test_pattern_substitution_elf_x86_64_mov_zero_to_xor.py::test_elf_x86_64_mov_zero_to_xor_rejects_live_carry",
             "tests/integration/test_pattern_substitution_elf_x86_64_mov_zero_to_xor.py::test_elf_x86_64_mov_zero_to_xor_probability_zero_is_full_image_noop",
             "tests/integration/test_pattern_substitution_elf_x86_64_mov_zero_to_xor.py::test_elf_x86_64_mov_zero_to_xor_partial_write_rolls_back_full_image",
-            "tests/integration/test_pattern_substitution_elf_x86_64_mov_zero_to_xor.py::test_elf_x86_64_mov_zero_to_xor_validator_rejection_rolls_back_full_image"
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_zero_to_xor.py::test_elf_x86_64_mov_zero_to_xor_validator_rejection_rolls_back_full_image",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_partial_write_restores_full_image",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_probability_zero_is_full_image_noop",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[0-2706]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[0-514]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[0-515]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[0-582]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[1-2706]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[1-514]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[1-515]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[1-582]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[18446744073709551615-2706]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[18446744073709551615-514]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[18446744073709551615-515]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[18446744073709551615-582]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[9223372036854775807-2706]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[9223372036854775807-514]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[9223372036854775807-515]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[9223372036854775807-582]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[9223372036854775808-2706]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[9223372036854775808-514]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[9223372036854775808-515]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[9223372036854775808-582]",
+            "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_validator_rejection_restores_full_image"
           ]
         },
         {
@@ -7222,7 +7249,11 @@
           "tests/integration/test_mutations_comprehensive_real.py::TestMutationsComprehensiveReal::test_instruction_expansion_elf_x86_64_preserves_native_exit_code",
           "tests/integration/test_mutations_comprehensive_real.py::TestMutationsComprehensiveReal::test_instruction_expansion_rejects_imul_flag_mismatch",
           "tests/integration/test_mutations_comprehensive_real.py::TestMutationsComprehensiveReal::test_instruction_expansion_restores_bytes_when_nop_fill_fails",
-          "tests/integration/test_mutations_comprehensive_real.py::TestMutationsComprehensiveReal::test_instruction_expansion_restores_bytes_when_write_fails"
+          "tests/integration/test_mutations_comprehensive_real.py::TestMutationsComprehensiveReal::test_instruction_expansion_restores_bytes_when_write_fails",
+          "tests/integration/test_elf_x86_64_instruction_expansion_shl_add_profile.py::test_elf_x86_64_shl_rdi_to_add_rdi_partial_write_restores_full_image",
+          "tests/integration/test_elf_x86_64_instruction_expansion_shl_add_profile.py::test_elf_x86_64_shl_rdi_to_add_rdi_preserves_defined_flags_and_results",
+          "tests/integration/test_elf_x86_64_instruction_expansion_shl_add_profile.py::test_elf_x86_64_shl_rdi_to_add_rdi_probability_zero_is_full_image_noop",
+          "tests/integration/test_elf_x86_64_instruction_expansion_shl_add_profile.py::test_elf_x86_64_shl_rdi_to_add_rdi_validator_rejection_restores_full_image"
         ]
       },
       {
@@ -10612,7 +10643,30 @@
           "tests/integration/test_pattern_substitution_elf_x86_64_mov_zero_to_xor.py::test_elf_x86_64_mov_zero_to_xor_rejects_live_carry",
           "tests/integration/test_pattern_substitution_elf_x86_64_mov_zero_to_xor.py::test_elf_x86_64_mov_zero_to_xor_probability_zero_is_full_image_noop",
           "tests/integration/test_pattern_substitution_elf_x86_64_mov_zero_to_xor.py::test_elf_x86_64_mov_zero_to_xor_partial_write_rolls_back_full_image",
-          "tests/integration/test_pattern_substitution_elf_x86_64_mov_zero_to_xor.py::test_elf_x86_64_mov_zero_to_xor_validator_rejection_rolls_back_full_image"
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_zero_to_xor.py::test_elf_x86_64_mov_zero_to_xor_validator_rejection_rolls_back_full_image",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_partial_write_restores_full_image",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_probability_zero_is_full_image_noop",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[0-2706]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[0-514]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[0-515]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[0-582]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[1-2706]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[1-514]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[1-515]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[1-582]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[18446744073709551615-2706]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[18446744073709551615-514]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[18446744073709551615-515]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[18446744073709551615-582]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[9223372036854775807-2706]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[9223372036854775807-514]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[9223372036854775807-515]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[9223372036854775807-582]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[9223372036854775808-2706]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[9223372036854775808-514]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[9223372036854775808-515]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_to_lea_preserves_native_state_and_exact_bytes[9223372036854775808-582]",
+          "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py::test_elf_x86_64_mov_rax_rbx_validator_rejection_restores_full_image"
         ]
       },
       {

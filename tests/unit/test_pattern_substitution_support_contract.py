@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from r2morph.mutations.pattern_substitution import PatternSubstitutionPass
+from scripts.validate_junit_evidence import _PROFILES
 from tests.utils.assertions import expect
 
 
@@ -42,6 +43,19 @@ def test_elf_x86_64_mov_zero_to_xor_profile_has_exact_support_evidence() -> None
     }
 
     expect(expected <= set(source_cell["evidence"]), "MOV-to-XOR source evidence is incomplete")
+
+
+def test_elf_x86_64_mov_rax_rbx_to_lea_profile_has_exact_support_evidence() -> None:
+    matrix_path = Path(__file__).resolve().parents[2] / "docs" / "support-matrix.json"
+    matrix = json.loads(matrix_path.read_text(encoding="utf-8"))
+    profile = next(item for item in matrix["passes"] if item["name"] == "pattern-substitution")
+    source_cell = next(
+        item for item in profile["evidence_cells"] if item["format"] == "ELF" and item["architecture"] == "x86-64"
+    )
+    test_file = "tests/integration/test_pattern_substitution_elf_x86_64_mov_reg_value_to_lea.py"
+    required = {f"{test_file}::{case}" for case in _PROFILES["elf-x86-64-pattern-substitution-mov-reg-value-lea"][1]}
+
+    expect(required <= set(source_cell["evidence"]), "MOV RAX,RBX-to-LEA evidence is incomplete")
 
 
 def test_shl_to_imul_profile_is_limited_to_size_preserving_immediates_and_rejects_live_flags() -> None:
