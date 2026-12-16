@@ -15,6 +15,8 @@ _PROFILES = {
             "test_pattern_substitution_preserves_flag_live_fixture_exit",
             "test_pattern_substitution_preserves_native_elf_x86_64_result",
             "test_pattern_substitution_and_to_sub_preserves_native_result_and_status_flags",
+            "test_pattern_substitution_and_to_sub_partial_write_restores_native_image",
+            "test_pattern_substitution_and_to_sub_validation_rejection_restores_native_image",
             "test_pattern_substitution_add_to_lea_preserves_native_output",
             "test_pattern_substitution_add_one_to_inc_preserves_native_result_when_flags_are_dead",
             "test_pattern_substitution_add_to_inc_with_live_flags_is_full_image_noop",

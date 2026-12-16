@@ -680,6 +680,69 @@ def test_pattern_substitution_and_to_sub_preserves_native_result_and_status_flag
     sys.platform != "linux" or platform.machine().lower() not in {_LINUX_X86_64, "amd64"},
     reason="requires native Linux x86-64",
 )
+def test_pattern_substitution_and_to_sub_partial_write_restores_native_image(tmp_path: Path) -> None:
+    source = _build_native_pattern_fixture(tmp_path, "pattern-and-rollback-source", _NATIVE_AND_FLAGS_ASSEMBLY)
+    original = source.read_bytes()
+
+    for seed in range(64):
+        target = tmp_path / f"pattern-and-partial-{seed}"
+        shutil.copy2(source, target)
+        with Binary(target, writable=True) as binary:
+            binary.analyze("aaa")
+            write_state = _inject_partial_write(binary)
+            mutation_pass = PatternSubstitutionPass({"probability": 1.0, "seed": seed})
+            result = mutation_pass.apply(binary)
+            binary.save()
+        if write_state:
+            expect(result["mutations_applied"] == 0, result)
+            expect(not mutation_pass.get_records(), "partial-write rollback retained AND→SUB records")
+            expect(target.read_bytes() == original, "partial-write rollback changed the native ELF image")
+            return
+
+    pytest.fail("no deterministic seed reached the AND→SUB native write for failure injection")
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(
+    sys.platform != "linux" or platform.machine().lower() not in {_LINUX_X86_64, "amd64"},
+    reason="requires native Linux x86-64",
+)
+def test_pattern_substitution_and_to_sub_validation_rejection_restores_native_image(tmp_path: Path) -> None:
+    source = _build_native_pattern_fixture(tmp_path, "pattern-and-validation-source", _NATIVE_AND_FLAGS_ASSEMBLY)
+    original = source.read_bytes()
+
+    class RejectValidation:
+        def __init__(self) -> None:
+            self.validations = 0
+
+        def validate_mutation(self, _binary: Binary, _record: dict[str, object]) -> SimpleNamespace:
+            self.validations += 1
+            return SimpleNamespace(passed=False)
+
+    for seed in range(64):
+        target = tmp_path / f"pattern-and-reject-{seed}"
+        shutil.copy2(source, target)
+        validator = RejectValidation()
+        with Binary(target, writable=True) as binary:
+            binary.analyze("aaa")
+            mutation_pass = PatternSubstitutionPass({"probability": 1.0, "seed": seed})
+            mutation_pass.bind_runtime(validation_manager=validator)
+            result = mutation_pass.apply(binary)
+            binary.save()
+        if validator.validations:
+            expect(result["mutations_applied"] == 0, result)
+            expect(not mutation_pass.get_records(), "validation rejection retained AND→SUB records")
+            expect(target.read_bytes() == original, "validation rejection changed the native ELF image")
+            return
+
+    pytest.fail("no deterministic seed reached AND→SUB validation for rollback injection")
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(
+    sys.platform != "linux" or platform.machine().lower() not in {_LINUX_X86_64, "amd64"},
+    reason="requires native Linux x86-64",
+)
 def test_pattern_substitution_add_to_lea_preserves_native_output(tmp_path: Path) -> None:
     original = _build_native_pattern_fixture(tmp_path, "pattern-add-lea-original", _NATIVE_ADD_LEA_ASSEMBLY)
     original_result = run_command([str(original)], capture_output=True)

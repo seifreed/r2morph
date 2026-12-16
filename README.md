@@ -609,8 +609,11 @@ and full-image rollback after partial writes and validation rejection. A later
 Linux CI run [49675420397, job 153010397739](https://github.com/seifreed/r2morph/actions/runs/49675420397/job/153010397739)
 also passed the bounded `SUB eax, 1` → `DEC eax` profile when CF is dead. The
 gate checks the exact rewrite, full-image no-op when CF is live, and rollback
-after partial writes and validation rejection. Other rewrite families remain
-experimental until they have equivalent native parity and rollback evidence.
+after partial writes and validation rejection. The `AND eax, 0` → `SUB eax, eax`
+profile already has native result and status-flag parity coverage; partial-write
+and validation-rejection rollback cases are now part of its native gate, but the
+profile remains experimental until that gate passes. Other rewrite families
+remain experimental until they have equivalent native parity and rollback evidence.
 Flag-changing replacements such as ADD-to-LEA require flags to be proven dead;
 when flags may be read, only modeled flag-compatible replacements are allowed.
 Junk generation stops after bounded retries when no encodable gadget fits, so
