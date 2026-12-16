@@ -30,7 +30,11 @@ if importlib.util.find_spec("yaml") is None:
 from r2morph import MorphEngine
 from r2morph.core.binary import Binary
 from r2morph.core.engine_run import EngineRunOptions
-from r2morph.mutations.pattern_generators import generator_add_inc_chain, generator_xor_with_junk
+from r2morph.mutations.pattern_generators import (
+    generator_add_inc_chain,
+    generator_add_to_lea,
+    generator_xor_with_junk,
+)
 from r2morph.mutations.pattern_integration import PatternMatchIntegration
 from r2morph.mutations.pattern_substitution import PatternSubstitutionPass
 from r2morph.mutations.pattern_types import Instruction
@@ -766,6 +770,82 @@ def test_pattern_substitution_add_to_lea_preserves_native_output(tmp_path: Path)
         ),
         f"expected a real ADD→LEA patch from the add_small pool: {records!r}",
     )
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(
+    sys.platform != "linux" or platform.machine().lower() not in {_LINUX_X86_64, "amd64"},
+    reason="requires native Linux x86-64",
+)
+def test_pattern_substitution_add_to_lea_partial_write_restores_native_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    original = _build_native_pattern_fixture(tmp_path, "pattern-add-lea-rollback-source", _NATIVE_ADD_LEA_ASSEMBLY)
+    original_image = original.read_bytes()
+    choices = randomness.choices
+
+    def choose_lea(population: list[object], **kwargs: object) -> list[object]:
+        if generator_add_to_lea in population:
+            return [generator_add_to_lea] * int(kwargs["k"])
+        return choices(population, **kwargs)
+
+    monkeypatch.setattr(randomness, "choices", choose_lea)
+    target = tmp_path / "pattern-add-lea-partial"
+    shutil.copy2(original, target)
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        write_state = _inject_partial_write(binary)
+        mutation_pass = PatternSubstitutionPass({"probability": 1.0, "seed": 20261216})
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(write_state, "ADD→LEA did not reach the partial-write injection")
+    expect(result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "partial-write rollback retained ADD→LEA records")
+    expect(target.read_bytes() == original_image, "partial-write rollback changed the native ELF image")
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(
+    sys.platform != "linux" or platform.machine().lower() not in {_LINUX_X86_64, "amd64"},
+    reason="requires native Linux x86-64",
+)
+def test_pattern_substitution_add_to_lea_validation_rejection_restores_native_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    original = _build_native_pattern_fixture(tmp_path, "pattern-add-lea-validation-source", _NATIVE_ADD_LEA_ASSEMBLY)
+    original_image = original.read_bytes()
+    choices = randomness.choices
+
+    def choose_lea(population: list[object], **kwargs: object) -> list[object]:
+        if generator_add_to_lea in population:
+            return [generator_add_to_lea] * int(kwargs["k"])
+        return choices(population, **kwargs)
+
+    monkeypatch.setattr(randomness, "choices", choose_lea)
+
+    class RejectValidation:
+        def __init__(self) -> None:
+            self.validations = 0
+
+        def validate_mutation(self, _binary: Binary, _record: dict[str, object]) -> SimpleNamespace:
+            self.validations += 1
+            return SimpleNamespace(passed=False)
+
+    validator = RejectValidation()
+    target = tmp_path / "pattern-add-lea-rejected"
+    shutil.copy2(original, target)
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass = PatternSubstitutionPass({"probability": 1.0, "seed": 20261216})
+        mutation_pass.bind_runtime(validation_manager=validator)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validator.validations == 1, f"ADD→LEA validation was not exercised: {validator.validations}")
+    expect(result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "validation rejection retained ADD→LEA records")
+    expect(target.read_bytes() == original_image, "validation rejection changed the native ELF image")
 
 
 @pytest.mark.integration
