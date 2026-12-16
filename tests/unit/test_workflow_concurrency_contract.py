@@ -694,7 +694,11 @@ def test_native_linux_elf_x86_32_instruction_substitution_gates_exact_rule_evide
         and all(
             marker in gate["run"] for marker in (".//failure", ".//error", ".//skipped", "len(cases) != len(required)")
         )
-        and all(case in gate["run"] for case in exact_cases if "_mov_one_" not in case)
+        and all(
+            case in gate["run"]
+            for case in exact_cases
+            if not any(marker in case for marker in ("_mov_one_", "_add_one_", "_add_inc_", "_sub_one_", "_sub_dec_"))
+        )
         and all(
             marker in gate["run"]
             for marker in (
@@ -703,7 +707,18 @@ def test_native_linux_elf_x86_32_instruction_substitution_gates_exact_rule_evide
                 '"probability_zero_is_full_image_noop"',
                 '"partial_write_restores_full_image"',
                 '"validation_rejection_restores_full_image"',
+                '"add_one_inc_preserves_native_results"',
+                '"add_inc_with_live_cf_is_full_image_noop"',
+                '"add_inc_probability_zero_is_full_image_noop"',
+                '"add_inc_write_failure_restores_full_image"',
+                '"add_inc_validation_rejection_restores_full_image"',
+                '"sub_one_dec_preserves_native_results"',
+                '"sub_dec_with_live_cf_is_full_image_noop"',
+                '"sub_dec_probability_zero_is_full_image_noop"',
+                '"sub_dec_write_failure_restores_full_image"',
+                '"sub_dec_validation_rejection_restores_full_image"',
                 '"eax", "ebx", "ecx", "edx"',
+                '"esi", "edi"',
             )
         )
         and upload["if"] == "always()"

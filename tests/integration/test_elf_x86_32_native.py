@@ -62,6 +62,7 @@ _REQUIRE_NATIVE_X86_32_ENV = "R2MORPH_REQUIRE_NATIVE_ELF_X86_32"
 _SELF_MODIFYING_FAILED_WRITE_CALL = 2
 _SELF_MODIFYING_MIN_ROLLBACK_WRITE_CALLS = 4
 _MOV_ONE_REGISTERS = ("eax", "ebx", "ecx", "edx")
+_X86_32_GPRS = ("eax", "ebx", "ecx", "edx", "esi", "edi")
 
 
 @pytest.fixture(autouse=True)
@@ -77,14 +78,18 @@ def _build_x86_32_elf(
     tmp_path: Path,
     complex_fixture: bool = False,
     fixture: str | None = None,
-    xor_sub_zero_register: str = "ebx",
-    mov_one_register: str = "eax",
+    registers: dict[str, str] | None = None,
 ) -> Path:
+    xor_sub_zero_register, mov_one_register, add_inc_register, sub_dec_register = (
+        (registers or {}).get("xor_sub_zero", "ebx"),
+        (registers or {}).get("mov_one", "eax"),
+        (registers or {}).get("add_inc", "eax"),
+        (registers or {}).get("sub_dec", "eax"),
+    )
     compiler = shutil.which("clang") or shutil.which("gcc")
     if compiler is None:
         raise RuntimeError("clang or gcc is required for the ELF x86 32-bit differential fixture")
     target_flags = ["-target", "i386-linux-gnu"] if Path(compiler).name == "clang" else ["-m32"]
-    source = tmp_path / "x86_32_exit.S"
     basic_source = (
         ".text\n"
         ".globl _start\n"
@@ -624,17 +629,17 @@ def _build_x86_32_elf(
         ".globl _start\n"
         ".type _start,@function\n"
         "_start:\n"
-        "    movl $0, %eax\n"
+        f"    movl $0, %{add_inc_register}\n"
         "    call compute\n"
-        "    cmpl $1, %eax\n"
+        f"    cmpl $1, %{add_inc_register}\n"
         "    jne fail\n"
-        "    movl $0x7fffffff, %eax\n"
+        f"    movl $0x7fffffff, %{add_inc_register}\n"
         "    call compute\n"
-        "    cmpl $0x80000000, %eax\n"
+        f"    cmpl $0x80000000, %{add_inc_register}\n"
         "    jne fail\n"
-        "    movl $0xffffffff, %eax\n"
+        f"    movl $0xffffffff, %{add_inc_register}\n"
         "    call compute\n"
-        "    testl %eax, %eax\n"
+        f"    testl %{add_inc_register}, %{add_inc_register}\n"
         "    jne fail\n"
         "    movl $42, %ebx\n"
         "    jmp exit\n"
@@ -646,7 +651,7 @@ def _build_x86_32_elf(
         ".size _start, .-_start\n"
         ".type compute,@function\n"
         "compute:\n"
-        "    addl $1, %eax\n"
+        f"    addl $1, %{add_inc_register}\n"
         "    .rept 8\n"
         "    nop\n"
         "    .endr\n"
@@ -658,15 +663,15 @@ def _build_x86_32_elf(
         ".globl _start\n"
         ".type _start,@function\n"
         "_start:\n"
-        "    movl $0x7fffffff, %eax\n"
+        f"    movl $0x7fffffff, %{add_inc_register}\n"
         "    call compute\n"
-        "    movl %eax, %ebx\n"
+        f"    movl %{add_inc_register}, %ebx\n"
         "    movl $1, %eax\n"
         "    int $0x80\n"
         ".size _start, .-_start\n"
         ".type compute,@function\n"
         "compute:\n"
-        "    addl $1, %eax\n"
+        f"    addl $1, %{add_inc_register}\n"
         "    setc %dl\n"
         "    movzbl %dl, %eax\n"
         "    ret\n"
@@ -677,17 +682,17 @@ def _build_x86_32_elf(
         ".globl _start\n"
         ".type _start,@function\n"
         "_start:\n"
-        "    movl $0, %eax\n"
+        f"    movl $0, %{sub_dec_register}\n"
         "    call compute\n"
-        "    cmpl $0xffffffff, %eax\n"
+        f"    cmpl $0xffffffff, %{sub_dec_register}\n"
         "    jne fail\n"
-        "    movl $0x80000000, %eax\n"
+        f"    movl $0x80000000, %{sub_dec_register}\n"
         "    call compute\n"
-        "    cmpl $0x7fffffff, %eax\n"
+        f"    cmpl $0x7fffffff, %{sub_dec_register}\n"
         "    jne fail\n"
-        "    movl $1, %eax\n"
+        f"    movl $1, %{sub_dec_register}\n"
         "    call compute\n"
-        "    testl %eax, %eax\n"
+        f"    testl %{sub_dec_register}, %{sub_dec_register}\n"
         "    jne fail\n"
         "    movl $42, %ebx\n"
         "    jmp exit\n"
@@ -699,7 +704,7 @@ def _build_x86_32_elf(
         ".size _start, .-_start\n"
         ".type compute,@function\n"
         "compute:\n"
-        "    subl $1, %eax\n"
+        f"    subl $1, %{sub_dec_register}\n"
         "    .rept 8\n"
         "    nop\n"
         "    .endr\n"
@@ -711,15 +716,15 @@ def _build_x86_32_elf(
         ".globl _start\n"
         ".type _start,@function\n"
         "_start:\n"
-        "    xorl %eax, %eax\n"
+        f"    xorl %{sub_dec_register}, %{sub_dec_register}\n"
         "    call compute\n"
-        "    movl %eax, %ebx\n"
+        f"    movl %{sub_dec_register}, %ebx\n"
         "    movl $1, %eax\n"
         "    int $0x80\n"
         ".size _start, .-_start\n"
         ".type compute,@function\n"
         "compute:\n"
-        "    subl $1, %eax\n"
+        f"    subl $1, %{sub_dec_register}\n"
         "    setc %dl\n"
         "    movzbl %dl, %eax\n"
         "    ret\n"
@@ -907,7 +912,7 @@ def _build_x86_32_elf(
         fixture_source = fixture_source.replace(
             "xorl %ebx, %ebx", f"xorl %{xor_sub_zero_register}, %{xor_sub_zero_register}"
         )
-    source.write_text(fixture_source, encoding="ascii")
+    (tmp_path / "x86_32_exit.S").write_text(fixture_source, encoding="ascii")
     binary_path = tmp_path / "x86_32_exit"
     linker_flags = ["-fuse-ld=lld"] if platform.system() == "Darwin" else []
     run_command(
@@ -922,7 +927,7 @@ def _build_x86_32_elf(
             "assembler",
             "-o",
             binary_path,
-            source,
+            tmp_path / "x86_32_exit.S",
         ],
         check=True,
         text=True,
@@ -2168,21 +2173,25 @@ def _build_mov_zero_substitution_fixture(tmp_path: Path) -> Path:
     return _build_x86_32_elf(tmp_path, fixture="instruction_substitution_mov_zero")
 
 
-def _build_add_inc_substitution_fixture(tmp_path: Path, *, live_cf: bool = False) -> Path:
+def _build_add_inc_substitution_fixture(
+    tmp_path: Path, register: str = "eax", *, live_cf: bool = False
+) -> Path:
     fixture = "instruction_substitution_add_inc_live_cf" if live_cf else "instruction_substitution_add_inc"
-    return _build_x86_32_elf(tmp_path, fixture=fixture)
+    return _build_x86_32_elf(tmp_path, fixture=fixture, registers={"add_inc": register})
 
 
-def _build_sub_dec_substitution_fixture(tmp_path: Path, *, live_cf: bool = False) -> Path:
+def _build_sub_dec_substitution_fixture(
+    tmp_path: Path, register: str = "eax", *, live_cf: bool = False
+) -> Path:
     fixture = "instruction_substitution_sub_dec_live_cf" if live_cf else "instruction_substitution_sub_dec"
-    return _build_x86_32_elf(tmp_path, fixture=fixture)
+    return _build_x86_32_elf(tmp_path, fixture=fixture, registers={"sub_dec": register})
 
 
 def _build_mov_one_substitution_fixture(
     tmp_path: Path, register: str = "eax", *, live_cf: bool = False
 ) -> Path:
     fixture = "instruction_substitution_mov_one_live_cf" if live_cf else "instruction_substitution_mov_one"
-    return _build_x86_32_elf(tmp_path, fixture=fixture, mov_one_register=register)
+    return _build_x86_32_elf(tmp_path, fixture=fixture, registers={"mov_one": register})
 
 
 def _build_self_move_substitution_fixture(tmp_path: Path) -> Path:
@@ -2193,7 +2202,7 @@ def _build_xor_sub_zero_substitution_fixture(tmp_path: Path, register: str = "eb
     return _build_x86_32_elf(
         tmp_path,
         fixture="instruction_substitution_xor_sub_zero",
-        xor_sub_zero_register=register,
+        registers={"xor_sub_zero": register},
     )
 
 
@@ -2217,7 +2226,9 @@ def _restrict_to_mov_zero_compute(binary: Binary, monkeypatch: pytest.MonkeyPatc
     )
 
 
-def _restrict_to_add_one_compute(binary: Binary, monkeypatch: pytest.MonkeyPatch, *, live_cf: bool = False) -> None:
+def _restrict_to_add_one_compute(
+    binary: Binary, monkeypatch: pytest.MonkeyPatch, register: str = "eax", *, live_cf: bool = False
+) -> None:
     function = next(
         function for function in binary.get_functions() if str(function.get("name", "")).endswith("compute")
     )
@@ -2226,7 +2237,8 @@ def _restrict_to_add_one_compute(binary: Binary, monkeypatch: pytest.MonkeyPatch
     candidate_index = next(
         index
         for index, instruction in enumerate(instructions)
-        if " ".join(str(instruction.get("disasm", "")).lower().replace("addl", "add").split()) == "add eax, 1"
+        if " ".join(str(instruction.get("disasm", "")).lower().replace("addl", "add").split())
+        == f"add {register}, 1"
     )
     selected_instructions = instructions[candidate_index : candidate_index + (2 if live_cf else 1)]
     monkeypatch.setattr(binary, "get_functions", lambda: [function])
@@ -2237,7 +2249,9 @@ def _restrict_to_add_one_compute(binary: Binary, monkeypatch: pytest.MonkeyPatch
     )
 
 
-def _restrict_to_sub_one_compute(binary: Binary, monkeypatch: pytest.MonkeyPatch, *, live_cf: bool = False) -> None:
+def _restrict_to_sub_one_compute(
+    binary: Binary, monkeypatch: pytest.MonkeyPatch, register: str = "eax", *, live_cf: bool = False
+) -> None:
     function = next(
         function for function in binary.get_functions() if str(function.get("name", "")).endswith("compute")
     )
@@ -2246,7 +2260,8 @@ def _restrict_to_sub_one_compute(binary: Binary, monkeypatch: pytest.MonkeyPatch
     candidate_index = next(
         index
         for index, instruction in enumerate(instructions)
-        if " ".join(str(instruction.get("disasm", "")).lower().replace("subl", "sub").split()) == "sub eax, 1"
+        if " ".join(str(instruction.get("disasm", "")).lower().replace("subl", "sub").split())
+        == f"sub {register}, 1"
     )
     selected_instructions = instructions[candidate_index : candidate_index + (2 if live_cf else 1)]
     monkeypatch.setattr(binary, "get_functions", lambda: [function])
@@ -2397,17 +2412,17 @@ def _new_xor_sub_zero_substitution_pass(probability: float = 1.0) -> Instruction
     )
 
 
-def _force_add_one_to_inc(monkeypatch: pytest.MonkeyPatch) -> None:
+def _force_add_one_to_inc(monkeypatch: pytest.MonkeyPatch, register: str = "eax") -> None:
     monkeypatch.setattr(
         "r2morph.mutations.instruction_substitution.random.choice",
-        lambda equivalents: "inc eax" if "inc eax" in equivalents else equivalents[0],
+        lambda equivalents: f"inc {register}" if f"inc {register}" in equivalents else equivalents[0],
     )
 
 
-def _force_sub_one_to_dec(monkeypatch: pytest.MonkeyPatch) -> None:
+def _force_sub_one_to_dec(monkeypatch: pytest.MonkeyPatch, register: str = "eax") -> None:
     monkeypatch.setattr(
         "r2morph.mutations.instruction_substitution.random.choice",
-        lambda equivalents: "dec eax" if "dec eax" in equivalents else equivalents[0],
+        lambda equivalents: f"dec {register}" if f"dec {register}" in equivalents else equivalents[0],
     )
 
 
@@ -2447,24 +2462,26 @@ def _expect_mov_zero_substitution_record(mutation_pass: InstructionSubstitutionP
     )
 
 
-def _expect_add_inc_substitution_record(mutation_pass: InstructionSubstitutionPass) -> None:
+def _expect_add_inc_substitution_record(mutation_pass: InstructionSubstitutionPass, register: str = "eax") -> None:
     records = mutation_pass.get_records()
     expect(len(records) == 1, f"expected one exact ADD/INC substitution, got {records!r}")
     record = records[0]
     original = " ".join(record.original_disasm.lower().replace("addl", "add").split())
     expect(
-        original == "add eax, 1" and record.metadata["equivalence_replacement_pattern"] == "inc eax",
+        original == f"add {register}, 1"
+        and record.metadata["equivalence_replacement_pattern"] == f"inc {register}",
         f"substitution escaped the bounded ADD/INC rule: {record.to_dict()!r}",
     )
 
 
-def _expect_sub_dec_substitution_record(mutation_pass: InstructionSubstitutionPass) -> None:
+def _expect_sub_dec_substitution_record(mutation_pass: InstructionSubstitutionPass, register: str = "eax") -> None:
     records = mutation_pass.get_records()
     expect(len(records) == 1, f"expected one exact SUB/DEC substitution, got {records!r}")
     record = records[0]
     original = " ".join(record.original_disasm.lower().replace("subl", "sub").split())
     expect(
-        original == "sub eax, 1" and record.metadata["equivalence_replacement_pattern"] == "dec eax",
+        original == f"sub {register}, 1"
+        and record.metadata["equivalence_replacement_pattern"] == f"dec {register}",
         f"substitution escaped the bounded SUB/DEC rule: {record.to_dict()!r}",
     )
 
@@ -3157,47 +3174,49 @@ def test_elf_x86_32_instruction_substitution_mov_zero_validation_rejection_resto
     )
 
 
+@pytest.mark.parametrize("register", _X86_32_GPRS)
 def test_elf_x86_32_instruction_substitution_add_one_inc_preserves_native_results(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, register: str
 ) -> None:
     if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
         pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
 
-    binary_path = _build_add_inc_substitution_fixture(tmp_path)
+    binary_path = _build_add_inc_substitution_fixture(tmp_path, register)
     original = run_command([binary_path], text=True, timeout=30)
     mutation_pass = _new_add_inc_substitution_pass()
-    _force_add_one_to_inc(monkeypatch)
+    _force_add_one_to_inc(monkeypatch, register)
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aaa")
-        _restrict_to_add_one_compute(binary, monkeypatch)
+        _restrict_to_add_one_compute(binary, monkeypatch, register)
         result = mutation_pass.apply(binary)
         binary.save()
 
     mutated = run_command([binary_path], text=True, timeout=30)
     expect(result["mutations_applied"] == 1, f"bounded ADD/INC rule was not applied: {result!r}")
-    _expect_add_inc_substitution_record(mutation_pass)
+    _expect_add_inc_substitution_record(mutation_pass, register)
     expect(
         (original.returncode, original.stdout, original.stderr)
         == (mutated.returncode, mutated.stdout, mutated.stderr)
         == (42, "", ""),
-        "ADD eax,1 → INC eax changed results for 0, INT_MAX, or UINT_MAX with flags dead",
+        f"ADD {register},1 → INC {register} changed results for 0, INT_MAX, or UINT_MAX with flags dead",
     )
 
 
+@pytest.mark.parametrize("register", _X86_32_GPRS)
 def test_elf_x86_32_instruction_substitution_add_inc_with_live_cf_is_full_image_noop(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, register: str
 ) -> None:
     if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
         pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
 
-    binary_path = _build_add_inc_substitution_fixture(tmp_path, live_cf=True)
+    binary_path = _build_add_inc_substitution_fixture(tmp_path, register, live_cf=True)
     original_image = binary_path.read_bytes()
     original = run_command([binary_path], text=True, timeout=30)
     mutation_pass = _new_add_inc_substitution_pass()
-    _force_add_one_to_inc(monkeypatch)
+    _force_add_one_to_inc(monkeypatch, register)
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aaa")
-        _restrict_to_add_one_compute(binary, monkeypatch, live_cf=True)
+        _restrict_to_add_one_compute(binary, monkeypatch, register, live_cf=True)
         result = mutation_pass.apply(binary)
         binary.save()
 
@@ -3211,19 +3230,20 @@ def test_elf_x86_32_instruction_substitution_add_inc_with_live_cf_is_full_image_
     )
 
 
+@pytest.mark.parametrize("register", _X86_32_GPRS)
 def test_elf_x86_32_instruction_substitution_add_inc_probability_zero_is_full_image_noop(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, register: str
 ) -> None:
     if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
         pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
 
-    binary_path = _build_add_inc_substitution_fixture(tmp_path)
+    binary_path = _build_add_inc_substitution_fixture(tmp_path, register)
     original_image = binary_path.read_bytes()
     mutation_pass = _new_add_inc_substitution_pass(probability=0.0)
-    _force_add_one_to_inc(monkeypatch)
+    _force_add_one_to_inc(monkeypatch, register)
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aaa")
-        _restrict_to_add_one_compute(binary, monkeypatch)
+        _restrict_to_add_one_compute(binary, monkeypatch, register)
         result = mutation_pass.apply(binary)
         binary.save()
 
@@ -3231,28 +3251,29 @@ def test_elf_x86_32_instruction_substitution_add_inc_probability_zero_is_full_im
     expect(binary_path.read_bytes() == original_image, "probability-zero ADD/INC changed the full ELF image")
 
 
+@pytest.mark.parametrize("register", _X86_32_GPRS)
 def test_elf_x86_32_instruction_substitution_add_inc_write_failure_restores_full_image(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, register: str
 ) -> None:
     if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
         pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
 
-    binary_path = _build_add_inc_substitution_fixture(tmp_path)
+    binary_path = _build_add_inc_substitution_fixture(tmp_path, register)
     original_image = binary_path.read_bytes()
     original = run_command([binary_path], text=True, timeout=30)
     mutation_pass = _new_add_inc_substitution_pass()
-    _force_add_one_to_inc(monkeypatch)
+    _force_add_one_to_inc(monkeypatch, register)
     failed_write_seen = False
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aaa")
-        _restrict_to_add_one_compute(binary, monkeypatch)
+        _restrict_to_add_one_compute(binary, monkeypatch, register)
         real_write = binary.write_bytes
 
         def fail_write_once(address: int, data: bytes) -> bool:
             nonlocal failed_write_seen
             if not failed_write_seen and data != binary.read_bytes(address, len(data)):
                 failed_write_seen = True
-                # INC eax encodes to one byte, so fail after that byte has landed.
+                # INC r32 encodes to one byte, so fail after that byte has landed.
                 expect(real_write(address, data), "could not inject failed ADD/INC write")
                 return False
             return real_write(address, data)
@@ -3272,13 +3293,14 @@ def test_elf_x86_32_instruction_substitution_add_inc_write_failure_restores_full
     )
 
 
+@pytest.mark.parametrize("register", _X86_32_GPRS)
 def test_elf_x86_32_instruction_substitution_add_inc_validation_rejection_restores_full_image(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, register: str
 ) -> None:
     if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
         pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
 
-    binary_path = _build_add_inc_substitution_fixture(tmp_path)
+    binary_path = _build_add_inc_substitution_fixture(tmp_path, register)
     original_image = binary_path.read_bytes()
     original = run_command([binary_path], text=True, timeout=30)
     validation_calls: list[dict[str, Any]] = []
@@ -3289,17 +3311,17 @@ def test_elf_x86_32_instruction_substitution_add_inc_validation_rejection_restor
             validate_mutation=lambda _binary, record: validation_calls.append(record) or SimpleNamespace(passed=False),
         )
     )
-    _force_add_one_to_inc(monkeypatch)
+    _force_add_one_to_inc(monkeypatch, register)
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aaa")
-        _restrict_to_add_one_compute(binary, monkeypatch)
+        _restrict_to_add_one_compute(binary, monkeypatch, register)
         result = mutation_pass.apply(binary)
         binary.save()
 
     restored = run_command([binary_path], text=True, timeout=30)
     expect(bool(validation_calls), "ADD/INC substitution did not reach validation")
     expect(
-        validation_calls[0]["metadata"]["equivalence_replacement_pattern"] == "inc eax",
+        validation_calls[0]["metadata"]["equivalence_replacement_pattern"] == f"inc {register}",
         f"validation reached an unrelated equivalence: {validation_calls!r}",
     )
     expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
@@ -3311,47 +3333,49 @@ def test_elf_x86_32_instruction_substitution_add_inc_validation_rejection_restor
     )
 
 
+@pytest.mark.parametrize("register", _X86_32_GPRS)
 def test_elf_x86_32_instruction_substitution_sub_one_dec_preserves_native_results(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, register: str
 ) -> None:
     if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
         pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
 
-    binary_path = _build_sub_dec_substitution_fixture(tmp_path)
+    binary_path = _build_sub_dec_substitution_fixture(tmp_path, register)
     original = run_command([binary_path], text=True, timeout=30)
     mutation_pass = _new_sub_dec_substitution_pass()
-    _force_sub_one_to_dec(monkeypatch)
+    _force_sub_one_to_dec(monkeypatch, register)
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aaa")
-        _restrict_to_sub_one_compute(binary, monkeypatch)
+        _restrict_to_sub_one_compute(binary, monkeypatch, register)
         result = mutation_pass.apply(binary)
         binary.save()
 
     mutated = run_command([binary_path], text=True, timeout=30)
     expect(result["mutations_applied"] == 1, f"bounded SUB/DEC rule was not applied: {result!r}")
-    _expect_sub_dec_substitution_record(mutation_pass)
+    _expect_sub_dec_substitution_record(mutation_pass, register)
     expect(
         (original.returncode, original.stdout, original.stderr)
         == (mutated.returncode, mutated.stdout, mutated.stderr)
         == (42, "", ""),
-        "SUB eax,1 → DEC eax changed results for 0, INT_MIN, or 1 with flags dead",
+        f"SUB {register},1 → DEC {register} changed results for 0, INT_MIN, or 1 with flags dead",
     )
 
 
+@pytest.mark.parametrize("register", _X86_32_GPRS)
 def test_elf_x86_32_instruction_substitution_sub_dec_with_live_cf_is_full_image_noop(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, register: str
 ) -> None:
     if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
         pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
 
-    binary_path = _build_sub_dec_substitution_fixture(tmp_path, live_cf=True)
+    binary_path = _build_sub_dec_substitution_fixture(tmp_path, register, live_cf=True)
     original_image = binary_path.read_bytes()
     original = run_command([binary_path], text=True, timeout=30)
     mutation_pass = _new_sub_dec_substitution_pass()
-    _force_sub_one_to_dec(monkeypatch)
+    _force_sub_one_to_dec(monkeypatch, register)
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aaa")
-        _restrict_to_sub_one_compute(binary, monkeypatch, live_cf=True)
+        _restrict_to_sub_one_compute(binary, monkeypatch, register, live_cf=True)
         result = mutation_pass.apply(binary)
         binary.save()
 
@@ -3365,19 +3389,20 @@ def test_elf_x86_32_instruction_substitution_sub_dec_with_live_cf_is_full_image_
     )
 
 
+@pytest.mark.parametrize("register", _X86_32_GPRS)
 def test_elf_x86_32_instruction_substitution_sub_dec_probability_zero_is_full_image_noop(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, register: str
 ) -> None:
     if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
         pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
 
-    binary_path = _build_sub_dec_substitution_fixture(tmp_path)
+    binary_path = _build_sub_dec_substitution_fixture(tmp_path, register)
     original_image = binary_path.read_bytes()
     mutation_pass = _new_sub_dec_substitution_pass(probability=0.0)
-    _force_sub_one_to_dec(monkeypatch)
+    _force_sub_one_to_dec(monkeypatch, register)
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aaa")
-        _restrict_to_sub_one_compute(binary, monkeypatch)
+        _restrict_to_sub_one_compute(binary, monkeypatch, register)
         result = mutation_pass.apply(binary)
         binary.save()
 
@@ -3385,28 +3410,29 @@ def test_elf_x86_32_instruction_substitution_sub_dec_probability_zero_is_full_im
     expect(binary_path.read_bytes() == original_image, "probability-zero SUB/DEC changed the full ELF image")
 
 
+@pytest.mark.parametrize("register", _X86_32_GPRS)
 def test_elf_x86_32_instruction_substitution_sub_dec_write_failure_restores_full_image(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, register: str
 ) -> None:
     if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
         pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
 
-    binary_path = _build_sub_dec_substitution_fixture(tmp_path)
+    binary_path = _build_sub_dec_substitution_fixture(tmp_path, register)
     original_image = binary_path.read_bytes()
     original = run_command([binary_path], text=True, timeout=30)
     mutation_pass = _new_sub_dec_substitution_pass()
-    _force_sub_one_to_dec(monkeypatch)
+    _force_sub_one_to_dec(monkeypatch, register)
     failed_write_seen = False
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aaa")
-        _restrict_to_sub_one_compute(binary, monkeypatch)
+        _restrict_to_sub_one_compute(binary, monkeypatch, register)
         real_write = binary.write_bytes
 
         def fail_write_once(address: int, data: bytes) -> bool:
             nonlocal failed_write_seen
             if not failed_write_seen and data != binary.read_bytes(address, len(data)):
                 failed_write_seen = True
-                # DEC eax encodes to one byte, so fail after that byte has landed.
+                # DEC r32 encodes to one byte, so fail after that byte has landed.
                 expect(real_write(address, data), "could not inject failed SUB/DEC write")
                 return False
             return real_write(address, data)
@@ -3426,13 +3452,14 @@ def test_elf_x86_32_instruction_substitution_sub_dec_write_failure_restores_full
     )
 
 
+@pytest.mark.parametrize("register", _X86_32_GPRS)
 def test_elf_x86_32_instruction_substitution_sub_dec_validation_rejection_restores_full_image(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, register: str
 ) -> None:
     if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
         pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
 
-    binary_path = _build_sub_dec_substitution_fixture(tmp_path)
+    binary_path = _build_sub_dec_substitution_fixture(tmp_path, register)
     original_image = binary_path.read_bytes()
     original = run_command([binary_path], text=True, timeout=30)
     validation_calls: list[dict[str, Any]] = []
@@ -3443,17 +3470,17 @@ def test_elf_x86_32_instruction_substitution_sub_dec_validation_rejection_restor
             validate_mutation=lambda _binary, record: validation_calls.append(record) or SimpleNamespace(passed=False),
         )
     )
-    _force_sub_one_to_dec(monkeypatch)
+    _force_sub_one_to_dec(monkeypatch, register)
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aaa")
-        _restrict_to_sub_one_compute(binary, monkeypatch)
+        _restrict_to_sub_one_compute(binary, monkeypatch, register)
         result = mutation_pass.apply(binary)
         binary.save()
 
     restored = run_command([binary_path], text=True, timeout=30)
     expect(bool(validation_calls), "SUB/DEC substitution did not reach validation")
     expect(
-        validation_calls[0]["metadata"]["equivalence_replacement_pattern"] == "dec eax",
+        validation_calls[0]["metadata"]["equivalence_replacement_pattern"] == f"dec {register}",
         f"validation reached an unrelated equivalence: {validation_calls!r}",
     )
     expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
