@@ -53,6 +53,7 @@ jobs:
           --junitxml="${RUNNER_TEMP}/elf-x86-64-instruction-substitution-immediate-one.xml"
           tests/integration/test_instruction_substitution_elf_x86_64_inc.py::test_elf_x86_64_add_rbx_one_to_inc_preserves_native_result_when_cf_is_dead
           tests/integration/test_instruction_substitution_elf_x86_64_inc.py::test_elf_x86_64_add_rbx_one_with_live_cf_is_full_image_noop
+          tests/integration/test_instruction_substitution_elf_x86_64_inc.py::test_elf_x86_64_add_one_to_inc_with_live_cf_is_full_image_noop_for_each_declared_register
           tests/integration/test_instruction_substitution_elf_x86_64_inc.py::test_elf_x86_64_add_rbx_one_probability_zero_is_full_image_noop
           tests/integration/test_instruction_substitution_elf_x86_64_inc.py::test_elf_x86_64_add_rbx_one_partial_write_restores_full_image
           tests/integration/test_instruction_substitution_elf_x86_64_inc.py::test_elf_x86_64_add_rbx_one_validation_rejection_restores_full_image

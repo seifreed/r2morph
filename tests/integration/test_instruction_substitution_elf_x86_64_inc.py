@@ -31,12 +31,32 @@ _DECREMENT_VALUES = (
 _OUTPUT_SIZE = 8
 _ORIGINAL = bytes.fromhex("48 83 c3 01")
 _REPLACEMENT_AND_PADDING = bytes.fromhex("48 ff c3 90")
-_REGISTER_CODES = {"rax": 0, "rcx": 1, "rdx": 2, "rbx": 3}
+_REGISTER_CODES = {
+    "rax": 0,
+    "rcx": 1,
+    "rdx": 2,
+    "rbx": 3,
+    "rbp": 5,
+    "rsi": 6,
+    "rdi": 7,
+    **{f"r{index}": index for index in range(8, 16)},
+}
+_REGISTERS = tuple(_REGISTER_CODES)
+_ADD_REGISTERS_EXCEPT_RBX = tuple(register for register in _REGISTERS if register != "rbx")
 
 
 def _sub_dec_bytes(register: str) -> tuple[bytes, bytes]:
     code = _REGISTER_CODES[register]
-    return bytes((0x48, 0x83, 0xE8 + code, 0x01)), bytes((0x48, 0xFF, 0xC8 + code, 0x90))
+    rex = 0x49 if code & 0x08 else 0x48
+    low_code = code & 7
+    return bytes((rex, 0x83, 0xE8 + low_code, 0x01)), bytes((rex, 0xFF, 0xC8 + low_code, 0x90))
+
+
+def _add_inc_bytes(register: str) -> tuple[bytes, bytes]:
+    code = _REGISTER_CODES[register]
+    rex = 0x49 if code & 0x08 else 0x48
+    low_code = code & 7
+    return bytes((rex, 0x83, 0xC0 + low_code, 0x01)), bytes((rex, 0xFF, 0xC0 + low_code, 0x90))
 
 
 def _require_native() -> str:
@@ -49,7 +69,8 @@ def _require_native() -> str:
 
 
 def _assembly(value: int, register: str = "rbx", *, carry_live: bool = False, operation: str = "add") -> str:
-    opcode = 0xC0 if operation == "add" else 0xE8
+    opcode = (0xC0 if operation == "add" else 0xE8) + (_REGISTER_CODES[register] & 7)
+    rex = 0x49 if _REGISTER_CODES[register] & 0x08 else 0x48
     observe = (
         "    setc %al\n    movzbl %al, %eax\n    mov %rax, observed(%rip)\n"
         if carry_live
@@ -74,7 +95,7 @@ _start:
 
 .type compute,@function
 compute:
-    .byte 0x48, 0x83, 0x{opcode + _REGISTER_CODES[register]:02x}, 0x01
+    .byte 0x{rex:02x}, 0x83, 0x{opcode:02x}, 0x01
 {observe}    .rept 4
     nop
     .endr
@@ -142,7 +163,8 @@ def _restrict_to_candidate(
     address, size = int(candidate["addr"]), int(candidate["size"])
     original_bytes = binary.read_bytes(address, size)
     opcode = 0xC0 if operation == "add" else 0xE8
-    original = bytes((0x48, 0x83, opcode + _REGISTER_CODES[register], 0x01))
+    rex = 0x49 if _REGISTER_CODES[register] & 0x08 else 0x48
+    original = bytes((rex, 0x83, opcode + (_REGISTER_CODES[register] & 7), 0x01))
     expect(
         size == len(original) and original_bytes == original,
         f"unexpected {operation.upper()} source encoding: {candidate!r}",
@@ -210,6 +232,26 @@ def test_elf_x86_64_add_rbx_one_with_live_cf_is_full_image_noop(
         original_output.stdout == mutated_output.stdout and original_output.returncode == mutated_output.returncode,
         "live-CF no-op changed observables",
     )
+
+
+@pytest.mark.parametrize("register", _ADD_REGISTERS_EXCEPT_RBX)
+def test_elf_x86_64_add_one_to_inc_with_live_cf_is_full_image_noop_for_each_declared_register(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, register: str
+) -> None:
+    binary_path = _build_fixture(tmp_path, f"add-{register}-one-live-cf", 0xFFFFFFFFFFFFFFFF, register, carry_live=True)
+    original_image = binary_path.read_bytes()
+    original_output = run_command([binary_path], capture_output=True, timeout=30)
+    mutation_pass = _new_pass()
+    _force_inc(monkeypatch, register)
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze("aaa")
+        _restrict_to_candidate(binary, monkeypatch, register)
+        result = mutation_pass.apply(binary)
+        binary.save()
+    mutated_output = run_command([binary_path], capture_output=True, timeout=30)
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(binary_path.read_bytes() == original_image, f"live-CF {register} ADD-to-INC changed the ELF image")
+    expect(original_output.stdout == mutated_output.stdout, f"live-CF {register} no-op changed observables")
 
 
 def test_elf_x86_64_add_rbx_one_probability_zero_is_full_image_noop(
@@ -282,7 +324,7 @@ def test_elf_x86_64_add_rbx_one_validation_rejection_restores_full_image(
     expect(binary_path.read_bytes() == original_image, "validator rejection changed the ELF image")
 
 
-@pytest.mark.parametrize("register", ("rax", "rcx", "rdx"))
+@pytest.mark.parametrize("register", _ADD_REGISTERS_EXCEPT_RBX)
 @pytest.mark.parametrize("value", _VALUES)
 def test_elf_x86_64_add_one_to_inc_preserves_native_result_for_each_declared_register(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, register: str, value: int
@@ -296,7 +338,7 @@ def test_elf_x86_64_add_one_to_inc_preserves_native_result_for_each_declared_reg
         address, original = _restrict_to_candidate(binary, monkeypatch, register)
         result = mutation_pass.apply(binary)
         expect(result["mutations_applied"] == 1, f"CF-dead ADD-to-INC was not applied: {result!r}")
-        replacement = bytes((0x48, 0xFF, 0xC0 + _REGISTER_CODES[register], 0x90))
+        _, replacement = _add_inc_bytes(register)
         records = mutation_pass.get_records()
         expect(
             len(records) == 1
@@ -313,7 +355,7 @@ def test_elf_x86_64_add_one_to_inc_preserves_native_result_for_each_declared_reg
     expect(int.from_bytes(mutated_output.stdout, "little") == (value + 1) & 0xFFFFFFFFFFFFFFFF, "wrong result")
 
 
-@pytest.mark.parametrize("register", ("rax", "rcx", "rdx"))
+@pytest.mark.parametrize("register", _ADD_REGISTERS_EXCEPT_RBX)
 def test_elf_x86_64_add_one_to_inc_probability_zero_is_full_image_noop_for_each_declared_register(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, register: str
 ) -> None:
@@ -330,7 +372,7 @@ def test_elf_x86_64_add_one_to_inc_probability_zero_is_full_image_noop_for_each_
     expect(binary_path.read_bytes() == original_image, f"probability-zero {register} rewrite changed ELF image")
 
 
-@pytest.mark.parametrize("register", ("rax", "rcx", "rdx"))
+@pytest.mark.parametrize("register", _ADD_REGISTERS_EXCEPT_RBX)
 def test_elf_x86_64_add_one_to_inc_partial_write_restores_full_image_for_each_declared_register(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, register: str
 ) -> None:
@@ -360,7 +402,7 @@ def test_elf_x86_64_add_one_to_inc_partial_write_restores_full_image_for_each_de
     expect(binary_path.read_bytes() == original_image, f"partial-write rollback changed {register} ELF image")
 
 
-@pytest.mark.parametrize("register", ("rax", "rcx", "rdx"))
+@pytest.mark.parametrize("register", _ADD_REGISTERS_EXCEPT_RBX)
 def test_elf_x86_64_add_one_to_inc_validation_rejection_restores_full_image_for_each_declared_register(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, register: str
 ) -> None:
@@ -386,7 +428,7 @@ def test_elf_x86_64_add_one_to_inc_validation_rejection_restores_full_image_for_
     expect(binary_path.read_bytes() == original_image, f"validator rejection changed {register} ELF image")
 
 
-@pytest.mark.parametrize("register", ("rax", "rbx", "rcx", "rdx"))
+@pytest.mark.parametrize("register", _REGISTERS)
 @pytest.mark.parametrize("value", _DECREMENT_VALUES)
 def test_elf_x86_64_sub_one_to_dec_preserves_native_result_for_each_declared_register(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, register: str, value: int
@@ -417,7 +459,7 @@ def test_elf_x86_64_sub_one_to_dec_preserves_native_result_for_each_declared_reg
     expect(int.from_bytes(mutated_output.stdout, "little") == (value - 1) & 0xFFFFFFFFFFFFFFFF, "wrong result")
 
 
-@pytest.mark.parametrize("register", ("rax", "rbx", "rcx", "rdx"))
+@pytest.mark.parametrize("register", _REGISTERS)
 def test_elf_x86_64_sub_one_to_dec_with_live_cf_is_full_image_noop_for_each_declared_register(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, register: str
 ) -> None:
@@ -437,7 +479,7 @@ def test_elf_x86_64_sub_one_to_dec_with_live_cf_is_full_image_noop_for_each_decl
     expect(original_output.stdout == mutated_output.stdout, "live-CF no-op changed observables")
 
 
-@pytest.mark.parametrize("register", ("rax", "rbx", "rcx", "rdx"))
+@pytest.mark.parametrize("register", _REGISTERS)
 def test_elf_x86_64_sub_one_to_dec_probability_zero_is_full_image_noop_for_each_declared_register(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, register: str
 ) -> None:
@@ -454,7 +496,7 @@ def test_elf_x86_64_sub_one_to_dec_probability_zero_is_full_image_noop_for_each_
     expect(binary_path.read_bytes() == original_image, f"probability-zero {register} SUB-to-DEC changed image")
 
 
-@pytest.mark.parametrize("register", ("rax", "rbx", "rcx", "rdx"))
+@pytest.mark.parametrize("register", _REGISTERS)
 def test_elf_x86_64_sub_one_to_dec_partial_write_restores_full_image_for_each_declared_register(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, register: str
 ) -> None:
@@ -484,7 +526,7 @@ def test_elf_x86_64_sub_one_to_dec_partial_write_restores_full_image_for_each_de
     expect(binary_path.read_bytes() == original_image, f"partial-write rollback changed {register} ELF image")
 
 
-@pytest.mark.parametrize("register", ("rax", "rbx", "rcx", "rdx"))
+@pytest.mark.parametrize("register", _REGISTERS)
 def test_elf_x86_64_sub_one_to_dec_validation_rejection_restores_full_image_for_each_declared_register(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, register: str
 ) -> None:

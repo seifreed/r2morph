@@ -163,7 +163,7 @@ def test_elf_x86_64_instruction_substitution_add_inc_profile_requires_all_cases(
 
     validate(report_path, required_cases, label)
 
-    expect(capsys.readouterr().out == "Validated 61 ELF x86-64 InstructionSubstitution ADD/SUB immediate-one cases\n")
+    expect(capsys.readouterr().out == "Validated 240 ELF x86-64 InstructionSubstitution ADD/SUB immediate-one cases\n")
 
 
 def test_elf_aarch64_control_flow_flattening_profile_requires_all_five_cases(tmp_path, capsys) -> None:

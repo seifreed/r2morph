@@ -116,7 +116,11 @@ _PROFILES = {
             *(
                 f"test_elf_x86_64_add_one_to_inc_preserves_native_result_for_each_declared_register[{value}-{register}]"
                 for value in ("zero", "one", "signed-max", "uint64-max")
-                for register in ("rax", "rcx", "rdx")
+                for register in ("rax", "rcx", "rdx", "rbp", "rsi", "rdi", *(f"r{i}" for i in range(8, 16)))
+            ),
+            *(
+                f"test_elf_x86_64_add_one_to_inc_with_live_cf_is_full_image_noop_for_each_declared_register[{register}]"
+                for register in ("rax", "rcx", "rdx", "rbp", "rsi", "rdi", *(f"r{i}" for i in range(8, 16)))
             ),
             *(
                 f"test_elf_x86_64_add_one_to_inc_{operation}_for_each_declared_register[{register}]"
@@ -125,12 +129,12 @@ _PROFILES = {
                     "partial_write_restores_full_image",
                     "validation_rejection_restores_full_image",
                 )
-                for register in ("rax", "rcx", "rdx")
+                for register in ("rax", "rcx", "rdx", "rbp", "rsi", "rdi", *(f"r{i}" for i in range(8, 16)))
             ),
             *(
                 f"test_elf_x86_64_sub_one_to_dec_preserves_native_result_for_each_declared_register[{value}-{register}]"
                 for value in ("zero", "one", "signed-min", "uint64-max")
-                for register in ("rax", "rbx", "rcx", "rdx")
+                for register in ("rax", "rbx", "rcx", "rdx", "rbp", "rsi", "rdi", *(f"r{i}" for i in range(8, 16)))
             ),
             *(
                 f"test_elf_x86_64_sub_one_to_dec_{operation}_for_each_declared_register[{register}]"
@@ -140,7 +144,7 @@ _PROFILES = {
                     "partial_write_restores_full_image",
                     "validation_rejection_restores_full_image",
                 )
-                for register in ("rax", "rbx", "rcx", "rdx")
+                for register in ("rax", "rbx", "rcx", "rdx", "rbp", "rsi", "rdi", *(f"r{i}" for i in range(8, 16)))
             ),
         },
     ),
