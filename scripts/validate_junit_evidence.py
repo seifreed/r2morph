@@ -8,6 +8,8 @@ from pathlib import Path
 
 from defusedxml import ElementTree
 
+_X86_64_ZERO_REGISTERS = ("rax", "rcx", "rdx", "rbx", "rbp", "rsi", "rdi", *(f"r{i}" for i in range(8, 16)))
+
 _PROFILES = {
     "elf-arm64-instruction-expansion-lsl-add": (
         "ELF AArch64 InstructionExpansion LSL-to-ADD",
@@ -113,11 +115,23 @@ _PROFILES = {
             "test_elf_x86_64_mov_zero_to_xor_probability_zero_is_full_image_noop",
             "test_elf_x86_64_mov_zero_to_xor_partial_write_rolls_back_full_image",
             "test_elf_x86_64_mov_zero_to_xor_validator_rejection_rolls_back_full_image",
-            "test_elf_x86_64_rax_zero_to_xor_preserves_native_result_and_exact_bytes",
-            "test_elf_x86_64_rax_zero_to_xor_rejects_live_carry",
-            "test_elf_x86_64_rax_zero_to_xor_probability_zero_is_full_image_noop",
-            "test_elf_x86_64_rax_zero_to_xor_partial_write_restores_full_image",
-            "test_elf_x86_64_rax_zero_to_xor_validator_rejection_restores_full_image",
+            *(
+                f"test_elf_x86_64_gpr_zero_to_xor_preserves_native_result_and_exact_bytes[{register}]"
+                for register in _X86_64_ZERO_REGISTERS
+            ),
+            *(f"test_elf_x86_64_gpr_zero_to_xor_rejects_live_carry[{register}]" for register in _X86_64_ZERO_REGISTERS),
+            *(
+                f"test_elf_x86_64_gpr_zero_to_xor_probability_zero_is_full_image_noop[{register}]"
+                for register in _X86_64_ZERO_REGISTERS
+            ),
+            *(
+                f"test_elf_x86_64_gpr_zero_to_xor_partial_write_restores_full_image[{register}]"
+                for register in _X86_64_ZERO_REGISTERS
+            ),
+            *(
+                f"test_elf_x86_64_gpr_zero_to_xor_validator_rejection_restores_full_image[{register}]"
+                for register in _X86_64_ZERO_REGISTERS
+            ),
             "test_partial_write_reporting_failure_is_restored_without_checkpoint",
             "test_partial_write_reporting_success_is_detected_and_restored",
             "test_failed_partial_write_with_unverifiable_rollback_raises",
