@@ -132,6 +132,11 @@ def test_flag_writes_classify_setting_vs_neutral_equivalents() -> None:
     expect(equivalent_flags_written("mov eax, 0") == frozenset())
     expect(equivalent_flags_written("push 0; pop eax") == frozenset())
     expect(instruction_flags_written("xor eax, eax") != equivalent_flags_written("mov eax, 0"))
+    expect(instruction_flags_written("shl eax, 0") == frozenset())
+    expect(instruction_flags_written("shl eax, 1") == frozenset({"CF", "PF", "ZF", "SF", "OF"}))
+    expect(instruction_flags_written("shl eax, 2") == frozenset({"CF", "PF", "ZF", "SF"}))
+    expect(instruction_flags_written("bt eax, 1") == frozenset({"CF"}))
+    expect(instruction_flags_written("div ecx") == frozenset())
 
 
 def test_instruction_substitution_rejects_live_undefined_flag_changes() -> None:

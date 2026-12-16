@@ -82,25 +82,12 @@ def _build_flag_writes() -> dict[str, frozenset[str]]:
         "neg",
         "adc",
         "sbb",
-        "and",
-        "or",
-        "xor",
-        "test",
-        "shl",
-        "shr",
-        "sal",
-        "sar",
-        "rcl",
-        "rcr",
-        "bt",
-        "bts",
-        "btr",
-        "btc",
     )
     writes = {mnemonic: _ARITH_FLAGS for mnemonic in arith}
     writes.update({mnemonic: _LOGICAL_DEFINED_FLAGS for mnemonic in ("and", "or", "xor", "test")})
+    writes.update({mnemonic: frozenset({"CF"}) for mnemonic in ("bt", "bts", "btr", "btc")})
     writes.update({mnemonic: _NO_CARRY_FLAGS for mnemonic in ("inc", "dec")})
-    writes.update({mnemonic: _MULDIV_FLAGS for mnemonic in ("mul", "imul", "div", "idiv")})
+    writes.update({mnemonic: _MULDIV_FLAGS for mnemonic in ("mul", "imul")})
     writes.update({mnemonic: frozenset({"CF"}) for mnemonic in ("clc", "stc", "cmc")})
     writes.update({"sahf": frozenset({"CF", "PF", "AF", "ZF", "SF"})})
     writes.update({"popf": _ALL_STATUS_FLAGS, "popfd": _ALL_STATUS_FLAGS, "popfq": _ALL_STATUS_FLAGS})
@@ -174,11 +161,16 @@ _MIN_SHIFT_OPERAND_COUNT = 2
 
 
 def instruction_flags_written(disasm: str) -> frozenset[str]:
-    """x86 status flags with defined replacement values (empty for flag-neutral ops)."""
+    """x86 status flags with defined replacement values; undefined flags stay live."""
     tokens = disasm.lower().split()
     while tokens and tokens[0] in _INSTRUCTION_PREFIXES:
         tokens.pop(0)
-    return _FLAG_WRITES.get(tokens[0], frozenset()) if tokens else frozenset()
+    if not tokens:
+        return frozenset()
+    mnemonic = tokens[0]
+    if mnemonic in _ROTATE_MNEMONICS or mnemonic in {"rcl", "rcr", "shl", "sal", "shr", "sar"}:
+        return _shift_flags_written(mnemonic, tokens)
+    return _FLAG_WRITES.get(mnemonic, frozenset())
 
 
 def equivalent_flags_written(equivalent: str) -> frozenset[str]:
@@ -240,30 +232,6 @@ def _shift_flags_written(mnemonic: str, tokens: list[str]) -> frozenset[str]:
     return written
 
 
-def _flags_written_after(disasm: str) -> frozenset[str]:
-    """Return status flags with defined replacement values for liveness.
-
-    Undefined flags are deliberately retained as live: an instruction that leaves
-    a flag undefined does not prove that the previous value was overwritten.
-    """
-    tokens = disasm.lower().split()
-    while tokens and tokens[0] in _INSTRUCTION_PREFIXES:
-        tokens.pop(0)
-    if not tokens:
-        return frozenset()
-    mnemonic = tokens[0]
-    written = instruction_flags_written(disasm)
-    if mnemonic in {"div", "idiv"}:
-        # DIV/IDIV leave all arithmetic flags undefined.
-        written = frozenset()
-    elif mnemonic in {"bt", "bts", "btr", "btc"}:
-        # The bit-test family defines CF; the other status flags are undefined.
-        written = _CARRY_FLAG
-    if mnemonic in _ROTATE_MNEMONICS or mnemonic in {"rcl", "rcr", "shl", "sal", "shr", "sar"}:
-        return _shift_flags_written(mnemonic, tokens)
-    return written
-
-
 def flags_live_after(disasms: list[str], index: int) -> bool:
     """True if a status flag may be read before being overwritten after ``index``.
 
@@ -275,7 +243,7 @@ def flags_live_after(disasms: list[str], index: int) -> bool:
     for following in disasms[index + 1 :]:
         if _flags_read(following) & live_flags:
             return True
-        live_flags.difference_update(_flags_written_after(following))
+        live_flags.difference_update(instruction_flags_written(following))
         if not live_flags:
             return False
         tokens = following.split()
