@@ -229,6 +229,20 @@ def test_elf_x86_32_instruction_substitution_has_bounded_native_support() -> Non
             "tests/integration/test_instruction_substitution_elf_x86_32_or_and.py::"
             "test_elf_x86_32_or_self_to_and_self_validator_rejection_restores_full_image",
         ]
+        + [
+            "tests/integration/test_instruction_substitution_elf_x86_32_self_move.py::"
+            f"test_elf_x86_32_ecx_self_move_to_xchg_preserves_native_state_and_exact_bytes[{value}-{flags}]"
+            for value in (0, 1, 0x80000000, 0xFFFFFFFF)
+            for flags in (0x2, 0x3, 0x46, 0x892)
+        ]
+        + [
+            "tests/integration/test_instruction_substitution_elf_x86_32_self_move.py::"
+            "test_elf_x86_32_ecx_self_move_probability_zero_is_full_image_noop",
+            "tests/integration/test_instruction_substitution_elf_x86_32_self_move.py::"
+            "test_elf_x86_32_ecx_self_move_partial_write_restores_full_image",
+            "tests/integration/test_instruction_substitution_elf_x86_32_self_move.py::"
+            "test_elf_x86_32_ecx_self_move_validator_rejection_restores_full_image",
+        ]
     )
 
 
