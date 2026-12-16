@@ -120,9 +120,8 @@ def _read_regular_page(data: bytes, page_offset: int) -> tuple[tuple[int, int, i
     entry_end = entry_start + entry_count * 8
     if entry_offset < _REGULAR_PAGE_HEADER_SIZE_BYTES or entry_end > len(data):
         return ()
-    return tuple(
-        (*struct.unpack_from("<II", data, entry_start + index * 8), _REGULAR_PAGE_KIND) for index in range(entry_count)
-    )
+    entries = _read_u32_array(data, entry_start, entry_end)
+    return tuple((entries[index * 2], entries[index * 2 + 1], _REGULAR_PAGE_KIND) for index in range(entry_count))
 
 
 def _read_compressed_page(
