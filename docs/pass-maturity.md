@@ -110,8 +110,13 @@ failure handling. The later exact Linux gate
 [49675420397](https://github.com/seifreed/r2morph/actions/runs/49675420397/job/153010397739)
 passed 26 native cases and verifies the bounded `SUB eax, 1` → `DEC eax` rewrite
 when CF is dead, rejects it with a full-image no-op when CF is live, and checks
-partial-write and validation-rejection rollback. Other pattern families remain
-outside this evidence.
+partial-write and validation-rejection rollback. Linux run
+[49863444812](https://github.com/seifreed/r2morph/actions/runs/49863444812)
+passed all 181 exact native PatternSubstitution cases with no failures,
+errors, or skips (JUnit SHA-256
+`ab1a0b5c1962ced9c14774f2b3e24bf7b295f6653d831b3224cd06726ecc0791`). The
+gate covers the registered ELF x86-64 pools for pinned forms and preconditions;
+other targets and untested encodings remain outside this evidence.
 ControlFlowFlattening now defines native ELF x86-64 checks for output and
 defined branch flags, plus byte-for-byte rollback after validator rejection.
 Both cases passed in CI run `48980841946`. The same run passed the focused
