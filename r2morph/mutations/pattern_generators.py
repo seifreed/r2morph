@@ -138,10 +138,12 @@ def generator_mov_with_junk_before(operands: list[Any], os_type: str) -> list[In
 def generator_add_inc_chain(operands: list[Any], os_type: str) -> list[Instruction]:
     reg = operands[0]
     count = int(operands[1], 0) if len(operands) > 1 else 1
-    return [_create_instruction("inc", [reg], "inc") for _ in range(count)]
+    mnemonic = "inc" if count > 0 else "dec"
+    return [_create_instruction(mnemonic, [reg], mnemonic) for _ in range(abs(count))]
 
 
 def generator_dec_chain(operands: list[Any], os_type: str) -> list[Instruction]:
     reg = operands[0]
     count = int(operands[1], 0) if len(operands) > 1 else 1
-    return [_create_instruction("dec", [reg], "dec") for _ in range(count)]
+    mnemonic = "dec" if count > 0 else "inc"
+    return [_create_instruction(mnemonic, [reg], mnemonic) for _ in range(abs(count))]

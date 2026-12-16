@@ -625,6 +625,9 @@ after partial write and validator rejection for this rewrite. The exact ELF x86-
 The `add rcx, 3` → `lea rcx, [rcx + 3]` ELF x86-64 profile is bounded stable for its pinned fixture. Linux CI run [49713974816, job 153141070879](https://github.com/seifreed/r2morph/actions/runs/49713974816/job/153141070879) passed all 81 PatternSubstitution cases, including native result parity, probability-zero identity, partial-write rollback, and validator rejection for this profile. The exact ELF x86-64 `mov rax, rbx` → `lea rax, [rbx]` profile is bounded stable: Linux run [49727809942](https://github.com/seifreed/r2morph/actions/runs/49727809942) passed all 23 exact cases for register/flag parity, exact encodings, probability-zero identity, partial-write rollback, and validator rejection.
 Flag-changing replacements such as ADD-to-LEA require flags to be proven dead;
 when flags may be read, only modeled flag-compatible replacements are allowed.
+Small signed ADD/SUB chain generators use INC/DEC in the direction of the
+immediate; flag-liveness checks still decide whether the resulting sequence is
+safe to apply.
 Junk generation stops after bounded retries when no encodable gadget fits, so
 it can return a shorter block instead of hanging. See the contract for scope
 and limits. API hashing
