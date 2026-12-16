@@ -43,7 +43,7 @@ equivalence_groups:
     instructions:
       - "mov {reg}, {reg}"
       - "xchg {reg}, {reg}"
-    registers: ["rax", "rbx", "rcx", "rdx"]
+    registers: ["rax", "rbx", "rcx", "rdx", "rbp", "rsi", "rdi", "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15"]
 
   # Move immediate 1 patterns - 32-bit
   - name: "mov_one_32bit"

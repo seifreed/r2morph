@@ -1,4 +1,4 @@
-"""Exact native evidence for ELF x86-64 ``mov rbx, rbx`` to ``xchg rbx, rbx``."""
+"""Exact native evidence for ELF x86-64 GPR self-move substitutions."""
 
 from __future__ import annotations
 
@@ -19,9 +19,19 @@ from tests.utils.process import run_command
 _LINUX_X86_64 = platform.system() == "Linux" and platform.machine().lower() in {"x86_64", "amd64"}
 _STATUS_FLAGS_MASK = 0xCD5
 _INITIAL_FLAGS = (0x2, 0x3, 0x46, 0x892)
-_RBX_VALUE = 0x89ABCDEF01234567
-_REGISTERS = ("rax", "rbx", "rcx", "rdx")
-_REGISTER_CODES = {"rax": 0, "rbx": 3, "rcx": 1, "rdx": 2}
+_REGISTER_VALUE = 0x89ABCDEF01234567
+_EXTENDED_REGISTER_BIT = 0x08
+_REGISTER_CODES = {
+    "rax": 0,
+    "rcx": 1,
+    "rdx": 2,
+    "rbx": 3,
+    "rbp": 5,
+    "rsi": 6,
+    "rdi": 7,
+    **{f"r{index}": index for index in range(8, 16)},
+}
+_REGISTERS = tuple(_REGISTER_CODES)
 _OBSERVABLE_SIZE = 32
 _INSTRUCTION_SIZE = 3
 
@@ -30,7 +40,9 @@ def _instruction_bytes(register: str) -> tuple[bytes, bytes]:
     code = _REGISTER_CODES[register]
     if register == "rax":
         return bytes((0x48, 0x89, 0xC0)), bytes((0x48, 0x90))
-    return bytes((0x48, 0x89, 0xC0 | (code << 3) | code)), bytes((0x48, 0x87, 0xC0 | (code << 3) | code))
+    rex = 0x4D if code & _EXTENDED_REGISTER_BIT else 0x48
+    modrm = 0xC0 | ((code & 7) << 3) | (code & 7)
+    return bytes((rex, 0x89, modrm)), bytes((rex, 0x87, modrm))
 
 
 def _require_native() -> str:
@@ -43,12 +55,13 @@ def _require_native() -> str:
 
 
 def _assembly(flags: int, register: str) -> str:
+    scratch = "r10" if register == "r11" else "r11"
     return f"""\
 .text
 .globl _start
 .type _start,@function
 _start:
-    movabs ${_RBX_VALUE:#x}, %{register}
+    movabs ${_REGISTER_VALUE:#x}, %{register}
     pushq ${flags:#x}
     popfq
     call compute
@@ -65,14 +78,14 @@ _start:
 .type compute,@function
 compute:
     pushfq
-    pop %r10
+    pop %{scratch}
     mov %{register}, observed(%rip)
-    mov %r10, observed+8(%rip)
+    mov %{scratch}, observed+8(%rip)
     mov %{register}, %{register}
     pushfq
-    pop %r10
+    pop %{scratch}
     mov %{register}, observed+16(%rip)
-    mov %r10, observed+24(%rip)
+    mov %{scratch}, observed+24(%rip)
     .rept 4
     nop
     .endr
@@ -194,9 +207,9 @@ def test_elf_x86_64_self_move_to_xchg_preserves_native_state_and_exact_bytes(
     expect(
         original_output.stdout == mutated_output.stdout, f"MOV→XCHG changed native {register.upper()} or EFLAGS state"
     )
-    before_rbx, before_flags, after_rbx, after_flags = struct.unpack("<QQQQ", mutated_output.stdout)
+    before_value, before_flags, after_value, after_flags = struct.unpack("<QQQQ", mutated_output.stdout)
     expect(
-        (before_rbx, after_rbx) == (_RBX_VALUE, _RBX_VALUE),
+        (before_value, after_value) == (_REGISTER_VALUE, _REGISTER_VALUE),
         f"{register.upper()} did not retain its exact input value",
     )
     expect(
