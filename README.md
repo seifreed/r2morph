@@ -456,7 +456,10 @@ one unnamed import-thunk path. Windows run [49662200259, job 152963822739](https
 passed four exact native cases, including an unnamed `E8 rel32` call to an
 `FF 25 [IAT]` thunk with runtime parity, an unconfigured-import no-op, and
 partial-write rollback. The resolver checks executable section bounds and raw
-instruction bytes. Other resolver forms remain experimental.
+instruction bytes. The existing Windows PE x86 gate now also exercises one
+bounded `E8 → E9 rel32 → FF 25 [IAT]` path with parity, no-op, bounds-rejection,
+and rollback checks; that additional resolver form remains experimental until
+the updated gate passes. Other resolver forms remain experimental.
 PE x86 and x86-64 self-modifying code are bounded stable for their tested fixed-image fixtures: native Windows runs `49081934069` and `49085261933` passed result parity, probability-zero byte identity, and full-image rollback after a partial write.
 The ELF AArch64 code-cave search ignores zero-sized section and mapping-symbol records, which describe metadata rather than occupied instructions.
 Mach-O i386 and ARM32 NOP insertion are stable for the tested object-code fixtures: 13 tests pass for byte/layout preservation, safe-form handling, emulated state, probability-zero behavior, validator rollback, and partial writes. This does not claim support for executable Mach-O images.

@@ -10,6 +10,11 @@ import pytest
 from r2morph.core.binary import Binary
 from r2morph.mutations.api_hashing import APIHashingPass
 from r2morph.platform.pe_handler import PEHandler
+from tests.integration.test_api_hashing_pe_x86_relative_jump_thunk import (
+    verify_api_hashing_pe_x86_one_relative_jump_thunk_native_parity,
+    verify_api_hashing_pe_x86_relative_jump_thunk_partial_stub_write_rolls_back,
+    verify_api_hashing_pe_x86_relative_jump_thunk_unconfigured_is_full_image_noop,
+)
 from tests.utils.assertions import expect
 from tests.utils.process import run_command
 
@@ -164,6 +169,7 @@ def test_api_hashing_pe_x86_resolves_unnamed_import_thunk(tmp_path: Path) -> Non
         f"PE x86 unnamed import thunk was not resolved safely: imported={imported!r}, result={result!r}, "
         f"records={records!r}, original={original.stderr!r}, mutated={mutated.stderr!r}",
     )
+    verify_api_hashing_pe_x86_one_relative_jump_thunk_native_parity(tmp_path)
 
 
 @pytest.mark.integration
@@ -245,6 +251,7 @@ def test_api_hashing_pe_x86_unconfigured_import_is_full_image_noop(tmp_path: Pat
         (after.returncode, after.stdout) == (original.returncode, original.stdout),
         f"unconfigured API hashing changed native execution: {original=}, {after=}, {result=}",
     )
+    verify_api_hashing_pe_x86_relative_jump_thunk_unconfigured_is_full_image_noop(tmp_path)
 
 
 @pytest.mark.integration
@@ -301,3 +308,4 @@ def test_api_hashing_pe_x86_partial_stub_write_restores_full_image(
         f"original=(rc={original.returncode}, stdout={original.stdout!r}); "
         f"restored=(rc={restored.returncode}, stdout={restored.stdout!r}); {result=}",
     )
+    verify_api_hashing_pe_x86_relative_jump_thunk_partial_stub_write_rolls_back(tmp_path, monkeypatch)
