@@ -73,6 +73,9 @@ jobs:
           tests/integration/test_pattern_substitution_pass.py::test_pattern_substitution_shl_to_imul_preserves_native_result
           tests/integration/test_pattern_substitution_pass.py::test_pattern_substitution_shl_with_live_flags_is_full_image_noop
           tests/integration/test_pattern_substitution_pass.py::test_pattern_substitution_unfittable_inc_dec_are_native_noops
+          tests/integration/test_pattern_substitution_pass.py::test_pattern_substitution_inc_dec_uses_unreferenced_nop_padding
+          tests/integration/test_pattern_substitution_pass.py::test_pattern_substitution_inc_to_add_restores_extended_span_after_partial_write
+          tests/integration/test_pattern_substitution_pass.py::test_pattern_substitution_inc_to_add_restores_extended_span_after_validation_rejection
           tests/integration/test_pattern_substitution_pass.py::test_pattern_substitution_junk_enhanced_xor_self_with_nop_is_native_noop
           tests/integration/test_pattern_substitution_pass.py::test_pattern_substitution_junk_enhanced_zero_move_to_xor_preserves_native_output
           tests/integration/test_pattern_substitution_pass.py::test_pattern_substitution_junk_enhanced_zero_move_probability_zero_is_full_image_noop

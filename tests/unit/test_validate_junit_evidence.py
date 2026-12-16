@@ -267,7 +267,7 @@ def test_elf_x86_64_pattern_substitution_profile_requires_exact_native_and_rollb
 
     validate(report_path, required_cases, label)
 
-    expect(capsys.readouterr().out == "Validated 177 ELF x86-64 PatternSubstitution cases\n")
+    expect(capsys.readouterr().out == "Validated 181 ELF x86-64 PatternSubstitution cases\n")
 
 
 @pytest.mark.parametrize(

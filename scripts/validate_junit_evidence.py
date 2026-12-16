@@ -24,8 +24,7 @@ _PROFILES = {
         "ELF x86-32 InstructionSubstitution OR-to-AND",
         {
             *(
-                "test_elf_x86_32_or_self_to_and_self_preserves_native_values_and_flags"
-                f"[{register}-{value}-{flags}]"
+                "test_elf_x86_32_or_self_to_and_self_preserves_native_values_and_flags" f"[{register}-{value}-{flags}]"
                 for register in ("eax", "ebx", "ecx", "edx", "esi", "edi")
                 for value in (0, 1, 0x7FFFFFFF, 0x80000000, 0xFFFFFFFF)
                 for flags in (0x2, 0x3, 0x46, 0x892)
@@ -152,6 +151,10 @@ _PROFILES = {
             "test_pattern_substitution_shl_with_live_flags_is_full_image_noop",
             "test_pattern_substitution_unfittable_inc_dec_are_native_noops[dec_reg]",
             "test_pattern_substitution_unfittable_inc_dec_are_native_noops[inc_reg]",
+            "test_pattern_substitution_inc_dec_uses_unreferenced_nop_padding[inc_reg]",
+            "test_pattern_substitution_inc_dec_uses_unreferenced_nop_padding[dec_reg]",
+            "test_pattern_substitution_inc_to_add_restores_extended_span_after_partial_write",
+            "test_pattern_substitution_inc_to_add_restores_extended_span_after_validation_rejection",
             "test_pattern_substitution_junk_enhanced_xor_self_with_nop_is_native_noop",
             *(
                 f"{name}[{profile}]"

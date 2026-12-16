@@ -422,11 +422,89 @@ class PatternSubstitutionPass(MutationPass):
             flags_are_live = flags_live_after(disasms, idx)
             if flags_are_live and not self._preserves_flags(instructions[idx], replacement):
                 continue
-            selected_edit = {**edit, "replacement": replacement}
-            if self._apply_edit(binary, func_addr, instructions[idx], selected_edit):
+            prepared = self._prepare_edit(
+                binary,
+                func_addr,
+                instructions,
+                {**edit, "replacement": replacement},
+            )
+            if prepared is None:
+                continue
+            original, selected_edit, consumed_indices = prepared
+            if self._apply_edit(binary, func_addr, original, selected_edit):
                 applied += 1
                 edited_indices.add(idx)
+                edited_indices.update(consumed_indices)
         return applied
+
+    def _prepare_edit(
+        self,
+        binary: Any,
+        func_addr: int,
+        instructions: list[dict[str, Any]],
+        edit: dict[str, Any],
+    ) -> tuple[dict[str, Any], dict[str, Any], list[int]] | None:
+        index = edit["index"]
+        replacement = edit["replacement"]
+        assembled = self._assemble_replacement(binary, func_addr, replacement)
+        if not assembled:
+            return None
+        original = instructions[index]
+        original_size = original.get("size")
+        if not isinstance(original_size, int) or original_size <= 0:
+            return None
+        consumed_indices: list[int] = []
+        if len(assembled) > original_size:
+            span = self._extend_over_nop_padding(binary, instructions, index, len(assembled))
+            if span is None:
+                return None
+            original, consumed_indices = span
+        selected_edit = {**edit, "_assembled_bytes": assembled}
+        return original, selected_edit, consumed_indices
+
+    @staticmethod
+    def _extend_over_nop_padding(
+        binary: Any,
+        instructions: list[dict[str, Any]],
+        start_index: int,
+        required_size: int,
+    ) -> tuple[dict[str, Any], list[int]] | None:
+        """Use only contiguous, one-byte NOPs with verified bytes and no incoming xrefs."""
+        original = instructions[start_index]
+        address = original.get("addr", original.get("offset"))
+        original_size = original.get("size")
+        if not isinstance(address, int) or not isinstance(original_size, int) or original_size <= 0:
+            return None
+
+        span_size = original_size
+        consumed: list[int] = []
+        for index in range(start_index + 1, len(instructions)):
+            if span_size >= required_size:
+                break
+            instruction = instructions[index]
+            nop_address = instruction.get("addr", instruction.get("offset"))
+            disasm = str(instruction.get("disasm", instruction.get("opcode", ""))).strip().lower()
+            if (
+                not isinstance(nop_address, int)
+                or nop_address != address + span_size
+                or instruction.get("size") != 1
+                or disasm != "nop"
+            ):
+                return None
+            try:
+                original_byte = binary.read_bytes(nop_address, 1)
+                references = binary.get_xrefs_to(nop_address)
+            except Exception:
+                logger.debug("Could not verify NOP padding at 0x%x", nop_address)
+                return None
+            if original_byte != b"\x90" or not isinstance(references, list) or references:
+                return None
+            span_size += 1
+            consumed.append(index)
+
+        if span_size < required_size:
+            return None
+        return {**original, "size": span_size}, consumed
 
     @staticmethod
     def _elf_x86_64_mov32_lea_edits(instructions: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -522,8 +600,9 @@ class PatternSubstitutionPass(MutationPass):
         if not isinstance(addr, int) or not isinstance(orig_size, int) or orig_size <= 0:
             return False
 
-        assembled = self._assemble_replacement(binary, func_addr, edit["replacement"])
-        # Larger replacements need cave/relocation support (out of scope here).
+        assembled = edit.get("_assembled_bytes")
+        if not isinstance(assembled, bytes):
+            assembled = self._assemble_replacement(binary, func_addr, edit["replacement"])
         if not assembled or len(assembled) > orig_size:
             return False
 

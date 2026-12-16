@@ -34,6 +34,8 @@ from r2morph.mutations.pattern_generators import (
     generator_add_inc_chain,
     generator_add_to_lea,
     generator_dec_chain,
+    generator_dec_to_sub,
+    generator_inc_to_add,
     generator_mov_with_junk_before,
     generator_xor_with_junk,
 )
@@ -277,6 +279,36 @@ target:
 """,
 }
 
+_NATIVE_PADDED_INC_ASSEMBLY = r"""
+.section .text
+.global _start
+.type _start,@function
+_start:
+    mov $40, %eax
+    inc %eax
+    nop
+    mov %eax, %edi
+    mov $60, %eax
+    syscall
+.size _start, .-_start
+.section .note.GNU-stack,"",@progbits
+"""
+
+_NATIVE_PADDED_DEC_ASSEMBLY = r"""
+.section .text
+.global _start
+.type _start,@function
+_start:
+    mov $42, %eax
+    dec %eax
+    nop
+    mov %eax, %edi
+    mov $60, %eax
+    syscall
+.size _start, .-_start
+.section .note.GNU-stack,"",@progbits
+"""
+
 _NATIVE_SHL_ASSEMBLY = r"""
 .section .text
 .global _start
@@ -342,9 +374,6 @@ _start:
 target:
     mov $41, %eax
     inc %eax
-    .rept 10
-    nop
-    .endr
     ret
 .size target, .-target
 .section .note.GNU-stack,"",@progbits
@@ -364,9 +393,6 @@ _start:
 target:
     mov $43, %eax
     dec %eax
-    .rept 10
-    nop
-    .endr
     ret
 .size target, .-target
 .section .note.GNU-stack,"",@progbits
@@ -1111,6 +1137,122 @@ def test_pattern_substitution_additional_native_rule_families_preserve_exit(pool
             any(record.original_disasm == "sub eax, 1" and record.mutated_disasm == "dec eax" for record in records),
             f"expected the bounded SUB eax,1 → DEC eax rewrite: {records!r}",
         )
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(
+    sys.platform != "linux" or platform.machine().lower() not in {_LINUX_X86_64, "amd64"},
+    reason="requires native Linux x86-64",
+)
+@pytest.mark.parametrize(
+    "case",
+    [
+        pytest.param(("inc_reg", generator_inc_to_add, _NATIVE_PADDED_INC_ASSEMBLY, "add eax, 1", 41), id="inc_reg"),
+        pytest.param(("dec_reg", generator_dec_to_sub, _NATIVE_PADDED_DEC_ASSEMBLY, "sub eax, 1", 41), id="dec_reg"),
+    ],
+)
+def test_pattern_substitution_inc_dec_uses_unreferenced_nop_padding(
+    case: tuple[str, object, str, str, int],
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    pool_name, generator, assembly, expected_disasm, expected_exit = case
+    source = _build_native_pattern_fixture(tmp_path, f"pattern-{pool_name}-padded", assembly)
+    original_result = run_command([str(source)], capture_output=True)
+    expect(original_result.returncode == expected_exit, original_result)
+    mutated = tmp_path / f"{source.name}-mutated"
+    shutil.copyfile(source, mutated)
+    shutil.copymode(source, mutated)
+    _force_pattern_generator(monkeypatch, generator)
+    mutation_pass = PatternSubstitutionPass({"probability": 1.0, "seed": 20261216})
+
+    with Binary(mutated, writable=True) as binary:
+        binary.analyze("aaa")
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    record = next(
+        (record for record in mutation_pass.get_records() if record.metadata.get("pattern_pool") == pool_name),
+        None,
+    )
+    expect(result["mutations_applied"] == 1, f"{pool_name} did not consume NOP padding: {result!r}")
+    expect(record is not None, f"no {pool_name} mutation record was produced")
+    expect(record.mutated_disasm == expected_disasm, f"unexpected {pool_name} rewrite: {record!r}")
+    expect(
+        len(record.original_bytes) == len(record.mutated_bytes) and record.original_bytes.endswith(b"\x90"),
+        record.original_bytes.hex(),
+    )
+    expect(record.mutated_bytes == (bytes.fromhex("83c001") if pool_name == "inc_reg" else bytes.fromhex("83e801")))
+    mutated_result = run_command([str(mutated)], capture_output=True)
+    expect(
+        (mutated_result.returncode, mutated_result.stdout, mutated_result.stderr)
+        == (original_result.returncode, original_result.stdout, original_result.stderr),
+        f"{pool_name} rewrite changed native process observables: {original_result!r} -> {mutated_result!r}",
+    )
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(
+    sys.platform != "linux" or platform.machine().lower() not in {_LINUX_X86_64, "amd64"},
+    reason="requires native Linux x86-64",
+)
+def test_pattern_substitution_inc_to_add_restores_extended_span_after_partial_write(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    source = _build_native_pattern_fixture(tmp_path, "pattern-inc-padding-partial", _NATIVE_PADDED_INC_ASSEMBLY)
+    target = tmp_path / f"{source.name}-mutated"
+    shutil.copyfile(source, target)
+    shutil.copymode(source, target)
+    original = target.read_bytes()
+    mutation_pass = PatternSubstitutionPass({"probability": 1.0, "seed": 20261216})
+    state: dict[str, int] = {}
+
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        _force_pattern_generator(monkeypatch, generator_inc_to_add)
+        state = _inject_partial_write(binary)
+        mutation_pass.apply(binary)
+        binary.save()
+
+    expect(state.get("size") == len(bytes.fromhex("83c001")), f"partial write did not include NOP slack: {state!r}")
+    expect(target.read_bytes() == original, "partial write rollback did not restore the full extended span")
+    expect(not mutation_pass.get_records(), "partial write rollback retained a mutation record")
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(
+    sys.platform != "linux" or platform.machine().lower() not in {_LINUX_X86_64, "amd64"},
+    reason="requires native Linux x86-64",
+)
+def test_pattern_substitution_inc_to_add_restores_extended_span_after_validation_rejection(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    source = _build_native_pattern_fixture(tmp_path, "pattern-inc-padding-validation", _NATIVE_PADDED_INC_ASSEMBLY)
+    target = tmp_path / f"{source.name}-mutated"
+    shutil.copyfile(source, target)
+    shutil.copymode(source, target)
+    original = target.read_bytes()
+    mutation_pass = PatternSubstitutionPass({"probability": 1.0, "seed": 20261216})
+    _force_pattern_generator(monkeypatch, generator_inc_to_add)
+
+    class RejectValidation:
+        validations = 0
+
+        def validate_mutation(self, _binary: Binary, _record: dict[str, object]) -> SimpleNamespace:
+            self.validations += 1
+            return SimpleNamespace(passed=False)
+
+    validator = RejectValidation()
+    with Binary(target, writable=True) as binary:
+        binary.analyze("aaa")
+        mutation_pass.bind_runtime(validation_manager=validator)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(validator.validations == 1, f"extended-span mutation was not validated: {validator.validations}")
+    expect(result["mutations_applied"] == 0, result)
+    expect(not mutation_pass.get_records(), "validation rejection retained the extended-span mutation record")
+    expect(target.read_bytes() == original, "validation rollback did not restore the full extended span")
 
 
 @pytest.mark.integration

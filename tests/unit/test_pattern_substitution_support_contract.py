@@ -80,3 +80,50 @@ def test_shl_to_imul_profile_is_limited_to_size_preserving_immediates_and_reject
     expect(PatternSubstitutionPass._shl_imul_replacement({"disasm": "shl eax, 1", "size": 2}) is None)
     expect(PatternSubstitutionPass._shl_imul_replacement({"disasm": "shl rax, 8", "size": 4}) is None)
     expect(PatternSubstitutionPass._shl_imul_replacement({"disasm": "shl [rax], 2", "size": 4}) is None)
+
+
+def test_pattern_substitution_does_not_consume_referenced_nop_padding() -> None:
+    class ReferencedNopBinary:
+        def read_bytes(self, _address: int, _size: int) -> bytes:
+            return b"\x90"
+
+        def get_xrefs_to(self, address: int) -> list[dict[str, int]]:
+            return [{"from": 0x1000, "to": address}]
+
+    instructions = [
+        {"addr": 0x1000, "size": 2, "disasm": "inc eax"},
+        {"addr": 0x1002, "size": 1, "disasm": "nop"},
+    ]
+
+    expect(PatternSubstitutionPass._extend_over_nop_padding(ReferencedNopBinary(), instructions, 0, 3) is None)
+
+
+def test_pattern_substitution_accepts_exact_unreferenced_single_byte_nop_padding() -> None:
+    class UnreferencedNopBinary:
+        def read_bytes(self, _address: int, _size: int) -> bytes:
+            return b"\x90"
+
+        def get_xrefs_to(self, _address: int) -> list[dict[str, int]]:
+            return []
+
+    instructions = [
+        {"addr": 0x1000, "size": 2, "disasm": "inc eax"},
+        {"addr": 0x1002, "size": 1, "disasm": "nop"},
+    ]
+
+    span = PatternSubstitutionPass._extend_over_nop_padding(UnreferencedNopBinary(), instructions, 0, 3)
+
+    expect(span == ({"addr": 0x1000, "size": 3, "disasm": "inc eax"}, [1]), span)
+
+
+def test_pattern_substitution_requires_available_xref_data_for_nop_padding() -> None:
+    class MissingXrefBinary:
+        def read_bytes(self, _address: int, _size: int) -> bytes:
+            return b"\x90"
+
+    instructions = [
+        {"addr": 0x1000, "size": 2, "disasm": "inc eax"},
+        {"addr": 0x1002, "size": 1, "disasm": "nop"},
+    ]
+
+    expect(PatternSubstitutionPass._extend_over_nop_padding(MissingXrefBinary(), instructions, 0, 3) is None)
