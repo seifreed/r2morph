@@ -1,4 +1,4 @@
-name: ELF x86-64 InstructionSubstitution ADD-to-INC evidence
+name: ELF x86-64 InstructionSubstitution immediate-one evidence
 
 "on":
   push:
@@ -6,12 +6,12 @@ name: ELF x86-64 InstructionSubstitution ADD-to-INC evidence
   workflow_dispatch:
 
 concurrency:
-  group: elf-x86-64-instruction-substitution-add-inc-${{ github.ref }}-${{ github.run_id }}
+  group: elf-x86-64-instruction-substitution-immediate-one-${{ github.ref }}-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
   native-add-inc:
-    name: ELF x86-64 ADD-to-INC native gate
+    name: ELF x86-64 ADD/SUB immediate-one native gate
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -46,11 +46,11 @@ jobs:
               raise SystemExit(f"Expected native Linux x86-64, got {platform.system()} {platform.machine()}")
           PY
 
-      - name: Run exact ELF x86-64 ADD-to-INC cases
+      - name: Run exact ELF x86-64 immediate-one cases
         timeout-minutes: 10
         run: >-
           python -W error -m pytest -q --no-cov --tb=short
-          --junitxml="${RUNNER_TEMP}/elf-x86-64-instruction-substitution-add-inc.xml"
+          --junitxml="${RUNNER_TEMP}/elf-x86-64-instruction-substitution-immediate-one.xml"
           tests/integration/test_instruction_substitution_elf_x86_64_inc.py::test_elf_x86_64_add_rbx_one_to_inc_preserves_native_result_when_cf_is_dead
           tests/integration/test_instruction_substitution_elf_x86_64_inc.py::test_elf_x86_64_add_rbx_one_with_live_cf_is_full_image_noop
           tests/integration/test_instruction_substitution_elf_x86_64_inc.py::test_elf_x86_64_add_rbx_one_probability_zero_is_full_image_noop
@@ -60,19 +60,24 @@ jobs:
           tests/integration/test_instruction_substitution_elf_x86_64_inc.py::test_elf_x86_64_add_one_to_inc_probability_zero_is_full_image_noop_for_each_declared_register
           tests/integration/test_instruction_substitution_elf_x86_64_inc.py::test_elf_x86_64_add_one_to_inc_partial_write_restores_full_image_for_each_declared_register
           tests/integration/test_instruction_substitution_elf_x86_64_inc.py::test_elf_x86_64_add_one_to_inc_validation_rejection_restores_full_image_for_each_declared_register
+          tests/integration/test_instruction_substitution_elf_x86_64_inc.py::test_elf_x86_64_sub_one_to_dec_preserves_native_result_for_each_declared_register
+          tests/integration/test_instruction_substitution_elf_x86_64_inc.py::test_elf_x86_64_sub_one_to_dec_with_live_cf_is_full_image_noop_for_each_declared_register
+          tests/integration/test_instruction_substitution_elf_x86_64_inc.py::test_elf_x86_64_sub_one_to_dec_probability_zero_is_full_image_noop_for_each_declared_register
+          tests/integration/test_instruction_substitution_elf_x86_64_inc.py::test_elf_x86_64_sub_one_to_dec_partial_write_restores_full_image_for_each_declared_register
+          tests/integration/test_instruction_substitution_elf_x86_64_inc.py::test_elf_x86_64_sub_one_to_dec_validation_rejection_restores_full_image_for_each_declared_register
 
       - name: Require exact passing JUnit evidence
         if: always()
         run: >-
           python scripts/validate_junit_evidence.py
-          --report "${RUNNER_TEMP}/elf-x86-64-instruction-substitution-add-inc.xml"
-          --profile elf-x86-64-instruction-substitution-add-inc
+          --report "${RUNNER_TEMP}/elf-x86-64-instruction-substitution-immediate-one.xml"
+          --profile elf-x86-64-instruction-substitution-immediate-one
 
       - name: Upload ELF x86-64 InstructionSubstitution evidence
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: elf-x86-64-instruction-substitution-add-inc-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/elf-x86-64-instruction-substitution-add-inc.xml
+          name: elf-x86-64-instruction-substitution-immediate-one-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/elf-x86-64-instruction-substitution-immediate-one.xml
           if-no-files-found: error
           retention-days: 7

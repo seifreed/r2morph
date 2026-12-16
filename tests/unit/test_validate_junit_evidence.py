@@ -141,16 +141,16 @@ def test_elf_x86_32_instruction_substitution_self_move_profile_requires_all_case
 
 
 def test_elf_x86_64_instruction_substitution_add_inc_profile_requires_all_cases(tmp_path, capsys) -> None:
-    label, required_cases = _PROFILES["elf-x86-64-instruction-substitution-add-inc"]
+    label, required_cases = _PROFILES["elf-x86-64-instruction-substitution-immediate-one"]
     suite = ET.Element("testsuite")
     for name in sorted(required_cases):
         ET.SubElement(suite, "testcase", name=name)
-    report_path = tmp_path / "elf-x86-64-add-inc.xml"
+    report_path = tmp_path / "elf-x86-64-immediate-one.xml"
     ET.ElementTree(suite).write(report_path, encoding="unicode")
 
     validate(report_path, required_cases, label)
 
-    expect(capsys.readouterr().out == "Validated 29 ELF x86-64 InstructionSubstitution ADD-to-INC cases\n")
+    expect(capsys.readouterr().out == "Validated 61 ELF x86-64 InstructionSubstitution ADD/SUB immediate-one cases\n")
 
 
 def test_elf_aarch64_control_flow_flattening_profile_requires_all_five_cases(tmp_path, capsys) -> None:
