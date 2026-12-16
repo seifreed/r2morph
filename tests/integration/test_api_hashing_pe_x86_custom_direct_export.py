@@ -21,7 +21,13 @@ _API_NAME = "r2morph_fixture_api"
 _SUCCESS_EXIT_CODE = 42
 _POISONED_EXIT_CODE = 99
 _PARTIAL_STUB_WRITE_LENGTH = 3
-_ROR13_COLLISION_NAMES = ("xaikcf", "faikco")
+_HASH_COLLISION_NAMES = {
+    "crc32": ("r2m_b7ggd6mrop", "r2m_vmhrd0r1f1"),
+    "djb2": ("r2m_alkyac80tj", "r2m_4pym47q3qq"),
+    "fnv1a": ("r2m_d7j9i8dx7k", "r2m_4whrf465bo"),
+    "ror13": ("r2m_tk4aey4487", "r2m_scxrm88q0s"),
+    "ror7": ("r2m_7leyk4u4ud", "r2m_whfqcoe4v5"),
+}
 
 
 def _toolchain() -> tuple[str, str | None]:
@@ -198,11 +204,18 @@ def test_api_hashing_pe_x86_custom_dll_export_hash_algorithms(tmp_path: Path, al
 
 
 @pytest.mark.integration
-def test_api_hashing_pe_x86_hash_collision_falls_back_to_verified_iat(tmp_path: Path) -> None:
-    api_name, colliding_export_name = _ROR13_COLLISION_NAMES
+@pytest.mark.parametrize(
+    ("algorithm", "collision_names"),
+    sorted(_HASH_COLLISION_NAMES.items()),
+    ids=sorted(_HASH_COLLISION_NAMES),
+)
+def test_api_hashing_pe_x86_hash_collision_falls_back_to_verified_iat(
+    tmp_path: Path, algorithm: str, collision_names: tuple[str, str]
+) -> None:
+    api_name, colliding_export_name = collision_names
     expect(
-        HASH_ALGORITHMS["ror13"](api_name) == HASH_ALGORITHMS["ror13"](colliding_export_name),
-        "collision fixture names must share the resolver hash",
+        HASH_ALGORITHMS[algorithm](api_name) == HASH_ALGORITHMS[algorithm](colliding_export_name),
+        f"{algorithm} collision fixture names must share the resolver hash",
     )
     path, runtime = _build_fixture(
         tmp_path,
@@ -213,7 +226,7 @@ def test_api_hashing_pe_x86_hash_collision_falls_back_to_verified_iat(tmp_path: 
     poisoned = _run_pe(path, runtime, "poison")
     expect(poisoned.returncode == _POISONED_EXIT_CODE, f"collision fixture did not poison its IAT: {poisoned!r}")
 
-    _, result, records = _apply(path, [api_name], api_name=api_name)
+    _, result, records = _apply(path, [api_name], algorithm, api_name=api_name)
     expect(result.get("imports_hashed") == 1 and len(records) == 1, {"result": result, "records": records})
 
     direct = _run_pe(path, runtime)

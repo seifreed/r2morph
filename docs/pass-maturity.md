@@ -136,8 +136,9 @@ path, no-op behavior, and partial-write rollback in the same run. The custom
 DLL direct-export gate includes an ambiguous-hash collision that must fall back
 to the verified original IAT. Windows CI run
 [49736494336](https://github.com/seifreed/r2morph/actions/runs/49736494336)
-passed all 10 exact cases without skips, including native parity and transaction
-checks.
+passed all 10 exact cases without skips, including native parity, ROR13 collision
+fallback, and transaction checks. The expanded gate now covers collisions across
+all five hash algorithms; its evidence is pending.
 Other PE x86 resolver paths remain experimental. Each other APIHashing target
 retains its own matrix status.
 
