@@ -51,6 +51,11 @@ def test_arm64_three_operand_expansion_matches_shift_by_one() -> None:
     expect(match_expansion_pattern({"disasm": "lsl w1, w1, 1"}, "arm64"))
 
 
+def test_arm64_add_sub_one_negative_immediate_aliases_are_not_expanded() -> None:
+    for disasm in ("add x2, x2, 1", "sub x2, x2, 1"):
+        expect(not match_expansion_pattern({"disasm": disasm}, "arm64"), f"unsafe AArch64 alias matched: {disasm}")
+
+
 def test_instruction_expansion_normalizes_radare2_aarch64_arch_info() -> None:
     expect(_get_architecture_family({"arch": "arm", "bits": 64, "format": "ELF64"}) == "arm64")
     expect(_get_architecture_family({"arch": "aarch64", "bits": 64}) == "arm64")
