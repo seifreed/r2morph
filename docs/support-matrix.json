@@ -327,6 +327,7 @@
             "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_substitution_xor_sub_zero_probability_zero_is_full_image_noop",
             "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_substitution_xor_sub_zero_partial_write_restores_full_image",
             "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_substitution_xor_sub_zero_validation_rejection_restores_full_image",
+            "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_substitution_xor_sub_zero_covers_all_gprs",
             "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_substitution_or_test_preserves_native_flags_and_results",
             "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_substitution_or_test_probability_zero_is_full_image_noop",
             "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_substitution_or_test_partial_write_restores_full_image",
@@ -3651,7 +3652,11 @@
             "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_custom_dll_export_hash_algorithms[fnv1a]",
             "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_custom_dll_export_hash_algorithms[ror13]",
             "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_custom_dll_export_hash_algorithms[crc32]",
-            "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_hash_collision_falls_back_to_verified_iat"
+            "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_hash_collision_falls_back_to_verified_iat[crc32]",
+            "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_hash_collision_falls_back_to_verified_iat[djb2]",
+            "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_hash_collision_falls_back_to_verified_iat[fnv1a]",
+            "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_hash_collision_falls_back_to_verified_iat[ror13]",
+            "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_hash_collision_falls_back_to_verified_iat[ror7]"
           ]
         },
         {
@@ -6998,6 +7003,7 @@
           "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_substitution_xor_sub_zero_probability_zero_is_full_image_noop",
           "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_substitution_xor_sub_zero_partial_write_restores_full_image",
           "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_substitution_xor_sub_zero_validation_rejection_restores_full_image",
+          "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_substitution_xor_sub_zero_covers_all_gprs",
           "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_substitution_or_test_preserves_native_flags_and_results",
           "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_substitution_or_test_probability_zero_is_full_image_noop",
           "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_substitution_or_test_partial_write_restores_full_image",
@@ -9773,7 +9779,11 @@
           "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_custom_dll_export_hash_algorithms[fnv1a]",
           "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_custom_dll_export_hash_algorithms[ror13]",
           "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_custom_dll_export_hash_algorithms[crc32]",
-          "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_hash_collision_falls_back_to_verified_iat"
+          "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_hash_collision_falls_back_to_verified_iat[crc32]",
+          "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_hash_collision_falls_back_to_verified_iat[djb2]",
+          "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_hash_collision_falls_back_to_verified_iat[fnv1a]",
+          "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_hash_collision_falls_back_to_verified_iat[ror13]",
+          "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py::test_api_hashing_pe_x86_hash_collision_falls_back_to_verified_iat[ror7]"
         ]
       },
       {

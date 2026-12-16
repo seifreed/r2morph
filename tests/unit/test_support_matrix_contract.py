@@ -208,6 +208,8 @@ def test_elf_x86_32_instruction_substitution_has_bounded_native_support() -> Non
             "tests/integration/test_elf_x86_32_native.py::"
             "test_elf_x86_32_instruction_substitution_xor_sub_zero_validation_rejection_restores_full_image",
             "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_instruction_substitution_xor_sub_zero_covers_all_gprs",
+            "tests/integration/test_elf_x86_32_native.py::"
             "test_elf_x86_32_instruction_substitution_or_test_preserves_native_flags_and_results",
             "tests/integration/test_elf_x86_32_native.py::"
             "test_elf_x86_32_instruction_substitution_or_test_probability_zero_is_full_image_noop",

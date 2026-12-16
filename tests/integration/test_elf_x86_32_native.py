@@ -76,6 +76,7 @@ def _build_x86_32_elf(
     tmp_path: Path,
     complex_fixture: bool = False,
     fixture: str | None = None,
+    xor_sub_zero_register: str = "ebx",
 ) -> Path:
     compiler = shutil.which("clang") or shutil.which("gcc")
     if compiler is None:
@@ -892,6 +893,17 @@ def _build_x86_32_elf(
         "preview_mutation": preview_source,
         **nop_candidate_sources,
     }.get(fixture, complex_source if complex_fixture else basic_source)
+    if fixture == "instruction_substitution_xor_sub_zero":
+        if xor_sub_zero_register not in {"eax", "ebx", "ecx", "edx", "esi", "edi"}:
+            raise ValueError(f"unsupported XOR/SUB zero fixture register: {xor_sub_zero_register}")
+        fixture_source = fixture_source.replace("movl $0, %ebx", f"movl $0, %{xor_sub_zero_register}")
+        fixture_source = fixture_source.replace("cmpl $0, %ebx", f"cmpl $0, %{xor_sub_zero_register}")
+        fixture_source = fixture_source.replace("movl $1, %ebx", f"movl $1, %{xor_sub_zero_register}")
+        fixture_source = fixture_source.replace("movl $0x80000000, %ebx", f"movl $0x80000000, %{xor_sub_zero_register}")
+        fixture_source = fixture_source.replace("movl $-1, %ebx", f"movl $-1, %{xor_sub_zero_register}")
+        fixture_source = fixture_source.replace(
+            "xorl %ebx, %ebx", f"xorl %{xor_sub_zero_register}, %{xor_sub_zero_register}"
+        )
     source.write_text(fixture_source, encoding="ascii")
     binary_path = tmp_path / "x86_32_exit"
     linker_flags = ["-fuse-ld=lld"] if platform.system() == "Darwin" else []
@@ -2172,8 +2184,12 @@ def _build_self_move_substitution_fixture(tmp_path: Path) -> Path:
     return _build_x86_32_elf(tmp_path, fixture="instruction_substitution_self_move")
 
 
-def _build_xor_sub_zero_substitution_fixture(tmp_path: Path) -> Path:
-    return _build_x86_32_elf(tmp_path, fixture="instruction_substitution_xor_sub_zero")
+def _build_xor_sub_zero_substitution_fixture(tmp_path: Path, register: str = "ebx") -> Path:
+    return _build_x86_32_elf(
+        tmp_path,
+        fixture="instruction_substitution_xor_sub_zero",
+        xor_sub_zero_register=register,
+    )
 
 
 def _restrict_to_mov_zero_compute(binary: Binary, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -2275,7 +2291,7 @@ def _restrict_to_self_move_compute(binary: Binary, monkeypatch: pytest.MonkeyPat
     )
 
 
-def _restrict_to_xor_sub_zero_compute(binary: Binary, monkeypatch: pytest.MonkeyPatch) -> None:
+def _restrict_to_xor_sub_zero_compute(binary: Binary, monkeypatch: pytest.MonkeyPatch, register: str = "ebx") -> None:
     function = next(
         function for function in binary.get_functions() if str(function.get("name", "")).endswith("compute")
     )
@@ -2284,7 +2300,8 @@ def _restrict_to_xor_sub_zero_compute(binary: Binary, monkeypatch: pytest.Monkey
     candidate = next(
         instruction
         for instruction in instructions
-        if " ".join(str(instruction.get("disasm", "")).lower().replace("xorl", "xor").split()) == "xor ebx, ebx"
+        if " ".join(str(instruction.get("disasm", "")).lower().replace("xorl", "xor").split())
+        == f"xor {register}, {register}"
     )
     monkeypatch.setattr(binary, "get_functions", lambda: [function])
     monkeypatch.setattr(
@@ -2402,8 +2419,8 @@ def _force_self_move_to_xchg(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
-def _force_xor_zero_to_sub(monkeypatch: pytest.MonkeyPatch) -> None:
-    replacement = "sub ebx, ebx"
+def _force_xor_zero_to_sub(monkeypatch: pytest.MonkeyPatch, register: str = "ebx") -> None:
+    replacement = f"sub {register}, {register}"
     monkeypatch.setattr(
         "r2morph.mutations.instruction_substitution.random.choice",
         lambda equivalents: replacement if replacement in equivalents else equivalents[0],
@@ -2466,13 +2483,14 @@ def _expect_self_move_substitution_record(mutation_pass: InstructionSubstitution
     )
 
 
-def _expect_xor_sub_zero_substitution_record(mutation_pass: InstructionSubstitutionPass) -> None:
+def _expect_xor_sub_zero_substitution_record(mutation_pass: InstructionSubstitutionPass, register: str = "ebx") -> None:
     records = mutation_pass.get_records()
     expect(len(records) == 1, f"expected one exact XOR/SUB zero substitution, got {records!r}")
     record = records[0]
     original = " ".join(record.original_disasm.lower().replace("xorl", "xor").split())
     expect(
-        original == "xor ebx, ebx" and record.metadata["equivalence_replacement_pattern"] == "sub ebx, ebx",
+        original == f"xor {register}, {register}"
+        and record.metadata["equivalence_replacement_pattern"] == f"sub {register}, {register}",
         f"substitution escaped the bounded XOR/SUB zero rule: {record.to_dict()!r}",
     )
 
@@ -3730,6 +3748,36 @@ def test_elf_x86_32_instruction_substitution_xor_sub_zero_preserves_native_resul
         == (42, "", ""),
         "XOR ebx,ebx → SUB ebx,ebx changed zero results with flags dead",
     )
+
+
+def test_elf_x86_32_instruction_substitution_xor_sub_zero_covers_all_gprs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
+
+    for register in ("eax", "ebx", "ecx", "edx", "esi", "edi"):
+        fixture_dir = tmp_path / register
+        fixture_dir.mkdir()
+        binary_path = _build_xor_sub_zero_substitution_fixture(fixture_dir, register)
+        original = run_command([binary_path], text=True, timeout=30)
+        mutation_pass = _new_xor_sub_zero_substitution_pass()
+        _force_xor_zero_to_sub(monkeypatch, register)
+        with Binary(binary_path, writable=True) as binary:
+            binary.analyze("aaa")
+            _restrict_to_xor_sub_zero_compute(binary, monkeypatch, register)
+            result = mutation_pass.apply(binary)
+            binary.save()
+
+        mutated = run_command([binary_path], text=True, timeout=30)
+        expect(result["mutations_applied"] == 1, f"XOR/SUB zero rule did not apply to {register}: {result!r}")
+        _expect_xor_sub_zero_substitution_record(mutation_pass, register)
+        expect(
+            (original.returncode, original.stdout, original.stderr)
+            == (mutated.returncode, mutated.stdout, mutated.stderr)
+            == (42, "", ""),
+            f"XOR {register},{register} → SUB changed native behavior",
+        )
 
 
 def test_elf_x86_32_instruction_substitution_xor_sub_zero_probability_zero_is_full_image_noop(

@@ -681,6 +681,7 @@ def test_native_linux_elf_x86_32_instruction_substitution_gates_exact_rule_evide
         "test_elf_x86_32_instruction_substitution_xor_sub_zero_probability_zero_is_full_image_noop",
         "test_elf_x86_32_instruction_substitution_xor_sub_zero_partial_write_restores_full_image",
         "test_elf_x86_32_instruction_substitution_xor_sub_zero_validation_rejection_restores_full_image",
+        "test_elf_x86_32_instruction_substitution_xor_sub_zero_covers_all_gprs",
     )
 
     expect(
