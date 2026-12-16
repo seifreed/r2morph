@@ -60,7 +60,7 @@ _start:
 target:
     mov $39, %rcx
     add $3, %rcx
-    mov %rcx, %rax
+    lea (%rcx), %rax
     .rept 3
     nop
     .endr
